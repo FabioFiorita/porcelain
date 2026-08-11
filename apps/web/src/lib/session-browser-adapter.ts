@@ -5,7 +5,7 @@ import {
   reconnectDelayMs,
   sessionSubprotocol,
   sessionWebSocketUrl,
-} from '@porcelain/client-runtime/session-protocol'
+} from '@porcelain/client-runtime/session/transport'
 
 /**
  * The browser half of the shared session runtime: one WebSocket, its auth, and the reconnect
@@ -21,12 +21,12 @@ import {
  * ```text
  * endpoint → WebSocket → adapter → runtime.connected / receive / disconnected
  *                          ↑                    ↓
- *                    backoff timer      observer (use-session-runtime)
+ *                    backoff timer      observer (createDaemonSession)
  * ```
  *
- * UNACTIVATED. Nothing in the app imports this module: `lib/daemon.ts` remains the mounted
- * session until `RT-005` performs the atomic switch, and until then this exists to be exercised
- * by its tests.
+ * Owned by `createDaemonSession` (`lib/daemon.ts`): one adapter per daemon connection,
+ * shared by terminal traffic and `useSessionRuntime` invalidation. Do not construct a
+ * second adapter for the same window.
  */
 
 /** Where a session points. An empty `url` means the page origin — the daemon serves this client. */
