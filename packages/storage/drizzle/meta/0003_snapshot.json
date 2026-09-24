@@ -2,7 +2,7 @@
   "version": "6",
   "dialect": "sqlite",
   "id": "36d4cb7d-5c2c-412f-a62a-b92ca5873b35",
-  "prevId": "489469b7-6ced-410e-90c4-fa506ad7ad3a",
+  "prevId": "4467c4b4-ca4f-4691-be97-09901e38a298",
   "tables": {
     "artifacts": {
       "name": "artifacts",
