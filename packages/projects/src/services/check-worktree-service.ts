@@ -1,47 +1,46 @@
 import { WorktreeNotFoundError } from '@porcelain/kernel/errors';
-import type { WorktreeAccessReader } from '@porcelain/kernel/ports';
+import type { Clock } from '@porcelain/kernel/ports';
 import { WorktreeUnavailableError } from '../errors/worktree-unavailable-error.ts';
 import type {
   CheckWorktreeInput,
+  CheckWorktreeOptions,
   CheckWorktreeResult,
 } from '../models/check-worktree.ts';
-import type { ListedWorktree } from '../models/listed-worktree.ts';
 import type { InventoryStore } from '../ports/inventory-store.ts';
-import { worktreeIsWritable } from '../rules/worktree-is-writable.ts';
+import type { WorktreeCatalogStore } from '../ports/worktree-catalog-store.ts';
+import { checkedWorktree } from '../rules/checked-worktree.ts';
 
 export class CheckWorktreeService {
-  private readonly worktreeAccess: WorktreeAccessReader<ListedWorktree>;
+  private readonly catalog: WorktreeCatalogStore;
   private readonly inventory: InventoryStore;
+  private readonly clock: Clock;
+  private readonly options: CheckWorktreeOptions;
 
   constructor(
-    worktreeAccess: WorktreeAccessReader<ListedWorktree>,
+    catalog: WorktreeCatalogStore,
     inventory: InventoryStore,
+    clock: Clock,
+    options: CheckWorktreeOptions,
   ) {
-    this.worktreeAccess = worktreeAccess;
+    this.catalog = catalog;
     this.inventory = inventory;
+    this.clock = clock;
+    this.options = options;
   }
 
-  async execute(
-    input: CheckWorktreeInput,
-    signal?: AbortSignal,
-  ): Promise<CheckWorktreeResult> {
-    const check = await this.worktreeAccess.known(
-      { worktreeId: input.worktreeId },
-      signal,
+  execute(input: CheckWorktreeInput): CheckWorktreeResult {
+    const entry = this.catalog.find({ worktreeId: input.worktreeId });
+    const answer = checkedWorktree(
+      input,
+      entry,
+      this.catalog.observations(),
+      entry && input.purpose === 'writing'
+        ? this.inventory.find({ projectId: entry.worktree.projectId })
+        : undefined,
+      { now: this.clock.now(), staleAfterMs: this.options.staleAfterMs },
     );
-    if (check.kind === 'missing') throw new WorktreeNotFoundError();
-    if (check.kind === 'unavailable') throw new WorktreeUnavailableError();
-    const { worktree } = check;
-    if (input.projectId !== undefined && worktree.projectId !== input.projectId)
-      throw new WorktreeNotFoundError();
-    if (
-      input.purpose === 'writing' &&
-      !worktreeIsWritable(
-        worktree,
-        this.inventory.find({ projectId: worktree.projectId }),
-      )
-    )
-      throw new WorktreeUnavailableError();
-    return worktree;
+    if (answer.kind === 'missing') throw new WorktreeNotFoundError();
+    if (answer.kind === 'unavailable') throw new WorktreeUnavailableError();
+    return answer;
   }
 }
