@@ -11,7 +11,6 @@ import type { CheckWorktreeService } from '@porcelain/projects/services';
 import type {
   GeneratePublishedReviewService,
   ReadPublishedReviewService,
-  RecordReviewActivityService,
 } from '@porcelain/reviews/services';
 import { reviewPaths, trackedComparisons } from '@porcelain/reviews/rules';
 import type { LaneKeys } from '../../runtime/lane-keys.ts';
@@ -27,7 +26,6 @@ export class ReadPublishedReviewUseCase {
   private readonly readChangeDiffs: ReadChangeDiffsService;
   private readonly readEnvironment: ReadEnvironmentService;
   private readonly generatePublishedReview: GeneratePublishedReviewService;
-  private readonly recordReviewActivity: RecordReviewActivityService;
   private readonly lanes: Lanes;
   private readonly laneKeys: LaneKeys;
 
@@ -40,7 +38,6 @@ export class ReadPublishedReviewUseCase {
     readChangeDiffs: ReadChangeDiffsService,
     readEnvironment: ReadEnvironmentService,
     generatePublishedReview: GeneratePublishedReviewService,
-    recordReviewActivity: RecordReviewActivityService,
     lanes: Lanes,
     laneKeys: LaneKeys,
   ) {
@@ -52,7 +49,6 @@ export class ReadPublishedReviewUseCase {
     this.readChangeDiffs = readChangeDiffs;
     this.readEnvironment = readEnvironment;
     this.generatePublishedReview = generatePublishedReview;
-    this.recordReviewActivity = recordReviewActivity;
     this.lanes = lanes;
     this.laneKeys = laneKeys;
   }
@@ -66,13 +62,12 @@ export class ReadPublishedReviewUseCase {
       { worktreeId, purpose: 'reading' },
       context.signal,
     );
-    const lane = this.laneKeys.repository(worktree);
-    const read = await this.lanes.run(
-      lane,
+    return this.lanes.run(
+      this.laneKeys.repository(worktree),
       'read',
       async ({ signal }) => {
         const published = this.readPublishedReview.execute({ worktreeId });
-        if (published.kind === 'none') return published;
+        if (published.kind === 'none') return { review: undefined };
         const status = await this.readWorktreeStatus.execute(
           { worktreeId },
           signal,
@@ -97,21 +92,9 @@ export class ReadPublishedReviewUseCase {
           texts,
           diffs,
         });
-        return { ...published, resolved };
+        return { review: resolved };
       },
       { callerSignal: context.signal },
     );
-    if (read.kind === 'none') return { review: undefined };
-    await this.lanes.run(
-      lane,
-      'write',
-      async () =>
-        this.recordReviewActivity.execute({
-          review: read.review,
-          active: read.resolved.active,
-        }),
-      { callerSignal: context.signal },
-    );
-    return { review: read.resolved };
   }
 }
