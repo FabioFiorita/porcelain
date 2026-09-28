@@ -2,14 +2,14 @@ import type { Probe } from '../probe.ts';
 
 export default {
   decision: 'P4',
-  plants: 'the architecture check dropped from the web workflow',
+  plants: 'the fast checks dropped from the runtime checkpoint',
   gate: 'web-lint',
   rule: 'style(ci-steps)',
   edits: [
     {
       kind: 'replace',
       path: '.github/workflows/web.yml',
-      old: '      - run: pnpm arch:check\n',
+      old: '      - run: pnpm check\n',
       new: '',
     },
   ],
