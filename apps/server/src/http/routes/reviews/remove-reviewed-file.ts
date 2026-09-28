@@ -5,12 +5,12 @@ import {
 } from '@porcelain/contracts/reviews';
 import { worktreeParamsSchema } from '@porcelain/contracts/shared';
 import type { FastifyInstance } from 'fastify';
-import type { RemoveReviewedFileUseCase } from '../../../use-cases/reviews/remove-reviewed-file.ts';
+import type { RemoveReviewedFilesUseCase } from '../../../use-cases/reviews/remove-reviewed-files.ts';
 import { errorResponses } from '../../schemas/error-responses.ts';
 
 export function removeReviewedFile(
   server: FastifyInstance,
-  options: { useCase: Pick<RemoveReviewedFileUseCase, 'execute'> },
+  options: { useCase: Pick<RemoveReviewedFilesUseCase, 'execute'> },
 ) {
   const api = server.withTypeProvider<ZodTypeProvider>();
   api.delete(
