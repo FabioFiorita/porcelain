@@ -2,6 +2,7 @@ appId: com.fabiofiorita.porcelain.dev
 name: Unpaired phone destinations
 ---
 - launchApp
+- assertNotVisible: Workspaces
 - assertVisible:
     text: Review
     selected: true
