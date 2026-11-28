@@ -13,10 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { parseAllDocuments } from 'yaml';
-import {
-  LAN_DISCLOSURE,
-  LAN_DISCLOSURE_HEADING,
-} from '../apps/server/src/cli/lan-disclosure.ts';
+import { LAN_DISCLOSURE } from '../apps/server/src/cli/lan-disclosure.ts';
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const packageOutput = join(repositoryRoot, 'dist-porcelain');
 const binSource = `#!/usr/bin/env node
@@ -219,7 +216,8 @@ async function buildServer(
     });
   }
 }
-function packageReadme(version: string): string {
+export function packageReadme(version: string): string {
+  const lanNotice = `${LAN_DISCLOSURE.details} Configure Tailscale with \`${LAN_DISCLOSURE.tailscaleCommand}\`.`;
   return `# @fabiofiorita/porcelain (${version})
 
 The Porcelain server and bundled web app for a plain Node installation. A
@@ -235,7 +233,7 @@ npx @fabiofiorita/porcelain@latest serve
 \`\`\`
 
 To connect from another device on the local network, use \`serve --lan\`.
-**${LAN_DISCLOSURE_HEADING}** ${LAN_DISCLOSURE}
+**${LAN_DISCLOSURE.heading}** ${lanNotice}
 
 \`\`\`sh
 npx @fabiofiorita/porcelain@latest serve --lan
@@ -273,7 +271,7 @@ updated, was already current or failed. \`npx @fabiofiorita/porcelain@<version>
 service update\` installs that exact version instead.
 
 \`porcelain share lan on\` shares the service over unencrypted HTTP on the
-local network. ${LAN_DISCLOSURE}
+local network. ${lanNotice}
 \`porcelain share\` shows how the service is shared. Sharing is kept in the
 data directory, so it survives restarts and updates.
 

@@ -4,6 +4,9 @@ const packageInputs = [
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
+  'apps/server/src/cli/lan-disclosure.ts',
+  'packages/contracts/package.json',
+  'packages/contracts/src/access/lan-disclosure.ts',
   'scripts/build-package.ts',
   'scripts/check-package.sh',
 ];

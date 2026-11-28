@@ -1,7 +1,9 @@
 import { Effect, type FileSystem, type Path, type Scope } from 'effect';
+import { isNonLoopbackHttpAddress } from '@porcelain/access/rules';
 import type { ServerSettings } from '../config/server-settings.ts';
 import type { Runtime } from '../ports/runtime.ts';
 import type { ServerHost } from '../ports/server-host.ts';
+import { LAN_WARNING_LINES } from './lan-disclosure.ts';
 
 export type StartServer = (
   settings: ServerSettings,
@@ -26,6 +28,8 @@ export const runLocalServer = Effect.fn('runLocalServer')(function* (
   return yield* Effect.gen(function* () {
     yield* Effect.sync(() => {
       dependencies.output(`Porcelain listening at ${server.address}`);
+      if (isNonLoopbackHttpAddress(server.address))
+        for (const line of LAN_WARNING_LINES) dependencies.output(line);
       dependencies.output(`Owner socket: ${server.socketPath}`);
       dependencies.output(
         'Pair a device with: porcelain pair <name> --address <origin>',

@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { expect, it } from '@effect/vitest';
 import { ConfigProvider, Console, Effect, Layer } from 'effect';
+import { runCli } from '../bootstrap/main.ts';
 import {
   EnvironmentSettings,
   type PorcelainEnvironment,
@@ -121,6 +122,72 @@ it.effect(
         input: { host: '0.0.0.0', dataDirectory: '/tmp/agent-server' },
       });
     }),
+);
+
+it.each([
+  { args: ['--lan'], environment: {}, address: '0.0.0.0', warns: true },
+  {
+    args: ['--host', '192.168.1.20'],
+    environment: {},
+    address: '192.168.1.20',
+    warns: true,
+  },
+  {
+    args: [],
+    environment: { PORCELAIN_HOST: '192.168.1.21' },
+    address: '192.168.1.21',
+    warns: true,
+  },
+  { args: [], environment: {}, address: '127.0.0.1', warns: false },
+  {
+    args: ['--host', '::1'],
+    environment: {},
+    address: '[::1]',
+    warns: false,
+  },
+  {
+    args: ['--host', '::ffff:127.0.0.1'],
+    environment: {},
+    address: '[::ffff:127.0.0.1]',
+    warns: false,
+  },
+])(
+  'discloses the startup listener at $address',
+  async ({ args, environment, address, warns }) => {
+    const ready = Promise.withResolvers<void>();
+    const abort = new AbortController();
+    const output: string[] = [];
+    const runtime = Effect.runPromiseExit(
+      runCli(['serve', ...args], environment, {
+        homeDirectory: '/home/agent',
+        startServer: (settings) =>
+          Effect.succeed({
+            address: `http://${settings.host.includes(':') ? `[${settings.host}]` : settings.host}:4173`,
+            socketPath: '/tmp/fixture.sock',
+            close: () => Effect.void,
+          }),
+        stdout: (message) => {
+          output.push(message);
+          if (message.startsWith('Pair a device with')) ready.resolve();
+        },
+      }),
+      { signal: abort.signal },
+    );
+    try {
+      await Promise.race([ready.promise, runtime]);
+      expect(output).toContain(
+        `Porcelain listening at http://${address}:4173\n`,
+      );
+      if (warns)
+        expect(output).toContain(
+          'Warning: LAN sharing uses unencrypted HTTP.\n',
+        );
+      else expect(output.join('')).not.toContain('unencrypted HTTP');
+    } finally {
+      abort.abort();
+      await runtime;
+    }
+  },
 );
 
 it.effect(
