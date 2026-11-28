@@ -8,6 +8,30 @@ import type { WorktreeSelection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
+import { RequestError } from '../../../shared/api/request-error.ts';
+import { commentFailureText } from '../rules/comments.ts';
+
+const REVIEW_MAY_HAVE_POSTED =
+  'GitHub may have received this review. Check the pull request before posting again.';
+
+const DEFINITE_POST_FAILURES: ReadonlySet<string> = new Set([
+  'ReviewChangedError',
+  'PullRequestReviewFailedError',
+]);
+
+export function postReviewFailureText(error: unknown): string {
+  if (error instanceof RequestError && error.status === 401)
+    return commentFailureText(error, 'Authentication required');
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    typeof error.name === 'string' &&
+    DEFINITE_POST_FAILURES.has(error.name)
+  )
+    return commentFailureText(error, REVIEW_MAY_HAVE_POSTED);
+  return REVIEW_MAY_HAVE_POSTED;
+}
 
 export const commentCommands = Atom.family(
   ({ connection, scope }: WorktreeSelection) => {

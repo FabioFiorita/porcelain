@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useAtom, useAtomSet } from '@effect/atom-react';
 import type { Atom } from 'effect/reactivity';
-import { commandBinding, commentCommands } from '@porcelain/client/comments';
+import {
+  commandBinding,
+  commentCommands,
+  postReviewFailureText,
+} from '@porcelain/client/comments';
 import {
   commentFailureText,
-  postReviewFailureText,
   reviewUnavailableText,
   type CommentAnchor,
 } from '@porcelain/client/comments/rules';

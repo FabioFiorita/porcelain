@@ -6,8 +6,7 @@ import { Effect, Layer } from 'effect';
 import { AsyncResult, AtomRegistry } from 'effect/reactivity';
 import { expect, it, onTestFinished } from 'vite-plus/test';
 import { commandBinding } from '../../../shared/api/command-binding.ts';
-import { postReviewFailureText } from '../rules/comments.ts';
-import { commentCommands } from './comments.ts';
+import { commentCommands, postReviewFailureText } from './comments.ts';
 
 const scope = { projectId: 'project', worktreeId: '0'.repeat(32) };
 const request = {
@@ -75,6 +74,12 @@ it.each([
 );
 
 it.each([
+  {
+    refusal: 'Porcelain rejected the pairing before posting',
+    statusCode: 401,
+    error: 'Unauthorized',
+    message: 'Authentication required',
+  },
   {
     refusal: 'GitHub refused the review',
     statusCode: 502,

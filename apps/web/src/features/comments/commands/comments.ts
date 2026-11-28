@@ -2,10 +2,13 @@ import { useAtom } from '@effect/atom-react';
 import type { Atom } from 'effect/reactivity';
 import type { ReviewPreviewResponse } from '@porcelain/contracts/comments';
 import { useState } from 'react';
-import { commandBinding, commentCommands } from '@porcelain/client/comments';
+import {
+  commandBinding,
+  commentCommands,
+  postReviewFailureText,
+} from '@porcelain/client/comments';
 import {
   commentFailureText as failureText,
-  postReviewFailureText,
   reviewUnavailableText,
 } from '@porcelain/client/comments/rules';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
