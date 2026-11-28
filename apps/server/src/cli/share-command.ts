@@ -1,10 +1,11 @@
 import { Effect } from 'effect';
+import { isNonLoopbackHttpAddress } from '@porcelain/access/rules';
 import {
   type ReadRemoteAccessResponse,
   type RemoteAccessChange,
 } from '@porcelain/contracts/access';
 import type { Limits } from '../config/limits.ts';
-import { LAN_DISCLOSURE, LAN_DISCLOSURE_HEADING } from './lan-disclosure.ts';
+import { LAN_WARNING_LINES } from './lan-disclosure.ts';
 import type { ShareAction } from './settings.ts';
 import { ownerClient, ownerRequest } from './owner-client.ts';
 
@@ -18,7 +19,7 @@ type Route = ReadRemoteAccessResponse['routes'][RouteName];
 type FailureReason = Extract<Route['status'], { kind: 'failed' }>['reason'];
 
 const ROUTES: readonly { name: RouteName; label: string }[] = [
-  { name: 'lan', label: 'Local network' },
+  { name: 'lan', label: 'Managed LAN  ' },
   { name: 'tailnet', label: 'Tailscale    ' },
   { name: 'cloudflare', label: 'Cloudflare   ' },
 ];
@@ -67,15 +68,18 @@ function state(access: ReadRemoteAccessResponse, route: RouteName): string {
 }
 
 function report(access: ReadRemoteAccessResponse): string {
-  const lines = [`Porcelain at ${printable(access.serviceUrl)}`];
+  const serviceUrl = printable(access.serviceUrl);
+  const lines = [`Porcelain at ${serviceUrl}`];
+  const startupLan = isNonLoopbackHttpAddress(access.serviceUrl);
+  if (startupLan) lines.push(`  Startup listener  on  ${serviceUrl}`);
   for (const { name, label } of ROUTES)
     lines.push(`  ${label}  ${state(access, name)}`);
-  if (access.routes.lan.status.kind === 'on')
+  const lan = access.routes.lan;
+  if (startupLan || lan.enabled || lan.status.kind === 'on')
+    lines.push('', ...LAN_WARNING_LINES);
+  if (startupLan)
     lines.push(
-      '',
-      `Warning: ${LAN_DISCLOSURE_HEADING}`,
-      LAN_DISCLOSURE,
-      'Configure Tailscale with porcelain share tailscale <hostname>.',
+      'To close the startup listener to the network, restart with porcelain serve --host 127.0.0.1.',
     );
   const network = access.lanNetwork ?? access.localNetwork;
   if (network !== undefined)
@@ -193,7 +197,7 @@ export const shareRemoteAccess = Effect.fn('shareRemoteAccess')(function* (
   if (requested === undefined) {
     output.stdout(report(current));
     if (action.kind === 'check')
-      output.stderr('Nothing is shared, so there is nothing to check.\n');
+      output.stderr('No managed sharing routes to check.\n');
     return action.kind === 'check' ? 1 : 0;
   }
   const changed = yield* ownerRequest(

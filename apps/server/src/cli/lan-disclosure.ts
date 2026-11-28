@@ -1,3 +1,13 @@
-export const LAN_DISCLOSURE_HEADING = 'LAN sharing uses unencrypted HTTP.';
-export const LAN_DISCLOSURE =
-  'Anyone on the same network can read what Porcelain shows and the device credentials it sends. For an encrypted connection, use Tailscale.';
+import { LAN_TRANSPORT_DISCLOSURE } from '@porcelain/contracts/access/lan-disclosure';
+
+export const LAN_DISCLOSURE = {
+  heading: 'LAN sharing uses unencrypted HTTP.',
+  details: LAN_TRANSPORT_DISCLOSURE,
+  tailscaleCommand: 'porcelain share tailscale <hostname>',
+};
+
+export const LAN_WARNING_LINES = [
+  `Warning: ${LAN_DISCLOSURE.heading}`,
+  LAN_DISCLOSURE.details,
+  `Configure Tailscale with ${LAN_DISCLOSURE.tailscaleCommand}.`,
+];
