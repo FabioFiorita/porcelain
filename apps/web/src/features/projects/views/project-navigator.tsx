@@ -36,6 +36,7 @@ import {
   navigatorEntryLabel,
   navigatorEntrySelected,
   navigatorCardChangesLabel,
+  navigatorGroupsBy,
   nameEnd,
   navigatorChecksLabel,
   navigatorRowTitle,
@@ -200,8 +201,11 @@ export function ProjectNavigator({
       searching,
     }),
   }));
-  const groups = Map.groupBy(shownProjects, ({ source }) => source.groupKey);
-  const members = Map.groupBy(allProjects, (source) => source.groupKey);
+  const groups = navigatorGroupsBy(
+    shownProjects,
+    ({ source }) => source.groupKey,
+  );
+  const members = navigatorGroupsBy(allProjects, (source) => source.groupKey);
   const setShowingAll = (key: string, showingAll: boolean) =>
     setState((current) => ({
       ...current,

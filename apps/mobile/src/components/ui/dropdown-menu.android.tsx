@@ -10,6 +10,7 @@ import {
 export function NativeDropdownMenu({
   actions,
   children,
+  heading,
 }: {
   actions: readonly {
     id: string;
@@ -18,6 +19,7 @@ export function NativeDropdownMenu({
     disabled?: boolean;
   }[];
   children: (open: () => void) => ReactElement;
+  heading?: string | undefined;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
@@ -32,6 +34,13 @@ export function NativeDropdownMenu({
           </RNHostView>
         </DropdownMenu.Trigger>
         <DropdownMenu.Items>
+          {heading && (
+            <DropdownMenuItem enabled={false} onClick={() => undefined}>
+              <DropdownMenuItem.Text>
+                <Text>{heading}</Text>
+              </DropdownMenuItem.Text>
+            </DropdownMenuItem>
+          )}
           {actions.map((action) => (
             <DropdownMenuItem
               key={action.id}

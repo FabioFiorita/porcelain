@@ -1,5 +1,20 @@
 import type { EnvironmentIcon } from '@porcelain/contracts/access';
 import { worktreeLabel, type Project } from './inventory.ts';
+
+export function navigatorGroupsBy<T, Key>(
+  entries: readonly T[],
+  keyOf: (entry: T) => Key,
+): Map<Key, T[]> {
+  const groups = new Map<Key, T[]>();
+  for (const entry of entries) {
+    const key = keyOf(entry);
+    const group = groups.get(key);
+    if (group) group.push(entry);
+    else groups.set(key, [entry]);
+  }
+  return groups;
+}
+
 export type NavigatorFilter = {
   projects: readonly string[] | undefined;
   environments: readonly string[] | undefined;

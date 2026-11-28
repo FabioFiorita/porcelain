@@ -81,6 +81,23 @@ test('matching Git remotes share one project heading and keep their checkout rou
     exact: true,
   });
   await expect(collapse).toHaveCount(1);
+  for (const [project, computer] of [
+    [localProject.name, local.environment.name],
+    [remoteProject.name, other.environment.name],
+  ]) {
+    await sidebar
+      .getByRole('button', {
+        name: `Project actions: ${project} · ${computer}`,
+        exact: true,
+      })
+      .hover();
+    await expect(
+      page.getByRole('tooltip', {
+        name: `Project actions · ${computer}`,
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
   const localRow = sidebar.getByRole('button', {
     name: new RegExp(
       mainCheckoutPattern(localProject.name, local.environment.name),

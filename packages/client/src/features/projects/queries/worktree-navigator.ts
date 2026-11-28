@@ -9,6 +9,7 @@ import {
 } from './pull-requests.ts';
 import {
   navigatorEntryMatches,
+  navigatorGroupsBy,
   navigatorProjectVisible,
   navigatorFilterSections,
   navigatorInventoryEntries,
@@ -248,7 +249,10 @@ function navigator(
         a.key.localeCompare(b.key),
     );
     if (groupRepositories) {
-      const copies = Map.groupBy(all, ({ project }) => project.repositoryKey);
+      const copies = navigatorGroupsBy(
+        all,
+        ({ project }) => project.repositoryKey,
+      );
       for (const [repositoryKey, members] of copies) {
         if (
           !repositoryKey ||
