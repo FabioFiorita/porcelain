@@ -1,4 +1,5 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
+import { buildSync } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -9,10 +10,21 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vite-plus/test';
 
 let root: string;
+const buildSources = Object.keys(
+  buildSync({
+    entryPoints: ['scripts/build-package.ts'],
+    bundle: true,
+    format: 'esm',
+    metafile: true,
+    packages: 'external',
+    platform: 'node',
+    write: false,
+  }).metafile.inputs,
+);
 const metadata = {
   type: 'module',
   version: '1.2.3',
@@ -25,43 +37,54 @@ const build = (manifest: unknown) => {
     encoding: 'utf8',
   });
 };
-const pinEffectRuntimeDependencies = (
-  source: string,
-  dependencies: Record<string, string>,
-): unknown => {
+function inspectBuildScript(program: string, input?: string): string {
   const result = spawnSync(
     process.execPath,
     [
       '--input-type=module',
       '-e',
       `
-    import { readFileSync } from 'node:fs';
-    const target = process.argv[1];
-    process.argv[1] = 'package-proof';
-    const { pinEffectRuntimeDependencies } = await import(target);
-    const input = JSON.parse(readFileSync(0, 'utf8'));
-    process.stdout.write(JSON.stringify(pinEffectRuntimeDependencies(input.source, input.dependencies)));
-  `,
+        const target = process.argv[1];
+        process.argv[1] = 'package-proof';
+        const packaging = await import(target);
+        ${program}
+      `,
       join(root, 'scripts/build-package.ts'),
     ],
-    { input: JSON.stringify({ source, dependencies }), encoding: 'utf8' },
+    { input, encoding: 'utf8' },
   );
   if (result.status !== 0) throw new Error(result.stderr);
-  return JSON.parse(result.stdout);
-};
+  return result.stdout;
+}
+
+const pinEffectRuntimeDependencies = (
+  source: string,
+  dependencies: Record<string, string>,
+): unknown =>
+  JSON.parse(
+    inspectBuildScript(
+      `
+        const { readFileSync } = await import('node:fs');
+        const input = JSON.parse(readFileSync(0, 'utf8'));
+        process.stdout.write(JSON.stringify(packaging.pinEffectRuntimeDependencies(input.source, input.dependencies)));
+      `,
+      JSON.stringify({ source, dependencies }),
+    ),
+  );
 
 beforeEach(() => {
   root = mkdtempSync(join(temporaryRoot, 'porcelain-package-metadata-'));
-  mkdirSync(join(root, 'scripts'));
-  copyFileSync(
-    resolve('scripts/build-package.ts'),
-    join(root, 'scripts/build-package.ts'),
-  );
+  for (const source of buildSources) {
+    const target = join(root, source);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(resolve(source), target);
+  }
   symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'dir');
-  mkdirSync(join(root, 'apps/server/src/cli'), { recursive: true });
-  copyFileSync(
-    resolve('apps/server/src/cli/lan-disclosure.ts'),
-    join(root, 'apps/server/src/cli/lan-disclosure.ts'),
+  mkdirSync(join(root, 'apps/server'), { recursive: true });
+  symlinkSync(
+    resolve('apps/server/node_modules'),
+    join(root, 'apps/server/node_modules'),
+    'dir',
   );
   writeFileSync(
     join(root, 'apps/server/package.json'),
@@ -71,6 +94,23 @@ beforeEach(() => {
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
+
+it.each([
+  ['Quick start', 'serve --lan'],
+  ['Background service', 'porcelain share lan on'],
+])(
+  'shows the encryption warning and Tailscale command in the %s README section',
+  (heading, command) => {
+    const readme = inspectBuildScript(
+      "process.stdout.write(packaging.packageReadme('1.2.3'));",
+    );
+    const section = readme.split(`## ${heading}\n`)[1]?.split('\n## ')[0];
+    expect(section).toContain(command);
+    expect(section).toContain('unencrypted HTTP');
+    expect(section).toContain('device credentials');
+    expect(section).toContain('`porcelain share tailscale <hostname>`');
+  },
+);
 
 it('accepts explicit release metadata and then reports missing build inputs before creating output', () => {
   const result = build(metadata);

@@ -48,6 +48,12 @@ export function isLoopbackHostname(hostname: string): boolean {
   return IPV4.test(hostname) && hostname.startsWith('127.');
 }
 
+export function isNonLoopbackHttpAddress(address: string): boolean {
+  if (!address.startsWith('http://')) return false;
+  const hostname = canonicalHostname(URL.parse(address)?.hostname ?? '');
+  return hostname === undefined || !isLoopbackHostname(hostname);
+}
+
 export function hostnameAllowed(hostname: string, policy: HostPolicy): boolean {
   if (isLoopbackHostname(hostname)) return true;
   if (canonicalList(policy.allowedHosts).includes(hostname)) return true;
