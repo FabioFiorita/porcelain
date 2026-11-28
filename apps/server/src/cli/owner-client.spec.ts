@@ -58,14 +58,24 @@ async function fixture(
 }
 
 const sharingOff = { enabled: false, status: { kind: 'off' } };
+const lanOn = {
+  enabled: true,
+  status: { kind: 'on', urls: ['http://192.168.1.20:4173'] },
+};
 
 it.each([
   {
-    name: 'plain HTTP LAN sharing',
-    lan: {
-      enabled: true,
-      status: { kind: 'on', urls: ['http://192.168.1.20:4173'] },
-    },
+    name: 'LAN already on',
+    lan: lanOn,
+    enableLan: false,
+    tailnet: sharingOff,
+    expectedStatus: 'Local network  on  http://192.168.1.20:4173',
+    warns: true,
+  },
+  {
+    name: 'LAN turned on by the command',
+    lan: sharingOff,
+    enableLan: true,
     tailnet: sharingOff,
     expectedStatus: 'Local network  on  http://192.168.1.20:4173',
     warns: true,
@@ -73,6 +83,7 @@ it.each([
   {
     name: 'HTTPS-only sharing',
     lan: sharingOff,
+    enableLan: false,
     tailnet: {
       enabled: true,
       status: { kind: 'on', urls: ['https://laptop.example.ts.net'] },
@@ -83,19 +94,24 @@ it.each([
   {
     name: 'sharing off',
     lan: sharingOff,
+    enableLan: false,
     tailnet: sharingOff,
     expectedStatus: 'Local network  off',
     warns: false,
   },
 ])(
   'reports the LAN status and disclosure with $name',
-  async ({ lan, tailnet, expectedStatus, warns }) => {
-    const test = await fixture((path) =>
+  async ({ lan, enableLan, tailnet, expectedStatus, warns }) => {
+    const test = await fixture((path, body) =>
       path === '/remote-access'
         ? {
             status: 200,
             body: {
-              routes: { lan, tailnet, cloudflare: sharingOff },
+              routes: {
+                lan: body === undefined ? lan : lanOn,
+                tailnet,
+                cloudflare: sharingOff,
+              },
               serviceUrl: 'http://127.0.0.1:4173',
               editing: { fingerprint: 'a'.repeat(64) },
             },
@@ -107,7 +123,7 @@ it.each([
     const code = await Effect.runPromise(
       shareRemoteAccess(
         test.directory,
-        { kind: 'show' },
+        enableLan ? { kind: 'lan', on: true } : { kind: 'show' },
         {
           stdout: (message) => stdout.push(message),
           stderr: (message) => stderr.push(message),
@@ -118,12 +134,21 @@ it.each([
 
     expect(code).toBe(0);
     expect(stderr).toEqual([]);
+    if (enableLan)
+      expect(test.calls).toContainEqual({
+        method: 'PATCH',
+        path: '/remote-access',
+        body: { expected: 'a'.repeat(64), change: { lan: true } },
+      });
     const report = stdout.join('');
     expect(report.split('\n')).toContain(`  ${expectedStatus}`);
-    const warning =
-      'Warning: LAN sharing uses unencrypted HTTP. Anyone on the same network can read repository data and device credentials sent over this connection.';
-    if (warns) expect(report).toContain(warning);
-    else expect(report).not.toContain('Warning: LAN sharing');
+    if (warns) {
+      expect(report).toContain('Warning: LAN sharing uses unencrypted HTTP.');
+      expect(report).toContain(
+        'Anyone on the same network can read what Porcelain shows and the device credentials it sends. For an encrypted connection, use Tailscale.',
+      );
+      expect(report).toContain('porcelain share tailscale <hostname>');
+    } else expect(report).not.toContain('Warning: LAN sharing');
   },
 );
 
