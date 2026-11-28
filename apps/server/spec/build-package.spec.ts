@@ -58,8 +58,15 @@ beforeEach(() => {
     join(root, 'scripts/build-package.ts'),
   );
   symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'dir');
-  mkdirSync(join(root, 'apps/server'), { recursive: true });
-  writeFileSync(join(root, 'apps/server/package.json'), '{"dependencies":{}}');
+  mkdirSync(join(root, 'apps/server/src/cli'), { recursive: true });
+  copyFileSync(
+    resolve('apps/server/src/cli/lan-disclosure.ts'),
+    join(root, 'apps/server/src/cli/lan-disclosure.ts'),
+  );
+  writeFileSync(
+    join(root, 'apps/server/package.json'),
+    '{"type":"module","dependencies":{}}',
+  );
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
