@@ -4,6 +4,7 @@ import {
   type RemoteAccessChange,
 } from '@porcelain/contracts/access';
 import type { Limits } from '../config/limits.ts';
+import { LAN_DISCLOSURE, LAN_DISCLOSURE_HEADING } from './lan-disclosure.ts';
 import type { ShareAction } from './settings.ts';
 import { ownerClient, ownerRequest } from './owner-client.ts';
 
@@ -69,6 +70,13 @@ function report(access: ReadRemoteAccessResponse): string {
   const lines = [`Porcelain at ${printable(access.serviceUrl)}`];
   for (const { name, label } of ROUTES)
     lines.push(`  ${label}  ${state(access, name)}`);
+  if (access.routes.lan.status.kind === 'on')
+    lines.push(
+      '',
+      `Warning: ${LAN_DISCLOSURE_HEADING}`,
+      LAN_DISCLOSURE,
+      'Configure Tailscale with porcelain share tailscale <hostname>.',
+    );
   const network = access.lanNetwork ?? access.localNetwork;
   if (network !== undefined)
     lines.push(
