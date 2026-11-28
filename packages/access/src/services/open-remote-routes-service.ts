@@ -37,6 +37,7 @@ export class OpenRemoteRoutesService extends Context.Service<
   {
     readonly execute: (
       input: OpenRemoteRoutesInput,
+      observeLan?: (listening: boolean) => Effect.Effect<unknown>,
     ) => Effect.Effect<void, never>;
   }
 >()('@porcelain/access/OpenRemoteRoutesService') {
@@ -54,10 +55,9 @@ export class OpenRemoteRoutesService extends Context.Service<
           settings: RemoteAccessSettings,
           found: NetworkAddress[],
         ): Effect.fn.Return<RouteState, never> {
-          const here = localNetwork(
-            found,
-            yield* networkAddresses.defaultRoutes(),
-          );
+          const here = settings.lan
+            ? localNetwork(found, yield* networkAddresses.defaultRoutes())
+            : undefined;
           if (!settings.lan || !sameNetwork(here, settings.lanNetwork)) {
             yield* routeListeners.close({ route: 'lan' });
             return settings.lan ? { kind: 'paused' } : { kind: 'off' };
@@ -151,6 +151,7 @@ export class OpenRemoteRoutesService extends Context.Service<
       return {
         execute: Effect.fn('OpenRemoteRoutesService.execute')(function* (
           input: OpenRemoteRoutesInput,
+          observeLan?: (listening: boolean) => Effect.Effect<unknown>,
         ): Effect.fn.Return<void, never> {
           const saved = yield* remoteAccess.read();
           const settings = input.closing
@@ -158,6 +159,7 @@ export class OpenRemoteRoutesService extends Context.Service<
             : saved;
           const current = routeStates.read().states;
           const lan = yield* operationLan(settings, networkAddresses.list());
+          if (observeLan !== undefined) yield* observeLan(lan.kind === 'on');
           const tailnet = yield* operationTailnet(settings, current.tailnet);
           const opened = { ...current, lan, tailnet: tailnet.state };
           operationSave(opened, tailnet.proxy);

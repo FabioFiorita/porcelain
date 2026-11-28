@@ -1,15 +1,14 @@
 import { execFileSync } from 'node:child_process';
+import { packageBuildInputs } from './package-build-inputs.ts';
 
-const packageInputs = [
+const packageInputs = new Set([
+  ...packageBuildInputs,
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
-  'apps/server/src/cli/lan-disclosure.ts',
-  'packages/contracts/package.json',
-  'packages/contracts/src/access/lan-disclosure.ts',
-  'scripts/build-package.ts',
+  'ci/package-build-inputs.ts',
   'scripts/check-package.sh',
-];
+]);
 
 const browserIntegrationSpec =
   /^apps\/web\/spec\/integration\/[^/]+\.test\.tsx$/;
@@ -96,7 +95,7 @@ export function runtimePlan(
     storage:
       allRuntime ||
       changed.some((path) => path.startsWith('packages/storage/')),
-    package: allRuntime || packageInputs.some((path) => changedPaths.has(path)),
+    package: allRuntime || changed.some((path) => packageInputs.has(path)),
     shards: release ? [1, 2, 3, 4] : [1],
     'browser-shards': fullBrowserIntegration ? [1, 2, 3, 4, 5, 6] : [1],
     integration: [...integration].map(relativeToWeb),

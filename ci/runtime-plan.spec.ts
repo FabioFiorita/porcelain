@@ -93,13 +93,16 @@ it('prints the full runtime plan without a comparison commit', () => {
   expect(result.stdout).toContain('desktop=true\n');
 });
 
-it.each(['scripts/check-package.sh', 'scripts/build-package.ts'])(
-  'runs the package job when %s changes',
-  (path) => {
-    expect(runtimePlan(false, [path], [])).toMatchObject({
-      package: true,
-      server: false,
-      desktop: false,
-    });
-  },
-);
+it.each([
+  'scripts/check-package.sh',
+  'scripts/build-package.ts',
+  'apps/server/src/cli/lan-disclosure.ts',
+  'packages/contracts/package.json',
+  'packages/contracts/src/access/lan-disclosure.ts',
+])('runs the package job when %s changes', (path) => {
+  expect(runtimePlan(false, [path], [])).toMatchObject({
+    package: true,
+    server: false,
+    desktop: false,
+  });
+});

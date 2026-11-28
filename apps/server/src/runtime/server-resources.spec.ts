@@ -34,6 +34,7 @@ describe('managed server resources', () => {
               );
               return {
                 jobs: [],
+                managedLanAtStartup: Effect.succeed(false),
                 network: listener,
                 owner: listener,
                 close: () => Effect.void,
@@ -99,6 +100,7 @@ describe('managed server resources', () => {
           order.push('opened');
           return {
             jobs: [],
+            managedLanAtStartup: Effect.succeed(false),
             network: listener,
             owner: listener,
             close: () => Effect.void,

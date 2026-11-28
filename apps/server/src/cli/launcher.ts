@@ -26,9 +26,12 @@ export const runLocalServer = Effect.fn('runLocalServer')(function* (
 ) {
   const server = yield* dependencies.startServer(settings, dependencies.host);
   return yield* Effect.gen(function* () {
+    const warns =
+      isNonLoopbackHttpAddress(server.address) ||
+      (yield* server.managedLanAtStartup);
     yield* Effect.sync(() => {
       dependencies.output(`Porcelain listening at ${server.address}`);
-      if (isNonLoopbackHttpAddress(server.address))
+      if (warns)
         for (const line of LAN_WARNING_LINES) dependencies.output(line);
       dependencies.output(`Owner socket: ${server.socketPath}`);
       dependencies.output(

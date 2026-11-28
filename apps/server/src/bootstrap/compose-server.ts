@@ -471,6 +471,7 @@ function serverResources(
         });
         return {
           jobs,
+          managedLanAtStartup: access.managedLanAtStartup,
           network,
           owner: createOwnerServer({
             application: { ...useCases, comments: { owner: comments.owner } },

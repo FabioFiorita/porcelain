@@ -19,10 +19,14 @@ type Route = ReadRemoteAccessResponse['routes'][RouteName];
 type FailureReason = Extract<Route['status'], { kind: 'failed' }>['reason'];
 
 const ROUTES: readonly { name: RouteName; label: string }[] = [
-  { name: 'lan', label: 'Managed LAN  ' },
-  { name: 'tailnet', label: 'Tailscale    ' },
-  { name: 'cloudflare', label: 'Cloudflare   ' },
+  { name: 'lan', label: 'Managed LAN' },
+  { name: 'tailnet', label: 'Tailscale' },
+  { name: 'cloudflare', label: 'Cloudflare' },
 ];
+
+function statusLine(label: string, value: string): string {
+  return `  ${label.padEnd(11)}  ${value}`;
+}
 
 function printable(value: string): string {
   return value.replace(/\p{Cc}/gu, '?');
@@ -71,21 +75,21 @@ function report(access: ReadRemoteAccessResponse): string {
   const serviceUrl = printable(access.serviceUrl);
   const lines = [`Porcelain at ${serviceUrl}`];
   const startupLan = isNonLoopbackHttpAddress(access.serviceUrl);
-  if (startupLan) lines.push(`  Startup listener  on  ${serviceUrl}`);
+  if (startupLan) lines.push(statusLine('Startup LAN', `on  ${serviceUrl}`));
   for (const { name, label } of ROUTES)
-    lines.push(`  ${label}  ${state(access, name)}`);
+    lines.push(statusLine(label, state(access, name)));
   const lan = access.routes.lan;
   if (startupLan || lan.enabled || lan.status.kind === 'on')
     lines.push('', ...LAN_WARNING_LINES);
   if (startupLan)
     lines.push(
-      'To close the startup listener to the network, restart with porcelain serve --host 127.0.0.1.',
+      'To close the startup LAN listener, restart with porcelain serve --host 127.0.0.1.',
     );
   const network = access.lanNetwork ?? access.localNetwork;
   if (network !== undefined)
     lines.push(
       '',
-      `Local network: ${printable(network.subnet)} through ${printable(network.interfaceName)}`,
+      `LAN subnet: ${printable(network.subnet)} through ${printable(network.interfaceName)}`,
     );
   if (access.tailnetHostname !== undefined)
     lines.push(`Tailscale name: ${printable(access.tailnetHostname)}`);

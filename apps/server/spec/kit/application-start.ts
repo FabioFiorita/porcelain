@@ -79,6 +79,7 @@ export async function applicationStartFixture(
             return {
               network,
               owner,
+              managedLanAtStartup: Effect.succeed(false),
               jobs: [
                 {
                   start: () =>

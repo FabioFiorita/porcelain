@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   canonicalHostname,
   hostnameAllowed,
+  isNonLoopbackHttpAddress,
   pairingAddressReachable,
   reachableAt,
 } from './host-policy.ts';
@@ -24,6 +25,26 @@ describe('canonicalHostname', () => {
     expect(canonicalHostname('fe80::1%eth0')).toBeUndefined();
     expect(canonicalHostname('1::2::3')).toBeUndefined();
   });
+});
+
+describe('startup HTTP bind addresses', () => {
+  it.each([
+    ['http://[::]:4173', true],
+    ['http://0.0.0.0:4173', true],
+    ['http://192.168.1.20:4173', true],
+    ['http://127.0.0.2:4173', false],
+    ['http://[::1]:4173', false],
+    ['http://[::ffff:127.0.0.1]:4173', false],
+    ['http://[::ffff:192.168.1.20]:4173', true],
+    ['http://[fe80::1%eth0]:4173', true],
+    ['http://[', true],
+    ['https://192.168.1.20:4173', false],
+  ])(
+    'classifies %s as a non-loopback HTTP listener: %s',
+    (address, exposed) => {
+      expect(isNonLoopbackHttpAddress(address)).toBe(exposed);
+    },
+  );
 });
 
 describe('hostnameAllowed', () => {

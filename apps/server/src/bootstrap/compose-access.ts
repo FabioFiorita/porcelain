@@ -5,7 +5,8 @@ import { EventPublisher } from '../ports/event-publisher.ts';
 import { ServiceUpdateRunner } from '../ports/service-update-runner.ts';
 import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
-import { Effect, Layer } from 'effect';
+import { ManagedLanStartup } from '../runtime/managed-lan-startup.ts';
+import { Deferred, Effect, Layer } from 'effect';
 import { accessServicesLayer } from './access-layers.ts';
 import { accessRoutes } from '../http/routes/access/access-api.ts';
 import {
@@ -58,6 +59,7 @@ export function composeAccess(
   const ports = Layer.mergeAll(
     Layer.succeed(Lanes, lanes),
     Layer.succeed(LaneKeys, laneKeys),
+    ManagedLanStartup.layer,
     Layer.succeed(ServiceUpdateRunner, dependencies.serviceUpdateRunner),
     Layer.succeed(EventPublisher, context.events),
     Layer.succeed(ReadEnvironmentService, readEnvironment),
@@ -146,7 +148,12 @@ export function composeAccess(
         setManagementPermission: yield* SetManagementPermissionUseCase,
         authorizeSharing: yield* AuthorizeSharingUseCase,
       };
-      return { ...useCases, routes: accessRoutes(useCases) };
+      const managedLanStartup = yield* ManagedLanStartup;
+      return {
+        ...useCases,
+        managedLanAtStartup: Deferred.await(managedLanStartup),
+        routes: accessRoutes(useCases),
+      };
     }).pipe(Effect.provideContext(runtime));
   });
 }
