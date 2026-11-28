@@ -81,6 +81,11 @@ beforeEach(() => {
   }
   symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'dir');
   mkdirSync(join(root, 'apps/server'), { recursive: true });
+  symlinkSync(
+    resolve('apps/server/node_modules'),
+    join(root, 'apps/server/node_modules'),
+    'dir',
+  );
   writeFileSync(
     join(root, 'apps/server/package.json'),
     '{"type":"module","dependencies":{}}',
