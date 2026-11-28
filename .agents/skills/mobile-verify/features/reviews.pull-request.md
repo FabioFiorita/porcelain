@@ -55,6 +55,8 @@ Preconditions: [surface baseline](README.md). Run `$C walkthrough sample` for br
 
 Verify loading (one delayed spinner), missing PR, rate limit and disconnected states, then retry after recovery. Verify an Android phone and a tablet in landscape and portrait (one column, capped width). Report iOS proof separately.
 
+To check comment refusal, have the fake serve the same PR number from two repositories. Type a draft, switch the checkout origin and send. The composer keeps the text, explains that the checkout points to a different GitHub repository and sends no POST to the fake. Reopen the current PR and send a new draft. Check that the fake records one POST to the new repository.
+
 ## Description evidence
 
 Seed the pull request description with a heading, a list, inline code, a fenced block, a link, a Markdown image with a reachable URL, one unreachable image with a meaningful alt label and one image with an unsafe URL scheme. Description shows them as text inside the page: headings, bullets, code and a tappable link; reachable images fit the content width and keep their aspect ratio, and tapping one opens it; an unreachable or rejected image shows `Image unavailable: <alt>`. Repeat with light and dark appearance.

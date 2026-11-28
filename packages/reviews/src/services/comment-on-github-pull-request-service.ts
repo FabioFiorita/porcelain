@@ -3,13 +3,22 @@ import { PullRequestActionRefusedError } from '../errors/pull-request-action-ref
 import { GitHubPullRequestActions } from '../ports/github-pull-request-actions.ts';
 import type { GitHubWriteTarget } from './rerun-github-checks-service.ts';
 
+function failure(reason: PullRequestActionRefusedError['reason']) {
+  return new PullRequestActionRefusedError({ reason });
+}
+
+type ConfirmedComment = {
+  readonly target: GitHubWriteTarget;
+  readonly expectedRepository: string;
+  readonly body: string;
+};
+
 export class CommentOnGitHubPullRequestService extends Context.Service<
   CommentOnGitHubPullRequestService,
   {
-    readonly execute: (input: {
-      target: GitHubWriteTarget;
-      body: string;
-    }) => Effect.Effect<{ url: string }, PullRequestActionRefusedError>;
+    readonly execute: (
+      input: ConfirmedComment | undefined,
+    ) => Effect.Effect<{ url: string }, PullRequestActionRefusedError>;
   }
 >()('@porcelain/reviews/CommentOnGitHubPullRequestService') {
   static readonly layer = Layer.effect(
@@ -18,11 +27,18 @@ export class CommentOnGitHubPullRequestService extends Context.Service<
       const actions = yield* GitHubPullRequestActions;
       return {
         execute: Effect.fn('CommentOnGitHubPullRequestService.execute')(
-          function* ({ target, body }) {
+          function* (input) {
+            if (input === undefined)
+              return yield* failure('comment-target-required');
+            const { target, expectedRepository, body } = input;
             if (target.kind === 'unavailable')
-              return yield* new PullRequestActionRefusedError({
-                reason: target.reason,
-              });
+              return yield* failure(target.reason);
+            const { owner, repo } = target.repository;
+            if (
+              `${owner}/${repo}`.toLowerCase() !==
+              expectedRepository.toLowerCase()
+            )
+              return yield* failure('comment-target-changed');
             return yield* actions.comment({
               ...target.repository,
               account: target.account,

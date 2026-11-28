@@ -57,9 +57,9 @@ export function useCommentOnPullRequest(
   return {
     pending: result.waiting,
     failure: actionFailure(result),
-    submit: async (body: string) => {
+    submit: async (repository: string, comment: string) => {
       if (!allowed()) return;
-      const exit = await run({ body });
+      const exit = await run({ repository, comment });
       if (!Exit.isSuccess(exit)) return;
       onPosted();
       notify({

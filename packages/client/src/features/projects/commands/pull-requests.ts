@@ -8,6 +8,7 @@ import type {
 } from '@porcelain/contracts/projects';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
+import { RequestError } from '../../../shared/api/request-error.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import { requestedReruns } from '../store/pull-request-reruns.ts';
@@ -121,7 +122,19 @@ export const commentOnPullRequest = Atom.family(
             params: { projectId: input.projectId, number: input.number },
             payload,
           }),
-        ).pipe(Effect.ensuring(rereadPullRequests(input)));
+        ).pipe(
+          Effect.mapError((error) =>
+            error instanceof RequestError && error.status === 400
+              ? new RequestError({
+                  status: error.status,
+                  message:
+                    'Update Porcelain on this computer before commenting on GitHub.',
+                  code: error.code,
+                })
+              : error,
+          ),
+          Effect.tap(() => rereadPullRequests(input)),
+        );
       }),
     ),
 );

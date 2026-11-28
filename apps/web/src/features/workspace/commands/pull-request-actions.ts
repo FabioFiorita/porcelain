@@ -61,8 +61,8 @@ export function useCommentOnPullRequest(
   );
   return {
     result,
-    submit: async (body: string) => {
-      const exit = await run({ body });
+    submit: async (repository: string, comment: string) => {
+      const exit = await run({ repository, comment });
       if (!Exit.isSuccess(exit)) return;
       onPosted();
       notify({ title: `Commented on #${number}`, type: 'success' });

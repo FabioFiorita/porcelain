@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import {
+  editPullRequestCommentDraft,
   githubUnavailable,
+  pullRequestCommentBlock,
   pullRequestConversation,
   pullRequestRepository,
   pullRequestState,
   pullRequestStateLabel,
   pullReviewState,
   PULL_REQUEST_COMMENT_CHARACTERS,
+  type PullRequestCommentDraft,
   type PullRequestRead,
 } from '@porcelain/client/projects/rules';
 import { useComputerConnection } from '../../projects/index';
@@ -295,7 +298,10 @@ function PullRequestConversation({
           everything.
         </Text>
       ) : null}
-      <PullRequestComposer target={target} />
+      <PullRequestComposer
+        target={target}
+        repository={pullRequestRepository(pull.url)?.toLowerCase()}
+      />
     </Box>
   );
 }
@@ -357,21 +363,36 @@ function TimelineEntry({
   );
 }
 
-function PullRequestComposer({ target }: { target: PullRequestRef }) {
-  const [body, setBody] = useState('');
+function PullRequestComposer({
+  target,
+  repository,
+}: {
+  target: PullRequestRef;
+  repository: string | undefined;
+}) {
+  const [draft, setDraft] = useState<PullRequestCommentDraft>();
+  const body = draft?.body ?? '';
   const offline = useWritesBlocked(target.connection.environmentId);
-  const comment = useCommentOnPullRequest(target, () => setBody(''));
+  const writeBlock = offline
+    ? 'The computer is offline.'
+    : pullRequestCommentBlock(draft, repository);
+  const comment = useCommentOnPullRequest(target, () => setDraft(undefined));
   return (
     <MessageComposer
       value={body}
       placeholder="Comment on GitHub"
       maxLength={PULL_REQUEST_COMMENT_CHARACTERS}
       sending={comment.pending}
-      disabled={offline}
-      error={offline ? 'The computer is offline.' : comment.failure}
-      onChangeText={setBody}
+      disabled={Boolean(writeBlock)}
+      error={writeBlock ?? comment.failure}
+      onChangeText={(text) =>
+        setDraft((current) =>
+          editPullRequestCommentDraft(current, repository, text),
+        )
+      }
       onSend={() => {
-        if (body.trim()) void comment.submit(body);
+        if (draft?.repository && body.trim() && !writeBlock)
+          void comment.submit(draft.repository, body);
       }}
     />
   );

@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import {
+  commentOnPullRequestRequestSchema,
   commentOnPullRequestResponseSchema,
   listPullRequestsResponseSchema,
   mergePullRequestResponseSchema,
@@ -236,8 +237,8 @@ export function demoPullRequests() {
       return json(mergePullRequestResponseSchema, { merged: true });
     }
     if (path === `${pullPath}/comments` && method === 'POST') {
-      const { body: text } = Schema.decodeUnknownSync(
-        Schema.Struct({ body: Schema.String }),
+      const { comment: text } = Schema.decodeUnknownSync(
+        commentOnPullRequestRequestSchema,
       )(body);
       timeline = [
         ...timeline,

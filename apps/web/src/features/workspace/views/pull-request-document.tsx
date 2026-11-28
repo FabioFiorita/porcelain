@@ -396,6 +396,7 @@ function PullRequestConversation({
         context={context}
         projectId={projectId}
         number={pull.number}
+        repository={pullRequestRepository(pull.url)?.toLowerCase()}
         reviewAction={
           checkout && (
             <PublishReviewButton owner={{ scope: checkout, context }} />

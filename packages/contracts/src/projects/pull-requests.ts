@@ -129,15 +129,25 @@ export const rerunPullChecksResponseSchema = Schema.Struct({
 export type RerunPullChecksResponse = typeof rerunPullChecksResponseSchema.Type;
 
 export const PULL_REQUEST_COMMENT_CHARACTERS = 65_536;
+const commentBodySchema = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(PULL_REQUEST_COMMENT_CHARACTERS),
+  Schema.isPattern(/\S/),
+);
 export const commentOnPullRequestRequestSchema = Schema.Struct({
-  body: Schema.String.check(
-    Schema.isMinLength(1),
-    Schema.isMaxLength(PULL_REQUEST_COMMENT_CHARACTERS),
-    Schema.isPattern(/\S/),
+  repository: Schema.String.check(
+    Schema.isPattern(/^[a-z0-9-]+\/[a-z0-9._-]+$/i),
   ),
+  comment: commentBodySchema,
 });
 export type CommentOnPullRequestRequest =
   typeof commentOnPullRequestRequestSchema.Type;
+export const commentOnPullRequestPayloadSchema = Schema.Union([
+  commentOnPullRequestRequestSchema,
+  Schema.Struct({ body: commentBodySchema }),
+]);
+export type CommentOnPullRequestPayload =
+  typeof commentOnPullRequestPayloadSchema.Type;
 export const commentOnPullRequestResponseSchema = Schema.Struct({
   url: Schema.String,
 });

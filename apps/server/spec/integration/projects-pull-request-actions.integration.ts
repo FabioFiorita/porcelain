@@ -18,7 +18,7 @@ const JOB_LOG = [
   '',
 ].join('\n');
 
-test('shows a pull request’s checks and a failed job’s log, and re-runs, comments and merges only against the head the developer saw', async ({
+test('keeps pull request actions on the head or repository the developer saw', async ({
   session,
   server,
 }) => {
@@ -39,6 +39,7 @@ import fs from 'node:fs';
 const args = process.argv.slice(2);
 const fixture = JSON.parse(fs.readFileSync(${JSON.stringify(statePath)}, 'utf8'));
 const endpoint = args.find(arg => arg.startsWith('repos/')) ?? '';
+const repository = args.find(arg => arg.startsWith('repo='))?.slice(5);
 const stdin = () => { try { return fs.readFileSync(0, 'utf8'); } catch { return ''; } };
 const write = (input) => fs.appendFileSync(${JSON.stringify(writesPath)}, JSON.stringify({ endpoint, input }) + '\\n');
 const refuse = (line) => { console.error(line); process.exit(1); };
@@ -46,11 +47,20 @@ const job = { __typename: 'CheckRun', databaseId: 61004, name: 'Browser tests', 
 const status = { number: 7, state: 'OPEN', isDraft: false, headRefOid: ${JSON.stringify(HEAD)}, mergeable: 'MERGEABLE', mergeStateStatus: 'BLOCKED', reviewDecision: 'APPROVED', reviewRequests: { nodes: [{ requestedReviewer: { login: 'octo' } }] }, commits: { nodes: [{ commit: { statusCheckRollup: { state: 'FAILURE', contexts: { nodes: [job], pageInfo: { hasNextPage: false } } } } }] } };
 if (args[0] === 'auth' && args[1] === 'status') console.log(JSON.stringify(['fixture']));
 else if (args[0] === 'auth' && args[1] === 'token') console.log('fixture-token');
+else if (args.includes('graphql') && args.some(arg => arg.includes('PullRequestRead'))) {
+  if (repository !== 'project' && repository !== 'replacement') refuse('gh: Not Found (HTTP 404)');
+  const empty = { nodes: [], pageInfo: { hasNextPage: false } };
+  const pullRequest = { ...status, title: repository, url: 'https://github.com/fixture/' + repository + '/pull/7', author: null, headRefName: 'feature', baseRefName: 'main', updatedAt: '2026-11-25T10:00:00Z', commits: { nodes: [] }, body: '', labels: empty, comments: empty, reviews: empty };
+  console.log(JSON.stringify({ data: { repository: { pullRequest } } }));
+}
 else if (args.includes('graphql') && args.some(arg => arg.includes('PullRequestStatus'))) console.log(JSON.stringify({ data: { repository: { viewerPermission: 'WRITE', pullRequest: status } } }));
 else if (endpoint.endsWith('/actions/jobs/61004/logs')) process.stdout.write(${JSON.stringify(JOB_LOG)});
 else if (endpoint.includes('/actions/jobs/') && endpoint.endsWith('/logs')) refuse('gh: Not Found (HTTP 404)');
 else if (endpoint.endsWith('/actions/jobs/61004/rerun')) write(stdin());
-else if (endpoint.endsWith('/issues/7/comments')) { write(JSON.parse(stdin())); console.log(JSON.stringify({ html_url: 'https://github.com/fixture/project/pull/7#issuecomment-1' })); }
+else if (['repos/fixture/project/issues/7/comments', 'repos/fixture/replacement/issues/7/comments'].includes(endpoint)) {
+  write(JSON.parse(stdin()));
+  console.log(JSON.stringify({ html_url: 'https://github.com/fixture/' + endpoint.split('/')[2] + '/pull/7#issuecomment-1' }));
+}
 else if (endpoint.endsWith('/pulls/7/merge')) {
   const input = JSON.parse(stdin());
   if (input.sha !== ${JSON.stringify(HEAD)}) refuse('gh: Head branch was modified. Review and try the merge again. (HTTP 409)');
@@ -115,6 +125,34 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
       await read(session, { method: 'GET', path: `${pull}/jobs/999/log` }),
     ).toEqual({ kind: 'unavailable', reason: 'log-missing' });
 
+    const displayed = record(
+      (await read(session, { method: 'GET', path: pull })).pullRequest,
+    );
+    expect(displayed).toMatchObject({
+      number: 7,
+      url: 'https://github.com/fixture/project/pull/7',
+    });
+    await session.git(
+      'remote',
+      'set-url',
+      'origin',
+      'https://github.com/fixture/replacement.git',
+    );
+    const draft = 'Looks good once the browser tests pass.';
+    const shownRepository = (view: typeof displayed) =>
+      new URL(text(view.url)).pathname.split('/').slice(1, 3).join('/');
+    await refusal(
+      `${pull}/comments`,
+      { repository: shownRepository(displayed), comment: draft },
+      'This checkout now points to a different GitHub repository. Reopen the pull request before commenting.',
+    );
+    await refusal(
+      `${pull}/comments`,
+      { body: draft },
+      'Update Porcelain on this device before commenting on GitHub.',
+    );
+    expect(await writes()).toEqual([]);
+
     await refusal(
       `${pull}/rerun`,
       { headSha: OTHER, target: { kind: 'job', jobId: 61004 } },
@@ -134,14 +172,24 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
       }),
     ).toEqual({ requested: true });
 
+    const reopened = record(
+      (await read(session, { method: 'GET', path: pull })).pullRequest,
+    );
+    expect(reopened).toMatchObject({
+      number: 7,
+      url: 'https://github.com/fixture/replacement/pull/7',
+    });
     expect(
       await read(session, {
         method: 'POST',
         path: `${pull}/comments`,
-        body: { body: 'Looks good once the browser tests pass.' },
+        body: {
+          repository: shownRepository(reopened).toUpperCase(),
+          comment: draft,
+        },
       }),
     ).toEqual({
-      url: 'https://github.com/fixture/project/pull/7#issuecomment-1',
+      url: 'https://github.com/fixture/replacement/pull/7#issuecomment-1',
     });
 
     await refusal(
@@ -168,15 +216,15 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
 
     expect(await writes()).toEqual([
       {
-        endpoint: 'repos/fixture/project/actions/jobs/61004/rerun',
+        endpoint: 'repos/fixture/replacement/actions/jobs/61004/rerun',
         input: '',
       },
       {
-        endpoint: 'repos/fixture/project/issues/7/comments',
+        endpoint: 'repos/fixture/replacement/issues/7/comments',
         input: { body: 'Looks good once the browser tests pass.' },
       },
       {
-        endpoint: 'repos/fixture/project/pulls/7/merge',
+        endpoint: 'repos/fixture/replacement/pulls/7/merge',
         input: { merge_method: 'squash', sha: HEAD },
       },
     ]);

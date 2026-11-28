@@ -499,6 +499,30 @@ export function pullRequestRepository(url: string): string | undefined {
   return /^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\//.exec(url)?.[1];
 }
 
+export type PullRequestCommentDraft = {
+  readonly repository: string | undefined;
+  readonly body: string;
+};
+
+export function editPullRequestCommentDraft(
+  draft: PullRequestCommentDraft | undefined,
+  repository: string | undefined,
+  body: string,
+): PullRequestCommentDraft | undefined {
+  if (body === '') return undefined;
+  return { repository: draft ? draft.repository : repository, body };
+}
+
+export function pullRequestCommentBlock(
+  draft: PullRequestCommentDraft | undefined,
+  repository: string | undefined,
+): string | undefined {
+  if (!repository) return 'The GitHub repository could not be confirmed.';
+  if (draft && draft.repository !== repository)
+    return 'This draft belongs to a different repository. Copy or clear it before commenting here.';
+  return undefined;
+}
+
 export function pullRequestConversation(
   timeline: LinkedPullRequest['timeline'],
 ) {
