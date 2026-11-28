@@ -69,6 +69,12 @@ function report(access: ReadRemoteAccessResponse): string {
   const lines = [`Porcelain at ${printable(access.serviceUrl)}`];
   for (const { name, label } of ROUTES)
     lines.push(`  ${label}  ${state(access, name)}`);
+  const lan = access.routes.lan.status;
+  if (lan.kind === 'on' && lan.urls.some((url) => url.startsWith('http://')))
+    lines.push(
+      '',
+      'Warning: LAN sharing uses unencrypted HTTP. Anyone on the same network can read repository data and device credentials sent over this connection.',
+    );
   const network = access.lanNetwork ?? access.localNetwork;
   if (network !== undefined)
     lines.push(

@@ -224,7 +224,11 @@ through the Claude Code or Codex CLI signed in on this machine.
 
 ## Quick start
 
-The host needs Node 24 (24.20+) or Node 26 (26.13+), Git, and the file watcher supported on its platform. Official Node 26 binaries on Linux also need the distribution’s \`libatomic\` runtime:
+The host needs Node 24 (24.20+) or Node 26 (26.13+), Git, and the file watcher supported on its platform. Official Node 26 binaries on Linux also need the distribution’s \`libatomic\` runtime.
+
+**LAN sharing uses unencrypted HTTP.** With \`serve --lan\`, anyone on the
+same network can read repository data and device credentials sent over the
+connection.
 
 \`\`\`sh
 npx @fabiofiorita/porcelain@latest serve
@@ -262,9 +266,11 @@ same updater as Settings → Update, waits for it to finish and says whether it
 updated, was already current or failed. \`npx @fabiofiorita/porcelain@<version>
 service update\` installs that exact version instead.
 
-\`porcelain share lan on\` shares the service on the local network and
-\`porcelain share\` shows how it is shared. Sharing is kept in the data
-directory, so it survives restarts and updates.
+\`porcelain share lan on\` shares the service over unencrypted HTTP on the
+local network. Anyone on that network can read repository data and device
+credentials sent over the connection. \`porcelain share\` shows how the service
+is shared. Sharing is kept in the data directory, so it survives restarts and
+updates.
 
 Updates stop the service and back up SQLite before the new runtime can migrate
 it. An older CLI refuses to replace a newer runtime unless

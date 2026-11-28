@@ -4,8 +4,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vite-plus/test';
+import { LIMITS } from '../config/limits.ts';
 import { ownerSocketPath } from '../config/owner-socket-settings.ts';
 import { ownerClient, ownerRequest, probeOwner } from './owner-client.ts';
+import { shareRemoteAccess } from './share-command.ts';
 
 const owned: { directory: string; server: Server }[] = [];
 afterEach(async () => {
@@ -54,6 +56,76 @@ async function fixture(
     server,
   };
 }
+
+const sharingOff = { enabled: false, status: { kind: 'off' } };
+
+it.each([
+  {
+    name: 'plain HTTP LAN sharing',
+    lan: {
+      enabled: true,
+      status: { kind: 'on', urls: ['http://192.168.1.20:4173'] },
+    },
+    tailnet: sharingOff,
+    expectedStatus: 'Local network  on  http://192.168.1.20:4173',
+    warns: true,
+  },
+  {
+    name: 'HTTPS-only sharing',
+    lan: sharingOff,
+    tailnet: {
+      enabled: true,
+      status: { kind: 'on', urls: ['https://laptop.example.ts.net'] },
+    },
+    expectedStatus: 'Local network  off',
+    warns: false,
+  },
+  {
+    name: 'sharing off',
+    lan: sharingOff,
+    tailnet: sharingOff,
+    expectedStatus: 'Local network  off',
+    warns: false,
+  },
+])(
+  'reports the LAN status and disclosure with $name',
+  async ({ lan, tailnet, expectedStatus, warns }) => {
+    const test = await fixture((path) =>
+      path === '/remote-access'
+        ? {
+            status: 200,
+            body: {
+              routes: { lan, tailnet, cloudflare: sharingOff },
+              serviceUrl: 'http://127.0.0.1:4173',
+              editing: { fingerprint: 'a'.repeat(64) },
+            },
+          }
+        : undefined,
+    );
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    const code = await Effect.runPromise(
+      shareRemoteAccess(
+        test.directory,
+        { kind: 'show' },
+        {
+          stdout: (message) => stdout.push(message),
+          stderr: (message) => stderr.push(message),
+        },
+        LIMITS,
+      ),
+    );
+
+    expect(code).toBe(0);
+    expect(stderr).toEqual([]);
+    const report = stdout.join('');
+    expect(report.split('\n')).toContain(`  ${expectedStatus}`);
+    const warning =
+      'Warning: LAN sharing uses unencrypted HTTP. Anyone on the same network can read repository data and device credentials sent over this connection.';
+    if (warns) expect(report).toContain(warning);
+    else expect(report).not.toContain('Warning: LAN sharing');
+  },
+);
 
 it('uses the native owner paths and validates JSON in both directions over the actual socket', async () => {
   const test = await fixture((path) => ({
