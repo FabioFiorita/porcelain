@@ -27,7 +27,7 @@ export function ProjectHeading({
   reconnecting,
 }: {
   projectName: string;
-  environmentName: string;
+  environmentName?: string | undefined;
   environmentIcon: EnvironmentIcon;
   showEnvironment: boolean;
   reconnecting?: boolean | undefined;
@@ -35,12 +35,14 @@ export function ProjectHeading({
   return (
     <div
       className="flex min-w-0 flex-1 flex-col gap-0.5 px-2 py-2"
-      aria-label={`${projectName} · ${environmentName}`}
+      aria-label={
+        environmentName ? `${projectName} · ${environmentName}` : projectName
+      }
     >
       <div className="flex min-w-0 text-xs font-semibold">
         <TruncatedText text={projectName} />
       </div>
-      {showEnvironment && (
+      {showEnvironment && environmentName && (
         <div className="flex min-w-0 items-center gap-1 text-2xs text-muted-foreground">
           <div
             role="img"

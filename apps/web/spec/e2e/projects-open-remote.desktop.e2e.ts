@@ -34,6 +34,97 @@ async function addRemoteComputer(page: Page, link: string, name: string) {
   ).not.toBeAttached();
 }
 
+test('matching Git remotes share one project heading and keep their checkout routes', async ({
+  page,
+  app,
+  repo,
+  remote,
+  server,
+}) => {
+  await repo.remote('origin', 'https://git.example.test/acme/widgets.git');
+  await remote.repo.remote('origin', 'git@git.example.test:acme/widgets.git');
+  const [local, other] = await Promise.all([
+    server.inventory(),
+    remote.server.inventory(),
+  ]);
+  const localProject = local.projects[0];
+  const remoteProject = other.projects[0];
+  const localCheckout = localProject?.worktrees.find((item) => item.main);
+  const remoteCheckout = remoteProject?.worktrees.find((item) => item.main);
+  if (!localProject || !remoteProject || !localCheckout || !remoteCheckout)
+    throw new Error('Missing fixture checkouts');
+  await expect
+    .poll(async () => (await server.inventory()).projects[0]?.repositoryKey)
+    .toBe('git.example.test/acme/widgets');
+  await expect
+    .poll(
+      async () => (await remote.server.inventory()).projects[0]?.repositoryKey,
+    )
+    .toBe('git.example.test/acme/widgets');
+  const name = [localProject.name, remoteProject.name].sort((a, b) =>
+    a.localeCompare(b),
+  )[0];
+  const link = await app.remoteLink();
+  await app.open(await app.link('this'));
+  await addRemoteComputer(page, link, other.environment.name);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const sidebar = page.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
+  });
+  const collapse = sidebar.getByRole('button', {
+    name: `Collapse ${name}`,
+    exact: true,
+  });
+  const expand = sidebar.getByRole('button', {
+    name: `Expand ${name}`,
+    exact: true,
+  });
+  await expect(collapse).toHaveCount(1);
+  const localRow = sidebar.getByRole('button', {
+    name: new RegExp(
+      mainCheckoutPattern(localProject.name, local.environment.name),
+    ),
+  });
+  const remoteRow = sidebar.getByRole('button', {
+    name: new RegExp(
+      mainCheckoutPattern(remoteProject.name, other.environment.name),
+    ),
+  });
+  await expect(
+    localRow.getByText(local.environment.name, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    remoteRow.getByText(other.environment.name, { exact: true }),
+  ).toBeVisible();
+  await collapse.click();
+  await expect(localRow).not.toBeVisible();
+  await expect(remoteRow).not.toBeVisible();
+  await expand.click();
+  await remoteRow.click();
+  await expect
+    .poll(() => app.address().path)
+    .toBe(
+      `/remotes/${other.environmentId}/${remoteProject.id}/${remoteCheckout.id}`,
+    );
+  await expect(remoteRow).toHaveAttribute('aria-current', 'page');
+  await localRow.click();
+  await expect
+    .poll(() => app.address().path)
+    .toBe(`/${localProject.id}/${localCheckout.id}`);
+  await expect(localRow).toHaveAttribute('aria-current', 'page');
+  const outage = await app.dropRemoteComputer(link);
+  try {
+    await outage.healthFailure;
+    await app.reload();
+    await expect(collapse).toHaveCount(1);
+    await expect(remoteRow).toBeDisabled();
+    await expect(localRow).toBeEnabled();
+  } finally {
+    await outage.restore();
+  }
+});
+
 test('the navigator keeps a remote project visible after an offline reload', async ({
   pairedPage: page,
   app,
