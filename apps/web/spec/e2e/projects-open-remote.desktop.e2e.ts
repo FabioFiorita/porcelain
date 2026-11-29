@@ -488,13 +488,16 @@ for (const { source, checkouts } of [
         name: 'archive.txt',
         exact: true,
       });
+      const sourceCode = page
+        .getByRole('tabpanel', { name: 'archive.txt', exact: true })
+        .getByRole('code')
+        .filter({ hasText: content });
       await expect(sourceTab).toHaveAttribute('aria-selected', 'true');
-      await expect(
-        page.getByRole('code').filter({ hasText: content }),
-      ).toBeVisible();
+      await expect(sourceCode).toBeVisible();
       await app.reload();
       await expect.poll(() => app.address().path).toBe(expected);
       await expect(sourceTab).toHaveAttribute('aria-selected', 'true');
+      await expect(sourceCode).toBeVisible();
     });
   }
 }
