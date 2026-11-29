@@ -3,7 +3,8 @@ import {
   NetworkAddressReader,
   RouteListenerRunner,
 } from '@porcelain/access/ports';
-import { Duration, Effect, Layer } from 'effect';
+import { Duration, Effect, Layer, ManagedRuntime } from 'effect';
+import { TestClock } from 'effect/testing';
 import { mkdtemp, rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { join } from 'node:path';
@@ -16,6 +17,12 @@ import { FixedNetworkAddressReader } from '../fakes/fixed-network-address-reader
 import { ScriptedTunnelProbe } from '../fakes/scripted-tunnel-probe.ts';
 import { test } from '../kit/server-test.ts';
 
+const lanCheckIntervalMs = 100;
+const warning = [
+  'Warning: LAN sharing uses unencrypted HTTP.',
+  'Anyone on the same network can read what Porcelain shows and the device credentials it sends. For an encrypted connection, use Tailscale.',
+  'Configure Tailscale with porcelain share tailscale <hostname>.',
+];
 const lanDiscovery = new FixedNetworkAddressReader(
   [
     {
@@ -83,7 +90,7 @@ function testCli(root: string, onNetwork: () => boolean) {
                 ...settings.limits,
                 jobs: {
                   ...settings.limits.jobs,
-                  openRemoteRoutes: Duration.millis(100),
+                  openRemoteRoutes: Duration.millis(lanCheckIntervalMs),
                 },
               },
             },
@@ -94,6 +101,7 @@ function testCli(root: string, onNetwork: () => boolean) {
 }
 
 async function serve(
+  clock: ManagedRuntime.ManagedRuntime<TestClock.TestClock, never>,
   cli: ReturnType<typeof testCli>,
   port: string,
   flags: readonly string[] = [],
@@ -101,7 +109,7 @@ async function serve(
   const ready = Promise.withResolvers<void>();
   const abort = new AbortController();
   const stdout: string[] = [];
-  const running = Effect.runPromiseExit(
+  const running = clock.runPromiseExit(
     cli(['serve', '--port', port, ...flags], (output) => {
       stdout.push(output.trimEnd());
       if (output.startsWith('Pair a device with')) ready.resolve();
@@ -130,40 +138,45 @@ test.each([
     name: 'restores saved LAN sharing and prints the disclosure once',
     saved: true,
     flags: [],
-    warns: true,
+    disclosure: 'banner',
   },
   {
     name: 'starts quietly when saved LAN sharing is off',
     saved: false,
     flags: [],
-    warns: false,
+    disclosure: 'none',
   },
   {
-    name: 'warns when saved LAN starts after joining the network',
+    name: 'prints once after joining the network with saved LAN sharing on',
     saved: true,
     flags: [],
-    warns: false,
-    joinsLater: true,
+    disclosure: 'after joining',
   },
   {
     name: 'warns for --lan while managed LAN is saved off',
     saved: false,
     flags: ['--lan'],
-    warns: true,
+    disclosure: 'banner',
   },
   {
     name: 'prints one disclosure when both startup and managed LAN can listen',
     saved: true,
     flags: ['--lan'],
-    warns: true,
+    disclosure: 'banner',
   },
-])('$name', async ({ saved, flags, warns, joinsLater = false }) => {
+])('$name', async ({ saved, flags, disclosure }) => {
   const root = await mkdtemp(join(temporaryRoot, 'pc-lan-restart-'));
+  const clock = ManagedRuntime.make(TestClock.layer());
+  const joinsLater = disclosure === 'after joining';
   let connected = true;
-  const cli = testCli(root, () => connected);
+  let discoveryReads = 0;
+  const cli = testCli(root, () => {
+    discoveryReads += 1;
+    return connected;
+  });
   let application: Awaited<ReturnType<typeof serve>> | undefined;
   try {
-    application = await serve(cli, '0');
+    application = await serve(clock, cli, '0');
     const port = new URL(application.address).port;
     if (saved) {
       const status: string[] = [];
@@ -175,21 +188,17 @@ test.each([
     }
     await application.stop();
     connected = !joinsLater;
-    application = await serve(cli, port, flags);
+    application = await serve(clock, cli, port, flags);
     const { stdout } = application;
-    const warning = [
-      'Warning: LAN sharing uses unencrypted HTTP.',
-      'Anyone on the same network can read what Porcelain shows and the device credentials it sends. For an encrypted connection, use Tailscale.',
-      'Configure Tailscale with porcelain share tailscale <hostname>.',
-    ];
     const socket = stdout.find((line) => line.startsWith('Owner socket: '));
     expect(socket).toBeDefined();
-    expect(stdout).toEqual([
+    const banner = [
       `Porcelain listening at ${application.address}`,
-      ...(warns ? warning : []),
+      ...(disclosure === 'banner' ? warning : []),
       socket,
       'Pair a device with: porcelain pair <name> --address <origin>',
-    ]);
+    ];
+    expect(stdout).toEqual(banner);
 
     expect((await fetch(`http://127.0.0.1:${port}/api/health`)).status).toBe(
       200,
@@ -207,26 +216,30 @@ test.each([
       expect(await readStatus()).toContain('Managed LAN  paused');
       await expect(lanHealth()).rejects.toThrow();
       connected = true;
-      await vi.waitFor(() => expect(stdout.slice(-3)).toEqual(warning), {
-        timeout: 2_000,
-      });
-      expect(
-        stdout.filter((line) => line.startsWith('Warning: LAN sharing')),
-      ).toHaveLength(1);
+      await clock.runPromise(TestClock.adjust(lanCheckIntervalMs));
     }
     if (saved) {
-      await vi.waitFor(async () => {
-        expect(await readStatus()).toContain(
-          `Managed LAN  on  http://[::1]:${port}`,
-        );
-        expect((await lanHealth()).status).toBe(200);
-      });
+      await vi.waitFor(
+        async () => {
+          expect(await readStatus()).toContain(
+            `Managed LAN  on  http://[::1]:${port}`,
+          );
+          expect((await lanHealth()).status).toBe(200);
+          if (joinsLater) expect(stdout).toEqual([...banner, ...warning]);
+        },
+        { timeout: 2_000 },
+      );
     } else {
       expect(await readStatus()).toContain('Managed LAN  off');
       await expect(lanHealth()).rejects.toThrow();
     }
+    const settledDiscoveryReads = discoveryReads;
+    await clock.runPromise(TestClock.adjust(3 * lanCheckIntervalMs));
+    expect(discoveryReads - settledDiscoveryReads).toBe(3);
+    expect(stdout).toEqual([...banner, ...(joinsLater ? warning : [])]);
   } finally {
     await application?.stop();
+    await clock.dispose();
     await rm(root, { recursive: true, force: true });
   }
 });

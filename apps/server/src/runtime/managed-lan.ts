@@ -3,22 +3,24 @@ import type { RouteState } from '@porcelain/access/models';
 import type { JobRunner } from '../ports/job-runner.ts';
 
 export const makeManagedLan = Effect.fn('makeManagedLan')(function* () {
-  const firstStatus = yield* Deferred.make<boolean>();
-  const firstListening = yield* Deferred.make<void>();
+  const listeningAtStartup = yield* Deferred.make<boolean>();
+  const firstListen = yield* Deferred.make<void>();
+  const report = Effect.fn('ManagedLanStatusReporter.report')(function* (
+    status: RouteState['kind'],
+  ) {
+    const listening = status === 'on';
+    if (listening) yield* Deferred.succeed(firstListen, undefined);
+    yield* Deferred.succeed(listeningAtStartup, listening);
+  });
   return {
-    initiallyListening: Deferred.await(firstStatus),
-    listening: Deferred.await(firstListening),
-    report: Effect.fn('ManagedLan.report')(function* (
-      status: RouteState['kind'],
-    ) {
-      if (status === 'on') yield* Deferred.succeed(firstListening, undefined);
-      yield* Deferred.succeed(firstStatus, status === 'on');
-    }),
+    statusReporter: { report },
+    lanDisclosure: {
+      listeningAtStartup: Deferred.await(listeningAtStartup),
+      firstListen: Deferred.await(firstListen),
+    },
     trackJob: <E>(job: JobRunner<E>): JobRunner<E> => ({
       execute: Effect.fn('ManagedLan.trackJob.execute')(() =>
-        job
-          .execute()
-          .pipe(Effect.onError(() => Deferred.succeed(firstStatus, false))),
+        job.execute().pipe(Effect.onError(() => report('failed'))),
       ),
     }),
   };

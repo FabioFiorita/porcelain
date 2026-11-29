@@ -4,7 +4,7 @@ import type { Job } from './job.ts';
 import type { Runtime } from './runtime.ts';
 export type OpenedServer = {
   jobs: readonly Job[];
-  managedLan: Runtime['managedLan'];
+  lanDisclosure: Runtime['lanDisclosure'];
   network: NetworkListener;
   owner: SocketListener;
   close(): Effect.Effect<void>;

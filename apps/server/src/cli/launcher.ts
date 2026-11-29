@@ -27,21 +27,21 @@ export const runLocalServer = Effect.fn('runLocalServer')(function* (
   const server = yield* dependencies.startServer(settings, dependencies.host);
   return yield* Effect.gen(function* () {
     const startupLan = isNonLoopbackHttpAddress(server.address);
-    const disclosedLan =
-      startupLan || (yield* server.managedLan.initiallyListening);
+    const discloseInBanner =
+      startupLan || (yield* server.lanDisclosure.listeningAtStartup);
     const discloseLan = () => {
       for (const line of LAN_WARNING_LINES) dependencies.output(line);
     };
     yield* Effect.sync(() => {
       dependencies.output(`Porcelain listening at ${server.address}`);
-      if (disclosedLan) discloseLan();
+      if (discloseInBanner) discloseLan();
       dependencies.output(`Owner socket: ${server.socketPath}`);
       dependencies.output(
         'Pair a device with: porcelain pair <name> --address <origin>',
       );
     });
-    if (!disclosedLan) {
-      yield* server.managedLan.listening;
+    if (!discloseInBanner) {
+      yield* server.lanDisclosure.firstListen;
       yield* Effect.sync(discloseLan);
     }
     return yield* Effect.never;

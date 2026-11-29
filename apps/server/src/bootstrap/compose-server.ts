@@ -471,7 +471,7 @@ function serverResources(
         });
         return {
           jobs,
-          managedLan: access.managedLan,
+          lanDisclosure: access.managedLan.lanDisclosure,
           network,
           owner: createOwnerServer({
             application: { ...useCases, comments: { owner: comments.owner } },

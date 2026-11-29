@@ -1,6 +1,6 @@
 import {
   RemoteAccessStore,
-  ManagedLan,
+  ManagedLanStatusReporter,
   RouteStateStore,
   NetworkAddressReader,
   RouteListenerRunner,
@@ -75,7 +75,7 @@ function setup(options: { refusing?: boolean } = {}) {
     OpenRemoteRoutesService.pipe(
       Effect.provide(OpenRemoteRoutesService.layer),
       Effect.provideService(RemoteAccessStore, settings),
-      Effect.provideService(ManagedLan, {
+      Effect.provideService(ManagedLanStatusReporter, {
         report: (status) =>
           Effect.sync(() => {
             reportedLan.push(status);

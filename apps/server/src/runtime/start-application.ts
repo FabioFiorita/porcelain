@@ -129,7 +129,7 @@ export const startApplication = Effect.fn('startApplication')(function* (
       return {
         address,
         socketPath,
-        managedLan: opened.managedLan,
+        lanDisclosure: opened.lanDisclosure,
         close: () => close,
       } satisfies Runtime;
     }),

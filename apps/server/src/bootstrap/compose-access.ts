@@ -6,7 +6,7 @@ import { ServiceUpdateRunner } from '../ports/service-update-runner.ts';
 import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
 import { makeManagedLan } from '../runtime/managed-lan.ts';
-import { ManagedLan } from '@porcelain/access/ports';
+import { ManagedLanStatusReporter } from '@porcelain/access/ports';
 import { Effect, Layer } from 'effect';
 import { accessServicesLayer } from './access-layers.ts';
 import { accessRoutes } from '../http/routes/access/access-api.ts';
@@ -114,7 +114,11 @@ export function composeAccess(
   return Effect.gen(function* () {
     const managedLan = yield* makeManagedLan();
     const runtime = yield* Layer.build(
-      services.pipe(Layer.provide(Layer.succeed(ManagedLan, managedLan))),
+      services.pipe(
+        Layer.provide(
+          Layer.succeed(ManagedLanStatusReporter, managedLan.statusReporter),
+        ),
+      ),
     );
     return yield* Effect.gen(function* () {
       const useCases = {
