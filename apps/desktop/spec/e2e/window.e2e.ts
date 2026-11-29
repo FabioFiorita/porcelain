@@ -1,7 +1,8 @@
 import { Schema } from 'effect';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { MessageBoxOptions } from 'electron';
 import { listAccessResponseSchema } from '@porcelain/contracts/access';
 import {
   desktopWindowStateSchema,
@@ -131,6 +132,149 @@ async function closeWindow(app: DesktopApp, page: Page) {
   await rendererClosed;
   expect(remaining).toBe(0);
 }
+
+const QUIT_QUESTION_MARKER = 'Porcelain e2e: quit question ';
+const SAFE_QUIT_QUESTION =
+  QUIT_QUESTION_MARKER +
+  JSON.stringify({
+    buttons: ['Keep editing', 'Quit without saving'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+async function answerQuitQuestion(app: DesktopApp, response: 0 | 1) {
+  await app.electron.evaluate(
+    ({ dialog }, { marker, response }) => {
+      dialog.showMessageBox = (_view: unknown, options?: MessageBoxOptions) => {
+        process.stderr.write(
+          marker +
+            JSON.stringify({
+              buttons: options?.buttons,
+              defaultId: options?.defaultId,
+              cancelId: options?.cancelId,
+            }) +
+            '\n',
+        );
+        return Promise.resolve({ response, checkboxChecked: false });
+      };
+    },
+    { marker: QUIT_QUESTION_MARKER, response },
+  );
+}
+
+async function openNotes(page: Page) {
+  await page.keyboard.press('ControlOrMeta+p');
+  await page
+    .getByRole('combobox', { name: 'Find a file by name' })
+    .fill('notes.txt');
+  await page.getByRole('option', { name: 'notes.txt', exact: true }).click();
+}
+
+async function openNotesEditor(page: Page) {
+  await openNotes(page);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const editor = page.getByRole('textbox', { name: 'notes.txt', exact: true });
+  await expect(editor).toBeFocused();
+  return editor;
+}
+
+test('Quit lets the editor keep a draft that could not be saved', async ({
+  desktop,
+}) => {
+  const file = join(desktop.repository, 'notes.txt');
+  await writeFile(file, 'Original note.\n');
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  const editor = await openNotesEditor(page);
+  await page.keyboard.insertText('Keep my draft.\n');
+  await writeFile(file, 'An outside edit.\n');
+  await editor.press('ControlOrMeta+s');
+  await expect(page.getByRole('alert')).toContainText(
+    'Your draft is kept here.',
+  );
+  await expect(editor).toContainText('Keep my draft.');
+
+  await answerQuitQuestion(app, 0);
+  await app.electron.evaluate(({ app }) => app.quit());
+  await expect.poll(() => app.output.join('')).toContain(SAFE_QUIT_QUESTION);
+  await expect(editor).toContainText('Keep my draft.');
+  expect(await readFile(file, 'utf8')).toBe('An outside edit.\n');
+  await page.getByRole('button', { name: 'Reload', exact: true }).click();
+  await expect(editor).toBeHidden();
+  await app.quit();
+  expect(app.output.join('').split(QUIT_QUESTION_MARKER)).toHaveLength(2);
+});
+
+test('Quit without saving closes an ordinary unsaved draft after confirmation', async ({
+  desktop,
+}) => {
+  const file = join(desktop.repository, 'notes.txt');
+  await writeFile(file, 'Original note.\n');
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  const editor = await openNotesEditor(page);
+  await answerQuitQuestion(app, 1);
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
+  await page.keyboard.insertText('An ordinary unsaved draft.\n');
+  await page.clock.runFor(32);
+  await expect(editor).toContainText('An ordinary unsaved draft.');
+  expect(await readFile(file, 'utf8')).toBe('Original note.\n');
+
+  await app.quit();
+  expect(app.output.join('')).toContain(SAFE_QUIT_QUESTION);
+  const reopened = await desktop.launch();
+  const reopenedPage = await reopened.window();
+  await expectSmokeProjectSelected(reopenedPage);
+  await expect(
+    reopenedPage.getByRole('tab', { name: 'Review', exact: true }),
+  ).toBeVisible();
+  await openNotes(reopenedPage);
+  await expect(
+    reopenedPage.getByRole('tabpanel', { name: 'notes.txt' }),
+  ).toContainText('Original note.');
+  expect(await readFile(file, 'utf8')).toBe('Original note.\n');
+});
+
+test('Quit still completes when the renderer never answers the draft check', async ({
+  desktop,
+}) => {
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  await answerQuitQuestion(app, 1);
+  await app.electron.evaluate(({ BrowserWindow }) => {
+    const view = BrowserWindow.getAllWindows()[0];
+    if (!view) throw new Error('The app window is missing');
+    const close = view.close.bind(view);
+    view.close = () => undefined;
+    view.webContents.executeJavaScript = () =>
+      new Promise<boolean>((resolve) => {
+        Reflect.set(view, 'porcelainReleaseQuitCheck', () => {
+          view.close = close;
+          resolve(true);
+        });
+      });
+  });
+  await app.electron.evaluate(({ app }) => app.quit());
+  try {
+    await expect
+      .poll(() => app.output.join(''), { timeout: 5000 })
+      .toContain(SAFE_QUIT_QUESTION);
+  } finally {
+    if (!app.output.join('').includes(SAFE_QUIT_QUESTION)) {
+      await app.electron.evaluate(({ BrowserWindow }) => {
+        const view = BrowserWindow.getAllWindows()[0];
+        const release: unknown =
+          view && Reflect.get(view, 'porcelainReleaseQuitCheck');
+        if (typeof release === 'function') Reflect.apply(release, view, []);
+      });
+    }
+  }
+  await app.quit();
+});
 
 test('the app serves its window from a private loopback server that refuses other callers and keeps its credential from the renderer', async ({
   desktop,
