@@ -11,6 +11,7 @@ export async function judgeReview(input: {
   releaseBase?: string | undefined;
   requested: boolean;
   locallyReviewed: boolean;
+  hostedReviewOff?: boolean;
   saved: ReviewState | undefined;
   review: (
     previous: ReviewedCommit | undefined,
@@ -18,6 +19,8 @@ export async function judgeReview(input: {
   ) => Promise<Review>;
   decide: () => Promise<boolean>;
 }) {
+  if (input.hostedReviewOff)
+    return { reviewed: undefined, decision: undefined };
   const previous = input.saved?.reviewed;
   if (input.lane === 'release') {
     const rounds = input.saved?.releaseRound ?? (previous ? 1 : 0);

@@ -100,6 +100,8 @@ The workflow reuses a completed decision or review for the same candidate. Faile
 
 In Risks, declare `Door: one-way` for a release, destructive data change, breaking compatibility, permission or secret change. Explain what needs deciding. The loop also checks release, migration, landing-policy and workflow permission changes, outside contributions and an explicit `decision` label. Routine features, dependency updates and backward-compatible API additions use `Door: two-way`. When a PR needs approval, name the PR and commit to the owner. Apply `approved` only after they approve that commit. Recheck after a push. The loop rechecks the head before merging. Never use GitHub auto-merge or merge around it.
 
+See [Hosted automation](CONTRIBUTING.md#hosted-automation) for the owner-approval rule while hosted review is off.
+
 Workers open the pull request, fix CI failures and `agent-fixes` findings until it merges or gets `decision`, then hand off its URL and full head commit. Never enable GitHub auto-merge or merge around the loop.
 
 When `main` turns red after a pull request merges, fix it forward with a follow-up pull request instead of reverting.
