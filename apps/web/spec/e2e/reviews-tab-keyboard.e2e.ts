@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.ts';
+import { documentTabGlyph, expect, test } from './fixtures.ts';
 
 test('document tabs use one Tab stop per pane and activate on demand', async ({
   pairedPage: page,
@@ -155,11 +155,23 @@ test('a branch diff identifies its comparison beside the source tab', async ({
   await page.getByRole('option', { name: path, exact: true }).click();
   const source = tabs.getByRole('tab', { name: path, exact: true });
   await expect(source).toHaveAttribute('aria-selected', 'true');
+  await expect(source).toBeFocused();
   const diffName = `${path} · branch diff`;
   const diff = tabs.getByRole('tab', { name: diffName, exact: true });
   await expect(diff).toBeVisible();
+  await expect
+    .poll(
+      async () => {
+        const [sourceGlyph, diffGlyph] = await Promise.all([
+          source.evaluate(documentTabGlyph),
+          diff.evaluate(documentTabGlyph),
+        ]);
+        return Boolean(sourceGlyph && diffGlyph && sourceGlyph !== diffGlyph);
+      },
+      { message: 'The source and branch diff show different file icons' },
+    )
+    .toBe(true);
 
-  await source.focus();
   await page.keyboard.press('ArrowLeft');
   await expect(diff).toBeFocused();
   await page.keyboard.press('Enter');
