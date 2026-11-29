@@ -7,6 +7,16 @@ test('single-computer inventory cards retain accessible identity without a redun
 }) => {
   const project = await server.project();
   const computer = (await server.inventory()).environment.name;
+  const mainCheckoutIdentity = `, ${project.name}, ${computer}, Main worktree`;
+  await expect
+    .element(
+      navigator.getByRole('button', {
+        name: new RegExp(
+          mainCheckoutIdentity.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        ),
+      }),
+    )
+    .toBeVisible();
   await expect
     .element(
       navigator.getByRole('img', {
@@ -18,18 +28,10 @@ test('single-computer inventory cards retain accessible identity without a redun
   await expect
     .element(
       navigator.getByRole('button', {
-        name: `Collapse ${project.name} · ${computer}`,
-        exact: true,
+        name: /^(Collapse|Expand) /,
       }),
     )
-    .toBeVisible();
-  await expect
-    .element(
-      navigator.getByRole('button', {
-        name: new RegExp(`, ${project.name},.*Main worktree`),
-      }),
-    )
-    .toBeVisible();
+    .not.toBeInTheDocument();
   await navigator
     .getByRole('button', { name: 'Filter worktrees', exact: true })
     .click();
