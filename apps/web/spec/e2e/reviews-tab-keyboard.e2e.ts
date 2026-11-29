@@ -1,5 +1,80 @@
 import { expect, test } from './fixtures.ts';
 
+test('document tabs use one Tab stop per pane and activate on demand', async ({
+  pairedPage: page,
+  repo,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await repo.write('second.txt', 'Second pane content\n');
+  for (const path of [repo.readme.path, 'second.txt']) {
+    await page.keyboard.press('ControlOrMeta+p');
+    await page
+      .getByRole('combobox', { name: 'Find a file by name', exact: true })
+      .fill(path);
+    await page.getByRole('option', { name: path, exact: true }).click();
+    await expect(
+      page.getByRole('tab', { name: path, exact: true }),
+    ).toHaveAttribute('aria-selected', 'true');
+  }
+  await page
+    .getByRole('tab', { name: 'second.txt', exact: true })
+    .click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /^Open to the side/ }).click();
+
+  const left = page.getByRole('region', { name: 'Left pane', exact: true });
+  const right = page.getByRole('region', { name: 'Right pane', exact: true });
+  const review = left.getByRole('tab', { name: 'Review', exact: true });
+  const readme = left.getByRole('tab', { name: repo.readme.path, exact: true });
+  const leftSecond = left.getByRole('tab', { name: 'second.txt', exact: true });
+  const rightSecond = right.getByRole('tab', {
+    name: 'second.txt',
+    exact: true,
+  });
+  await expect(rightSecond).toBeFocused();
+  await left
+    .getByRole('button', { name: 'Toggle Sidebar', exact: true })
+    .focus();
+  await page.keyboard.press('Tab');
+  await expect(leftSecond).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(review).toBeFocused();
+  await expect(leftSecond).toHaveAttribute('aria-selected', 'true');
+  await expect(rightSecond).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Tab');
+  await expect(
+    left.getByRole('button', { name: 'Open document list', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(leftSecond).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(readme).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(readme).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    left.getByRole('tabpanel', { name: repo.readme.path, exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Space');
+  await expect(review).toHaveAttribute('aria-selected', 'true');
+
+  await page.keyboard.press('ArrowRight');
+  await expect(readme).toBeFocused();
+  await page.keyboard.press('Shift+F10');
+  await page
+    .getByRole('menuitem', { name: /^Close(?:\s|$)/ })
+    .filter({ hasNotText: /Close pane|Close others|Close unpinned/ })
+    .press('Enter');
+  await expect(readme).not.toBeAttached();
+  await expect(review).toBeFocused();
+
+  await rightSecond.focus();
+  await page.keyboard.press('Alt+w');
+  await expect(right).not.toBeAttached();
+  await expect(
+    page.getByRole('tab', { name: 'Review', exact: true }),
+  ).toBeFocused();
+});
+
 test('Alt+W keeps the permanent Review tab active beside a file', async ({
   pairedPage: page,
   app,

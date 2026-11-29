@@ -254,16 +254,23 @@ export function useTabLayout({
     closePane(index: PaneIndex) {
       if (split) settle(index, emptyPane(), null);
     },
-    close(index: PaneIndex, key: string) {
+    close(index: PaneIndex, key: string, restoreFocus = false) {
+      if (permanentTab(key)) return;
       const pane = panes[index] ?? emptyPane();
       const next = closeInPane(pane, key);
-      settle(
-        index,
-        next,
+      const after =
         key === actives[index]
           ? neighbourAfterClose(pane, key, next)
-          : actives[index],
-      );
+          : actives[index];
+      const moveFocus = restoreFocus || focus.isTabFocused(index, key);
+      settle(index, next, after);
+      if (!moveFocus) return;
+      const remaining = split && next.tabs.length === 0 ? actives[0] : after;
+      if (remaining !== null)
+        focus.request({
+          pane: next.tabs.length === 0 ? 0 : index,
+          key: remaining,
+        });
     },
     closeOthers(index: PaneIndex, key: string) {
       settle(index, closeOthersInPane(panes[index] ?? emptyPane(), key), key);
@@ -404,6 +411,14 @@ const tabFocus = Atom.family((_owner: string) =>
         return restoringQuickOpen;
       },
       current,
+      isTabFocused(index: PaneIndex, key: string) {
+        const pane = elements[index];
+        const tab =
+          pane?.ownerDocument.activeElement?.closest<HTMLElement>(
+            '[role="tab"]',
+          );
+        return tab?.dataset.entry === key && pane?.contains(tab) === true;
+      },
       cancel,
       schedule,
       bindQuickOpen: (element: HTMLElement | null) => {
@@ -529,7 +544,8 @@ export function paneTabActions(
 ) {
   return {
     onActivate: (key: string) => layout.activate(index, key),
-    onClose: (key: string) => layout.close(index, key),
+    onClose: (key: string, restoreFocus?: boolean) =>
+      layout.close(index, key, restoreFocus),
     onCloseOthers: (key: string) => layout.closeOthers(index, key),
     onCloseUnpinned: () => layout.closeUnpinned(index),
     onTogglePin: (key: string) => layout.togglePin(index, key),

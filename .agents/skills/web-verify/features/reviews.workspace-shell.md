@@ -9,6 +9,7 @@ selectors:
   - 'Branch'
 tests:
   - apps/web/spec/e2e/workspace-shell.e2e.ts
+  - apps/web/spec/e2e/reviews-tab-keyboard.e2e.ts
 api:
   - GET /api/inventory
   - GET /api/worktrees/:worktreeId/text
@@ -22,6 +23,7 @@ The navigator keeps the user's chosen pixel width when the window changes size. 
 
 - Open any registered worktree and drag the divider between its navigator and documents, or focus the divider and resize with the keyboard.
 - Open several files from Review → Files, then use the down-chevron button "Open document list" beside the tabs. The menu lists all documents, shows the selected document, and keeps full paths available when labels are clipped in the strip.
+- Tab into a document strip at its selected tab. Left and Right Arrow move focus within that pane. Enter or Space opens the focused document. Tab continues to the controls after the strip and then the document. Use Shift+F10 on a tab for pin, close and split actions.
 - Select Changes to reach the Uncommitted/Branch comparison controls. Hover or focus each compact icon to read its tooltip.
 
 ## Driving it with browser
@@ -36,6 +38,7 @@ Preconditions: [surface baseline](README.md). Use one running disposable instanc
 6. Right-click the second file tab and choose Close unpinned. Only Review and the pinned file remain. Reload in the same browser session and confirm those are still the only tabs. Capture the initial, intermediate and reloaded tab strips.
 7. At 900px with Changes active, inspect Compare: Uncommitted is selected. Hover it: tooltip "Uncommitted (current comparison)" is visible below the controls. Move the pointer away, focus Branch: tooltip "Branch" appears. Activate Branch, move away and hover again: tooltip "Branch (current comparison)"; Compare's description names Branch. Capture the tooltip with the compact selected control visible.
 8. Repeat the resize cycle in disposable macOS Electron using native maximize/unmaximize, including the identical-size before/after screenshot. Shared Chromium proof alone does not establish native window behavior. Check a phone-width workspace still uses its navigator sheet and that document-menu selection works there.
+9. With multiple documents across two panes, Tab from Toggle Sidebar to the left pane's selected tab. Press Right Arrow and capture focus on a tab while the previous document remains selected. Activate with Enter, then Tab through the remaining header controls into the panel content. Use Shift+F10 on another focused tab and close it. Focus returns to the surviving selection. Close the last tab in the right pane with Alt+W and verify focus returns to the left pane. Repeat the keyboard journey in native Electron and check names and selection announcements with Mac VoiceOver when available.
 
 ## Gotchas
 
