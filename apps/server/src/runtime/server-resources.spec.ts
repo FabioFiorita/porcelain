@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Cause, Effect, Exit, Fiber, Layer, Scope } from 'effect';
+import { quietLanDisclosure } from '../../spec/fakes/quiet-lan-disclosure.ts';
 import { ServerComponents, openServerResources } from './server-resources.ts';
 
 describe('managed server resources', () => {
@@ -34,6 +35,7 @@ describe('managed server resources', () => {
               );
               return {
                 jobs: [],
+                lanDisclosure: quietLanDisclosure,
                 network: listener,
                 owner: listener,
                 close: () => Effect.void,
@@ -99,6 +101,7 @@ describe('managed server resources', () => {
           order.push('opened');
           return {
             jobs: [],
+            lanDisclosure: quietLanDisclosure,
             network: listener,
             owner: listener,
             close: () => Effect.void,

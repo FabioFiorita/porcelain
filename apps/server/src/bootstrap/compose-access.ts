@@ -5,6 +5,8 @@ import { EventPublisher } from '../ports/event-publisher.ts';
 import { ServiceUpdateRunner } from '../ports/service-update-runner.ts';
 import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
+import { makeManagedLan } from '../runtime/managed-lan.ts';
+import { ManagedLanStatusReporter } from '@porcelain/access/ports';
 import { Effect, Layer } from 'effect';
 import { accessServicesLayer } from './access-layers.ts';
 import { accessRoutes } from '../http/routes/access/access-api.ts';
@@ -110,7 +112,14 @@ export function composeAccess(
     AuthorizeSharingUseCase.layer,
   ).pipe(Layer.provideMerge(native));
   return Effect.gen(function* () {
-    const runtime = yield* Layer.build(services);
+    const managedLan = yield* makeManagedLan();
+    const runtime = yield* Layer.build(
+      services.pipe(
+        Layer.provide(
+          Layer.succeed(ManagedLanStatusReporter, managedLan.statusReporter),
+        ),
+      ),
+    );
     return yield* Effect.gen(function* () {
       const useCases = {
         authenticateDevice: yield* AuthenticateDeviceUseCase,
@@ -146,7 +155,11 @@ export function composeAccess(
         setManagementPermission: yield* SetManagementPermissionUseCase,
         authorizeSharing: yield* AuthorizeSharingUseCase,
       };
-      return { ...useCases, routes: accessRoutes(useCases) };
+      return {
+        ...useCases,
+        managedLan,
+        routes: accessRoutes(useCases),
+      };
     }).pipe(Effect.provideContext(runtime));
   });
 }

@@ -197,11 +197,11 @@ it.each([
       );
       expect(report).toContain('porcelain share tailscale <hostname>');
     } else expect(report).not.toContain('Warning: LAN sharing');
-    expect(report).toContain(`  Managed LAN    ${expectedStatus}\n`);
+    expect(report).toContain(`  Managed LAN  ${expectedStatus}\n`);
     if (startupLan !== undefined) {
-      expect(report).toContain(`Startup listener  on  ${startupLan}`);
+      expect(report).toContain(`  Startup LAN  on  ${startupLan}\n`);
       expect(report).toContain('porcelain serve --host 127.0.0.1');
-    } else expect(report).not.toContain('Startup listener  on');
+    } else expect(report).not.toContain('Startup LAN  on');
   },
 );
 
