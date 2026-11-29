@@ -284,7 +284,7 @@ test('changed-file context action and Alt-click preserve the diff identity in bo
   const rightTab = workspace
     .getByRole('region', { name: 'Right pane', exact: true })
     .getByRole('tab', {
-      name: `${repo.readme.path}`,
+      name: `${repo.readme.path} · uncommitted diff`,
       exact: true,
     });
   await expect
@@ -315,7 +315,7 @@ test('changed-file context action and Alt-click preserve the diff identity in bo
   const leftTab = workspace
     .getByRole('region', { name: 'Left pane', exact: true })
     .getByRole('tab', {
-      name: `${repo.readme.path}`,
+      name: `${repo.readme.path} · uncommitted diff`,
       exact: true,
     });
   await expect
@@ -422,7 +422,7 @@ test('branch file side actions keep the branch document kind', async ({
     .click();
   const destination = workspace
     .getByRole('region', { name: 'Right pane', exact: true })
-    .getByRole('tab', { name: 'notes.md', exact: true });
+    .getByRole('tab', { name: 'notes.md · branch diff', exact: true });
   await expect
     .element(destination)
     .toHaveAttribute('data-entry', 'branch:notes.md');

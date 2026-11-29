@@ -23,6 +23,7 @@ The navigator keeps the user's chosen pixel width when the window changes size. 
 
 - Open any registered worktree and drag the divider between its navigator and documents, or focus the divider and resize with the keyboard.
 - Open several files from Review → Files, then use the down-chevron button "Open document list" beside the tabs. The menu lists all documents, shows the selected document, and keeps full paths available when labels are clipped in the strip.
+- Opening a diff and its source gives each a different icon. The diff tab and its document-list item include "branch diff" or "uncommitted diff" after the file path in their accessible name.
 - Tab into a document strip at its selected tab. Left and Right Arrow move focus within that pane. Enter or Space opens the focused document. Tab continues to the controls after the strip and then the document. Use Shift+F10 on a tab for pin, close and split actions.
 - Select Changes to reach the Uncommitted/Branch comparison controls. Hover or focus each compact icon to read its tooltip.
 

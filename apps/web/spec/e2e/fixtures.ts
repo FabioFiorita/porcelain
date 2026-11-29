@@ -542,3 +542,15 @@ export async function keptEvidence(world: World): Promise<string> {
 export const serviceAheadTest = test.extend({ serviceUpdateProfile: 'ahead' });
 
 export const gitInterruptionTest = test.extend({ gitInterruption: true });
+
+export function documentTabGlyph(tab: {
+  querySelector(selector: string): {
+    innerHTML: string;
+    getBoundingClientRect(): { width: number; height: number };
+  } | null;
+}) {
+  const icon = tab.querySelector('svg');
+  if (!icon) return '';
+  const { width, height } = icon.getBoundingClientRect();
+  return width > 0 && height > 0 ? icon.innerHTML : '';
+}
