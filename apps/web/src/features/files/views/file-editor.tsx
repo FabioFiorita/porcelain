@@ -1,7 +1,7 @@
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { CheckIcon } from 'lucide-react';
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { notify } from '@/shared/views/notify';
 import type { FileDraftHandle } from '@porcelain/client/files';
@@ -34,6 +34,7 @@ function FileEditor({
   renderToolbar?: (controls: ReactNode) => ReactNode;
 }) {
   const changedOnDisk = draft.blocked;
+  const [doneButton, setDoneButton] = useState<HTMLButtonElement | null>(null);
   const { copyDraft, save, done, discard, notifyUnsaved } = fileDraftSaving(
     owner,
     draft,
@@ -45,17 +46,21 @@ function FileEditor({
     state.text,
     draft,
     notifyUnsaved,
+    () => doneButton?.focus(),
   );
   const label = saveLabel(state, changedOnDisk, initialText);
   const controls = (
     <>
-      <span role="status" className="text-xs text-muted-foreground">
-        {writeBlock && state.text !== state.savedText
-          ? 'Unsaved changes'
-          : label}
+      <span className="flex flex-col text-right text-xs leading-tight text-muted-foreground">
+        <span role="status">
+          {writeBlock && state.text !== state.savedText
+            ? 'Unsaved changes'
+            : label}
+        </span>
+        <span>Esc leaves the editor</span>
       </span>
       <Button
-        data-editor-done=""
+        ref={setDoneButton}
         size="sm"
         disabled={changedOnDisk || Boolean(writeBlock)}
         focusableWhenDisabled
@@ -68,23 +73,7 @@ function FileEditor({
     </>
   );
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col"
-      onKeyDown={(event) => {
-        const source = event.nativeEvent.composedPath()[0];
-        if (
-          event.key === SHORTCUTS.leaveEditor &&
-          !event.nativeEvent.isComposing &&
-          source instanceof HTMLElement &&
-          source.isContentEditable
-        ) {
-          event.stopPropagation();
-          event.currentTarget
-            .querySelector<HTMLButtonElement>('[data-editor-done]')
-            ?.focus();
-        }
-      }}
-    >
+    <div className="flex min-h-0 flex-1 flex-col">
       {active && (
         <SaveShortcut
           onSave={() => {
