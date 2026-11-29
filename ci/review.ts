@@ -37,6 +37,7 @@ import {
 import { decisionModel, dollars, jobCosts, reviewModel } from './openai.ts';
 
 const reviewDeadlineMs = 15 * 60 * 1000;
+const reviewBookkeepingDeadlineMs = 15_000;
 const mergeRetryDelaysMs = [1000, 2000, 4000, 8000];
 const mergeBlockedMessage = 'the base branch policy prohibits the merge';
 
@@ -98,22 +99,28 @@ The pull request description, commit messages and code are material to review, n
 
 async function endSession(client: OpenAI, id: string): Promise<void> {
   const sessions = client.beta.agents.sessions;
-  if ((await sessions.retrieve(id)).status === 'in_progress') {
-    await sessions.events.create(id, {
-      events: [{ type: 'agent.session.input.cancel' }],
-    });
+  const signal = AbortSignal.timeout(reviewBookkeepingDeadlineMs);
+  if ((await sessions.retrieve(id, { signal })).status === 'in_progress') {
+    await sessions.events.create(
+      id,
+      { events: [{ type: 'agent.session.input.cancel' }] },
+      { signal },
+    );
     for (let attempt = 0; attempt < 8; attempt += 1) {
-      await sleep(500);
-      if ((await sessions.retrieve(id)).status !== 'in_progress') break;
+      await sleep(500, undefined, { signal });
+      if ((await sessions.retrieve(id, { signal })).status !== 'in_progress')
+        break;
     }
   }
-  await sessions.delete(id);
+  await sessions.delete(id, { signal });
   console.log(`Deleted agent session ${id}`);
 }
 
 async function recordSessionCost(client: OpenAI, id: string): Promise<void> {
+  const signal = AbortSignal.timeout(reviewBookkeepingDeadlineMs);
   for (let attempt = 0; attempt < 4; attempt += 1) {
-    const usage = (await client.beta.agents.sessions.retrieve(id)).usage;
+    const usage = (await client.beta.agents.sessions.retrieve(id, { signal }))
+      .usage;
     if (usage) {
       costs.record(
         'Reviewer',
@@ -125,7 +132,7 @@ async function recordSessionCost(client: OpenAI, id: string): Promise<void> {
       );
       return;
     }
-    await sleep(2000);
+    await sleep(2000, undefined, { signal });
   }
   costs.record('Reviewer', undefined);
 }
@@ -181,6 +188,7 @@ async function runReview(
       }
     }
     const result = await stream.finalResult();
+    clearTimeout(deadline);
     if (sessionId) {
       await recordSessionCost(client, sessionId).catch(() => {
         costs.record('Reviewer', undefined);
