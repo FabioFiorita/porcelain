@@ -5,6 +5,7 @@ import type { RuntimeConnection } from '@porcelain/client/transport';
 import { projectPath, type Project } from '@porcelain/client/projects/rules';
 import { connectionErrorMessage } from '@porcelain/client/access/rules';
 import { ProjectActionMenu } from './project-action-menu';
+import type { IconName } from '../../../components/ui/icon';
 import { useRemoveProject } from '../commands/project-actions';
 import { useWritesBlocked } from '../../access';
 
@@ -12,11 +13,13 @@ export function ProjectActions({
   connection,
   project,
   environmentName,
+  environmentIcon,
   onCopy,
 }: {
   connection: RuntimeConnection;
   project: Project;
   environmentName: string;
+  environmentIcon?: IconName;
   onCopy: (path: string) => void;
 }) {
   const router = useRouter();
@@ -25,6 +28,9 @@ export function ProjectActions({
   return (
     <ProjectActionMenu
       label={`Project actions: ${project.name} · ${environmentName}`}
+      {...(environmentIcon
+        ? { computer: { name: environmentName, icon: environmentIcon } }
+        : {})}
       actions={[
         {
           id: 'copy',

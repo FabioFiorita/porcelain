@@ -6,6 +6,7 @@ import {
   PencilIcon,
   SettingsIcon,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -37,10 +38,12 @@ export function ProjectActions({
   environmentId,
   environmentName,
   project,
+  icon,
 }: {
   environmentId: string | null;
   environmentName: string;
   project: Project;
+  icon?: ReactNode;
 }) {
   const target = { project, remote: environmentId };
   const actions = [
@@ -103,9 +106,11 @@ export function ProjectActions({
             />
           }
         >
-          <EllipsisIcon />
+          {icon ?? <EllipsisIcon />}
         </TooltipTrigger>
-        <TooltipContent>Project actions</TooltipContent>
+        <TooltipContent>
+          {icon ? `Project actions · ${environmentName}` : 'Project actions'}
+        </TooltipContent>
       </Tooltip>
       <DropdownMenuContent>
         <DropdownMenuGroup>
