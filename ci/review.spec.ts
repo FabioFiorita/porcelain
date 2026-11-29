@@ -63,14 +63,19 @@ const markWait = `import { writeFileSync } from 'node:fs';
 export async function setTimeout() {
   writeFileSync(process.env.MERGE_WAIT_MARKER, '');
 }`;
-const hostedReview = `function stall(signal) {
-  return new Promise((_, reject) => {
-    const fallback = setTimeout(() => reject(new Error('Fixture RPC was never aborted')), 1000);
-    signal?.addEventListener('abort', () => {
-      clearTimeout(fallback);
+const hostedReview = `function waitForReply(signal, delay) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort);
+      resolve();
+    }, delay);
+    const abort = () => {
+      clearTimeout(timer);
       console.log('Fixture RPC aborted');
       reject(signal.reason);
-    }, { once: true });
+    };
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
   });
 }
 export default class OpenAI {
@@ -95,7 +100,9 @@ export default class OpenAI {
       async retrieve(_id, options) {
         reads += 1;
         if (process.env.HOSTED_REVIEW_FAILURE === 'usage-stall' && reads === 1)
-          return stall(options?.signal);
+          await waitForReply(options?.signal, 1000);
+        if (process.env.HOSTED_REVIEW_FAILURE === 'slow-usage' && reads === 1)
+          await waitForReply(options?.signal, 75);
         if (process.env.HOSTED_REVIEW_FAILURE === 'usage' && reads === 1)
           throw new Error('Fixture usage service unavailable');
         return {
@@ -106,7 +113,7 @@ export default class OpenAI {
       async delete(id, options) {
         console.log('Fixture deletion attempted for ' + id);
         if (process.env.HOSTED_REVIEW_FAILURE === 'delete-stall')
-          return stall(options?.signal);
+          await waitForReply(options?.signal, 1000);
         if (process.env.HOSTED_REVIEW_FAILURE === 'delete')
           throw new Error('Fixture delete service unavailable');
       },
@@ -114,12 +121,12 @@ export default class OpenAI {
   }
 }`;
 const skipWait = `import { registerHooks } from 'node:module';
-if (process.env.HOSTED_REVIEW_FAILURE?.endsWith('-stall')) {
+if (['slow-usage', 'usage-stall', 'delete-stall'].includes(process.env.HOSTED_REVIEW_FAILURE)) {
   const startTimer = globalThis.setTimeout;
   globalThis.setTimeout = (callback, delay, ...args) =>
     startTimer(callback, delay === 15 * 60 * 1000 ? 25 : delay, ...args);
   const timeoutSignal = AbortSignal.timeout;
-  AbortSignal.timeout = (delay) => timeoutSignal(Math.min(delay, 50));
+  AbortSignal.timeout = (delay) => timeoutSignal(Math.min(delay, 150));
 }
 registerHooks({
   resolve(specifier, context, next) {
@@ -172,7 +179,8 @@ function landing(
       | 'delete'
       | 'invalid'
       | 'usage-stall'
-      | 'delete-stall';
+      | 'delete-stall'
+      | 'slow-usage';
   } = {},
 ) {
   const directory = mkdtempSync(join(temporaryRoot, 'porcelain-landing-'));
@@ -672,6 +680,20 @@ it.each([
     expect(result.status).toBe(0);
   },
 );
+
+it('records slow usage after the original review deadline and lands the verdict', () => {
+  const result = landing('final-release-review', {
+    hostedReviewFailure: 'slow-usage',
+  });
+  expect(result.output).toMatch(/Reviewer estimated cost — \$0\.\d+ USD/);
+  expect(savedState(result.verdictComment)?.reviewed).toMatchObject({
+    sha: head,
+    releaseRound: 3,
+    review: { summary: 'No findings.', findings: [] },
+  });
+  expect(result.events).toContain('Release verdict: success');
+  expect(result.events).toContain('merged promotion');
+});
 
 it('records hosted review usage when the verdict is invalid', () => {
   const result = landing('final-release-review', {
