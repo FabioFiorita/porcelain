@@ -48,6 +48,7 @@ import type { DocumentInteraction, OpenDocument } from '../rules/documents';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import { CodeDocument } from './code-document';
 import { FindBar } from './find-bar';
+import type { FileFindMatch } from '../rules/find-in-text';
 import { PendingSpinner, StateNotice } from '@/shared/views/state-notice';
 import { MARKDOWN_READER_MAX_CHARACTERS } from '@/config/limits';
 import { type ConnectionContext } from '@/shared/workspace/connection';
@@ -232,7 +233,9 @@ function ReadableFileDocument({
   const { active } = interaction;
   const [editing, setEditing] = useState(false);
   const [finding, setFinding] = useState<number>();
-  const [foundLine, setFoundLine] = useState<{ line: number; nonce: number }>();
+  const [foundMatch, setFoundMatch] = useState<
+    FileFindMatch & { nonce: number }
+  >();
   const { element: codeArea, attach: attachCodeArea } =
     useElement<HTMLDivElement>();
   const { element: reader, attach: attachReader } =
@@ -451,7 +454,9 @@ function ReadableFileDocument({
             <FindBar
               text={text}
               focusRequest={finding}
-              onReveal={(line) => setFoundLine({ line, nonce: Date.now() })}
+              onReveal={(match) =>
+                setFoundMatch({ ...match, nonce: Date.now() })
+              }
               onClose={() => {
                 setFinding(undefined);
                 codeArea
@@ -479,7 +484,7 @@ function ReadableFileDocument({
                 <TimelineButton path={path} onOpen={onOpen} />
               ) : undefined
             }
-            {...(foundLine !== undefined ? { foundLine } : {})}
+            {...(foundMatch !== undefined ? { foundMatch } : {})}
             entries={[
               {
                 ...fileEntry(`file:${path}`, path, text),

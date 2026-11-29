@@ -47,6 +47,8 @@ import {
   useTheme,
 } from '@/features/preferences/index';
 import { fileChangeBars } from '../adapters/file-changes';
+import { revealFileMatch } from '../adapters/reveal-file-match';
+import type { FileFindMatch } from '../rules/find-in-text';
 
 import {
   type CodeEntry,
@@ -99,7 +101,7 @@ type Props = {
   headerLeading?: ReactNode;
   headerActions?: ReactNode;
   toolbar?: (collapseControl: ReactNode) => ReactNode;
-  foundLine?: { line: number; nonce: number };
+  foundMatch?: FileFindMatch & { nonce: number };
   compactThreads?: boolean;
   fileDiff?: FileDiffMetadata | undefined;
   disableFileHeader?: boolean;
@@ -175,7 +177,7 @@ function CodeSurface({
   headerActions,
   emptyActions,
   toolbar,
-  foundLine,
+  foundMatch,
   disableFileHeader = false,
   fileDiff,
   compactThreads = false,
@@ -664,18 +666,24 @@ function CodeSurface({
                 setHandledFile(requested.nonce);
               }
               const entry = entries[0];
-              if (foundLine && entry && handledFound !== foundLine.nonce) {
+              if (foundMatch && entry && handledFound !== foundMatch.nonce) {
                 setSelection({
                   id: entry.id,
-                  range: { start: foundLine.line, end: foundLine.line },
+                  range: { start: foundMatch.line, end: foundMatch.line },
                 });
                 handle.scrollTo({
                   type: 'line',
                   id: entry.id,
-                  lineNumber: foundLine.line,
+                  lineNumber: foundMatch.line,
                   align: 'center',
                 });
-                setHandledFound(foundLine.nonce);
+                if (options.overflow === 'scroll') {
+                  instance.render(true);
+                  const file = instance.getRenderedItems()[0];
+                  if (file?.type === 'file')
+                    revealFileMatch(file.element, foundMatch);
+                }
+                setHandledFound(foundMatch.nonce);
               }
             });
             return () => {
