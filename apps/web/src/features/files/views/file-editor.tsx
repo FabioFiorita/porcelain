@@ -55,8 +55,10 @@ function FileEditor({
           : label}
       </span>
       <Button
+        data-editor-done=""
         size="sm"
         disabled={changedOnDisk || Boolean(writeBlock)}
+        focusableWhenDisabled
         aria-description={writeBlock}
         onClick={() => void done(onDone)}
       >
@@ -66,7 +68,23 @@ function FileEditor({
     </>
   );
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      onKeyDown={(event) => {
+        const source = event.nativeEvent.composedPath()[0];
+        if (
+          event.key === SHORTCUTS.leaveEditor &&
+          !event.nativeEvent.isComposing &&
+          source instanceof HTMLElement &&
+          source.isContentEditable
+        ) {
+          event.stopPropagation();
+          event.currentTarget
+            .querySelector<HTMLButtonElement>('[data-editor-done]')
+            ?.focus();
+        }
+      }}
+    >
       {active && (
         <SaveShortcut
           onSave={() => {
