@@ -1,5 +1,6 @@
 export const SHORTCUTS = {
   saveFile: 'Mod+S',
+  leaveEditor: 'Escape',
   toggleNavigator: 'Mod+B',
   toggleSidebar: 'Alt+Shift+R',
   cycleAppearance: 'Alt+Shift+D',
@@ -54,6 +55,10 @@ export const SHORTCUT_GROUPS: {
       },
       { keys: SHORTCUTS.findInFile, label: 'Find in file' },
       { keys: SHORTCUTS.saveFile, label: 'Save file edits' },
+      {
+        keys: SHORTCUTS.leaveEditor,
+        label: 'Move focus to Done in the editor',
+      },
       {
         keys: SHORTCUTS.duplicateFile,
         label: 'Duplicate the open file (Files panel open)',

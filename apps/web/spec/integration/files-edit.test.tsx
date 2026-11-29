@@ -98,3 +98,54 @@ test('editing from Markdown Reader pauses parsing through autosave', async ({
     .poll(async () => (await server.text(path)).text)
     .toBe('# Edited heading');
 });
+
+test('Escape moves focus from the editor to Done without editing', async ({
+  workspace,
+  repo,
+  server,
+}) => {
+  const path = repo.readme.path;
+  const original = (await server.text(path)).text;
+  await openFile(workspace, path);
+  await workspace.getByRole('button', { name: 'Edit', exact: true }).click();
+  const editor = workspace.getByRole('textbox', { name: path, exact: true });
+  await editor.click();
+
+  await userEvent.keyboard('{Escape}');
+  await expect
+    .element(workspace.getByRole('button', { name: 'Done', exact: true }))
+    .toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(editor).not.toBeInTheDocument();
+  await expect.poll(async () => (await server.text(path)).text).toBe(original);
+});
+
+test.for(['a selection', 'search'] as const)(
+  'Escape dismisses %s and keeps typing in the editor',
+  async (dismiss, { workspace, repo, server }) => {
+    const path = repo.readme.path;
+    const original = (await server.text(path)).text;
+    await openFile(workspace, path);
+    await workspace.getByRole('button', { name: 'Edit', exact: true }).click();
+    await workspace.getByRole('textbox', { name: path, exact: true }).click();
+    await userEvent.keyboard('{ControlOrMeta>}{End}{/ControlOrMeta}');
+    const search = workspace.getByRole('textbox', {
+      name: 'Search',
+      exact: true,
+    });
+    if (dismiss === 'a selection')
+      await userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
+    else {
+      await userEvent.keyboard('{ControlOrMeta>}f{/ControlOrMeta}');
+      await expect.element(search).toBeVisible();
+    }
+
+    await userEvent.keyboard('{Escape}');
+    await expect.element(search).not.toBeInTheDocument();
+    await userEvent.keyboard('Still typing');
+    await userEvent.keyboard('{ControlOrMeta>}s{/ControlOrMeta}');
+    await expect
+      .poll(async () => (await server.text(path)).text)
+      .toBe(`${original}Still typing`);
+  },
+);

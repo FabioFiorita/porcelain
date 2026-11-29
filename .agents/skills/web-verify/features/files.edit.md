@@ -27,6 +27,7 @@ Editing a file in the browser writes it to disk: after a 3 second pause in typin
 - Review (phone) → Files tab, or the rail's Files button (desktop) → right-click a changed file → Open file → Edit (pencil button in the file toolbar; its label is "Resume edit" when an unsaved draft is kept).
 - For an unchanged file the tree menu item is "Open" instead of "Open file"; a single click on a changed (non-image, non-HTML) file opens its diff, not the file.
 - In the editor: `Mod+S` saves now; Done saves and leaves the editor; closing the tab (`Close <name>` on the tab, or `Alt+W`) saves; moving focus out of the editor saves.
+- `Escape` closes editor search or clears a selection. From a single caret with search closed, `Escape` moves focus to Done. Press `Enter` to finish or continue to the other controls. `Tab` and `Shift+Tab` indent and outdent while the code field is focused.
 
 ## Driving it with browser
 

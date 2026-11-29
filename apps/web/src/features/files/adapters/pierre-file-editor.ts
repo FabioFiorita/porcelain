@@ -9,6 +9,7 @@ import {
 } from '@/features/preferences/index';
 import { createPierreFileOptions } from '@/shared/lib/pierre';
 import { atomRegistry } from '@/shared/store';
+import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { editorFile, clearEditorFile } from '../store';
 
 export function usePierreFileEditor(
@@ -17,6 +18,7 @@ export function usePierreFileEditor(
   initialText: string,
   draft: FileDraftHandle,
   onUnsaved: (path: string) => void,
+  onLeave: () => void,
 ) {
   const session = editorFile(draft, owner, path, initialText);
   const registry = useAtomValue(atomRegistry);
@@ -48,6 +50,36 @@ export function usePierreFileEditor(
     });
     draft.attachEditor(owner);
     editor.edit(file);
+    const handleEscape = (event: KeyboardEvent) => {
+      if (
+        event.key !== SHORTCUTS.leaveEditor ||
+        event.isComposing ||
+        event.repeat
+      )
+        return;
+      const target = event.composedPath()[0];
+      if (!(target instanceof HTMLElement)) return;
+      const root = target.getRootNode();
+      if (!(root instanceof ShadowRoot)) return;
+      const closeSearch = root.querySelector<HTMLButtonElement>(
+        '[data-search-close]',
+      );
+      const { selections } = editor.getViewState();
+      if (
+        !closeSearch &&
+        (!target.isContentEditable ||
+          selections?.length !== 1 ||
+          selections[0]?.direction !== 0)
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (closeSearch) {
+        closeSearch.click();
+        editor.focus({ preventScroll: true });
+      } else onLeave();
+    };
+    host.addEventListener('keydown', handleEscape, true);
     const update = () => {
       file.setOptions(options());
       file.rerender();
@@ -65,6 +97,7 @@ export function usePierreFileEditor(
       file.render({ file: session.file, containerWrapper: content });
     });
     return () => {
+      host.removeEventListener('keydown', handleEscape, true);
       unsubscribePreferences();
       unsubscribeTheme();
       unsubscribeDraft();
