@@ -4,7 +4,7 @@ export { MarkdownView, scrollToFragment } from './views/markdown-view';
 export {
   MarkdownOutlineMenu,
   MarkdownReader,
-  useMarkdownDocument,
+  markdownReaderDocument,
 } from './views/markdown-reader';
 export { useFileDraftState, useReaderPlaces } from './store';
 export { useTextContents } from './queries/text';
