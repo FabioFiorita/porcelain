@@ -55,6 +55,7 @@ export function observeBrowserFailures(
 declare const navigation: { entries(): { url: string | null }[] };
 declare const location: { href: string };
 declare const document: { hasFocus(): boolean };
+declare function requestAnimationFrame(callback: () => void): number;
 declare const window: {
   addEventListener(
     event: string,
@@ -232,6 +233,31 @@ async function appOf(page: Page, world: World, live: LiveFixture) {
       await page.goto(address);
     },
     holdPairingRestore: () => holdPairingRestore(page.context()),
+    async holdFileHighlighter() {
+      let markRequested: () => void = () => {};
+      const requested = new Promise<void>((resolve) => {
+        markRequested = resolve;
+      });
+      let release: () => void = () => {};
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page
+        .context()
+        .route(/\/pierre-worker\.ts(?:\?|$)/, async (route) => {
+          markRequested();
+          await released;
+          await route.fallback();
+        });
+      return { requested, release };
+    },
+    codeViewFrame: () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          }),
+      ),
     async followPairingHash(address: string) {
       const changed = page.waitForEvent('console', {
         predicate: (message) => message.text() === 'Pairing hash delivered',

@@ -5,11 +5,11 @@ export function revealFileMatch(host: HTMLElement, match: FileFindMatch) {
     `[data-line="${match.line}"]`,
   );
   const viewport = line?.closest<HTMLElement>('[data-code]');
-  if (!line || !viewport || viewport.scrollWidth <= viewport.clientWidth)
-    return;
+  if (!line || !viewport || viewport.clientWidth === 0) return false;
+  if (viewport.scrollWidth <= viewport.clientWidth) return true;
 
   const range = matchRange(line, match);
-  if (!range) return;
+  if (!range) return false;
   const hit = range.getBoundingClientRect();
   const bounds = viewport.getBoundingClientRect();
   const gutter = viewport.querySelector<HTMLElement>('[data-gutter]');
@@ -20,6 +20,7 @@ export function revealFileMatch(host: HTMLElement, match: FileFindMatch) {
   } else if (hit.right > right) {
     viewport.scrollLeft += hit.right - right;
   }
+  return true;
 }
 
 function matchRange(line: HTMLElement, { column, length }: FileFindMatch) {
