@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { listAccessResponseSchema } from '@porcelain/contracts/access';
 import {
@@ -131,6 +131,47 @@ async function closeWindow(app: DesktopApp, page: Page) {
   await rendererClosed;
   expect(remaining).toBe(0);
 }
+
+test('Quit lets the editor keep a draft that could not be saved', async ({
+  desktop,
+}) => {
+  const file = join(desktop.repository, 'notes.txt');
+  await writeFile(file, 'Original note.\n');
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  await page.keyboard.press('ControlOrMeta+p');
+  await page
+    .getByRole('combobox', { name: 'Find a file by name' })
+    .fill('notes.txt');
+  await page.getByRole('option', { name: 'notes.txt', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const editor = page.getByRole('textbox', { name: 'notes.txt', exact: true });
+  await expect(editor).toBeFocused();
+  await page.keyboard.insertText('Keep my draft.\n');
+  await writeFile(file, 'An outside edit.\n');
+  await editor.press('ControlOrMeta+s');
+  await expect(page.getByRole('alert')).toContainText(
+    'Your draft is kept here.',
+  );
+  await expect(editor).toContainText('Keep my draft.');
+
+  const asked = 'Porcelain e2e: asked before quitting with unsaved drafts';
+  await app.electron.evaluate(({ dialog }, asked) => {
+    dialog.showMessageBox = () => {
+      process.stderr.write(`${asked}\n`);
+      return Promise.resolve({ response: 0, checkboxChecked: false });
+    };
+  }, asked);
+  await app.electron.evaluate(({ app }) => app.quit());
+  await expect.poll(() => app.output.join('')).toContain(asked);
+  await expect(editor).toContainText('Keep my draft.');
+  expect(await readFile(file, 'utf8')).toBe('An outside edit.\n');
+  await page.getByRole('button', { name: 'Reload', exact: true }).click();
+  await expect(editor).toBeHidden();
+  await app.quit();
+  expect(app.output.join('').split(asked)).toHaveLength(2);
+});
 
 test('the app serves its window from a private loopback server that refuses other callers and keeps its credential from the renderer', async ({
   desktop,

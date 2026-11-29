@@ -30,6 +30,7 @@ import {
 import { join } from 'node:path';
 import {
   desktopAppearanceSchema,
+  DESKTOP_QUIT_CHECK_EVENT,
   type DesktopAction,
   type DesktopPowerState,
 } from '@porcelain/contracts/desktop';
@@ -67,6 +68,7 @@ const settings = desktopSettings(
 app.setPath('userData', settings.profile);
 let server: Effect.Success<ReturnType<typeof startLocalServer>> | undefined;
 let window: BrowserWindow | undefined;
+let checkingQuit = false;
 let quitting = false;
 let closed = false;
 let actionsReady = false;
@@ -306,9 +308,7 @@ app.on('second-instance', () => {
     ),
   );
 });
-app.on('before-quit', (event) => {
-  if (closed) return;
-  event.preventDefault();
+function beginQuit() {
   if (quitting) return;
   quitting = true;
   process.stderr.write('Porcelain: stopping server\n');
@@ -318,6 +318,56 @@ app.on('before-quit', (event) => {
       runtime.runFork(savedWindow.schedule(windowState(view)));
   }
   Deferred.doneUnsafe(quit, Effect.void);
+}
+
+const confirmQuit = Effect.fn('Desktop.confirmQuit')(function* (
+  view: BrowserWindow,
+) {
+  const allowed: unknown = yield* Effect.tryPromise(() =>
+    view.webContents.executeJavaScript(
+      `dispatchEvent(new Event(${JSON.stringify(DESKTOP_QUIT_CHECK_EVENT)}, { cancelable: true }))`,
+    ),
+  ).pipe(Effect.orElseSucceed(() => false));
+  if (allowed === true || view.isDestroyed()) return true;
+  const answer = yield* Effect.promise(() =>
+    dialog.showMessageBox(view, {
+      type: 'question',
+      title: 'Unsaved changes',
+      message: 'You have unsaved edits.',
+      detail: 'Keep editing to save or copy your draft.',
+      buttons: ['Keep editing', 'Quit without saving'],
+      defaultId: 0,
+      cancelId: 0,
+    }),
+  );
+  return answer.response === 1;
+});
+
+app.on('before-quit', (event) => {
+  if (closed) return;
+  event.preventDefault();
+  if (quitting) return;
+  const view = window;
+  if (!view || !actionsReady || !appDocument(view.webContents.getURL())) {
+    beginQuit();
+    return;
+  }
+  if (checkingQuit) return;
+  checkingQuit = true;
+  runtime.runFork(
+    confirmQuit(view).pipe(
+      Effect.tap((confirmed) =>
+        Effect.sync(() => {
+          if (confirmed) beginQuit();
+        }),
+      ),
+      Effect.ensuring(
+        Effect.sync(() => {
+          checkingQuit = false;
+        }),
+      ),
+    ),
+  );
 });
 
 const dispatch = Effect.fn('dispatch')(
