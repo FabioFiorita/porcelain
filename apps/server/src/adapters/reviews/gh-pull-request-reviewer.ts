@@ -39,6 +39,25 @@ const unavailable = (error: {
     reason: error.reason === 'not-found' ? 'invalid-response' : error.reason,
   });
 
+type ReviewPostFailure = Effect.Error<
+  ReturnType<typeof postGitHubPullRequestReview>
+>;
+
+function reviewPostFailureMessage(error: ReviewPostFailure): string {
+  if (error._tag === 'GitHubWriteUncertainError')
+    return 'GitHub may have received this review. Check the pull request before posting again.';
+  if (error._tag === 'GitHubWriteRefusedError')
+    return 'GitHub could not validate the review. Go back and preview it again before posting.';
+  switch (error.reason) {
+    case 'rate-limited':
+      return 'GitHub’s rate limit was reached. Wait for it to reset, then try posting again.';
+    case 'not-found':
+      return 'GitHub could not find this pull request. Reopen it in Porcelain and preview the review again.';
+    default:
+      return 'GitHub did not take this review. Check your sign-in and that the pull request is still open, then try again.';
+  }
+}
+
 export const ghPullRequestReviewerLayer = (
   limits: Limits['git'],
   access: GitHubAccessMemo,
@@ -95,15 +114,17 @@ export const ghPullRequestReviewerLayer = (
         post: (input) =>
           postGitHubPullRequestReview(input, limits).pipe(
             provide,
-            access.forgetWhenRefused(input, lacksAccess),
+            access.forgetWhenRefused(
+              input,
+              (error: ReviewPostFailure) =>
+                lacksAccess(error) ||
+                ('reason' in error && error.reason === 'not-found'),
+            ),
             Effect.map((url) => ({ url })),
             Effect.mapError(
               (error) =>
                 new PullRequestReviewFailedError({
-                  message:
-                    error._tag === 'GitHubWriteUncertainError'
-                      ? 'GitHub may have received this review. Check the pull request before posting again.'
-                      : 'GitHub did not take this review. Check your sign-in and that the pull request is still open, then try again.',
+                  message: reviewPostFailureMessage(error),
                 }),
             ),
           ),

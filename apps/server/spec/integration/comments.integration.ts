@@ -55,6 +55,7 @@ test('posts and stores the confirmed text once, preserves current drafts, and re
     number: number;
     gate: boolean;
     changeOnFiles?: 'base' | 'head';
+    refuseReviewWith?: string;
   } = { base, head: headOid, number: 7, gate: false };
   const gatePath = join(session.projectHome, 'reviews.sock');
   const waiting = new Set<Socket>();
@@ -79,8 +80,14 @@ const pr = { number: fixture.number, title: 'Comment fixture', url: 'https://git
 if (args[0] === 'auth' && args[1] === 'status') console.log(JSON.stringify(['fixture']));
 else if (args[0] === 'auth' && args[1] === 'token') console.log('fixture-token');
 else if (endpoint.endsWith('/reviews')) {
-  fs.appendFileSync(${JSON.stringify(reviewsPath)}, fs.readFileSync(0, 'utf8') + '\\n');
-  console.log(JSON.stringify({ html_url: 'https://github.com/fixture/project/pull/7#pullrequestreview-1' }));
+  const body = fs.readFileSync(0, 'utf8');
+  if (fixture.refuseReviewWith) {
+    console.error(fixture.refuseReviewWith);
+    process.exitCode = 1;
+  } else {
+    fs.appendFileSync(${JSON.stringify(reviewsPath)}, body + '\\n');
+    console.log(JSON.stringify({ html_url: 'https://github.com/fixture/project/pull/7#pullrequestreview-1' }));
+  }
 } else if (endpoint.endsWith('&page=1')) {
   console.log(JSON.stringify(Array.from({ length: 100 }, (_, i) => ({ filename: 'docs/page-' + i + '.md' }))));
 } else if (endpoint.endsWith('&page=2')) {
@@ -272,6 +279,37 @@ else console.log('{}');
         [temporaryId]: 'Remove this draft.',
       },
     };
+    for (const [response, message] of [
+      [
+        'gh: API rate limit exceeded (HTTP 403)',
+        'GitHub’s rate limit was reached. Wait for it to reset, then try posting again.',
+      ],
+      [
+        'gh: Validation Failed (HTTP 422)',
+        'GitHub could not validate the review. Go back and preview it again before posting.',
+      ],
+      [
+        'gh: Not Found (HTTP 404)',
+        'GitHub could not find this pull request. Reopen it in Porcelain and preview the review again.',
+      ],
+      [
+        'Post "https://api.github.com/repos/fixture/project/pulls/7/reviews": EOF',
+        'GitHub may have received this review. Check the pull request before posting again.',
+      ],
+    ] as const) {
+      state.refuseReviewWith = response;
+      await save();
+      const result = await publish(confirmation);
+      expect(result.status).toBe(502);
+      expect.soft(result.body).toEqual(apiError(502, 'Bad Gateway', message));
+    }
+    delete state.refuseReviewWith;
+    await save();
+    expect(await readFile(reviewsPath, 'utf8')).toBe('');
+    expect(
+      (await view('GET', root)).comments.map(({ publication }) => publication),
+    ).toEqual([{ status: 'draft' }, { status: 'draft' }, { status: 'draft' }]);
+
     const stale = await publish({ ...confirmation, headOid: 'f'.repeat(40) });
     expect(stale.status).toBe(409);
     expect(stale.body).toEqual(

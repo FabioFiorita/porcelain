@@ -185,6 +185,7 @@ const postGitHubComment = Effect.fn('Git.postGitHubComment')(function* (
   endpoint: string,
   payload: object,
   limits: GitLimits,
+  missingResource: 'not-found' | 'no-access' = 'no-access',
 ) {
   const token = yield* githubToken(account, limits);
   const result = yield* invoke(
@@ -206,7 +207,11 @@ const postGitHubComment = Effect.fn('Git.postGitHubComment')(function* (
       });
     if (githubErrorLine(stderr, /\(HTTP 5\d\d\)$|\bEOF$/i))
       return yield* new GitHubWriteUncertainError();
-    return yield* new GitHubCommandError({ reason: failureReason(stderr) });
+    return yield* new GitHubCommandError({
+      reason: githubErrorLine(stderr, /\(HTTP 404\)$/)
+        ? missingResource
+        : failureReason(stderr),
+    });
   }
   const response = result.stdout.toString('utf8');
   if (response.includes(Redacted.value(token)))
@@ -275,6 +280,7 @@ export const postGitHubPullRequestReview = Effect.fn(
       })),
     },
     limits,
+    'not-found',
   );
 });
 
