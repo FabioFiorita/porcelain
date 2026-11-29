@@ -4,6 +4,7 @@ export {
   desktopPowerStateSchema,
   desktopAppUpdateStateSchema,
   desktopCredentialsSchema,
+  DESKTOP_QUIT_CHECK_EVENT,
   desktopWindowStateSchema,
 } from './bridge.ts';
 export type {

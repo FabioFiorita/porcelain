@@ -32,6 +32,8 @@ On Linux, drive step 5 and quit through the lifecycle's `stop()` or the card's s
 4. Quit with ⌘Q or the card's stop command. Captured app/server PIDs exit, the owner socket disappears, and retained `server.log` includes shutdown. Inspect the stop outcome for a normal exit.
 5. Through the paired HTTP boundary, verify the server is loopback-only and refuses unauthenticated/wrong credentials. The renderer must expose no credential, cookies or Node access.
 
+To check Quit with a draft, edit a file and request Quit while its text is unsaved. The native question offers Keep editing and Quit without saving. Choose Keep editing, save the file, then quit and relaunch the same profile to read it back. Repeat with an outside edit that blocks saving. Keep editing must leave the draft and Copy draft available. After resolving the draft, Quit exits without a question.
+
 Automated coverage: `window.e2e.ts`.
 
 ## Gotchas
