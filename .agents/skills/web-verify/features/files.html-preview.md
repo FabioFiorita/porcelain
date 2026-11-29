@@ -79,6 +79,16 @@ Automated coverage: `files-html-preview.test.tsx`.
 
 Automated navigation and interaction coverage: `files-html-preview.e2e.ts`.
 
+### 4. Repository links work with page scripts off
+
+1. Add a source HTML page with a link to a second HTML page in the same repository and an inline script that changes its heading. Open the source page in Preview.
+2. Turn off Scripts and follow the link.
+   Expect: the source heading keeps its original text. The second page opens inside Preview and Back returns to the source.
+3. Repeat on an HTTP LAN address. In the automated browser fixture, remove `crypto.randomUUID` to exercise that browser capability.
+4. In Linux Porcelain Dev, repeat the link and Back steps. The Scripts control is absent and the page's own script stays inactive.
+
+Automated link coverage: `files-html-preview-links.e2e.ts`.
+
 ## Gotchas
 
 - While assets are read the panel shows nothing for 400 ms, then one small spinner labelled "Preparing the preview".
