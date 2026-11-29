@@ -99,6 +99,15 @@ export const commentCommands = Atom.family(
               params: { worktreeId },
               payload,
             }),
+          ).pipe(
+            Effect.tapError(() =>
+              Reactivity.invalidate([
+                queryKeys.projectPullRequests(
+                  connection.environmentId,
+                  scope.projectId,
+                ),
+              ]),
+            ),
           );
           yield* invalidate;
           return answer;

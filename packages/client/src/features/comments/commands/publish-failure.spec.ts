@@ -5,7 +5,12 @@ import {
 import { Effect, Layer } from 'effect';
 import { AsyncResult, AtomRegistry } from 'effect/reactivity';
 import { expect, it, onTestFinished } from 'vite-plus/test';
+import {
+  clientFixtures,
+  readClientAtom,
+} from '../../../../spec/kit/client-fixture.ts';
 import { commandBinding } from '../../../shared/api/command-binding.ts';
+import { readProjectPullRequest } from '../../projects/queries/pull-requests.ts';
 import { commentCommands, postReviewFailure } from './comments.ts';
 
 const scope = { projectId: 'project', worktreeId: '0'.repeat(32) };
@@ -15,6 +20,76 @@ const request = {
   summary: '',
   bodies: { first: 'Please rename this.' },
 };
+const create = clientFixtures();
+
+it('rereads an open pull request when the response to an accepted review is lost', async () => {
+  let writes = 0;
+  const url = 'https://github.com/o/r/pull/7';
+  const time = '2026-11-29T10:00:00Z';
+  const { connection, registry } = create((path, init) => {
+    if (init?.method === 'POST') {
+      expect(path).toBe(`/api/worktrees/${scope.worktreeId}/comments/review`);
+      writes += 1;
+      return Promise.reject(new TypeError('Failed to fetch'));
+    }
+    expect(path).toBe('/api/projects/project/pull-requests/7');
+    return Promise.resolve(
+      Response.json({
+        kind: 'available',
+        account: 'fixture',
+        pullRequest: {
+          number: 7,
+          repository: { owner: 'o', repo: 'r' },
+          title: 'Review this change',
+          url,
+          state: 'open',
+          draft: false,
+          headBranch: 'feature',
+          baseBranch: 'main',
+          updatedAt: time,
+          headSha: 'a'.repeat(40),
+          mergeable: 'MERGEABLE',
+          description: '',
+          labels: [],
+          checks: [],
+          checksTruncated: false,
+          timeline: writes
+            ? [
+                {
+                  kind: 'review',
+                  id: '1',
+                  url: `${url}#pullrequestreview-1`,
+                  time,
+                  body: 'Please rename this.',
+                },
+              ]
+            : [],
+          truncated: false,
+        },
+      }),
+    );
+  });
+  const document = readProjectPullRequest({
+    connection,
+    projectId: scope.projectId,
+    number: 7,
+  });
+  const publish = commentCommands({ connection, scope }).publish;
+  onTestFinished(registry.mount(document));
+  expect(await readClientAtom(registry, document)).toMatchObject({
+    pullRequest: { timeline: [] },
+  });
+  registry.set(publish, request);
+  await expect(readClientAtom(registry, publish)).rejects.toThrow(
+    'Could not reach Porcelain.',
+  );
+  await expect
+    .poll(() => registry.get(document))
+    .toMatchObject({
+      value: { pullRequest: { timeline: [{ body: 'Please rename this.' }] } },
+    });
+  expect(writes).toBe(1);
+});
 
 async function postFailure(transport: Transport, timeoutMs = 10_000) {
   const lifetime = createWorktreeConnection(
