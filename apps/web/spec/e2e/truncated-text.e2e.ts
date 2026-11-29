@@ -93,10 +93,16 @@ for (const [width, colorScheme] of [
       name: 'Open documents',
       exact: true,
     });
+    const reviewTab = documents.getByRole('tab', {
+      name: 'Review',
+      exact: true,
+    });
     const commitTab = documents.getByRole('tab', { name: /^[0-9a-f]{7} / });
     for (const key of ['Enter', 'Space']) {
-      await documents.getByRole('tab', { name: 'Review', exact: true }).click();
-      await commitTab.focus();
+      await reviewTab.press('Enter');
+      await expect(reviewTab).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('ArrowRight');
+      await expect(commitTab).toBeFocused();
       await page.keyboard.press(key);
       await expect(commitTab).toHaveAttribute('aria-selected', 'true');
     }
