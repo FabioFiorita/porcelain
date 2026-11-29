@@ -5,7 +5,7 @@ import { useState } from 'react';
 import {
   commandBinding,
   commentCommands,
-  postReviewFailureText,
+  postReviewFailure,
 } from '@porcelain/client/comments';
 import {
   commentFailureText as failureText,
@@ -84,7 +84,8 @@ export function usePostReview(
   onPosted: (url: string) => void,
 ) {
   const { publish } = useCommentCommands(owner);
-  const [failure, setFailure] = useState<string>();
+  const [failure, setFailure] =
+    useState<ReturnType<typeof postReviewFailure>>();
   return {
     failure,
     waiting: publish.waiting,
@@ -94,7 +95,7 @@ export function usePostReview(
         const answer = await publish.run(input);
         onPosted(answer.url);
       } catch (error) {
-        setFailure(postReviewFailureText(error));
+        setFailure(postReviewFailure(error));
       }
     },
   };

@@ -185,10 +185,10 @@ function ReviewStep({
       <DialogFooter>
         {failure && (
           <p role="alert" className="mr-auto text-caption text-destructive">
-            {failure}
+            {failure.message}
           </p>
         )}
-        {failure && (
+        {failure?.showPullRequest && (
           <Button
             variant="outline"
             render={
