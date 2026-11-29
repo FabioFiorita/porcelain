@@ -9,8 +9,10 @@ import {
 import type { ProjectNotFoundError } from '@porcelain/projects/errors';
 import { SelectGitHubAccountService } from '@porcelain/reviews/services';
 import { GitHubAccountPreferenceService } from '@porcelain/reviews/services';
-import { githubRepository } from '@porcelain/reviews/rules';
-import { githubRepositoryKey } from '@porcelain/kernel/rules';
+import {
+  githubRepository,
+  githubRepositoryKey,
+} from '@porcelain/reviews/rules';
 import type {
   GitHubAccountResult,
   GitHubRepository,

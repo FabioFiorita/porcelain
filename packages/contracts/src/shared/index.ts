@@ -52,5 +52,3 @@ export {
 } from './http-caller.ts';
 export { PorcelainClientApi } from './client-api.ts';
 export { relativePathSchema } from './relative-path.ts';
-
-export { githubRepositoryKey } from './github-repository.ts';

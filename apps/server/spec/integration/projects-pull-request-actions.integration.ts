@@ -63,6 +63,7 @@ else if (endpoint.includes('/actions/jobs/') && endpoint.endsWith('/logs')) refu
 else if (endpoint.endsWith('/actions/jobs/61004/rerun')) write(stdin());
 else if (['repos/fixture/project/issues/7/comments', 'repos/fixture/replacement/issues/7/comments', 'repos/old_owner/legacy-name/issues/7/comments'].includes(endpoint)) {
   const input = JSON.parse(stdin());
+  if (input.body === 'GitHub offline') refuse('Post "https://api.github.com/": dial tcp: lookup api.github.com: no such host');
   if (input.body === 'Refused draft') refuse('gh: Comment refused by GitHub. (HTTP 422)');
   write(input);
   if (input.body === 'Accepted without a reply') {
@@ -278,12 +279,17 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
     });
 
     const beforeDelivery = await writes();
+    await refusal(
+      `${pull}/comments`,
+      { repository: renamed.repository, comment: 'GitHub offline' },
+      'GitHub could not be reached. Try again.',
+    );
     state.credentialOffline = true;
     await save();
     await refusal(
       `${pull}/comments`,
       { repository: renamed.repository, comment: 'Credential lookup failed' },
-      'GitHub sign-in could not be checked. Check gh auth on this computer and try again.',
+      'GitHub could not be reached. Try again.',
     );
     state.credentialOffline = false;
     await save();

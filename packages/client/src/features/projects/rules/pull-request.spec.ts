@@ -1,5 +1,3 @@
-import { ConnectionError } from '../../../shared/api/connection-error.ts';
-import { RequestError } from '../../../shared/api/request-error.ts';
 import { expect, it } from 'vite-plus/test';
 import {
   checksHeadline,
@@ -13,7 +11,6 @@ import {
   githubUnavailable,
   pullRequestChecks,
   pullRequestCommentBlock,
-  pullRequestCommentFailure,
   pullRequestConversation,
   type PullRequestRead,
   pullRequestMergeable,
@@ -663,37 +660,4 @@ it('leads a step’s checks with what fails now and keeps the written result sec
     names: [],
     note: undefined,
   });
-});
-
-it('asks the developer to check the conversation after losing the server response', () => {
-  expect(
-    pullRequestCommentFailure(
-      new ConnectionError({ message: 'Connection lost' }),
-    ),
-  ).toBe(
-    'GitHub may have received this comment. Check the conversation before posting again.',
-  );
-  expect(
-    pullRequestCommentFailure(
-      new RequestError({
-        status: 502,
-        message: 'Bad Gateway',
-        code: undefined,
-      }),
-    ),
-  ).toBe(
-    'GitHub may have received this comment. Check the conversation before posting again.',
-  );
-});
-
-it('shows a definite comment refusal from the server', () => {
-  expect(
-    pullRequestCommentFailure(
-      new RequestError({
-        status: 400,
-        message: 'Invalid request',
-        code: undefined,
-      }),
-    ),
-  ).toBe('Invalid request');
 });

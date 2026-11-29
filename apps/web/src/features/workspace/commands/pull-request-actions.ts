@@ -13,7 +13,7 @@ import {
 import type { Connection } from '@/shared/workspace/connection';
 import { notify } from '@/shared/views/notify';
 
-function actionFailureMessage(cause: Cause.Cause<unknown>) {
+export function actionFailureMessage(cause: Cause.Cause<unknown>) {
   return pullRequestActionFailure(Cause.squash(cause));
 }
 

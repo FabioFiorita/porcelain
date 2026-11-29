@@ -59,14 +59,6 @@ export const ghPullRequestActionsLayer = (
                 return new PullRequestActionRefusedError({
                   reason: 'comment-delivery-uncertain',
                 });
-              if (
-                error._tag === 'GitHubCommandError' &&
-                (error.reason === 'offline' ||
-                  error.reason === 'invalid-response')
-              )
-                return new PullRequestActionRefusedError({
-                  reason: 'comment-credentials-unavailable',
-                });
               return refused(error);
             }),
           ),

@@ -1,12 +1,10 @@
 import { updatePorcelainOnComputer } from '@porcelain/client/preferences/rules';
 import { useId, useState, type ReactNode } from 'react';
-import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
   editPullRequestCommentDraft,
   PULL_REQUEST_COMMENT_CHARACTERS,
   pullRequestCommentBlock,
-  pullRequestCommentFailure,
   type PullRequestCommentDraft,
 } from '@porcelain/client/projects/rules';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,7 +13,10 @@ import {
   useWorkspaceWriteBlock,
   type ConnectionContext,
 } from '@/shared/workspace/connection';
-import { useCommentOnPullRequest } from '../commands/pull-request-actions';
+import {
+  actionFailureMessage,
+  useCommentOnPullRequest,
+} from '../commands/pull-request-actions';
 
 export function PullRequestComposer({
   context,
@@ -92,7 +93,7 @@ export function PullRequestComposer({
             role="alert"
             className="mr-auto min-w-0 text-ui text-destructive"
           >
-            {pullRequestCommentFailure(Cause.squash(result.cause))}
+            {actionFailureMessage(result.cause)}
           </p>
         )}
         {writeBlock && (

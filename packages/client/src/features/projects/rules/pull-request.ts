@@ -1,5 +1,3 @@
-import { COMMENT_DELIVERY_UNCERTAIN_MESSAGE } from '@porcelain/contracts/projects';
-import { githubRepositoryKey } from '@porcelain/contracts/shared';
 import type {
   PullRequestStatus,
   ReadPullRequestResponse,
@@ -524,7 +522,8 @@ export function pullRequestCommentBlock(
   if (
     draft &&
     (!draft.repository ||
-      githubRepositoryKey(draft.repository) !== githubRepositoryKey(repository))
+      draft.repository.owner.toLowerCase() !== repository.owner.toLowerCase() ||
+      draft.repository.repo.toLowerCase() !== repository.repo.toLowerCase())
   )
     return 'This draft belongs to a different repository. Copy or clear it before commenting here.';
   return undefined;
@@ -593,21 +592,6 @@ export function callNotesAtHead(
       ? []
       : [{ step: needsCommit, state: 'needs a new commit' }]),
   ];
-}
-
-export function pullRequestCommentFailure(error: unknown) {
-  if (
-    error instanceof Error &&
-    error.name !== 'ConnectionError' &&
-    !(
-      'status' in error &&
-      typeof error.status === 'number' &&
-      error.status >= 500
-    ) &&
-    error.message
-  )
-    return error.message;
-  return COMMENT_DELIVERY_UNCERTAIN_MESSAGE;
 }
 
 export function pullRequestActionFailure(error: unknown) {
