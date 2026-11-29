@@ -45,6 +45,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts --filter @porcelain/ci
       - name: Check landing rules and merge
         env:
+          AI_REVIEW: ${{ vars.AI_REVIEW }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           MERGE_TOKEN: ${{ secrets.AGENT_MERGE_TOKEN }}
           GH_TOKEN: ${{ github.token }}

@@ -264,6 +264,7 @@ if (number === undefined) {
 }
 const view = readView(repository, number);
 const promotion = view.baseRefName === 'release';
+const hostedReviewOff = process.env.AI_REVIEW?.toLowerCase() === 'off';
 const lane = promotion ? 'release' : 'main';
 const validTarget =
   view.baseRefName === 'main' ||
@@ -372,6 +373,12 @@ if (initialCiBlock) {
   writeSummary(number, initialCiBlock);
   process.exit(0);
 }
+if (hostedReviewOff && promotion) {
+  const reason = 'Waiting for hosted release review to be enabled';
+  report('pending', reason);
+  writeSummary(number, reason);
+  process.exit(0);
+}
 
 let failed = false;
 let summarized = false;
@@ -413,6 +420,7 @@ try {
     releaseBase: promotion ? view.baseRefOid : undefined,
     requested,
     locallyReviewed: markedReviewedHead !== undefined,
+    hostedReviewOff,
     saved: promotion ? releaseHistory : saved,
     review: async (earlier, releaseRound) => {
       const provider = client();
@@ -517,6 +525,7 @@ try {
         approved: approvalHolds(now, view.headRefOid, approvedHead),
         owner,
         requestedDecision: decision?.needsOwner === true,
+        hostedReviewOff,
         releaseRound: reviewed?.releaseRound,
       },
     );
