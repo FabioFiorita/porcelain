@@ -46,9 +46,12 @@ export const commentCommands = Atom.family(
   ({ connection, scope }: WorktreeSelection) => {
     const runtime = clientRuntime(connection);
     const worktreeId = scope.worktreeId;
-    const invalidate = Reactivity.invalidate([
-      queryKeys.reviewSurface(connection.environmentId, scope, ['comments']),
-    ]);
+    const commentsKey = queryKeys.reviewSurface(
+      connection.environmentId,
+      scope,
+      ['comments'],
+    );
+    const invalidate = Reactivity.invalidate([commentsKey]);
     return {
       add: runtime.fn(
         Effect.fn('Comments.add')(function* (payload: AddCommentRequest) {
@@ -100,7 +103,13 @@ export const commentCommands = Atom.family(
               payload,
             }),
           );
-          yield* invalidate;
+          yield* Reactivity.invalidate([
+            commentsKey,
+            queryKeys.projectPullRequests(
+              connection.environmentId,
+              scope.projectId,
+            ),
+          ]);
           return answer;
         }),
       ),
