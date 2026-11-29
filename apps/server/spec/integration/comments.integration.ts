@@ -19,8 +19,10 @@ function commentsView(value: unknown) {
 }
 
 const PATCH = '@@ -0,0 +1,3 @@\n+const a = 1;\n+const b = 2;\n+const c = 3;';
+const COMPARISON_CHANGED =
+  'The pull request changed while reading its files. Preview the review again.';
 
-test('publishes only current drafts from the preview with confirmed text and posts a concurrent confirmation once', async ({
+test('keeps drafts open when the comparison changes and posts a stable confirmation once', async ({
   session,
   server,
 }) => {
@@ -45,7 +47,15 @@ test('publishes only current drafts from the preview with confirmed text and pos
   await session.git('add', 'src/app.ts');
   await session.git('commit', '-m', 'Add the reviewed file');
   const headOid = (await session.git('rev-parse', 'HEAD')).trim();
-  const state = { head: headOid, number: 7, gate: false };
+  const base = 'b'.repeat(40);
+  const changed = 'e'.repeat(40);
+  const state: {
+    base: string;
+    head: string;
+    number: number;
+    gate: boolean;
+    changeOnFiles?: 'base' | 'head';
+  } = { base, head: headOid, number: 7, gate: false };
   const gatePath = join(session.projectHome, 'reviews.sock');
   const waiting = new Set<Socket>();
   const gate = createServer((socket) => {
@@ -71,8 +81,17 @@ else if (args[0] === 'auth' && args[1] === 'token') console.log('fixture-token')
 else if (endpoint.endsWith('/reviews')) {
   fs.appendFileSync(${JSON.stringify(reviewsPath)}, fs.readFileSync(0, 'utf8') + '\\n');
   console.log(JSON.stringify({ html_url: 'https://github.com/fixture/project/pull/7#pullrequestreview-1' }));
-} else if (endpoint.includes('/files')) console.log(JSON.stringify([{ filename: 'src/app.ts', patch: ${JSON.stringify(PATCH)} }]));
-else if (endpoint.endsWith('/pulls/' + fixture.number)) console.log(JSON.stringify({ head: { sha: fixture.head } }));
+} else if (endpoint.endsWith('&page=1')) {
+  console.log(JSON.stringify(Array.from({ length: 100 }, (_, i) => ({ filename: 'docs/page-' + i + '.md' }))));
+} else if (endpoint.endsWith('&page=2')) {
+  if (fixture.changeOnFiles) {
+    fixture[fixture.changeOnFiles] = ${JSON.stringify(changed)};
+    delete fixture.changeOnFiles;
+    fs.writeFileSync(${JSON.stringify(statePath)}, JSON.stringify(fixture));
+  }
+  console.log(JSON.stringify([{ filename: 'src/app.ts', patch: ${JSON.stringify(PATCH)} }]));
+}
+else if (endpoint.endsWith('/pulls/' + fixture.number)) console.log(JSON.stringify({ base: { sha: fixture.base }, head: { sha: fixture.head } }));
 else if (args.includes('graphql')) {
   if (fixture.gate && args.some(arg => arg.includes('open:'))) {
     await new Promise((resolve, reject) => {
@@ -182,6 +201,27 @@ else console.log('{}');
         (comment) => comment.text === 'Remove this draft.',
       )?.id,
     );
+
+    state.changeOnFiles = 'head';
+    await save();
+    const movedHead = await session.send({
+      method: 'GET',
+      path: `${root}/review`,
+    });
+    expect.soft(movedHead.status).toBe(409);
+    expect
+      .soft(movedHead.body)
+      .toEqual(apiError(409, 'Conflict', COMPARISON_CHANGED));
+    expect(record(JSON.parse(await readFile(statePath, 'utf8'))).head).toBe(
+      changed,
+    );
+    expect(await readFile(reviewsPath, 'utf8')).toBe('');
+    expect(
+      (await view('GET', root)).comments.map(({ publication }) => publication),
+    ).toEqual([{ status: 'draft' }, { status: 'draft' }, { status: 'draft' }]);
+    delete state.changeOnFiles;
+    await save();
+
     const { general, ...planned } = record(await preview());
     expect(planned).toEqual({
       kind: 'available',
@@ -379,6 +419,27 @@ else console.log('{}');
       );
     }
     expect(await view('GET', root)).toEqual(commentsView(answer.view));
+
+    const existingReviews = await readFile(reviewsPath, 'utf8');
+    state.changeOnFiles = 'base';
+    await save();
+    const movedBase = await publish({
+      ...confirmation,
+      bodies: { [addedLaterId]: 'Leave this for a later review.' },
+    });
+    expect.soft(movedBase.status).toBe(409);
+    expect
+      .soft(movedBase.body)
+      .toEqual(apiError(409, 'Conflict', COMPARISON_CHANGED));
+    const comparison = record(JSON.parse(await readFile(statePath, 'utf8')));
+    expect(comparison).toMatchObject({ base: changed, head: headOid });
+    expect.soft(await readFile(reviewsPath, 'utf8')).toBe(existingReviews);
+    expect((await view('GET', root)).comments).toContainEqual(
+      expect.objectContaining({
+        id: addedLaterId,
+        publication: { status: 'draft' },
+      }),
+    );
 
     const registered = server.routes.filter(
       (route) => route.includes('/worktree') && route.includes('comments'),
