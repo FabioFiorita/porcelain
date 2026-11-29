@@ -30,7 +30,7 @@ import {
   readCheckLogResponseSchema,
   rerunPullChecksRequestSchema,
   rerunPullChecksResponseSchema,
-  commentOnPullRequestRequestSchema,
+  commentOnPullRequestPayloadSchema,
   commentOnPullRequestResponseSchema,
 } from './pull-requests.ts';
 
@@ -163,7 +163,7 @@ export class PullRequestsApi extends porcelainApi.add(
         {
           disableCodecs: true,
           params: projectPullRequestParamsSchema,
-          payload: commentOnPullRequestRequestSchema,
+          payload: commentOnPullRequestPayloadSchema,
           success: commentOnPullRequestResponseSchema,
           error: [
             httpFailure(ProjectNotFoundError, 'NotFound'),

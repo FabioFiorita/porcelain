@@ -33,7 +33,10 @@ export class ReadProjectPullRequestUseCase extends Context.Service<
             return {
               kind: 'available',
               account: pulled.account,
-              pullRequest: mapPullRequest(pulled.result),
+              pullRequest: {
+                ...mapPullRequest(pulled.result),
+                repository: pulled.repository,
+              },
             };
           },
         ),

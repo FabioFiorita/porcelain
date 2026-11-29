@@ -2,6 +2,7 @@ import { expect, it } from 'vite-plus/test';
 import {
   checksHeadline,
   currentWalkthroughChecks,
+  editPullRequestCommentDraft,
   recordedCheckNow,
   mergeConfirmation,
   pullRequestCheckout,
@@ -9,6 +10,7 @@ import {
   walkthroughCheckRows,
   githubUnavailable,
   pullRequestChecks,
+  pullRequestCommentBlock,
   pullRequestConversation,
   type PullRequestRead,
   pullRequestMergeable,
@@ -29,6 +31,50 @@ const running = { name: 'e2e', status: 'IN_PROGRESS' };
 const pending = { name: 'ci/legacy', status: 'PENDING' };
 const failed = { name: 'units', status: 'COMPLETED', conclusion: 'FAILURE' };
 const errored = { name: 'ci/legacy', status: 'COMPLETED', conclusion: 'ERROR' };
+
+it('keeps a conversation draft tied to its repository across a refresh', () => {
+  const original = editPullRequestCommentDraft(
+    undefined,
+    { owner: 'fixture', repo: 'project' },
+    'A draft',
+  );
+  expect(
+    pullRequestCommentBlock(original, { owner: 'fixture', repo: 'project' }),
+  ).toBeUndefined();
+  expect(
+    pullRequestCommentBlock(original, {
+      owner: 'fixture',
+      repo: 'replacement',
+    }),
+  ).toBe(
+    'This draft belongs to a different repository. Copy or clear it before commenting here.',
+  );
+  expect(
+    editPullRequestCommentDraft(
+      original,
+      { owner: 'fixture', repo: 'replacement' },
+      'An edit',
+    ),
+  ).toEqual({
+    repository: { owner: 'fixture', repo: 'project' },
+    body: 'An edit',
+  });
+  const cleared = editPullRequestCommentDraft(
+    original,
+    { owner: 'fixture', repo: 'replacement' },
+    '',
+  );
+  expect(
+    editPullRequestCommentDraft(
+      cleared,
+      { owner: 'fixture', repo: 'replacement' },
+      'New draft',
+    ),
+  ).toEqual({
+    repository: { owner: 'fixture', repo: 'replacement' },
+    body: 'New draft',
+  });
+});
 
 it.each([
   [[], false, { tone: 'none', label: 'No checks', short: 'No checks' }],

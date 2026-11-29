@@ -1,6 +1,12 @@
+import { updatePorcelainOnComputer } from '@porcelain/client/preferences/rules';
 import { useId, useState, type ReactNode } from 'react';
 import { AsyncResult } from 'effect/reactivity';
-import { PULL_REQUEST_COMMENT_CHARACTERS } from '@porcelain/client/projects/rules';
+import {
+  editPullRequestCommentDraft,
+  PULL_REQUEST_COMMENT_CHARACTERS,
+  pullRequestCommentBlock,
+  type PullRequestCommentDraft,
+} from '@porcelain/client/projects/rules';
 import { Textarea } from '@/components/ui/textarea';
 import { PendingButton } from '@/shared/views/pending-button';
 import {
@@ -16,27 +22,34 @@ export function PullRequestComposer({
   context,
   projectId,
   number,
+  repository,
   reviewAction,
 }: {
   context: ConnectionContext;
   projectId: string;
   number: number;
+  repository: PullRequestCommentDraft['repository'];
   reviewAction?: ReactNode;
 }) {
   const inputId = useId();
   const errorId = useId();
-  const [body, setBody] = useState('');
-  const writeBlock = useWorkspaceWriteBlock(context);
+  const [draft, setDraft] = useState<PullRequestCommentDraft>();
+  const body = draft?.body ?? '';
+  const writeBlock =
+    useWorkspaceWriteBlock(context) ??
+    (repository
+      ? pullRequestCommentBlock(draft, repository)
+      : updatePorcelainOnComputer('github-comment'));
   const { result, submit } = useCommentOnPullRequest(
     context.connection,
     projectId,
     number,
-    () => setBody(''),
+    () => setDraft(undefined),
   );
   const empty = body.trim() === '';
   const send = () => {
-    if (empty || writeBlock || result.waiting) return;
-    void submit(body);
+    if (!draft?.repository || empty || writeBlock || result.waiting) return;
+    void submit(draft.repository, body);
   };
   const failed = AsyncResult.isFailure(result);
   return (
@@ -60,7 +73,12 @@ export function PullRequestComposer({
         aria-invalid={failed || undefined}
         aria-describedby={failed ? errorId : undefined}
         className="min-h-18"
-        onChange={(event) => setBody(event.target.value)}
+        onChange={(event) => {
+          const body = event.currentTarget.value;
+          setDraft((current) =>
+            editPullRequestCommentDraft(current, repository, body),
+          );
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();

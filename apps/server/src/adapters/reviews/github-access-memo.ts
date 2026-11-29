@@ -1,4 +1,5 @@
 import { Clock, Effect, Ref } from 'effect';
+import { githubRepositoryKey } from '@porcelain/reviews/rules';
 
 const ACCOUNTS_TTL_MS = 60_000;
 const ACCESS_TTL_MS = 10 * 60_000;
@@ -10,7 +11,7 @@ type GitHubTarget = {
 };
 
 const targetKey = (target: GitHubTarget) =>
-  `${target.account}\n${target.owner}/${target.repo}`.toLowerCase();
+  `${target.account.toLowerCase()}\n${githubRepositoryKey(target)}`;
 
 export type GitHubAccessMemo = {
   readonly accounts: Effect.Effect<readonly string[] | undefined>;

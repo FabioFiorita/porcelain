@@ -1,6 +1,43 @@
 import { expect, test } from './fixtures.ts';
 import { archiveFixture } from '../kit/archive-fixture.ts';
 
+test('posts to a renamed repository using the identity supplied by the PR read', async ({
+  pairedPage: page,
+  server,
+  app,
+}) => {
+  const main = (await server.project()).worktrees.find((row) => row.main)?.path;
+  if (!main) throw new Error('Missing main checkout');
+  const fixture = await archiveFixture(main, {
+    commentRepository: 'old_owner/old-name',
+  });
+  await page.setViewportSize({ width: 1440, height: 896 });
+  await app.reload();
+  await page.getByRole('button', { name: /^Open PR #423/ }).click();
+  const draft = 'Check the release notes.';
+  const composer = page.getByRole('form', {
+    name: 'Comment on GitHub',
+    exact: true,
+  });
+  const input = composer.getByRole('textbox');
+  await input.fill(draft);
+  await composer.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(composer.getByRole('alert')).toHaveText(
+    'GitHub could not be reached. Try again.',
+  );
+  await expect(input).toHaveValue(draft);
+  await expect(
+    page
+      .getByRole('list', { name: 'Timeline', exact: true })
+      .getByText(draft, { exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() => fixture.githubComments())
+    .toEqual([
+      { endpoint: 'repos/old_owner/old-name/issues/423/comments', body: draft },
+    ]);
+});
+
 for (const width of [1440, 414]) {
   test(`a PR opens in the current workspace and unavailable GitHub state retries without moving its card at ${width}px`, async ({
     pairedPage: page,

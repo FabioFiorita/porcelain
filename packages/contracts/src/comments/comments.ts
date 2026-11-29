@@ -1,3 +1,4 @@
+import { githubRepositorySchema } from '../shared/github-repository.ts';
 import type { WorktreeParams } from '../shared/worktree-params.ts';
 import { Schema } from 'effect';
 import {
@@ -63,8 +64,7 @@ export const commentsResponseSchema = Schema.Struct({
 export type CommentsResponse = typeof commentsResponseSchema.Type;
 
 const reviewPullRequestIdentity = Schema.Struct({
-  owner: Schema.String.check(Schema.isMinLength(1)),
-  repo: Schema.String.check(Schema.isMinLength(1)),
+  ...githubRepositorySchema.fields,
   number: lineNumber,
 });
 
