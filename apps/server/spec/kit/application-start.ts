@@ -79,7 +79,10 @@ export async function applicationStartFixture(
             return {
               network,
               owner,
-              managedLanAtStartup: Effect.succeed(false),
+              managedLan: {
+                initiallyListening: Effect.succeed(false),
+                listening: Effect.never,
+              },
               jobs: [
                 {
                   start: () =>

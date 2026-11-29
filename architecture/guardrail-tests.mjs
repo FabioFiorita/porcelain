@@ -29,6 +29,7 @@ import { cruise } from 'dependency-cruiser';
 import extractDepcruiseOptions from 'dependency-cruiser/config-utl/extract-depcruise-options';
 import { checkPlan, nodeTaskInputs } from '../ci/check-plan.ts';
 import { runtimePlan } from '../ci/runtime-plan.ts';
+import { readPackageBuildGraph } from '../ci/package-build-inputs.ts';
 import { domainPackages } from './policy.ts';
 import { typeRuleFindings } from './type-rules.ts';
 import {
@@ -373,9 +374,10 @@ async function checkCiInputs(entry) {
     true,
     'Trace the installed-package check through the workflow',
   );
+  const packageBuildInputs = (await readPackageBuildGraph()).inputs;
   requireSelectedInputs(
     [...inputs],
-    (path) => runtimePlan(false, [path], []).package,
+    (path) => runtimePlan(false, [path], [], packageBuildInputs).package,
     'package job in ci/runtime-plan.ts',
   );
 
@@ -398,7 +400,8 @@ async function checkCiInputs(entry) {
     ];
     requireSelectedInputs(
       paths,
-      (path) => runtimePlan(false, [path], browserSpecs)[suite],
+      (path) =>
+        runtimePlan(false, [path], browserSpecs, packageBuildInputs)[suite],
       `${suite} harness in ci/runtime-plan.ts`,
     );
     requireSelectedInputs(

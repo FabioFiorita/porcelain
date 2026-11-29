@@ -1,4 +1,4 @@
-import { Context, Deferred, Effect, Layer } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 import { type MissingEnvironmentIdentityError } from '@porcelain/access/errors';
 import {
   CloseTunnelConnectionsService,
@@ -7,7 +7,6 @@ import {
 } from '@porcelain/access/services';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
-import { ManagedLanStartup } from '../../runtime/managed-lan-startup.ts';
 
 export class OpenRemoteRoutesUseCase extends Context.Service<
   OpenRemoteRoutesUseCase,
@@ -27,7 +26,6 @@ export class OpenRemoteRoutesUseCase extends Context.Service<
       const readEnvironmentCapability = yield* ReadEnvironmentService;
       const lanesCapability = yield* Lanes;
       const laneKeysCapability = yield* LaneKeys;
-      const managedLanStartup = yield* ManagedLanStartup;
 
       return {
         execute: Effect.fn('OpenRemoteRoutesUseCase.execute')(
@@ -35,20 +33,17 @@ export class OpenRemoteRoutesUseCase extends Context.Service<
             void,
             MissingEnvironmentIdentityError
           > {
-            return yield* lanesCapability
-              .run(laneKeysCapability.remoteAccess(), 'write', () =>
+            return yield* lanesCapability.run(
+              laneKeysCapability.remoteAccess(),
+              'write',
+              () =>
                 Effect.gen(function* () {
                   yield* openRemoteRoutesCapability.execute(
                     yield* readEnvironmentCapability.execute(),
-                    (listening) =>
-                      Deferred.succeed(managedLanStartup, listening),
                   );
                   yield* closeTunnelConnectionsCapability.execute();
                 }),
-              )
-              .pipe(
-                Effect.ensuring(Deferred.succeed(managedLanStartup, false)),
-              );
+            );
           },
         ),
       };

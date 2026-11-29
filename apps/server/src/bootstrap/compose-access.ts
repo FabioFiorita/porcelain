@@ -5,8 +5,9 @@ import { EventPublisher } from '../ports/event-publisher.ts';
 import { ServiceUpdateRunner } from '../ports/service-update-runner.ts';
 import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
-import { ManagedLanStartup } from '../runtime/managed-lan-startup.ts';
-import { Deferred, Effect, Layer } from 'effect';
+import { makeManagedLan } from '../runtime/managed-lan.ts';
+import { ManagedLan } from '@porcelain/access/ports';
+import { Effect, Layer } from 'effect';
 import { accessServicesLayer } from './access-layers.ts';
 import { accessRoutes } from '../http/routes/access/access-api.ts';
 import {
@@ -59,7 +60,6 @@ export function composeAccess(
   const ports = Layer.mergeAll(
     Layer.succeed(Lanes, lanes),
     Layer.succeed(LaneKeys, laneKeys),
-    ManagedLanStartup.layer,
     Layer.succeed(ServiceUpdateRunner, dependencies.serviceUpdateRunner),
     Layer.succeed(EventPublisher, context.events),
     Layer.succeed(ReadEnvironmentService, readEnvironment),
@@ -112,7 +112,10 @@ export function composeAccess(
     AuthorizeSharingUseCase.layer,
   ).pipe(Layer.provideMerge(native));
   return Effect.gen(function* () {
-    const runtime = yield* Layer.build(services);
+    const managedLan = yield* makeManagedLan();
+    const runtime = yield* Layer.build(
+      services.pipe(Layer.provide(Layer.succeed(ManagedLan, managedLan))),
+    );
     return yield* Effect.gen(function* () {
       const useCases = {
         authenticateDevice: yield* AuthenticateDeviceUseCase,
@@ -148,10 +151,9 @@ export function composeAccess(
         setManagementPermission: yield* SetManagementPermissionUseCase,
         authorizeSharing: yield* AuthorizeSharingUseCase,
       };
-      const managedLanStartup = yield* ManagedLanStartup;
       return {
         ...useCases,
-        managedLanAtStartup: Deferred.await(managedLanStartup),
+        managedLan,
         routes: accessRoutes(useCases),
       };
     }).pipe(Effect.provideContext(runtime));

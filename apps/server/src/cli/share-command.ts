@@ -23,9 +23,14 @@ const ROUTES: readonly { name: RouteName; label: string }[] = [
   { name: 'tailnet', label: 'Tailscale' },
   { name: 'cloudflare', label: 'Cloudflare' },
 ];
+const STARTUP_LAN_LABEL = 'Startup LAN';
+const statusWidth = Math.max(
+  STARTUP_LAN_LABEL.length,
+  ...ROUTES.map(({ label }) => label.length),
+);
 
 function statusLine(label: string, value: string): string {
-  return `  ${label.padEnd(11)}  ${value}`;
+  return `  ${label.padEnd(statusWidth)}  ${value}`;
 }
 
 function printable(value: string): string {
@@ -75,7 +80,8 @@ function report(access: ReadRemoteAccessResponse): string {
   const serviceUrl = printable(access.serviceUrl);
   const lines = [`Porcelain at ${serviceUrl}`];
   const startupLan = isNonLoopbackHttpAddress(access.serviceUrl);
-  if (startupLan) lines.push(statusLine('Startup LAN', `on  ${serviceUrl}`));
+  if (startupLan)
+    lines.push(statusLine(STARTUP_LAN_LABEL, `on  ${serviceUrl}`));
   for (const { name, label } of ROUTES)
     lines.push(statusLine(label, state(access, name)));
   const lan = access.routes.lan;

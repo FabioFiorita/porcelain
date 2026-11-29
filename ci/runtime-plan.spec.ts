@@ -1,6 +1,14 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vite-plus/test';
-import { runtimePlan } from './runtime-plan.ts';
+import { runtimePlan as planRuntime } from './runtime-plan.ts';
+import { readPackageBuildGraph } from './package-build-inputs.ts';
+
+const packageBuildInputs = (await readPackageBuildGraph()).inputs;
+const runtimePlan = (
+  release: boolean,
+  changed: readonly string[],
+  browserSpecs: readonly string[],
+) => planRuntime(release, changed, browserSpecs, packageBuildInputs);
 
 it('runs touched browser specs, a separate smoke and storage checks on main', () => {
   const live = [

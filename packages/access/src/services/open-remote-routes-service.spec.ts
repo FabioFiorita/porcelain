@@ -1,5 +1,6 @@
 import {
   RemoteAccessStore,
+  ManagedLan,
   RouteStateStore,
   NetworkAddressReader,
   RouteListenerRunner,
@@ -8,7 +9,7 @@ import {
 } from '@porcelain/access/ports';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
-import type { NetworkAddress } from '@porcelain/access/models';
+import type { NetworkAddress, RouteState } from '@porcelain/access/models';
 import { FixedNetworkAddressReader } from '../../spec/fakes/fixed-network-address-reader.ts';
 import { FixedTunnelProbe } from '../../spec/fakes/fixed-tunnel-probe.ts';
 import { InMemoryRemoteAccessStore } from '../../spec/fakes/in-memory-remote-access-store.ts';
@@ -61,6 +62,7 @@ const lanAtHome = {
 };
 
 function setup(options: { refusing?: boolean } = {}) {
+  const reportedLan: RouteState['kind'][] = [];
   const settings = new InMemoryRemoteAccessStore();
   const routes = new InMemoryRouteStateStore();
   const addresses = new FixedNetworkAddressReader(
@@ -73,6 +75,12 @@ function setup(options: { refusing?: boolean } = {}) {
     OpenRemoteRoutesService.pipe(
       Effect.provide(OpenRemoteRoutesService.layer),
       Effect.provideService(RemoteAccessStore, settings),
+      Effect.provideService(ManagedLan, {
+        report: (status) =>
+          Effect.sync(() => {
+            reportedLan.push(status);
+          }),
+      }),
       Effect.provideService(RouteStateStore, routes),
       Effect.provideService(NetworkAddressReader, addresses),
       Effect.provideService(
@@ -90,7 +98,16 @@ function setup(options: { refusing?: boolean } = {}) {
   const open = () => Effect.runPromise(service.execute({ environmentId }));
   const close = () =>
     Effect.runPromise(service.execute({ environmentId, closing: true }));
-  return { settings, routes, addresses, listeners, probe, open, close };
+  return {
+    settings,
+    routes,
+    addresses,
+    listeners,
+    probe,
+    open,
+    close,
+    reportedLan,
+  };
 }
 
 const tailnetName = 'laptop.tail0000.ts.net';
@@ -102,6 +119,23 @@ const tailnetOnly = {
 };
 
 describe('OpenRemoteRoutesService', () => {
+  it.each([
+    { status: 'on', saved: true, onNetwork: true, refusing: false },
+    { status: 'paused', saved: true, onNetwork: false, refusing: false },
+    { status: 'failed', saved: true, onNetwork: true, refusing: true },
+    { status: 'off', saved: false, onNetwork: true, refusing: false },
+  ])(
+    'reports $status once while the managed LAN status is steady',
+    async ({ status, saved, onNetwork, refusing }) => {
+      const { settings, addresses, open, reportedLan } = setup({ refusing });
+      if (saved) await Effect.runPromise(settings.save(lanAtHome));
+      if (!onNetwork) addresses.replace(machine, []);
+      await open();
+      await open();
+      expect(reportedLan).toEqual([status]);
+    },
+  );
+
   it('keeps every route off and listens nowhere while nothing is turned on', async () => {
     const { routes, listeners, open } = setup();
     await open();

@@ -1,6 +1,9 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
-import { RouteListenerRunner } from '@porcelain/access/ports';
-import { Effect, Layer } from 'effect';
+import {
+  NetworkAddressReader,
+  RouteListenerRunner,
+} from '@porcelain/access/ports';
+import { Duration, Effect, Layer } from 'effect';
 import { mkdtemp, rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { join } from 'node:path';
@@ -33,7 +36,7 @@ const lanDiscovery = new FixedNetworkAddressReader(
       gatewayHardware: '02:00:5e:10:00:01',
     },
   ],
-).layer;
+);
 
 function isolatedLanListener(target: () => Server) {
   return Layer.effect(
@@ -50,30 +53,48 @@ function isolatedLanListener(target: () => Server) {
   ).pipe(Layer.provide(httpRouteListenerRunnerLayer(target)));
 }
 
-const startServer = composeServer({
-  githubReader: ghPullRequestReaderLayer,
-  networkAddressReader: () => lanDiscovery,
-  routeListenerRunner: isolatedLanListener,
-  tunnelProbe: () =>
-    new ScriptedTunnelProbe(() =>
-      Effect.succeed({ kind: 'unreachable' as const }),
-    ).layer,
-});
-
-function cli(
-  root: string,
-  args: readonly string[],
-  stdout: (line: string) => void,
-) {
-  return runCli(
-    [...args, '--data-directory', join(root, 'state')],
-    { PORCELAIN_PROJECT_HOME: root },
-    { homeDirectory: root, currentDirectory: root, startServer, stdout },
-  );
+function testCli(root: string, onNetwork: () => boolean) {
+  const startServer = composeServer({
+    githubReader: ghPullRequestReaderLayer,
+    networkAddressReader: () =>
+      Layer.succeed(NetworkAddressReader, {
+        list: () => (onNetwork() ? lanDiscovery.list() : []),
+        defaultRoutes: () => lanDiscovery.defaultRoutes(),
+      }),
+    routeListenerRunner: isolatedLanListener,
+    tunnelProbe: () =>
+      new ScriptedTunnelProbe(() =>
+        Effect.succeed({ kind: 'unreachable' as const }),
+      ).layer,
+  });
+  return (args: readonly string[], stdout: (line: string) => void) =>
+    runCli(
+      [...args, '--data-directory', join(root, 'state')],
+      { PORCELAIN_PROJECT_HOME: root },
+      {
+        homeDirectory: root,
+        currentDirectory: root,
+        stdout,
+        startServer: (settings, host) =>
+          startServer(
+            {
+              ...settings,
+              limits: {
+                ...settings.limits,
+                jobs: {
+                  ...settings.limits.jobs,
+                  openRemoteRoutes: Duration.millis(100),
+                },
+              },
+            },
+            host,
+          ),
+      },
+    );
 }
 
 async function serve(
-  root: string,
+  cli: ReturnType<typeof testCli>,
   port: string,
   flags: readonly string[] = [],
 ) {
@@ -81,7 +102,7 @@ async function serve(
   const abort = new AbortController();
   const stdout: string[] = [];
   const running = Effect.runPromiseExit(
-    cli(root, ['serve', '--port', port, ...flags], (output) => {
+    cli(['serve', '--port', port, ...flags], (output) => {
       stdout.push(output.trimEnd());
       if (output.startsWith('Pair a device with')) ready.resolve();
     }),
@@ -118,27 +139,43 @@ test.each([
     warns: false,
   },
   {
+    name: 'warns when saved LAN starts after joining the network',
+    saved: true,
+    flags: [],
+    warns: false,
+    joinsLater: true,
+  },
+  {
+    name: 'warns for --lan while managed LAN is saved off',
+    saved: false,
+    flags: ['--lan'],
+    warns: true,
+  },
+  {
     name: 'prints one disclosure when both startup and managed LAN can listen',
     saved: true,
     flags: ['--lan'],
     warns: true,
   },
-])('$name', async ({ saved, flags, warns }) => {
+])('$name', async ({ saved, flags, warns, joinsLater = false }) => {
   const root = await mkdtemp(join(temporaryRoot, 'pc-lan-restart-'));
+  let connected = true;
+  const cli = testCli(root, () => connected);
   let application: Awaited<ReturnType<typeof serve>> | undefined;
   try {
-    application = await serve(root, '0');
+    application = await serve(cli, '0');
     const port = new URL(application.address).port;
     if (saved) {
       const status: string[] = [];
       const code = await Effect.runPromise(
-        cli(root, ['share', 'lan', 'on'], (line) => status.push(line)),
+        cli(['share', 'lan', 'on'], (line) => status.push(line)),
       );
       expect(code, status.join('')).toBe(0);
       expect(status.join('')).toContain(`http://[::1]:${port}`);
     }
     await application.stop();
-    application = await serve(root, port, flags);
+    connected = !joinsLater;
+    application = await serve(cli, port, flags);
     const { stdout } = application;
     const warning = [
       'Warning: LAN sharing uses unencrypted HTTP.',
@@ -158,11 +195,36 @@ test.each([
       200,
     );
     const lanHealth = () => fetch(`http://[::1]:${port}/api/health`);
-    if (saved)
-      await vi.waitFor(async () =>
-        expect((await lanHealth()).status).toBe(200),
+    const readStatus = async () => {
+      const lines: string[] = [];
+      const code = await Effect.runPromise(
+        cli(['share'], (line) => lines.push(line)),
       );
-    else await expect(lanHealth()).rejects.toThrow();
+      expect(code).toBe(0);
+      return lines.join('');
+    };
+    if (joinsLater) {
+      expect(await readStatus()).toContain('Managed LAN  paused');
+      await expect(lanHealth()).rejects.toThrow();
+      connected = true;
+      await vi.waitFor(() => expect(stdout.slice(-3)).toEqual(warning), {
+        timeout: 2_000,
+      });
+      expect(
+        stdout.filter((line) => line.startsWith('Warning: LAN sharing')),
+      ).toHaveLength(1);
+    }
+    if (saved) {
+      await vi.waitFor(async () => {
+        expect(await readStatus()).toContain(
+          `Managed LAN  on  http://[::1]:${port}`,
+        );
+        expect((await lanHealth()).status).toBe(200);
+      });
+    } else {
+      expect(await readStatus()).toContain('Managed LAN  off');
+      await expect(lanHealth()).rejects.toThrow();
+    }
   } finally {
     await application?.stop();
     await rm(root, { recursive: true, force: true });
