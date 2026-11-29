@@ -1,6 +1,8 @@
 import { Schema } from 'effect';
 import { pullRequestActionRefusalSchema } from '../models/pull-request.ts';
 
+import { COMMENT_DELIVERY_UNCERTAIN_MESSAGE } from '../rules/comment-delivery.ts';
+
 const refusals: Record<typeof pullRequestActionRefusalSchema.Type, string> = {
   refused: 'GitHub refused the request.',
   'head-changed':
@@ -10,6 +12,9 @@ const refusals: Record<typeof pullRequestActionRefusalSchema.Type, string> = {
     'Update Porcelain on this device before commenting on GitHub.',
   'comment-target-changed':
     'This checkout now points to a different GitHub repository. Reopen the pull request before commenting.',
+  'comment-credentials-unavailable':
+    'GitHub sign-in could not be checked. Check gh auth on this computer and try again.',
+  'comment-delivery-uncertain': COMMENT_DELIVERY_UNCERTAIN_MESSAGE,
   'gh-not-installed': 'The GitHub CLI (gh) is not installed on this computer.',
   'no-accounts':
     'No GitHub account is signed in. Run gh auth login on this computer.',

@@ -26,7 +26,8 @@ it('shows a comment after the server loses the response to the accepted write', 
         {
           statusCode: 409,
           error: 'Conflict',
-          message: 'GitHub could not be reached. Try again.',
+          message:
+            'GitHub may have received this comment. Check the conversation before posting again.',
         },
         { status: 409 },
       );
@@ -76,7 +77,7 @@ it('shows a comment after the server loses the response to the accepted write', 
     });
     registry.set(command, payload);
     await expect(readClientAtom(registry, command)).rejects.toThrow(
-      'GitHub could not be reached. Try again.',
+      'GitHub may have received this comment. Check the conversation before posting again.',
     );
     expect(sent).toEqual(payload);
     await expect

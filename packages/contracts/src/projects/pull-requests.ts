@@ -161,3 +161,5 @@ export type {
   CheckLogLine,
   PullRequestRerunTarget,
 } from '@porcelain/reviews/models';
+
+export { COMMENT_DELIVERY_UNCERTAIN_MESSAGE } from '@porcelain/reviews/rules';

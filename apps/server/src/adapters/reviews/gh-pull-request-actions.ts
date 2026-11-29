@@ -54,7 +54,21 @@ export const ghPullRequestActionsLayer = (
             provide,
             access.forgetWhenRefused(input, lacksAccess),
             Effect.map((url) => ({ url })),
-            Effect.mapError(refused),
+            Effect.mapError((error) => {
+              if (error._tag === 'GitHubWriteUncertainError')
+                return new PullRequestActionRefusedError({
+                  reason: 'comment-delivery-uncertain',
+                });
+              if (
+                error._tag === 'GitHubCommandError' &&
+                (error.reason === 'offline' ||
+                  error.reason === 'invalid-response')
+              )
+                return new PullRequestActionRefusedError({
+                  reason: 'comment-credentials-unavailable',
+                });
+              return refused(error);
+            }),
           ),
       });
     }),

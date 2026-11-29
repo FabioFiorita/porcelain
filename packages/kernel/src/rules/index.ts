@@ -10,3 +10,4 @@ export { sha256Hex } from './sha256-hex.ts';
 export { isTemporaryWrite, temporaryWriteName } from './temporary-write.ts';
 export { utf8ByteLength } from './utf8-byte-length.ts';
 export { withoutGitDirectory } from './without-git-directory.ts';
+export { githubRepositoryKey } from './github-repository-key.ts';

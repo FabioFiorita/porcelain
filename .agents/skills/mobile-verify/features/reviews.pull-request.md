@@ -60,6 +60,8 @@ To check comment refusal, have the fake serve the same PR number from two reposi
 
 For a renamed repository, keep the checkout origin at the old name and have the fake return the new GitHub URL. Confirm the comment appears in the conversation and the fake records a POST through the same alias the server read. An older server that omits the repository can still display the PR. Its composer disables sending and asks to update that computer.
 
+Have the fake accept a discussion comment and lose its reply. Check that the draft stays, the composer asks the developer to check the conversation before posting again, the refreshed conversation shows the comment, and the fake records one POST. A definite refusal still shows GitHub's reason.
+
 ## Description evidence
 
 Seed the pull request description with a heading, a list, inline code, a fenced block, a link, a Markdown image with a reachable URL, one unreachable image with a meaningful alt label and one image with an unsafe URL scheme. Description shows them as text inside the page: headings, bullets, code and a tappable link; reachable images fit the content width and keep their aspect ratio, and tapping one opens it; an unreachable or rejected image shows `Image unavailable: <alt>`. Repeat with light and dark appearance.

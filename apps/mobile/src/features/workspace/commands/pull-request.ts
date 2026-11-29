@@ -10,6 +10,7 @@ import {
 import {
   mergeFailureMessage,
   pullRequestActionFailure,
+  pullRequestCommentFailure,
   type PullRequestMergeMethod,
   type PullStatus,
   type RerunRequest,
@@ -57,7 +58,9 @@ export function useCommentOnPullRequest(
   const allowed = useWriteAllowed(target.connection.environmentId);
   return {
     pending: result.waiting,
-    failure: actionFailure(result),
+    failure: AsyncResult.isFailure(result)
+      ? pullRequestCommentFailure(Cause.squash(result.cause))
+      : undefined,
     submit: async (
       repository: CommentOnPullRequestRequest['repository'],
       comment: string,

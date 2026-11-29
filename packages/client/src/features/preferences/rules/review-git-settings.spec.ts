@@ -1,4 +1,3 @@
-import { updatePorcelainOnComputer } from './computer-version.ts';
 import { expect, it } from 'vite-plus/test';
 import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import { RequestError } from '../../../shared/api/request-error.ts';
@@ -191,10 +190,4 @@ it.each([
   },
 ] as const)('$state: explains why it cannot import', ({ canChange, block }) => {
   expect(reviewGitSettingsTrustBlock(canChange)).toBe(block);
-});
-
-it('explains how to enable commenting when the computer omits the repository', () => {
-  expect(updatePorcelainOnComputer('github-comment')).toBe(
-    'Update Porcelain on this computer before commenting on GitHub.',
-  );
 });

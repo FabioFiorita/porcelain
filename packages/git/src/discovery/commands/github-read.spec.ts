@@ -295,7 +295,7 @@ it('posts one COMMENT review at the given commit with single and multi-line comm
 
 it.each([
   ['invalid', { _tag: 'GitHubWriteRefusedError', detail: 'Validation Failed' }],
-  ['server-error', { _tag: 'GitHubCommandError', reason: 'offline' }],
+  ['server-error', { _tag: 'GitHubWriteUncertainError' }],
 ] as const)(
   'separates a refused review post from one GitHub may have taken (%s)',
   async (mode, failure) => {

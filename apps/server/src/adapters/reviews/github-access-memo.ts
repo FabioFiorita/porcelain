@@ -1,5 +1,5 @@
 import { Clock, Effect, Ref } from 'effect';
-import { githubRepositoryKey } from '@porcelain/reviews/rules';
+import { githubRepositoryKey } from '@porcelain/kernel/github-repository-key';
 
 const ACCOUNTS_TTL_MS = 60_000;
 const ACCESS_TTL_MS = 10 * 60_000;

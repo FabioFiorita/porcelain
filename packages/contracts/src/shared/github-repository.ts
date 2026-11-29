@@ -7,3 +7,5 @@ export const githubRepositorySchema = Schema.Struct({
   owner: repositorySegmentSchema,
   repo: repositorySegmentSchema,
 });
+
+export { githubRepositoryKey } from '@porcelain/kernel/github-repository-key';

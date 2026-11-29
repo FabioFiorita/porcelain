@@ -1,3 +1,4 @@
+import { githubRepositoryKey } from '@porcelain/kernel/github-repository-key';
 import type {
   GitHubAccountPreference,
   GitHubChoice,
@@ -28,10 +29,6 @@ export function githubRepository(
     ? { owner: parts[0], repo: parts[1] }
     : undefined;
 }
-export function githubRepositoryKey(repository: GitHubRepository): string {
-  return `${repository.owner}/${repository.repo}`.toLowerCase();
-}
-
 type GitHubPullRequestIdentity = GitHubRepository & { readonly number: number };
 
 export function matchesGitHubPullRequest(
