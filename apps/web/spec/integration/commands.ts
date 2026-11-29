@@ -28,6 +28,11 @@ declare module 'vitest/browser' {
         | 'revision'
         | 'two-branches',
     ) => Promise<string>;
+    porcelainProfileMarkdownAutosave: (
+      path: string,
+      markdown: string,
+      heading: string,
+    ) => Promise<{ editing: number; reading: number }>;
     porcelainCollectGarbage: () => Promise<void>;
     porcelainAllowClipboardRead: () => Promise<void>;
     porcelainReplaceEditorContent: (
@@ -55,6 +60,14 @@ declare module 'vitest/browser' {
 }
 
 export const host = commands;
+
+export function profileMarkdownAutosave(
+  path: string,
+  markdown: string,
+  heading: string,
+) {
+  return host.porcelainProfileMarkdownAutosave(path, markdown, heading);
+}
 
 export async function readClipboard() {
   await host.porcelainAllowClipboardRead();

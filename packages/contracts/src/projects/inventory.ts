@@ -33,6 +33,9 @@ const worktreeSchema = Schema.Struct({
 const projectFields = {
   id: projectIdSchema,
   name: Schema.String,
+  repositoryKey: Schema.optionalKey(
+    Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(512)),
+  ),
   worktrees: Schema.Array(worktreeSchema),
   walkthroughSettings: Schema.optionalKey(walkthroughSettingsSchema),
 };

@@ -89,5 +89,6 @@ Automated coverage: `projects-open-remote.desktop.e2e.ts`.
 
 ## Gotchas
 
+- The picker lists child folders and keeps Open repository disabled when Git cannot inspect the current folder’s `.git` marker.
 - Requires --desktop for views without native picker/bridge; remotes persist in this browser. Remote fixture names are Remote journey computer and remote-sample.
 - Navigator sheet stays open after Open repository. Remote menuitem uses the computer name only while online.

@@ -1,10 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { expect, it } from '@effect/vitest';
 import { ConfigProvider, Console, Effect, Layer } from 'effect';
+import { quietLanDisclosure } from '../../spec/fakes/quiet-lan-disclosure.ts';
 import {
   EnvironmentSettings,
   type PorcelainEnvironment,
 } from '../config/environment-settings.ts';
+import { runCli } from '../bootstrap/main.ts';
 import { cliProgram } from './cli-program.ts';
 import { CliOperations } from './operations.ts';
 import { CliInvocation } from './settings.ts';
@@ -122,6 +124,86 @@ it.effect(
       });
     }),
 );
+
+it.each([
+  {
+    name: 'discloses --lan in the banner with managed LAN off',
+    args: ['--lan'],
+    environment: {},
+    address: '0.0.0.0',
+    discloseInBanner: true,
+  },
+  {
+    name: 'discloses a LAN --host in the banner with managed LAN off',
+    args: ['--host', '192.168.1.20'],
+    environment: {},
+    address: '192.168.1.20',
+    discloseInBanner: true,
+  },
+  {
+    args: [],
+    name: 'discloses a LAN PORCELAIN_HOST in the banner with managed LAN off',
+    environment: { PORCELAIN_HOST: '192.168.1.21' },
+    address: '192.168.1.21',
+    discloseInBanner: true,
+  },
+  {
+    name: 'stays quiet on default loopback with managed LAN off',
+    args: [],
+    environment: {},
+    address: '127.0.0.1',
+    discloseInBanner: false,
+  },
+  {
+    name: 'stays quiet on IPv6 loopback',
+    args: ['--host', '::1'],
+    environment: {},
+    address: '[::1]',
+    discloseInBanner: false,
+  },
+  {
+    name: 'stays quiet on mapped loopback',
+    args: ['--host', '::ffff:127.0.0.1'],
+    environment: {},
+    address: '[::ffff:127.0.0.1]',
+    discloseInBanner: false,
+  },
+])('$name', async ({ args, environment, address, discloseInBanner }) => {
+  const ready = Promise.withResolvers<void>();
+  const abort = new AbortController();
+  const output: string[] = [];
+  const runtime = Effect.runPromiseExit(
+    runCli(['serve', ...args], environment, {
+      homeDirectory: '/home/agent',
+      startServer: (settings) =>
+        Effect.succeed({
+          address: `http://${settings.host.includes(':') ? `[${settings.host}]` : settings.host}:4173`,
+          socketPath: '/tmp/fixture.sock',
+          lanDisclosure: quietLanDisclosure,
+          close: () => Effect.void,
+        }),
+      stdout: (message) => {
+        output.push(message);
+        if (message.startsWith('Pair a device with')) ready.resolve();
+      },
+    }),
+    { signal: abort.signal },
+  );
+  try {
+    await Promise.race([ready.promise, runtime]);
+    expect(output).toContain(`Porcelain listening at http://${address}:4173\n`);
+    if (discloseInBanner)
+      expect(output.slice(1, 4)).toEqual([
+        'Warning: LAN sharing uses unencrypted HTTP.\n',
+        'Anyone on the same network can read what Porcelain shows and the device credentials it sends. For an encrypted connection, use Tailscale.\n',
+        'Configure Tailscale with porcelain share tailscale <hostname>.\n',
+      ]);
+    else expect(output.join('')).not.toContain('unencrypted HTTP');
+  } finally {
+    abort.abort();
+    await runtime;
+  }
+});
 
 it.effect(
   'pairs every named device with the normalized origins and trust requested by the agent',

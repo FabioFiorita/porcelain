@@ -6,8 +6,7 @@ import { Effect, Layer } from 'effect';
 import { AsyncResult, AtomRegistry } from 'effect/reactivity';
 import { expect, it, onTestFinished } from 'vite-plus/test';
 import { commandBinding } from '../../../shared/api/command-binding.ts';
-import { postReviewFailureText } from '../rules/comments.ts';
-import { commentCommands } from './comments.ts';
+import { commentCommands, postReviewFailure } from './comments.ts';
 
 const scope = { projectId: 'project', worktreeId: '0'.repeat(32) };
 const request = {
@@ -45,7 +44,7 @@ async function postFailure(transport: Transport, timeoutMs = 10_000) {
     (failure: unknown) => failure,
   );
   expect(error).toBeDefined();
-  return postReviewFailureText(error);
+  return postReviewFailure(error);
 }
 
 it.each([
@@ -68,19 +67,31 @@ it.each([
 ])(
   'tells the developer GitHub may have the review when $outcome',
   async ({ transport, timeoutMs }) => {
-    expect(await postFailure(transport, timeoutMs)).toBe(
-      'GitHub may have received this review. Check the pull request before posting again.',
-    );
+    expect(await postFailure(transport, timeoutMs)).toEqual({
+      message:
+        'GitHub may have received this review. Check the pull request before posting again.',
+      showPullRequest: true,
+    });
   },
 );
 
 it.each([
+  {
+    refusal: 'Porcelain rejected the pairing before posting',
+    statusCode: 401,
+    error: 'Unauthorized',
+    message: 'Authentication required',
+    expected:
+      'This computer no longer accepts the saved connections. Pair it again.',
+    showPullRequest: false,
+  },
   {
     refusal: 'GitHub refused the review',
     statusCode: 502,
     error: 'Bad Gateway',
     message:
       'GitHub did not take this review. Check your sign-in and that the pull request is still open, then try again.',
+    showPullRequest: true,
   },
   {
     refusal: 'the pull request moved',
@@ -88,16 +99,17 @@ it.each([
     error: 'Conflict',
     message:
       'The pull request has new commits since this preview. Review it again before posting.',
+    showPullRequest: true,
   },
 ])(
-  'keeps the server message when $refusal',
-  async ({ statusCode, error, message }) => {
+  'explains the refusal when $refusal',
+  async ({ statusCode, error, message, expected, showPullRequest }) => {
     expect(
       await postFailure(() =>
         Promise.resolve(
           Response.json({ statusCode, error, message }, { status: statusCode }),
         ),
       ),
-    ).toBe(message);
+    ).toEqual({ message: expected ?? message, showPullRequest });
   },
 );

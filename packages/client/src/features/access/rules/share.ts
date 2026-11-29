@@ -6,6 +6,7 @@ import {
   type RemoteAccessChange,
   type RenameEnvironmentResponse,
 } from '@porcelain/contracts/access';
+import { LAN_TRANSPORT_DISCLOSURE } from '@porcelain/contracts/access/lan-disclosure';
 
 export type RemoteAccess = ReadRemoteAccessResponse;
 export type PairedAccess = ListAccessResponse;
@@ -53,8 +54,7 @@ export function protectedRouteNote(route: RemoteRouteName): string {
   return `This device is connected through ${remoteRouteTitles[route]}, so it cannot change it. Change it on the computer that runs Porcelain, or from a device connected another way.`;
 }
 
-export const LOCAL_NETWORK_WARNING =
-  'Anyone on the same network can read what Porcelain shows and the device credentials it sends. For an encrypted connection, use Tailscale.';
+export const LOCAL_NETWORK_WARNING = LAN_TRANSPORT_DISCLOSURE;
 
 export const ANDROID_EMULATOR_HOST = '10.0.2.2';
 const LOOPBACK_IPV4 = /^127(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}$/;

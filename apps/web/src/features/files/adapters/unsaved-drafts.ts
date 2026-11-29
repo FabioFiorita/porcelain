@@ -1,4 +1,5 @@
 import { readFileDrafts } from '@porcelain/client/files';
+import { DESKTOP_QUIT_CHECK_EVENT } from '@porcelain/contracts/desktop';
 import type { Connection } from '@/shared/workspace/connection';
 import { useAtomMount } from '@effect/atom-react';
 import { Atom, AsyncResult } from 'effect/reactivity';
@@ -17,13 +18,15 @@ const unsavedDraftsGuard = Atom.family(
       const result = get(readFileDrafts(connection));
       const drafts = Option.getOrUndefined(AsyncResult.value(result));
       if (!drafts) return;
-      const leaving = (event: BeforeUnloadEvent) => {
+      const leaving = (event: Event) => {
         if (drafts.hasUnsaved(environmentIds)) event.preventDefault();
       };
       window.addEventListener('beforeunload', leaving);
-      get.addFinalizer(() =>
-        window.removeEventListener('beforeunload', leaving),
-      );
+      window.addEventListener(DESKTOP_QUIT_CHECK_EVENT, leaving);
+      get.addFinalizer(() => {
+        window.removeEventListener('beforeunload', leaving);
+        window.removeEventListener(DESKTOP_QUIT_CHECK_EVENT, leaving);
+      });
     }),
 );
 

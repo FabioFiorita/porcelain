@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { parseAllDocuments } from 'yaml';
+import { LAN_DISCLOSURE } from '../apps/server/src/cli/lan-disclosure.ts';
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const packageOutput = join(repositoryRoot, 'dist-porcelain');
 const binSource = `#!/usr/bin/env node
@@ -215,7 +216,8 @@ async function buildServer(
     });
   }
 }
-function packageReadme(version: string): string {
+export function packageReadme(version: string): string {
+  const lanNotice = `${LAN_DISCLOSURE.details} Configure Tailscale with \`${LAN_DISCLOSURE.tailscaleCommand}\`.`;
   return `# @fabiofiorita/porcelain (${version})
 
 The Porcelain server and bundled web app for a plain Node installation. A
@@ -224,14 +226,20 @@ through the Claude Code or Codex CLI signed in on this machine.
 
 ## Quick start
 
-The host needs Node 24 (24.20+) or Node 26 (26.13+), Git, and the file watcher supported on its platform. Official Node 26 binaries on Linux also need the distribution’s \`libatomic\` runtime:
+The host needs Node 24 (24.20+) or Node 26 (26.13+), Git, and the file watcher supported on its platform. Official Node 26 binaries on Linux also need the distribution’s \`libatomic\` runtime.
 
 \`\`\`sh
 npx @fabiofiorita/porcelain@latest serve
+\`\`\`
 
-# Permit other devices on the local network to connect:
+To connect from another device on the local network, use \`serve --lan\`.
+**${LAN_DISCLOSURE.heading}** ${lanNotice}
+
+\`\`\`sh
 npx @fabiofiorita/porcelain@latest serve --lan
+\`\`\`
 
+\`\`\`sh
 # Install this exact CLI version as a user service (Linux):
 npx @fabiofiorita/porcelain@latest service install
 
@@ -262,9 +270,12 @@ same updater as Settings → Update, waits for it to finish and says whether it
 updated, was already current or failed. \`npx @fabiofiorita/porcelain@<version>
 service update\` installs that exact version instead.
 
-\`porcelain share lan on\` shares the service on the local network and
-\`porcelain share\` shows how it is shared. Sharing is kept in the data
-directory, so it survives restarts and updates.
+\`porcelain share lan on\` shares the service over unencrypted HTTP on the
+local network. ${lanNotice}
+If LAN starts listening after startup, systemd writes the warning to
+\`~/.local/share/porcelain/service/logs/stdout.log\`. Run \`porcelain share\`
+to see the sharing status and warning in your terminal. Sharing is kept in the
+data directory, so it survives restarts and updates.
 
 Updates stop the service and back up SQLite before the new runtime can migrate
 it. An older CLI refuses to replace a newer runtime unless

@@ -9,9 +9,11 @@ import {
 } from './pull-requests.ts';
 import {
   navigatorEntryMatches,
+  navigatorGroupsBy,
   navigatorProjectVisible,
   navigatorFilterSections,
   navigatorInventoryEntries,
+  navigatorWorktreeOrder,
   type NavigatorEntry,
 } from '../rules/worktree-navigator.ts';
 import type { Project } from '../rules/inventory.ts';
@@ -28,10 +30,12 @@ import {
 
 type NavigatorProject = {
   key: string;
+  groupKey: string;
   connection: RuntimeConnection;
   project: Project;
   environmentName: string;
   environmentIcon: EnvironmentIcon;
+  singleCheckout: boolean;
   expanded: boolean;
   entries: readonly NavigatorEntry[];
   saved?: true;
@@ -165,19 +169,27 @@ function savedProjects(
     state.filter,
   );
   return [
-    ...new Map(snapshot.rows.map((row) => [row.projectId, row.projectName])),
-  ].map(([id, name]) => {
+    ...new Map(snapshot.rows.map((row) => [row.projectId, row])).values(),
+  ].map(({ projectId: id, projectName: name, repositoryKey }) => {
     const key = `${environmentId}/${id}`;
     const expanded =
       state.query.trim().length > 0 || state.expanded[key] !== false;
     return {
       key,
+      groupKey: key,
       connection,
-      project: { id, name, available: false, worktrees: [] },
+      project: {
+        id,
+        name,
+        available: false,
+        worktrees: [],
+        ...(repositoryKey ? { repositoryKey } : {}),
+      },
       environmentName: snapshot.computerName,
       environmentIcon: environmentIcon(snapshot),
+      singleCheckout: false,
       expanded,
-      entries: expanded ? rows.filter((row) => row.projectId === id) : [],
+      entries: rows.filter((row) => row.projectId === id),
       saved: true,
     };
   });
@@ -186,6 +198,8 @@ function savedProjects(
 function navigator(
   connections: readonly RuntimeConnection[],
   snapshots?: NavigatorSnapshots,
+  expandSingleCheckout = false,
+  groupRepositories = false,
 ) {
   return Atom.readable((get) => {
     const state = get(worktreeNavigatorState);
@@ -207,13 +221,24 @@ function navigator(
       }
       for (const project of inventory.projects) {
         const key = `${connection.environmentId}/${project.id}`;
+        const checkout = project.worktrees[0];
+        const singleCheckout =
+          project.available &&
+          project.worktrees.length === 1 &&
+          checkout?.main === true &&
+          checkout.available;
         all.push({
           key,
+          groupKey: key,
           connection,
           project,
           environmentName: inventory.environment.name,
           environmentIcon: environmentIcon(inventory.environment),
-          expanded: query.trim().length > 0 || state.expanded[key] !== false,
+          singleCheckout,
+          expanded:
+            (expandSingleCheckout && singleCheckout) ||
+            query.trim().length > 0 ||
+            state.expanded[key] !== false,
           entries: [],
         });
       }
@@ -224,6 +249,27 @@ function navigator(
         a.environmentName.localeCompare(b.environmentName) ||
         a.key.localeCompare(b.key),
     );
+    if (groupRepositories) {
+      const copies = navigatorGroupsBy(
+        all,
+        ({ project }) => project.repositoryKey,
+      );
+      for (const [repositoryKey, members] of copies) {
+        if (
+          !repositoryKey ||
+          members.length < 2 ||
+          new Set(members.map(({ connection }) => connection.environmentId))
+            .size !== members.length
+        )
+          continue;
+        const groupKey = `repository:${repositoryKey}`;
+        for (const member of members) {
+          member.groupKey = groupKey;
+          member.expanded =
+            query.trim().length > 0 || state.expanded[groupKey] !== false;
+        }
+      }
+    }
     const filters = navigatorFilterSections(
       all.map((source) => ({
         key: source.key,
@@ -245,7 +291,7 @@ function navigator(
       )
         continue;
       if (!source.expanded) {
-        projects.push(source);
+        projects.push({ ...source, entries: [] });
         continue;
       }
       if (source.saved) {
@@ -291,9 +337,23 @@ function navigator(
       if (entries.length === 0 && query.trim()) continue;
       projects.push({ ...source, entries });
     }
+    const members = navigatorGroupsBy(all, (source) => source.groupKey);
+    const groups = [
+      ...navigatorGroupsBy(projects, (source) => source.groupKey),
+    ].map(([key, sources]) => ({
+      key,
+      sources,
+      members: members.get(key) ?? sources,
+      rows: sources
+        .flatMap((source) =>
+          source.entries.map((entry) => ({ ...entry, source })),
+        )
+        .sort(navigatorWorktreeOrder),
+    }));
     return {
       projects,
       allProjects: all,
+      groups,
       filters,
       loading: inventories.loading,
       loadingWithoutSavedRows,
@@ -310,8 +370,13 @@ export const readWorktreeNavigatorWithSnapshots = Atom.family(
   ({
     connections,
     snapshots,
+    expandSingleCheckout,
+    groupRepositories,
   }: {
     connections: readonly RuntimeConnection[];
     snapshots: NavigatorSnapshots;
-  }) => navigator(connections, snapshots),
+    expandSingleCheckout?: boolean;
+    groupRepositories?: boolean;
+  }) =>
+    navigator(connections, snapshots, expandSingleCheckout, groupRepositories),
 );

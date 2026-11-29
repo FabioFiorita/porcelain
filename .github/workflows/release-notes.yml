@@ -12,6 +12,7 @@ permissions:
 jobs:
   notes:
     if: >-
+      vars.AI_REVIEW != 'off' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       startsWith(github.event.workflow_run.head_branch, 'v')

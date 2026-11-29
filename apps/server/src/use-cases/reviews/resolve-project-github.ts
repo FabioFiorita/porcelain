@@ -9,16 +9,14 @@ import {
 import type { ProjectNotFoundError } from '@porcelain/projects/errors';
 import { SelectGitHubAccountService } from '@porcelain/reviews/services';
 import { GitHubAccountPreferenceService } from '@porcelain/reviews/services';
-import { githubRepository } from '@porcelain/reviews/rules';
+import {
+  githubRepository,
+  githubRepositoryKey,
+} from '@porcelain/reviews/rules';
 import type {
   GitHubAccountResult,
   GitHubRepository,
 } from '@porcelain/reviews/models';
-
-const repositoryKey = (repository: GitHubRepository | undefined) =>
-  repository === undefined
-    ? ''
-    : `${repository.owner}/${repository.repo}`.toLowerCase();
 
 export class ResolveProjectGitHubUseCase extends Context.Service<
   ResolveProjectGitHubUseCase,
@@ -62,7 +60,10 @@ export class ResolveProjectGitHubUseCase extends Context.Service<
                   );
                   const preference = yield* accounts.execute({
                     projectId: input.projectId,
-                    repository: repositoryKey(repository),
+                    repository:
+                      repository === undefined
+                        ? ''
+                        : githubRepositoryKey(repository),
                     ...(input.override === undefined
                       ? {}
                       : { override: input.override }),
@@ -98,7 +99,7 @@ export class ResolveProjectGitHubUseCase extends Context.Service<
               yield* lanes.run(keys.project(found), 'write', () =>
                 accounts.execute({
                   projectId: input.projectId,
-                  repository: repositoryKey(repository),
+                  repository: githubRepositoryKey(repository),
                   detected: detected.account,
                 }),
               );

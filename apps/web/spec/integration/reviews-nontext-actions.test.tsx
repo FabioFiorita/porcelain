@@ -85,7 +85,7 @@ test.for([
       .getByRole('button', { name: 'Open file', exact: true })
       .click();
     await expect
-      .element(app.page.getByRole('tab', { name: path, exact: true }).nth(1))
+      .element(app.page.getByRole('tab', { name: path, exact: true }))
       .toHaveAttribute('data-entry', `file:${path}`);
     await app.navigate(`${app.location().split('?')[0]}?entry=change:${path}`);
     await app.page

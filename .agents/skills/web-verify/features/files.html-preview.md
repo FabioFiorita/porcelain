@@ -25,6 +25,7 @@ An HTML page opened from the file tree renders in a sandboxed frame with its rep
 
 - Review → Files → click an `.html`/`.htm` file: a single click opens the page itself, even when it is a change (the tree menu's "Open file" or "Open" does the same).
 - In the file toolbar, tabs "Preview" and "Source"; Preview is the default unless Settings sets HTML files to open as source.
+- Follow an HTML link inside Preview. If the linked file cannot be read, Preview shows "Could not read <file>. Try again." Back returns to the previous page and Reload retries the link.
 
 ## Driving it with browser
 
@@ -78,6 +79,16 @@ Automated coverage: `files-html-preview.test.tsx`.
 6. Repeat at 1440 and 414 pixels, light and dark, and against a production browser build. Separately run the desktop renderer with its actual response CSP; record restrictions inherited from that policy rather than assuming browser results apply. Android uses a native renderer with scripts disabled, blocked network loads and a request interceptor; verify its static preview and navigation separately with the mobile lifecycle.
 
 Automated navigation and interaction coverage: `files-html-preview.e2e.ts`.
+
+### 4. Repository links work with page scripts off
+
+1. Add a source HTML page with a link to a second HTML page in the same repository and an inline script that changes its heading. Open the source page in Preview.
+2. Turn off Scripts and follow the link.
+   Expect: the source heading keeps its original text. The second page opens inside Preview and Back returns to the source.
+3. Repeat on an HTTP LAN address. In the automated browser fixture, remove `crypto.randomUUID` to exercise that browser capability.
+4. In Linux Porcelain Dev, repeat the link and Back steps. The Scripts control is absent and the page's own script stays inactive.
+
+Automated link coverage: `files-html-preview-links.e2e.ts`.
 
 ## Gotchas
 

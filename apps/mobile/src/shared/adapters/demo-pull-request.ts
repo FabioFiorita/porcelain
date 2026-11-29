@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import {
+  commentOnPullRequestRequestSchema,
   commentOnPullRequestResponseSchema,
   listPullRequestsResponseSchema,
   mergePullRequestResponseSchema,
@@ -162,6 +163,7 @@ export function demoPullRequests() {
     checksTruncated: false,
   });
   const pull = (): Pull => ({
+    repository: { owner, repo },
     ...summary(),
     description:
       '## What changed\n\n- Trim the visitor’s name before greeting them.\n- Greet a blank name as **friend**.\n\nThis is the bundled demo; nothing here reaches GitHub.',
@@ -236,8 +238,8 @@ export function demoPullRequests() {
       return json(mergePullRequestResponseSchema, { merged: true });
     }
     if (path === `${pullPath}/comments` && method === 'POST') {
-      const { body: text } = Schema.decodeUnknownSync(
-        Schema.Struct({ body: Schema.String }),
+      const { comment: text } = Schema.decodeUnknownSync(
+        commentOnPullRequestRequestSchema,
       )(body);
       timeline = [
         ...timeline,

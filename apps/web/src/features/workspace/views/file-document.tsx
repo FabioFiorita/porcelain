@@ -6,13 +6,14 @@ import { CopyIcon, FileDiffIcon, HistoryIcon, PencilIcon } from 'lucide-react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { createPortal } from 'react-dom';
 import { BarAction } from '@/shared/workspace/bar-action';
-import { useReviewChangeItems } from '../queries/reviewed';
 import { type ReactNode, useId, useState } from 'react';
+import { Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  useChanges,
+  useReviewOverview,
   useChangeDiffs,
   diffEntry,
 } from '@/features/changes/index';
@@ -33,11 +34,12 @@ import {
   MarkdownOutlineMenu,
   MarkdownReader,
   scrollToFragment,
-  useDirectory,
-  useMarkdownDocument,
+  useDirectoryIfReady,
+  markdownReaderDocument,
   useReaderPlaces,
   useDiskChangeNotice,
   useFileDraft,
+  useFileDraftState,
 } from '@/features/files/index';
 import { isImagePath } from '@porcelain/client/files/rules';
 import type { FileDraftState } from '@porcelain/client/files';
@@ -46,7 +48,8 @@ import type { DocumentInteraction, OpenDocument } from '../rules/documents';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import { CodeDocument } from './code-document';
 import { FindBar } from './find-bar';
-import { StateNotice } from '@/shared/views/state-notice';
+import type { FileFindMatch } from '../rules/find-in-text';
+import { PendingSpinner, StateNotice } from '@/shared/views/state-notice';
 import { MARKDOWN_READER_MAX_CHARACTERS } from '@/config/limits';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
@@ -82,7 +85,8 @@ export function FileDocument(props: FileDocumentProps) {
 function LinkedFileDocument(props: FileDocumentProps) {
   const parent = props.path.split('/').slice(0, -1).join('/');
   const { connection } = props.context;
-  const folder = useDirectory(connection, props.scope, parent);
+  const folder = useDirectoryIfReady(connection, props.scope, parent);
+  if (folder === undefined) return <FilePending />;
   const name = props.path.split('/').at(-1);
   const link = folder.entries.find((entry) => entry.name === name);
   if (link?.kind === 'symlink')
@@ -112,30 +116,30 @@ function NotShownFile({
   );
 }
 
-function TextFileDocument({
-  scope,
-  context,
-  interaction,
-  path,
-  onOpen,
-}: FileDocumentProps) {
-  const { file, draft, state, reset, edit } = useFileDraft(
-    context,
-    scope,
-    path,
+function FilePending() {
+  return (
+    <div aria-busy="true" className="grid min-h-24 flex-1 place-items-center">
+      <PendingSpinner label="Loading file" />
+    </div>
   );
+}
+
+function TextFileDocument(props: FileDocumentProps) {
+  const read = useFileDraft(props.context, props.scope, props.path);
+  return read ? <OpenedTextFile {...props} read={read} /> : <FilePending />;
+}
+
+function OpenedTextFile({
+  read,
+  ...props
+}: FileDocumentProps & {
+  read: NonNullable<ReturnType<typeof useFileDraft>>;
+}) {
+  const { file, draft, reset, edit } = read;
+  const state = useFileDraftState(draft);
   const unreadable = 'kind' in file;
   if (unreadable && state.owner === null && state.text === state.savedText)
-    return (
-      <NotShownFile
-        scope={scope}
-        context={context}
-        interaction={interaction}
-        onOpen={onOpen}
-        path={path}
-        message={file.reason}
-      />
-    );
+    return <NotShownFile {...props} message={file.reason} />;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {unreadable && (
@@ -148,10 +152,7 @@ function TextFileDocument({
         </p>
       )}
       <ReadableFileDocument
-        scope={scope}
-        context={context}
-        interaction={interaction}
-        path={path}
+        {...props}
         text={unreadable ? state.savedText : file.text}
         contentFingerprint={
           unreadable ? state.fingerprint : file.contentFingerprint
@@ -160,7 +161,6 @@ function TextFileDocument({
         draftState={state}
         reset={reset}
         edit={edit}
-        onOpen={onOpen}
       />
     </div>
   );
@@ -192,19 +192,21 @@ function ReadableFileDocument({
   const { preferences } = usePreferences();
   const writeBlock = useWorkspaceWriteBlock(context);
   const { connection } = context;
-  const changes = useChanges(scope, connection);
+  const changes = Option.getOrUndefined(
+    AsyncResult.value(useReviewOverview(scope, connection)),
+  );
   const kind = fileKind(path);
-  const reviewItem = useReviewChangeItems(scope, context, changes, [path])[0];
-  const comparisons = reviewItem?.comparisons ?? [];
+  const change = changes?.changes.find((entry) => entry.path === path);
+  const comparisons = change?.comparisons ?? [];
   const comparison =
     comparisons.find((change) => change.scope === 'unstaged') ?? comparisons[0];
   const selection = comparison ? diffSelection(comparison) : undefined;
   const diffs = useChangeDiffs(
     scope,
     connection,
-    reviewItem?.statusToken ?? '',
-    reviewItem?.read ?? 0,
-    reviewItem ? [{ path, fingerprint: reviewItem.fingerprint }] : [],
+    changes?.statusToken ?? '',
+    changes?.read ?? 0,
+    change ? [{ path, fingerprint: change.fingerprint }] : [],
     selection ? [selection] : [],
   );
   const content = selection
@@ -221,7 +223,7 @@ function ReadableFileDocument({
     comparison && 'kind' in comparison
       ? `${comparison.scope} · ${comparison.kind}`
       : comparison?.scope;
-  const changed = changes.changes.some((entry) => entry.path === path);
+  const changed = change !== undefined;
   const large =
     kind === 'markdown' && text.length > MARKDOWN_READER_MAX_CHARACTERS;
   const [renderLarge, setRenderLarge] = useState(false);
@@ -231,14 +233,19 @@ function ReadableFileDocument({
   const { active } = interaction;
   const [editing, setEditing] = useState(false);
   const [finding, setFinding] = useState<number>();
-  const [foundLine, setFoundLine] = useState<{ line: number; nonce: number }>();
+  const [foundMatch, setFoundMatch] = useState<
+    FileFindMatch & { nonce: number }
+  >();
   const { element: codeArea, attach: attachCodeArea } =
     useElement<HTMLDivElement>();
   const { element: reader, attach: attachReader } =
     useElement<HTMLDivElement>();
   const reading =
-    kind === 'markdown' && mode === 'rendered' && (!large || renderLarge);
-  const markdown = useMarkdownDocument(reading ? text : '');
+    !editing &&
+    kind === 'markdown' &&
+    mode === 'rendered' &&
+    (!large || renderLarge);
+  const markdown = reading ? markdownReaderDocument(text) : undefined;
   const places = useReaderPlaces();
   const openPath = (target: string, hash: string) => {
     if (target !== path) {
@@ -267,11 +274,9 @@ function ReadableFileDocument({
       >
         {draftState.diskChanged.has(editorId) ? 'Changed on disk just now' : ''}
       </span>
-      {kind === 'markdown' &&
-        mode === 'rendered' &&
-        (!large || renderLarge) && (
-          <MarkdownOutlineMenu outline={markdown.outline} root={reader} />
-        )}
+      {markdown && (
+        <MarkdownOutlineMenu outline={markdown.outline} root={reader} />
+      )}
       {kind !== 'code' && (
         <Tabs
           value={mode}
@@ -369,50 +374,59 @@ function ReadableFileDocument({
       />
     );
 
-  let rendered: ReactNode;
-  if (large && !renderLarge)
-    rendered = (
-      <div className="grid min-h-48 flex-1 place-items-center p-6">
-        <StateNotice
-          message={`This Markdown file is ${Math.round(text.length / 1024)} KB. Rendering it can take a few seconds.`}
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setRenderLarge(true)}
-            >
-              Render it
-            </Button>
-          }
+  let rendered: ReactNode = null;
+  switch (kind) {
+    case 'markdown':
+      if (large && !renderLarge)
+        rendered = (
+          <div className="grid min-h-48 flex-1 place-items-center p-6">
+            <StateNotice
+              message={`This Markdown file is ${Math.round(text.length / 1024)} KB. Rendering it can take a few seconds.`}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setRenderLarge(true)}
+                >
+                  Render it
+                </Button>
+              }
+            />
+          </div>
+        );
+      else if (markdown)
+        rendered = (
+          <MarkdownReader
+            key={path}
+            document={markdown.document}
+            outline={markdown.outline}
+            attach={attachReader}
+            file={{
+              path,
+              scope,
+              connection: context.connection,
+              openPath,
+            }}
+          />
+        );
+      break;
+    case 'html':
+      rendered = (
+        <HtmlPreview
+          key={path}
+          scope={scope}
+          path={path}
+          html={text}
+          connection={context.connection}
+          onOpenPath={(target) => openPath(target, '')}
         />
-      </div>
-    );
-  else if (kind === 'markdown')
-    rendered = (
-      <MarkdownReader
-        key={path}
-        document={markdown.document}
-        outline={markdown.outline}
-        attach={attachReader}
-        file={{
-          path,
-          scope,
-          connection: context.connection,
-          openPath,
-        }}
-      />
-    );
-  else
-    rendered = (
-      <HtmlPreview
-        key={path}
-        scope={scope}
-        path={path}
-        html={text}
-        connection={context.connection}
-        onOpenPath={(target) => openPath(target, '')}
-      />
-    );
+      );
+      break;
+    case 'code':
+      break;
+    default:
+      return kind satisfies never;
+  }
 
   return (
     <div className="@container/document flex min-h-0 flex-1 flex-col bg-card">
@@ -440,7 +454,9 @@ function ReadableFileDocument({
             <FindBar
               text={text}
               focusRequest={finding}
-              onReveal={(line) => setFoundLine({ line, nonce: Date.now() })}
+              onReveal={(match) =>
+                setFoundMatch({ ...match, nonce: Date.now() })
+              }
               onClose={() => {
                 setFinding(undefined);
                 codeArea
@@ -468,7 +484,7 @@ function ReadableFileDocument({
                 <TimelineButton path={path} onOpen={onOpen} />
               ) : undefined
             }
-            {...(foundLine !== undefined ? { foundLine } : {})}
+            {...(foundMatch !== undefined ? { foundMatch } : {})}
             entries={[
               {
                 ...fileEntry(`file:${path}`, path, text),

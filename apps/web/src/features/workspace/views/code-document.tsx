@@ -47,6 +47,8 @@ import {
   useTheme,
 } from '@/features/preferences/index';
 import { fileChangeBars } from '../adapters/file-changes';
+import { revealFileMatch } from '../adapters/reveal-file-match';
+import type { FileFindMatch } from '../rules/find-in-text';
 
 import {
   type CodeEntry,
@@ -99,7 +101,7 @@ type Props = {
   headerLeading?: ReactNode;
   headerActions?: ReactNode;
   toolbar?: (collapseControl: ReactNode) => ReactNode;
-  foundLine?: { line: number; nonce: number };
+  foundMatch?: FileFindMatch & { nonce: number };
   compactThreads?: boolean;
   fileDiff?: FileDiffMetadata | undefined;
   disableFileHeader?: boolean;
@@ -175,7 +177,7 @@ function CodeSurface({
   headerActions,
   emptyActions,
   toolbar,
-  foundLine,
+  foundMatch,
   disableFileHeader = false,
   fileDiff,
   compactThreads = false,
@@ -316,7 +318,17 @@ function CodeSurface({
       )
       .map((entry) => entry.id),
   );
-  const [handledFound, setHandledFound] = useState<number>();
+  const [requestedMatch, setRequestedMatch] = useState<number>();
+  const [revealedMatch, setRevealedMatch] = useState<number>();
+  const revealMatch = (host: HTMLElement) => {
+    if (
+      foundMatch &&
+      preferences.lineOverflow === 'scroll' &&
+      revealedMatch !== foundMatch.nonce &&
+      revealFileMatch(host, foundMatch)
+    )
+      setRevealedMatch(foundMatch.nonce);
+  };
   const [handledFile, setHandledFile] = useState<number>();
   const focusEntry = (index: number) => {
     const entry = listed[index];
@@ -413,6 +425,10 @@ function CodeSurface({
     },
     onLineClick: (_, context) => setFocusedId(context.item.id),
     onLineNumberClick: (_, context) => setFocusedId(context.item.id),
+    onPostRender: (host, _file, phase, context) => {
+      if (context.item.type === 'file' && phase !== 'unmount')
+        revealMatch(host);
+    },
     lineHoverHighlight: 'number',
     unsafeCSS: `${compactThreads ? '[data-line-annotation]:has([data-file-thread-marker]) { margin-left: 0; }' : ''}${fileChangeBars(fileDiff)}${card ? PIERRE_CARD_CSS : ''}${column ? PIERRE_CHANGES_HEADER_CSS : ''}${PIERRE_SURFACE_CSS}${commentDrafts === undefined ? '' : PIERRE_COMMENT_CSS}${disableFileHeader || compactHeight ? '[data-code] { padding-top: 0 !important; }' : PIERRE_HEADER_CSS}${disableFileHeader || compactHeight || card ? '' : PIERRE_INSET_CSS}${compactThreads ? PIERRE_FILE_CSS : ''}${compactHeight ? '[data-diffs-header], pre { border: 0; border-radius: 0; }' : ''}`,
     ...(column
@@ -664,18 +680,20 @@ function CodeSurface({
                 setHandledFile(requested.nonce);
               }
               const entry = entries[0];
-              if (foundLine && entry && handledFound !== foundLine.nonce) {
+              if (foundMatch && entry && requestedMatch !== foundMatch.nonce) {
                 setSelection({
                   id: entry.id,
-                  range: { start: foundLine.line, end: foundLine.line },
+                  range: { start: foundMatch.line, end: foundMatch.line },
                 });
                 handle.scrollTo({
                   type: 'line',
                   id: entry.id,
-                  lineNumber: foundLine.line,
+                  lineNumber: foundMatch.line,
                   align: 'center',
                 });
-                setHandledFound(foundLine.nonce);
+                const file = instance.getRenderedItems()[0];
+                if (file?.type === 'file') revealMatch(file.element);
+                setRequestedMatch(foundMatch.nonce);
               }
             });
             return () => {

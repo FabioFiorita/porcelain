@@ -107,12 +107,17 @@ function describeTab(key: string) {
         hint: 'Changed spec and test files',
       };
     case 'change':
+    case 'branch-file': {
+      const comparison =
+        ref.kind === 'change' ? 'uncommitted diff' : 'branch diff';
+      const label = `${ref.path} · ${comparison}`;
       return {
-        Icon: FileCodeIcon,
+        Icon: FileDiffIcon,
         title: basename(ref.path),
-        accessibleName: ref.path,
-        hint: `${ref.path} · changes`,
+        accessibleName: label,
+        hint: label,
       };
+    }
     case 'file':
       return {
         Icon: FileCodeIcon,
@@ -131,13 +136,6 @@ function describeTab(key: string) {
         Icon: GitBranchIcon,
         title: 'All branch changes',
         hint: 'Every change on the branch',
-      };
-    case 'branch-file':
-      return {
-        Icon: FileCodeIcon,
-        title: basename(ref.path),
-        accessibleName: ref.path,
-        hint: `${ref.path} · branch`,
       };
     case 'pull-request':
       return {
@@ -165,7 +163,7 @@ function describeTab(key: string) {
 
 type TabActions = {
   onActivate: (key: string) => void;
-  onClose: (key: string) => void;
+  onClose: (key: string, restoreFocus?: boolean) => void;
   onCloseOthers: (key: string) => void;
   onCloseUnpinned: () => void;
   onTogglePin: (key: string) => void;
@@ -193,6 +191,42 @@ export function DocumentTabs({
   trailing?: ReactNode;
   commitContext?: { connection: Connection; scope: HistoryScope };
 }) {
+  const [focusedTab, setFocusedTab] = useState<{
+    active: string | null;
+    key: string;
+  } | null>(null);
+  if (focusedTab !== null && focusedTab.active !== active) setFocusedTab(null);
+  const tabStop =
+    focusedTab !== null && tabs.includes(focusedTab.key)
+      ? focusedTab.key
+      : (active ?? tabs[0]);
+  const moveTabFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (
+      (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    const elements = [
+      ...event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'),
+    ];
+    const index = elements.findIndex((tab) => tab === event.target);
+    if (index < 0) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const next = elements[(index + step + elements.length) % elements.length];
+    const key = next?.dataset.entry;
+    if (!next || key === undefined) return;
+    setFocusedTab({ active, key });
+    next.focus({ preventScroll: true });
+    revealTab(next);
+  };
+  const activateTab = (key: string) => {
+    setFocusedTab(null);
+    actions.onActivate(key);
+  };
   return (
     <div
       data-pane-bar=""
@@ -207,6 +241,11 @@ export function DocumentTabs({
       )}
       <div
         role="tablist"
+        onKeyDown={moveTabFocus}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget))
+            setFocusedTab(null);
+        }}
         aria-label={
           side === null || side === undefined
             ? 'Open documents'
@@ -220,6 +259,7 @@ export function DocumentTabs({
               tabKey={REVIEW_TAB}
               ids={ids(REVIEW_TAB)}
               active={active === REVIEW_TAB}
+              tabStop={tabStop === REVIEW_TAB}
               pinned={false}
               hasUnpinned={tabs.some(
                 (key) => !permanentTab(key) && !pinned.includes(key),
@@ -229,12 +269,14 @@ export function DocumentTabs({
               )}
               side={side}
               {...actions}
+              onActivate={activateTab}
             />
           </span>
         )}
         <ScrollAreaRoot className="@container/tabs relative h-full min-w-0 flex-1">
           <ScrollStripViewport
             data-tab-viewport=""
+            tabIndex={-1}
             className="size-full overflow-y-hidden"
             ref={(viewport) => {
               if (!viewport) return;
@@ -270,6 +312,7 @@ export function DocumentTabs({
                     tabKey: key,
                     ids: ids(key),
                     active: key === active,
+                    tabStop: key === tabStop,
                     pinned: isPinned,
                     hasUnpinned: tabs.some(
                       (item) => !permanentTab(item) && !pinned.includes(item),
@@ -282,6 +325,7 @@ export function DocumentTabs({
                     ),
                     side,
                     ...actions,
+                    onActivate: activateTab,
                   };
                   return (
                     <span
@@ -393,6 +437,7 @@ function DocumentTab({
   commitSubject,
   ids,
   active,
+  tabStop,
   pinned,
   hasUnpinned,
   hasOthers,
@@ -409,6 +454,7 @@ function DocumentTab({
   ids: DocumentIds;
   commitSubject?: string | undefined;
   active: boolean;
+  tabStop: boolean;
   pinned: boolean;
   hasUnpinned: boolean;
   hasOthers: boolean;
@@ -447,7 +493,7 @@ function DocumentTab({
                   role="tab"
                   id={ids.tab}
                   aria-controls={active ? ids.panel : undefined}
-                  tabIndex={0}
+                  tabIndex={tabStop ? 0 : -1}
                   aria-selected={active}
                   aria-label={commitSubject ? tabTitle : accessibleName}
                   data-entry={tabKey}
@@ -487,6 +533,7 @@ function DocumentTab({
                     render={
                       <Button
                         type="button"
+                        tabIndex={-1}
                         aria-label={`Unpin ${title}`}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -508,6 +555,7 @@ function DocumentTab({
                     render={
                       <Button
                         type="button"
+                        tabIndex={-1}
                         aria-label={`Close ${title}`}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -562,7 +610,7 @@ function DocumentTab({
           <ContextMenuSeparator />
           <ContextMenuItem
             disabled={permanentTab(tabKey)}
-            onSelect={() => onClose(tabKey)}
+            onSelect={() => onClose(tabKey, true)}
           >
             <XIcon />
             Close

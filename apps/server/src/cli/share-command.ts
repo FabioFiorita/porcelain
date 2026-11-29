@@ -1,9 +1,11 @@
 import { Effect } from 'effect';
+import { isNonLoopbackHttpAddress } from '@porcelain/access/rules';
 import {
   type ReadRemoteAccessResponse,
   type RemoteAccessChange,
 } from '@porcelain/contracts/access';
 import type { Limits } from '../config/limits.ts';
+import { LAN_WARNING_LINES } from './lan-disclosure.ts';
 import type { ShareAction } from './settings.ts';
 import { ownerClient, ownerRequest } from './owner-client.ts';
 
@@ -17,10 +19,19 @@ type Route = ReadRemoteAccessResponse['routes'][RouteName];
 type FailureReason = Extract<Route['status'], { kind: 'failed' }>['reason'];
 
 const ROUTES: readonly { name: RouteName; label: string }[] = [
-  { name: 'lan', label: 'Local network' },
-  { name: 'tailnet', label: 'Tailscale    ' },
-  { name: 'cloudflare', label: 'Cloudflare   ' },
+  { name: 'lan', label: 'Managed LAN' },
+  { name: 'tailnet', label: 'Tailscale' },
+  { name: 'cloudflare', label: 'Cloudflare' },
 ];
+const STARTUP_LAN_LABEL = 'Startup LAN';
+const statusWidth = Math.max(
+  STARTUP_LAN_LABEL.length,
+  ...ROUTES.map(({ label }) => label.length),
+);
+
+function statusLine(label: string, value: string): string {
+  return `  ${label.padEnd(statusWidth)}  ${value}`;
+}
 
 function printable(value: string): string {
   return value.replace(/\p{Cc}/gu, '?');
@@ -66,14 +77,25 @@ function state(access: ReadRemoteAccessResponse, route: RouteName): string {
 }
 
 function report(access: ReadRemoteAccessResponse): string {
-  const lines = [`Porcelain at ${printable(access.serviceUrl)}`];
+  const serviceUrl = printable(access.serviceUrl);
+  const lines = [`Porcelain at ${serviceUrl}`];
+  const startupLan = isNonLoopbackHttpAddress(access.serviceUrl);
+  if (startupLan)
+    lines.push(statusLine(STARTUP_LAN_LABEL, `on  ${serviceUrl}`));
   for (const { name, label } of ROUTES)
-    lines.push(`  ${label}  ${state(access, name)}`);
+    lines.push(statusLine(label, state(access, name)));
+  const lan = access.routes.lan;
+  if (startupLan || lan.enabled || lan.status.kind === 'on')
+    lines.push('', ...LAN_WARNING_LINES);
+  if (startupLan)
+    lines.push(
+      'To close the startup LAN listener, restart with porcelain serve --host 127.0.0.1.',
+    );
   const network = access.lanNetwork ?? access.localNetwork;
   if (network !== undefined)
     lines.push(
       '',
-      `Local network: ${printable(network.subnet)} through ${printable(network.interfaceName)}`,
+      `LAN subnet: ${printable(network.subnet)} through ${printable(network.interfaceName)}`,
     );
   if (access.tailnetHostname !== undefined)
     lines.push(`Tailscale name: ${printable(access.tailnetHostname)}`);
@@ -185,7 +207,7 @@ export const shareRemoteAccess = Effect.fn('shareRemoteAccess')(function* (
   if (requested === undefined) {
     output.stdout(report(current));
     if (action.kind === 'check')
-      output.stderr('Nothing is shared, so there is nothing to check.\n');
+      output.stderr('No managed sharing routes to check.\n');
     return action.kind === 'check' ? 1 : 0;
   }
   const changed = yield* ownerRequest(

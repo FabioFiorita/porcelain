@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process';
+import { readPackageBuildGraph } from './package-build-inputs.ts';
 
-const packageInputs = [
+const packageInputs = new Set([
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
-  'scripts/build-package.ts',
+  'ci/package-build-inputs.ts',
   'scripts/check-package.sh',
-];
+]);
 
 const browserIntegrationSpec =
   /^apps\/web\/spec\/integration\/[^/]+\.test\.tsx$/;
@@ -52,6 +53,7 @@ export function runtimePlan(
   release: boolean,
   changed: readonly string[],
   browserSpecsAtHead: readonly string[],
+  packageBuildInputs: ReadonlySet<string>,
 ) {
   const changedPaths = new Set(changed);
   const specs = (pattern: RegExp) =>
@@ -93,7 +95,11 @@ export function runtimePlan(
     storage:
       allRuntime ||
       changed.some((path) => path.startsWith('packages/storage/')),
-    package: allRuntime || packageInputs.some((path) => changedPaths.has(path)),
+    package:
+      allRuntime ||
+      changed.some(
+        (path) => packageInputs.has(path) || packageBuildInputs.has(path),
+      ),
     shards: release ? [1, 2, 3, 4] : [1],
     'browser-shards': fullBrowserIntegration ? [1, 2, 3, 4, 5, 6] : [1],
     integration: [...integration].map(relativeToWeb),
@@ -127,6 +133,9 @@ if (import.meta.main) {
       '--',
     ]);
   }
+  const packageBuildInputs = release
+    ? new Set<string>()
+    : (await readPackageBuildGraph()).inputs;
   const plan = runtimePlan(
     release,
     changed,
@@ -139,6 +148,7 @@ if (import.meta.main) {
       '--',
       'apps/web/spec',
     ]),
+    packageBuildInputs,
   );
   for (const [name, value] of Object.entries(plan))
     console.log(`${name}=${JSON.stringify(value)}`);

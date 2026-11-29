@@ -1,3 +1,4 @@
+import { githubRepositorySchema } from '../shared/github-repository.ts';
 import { nullableAsUndefined } from '../shared/schema.ts';
 import { Schema } from 'effect';
 import {
@@ -16,7 +17,10 @@ export const readPullRequestResponseSchema = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal('available'),
     account: Schema.String,
-    pullRequest: pullRequestSchema,
+    pullRequest: Schema.Struct({
+      ...pullRequestSchema.fields,
+      repository: Schema.optionalKey(githubRepositorySchema),
+    }),
   }),
   githubUnavailableSchema,
 ]);
@@ -129,15 +133,23 @@ export const rerunPullChecksResponseSchema = Schema.Struct({
 export type RerunPullChecksResponse = typeof rerunPullChecksResponseSchema.Type;
 
 export const PULL_REQUEST_COMMENT_CHARACTERS = 65_536;
+const commentBodySchema = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(PULL_REQUEST_COMMENT_CHARACTERS),
+  Schema.isPattern(/\S/),
+);
 export const commentOnPullRequestRequestSchema = Schema.Struct({
-  body: Schema.String.check(
-    Schema.isMinLength(1),
-    Schema.isMaxLength(PULL_REQUEST_COMMENT_CHARACTERS),
-    Schema.isPattern(/\S/),
-  ),
+  repository: githubRepositorySchema,
+  comment: commentBodySchema,
 });
 export type CommentOnPullRequestRequest =
   typeof commentOnPullRequestRequestSchema.Type;
+export const commentOnPullRequestPayloadSchema = Schema.Union([
+  commentOnPullRequestRequestSchema,
+  Schema.Struct({ body: commentBodySchema }),
+]);
+export type CommentOnPullRequestPayload =
+  typeof commentOnPullRequestPayloadSchema.Type;
 export const commentOnPullRequestResponseSchema = Schema.Struct({
   url: Schema.String,
 });

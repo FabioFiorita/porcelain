@@ -118,7 +118,7 @@ export function ChangeRow({
             type="button"
             ref={(row) => {
               if (!row) return;
-              if (!current) delete row.dataset.revealed;
+              if (!active && !current) delete row.dataset.revealed;
               else if (row.dataset.revealed === undefined) {
                 row.dataset.revealed = '';
                 row.scrollIntoView({ block: 'nearest' });

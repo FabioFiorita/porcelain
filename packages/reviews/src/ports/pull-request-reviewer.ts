@@ -1,6 +1,7 @@
 import { Context, type Effect } from 'effect';
 import type { GitHubReadError } from '../errors/github-read-error.ts';
 import type { PullRequestReviewFailedError } from '../errors/pull-request-review-failed-error.ts';
+import type { ReviewChangedError } from '../errors/review-changed-error.ts';
 import type {
   InlineReviewComment,
   PostedReview,
@@ -16,7 +17,7 @@ type PullRequestTarget = GitHubRepository & {
 export interface PullRequestReviewer {
   diff(
     input: PullRequestTarget,
-  ): Effect.Effect<PullRequestDiff, GitHubReadError>;
+  ): Effect.Effect<PullRequestDiff, GitHubReadError | ReviewChangedError>;
   post(
     input: PullRequestTarget & {
       readonly commitId: string;

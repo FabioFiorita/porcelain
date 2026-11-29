@@ -1,4 +1,5 @@
 type TextMatch = { line: number; column: number };
+export type FileFindMatch = TextMatch & { length: number };
 
 export function findMatches(
   text: string,

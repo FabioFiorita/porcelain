@@ -8,6 +8,7 @@ import type {
 import type { GitHubRepository } from '../models/pull-request.ts';
 import { DraftCommentStore } from '../ports/draft-comment-store.ts';
 import { PullRequestReviewer } from '../ports/pull-request-reviewer.ts';
+import { matchesGitHubPullRequest } from '../rules/github-account.ts';
 import {
   planPullRequestReview,
   reviewPayload,
@@ -73,12 +74,7 @@ export class PublishPullRequestReviewService extends Context.Service<
               });
             if ('unavailable' in target)
               return yield* failure(target.unavailable);
-            const previewed = confirmed.pullRequest;
-            if (
-              target.owner.toLowerCase() !== previewed.owner.toLowerCase() ||
-              target.repo.toLowerCase() !== previewed.repo.toLowerCase() ||
-              target.number !== previewed.number
-            )
+            if (!matchesGitHubPullRequest(target, confirmed.pullRequest))
               return yield* new ReviewChangedError({
                 message:
                   'The destination pull request changed. Go back and preview the review again.',
@@ -105,7 +101,7 @@ export class PublishPullRequestReviewService extends Context.Service<
             });
             yield* store.markPublished({
               worktreeId: input.worktreeId,
-              ids: review.ids,
+              comments: review.published,
               url: posted.url,
               publishedAt: DateTime.formatIso(
                 DateTime.makeUnsafe(yield* clock.currentTimeMillis),

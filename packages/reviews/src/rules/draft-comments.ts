@@ -23,7 +23,7 @@ export function patchLines(patch: string): PatchLines {
   let inHunk = false;
   let left = 0;
   let right = 0;
-  for (const line of splitLines(patch)) {
+  for (const line of splitLines(patch.replace(/\r?\n$/, ''))) {
     const header = HUNK.exec(line);
     if (header) {
       inHunk = true;
@@ -122,7 +122,7 @@ function inlineComment(
   const texts: string[] = [];
   for (let line = anchor.start; line <= anchor.end; line += 1) {
     const entry = lines.get(line);
-    if (!entry) return 'not-in-pull-request';
+    if (entry === undefined) return 'not-in-pull-request';
     texts.push(entry);
   }
   if (texts.join('\n') !== anchor.text) return 'not-in-pull-request';
@@ -164,7 +164,7 @@ function reviewBody(
 ): string {
   const parts = summary.trim() ? [summary.trim()] : [];
   for (const comment of general)
-    parts.push(`**${comment.location}**\n\n${comment.body.trim()}`);
+    parts.push(`**${comment.location}**\n\n${comment.body}`);
   return parts.join('\n\n');
 }
 
@@ -244,11 +244,17 @@ export function draftCommentsMarkdown(input: {
 }
 
 export function reviewPayload(plan: ReviewPlan, summary: string) {
-  const ids = [...plan.inline, ...plan.general].map((comment) => comment.id);
   const comments = plan.inline.map(({ id: _id, ...comment }) => comment);
-  const body = reviewBody(summary, plan.general);
+  const general = plan.general.map((comment) => ({
+    ...comment,
+    body: comment.body.trim(),
+  }));
+  const body = reviewBody(summary, general);
   return {
-    ids,
+    published: [...plan.inline, ...general].map(({ id, body }) => ({
+      id,
+      text: body,
+    })),
     body:
       body ||
       (comments.length === 1

@@ -42,8 +42,17 @@ if (args[0] === 'auth' && args[1] === 'status') { console.log('["personal","work
 else if (args[0] === 'auth') { console.log('secret-' + args.at(-1)); }
 else if (args.includes('repos/o/r/issues/7/comments')) { fs.writeFileSync(${JSON.stringify(join(folder, 'posted'))}, fs.readFileSync(0)); console.log('{"html_url":"https://github.com/o/r/pull/7#issuecomment-1"}'); }
 else if (args.includes('repos/o/r/pulls/7/reviews') && mode === 'invalid') { console.error('gh: Validation Failed (HTTP 422)'); process.exitCode = 1; }
+else if (args.includes('repos/o/r/pulls/7/reviews') && mode === 'unauthorized') { console.error('gh: Bad credentials (HTTP 401)'); process.exitCode = 1; }
 else if (args.includes('repos/o/r/pulls/7/reviews') && mode === 'server-error') { console.error('gh: Server Error (HTTP 502)'); process.exitCode = 1; }
-else if (args.includes('repos/o/r/pulls/7/reviews')) { fs.writeFileSync(${JSON.stringify(join(folder, 'review'))}, fs.readFileSync(0)); console.log('{"id":9,"html_url":"https://github.com/o/r/pull/7#pullrequestreview-9"}'); }
+else if (args.includes('repos/o/r/pulls/7/reviews')) {
+  fs.writeFileSync(${JSON.stringify(join(folder, 'review'))}, fs.readFileSync(0));
+  if (mode === 'write-deadline') setTimeout(() => {}, 30000);
+  else if (mode === 'connection-reset') {
+    console.error('read: connection reset by peer');
+    process.exitCode = 1;
+  }
+  else console.log('{"id":9,"html_url":"https://github.com/o/r/pull/7#pullrequestreview-9"}');
+}
 else if (args.includes('repos/o/r/pulls/7/merge') && mode === 'ok') { fs.writeFileSync(${JSON.stringify(join(folder, 'posted'))}, fs.readFileSync(0)); console.log('{"sha":"abc","merged":true,"message":"Pull Request successfully merged"}'); }
 else if (args.includes('repos/o/r/pulls/7/merge') && mode === 'blocked') { console.error('gh: Required status check "unit" is expected. (HTTP 405)'); process.exitCode = 1; }
 else if (args.includes('repos/o/r/pulls/7/merge') && mode === 'moved') { console.error('gh: Head branch was modified. Review and try the merge again. (HTTP 409)'); process.exitCode = 1; }
@@ -295,7 +304,9 @@ it('posts one COMMENT review at the given commit with single and multi-line comm
 
 it.each([
   ['invalid', { _tag: 'GitHubWriteRefusedError', detail: 'Validation Failed' }],
-  ['server-error', { _tag: 'GitHubCommandError', reason: 'offline' }],
+  ['server-error', { _tag: 'GitHubWriteUncertainError' }],
+  ['connection-reset', { _tag: 'GitHubWriteUncertainError' }],
+  ['unauthorized', { _tag: 'GitHubCommandError', reason: 'no-access' }],
 ] as const)(
   'separates a refused review post from one GitHub may have taken (%s)',
   async (mode, failure) => {
@@ -320,3 +331,31 @@ it.each([
     );
   },
 );
+
+it('reports uncertain delivery when a GitHub write reaches its deadline', async () => {
+  const f = await fixture(onTestFinished);
+  await writeFile(f.state, 'write-deadline');
+  const result = await run(
+    postGitHubPullRequestReview(
+      {
+        account: 'work',
+        owner: 'o',
+        repo: 'r',
+        number: 7,
+        commitId: 'abc123',
+        body: 'Keep the new tests',
+        comments: [],
+      },
+      { ...gitLimits, readTimeoutMs: 1500 },
+    ).pipe(Effect.result),
+  );
+  expect(
+    JSON.parse(await readFile(join(f.folder, 'review'), 'utf8')),
+  ).toMatchObject({
+    body: 'Keep the new tests',
+  });
+  expect(result).toMatchObject({
+    _tag: 'Failure',
+    failure: { _tag: 'GitHubWriteUncertainError' },
+  });
+});

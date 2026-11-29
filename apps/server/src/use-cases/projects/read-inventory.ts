@@ -1,6 +1,6 @@
 import { ReadProjectWalkthroughsService } from '@porcelain/walkthroughs/services';
 import { type MissingEnvironmentIdentityError } from '@porcelain/access/errors';
-import { Context, Effect, Layer } from 'effect';
+import { Cache, Context, Effect, Exit, Layer } from 'effect';
 import {
   ReadEnvironmentLabelService,
   ReadEnvironmentService,
@@ -9,8 +9,12 @@ import { type ReadInventoryResponse } from '@porcelain/contracts/projects';
 import {
   ListKnownWorktreesService,
   ListRegisteredProjectsService,
+  ReadRepositoryOriginService,
 } from '@porcelain/projects/services';
-import { inventoryReport } from '@porcelain/projects/rules';
+import {
+  inventoryReport,
+  repositoryKeyFromOrigin,
+} from '@porcelain/projects/rules';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
 
@@ -34,6 +38,21 @@ export class ReadInventoryUseCase extends Context.Service<
       const readEnvironmentLabelCapability = yield* ReadEnvironmentLabelService;
       const lanesCapability = yield* Lanes;
       const laneKeysCapability = yield* LaneKeys;
+      const readOrigin = yield* ReadRepositoryOriginService;
+      const repositoryKeys = yield* Cache.makeWith(
+        (path: string) =>
+          readOrigin.execute({ path }).pipe(
+            Effect.map(({ originUrl }) => repositoryKeyFromOrigin(originUrl)),
+            Effect.catchDefect(() => Effect.succeed(undefined)),
+          ),
+        {
+          capacity: 512,
+          timeToLive: (result) =>
+            Exit.isSuccess(result) && result.value !== undefined
+              ? '30 seconds'
+              : 0,
+        },
+      );
 
       return {
         execute: Effect.fn('ReadInventoryUseCase.execute')(
@@ -70,6 +89,12 @@ export class ReadInventoryUseCase extends Context.Service<
                 }),
             );
             const report = inventoryReport(environmentId, inventory, listings);
+            const locations = new Map(
+              inventory.projects.map((project) => [
+                project.id,
+                project.commonDirectory,
+              ]),
+            );
             const projects = yield* Effect.forEach(report.projects, (project) =>
               Effect.gen(function* () {
                 const metadata = yield* walkthroughs.execute({
@@ -100,7 +125,17 @@ export class ReadInventoryUseCase extends Context.Service<
                     ...(pull ? { pullRequestTitle: pull.title } : {}),
                   };
                 });
-                return { ...project, walkthroughSettings, worktrees };
+                const path = locations.get(project.id);
+                const repositoryKey =
+                  project.available && path
+                    ? yield* Cache.get(repositoryKeys, path)
+                    : undefined;
+                return {
+                  ...project,
+                  ...(repositoryKey ? { repositoryKey } : {}),
+                  walkthroughSettings,
+                  worktrees,
+                };
               }),
             );
             return { ...report, projects, environment };

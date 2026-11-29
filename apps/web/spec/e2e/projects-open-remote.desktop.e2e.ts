@@ -2,6 +2,11 @@ import { closeSettings } from '../kit/settings.ts';
 import { archiveFixture } from '../kit/archive-fixture.ts';
 import { expect, test, type Page } from './fixtures.ts';
 
+function mainCheckoutPattern(project: string, computer: string) {
+  const name = `, ${project}, ${computer}, Main worktree`;
+  return `${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:,|$)`;
+}
+
 async function addRemoteComputer(page: Page, link: string, name: string) {
   await page
     .getByRole('button', { name: 'Toggle Sidebar', exact: true })
@@ -29,6 +34,133 @@ async function addRemoteComputer(page: Page, link: string, name: string) {
   ).not.toBeAttached();
 }
 
+test('matching Git remotes share one project heading and keep their checkout routes', async ({
+  page,
+  app,
+  repo,
+  remote,
+  server,
+}) => {
+  await repo.remote('origin', 'https://git.example.test/acme/widgets.git');
+  await remote.repo.remote('origin', 'git@git.example.test:acme/widgets.git');
+  await repo.worktree('grouped-topic-old');
+  await remote.repo.worktree('grouped-topic-recent');
+  await remote.repo.commitAfterMain('grouped-topic-recent', 'A later commit');
+  const [local, other] = await Promise.all([
+    server.inventory(),
+    remote.server.inventory(),
+  ]);
+  const localProject = local.projects[0];
+  const remoteProject = other.projects[0];
+  const localCheckout = localProject?.worktrees.find((item) => item.main);
+  const remoteCheckout = remoteProject?.worktrees.find((item) => item.main);
+  if (!localProject || !remoteProject || !localCheckout || !remoteCheckout)
+    throw new Error('Missing fixture checkouts');
+  await expect
+    .poll(async () => (await server.inventory()).projects[0]?.repositoryKey)
+    .toBe('git.example.test/acme/widgets');
+  await expect
+    .poll(
+      async () => (await remote.server.inventory()).projects[0]?.repositoryKey,
+    )
+    .toBe('git.example.test/acme/widgets');
+  const name = [localProject.name, remoteProject.name].sort((a, b) =>
+    a.localeCompare(b),
+  )[0];
+  const link = await app.remoteLink();
+  await app.open(await app.link('this'));
+  await addRemoteComputer(page, link, other.environment.name);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const sidebar = page.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
+  });
+  const collapse = sidebar.getByRole('button', {
+    name: `Collapse ${name}`,
+    exact: true,
+  });
+  const expand = sidebar.getByRole('button', {
+    name: `Expand ${name}`,
+    exact: true,
+  });
+  await expect(collapse).toHaveCount(1);
+  for (const [project, computer] of [
+    [localProject.name, local.environment.name],
+    [remoteProject.name, other.environment.name],
+  ]) {
+    await sidebar
+      .getByRole('button', {
+        name: `Project actions: ${project} · ${computer}`,
+        exact: true,
+      })
+      .hover();
+    await expect(
+      page.getByRole('tooltip', {
+        name: `Project actions · ${computer}`,
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
+  const localRow = sidebar.getByRole('button', {
+    name: new RegExp(
+      mainCheckoutPattern(localProject.name, local.environment.name),
+    ),
+  });
+  const remoteRow = sidebar.getByRole('button', {
+    name: new RegExp(
+      mainCheckoutPattern(remoteProject.name, other.environment.name),
+    ),
+  });
+  await expect(
+    localRow.getByText(local.environment.name, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    remoteRow.getByText(other.environment.name, { exact: true }),
+  ).toBeVisible();
+  const checkouts = sidebar.getByRole('button', {
+    name: /, Main worktree(?:,|$)|^grouped-topic-/,
+  });
+  await expect(checkouts).toHaveCount(4);
+  await expect(checkouts.nth(0)).toHaveAccessibleName(/, Main worktree(?:,|$)/);
+  await expect(checkouts.nth(1)).toHaveAccessibleName(/, Main worktree(?:,|$)/);
+  await expect(checkouts.nth(2)).toHaveAccessibleName(
+    /^grouped-topic-recent, /,
+  );
+  await expect(checkouts.nth(3)).toHaveAccessibleName(/^grouped-topic-old, /);
+  const search = sidebar.getByRole('searchbox', {
+    name: 'Search worktrees',
+    exact: true,
+  });
+  await search.press('ArrowUp');
+  await expect(checkouts.nth(3)).toBeFocused();
+  await collapse.click();
+  await expect(localRow).not.toBeVisible();
+  await expect(remoteRow).not.toBeVisible();
+  await expand.click();
+  await remoteRow.click();
+  await expect
+    .poll(() => app.address().path)
+    .toBe(
+      `/remotes/${other.environmentId}/${remoteProject.id}/${remoteCheckout.id}`,
+    );
+  await expect(remoteRow).toHaveAttribute('aria-current', 'page');
+  await localRow.click();
+  await expect
+    .poll(() => app.address().path)
+    .toBe(`/${localProject.id}/${localCheckout.id}`);
+  await expect(localRow).toHaveAttribute('aria-current', 'page');
+  const outage = await app.dropRemoteComputer(link);
+  try {
+    await outage.healthFailure;
+    await app.reload();
+    await expect(collapse).toHaveCount(1);
+    await expect(remoteRow).toBeDisabled();
+    await expect(localRow).toBeEnabled();
+  } finally {
+    await outage.restore();
+  }
+});
+
 test('the navigator keeps a remote project visible after an offline reload', async ({
   pairedPage: page,
   app,
@@ -44,16 +176,16 @@ test('the navigator keeps a remote project visible after an offline reload', asy
     name: 'Projects and worktrees',
     exact: true,
   });
-  const heading = navigation.getByRole('button', {
-    name: `Collapse ${project.name} · ${environment.name}`,
-    exact: true,
+  const checkout = navigation.getByRole('button', {
+    name: new RegExp(mainCheckoutPattern(project.name, environment.name)),
   });
-  await expect(heading).toBeVisible();
+  await expect(checkout).toBeEnabled();
   const outage = await app.dropRemoteComputer(link);
   try {
     await outage.healthFailure;
     await app.reload();
-    await expect(heading).toBeVisible();
+    await expect(checkout).toBeVisible();
+    await expect(checkout).toBeDisabled();
     await expect(
       navigation.getByText('Computer unavailable', { exact: true }),
     ).toBeVisible();
@@ -169,19 +301,15 @@ test('the desktop app opens a project on another computer from the Open project 
     name: 'Projects and worktrees',
     exact: true,
   });
-  for (const [computer, count] of [
-    [(await server.inventory()).environment.name, 1],
-    [other.environment.name, 2],
-  ] as const) {
-    const badges = navigator.getByRole('img', {
-      name: `Computer: ${computer}`,
-      exact: true,
-    });
-    await expect(badges).toHaveCount(count);
-    await expect(badges.first()).toBeVisible();
-  }
+  const checkout = navigator.getByRole('button', {
+    name: new RegExp(
+      mainCheckoutPattern('landing-site', other.environment.name),
+    ),
+  });
+  await expect(checkout).toBeVisible();
+  await expect(checkout).toHaveAttribute('aria-current', 'page');
   await expect(
-    navigator.getByText('landing-site', { exact: true }),
+    checkout.getByText('landing-site', { exact: true }),
   ).not.toHaveAttribute('data-clipped');
   await navigator
     .getByRole('searchbox', {
@@ -189,12 +317,7 @@ test('the desktop app opens a project on another computer from the Open project 
       exact: true,
     })
     .fill('landing-site');
-  await expect(
-    navigator.getByRole('img', {
-      name: `Computer: ${other.environment.name}`,
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(checkout).toBeVisible();
 });
 
 test('This computer in the Open project menu still opens a project on this computer', async ({
@@ -492,13 +615,16 @@ for (const { source, checkouts } of [
         name: 'archive.txt',
         exact: true,
       });
+      const sourceCode = page
+        .getByRole('tabpanel', { name: 'archive.txt', exact: true })
+        .getByRole('code')
+        .filter({ hasText: content });
       await expect(sourceTab).toHaveAttribute('aria-selected', 'true');
-      await expect(
-        page.getByRole('code').filter({ hasText: content }),
-      ).toBeVisible();
+      await expect(sourceCode).toBeVisible();
       await app.reload();
       await expect.poll(() => app.address().path).toBe(expected);
       await expect(sourceTab).toHaveAttribute('aria-selected', 'true');
+      await expect(sourceCode).toBeVisible();
     });
   }
 }

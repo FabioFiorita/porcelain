@@ -7,6 +7,7 @@ import {
 import {
   GitHubReadError,
   PullRequestReviewFailedError,
+  ReviewChangedError,
 } from '@porcelain/reviews/errors';
 import type { PullRequestFile } from '@porcelain/reviews/models';
 import { PullRequestReviewer } from '@porcelain/reviews/ports';
@@ -17,7 +18,10 @@ const FILES_PER_PAGE = 100;
 const MAX_FILE_PAGES = 30;
 
 const pullSchema = Schema.fromJsonString(
-  Schema.Struct({ head: Schema.Struct({ sha: Schema.String }) }),
+  Schema.Struct({
+    base: Schema.Struct({ sha: Schema.String }),
+    head: Schema.Struct({ sha: Schema.String }),
+  }),
 );
 const filesSchema = Schema.fromJsonString(
   Schema.Array(
@@ -65,7 +69,7 @@ export const ghPullRequestReviewerLayer = (
       return PullRequestReviewer.of({
         diff: Effect.fn('PullRequestReviewer.diff')(function* (input) {
           const pull = `repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/pulls/${input.number}`;
-          const { head } = yield* read(input, pull, pullSchema);
+          const before = yield* read(input, pull, pullSchema);
           const files: PullRequestFile[] = [];
           for (let page = 1; page <= MAX_FILE_PAGES; page += 1) {
             const batch = yield* read(
@@ -77,7 +81,16 @@ export const ghPullRequestReviewerLayer = (
               files.push({ path: file.filename, patch: file.patch });
             if (batch.length < FILES_PER_PAGE) break;
           }
-          return { headOid: head.sha, files };
+          const after = yield* read(input, pull, pullSchema);
+          if (
+            before.base.sha !== after.base.sha ||
+            before.head.sha !== after.head.sha
+          )
+            return yield* new ReviewChangedError({
+              message:
+                'The pull request changed while reading its files. Preview the review again.',
+            });
+          return { headOid: before.head.sha, files };
         }),
         post: (input) =>
           postGitHubPullRequestReview(input, limits).pipe(
@@ -88,9 +101,7 @@ export const ghPullRequestReviewerLayer = (
               (error) =>
                 new PullRequestReviewFailedError({
                   message:
-                    error._tag === 'GitHubCommandError' &&
-                    (error.reason === 'offline' ||
-                      error.reason === 'invalid-response')
+                    error._tag === 'GitHubWriteUncertainError'
                       ? 'GitHub may have received this review. Check the pull request before posting again.'
                       : 'GitHub did not take this review. Check your sign-in and that the pull request is still open, then try again.',
                 }),
