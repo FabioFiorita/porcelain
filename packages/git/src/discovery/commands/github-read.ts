@@ -13,7 +13,6 @@ class GitHubCommandError extends Schema.TaggedError<GitHubCommandError>()(
       'invalid-response',
       'not-found',
     ]),
-    timedOut: Schema.optionalKey(Schema.Literal(true)),
   },
 ) {}
 
@@ -55,7 +54,7 @@ const invoke = Effect.fn('Git.githubInvoke')(function* (
     ),
   );
   if (result.stopped === 'deadline')
-    return yield* new GitHubCommandError({ reason: 'offline', timedOut: true });
+    return yield* new GitHubCommandError({ reason: 'offline' });
   if (!result.groupStopped)
     return yield* new GitHubCommandError({ reason: 'offline' });
   if (result.stopped === 'output-limit' && budget === undefined)
@@ -194,19 +193,28 @@ const postGitHubComment = Effect.fn('Git.postGitHubComment')(function* (
     JSON.stringify(payload),
   ).pipe(
     Effect.mapError((error) =>
-      error.timedOut ? new GitHubWriteUncertainError() : error,
+      error.reason === 'gh-not-installed'
+        ? error
+        : new GitHubWriteUncertainError(),
     ),
   );
   if (result.exitCode !== 0) {
     const stderr = result.stderr.toString('utf8');
-    const invalid = githubErrorLine(stderr, /\(HTTP 422\)$/);
-    if (invalid)
-      return yield* new GitHubWriteRefusedError({
-        detail: githubErrorDetail(invalid, token),
-      });
-    if (githubErrorLine(stderr, /\(HTTP 5\d\d\)$|\bEOF$/i))
+    const refusal = githubErrorLine(stderr, /\(HTTP 4\d\d\)$/);
+    if (!refusal) {
+      const dialFailure = githubErrorLine(
+        stderr,
+        /^Post "https:\/\/api\.github\.com\/[^"]*": dial tcp[ :]/,
+      );
+      if (dialFailure)
+        return yield* new GitHubCommandError({ reason: 'offline' });
       return yield* new GitHubWriteUncertainError();
-    return yield* new GitHubCommandError({ reason: failureReason(stderr) });
+    }
+    if (refusal.endsWith('(HTTP 422)'))
+      return yield* new GitHubWriteRefusedError({
+        detail: githubErrorDetail(refusal, token),
+      });
+    return yield* new GitHubCommandError({ reason: failureReason(refusal) });
   }
   const response = result.stdout.toString('utf8');
   if (response.includes(Redacted.value(token)))
