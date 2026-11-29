@@ -18,7 +18,12 @@ import {
   InputGroupInput,
   InputGroupText,
 } from '@/components/ui/input-group';
-import { findMatches, matchCountLabel, stepMatch } from '../rules/find-in-text';
+import {
+  findMatches,
+  matchCountLabel,
+  stepMatch,
+  type FileFindMatch,
+} from '../rules/find-in-text';
 
 export function FindBar({
   text,
@@ -28,20 +33,20 @@ export function FindBar({
 }: {
   text: string;
   focusRequest: number;
-  onReveal: (line: number) => void;
+  onReveal: (match: FileFindMatch) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const matches = findMatches(text, query, FILE_FIND_MAX_MATCHES);
   const [focusedRequest, setFocusedRequest] = useState<number>();
-  const show = (next: number, found = matches) => {
+  const show = (next: number, found: typeof matches, length: number) => {
     setIndex(next);
     const match = found[next];
-    if (match) onReveal(match.line);
+    if (match) onReveal({ ...match, length });
   };
   const step = (direction: 1 | -1) =>
-    show(stepMatch(index, matches.length, direction));
+    show(stepMatch(index, matches.length, direction), matches, query.length);
   return (
     <div
       role="search"
@@ -67,10 +72,12 @@ export function FindBar({
           placeholder="Find in file"
           value={query}
           onChange={(event) => {
-            setQuery(event.target.value);
+            const next = event.target.value;
+            setQuery(next);
             show(
               0,
-              findMatches(text, event.target.value, FILE_FIND_MAX_MATCHES),
+              findMatches(text, next, FILE_FIND_MAX_MATCHES),
+              next.length,
             );
           }}
           onKeyDown={(event) => {
