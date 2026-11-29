@@ -3,28 +3,40 @@ import { Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 import { makeManagedLan } from './managed-lan.ts';
 
-it.effect.each([
+it.each([
   { status: 'on', listening: true },
   { status: 'paused', listening: false },
   { status: 'failed', listening: false },
   { status: 'off', listening: false },
 ] as const)(
   'handles a first managed LAN report of $status',
-  ({ status, listening }) =>
-    Effect.gen(function* () {
-      const { statusReporter, lanDisclosure } = yield* makeManagedLan();
-      const firstListen = yield* Effect.forkChild(lanDisclosure.firstListen, {
-        startImmediately: true,
-      });
-      yield* statusReporter.report(status);
-      expect(yield* lanDisclosure.listeningAtStartup).toBe(listening);
-      yield* TestClock.adjust(0);
-      expect(firstListen.pollUnsafe() !== undefined).toBe(listening);
+  async ({ status, listening }) => {
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const { statusReporter, lanDisclosure } = yield* makeManagedLan();
+        const firstListen = yield* Effect.forkChild(lanDisclosure.firstListen, {
+          startImmediately: true,
+        });
+        yield* statusReporter.report(status);
+        const listeningAtStartup = yield* lanDisclosure.listeningAtStartup;
+        yield* TestClock.adjust(0);
+        const firstListenCompleted = firstListen.pollUnsafe() !== undefined;
 
-      yield* statusReporter.report('on');
-      yield* Fiber.join(firstListen);
-      expect(yield* lanDisclosure.listeningAtStartup).toBe(listening);
-    }),
+        yield* statusReporter.report('on');
+        yield* Fiber.join(firstListen);
+        return {
+          listeningAtStartup,
+          firstListenCompleted,
+          rememberedStartup: yield* lanDisclosure.listeningAtStartup,
+        };
+      }).pipe(Effect.provide(TestClock.layer())),
+    );
+    expect(result).toEqual({
+      listeningAtStartup: listening,
+      firstListenCompleted: listening,
+      rememberedStartup: listening,
+    });
+  },
 );
 
 it.effect(

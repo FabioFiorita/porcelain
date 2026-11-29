@@ -17,7 +17,7 @@ import { FixedNetworkAddressReader } from '../fakes/fixed-network-address-reader
 import { ScriptedTunnelProbe } from '../fakes/scripted-tunnel-probe.ts';
 import { test } from '../kit/server-test.ts';
 
-const lanCheckIntervalMs = 100;
+const LAN_CHECK_INTERVAL_MS = 100;
 const warning = [
   'Warning: LAN sharing uses unencrypted HTTP.',
   'Anyone on the same network can read what Porcelain shows and the device credentials it sends. For an encrypted connection, use Tailscale.',
@@ -90,7 +90,7 @@ function testCli(root: string, onNetwork: () => boolean) {
                 ...settings.limits,
                 jobs: {
                   ...settings.limits.jobs,
-                  openRemoteRoutes: Duration.millis(lanCheckIntervalMs),
+                  openRemoteRoutes: Duration.millis(LAN_CHECK_INTERVAL_MS),
                 },
               },
             },
@@ -216,7 +216,7 @@ test.each([
       expect(await readStatus()).toContain('Managed LAN  paused');
       await expect(lanHealth()).rejects.toThrow();
       connected = true;
-      await clock.runPromise(TestClock.adjust(lanCheckIntervalMs));
+      await clock.runPromise(TestClock.adjust(LAN_CHECK_INTERVAL_MS));
     }
     if (saved) {
       await vi.waitFor(
@@ -234,7 +234,7 @@ test.each([
       await expect(lanHealth()).rejects.toThrow();
     }
     const settledDiscoveryReads = discoveryReads;
-    await clock.runPromise(TestClock.adjust(3 * lanCheckIntervalMs));
+    await clock.runPromise(TestClock.adjust(3 * LAN_CHECK_INTERVAL_MS));
     expect(discoveryReads - settledDiscoveryReads).toBe(3);
     expect(stdout).toEqual([...banner, ...(joinsLater ? warning : [])]);
   } finally {
