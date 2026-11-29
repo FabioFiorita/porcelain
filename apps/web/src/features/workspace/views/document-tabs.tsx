@@ -107,12 +107,17 @@ function describeTab(key: string) {
         hint: 'Changed spec and test files',
       };
     case 'change':
+    case 'branch-file': {
+      const comparison =
+        ref.kind === 'change' ? 'uncommitted diff' : 'branch diff';
+      const label = `${ref.path} · ${comparison}`;
       return {
-        Icon: FileCodeIcon,
+        Icon: FileDiffIcon,
         title: basename(ref.path),
-        accessibleName: ref.path,
-        hint: `${ref.path} · changes`,
+        accessibleName: label,
+        hint: label,
       };
+    }
     case 'file':
       return {
         Icon: FileCodeIcon,
@@ -131,13 +136,6 @@ function describeTab(key: string) {
         Icon: GitBranchIcon,
         title: 'All branch changes',
         hint: 'Every change on the branch',
-      };
-    case 'branch-file':
-      return {
-        Icon: FileCodeIcon,
-        title: basename(ref.path),
-        accessibleName: ref.path,
-        hint: `${ref.path} · branch`,
       };
     case 'pull-request':
       return {
