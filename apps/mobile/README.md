@@ -20,6 +20,17 @@ Production submits newly built iOS binaries to App Store Connect for TestFlight 
 
 Expo Updates checks for compatible updates at launch without delaying startup for the network. Downloaded updates take effect on a later cold launch; the bundled code remains available offline and Expo's default error-recovery protections remain enabled. Preview and production use separate native identities and channels. Expo Observe and behavioral analytics are not included; the privacy-page OTA disclosure is tracked separately.
 
+## App Review notes for iPhone and iPad
+
+Paste the following into App Review Notes in App Store Connect.
+
+> The app includes a built-in demo with sample data. It works offline and requires no account, credentials, or paired computer.
+>
+> 1. Open Porcelain. In **Worktrees**, under **No computers paired**, tap **Try the demo**.
+> 2. Under **Hello Garden**, tap **A warmer welcome for every visitor**. The sample **Walkthrough** opens.
+> 3. Select **Changes**, then tap the row for **welcome.ts** to open the diff.
+> 4. Return to **Walkthrough** and scroll to **Choose the fallback greeting**. Tap **Comment** below the step, enter a message, then tap **Comment** in the sheet. The draft appears below the step and stays in the demo.
+
 ## One-time Expo setup
 
 Connect `FabioFiorita/porcelain` in the project's GitHub settings and set its base directory to `apps/mobile`. Use an Expo account with access to the `fabiofiorita` project. The profile's committed `APP_VARIANT` selects the app identity; no product secrets or server address are required at build time.
