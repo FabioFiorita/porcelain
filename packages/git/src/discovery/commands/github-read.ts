@@ -13,6 +13,7 @@ class GitHubCommandError extends Schema.TaggedError<GitHubCommandError>()(
       'invalid-response',
       'not-found',
     ]),
+    timedOut: Schema.optionalKey(Schema.Literal(true)),
   },
 ) {}
 
@@ -53,7 +54,9 @@ const invoke = Effect.fn('Git.githubInvoke')(function* (
         }),
     ),
   );
-  if (result.stopped === 'deadline' || !result.groupStopped)
+  if (result.stopped === 'deadline')
+    return yield* new GitHubCommandError({ reason: 'offline', timedOut: true });
+  if (!result.groupStopped)
     return yield* new GitHubCommandError({ reason: 'offline' });
   if (result.stopped === 'output-limit' && budget === undefined)
     return yield* new GitHubCommandError({ reason: 'invalid-response' });
@@ -189,6 +192,10 @@ const postGitHubComment = Effect.fn('Git.postGitHubComment')(function* (
     limits,
     token,
     JSON.stringify(payload),
+  ).pipe(
+    Effect.mapError((error) =>
+      error.timedOut ? new GitHubWriteUncertainError() : error,
+    ),
   );
   if (result.exitCode !== 0) {
     const stderr = result.stderr.toString('utf8');
