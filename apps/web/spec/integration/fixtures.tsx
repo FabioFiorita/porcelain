@@ -66,7 +66,11 @@ import { createFetchGate, live } from './network.ts';
 export { expect };
 export { expectInputFocus } from './focus.ts';
 export { withoutRandomUUID } from './insecure-origin.ts';
-export { readClipboard, replaceEditorContent } from './commands.ts';
+export {
+  profileMarkdownAutosave,
+  readClipboard,
+  replaceEditorContent,
+} from './commands.ts';
 
 export type Repo = SampleRepository;
 export type { Agent } from '../kit/shapes.ts';

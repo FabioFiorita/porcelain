@@ -371,50 +371,59 @@ function ReadableFileDocument({
       />
     );
 
-  let rendered: ReactNode;
-  if (large && !renderLarge)
-    rendered = (
-      <div className="grid min-h-48 flex-1 place-items-center p-6">
-        <StateNotice
-          message={`This Markdown file is ${Math.round(text.length / 1024)} KB. Rendering it can take a few seconds.`}
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setRenderLarge(true)}
-            >
-              Render it
-            </Button>
-          }
+  let rendered: ReactNode = null;
+  switch (kind) {
+    case 'markdown':
+      if (large && !renderLarge)
+        rendered = (
+          <div className="grid min-h-48 flex-1 place-items-center p-6">
+            <StateNotice
+              message={`This Markdown file is ${Math.round(text.length / 1024)} KB. Rendering it can take a few seconds.`}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setRenderLarge(true)}
+                >
+                  Render it
+                </Button>
+              }
+            />
+          </div>
+        );
+      else if (markdown)
+        rendered = (
+          <MarkdownReader
+            key={path}
+            document={markdown.document}
+            outline={markdown.outline}
+            attach={attachReader}
+            file={{
+              path,
+              scope,
+              connection: context.connection,
+              openPath,
+            }}
+          />
+        );
+      break;
+    case 'html':
+      rendered = (
+        <HtmlPreview
+          key={path}
+          scope={scope}
+          path={path}
+          html={text}
+          connection={context.connection}
+          onOpenPath={(target) => openPath(target, '')}
         />
-      </div>
-    );
-  else if (markdown)
-    rendered = (
-      <MarkdownReader
-        key={path}
-        document={markdown.document}
-        outline={markdown.outline}
-        attach={attachReader}
-        file={{
-          path,
-          scope,
-          connection: context.connection,
-          openPath,
-        }}
-      />
-    );
-  else if (kind === 'html')
-    rendered = (
-      <HtmlPreview
-        key={path}
-        scope={scope}
-        path={path}
-        html={text}
-        connection={context.connection}
-        onOpenPath={(target) => openPath(target, '')}
-      />
-    );
+      );
+      break;
+    case 'code':
+      break;
+    default:
+      return kind satisfies never;
+  }
 
   return (
     <div className="@container/document flex min-h-0 flex-1 flex-col bg-card">
