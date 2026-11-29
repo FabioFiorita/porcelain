@@ -93,7 +93,7 @@ it('keeps drafts across a restart, per branch, and records their publication', a
       });
       yield* first.store.markPublished({
         worktreeId,
-        ids: ['one'],
+        comments: [{ id: 'one', text: 'First, as posted' }],
         url: 'https://github.com/o/r/pull/1#pullrequestreview-2',
         publishedAt: '2026-11-25T12:00:00.000Z',
       });
@@ -118,7 +118,7 @@ it('keeps drafts across a restart, per branch, and records their publication', a
         end: 4,
         text: 'b\nc\nd',
       },
-      text: 'First',
+      text: 'First, as posted',
       publication: {
         status: 'published',
         url: 'https://github.com/o/r/pull/1#pullrequestreview-2',

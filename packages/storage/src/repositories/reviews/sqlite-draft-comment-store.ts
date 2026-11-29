@@ -100,10 +100,11 @@ export const sqliteDraftCommentStoreLayer = Layer.effect(
       }),
       markPublished: Effect.fn('DraftCommentStore.markPublished')(
         function* (input) {
-          if (!input.ids.length) return;
-          yield* sql`UPDATE draft_comments SET published_url = ${input.url}, published_at = ${input.publishedAt} WHERE worktree_id = ${input.worktreeId} AND ${sql.in('id', input.ids)}`.pipe(
-            Effect.orDie,
-          );
+          if (!input.comments.length) return;
+          yield* Effect.gen(function* () {
+            for (const { id, text } of input.comments)
+              yield* sql`UPDATE draft_comments SET text = ${text}, published_url = ${input.url}, published_at = ${input.publishedAt} WHERE worktree_id = ${input.worktreeId} AND id = ${id}`;
+          }).pipe(sql.withTransaction, Effect.orDie);
         },
       ),
     });

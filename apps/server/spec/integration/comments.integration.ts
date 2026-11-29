@@ -22,7 +22,7 @@ const PATCH = '@@ -0,0 +1,3 @@\n+const a = 1;\n+const b = 2;\n+const c = 3;';
 const COMPARISON_CHANGED =
   'The pull request changed while reading its files. Preview the review again.';
 
-test('keeps drafts open when the comparison changes and posts a stable confirmation once', async ({
+test('posts and stores the confirmed text once, preserves current drafts, and refuses a changed comparison', async ({
   session,
   server,
 }) => {
@@ -268,7 +268,7 @@ else console.log('{}');
       summary: 'Two notes.',
       bodies: {
         [lineId]: 'Keep the names and document why.',
-        [fileId]: 'Is this still true?',
+        [fileId]: 'Clarify when this is still true.',
         [temporaryId]: 'Remove this draft.',
       },
     };
@@ -361,14 +361,25 @@ else console.log('{}');
         .map((comment) => {
           const publication = record(comment.publication);
           return {
+            text: comment.text,
             status: publication.status,
             url: publication.url,
             dated: typeof publication.publishedAt === 'string',
           };
         }),
     ).toEqual([
-      { status: 'published', url, dated: true },
-      { status: 'published', url, dated: true },
+      {
+        text: 'Keep the names and document why.',
+        status: 'published',
+        url,
+        dated: true,
+      },
+      {
+        text: 'Clarify when this is still true.',
+        status: 'published',
+        url,
+        dated: true,
+      },
     ]);
     const posted = (await readFile(reviewsPath, 'utf8'))
       .split('\n')
@@ -384,7 +395,7 @@ else console.log('{}');
       '**src/app.ts:1-2**\n\nKeep the names and document why.',
     );
     expect(text(review.body)).toContain('Two notes.');
-    expect(text(review.body)).toContain('Is this still true?');
+    expect(text(review.body)).toContain('Clarify when this is still true.');
     expect(text(review.body)).not.toContain('Keep the names but explain why.');
     expect(text(review.body)).not.toContain('Remove this draft.');
     expect(text(review.body)).not.toContain('Leave this for a later review.');

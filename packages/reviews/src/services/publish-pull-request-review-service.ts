@@ -105,7 +105,7 @@ export class PublishPullRequestReviewService extends Context.Service<
             });
             yield* store.markPublished({
               worktreeId: input.worktreeId,
-              ids: review.ids,
+              comments: review.published,
               url: posted.url,
               publishedAt: DateTime.formatIso(
                 DateTime.makeUnsafe(yield* clock.currentTimeMillis),
