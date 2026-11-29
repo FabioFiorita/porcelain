@@ -28,7 +28,7 @@ Paste the following into App Review Notes in App Store Connect.
 >
 > 1. Open Porcelain. In **Worktrees**, under **No computers paired**, tap **Try the demo**.
 > 2. Under **Hello Garden**, tap **A warmer welcome for every visitor**. The sample **Walkthrough** opens.
-> 3. Select **Changes**, then tap **src/welcome.ts** to open the diff.
+> 3. Select **Changes**, then tap the row for **welcome.ts** to open the diff.
 > 4. Return to **Walkthrough** and scroll to **Choose the fallback greeting**. Tap **Comment** below the step, enter a message, then tap **Comment** in the sheet. The draft appears below the step and stays in the demo.
 
 ## One-time Expo setup
