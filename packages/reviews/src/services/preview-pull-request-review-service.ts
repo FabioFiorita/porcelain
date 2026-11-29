@@ -1,5 +1,6 @@
 import { Context, Effect, Layer } from 'effect';
 import type { GitHubReadError } from '../errors/github-read-error.ts';
+import type { ReviewChangedError } from '../errors/review-changed-error.ts';
 import type { DraftCommentView, ReviewPlan } from '../models/draft-comment.ts';
 import type { GitHubRepository } from '../models/pull-request.ts';
 import { PullRequestReviewer } from '../ports/pull-request-reviewer.ts';
@@ -14,7 +15,10 @@ export class PreviewPullRequestReviewService extends Context.Service<
         readonly number: number;
       };
       readonly comments: readonly DraftCommentView[];
-    }) => Effect.Effect<ReviewPlan & { headOid: string }, GitHubReadError>;
+    }) => Effect.Effect<
+      ReviewPlan & { headOid: string },
+      GitHubReadError | ReviewChangedError
+    >;
   }
 >()('@porcelain/reviews/PreviewPullRequestReviewService') {
   static readonly layer = Layer.effect(

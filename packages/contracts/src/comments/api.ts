@@ -24,6 +24,9 @@ import {
 
 const readFailures = [...worktreeFailures, ...gitReadFailures] as const;
 const notFound = httpFailure(DraftCommentNotFoundError, 'NotFound');
+const reviewChanged = httpFailure(ReviewChangedError, 'Conflict', {
+  message: { fromError: true },
+});
 const writeFailures = [
   ...readFailures,
   notFound,
@@ -82,7 +85,7 @@ export class CommentsApi extends porcelainApi.add(
           disableCodecs: true,
           params: worktreeParamsSchema,
           success: reviewPreviewResponseSchema,
-          error: readFailures,
+          error: [...readFailures, reviewChanged],
         },
       ),
       HttpApiEndpoint.post(
@@ -95,9 +98,7 @@ export class CommentsApi extends porcelainApi.add(
           success: publishReviewResponseSchema,
           error: [
             ...readFailures,
-            httpFailure(ReviewChangedError, 'Conflict', {
-              message: { fromError: true },
-            }),
+            reviewChanged,
             httpFailure(PullRequestReviewFailedError, 'BadGateway', {
               message: { fromError: true },
             }),
