@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.ts';
+import { documentTabGlyph, expect, test } from './fixtures.ts';
 
 test('document tabs use one Tab stop per pane and activate on demand', async ({
   pairedPage: page,
@@ -124,3 +124,64 @@ for (const entry of ['handoff', 'walkthrough']) {
       .toBe('review');
   });
 }
+
+test('a branch diff identifies its comparison beside the source tab', async ({
+  pairedPage: page,
+  app,
+  repo,
+  server,
+}) => {
+  const path = repo.readme.path;
+  await repo.branch('invoice-export');
+  await repo.switch('invoice-export');
+  await repo.write(path, '# Invoice export\n');
+  await repo.commit('Document invoice export');
+  await expect.poll(async () => (await server.branchChanges()).commits).toBe(1);
+
+  const workspace = app.address().path;
+  await app.open(`${workspace}?entry=branch:${path}`);
+  const tabs = page.getByRole('tablist', {
+    name: 'Open documents',
+    exact: true,
+  });
+  await expect(
+    page.getByRole('group', { name: 'Branch comparison', exact: true }),
+  ).toBeVisible();
+
+  await page.keyboard.press('ControlOrMeta+p');
+  await page
+    .getByRole('combobox', { name: 'Find a file by name', exact: true })
+    .fill(path);
+  await page.getByRole('option', { name: path, exact: true }).click();
+  const source = tabs.getByRole('tab', { name: path, exact: true });
+  await expect(source).toHaveAttribute('aria-selected', 'true');
+  await expect(source).toBeFocused();
+  const diffName = `${path} · branch diff`;
+  const diff = tabs.getByRole('tab', { name: diffName, exact: true });
+  await expect(diff).toBeVisible();
+  await expect
+    .poll(
+      async () => {
+        const [sourceGlyph, diffGlyph] = await Promise.all([
+          source.evaluate(documentTabGlyph),
+          diff.evaluate(documentTabGlyph),
+        ]);
+        return Boolean(sourceGlyph && diffGlyph && sourceGlyph !== diffGlyph);
+      },
+      { message: 'The source and branch diff show different file icons' },
+    )
+    .toBe(true);
+
+  await page.keyboard.press('ArrowLeft');
+  await expect(diff).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(diff).toHaveAttribute('aria-selected', 'true');
+  await expect(source).toHaveAttribute('aria-selected', 'false');
+
+  await page
+    .getByRole('button', { name: 'Open document list', exact: true })
+    .click();
+  await expect(
+    page.getByRole('menuitemradio', { name: diffName, exact: true }),
+  ).toBeVisible();
+});

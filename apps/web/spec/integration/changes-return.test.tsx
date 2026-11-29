@@ -23,7 +23,10 @@ test.for(['all-changes', 'change:long.txt'])(
     await expect
       .element(
         app.page.getByRole('tab', {
-          name: entry === 'all-changes' ? 'All changes' : path,
+          name:
+            entry === 'all-changes'
+              ? 'All changes'
+              : `${path} · uncommitted diff`,
           exact: true,
         }),
       )
@@ -39,7 +42,9 @@ test.for(['all-changes', 'change:long.txt'])(
     await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
     if (entry !== 'all-changes') {
       await app.page.getByRole('tab', { name: 'Review', exact: true }).click();
-      await app.page.getByRole('tab', { name: path, exact: true }).click();
+      await app.page
+        .getByRole('tab', { name: `${path} · uncommitted diff`, exact: true })
+        .click();
       await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
     }
     gate.arm();
@@ -158,7 +163,9 @@ test('a retained line selection cannot target changed code after a refresh', asy
     .poll(() => reviewLayout.highlightedCode(code))
     .toContain('after line 3');
   await app.page.getByRole('tab', { name: 'Review', exact: true }).click();
-  await app.page.getByRole('tab', { name: path, exact: true }).click();
+  await app.page
+    .getByRole('tab', { name: `${path} · uncommitted diff`, exact: true })
+    .click();
   await expect
     .poll(() => reviewLayout.highlightedCode(code))
     .toContain('after line 3');
