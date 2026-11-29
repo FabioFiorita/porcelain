@@ -20,7 +20,7 @@ export interface DraftCommentStore {
   remove(input: { worktreeId: string; id: string }): Effect.Effect<void>;
   markPublished(input: {
     worktreeId: string;
-    ids: readonly string[];
+    comments: readonly { id: string; text: string }[];
     url: string;
     publishedAt: string;
   }): Effect.Effect<void>;
