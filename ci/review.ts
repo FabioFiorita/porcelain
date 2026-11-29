@@ -139,7 +139,11 @@ async function runReview(
   let sessionId: string | undefined;
   let ending: Promise<void> | undefined;
   const end = () =>
-    (ending ??= sessionId ? endSession(client, sessionId) : Promise.resolve());
+    (ending ??= sessionId
+      ? endSession(client, sessionId).catch(() => {
+          console.warn(`Could not clean up hosted review session ${sessionId}`);
+        })
+      : Promise.resolve());
   const stop = () => {
     void end().finally(() => process.exit(130));
   };
@@ -177,10 +181,18 @@ async function runReview(
       }
     }
     const result = await stream.finalResult();
-    if (sessionId) await recordSessionCost(client, sessionId);
-    return Schema.decodeUnknownSync(Schema.fromJsonString(Review))(
+    const review = Schema.decodeUnknownSync(Schema.fromJsonString(Review))(
       result.output_text,
     );
+    if (sessionId) {
+      await recordSessionCost(client, sessionId).catch(() => {
+        costs.record('Reviewer', undefined);
+        console.warn(
+          `Could not record usage for hosted review session ${sessionId}`,
+        );
+      });
+    }
+    return review;
   } finally {
     clearTimeout(deadline);
     process.off('SIGINT', stop);
