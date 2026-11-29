@@ -40,11 +40,19 @@ test('document tabs use one Tab stop per pane and activate on demand', async ({
   await expect(review).toBeFocused();
   await expect(leftSecond).toHaveAttribute('aria-selected', 'true');
   await expect(rightSecond).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowLeft');
+  await expect(leftSecond).toBeFocused();
+  await page.keyboard.press('Alt+ArrowLeft');
+  await expect(readme).toHaveAttribute('aria-selected', 'true');
+  await expect(readme).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(
     left.getByRole('button', { name: 'Open document list', exact: true }),
   ).toBeFocused();
   await page.keyboard.press('Shift+Tab');
+  await expect(readme).toBeFocused();
+  await page.keyboard.press('Alt+ArrowRight');
+  await expect(leftSecond).toHaveAttribute('aria-selected', 'true');
   await expect(leftSecond).toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await expect(readme).toBeFocused();
