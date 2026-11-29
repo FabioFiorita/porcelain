@@ -47,6 +47,18 @@ it.each([
   );
 });
 
+it('starts a verdict refresh when approval is removed', () => {
+  const workflow = parseDocument(
+    readFileSync(
+      new URL('../.github/workflows/agent-review.yml', import.meta.url),
+      'utf8',
+    ),
+  );
+  expect(workflow.getIn(['jobs', 'review', 'if'])).toMatch(
+    /github\.event\.action == 'unlabeled'\s*&&\s*contains\(fromJSON\('[^']*"approved"[^']*'\),\s*github\.event\.label\.name\)/,
+  );
+});
+
 const markWait = `import { writeFileSync } from 'node:fs';
 export async function setTimeout() {
   writeFileSync(process.env.MERGE_WAIT_MARKER, '');
