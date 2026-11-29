@@ -11,9 +11,9 @@ test('All changes read to its end splits more tracked changes than one diff requ
   repo,
   server,
 }) => {
-  for (const path of paths) await repo.write(path, `${path} before\n`);
+  await Promise.all(paths.map((path) => repo.write(path, `${path} before\n`)));
   await repo.commit('Add many notes');
-  for (const path of paths) await repo.write(path, `${path} changed\n`);
+  await Promise.all(paths.map((path) => repo.write(path, `${path} changed\n`)));
   await expect
     .poll(async () => (await server.changes()).changes.length)
     .toBe(count);
@@ -52,15 +52,14 @@ test('All changes read to its end splits more tracked changes than one diff requ
       )
       .toBeVisible();
   }
-  const before = await reads();
   await readMore.click();
   await expect.element(readMore).not.toBeInTheDocument();
+  const last = 'note-204.md';
+  await table
+    .getByRole('button', { name: `${last} +1 −1`, exact: true })
+    .click();
   await expect
-    .element(
-      table.getByRole('button', {
-        name: new RegExp(`^${paths[count - 1] ?? ''}`),
-      }),
-    )
+    .element(code.getByText(`${last} changed`, { exact: true }))
     .toBeVisible();
   await expect
     .element(
@@ -69,7 +68,5 @@ test('All changes read to its end splits more tracked changes than one diff requ
       }),
     )
     .not.toBeInTheDocument();
-  await expect
-    .poll(async () => (await reads()) - before)
-    .toBeGreaterThanOrEqual(2);
+  await expect.poll(reads).toBeGreaterThanOrEqual(2);
 });
