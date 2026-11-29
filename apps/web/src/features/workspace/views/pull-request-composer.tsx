@@ -1,3 +1,4 @@
+import { updatePorcelainOnComputer } from '@porcelain/client/preferences/rules';
 import { useId, useState, type ReactNode } from 'react';
 import { AsyncResult } from 'effect/reactivity';
 import {
@@ -36,7 +37,9 @@ export function PullRequestComposer({
   const body = draft?.body ?? '';
   const writeBlock =
     useWorkspaceWriteBlock(context) ??
-    pullRequestCommentBlock(draft, repository);
+    (repository
+      ? pullRequestCommentBlock(draft, repository)
+      : updatePorcelainOnComputer('github-comment'));
   const { result, submit } = useCommentOnPullRequest(
     context.connection,
     projectId,

@@ -1,3 +1,4 @@
+import { updatePorcelainOnComputer } from '@porcelain/client/preferences/rules';
 import { useState, type ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import {
@@ -370,9 +371,10 @@ function PullRequestComposer({
   const [draft, setDraft] = useState<PullRequestCommentDraft>();
   const body = draft?.body ?? '';
   const offline = useWritesBlocked(target.connection.environmentId);
-  const writeBlock = offline
-    ? 'The computer is offline.'
-    : pullRequestCommentBlock(draft, repository);
+  const repositoryBlock = repository
+    ? pullRequestCommentBlock(draft, repository)
+    : updatePorcelainOnComputer('github-comment');
+  const writeBlock = offline ? 'The computer is offline.' : repositoryBlock;
   const comment = useCommentOnPullRequest(target, () => setDraft(undefined));
   return (
     <MessageComposer

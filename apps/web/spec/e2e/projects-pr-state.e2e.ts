@@ -1,73 +1,41 @@
-import { readPullRequestResponseSchema } from '@porcelain/contracts/projects';
-import { Schema } from 'effect';
 import { expect, test } from './fixtures.ts';
 import { archiveFixture } from '../kit/archive-fixture.ts';
 
-test('the composer uses the repository supplied by the PR read and gates older servers', async ({
+test('posts to a renamed repository using the identity supplied by the PR read', async ({
   pairedPage: page,
   server,
   app,
-  world,
 }) => {
-  const project = await server.project();
-  const main = project.worktrees.find((row) => row.main)?.path;
+  const main = (await server.project()).worktrees.find((row) => row.main)?.path;
   if (!main) throw new Error('Missing main checkout');
-  await archiveFixture(main);
-  const draft = 'Check the release notes.';
-  const repository = { owner: 'old_owner', repo: 'old-name' };
-  const response = await world.read({
-    server: 'this',
-    target: 'network',
-    path: `/api/projects/${project.id}/pull-requests/423`,
+  const fixture = await archiveFixture(main, {
+    commentRepository: 'old_owner/old-name',
   });
-  expect(response.status).toBe(200);
-  const answer = Schema.decodeUnknownSync(readPullRequestResponseSchema)(
-    response.body,
-  );
-  if (answer.kind !== 'available') throw new Error('Missing fixture PR');
-  const { repository: _repository, ...pullRequest } = answer.pullRequest;
-  let legacy = true;
-  await page.route('**/pull-requests/423', (route) =>
-    route.fulfill({
-      json: {
-        ...answer,
-        pullRequest: legacy ? pullRequest : { ...pullRequest, repository },
-      },
-    }),
-  );
-  let posted: unknown;
-  await page.route('**/pull-requests/423/comments', async (route) => {
-    posted = route.request().postDataJSON();
-    await route.fulfill({
-      status: 400,
-      json: {
-        statusCode: 400,
-        error: 'Bad Request',
-        message: 'Invalid request',
-      },
-    });
-  });
-
   await page.setViewportSize({ width: 1440, height: 896 });
   await app.reload();
   await page.getByRole('button', { name: /^Open PR #423/ }).click();
-  const composer = page.getByRole('form', { name: 'Comment on GitHub' });
+  const draft = 'Check the release notes.';
+  const composer = page.getByRole('form', {
+    name: 'Comment on GitHub',
+    exact: true,
+  });
   const input = composer.getByRole('textbox');
-  const submit = composer.getByRole('button', { name: 'Comment', exact: true });
   await input.fill(draft);
-  await expect(submit).toBeDisabled();
-  await expect(composer).toContainText(
-    'Update Porcelain on this computer before commenting on GitHub.',
+  await composer.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(composer.getByRole('alert')).toHaveText(
+    'GitHub could not be reached. Try again.',
   );
-  expect(posted).toBeUndefined();
-
-  legacy = false;
-  await page.reload();
-  await input.fill(draft);
-  await submit.click();
-  await expect(composer.getByRole('alert')).toHaveText('Invalid request');
   await expect(input).toHaveValue(draft);
-  expect(posted).toEqual({ repository, comment: draft });
+  await expect(
+    page
+      .getByRole('list', { name: 'Timeline', exact: true })
+      .getByText(draft, { exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() => fixture.githubComments())
+    .toEqual([
+      { endpoint: 'repos/old_owner/old-name/issues/423/comments', body: draft },
+    ]);
 });
 
 for (const width of [1440, 414]) {

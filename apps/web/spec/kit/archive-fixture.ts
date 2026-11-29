@@ -16,6 +16,7 @@ export async function archiveFixture(
     codeComment?: boolean;
     description?: string;
     branch?: string;
+    commentRepository?: string;
   } = {},
 ) {
   const branch = options.branch ?? 'archive-fixture';
@@ -25,7 +26,8 @@ export async function archiveFixture(
   const git = (...args: string[]) =>
     execFileSync('git', ['-C', main, ...args], { encoding: 'utf8' }).trim();
   execFileSync('git', ['init', '-q', '--bare', remote]);
-  git('remote', 'add', 'origin', 'git@github.com:FabioFiorita/porcelain.git');
+  const repository = options.commentRepository ?? 'FabioFiorita/porcelain';
+  git('remote', 'add', 'origin', `git@github.com:${repository}.git`);
   git('remote', 'set-url', '--push', 'origin', remote);
   git('remote', 'add', 'fixture', remote);
   git('add', '--all');
@@ -99,7 +101,31 @@ export async function archiveFixture(
   };
   const manifestPath = join(home, 'manifest.json');
   const manifest = record(JSON.parse(readFileSync(manifestPath, 'utf8')));
-  const githubCommand = `#!${process.execPath}\nconst args=process.argv.slice(2);\nif(args[0]==='auth'&&args[1]==='status') console.log('["fixture"]');\nelse if(args[0]==='auth') console.log('fixture-credential');\nelse if(args.includes('repos/FabioFiorita/porcelain')) console.log('{}');\nelse console.log(JSON.stringify({data:{repository:args.some(arg=>arg.includes('PullRequestList'))?{open:{nodes:[],pageInfo:{hasNextPage:false}},recent:{nodes:[${JSON.stringify(pr)}],pageInfo:{hasNextPage:false}}}:{pullRequest:${JSON.stringify(pr)}}}}));\n`;
+  const commentsFile = join(home, 'github-discussion-comments.json');
+  writeFileSync(commentsFile, '[]');
+  const githubCommand = `#!${process.execPath}
+import fs from 'node:fs';
+const args = process.argv.slice(2);
+const endpoint = args.find(arg => arg.startsWith('repos/'));
+const repo = ${JSON.stringify(`repos/${repository}`)};
+const commentsFile = ${JSON.stringify(commentsFile)};
+const posted = JSON.parse(fs.readFileSync(commentsFile, 'utf8'));
+const pullRequest = ${JSON.stringify(pr)};
+pullRequest.comments.nodes = posted.map(({ body }, index) => ({
+  id: String(index), body, author: pullRequest.author, createdAt: pullRequest.updatedAt,
+  url: pullRequest.url + '#issuecomment-' + (index + 1),
+}));
+if (args[0] === 'auth' && args[1] === 'status') console.log('["fixture"]');
+else if (args[0] === 'auth') console.log('fixture-credential');
+else if (endpoint === repo) console.log('{}');
+else if (${options.commentRepository !== undefined} && endpoint === repo + '/issues/423/comments' && args.includes('POST')) {
+  const { body } = JSON.parse(fs.readFileSync(0, 'utf8'));
+  fs.writeFileSync(commentsFile, JSON.stringify([...posted, { endpoint, body }]));
+  console.error('gh: unexpected EOF');
+  process.exitCode = 1;
+}
+else console.log(JSON.stringify({data:{repository:args.some(arg=>arg.includes('PullRequestList'))?{open:{nodes:[],pageInfo:{hasNextPage:false}},recent:{nodes:[pullRequest],pageInfo:{hasNextPage:false}}}:{pullRequest}}}));
+`;
   const githubPath = join(text(manifest.bin), 'gh');
   const setGitHubFailure = (
     reason: 'rate-limited' | 'not-found' | undefined,
@@ -138,6 +164,8 @@ export async function archiveFixture(
     },
   });
   return {
+    githubComments: (): unknown =>
+      JSON.parse(readFileSync(commentsFile, 'utf8')),
     relocateBranch: (destination: 'another-checkout' | 'not-checked-out') => {
       execFileSync('git', ['-C', tree, 'switch', '-c', 'former-pr-checkout']);
       writeFileSync(join(tree, 'archive.txt'), 'Different branch content.\n');

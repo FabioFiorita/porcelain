@@ -1,4 +1,3 @@
-import { updatePorcelainOnComputer } from '@porcelain/client/access/rules';
 import type {
   PullRequestStatus,
   ReadPullRequestResponse,
@@ -518,10 +517,8 @@ export function editPullRequestCommentDraft(
 
 export function pullRequestCommentBlock(
   draft: PullRequestCommentDraft | undefined,
-  repository: CommentRepository,
+  repository: NonNullable<CommentRepository>,
 ): string | undefined {
-  if (!repository)
-    return updatePorcelainOnComputer('before commenting on GitHub');
   if (
     draft &&
     (!draft.repository ||

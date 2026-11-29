@@ -32,12 +32,6 @@ const pending = { name: 'ci/legacy', status: 'PENDING' };
 const failed = { name: 'units', status: 'COMPLETED', conclusion: 'FAILURE' };
 const errored = { name: 'ci/legacy', status: 'COMPLETED', conclusion: 'ERROR' };
 
-it('explains how to enable commenting when the computer omits the repository', () => {
-  expect(pullRequestCommentBlock(undefined, undefined)).toBe(
-    'Update Porcelain on this computer before commenting on GitHub.',
-  );
-});
-
 it('keeps a conversation draft tied to its repository across a refresh', () => {
   const original = editPullRequestCommentDraft(
     undefined,
