@@ -19,6 +19,7 @@ const label = Schema.String.check(
 const row = Schema.Struct({
   projectId: projectIdSchema,
   projectName: label,
+  repositoryKey: Schema.optionalKey(label),
   worktreeId: worktreeIdSchema,
   title: label,
   checkout: Schema.optionalKey(
@@ -102,6 +103,9 @@ export function projectWorktreeSnapshot(
               {
                 projectId: project.id,
                 projectName: project.name.slice(0, 512),
+                ...(project.repositoryKey
+                  ? { repositoryKey: project.repositoryKey }
+                  : {}),
                 worktreeId: entry.worktreeId,
                 title: navigatorRowTitle(entry).slice(0, 512),
                 checkout: {
