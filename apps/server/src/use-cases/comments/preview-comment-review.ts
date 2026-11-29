@@ -1,6 +1,7 @@
 import { Context, Effect, Layer } from 'effect';
 import type { GitIoFailure } from '@porcelain/git/errors';
 import type { ProjectNotFoundError } from '@porcelain/projects/errors';
+import type { ReviewChangedError } from '@porcelain/reviews/errors';
 import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
 import {
@@ -24,7 +25,10 @@ export class PreviewCommentReviewUseCase extends Context.Service<
       input: WorktreeParams,
     ) => Effect.Effect<
       ReviewPreviewResponse,
-      WorktreeAccessFailure | GitIoFailure | ProjectNotFoundError
+      | WorktreeAccessFailure
+      | GitIoFailure
+      | ProjectNotFoundError
+      | ReviewChangedError
     >;
   }
 >()('@porcelain/server/PreviewCommentReviewUseCase') {
@@ -62,11 +66,14 @@ export class PreviewCommentReviewUseCase extends Context.Service<
             const plan = yield* preview
               .execute({ target: found.target, comments: open })
               .pipe(Effect.result);
-            if (plan._tag === 'Failure')
+            if (plan._tag === 'Failure') {
+              if (plan.failure._tag === 'ReviewChangedError')
+                return yield* plan.failure;
               return {
                 kind: 'unavailable' as const,
                 reason: plan.failure.reason,
               };
+            }
             return {
               kind: 'available' as const,
               pullRequest: found.pullRequest,
