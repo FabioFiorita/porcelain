@@ -212,7 +212,15 @@ export function DocumentTabs({
     if (index < 0) return;
     event.preventDefault();
     const step = event.key === 'ArrowRight' ? 1 : -1;
-    elements[(index + step + elements.length) % elements.length]?.focus();
+    const next = elements[(index + step + elements.length) % elements.length];
+    if (!next) return;
+    setFocusedTab(next.dataset.entry ?? null);
+    next.focus({ preventScroll: true });
+    revealTab(next);
+  };
+  const activateTab = (key: string) => {
+    setFocusedTab(null);
+    actions.onActivate(key);
   };
   return (
     <div
@@ -247,7 +255,6 @@ export function DocumentTabs({
               ids={ids(REVIEW_TAB)}
               active={active === REVIEW_TAB}
               tabStop={tabStop === REVIEW_TAB}
-              onTabFocus={setFocusedTab}
               pinned={false}
               hasUnpinned={tabs.some(
                 (key) => !permanentTab(key) && !pinned.includes(key),
@@ -257,6 +264,7 @@ export function DocumentTabs({
               )}
               side={side}
               {...actions}
+              onActivate={activateTab}
             />
           </span>
         )}
@@ -300,7 +308,6 @@ export function DocumentTabs({
                     ids: ids(key),
                     active: key === active,
                     tabStop: key === tabStop,
-                    onTabFocus: setFocusedTab,
                     pinned: isPinned,
                     hasUnpinned: tabs.some(
                       (item) => !permanentTab(item) && !pinned.includes(item),
@@ -313,6 +320,7 @@ export function DocumentTabs({
                     ),
                     side,
                     ...actions,
+                    onActivate: activateTab,
                   };
                   return (
                     <span
@@ -425,7 +433,6 @@ function DocumentTab({
   ids,
   active,
   tabStop,
-  onTabFocus,
   pinned,
   hasUnpinned,
   hasOthers,
@@ -443,7 +450,6 @@ function DocumentTab({
   commitSubject?: string | undefined;
   active: boolean;
   tabStop: boolean;
-  onTabFocus: (key: string) => void;
   pinned: boolean;
   hasUnpinned: boolean;
   hasOthers: boolean;
@@ -494,11 +500,6 @@ function DocumentTab({
                     active && !permanentTab(tabKey) && !pinned && 'pr-0.5',
                   )}
                   onClick={() => onActivate(tabKey)}
-                  onFocus={(event) => {
-                    if (event.target !== event.currentTarget) return;
-                    onTabFocus(tabKey);
-                    revealTab(event.currentTarget);
-                  }}
                   onAuxClick={(event) => {
                     if (
                       event.button === 1 &&
