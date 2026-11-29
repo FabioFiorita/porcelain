@@ -1,5 +1,7 @@
 import type { FileFindMatch } from '../rules/find-in-text';
 
+const MATCH_MARGIN = 6;
+
 export function revealFileMatch(host: HTMLElement, match: FileFindMatch) {
   const line = host.shadowRoot?.querySelector<HTMLElement>(
     `[data-line="${match.line}"]`,
@@ -13,10 +15,13 @@ export function revealFileMatch(host: HTMLElement, match: FileFindMatch) {
   const hit = range.getBoundingClientRect();
   const bounds = viewport.getBoundingClientRect();
   const gutter = viewport.querySelector<HTMLElement>('[data-gutter]');
-  const left = bounds.left + (gutter?.offsetWidth ?? 0);
-  const right = bounds.left + viewport.clientWidth;
+  const left = bounds.left + (gutter?.offsetWidth ?? 0) + MATCH_MARGIN;
+  const right = bounds.left + viewport.clientWidth - MATCH_MARGIN;
   if (hit.left < left || hit.width > right - left) {
-    viewport.scrollLeft += hit.left - left;
+    viewport.scrollLeft =
+      hit.right + viewport.scrollLeft <= right
+        ? 0
+        : viewport.scrollLeft + hit.left - left;
   } else if (hit.right > right) {
     viewport.scrollLeft += hit.right - right;
   }
