@@ -2,10 +2,13 @@ import { useAtom } from '@effect/atom-react';
 import type { Atom } from 'effect/reactivity';
 import type { ReviewPreviewResponse } from '@porcelain/contracts/comments';
 import { useState } from 'react';
-import { commandBinding, commentCommands } from '@porcelain/client/comments';
+import {
+  commandBinding,
+  commentCommands,
+  postReviewFailure,
+} from '@porcelain/client/comments';
 import {
   commentFailureText as failureText,
-  postReviewFailureText,
   reviewUnavailableText,
 } from '@porcelain/client/comments/rules';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
@@ -81,7 +84,8 @@ export function usePostReview(
   onPosted: (url: string) => void,
 ) {
   const { publish } = useCommentCommands(owner);
-  const [failure, setFailure] = useState<string>();
+  const [failure, setFailure] =
+    useState<ReturnType<typeof postReviewFailure>>();
   return {
     failure,
     waiting: publish.waiting,
@@ -91,7 +95,7 @@ export function usePostReview(
         const answer = await publish.run(input);
         onPosted(answer.url);
       } catch (error) {
-        setFailure(postReviewFailureText(error));
+        setFailure(postReviewFailure(error));
       }
     },
   };
