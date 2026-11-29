@@ -524,7 +524,7 @@ try {
         lane,
         approved: approvalHolds(now, view.headRefOid, approvedHead),
         owner,
-        requestedDecision: !hostedReviewOff && decision?.needsOwner === true,
+        requestedDecision: decision?.needsOwner === true,
         hostedReviewOff,
         releaseRound: reviewed?.releaseRound,
       },

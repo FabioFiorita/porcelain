@@ -302,7 +302,6 @@ describe('landing after a verdict', () => {
     expect(result.status).toBe(0);
     expect(result.events).toEqual([
       'Agent verdict: pending',
-      'added decision',
       'Agent verdict: failure',
     ]);
   });

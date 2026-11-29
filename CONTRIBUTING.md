@@ -14,7 +14,7 @@ A promotion PR from `main` into `release` runs every runtime suite and a hosted 
 
 Run `gh variable set AI_REVIEW --body off` to pause hosted review, CI failure explanations and the release-notes rewrite. While it is off, the landing workflow uses the existing `approved` label to land feature PRs after the owner approves their current head and CI passes. A release promotion waits for hosted review to be enabled. Published releases keep their GitHub-generated notes.
 
-Run `gh variable set AI_REVIEW --body on` to restore hosted automation. An unset variable also enables it. For a fresh feature verdict, add `hold` to a waiting PR or remove `agent-review` if it is present. The verdict reuses a saved Decisions result or runs the lightweight Decisions check.
+Run `gh variable set AI_REVIEW --body on` to restore hosted automation. The verdict reuses a saved Decisions result or runs the lightweight Decisions check.
 
 ## Architecture and decisions
 

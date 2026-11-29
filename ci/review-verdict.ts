@@ -184,7 +184,9 @@ export function nextStep(
   const held = current.has(labels.hold);
   const wanted = [
     ...(result === 'needs-fixes' ? [labels.fixes] : []),
-    ...(result === 'needs-owner' ? [labels.decision] : []),
+    ...(result === 'needs-owner' && !assessment.hostedReviewOff
+      ? [labels.decision]
+      : []),
   ];
   const descriptions: Record<Verdict, string> = {
     ready: held
@@ -199,9 +201,7 @@ export function nextStep(
     description: descriptions[result],
     add: wanted.filter((label) => !current.has(label)),
     remove: [
-      ...(result !== 'needs-fixes' &&
-      current.has(labels.fixes) &&
-      !assessment.hostedReviewOff
+      ...(result !== 'needs-fixes' && current.has(labels.fixes)
         ? [labels.fixes]
         : []),
       ...(current.has(labels.approved) && !assessment.approved

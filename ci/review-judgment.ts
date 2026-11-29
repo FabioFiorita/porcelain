@@ -20,7 +20,7 @@ export async function judgeReview(input: {
   decide: () => Promise<boolean>;
 }) {
   if (input.hostedReviewOff)
-    return { reviewed: undefined, decision: input.saved?.decision };
+    return { reviewed: undefined, decision: undefined };
   const previous = input.saved?.reviewed;
   if (input.lane === 'release') {
     const rounds = input.saved?.releaseRound ?? (previous ? 1 : 0);
