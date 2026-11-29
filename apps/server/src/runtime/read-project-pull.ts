@@ -34,6 +34,7 @@ export const readProjectPull = Effect.fn('Projects.readProjectPull')(function* <
   return {
     kind: 'available' as const,
     account: linked.account,
+    repository: linked.repository,
     result: result.success,
   };
 });

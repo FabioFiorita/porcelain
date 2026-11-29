@@ -444,7 +444,13 @@ test('the demo branch has a pull request whose failing check can be re-run befor
 
 test('a comment on the demo pull request joins its conversation', async () => {
   const send = createDemoTransport();
-  await send(`${pull}/7/comments`, request('POST', { body: 'Ship it' }));
+  await send(
+    `${pull}/7/comments`,
+    request('POST', {
+      repository: { owner: 'porcelain-demo', repo: 'hello-garden' },
+      comment: 'Ship it',
+    }),
+  );
   const read = Schema.decodeUnknownSync(readPullRequestResponseSchema)(
     await (await send(`${pull}/7`)).json(),
   );

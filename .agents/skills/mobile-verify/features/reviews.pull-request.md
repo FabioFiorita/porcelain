@@ -23,6 +23,7 @@ tests:
   - apps/mobile/src/shared/application/notice.spec.ts
   - apps/mobile/src/shared/adapters/demo-transport.spec.ts
   - packages/client/src/features/projects/rules/pull-request.spec.ts
+  - packages/client/src/features/projects/commands/pull-requests.spec.ts
   - packages/client/src/features/projects/rules/pull-request-checks.spec.ts
 api:
   - GET /api/projects/:projectId/pull-requests/:number
@@ -54,6 +55,10 @@ Preconditions: [surface baseline](README.md). Run `$C walkthrough sample` for br
 5. Leave the screen or background the app: the server's call log shows status reads stop; return and one read happens at once.
 
 Verify loading (one delayed spinner), missing PR, rate limit and disconnected states, then retry after recovery. Verify an Android phone and a tablet in landscape and portrait (one column, capped width). Report iOS proof separately.
+
+To check comment refusal, have the fake serve the same PR number from two repositories. Type a draft, switch the checkout origin and send. The composer keeps the text, explains that the checkout points to a different GitHub repository and sends no POST to the fake. Reopen the current PR and send a new draft. Check that the fake records one POST to the new repository.
+
+For a renamed repository, keep the checkout origin at the old name and have the fake return the new GitHub URL. Confirm the comment appears in the conversation and the fake records a POST through the same alias the server read. An older server that omits the repository can still display the PR. Its composer disables sending and asks to update that computer.
 
 ## Description evidence
 
