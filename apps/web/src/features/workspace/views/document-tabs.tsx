@@ -191,10 +191,14 @@ export function DocumentTabs({
   trailing?: ReactNode;
   commitContext?: { connection: Connection; scope: HistoryScope };
 }) {
-  const [focusedTab, setFocusedTab] = useState<string | null>(null);
+  const [focusedTab, setFocusedTab] = useState<{
+    active: string | null;
+    key: string;
+  } | null>(null);
+  if (focusedTab !== null && focusedTab.active !== active) setFocusedTab(null);
   const tabStop =
-    focusedTab !== null && tabs.includes(focusedTab)
-      ? focusedTab
+    focusedTab !== null && tabs.includes(focusedTab.key)
+      ? focusedTab.key
       : (active ?? tabs[0]);
   const moveTabFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
@@ -213,8 +217,9 @@ export function DocumentTabs({
     event.preventDefault();
     const step = event.key === 'ArrowRight' ? 1 : -1;
     const next = elements[(index + step + elements.length) % elements.length];
-    if (!next) return;
-    setFocusedTab(next.dataset.entry ?? null);
+    const key = next?.dataset.entry;
+    if (!next || key === undefined) return;
+    setFocusedTab({ active, key });
     next.focus({ preventScroll: true });
     revealTab(next);
   };
