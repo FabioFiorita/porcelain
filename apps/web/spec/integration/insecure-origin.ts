@@ -1,4 +1,4 @@
-import { expect } from 'vite-plus/test';
+import { disableRandomUUID } from '../kit/insecure-origin.ts';
 
 export function withoutRandomUUID(
   onTestFinished: (restore: () => void) => void,
@@ -7,10 +7,9 @@ export function withoutRandomUUID(
     Crypto.prototype,
     'randomUUID',
   );
-  Reflect.deleteProperty(Crypto.prototype, 'randomUUID');
+  disableRandomUUID();
   onTestFinished(() => {
     if (descriptor)
       Object.defineProperty(Crypto.prototype, 'randomUUID', descriptor);
   });
-  expect(typeof globalThis.crypto.randomUUID).toBe('undefined');
 }
