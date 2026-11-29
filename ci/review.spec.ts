@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vite-plus/test';
+import { parseDocument } from 'yaml';
 import { savedState, withState } from './review-verdict.ts';
 
 const head = 'a'.repeat(40);
@@ -29,6 +30,23 @@ const promotionReview = withState(undefined, {
   },
 });
 const reviewScript = new URL('./review.ts', import.meta.url);
+
+it.each([
+  ['review', 'advisory'],
+  ['explain-failure', 'explain'],
+  ['release-notes', 'notes'],
+])('skips the %s job when hosted automation is off', (file, job) => {
+  const workflow = parseDocument(
+    readFileSync(
+      new URL(`../.github/workflows/${file}.yml`, import.meta.url),
+      'utf8',
+    ),
+  );
+  expect(workflow.getIn(['jobs', job, 'if'])).toMatch(
+    /^vars\.AI_REVIEW != 'off' &&/,
+  );
+});
+
 const markWait = `import { writeFileSync } from 'node:fs';
 export async function setTimeout() {
   writeFileSync(process.env.MERGE_WAIT_MARKER, '');
@@ -69,6 +87,7 @@ function landing(
     | 'workflow-ci-failed'
     | 'workflow-failed-check-green'
     | 'workflow-old-cancel-latest-green',
+  { aiReview = 'on', approved = false } = {},
 ) {
   const directory = mkdtempSync(join(temporaryRoot, 'porcelain-landing-'));
   const events = join(directory, 'events.json');
@@ -101,7 +120,11 @@ if (args[0] === 'pr' && args[1] === 'view') {
     headRefOid: blocked && scenario === 'pushed-after-refusal' ? 'c'.repeat(40) : head,
     headRefName: branch, headRepository: scenario === 'deleted-fork' ? null : { nameWithOwner: 'owner/repo' }, changedFiles: 1,
     author: { login: 'owner' }, isCrossRepository: scenario === 'deleted-fork',
-    labels: promotion ? ['approved', ...(events.includes('cleared fixes') ? [] : ['agent-fixes'])].map(name => ({ name })) : blocked && scenario === 'held-after-refusal' ? [{ name: 'hold' }] : [],
+    labels: [
+      ...((promotion || ${approved}) ? ['approved'] : []),
+      ...(promotion && !events.includes('cleared fixes') ? ['agent-fixes'] : []),
+      ...(blocked && scenario === 'held-after-refusal' ? ['hold'] : []),
+    ].map(name => ({ name })),
   });
 } else if (args.at(-1) === 'repos/owner/repo/pulls?state=open&head=owner%3A' + branch) {
   reply([[{ number: 42, head: { sha: head }, base: { ref: promotion ? 'release' : 'main' } }]]);
@@ -180,6 +203,9 @@ if (args[0] === 'pr' && args[1] === 'view') {
   record(status.context + ': ' + status.state);
 } else if (promotion && args.includes('repos/owner/repo/issues/42/labels/agent-fixes')) {
   record('cleared fixes');
+} else if (args.includes('repos/owner/repo/issues/42/labels') && args.includes('POST')) {
+  if (JSON.parse(readFileSync(0, 'utf8')).labels.includes('decision'))
+    record('added decision');
 } else if (JSON.stringify(args) === JSON.stringify(['pr', 'merge', '42', '--repo', 'owner/repo', promotion ? '--merge' : '--squash', '--match-head-commit', head]) && process.env.GH_TOKEN === 'fixture-merge-token') {
   if (promotion) {
     record('merged promotion');
@@ -213,6 +239,7 @@ if (args[0] === 'pr' && args[1] === 'view') {
         timeout: 8000,
         env: {
           PATH: directory,
+          AI_REVIEW: aiReview,
           GITHUB_REPOSITORY: repository,
           ...(scenario.startsWith('workflow-') ||
           scenario === 'capped-promotion'
@@ -242,6 +269,9 @@ if (args[0] === 'pr' && args[1] === 'view') {
           ...(scenario.startsWith('workflow-')
             ? { TRIGGER_ACTION: 'completed' }
             : {}),
+          ...(approved
+            ? { TRIGGER_ACTION: 'labeled', TRIGGER_LABEL: 'approved' }
+            : {}),
           HEAD_SHA: scenario === 'capped-promotion' ? 'c'.repeat(40) : head,
           GITHUB_SERVER_URL: 'https://github.com',
           GITHUB_RUN_ID: '123',
@@ -266,6 +296,26 @@ if (args[0] === 'pr' && args[1] === 'view') {
 
 describe('landing after a verdict', () => {
   const passingVerdict = ['Agent verdict: pending', 'Agent verdict: success'];
+
+  it('waits for owner approval when hosted automation is off', () => {
+    const result = landing('blocked-once', { aiReview: 'off' });
+    expect(result.status).toBe(0);
+    expect(result.events).toEqual([
+      'Agent verdict: pending',
+      'added decision',
+      'Agent verdict: failure',
+    ]);
+  });
+
+  it('uses the existing approval to land when hosted automation is off', () => {
+    const result = landing('blocked-once', { aiReview: 'off', approved: true });
+    expect(result.status).toBe(0);
+    expect(result.events).toEqual([...passingVerdict, 'blocked', 'merged']);
+    expect(result.approvedHead).toBe(head);
+    expect(result.verdictComment).toContain(
+      'Hosted automation is off, so the owner decides',
+    );
+  });
 
   it('reuses the saved promotion findings when approval triggers a verdict', () => {
     const result = landing('approve-promotion');

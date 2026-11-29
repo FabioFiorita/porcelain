@@ -40,6 +40,7 @@ export type Assessment = {
   approved: boolean;
   owner: boolean;
   requestedDecision: boolean;
+  hostedReviewOff: boolean;
 };
 
 export const labels = {
@@ -129,6 +130,7 @@ export function assess(
     approved: boolean;
     owner: boolean;
     requestedDecision?: boolean;
+    hostedReviewOff?: boolean;
     releaseRound?: number | undefined;
   },
 ): Assessment {
@@ -158,12 +160,14 @@ export function assess(
     approved: access.approved,
     owner: access.owner,
     requestedDecision: access.requestedDecision === true,
+    hostedReviewOff: access.hostedReviewOff === true,
   };
 }
 
 function verdict(assessment: Assessment): Verdict {
   if (assessment.fixes.length > 0) return 'needs-fixes';
   const ownerDecides =
+    assessment.hostedReviewOff ||
     assessment.requestedDecision ||
     assessment.protectedPaths.length > 0 ||
     assessment.declaredDoor === 'one-way' ||
@@ -195,7 +199,9 @@ export function nextStep(
     description: descriptions[result],
     add: wanted.filter((label) => !current.has(label)),
     remove: [
-      ...(result !== 'needs-fixes' && current.has(labels.fixes)
+      ...(result !== 'needs-fixes' &&
+      current.has(labels.fixes) &&
+      !assessment.hostedReviewOff
         ? [labels.fixes]
         : []),
       ...(current.has(labels.approved) && !assessment.approved
@@ -282,6 +288,9 @@ function ownerReasons(assessment: Assessment): string[] {
       : []),
     ...(assessment.requestedDecision
       ? ['The Decisions API check flagged a consequential change']
+      : []),
+    ...(assessment.hostedReviewOff
+      ? ['Hosted automation is off, so the owner decides']
       : []),
     ...(assessment.declaredDoor === 'one-way'
       ? ['The description declares a one-way door']

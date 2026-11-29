@@ -12,6 +12,7 @@ permissions:
 jobs:
   advisory:
     if: >-
+      vars.AI_REVIEW != 'off' &&
       !github.event.pull_request.draft &&
       !contains(github.event.pull_request.labels.*.name, 'skip-review') &&
       (github.event.action != 'edited' || github.event.changes.base.ref.from) &&
