@@ -22,3 +22,12 @@ it('preserves the host, namespace, port and case of a self-hosted repository', (
   ).toBeUndefined();
   expect(repositoryKeyFromOrigin(undefined)).toBeUndefined();
 });
+
+it('keeps absolute SCP paths distinct from home-relative paths', () => {
+  expect(
+    repositoryKeyFromOrigin('git@GIT.example.test:/srv/git/Widgets.git'),
+  ).toBe('git.example.test//srv/git/Widgets');
+  expect(
+    repositoryKeyFromOrigin('git@git.example.test:srv/git/Widgets.git'),
+  ).toBe('git.example.test/srv/git/Widgets');
+});

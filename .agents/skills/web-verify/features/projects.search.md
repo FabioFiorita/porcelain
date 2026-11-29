@@ -33,6 +33,7 @@ The left navigator is one project list across the connected environments. A proj
 
 ## How to get to it (user POV)
 
+- Under a shared heading, every main checkout comes first, followed by the five most recently touched topic checkouts across its computers. Show more and Show less apply to the whole heading. Search and keyboard navigation follow the displayed order.
 - Toggle Sidebar at phone width, or use Mod+B. Search worktrees is always visible; its icon-only Filter worktrees button sits on the right.
 - The icon-only Filter worktrees button opens stock checkboxes for Environments and scoped Projects. A single-checkout row opens the main checkout directly. A collapsible project heading is static text, with a computer caption when more than one computer is connected. The labelled Project actions ellipsis opens the menu in either layout. A separate rightmost Collapse/Expand button controls disclosure for projects with worktree lists. The footer has no Manage projects button.
 

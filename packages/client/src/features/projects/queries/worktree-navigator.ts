@@ -13,6 +13,7 @@ import {
   navigatorProjectVisible,
   navigatorFilterSections,
   navigatorInventoryEntries,
+  navigatorWorktreeOrder,
   type NavigatorEntry,
 } from '../rules/worktree-navigator.ts';
 import type { Project } from '../rules/inventory.ts';
@@ -336,9 +337,23 @@ function navigator(
       if (entries.length === 0 && query.trim()) continue;
       projects.push({ ...source, entries });
     }
+    const members = navigatorGroupsBy(all, (source) => source.groupKey);
+    const groups = [
+      ...navigatorGroupsBy(projects, (source) => source.groupKey),
+    ].map(([key, sources]) => ({
+      key,
+      sources,
+      members: members.get(key) ?? sources,
+      rows: sources
+        .flatMap((source) =>
+          source.entries.map((entry) => ({ ...entry, source })),
+        )
+        .sort(navigatorWorktreeOrder),
+    }));
     return {
       projects,
       allProjects: all,
+      groups,
       filters,
       loading: inventories.loading,
       loadingWithoutSavedRows,

@@ -22,7 +22,6 @@ export {
 export {
   emptyNavigatorFilter,
   navigatorCardChangesLabel,
-  navigatorGroupsBy,
   nameEnd,
   navigatorChecksLabel,
   navigatorEntryLabel,

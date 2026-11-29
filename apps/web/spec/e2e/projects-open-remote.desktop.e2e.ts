@@ -43,6 +43,9 @@ test('matching Git remotes share one project heading and keep their checkout rou
 }) => {
   await repo.remote('origin', 'https://git.example.test/acme/widgets.git');
   await remote.repo.remote('origin', 'git@git.example.test:acme/widgets.git');
+  await repo.worktree('grouped-topic-old');
+  await remote.repo.worktree('grouped-topic-recent');
+  await remote.repo.commitAfterMain('grouped-topic-recent', 'A later commit');
   const [local, other] = await Promise.all([
     server.inventory(),
     remote.server.inventory(),
@@ -114,6 +117,22 @@ test('matching Git remotes share one project heading and keep their checkout rou
   await expect(
     remoteRow.getByText(other.environment.name, { exact: true }),
   ).toBeVisible();
+  const checkouts = sidebar.getByRole('button', {
+    name: /, Main worktree(?:,|$)|^grouped-topic-/,
+  });
+  await expect(checkouts).toHaveCount(4);
+  await expect(checkouts.nth(0)).toHaveAccessibleName(/, Main worktree(?:,|$)/);
+  await expect(checkouts.nth(1)).toHaveAccessibleName(/, Main worktree(?:,|$)/);
+  await expect(checkouts.nth(2)).toHaveAccessibleName(
+    /^grouped-topic-recent, /,
+  );
+  await expect(checkouts.nth(3)).toHaveAccessibleName(/^grouped-topic-old, /);
+  const search = sidebar.getByRole('searchbox', {
+    name: 'Search worktrees',
+    exact: true,
+  });
+  await search.press('ArrowUp');
+  await expect(checkouts.nth(3)).toBeFocused();
   await collapse.click();
   await expect(localRow).not.toBeVisible();
   await expect(remoteRow).not.toBeVisible();

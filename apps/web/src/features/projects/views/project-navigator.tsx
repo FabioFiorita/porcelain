@@ -36,7 +36,6 @@ import {
   navigatorEntryLabel,
   navigatorEntrySelected,
   navigatorCardChangesLabel,
-  navigatorGroupsBy,
   nameEnd,
   navigatorChecksLabel,
   navigatorRowTitle,
@@ -140,7 +139,7 @@ export function ProjectNavigator({
     connection,
     ...(remotes ?? []).map((entry) => entry.connection),
   ];
-  const { projects, allProjects, filters, loading, neverRead } = useAtomValue(
+  const { groups, filters, loading, neverRead } = useAtomValue(
     readWorktreeNavigatorWithSnapshots({
       connections,
       snapshots: remoteWorktreeSnapshots(remotes ?? []),
@@ -175,45 +174,28 @@ export function ProjectNavigator({
     : undefined;
   const selection = checkoutSelection;
   const searching = query.trim().length > 0;
-  const shownProjects = projects.map((source) => ({
-    source,
-    reconnecting:
-      showRemoteNotice &&
-      selected?.remote === source.connection.environmentId &&
-      selected.projectId === source.project.id,
-    actions: (
-      <ProjectActions
-        project={source.project}
-        environmentId={
-          source.connection.environmentId === connection.environmentId
-            ? null
-            : source.connection.environmentId
-        }
-        environmentName={source.environmentName}
-      />
-    ),
-    shown: navigatorVisibleRows(source.entries, {
-      selectedKey: source.entries.find(
+  const reconnecting = (source: (typeof groups)[number]['sources'][number]) =>
+    showRemoteNotice &&
+    selected?.remote === source.connection.environmentId &&
+    selected.projectId === source.project.id;
+  const shownGroups = groups.map((group) => ({
+    ...group,
+    shown: navigatorVisibleRows(group.rows, {
+      selectedKey: group.rows.find(
         (entry) =>
           selection !== undefined && navigatorEntrySelected(entry, selection),
       )?.key,
-      showAll: state.showingAll[source.key] === true,
+      showAll: state.showingAll[group.key] === true,
       searching,
     }),
   }));
-  const groups = navigatorGroupsBy(
-    shownProjects,
-    ({ source }) => source.groupKey,
-  );
-  const members = navigatorGroupsBy(allProjects, (source) => source.groupKey);
   const setShowingAll = (key: string, showingAll: boolean) =>
     setState((current) => ({
       ...current,
       showingAll: { ...current.showingAll, [key]: showingAll },
     }));
-  const visibleEntries = [...groups.values()]
-    .flat()
-    .flatMap(({ source, shown }) => (source.expanded ? shown.rows : []))
+  const visibleEntries = shownGroups
+    .flatMap(({ shown }) => shown.rows)
     .filter(
       (entry) => entry.available || entry.pullRequest.state === 'available',
     );
@@ -347,13 +329,22 @@ export function ProjectNavigator({
           </DropdownMenu>
         </div>
         <SidebarContent>
-          {[...groups].map(([key, rows]) => {
-            const group = members.get(key) ?? [];
-            const first = rows[0];
-            if (!first) return null;
-            const heading = group[0] ?? first.source;
+          {shownGroups.map(({ key, sources, members, shown }) => {
+            const heading = members[0];
+            if (!heading) return null;
             const grouped = key !== heading.key;
-            const compact = !grouped && first.source.singleCheckout;
+            const compact = !grouped && heading.singleCheckout;
+            const actions = (
+              <ProjectActions
+                project={heading.project}
+                environmentId={
+                  heading.connection.environmentId === connection.environmentId
+                    ? null
+                    : heading.connection.environmentId
+                }
+                environmentName={heading.environmentName}
+              />
+            );
             return (
               <SidebarGroup key={key} className={compact ? 'py-0' : 'mb-3'}>
                 <Collapsible
@@ -375,10 +366,10 @@ export function ProjectNavigator({
                         }
                         environmentIcon={heading.environmentIcon}
                         showEnvironment={!grouped && connections.length > 1}
-                        reconnecting={!grouped && first.reconnecting}
+                        reconnecting={!grouped && reconnecting(heading)}
                       />
                       {grouped
-                        ? group.map((source) => (
+                        ? members.map((source) => (
                             <ProjectActions
                               key={source.key}
                               project={source.project}
@@ -396,7 +387,7 @@ export function ProjectNavigator({
                               }
                             />
                           ))
-                        : first.actions}
+                        : actions}
                       <Tooltip hoverable={false}>
                         <TooltipTrigger
                           render={
@@ -420,7 +411,7 @@ export function ProjectNavigator({
                       </Tooltip>
                     </div>
                   )}
-                  {rows.map(({ source }) => (
+                  {sources.map((source) => (
                     <div key={source.key}>
                       {source.saved && (
                         <p
@@ -472,244 +463,231 @@ export function ProjectNavigator({
                     </div>
                   ))}
                   <CollapsibleContent>
-                    {rows.map(({ source, shown, actions, reconnecting }) => (
-                      <SidebarMenu key={source.key}>
-                        {shown.rows.map((entry) => {
-                          const active =
-                            selection !== undefined &&
-                            navigatorEntrySelected(entry, selection);
-                          const review =
-                            entry.pullRequest.state === 'available'
-                              ? entry.pullRequest
-                              : undefined;
-                          const title = navigatorRowTitle(entry);
-                          const trailing = navigatorRowTrailing(entry);
-                          const EntryIcon = entryIcon(entry);
-                          const failed =
-                            review?.checks?.state === 'available' &&
-                            review.checks.result === 'failed';
-                          const failedOn =
-                            trailing?.kind === 'pull-request'
-                              ? ` on #${trailing.number}`
-                              : '';
-                          const failedLabel = failed
-                            ? `Checks failed${failedOn}`
+                    <SidebarMenu>
+                      {shown.rows.map((entry) => {
+                        const { source } = entry;
+                        const active =
+                          selection !== undefined &&
+                          navigatorEntrySelected(entry, selection);
+                        const review =
+                          entry.pullRequest.state === 'available'
+                            ? entry.pullRequest
                             : undefined;
-                          const touched = compact
-                            ? navigatorTouchedAt(entry)
-                            : undefined;
-                          const disclosure = [
-                            compact ? entry.projectName : undefined,
-                            compact || grouped
-                              ? entry.environmentName
-                              : undefined,
-                            title,
-                            entry.name !== title ? entry.name : undefined,
-                            entry.path,
-                            compact &&
-                            entry.changes.state === 'available' &&
-                            entry.changes.count > 0
-                              ? navigatorCardChangesLabel(entry.changes)
-                              : undefined,
-                            touched
-                              ? relativeTime(touched, Date.now())
-                              : undefined,
-                            failedLabel,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ');
-                          let attach =
-                            entry.key === lastKey
-                              ? lastEntry.attach
-                              : undefined;
-                          if (entry.key === firstKey)
-                            attach = firstEntry.attach;
-                          const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${active ? ', Current' : ''}`;
-                          return (
-                            <SidebarMenuItem
-                              key={entry.key}
-                              className={
-                                compact
-                                  ? 'flex min-w-0 items-center'
-                                  : undefined
+                        const title = navigatorRowTitle(entry);
+                        const trailing = navigatorRowTrailing(entry);
+                        const EntryIcon = entryIcon(entry);
+                        const failed =
+                          review?.checks?.state === 'available' &&
+                          review.checks.result === 'failed';
+                        const failedOn =
+                          trailing?.kind === 'pull-request'
+                            ? ` on #${trailing.number}`
+                            : '';
+                        const failedLabel = failed
+                          ? `Checks failed${failedOn}`
+                          : undefined;
+                        const touched = compact
+                          ? navigatorTouchedAt(entry)
+                          : undefined;
+                        const disclosure = [
+                          compact ? entry.projectName : undefined,
+                          compact || grouped
+                            ? entry.environmentName
+                            : undefined,
+                          title,
+                          entry.name !== title ? entry.name : undefined,
+                          entry.path,
+                          compact &&
+                          entry.changes.state === 'available' &&
+                          entry.changes.count > 0
+                            ? navigatorCardChangesLabel(entry.changes)
+                            : undefined,
+                          touched
+                            ? relativeTime(touched, Date.now())
+                            : undefined,
+                          failedLabel,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ');
+                        let attach =
+                          entry.key === lastKey ? lastEntry.attach : undefined;
+                        if (entry.key === firstKey) attach = firstEntry.attach;
+                        const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${active ? ', Current' : ''}`;
+                        return (
+                          <SidebarMenuItem
+                            key={entry.key}
+                            className={
+                              compact ? 'flex min-w-0 items-center' : undefined
+                            }
+                          >
+                            <NavigatorRowMenu
+                              onRetryChanges={() =>
+                                retry({ environmentId: entry.environmentId })
                               }
-                            >
-                              <NavigatorRowMenu
-                                onRetryChanges={() =>
-                                  retry({ environmentId: entry.environmentId })
-                                }
-                                entry={entry}
-                                context={{
-                                  connection:
-                                    connections.find(
-                                      (candidate) =>
-                                        candidate.environmentId ===
+                              entry={entry}
+                              context={{
+                                connection:
+                                  connections.find(
+                                    (candidate) =>
+                                      candidate.environmentId ===
+                                      entry.environmentId,
+                                  ) ?? connection,
+                                remoteStatus:
+                                  source.connection.environmentId ===
+                                  connection.environmentId
+                                    ? undefined
+                                    : remoteConnectionStatus(
                                         source.connection.environmentId,
-                                    ) ?? connection,
-                                  remoteStatus:
-                                    source.connection.environmentId ===
-                                    connection.environmentId
-                                      ? undefined
-                                      : remoteConnectionStatus(
-                                          source.connection.environmentId,
-                                        ),
-                                }}
+                                      ),
+                              }}
+                            >
+                              <div
+                                data-navigator-card=""
+                                className={cn(
+                                  'relative rounded-md',
+                                  active ? 'bg-selection' : 'hover:bg-accent',
+                                  compact && 'flex min-w-0 items-center',
+                                )}
                               >
-                                <div
-                                  data-navigator-card=""
-                                  className={cn(
-                                    'relative rounded-md',
-                                    active ? 'bg-selection' : 'hover:bg-accent',
-                                    compact && 'flex min-w-0 items-center',
-                                  )}
-                                >
-                                  <TruncatedText
-                                    text={disclosure}
-                                    disclose="always"
-                                    renderTrigger={(_label, clip) => (
-                                      <Item
-                                        className={cn(
-                                          'w-full cursor-pointer text-left text-ui leading-4.5',
-                                          compact
-                                            ? 'min-w-0 flex-1 py-2'
-                                            : 'py-1.5',
-                                        )}
-                                        data-sidebar="menu-button"
-                                        size="xs"
-                                        aria-label={label}
-                                        aria-current={
-                                          active ? 'page' : undefined
-                                        }
-                                        onClick={() => openWorktree(entry)}
-                                        render={
-                                          <button
-                                            type="button"
-                                            ref={attach}
-                                            disabled={!entry.available}
-                                          />
-                                        }
-                                      >
-                                        {!compact && (
-                                          <ItemMedia className="self-start">
-                                            <EntryIcon className="mt-0.5 size-3.5 text-muted-foreground" />
-                                          </ItemMedia>
-                                        )}
-                                        <ItemContent className="min-w-0">
-                                          <div className="flex min-w-0 items-center gap-1">
-                                            {clip(
-                                              compact
-                                                ? entry.projectName
-                                                : title,
-                                              cn(
-                                                'min-w-0',
-                                                !compact && 'flex-1',
-                                                active
-                                                  ? 'font-semibold'
-                                                  : 'font-medium',
-                                              ),
-                                              !compact &&
-                                                entry.displayTitle === undefined
-                                                ? { keep: nameEnd(title) }
-                                                : 'end',
-                                            )}
-                                            {compact && (
-                                              <EnvironmentGlyph
-                                                icon={source.environmentIcon}
-                                                className="size-3 shrink-0 text-muted-foreground"
-                                                aria-hidden="true"
-                                              />
-                                            )}
-                                            {reconnecting &&
-                                              (compact ||
-                                                (grouped && active)) && (
-                                                <ProjectReconnectingBadge
-                                                  environmentName={
-                                                    source.environmentName
-                                                  }
-                                                />
-                                              )}
-                                            {failed && (
-                                              <CircleAlertIcon
-                                                className="size-3 shrink-0 text-del-fg"
-                                                aria-hidden="true"
-                                              />
-                                            )}
-                                          </div>
-                                          {!compact && (
-                                            <NavigatorRowMeta
-                                              entry={entry}
-                                              showEnvironment={grouped}
-                                              pullRequest={
-                                                trailing?.kind ===
-                                                'pull-request'
-                                                  ? trailing
-                                                  : undefined
-                                              }
+                                <TruncatedText
+                                  text={disclosure}
+                                  disclose="always"
+                                  renderTrigger={(_label, clip) => (
+                                    <Item
+                                      className={cn(
+                                        'w-full cursor-pointer text-left text-ui leading-4.5',
+                                        compact
+                                          ? 'min-w-0 flex-1 py-2'
+                                          : 'py-1.5',
+                                      )}
+                                      data-sidebar="menu-button"
+                                      size="xs"
+                                      aria-label={label}
+                                      aria-current={active ? 'page' : undefined}
+                                      onClick={() => openWorktree(entry)}
+                                      render={
+                                        <button
+                                          type="button"
+                                          ref={attach}
+                                          disabled={!entry.available}
+                                        />
+                                      }
+                                    >
+                                      {!compact && (
+                                        <ItemMedia className="self-start">
+                                          <EntryIcon className="mt-0.5 size-3.5 text-muted-foreground" />
+                                        </ItemMedia>
+                                      )}
+                                      <ItemContent className="min-w-0">
+                                        <div className="flex min-w-0 items-center gap-1">
+                                          {clip(
+                                            compact ? entry.projectName : title,
+                                            cn(
+                                              'min-w-0',
+                                              !compact && 'flex-1',
+                                              active
+                                                ? 'font-semibold'
+                                                : 'font-medium',
+                                            ),
+                                            !compact &&
+                                              entry.displayTitle === undefined
+                                              ? { keep: nameEnd(title) }
+                                              : 'end',
+                                          )}
+                                          {compact && (
+                                            <EnvironmentGlyph
+                                              icon={source.environmentIcon}
+                                              className="size-3 shrink-0 text-muted-foreground"
+                                              aria-hidden="true"
                                             />
                                           )}
-                                        </ItemContent>
-                                      </Item>
-                                    )}
-                                  />
-                                  {trailing?.kind === 'pull-request' && (
-                                    <Button
-                                      variant="ghost"
-                                      size="xs"
-                                      className={cn(
-                                        'shrink-0 cursor-pointer',
-                                        compact
-                                          ? 'mr-0.5'
-                                          : 'absolute right-0.5 bottom-1',
-                                      )}
-                                      aria-label={`Open PR #${trailing.number} · ${entry.projectName} · ${entry.environmentName} · ${navigatorChecksLabel(review?.checks)}${trailing.merged ? ' · Merged' : ''}`}
-                                      data-merged={
-                                        trailing.merged ? '' : undefined
-                                      }
-                                      onClick={() => {
-                                        onOpenPullRequest(entry);
-                                        setOpenMobile(false);
-                                      }}
-                                    >
-                                      <PullRequestMark trailing={trailing} />
-                                    </Button>
+                                          {reconnecting(source) &&
+                                            (compact ||
+                                              (grouped && active)) && (
+                                              <ProjectReconnectingBadge
+                                                environmentName={
+                                                  source.environmentName
+                                                }
+                                              />
+                                            )}
+                                          {failed && (
+                                            <CircleAlertIcon
+                                              className="size-3 shrink-0 text-del-fg"
+                                              aria-hidden="true"
+                                            />
+                                          )}
+                                        </div>
+                                        {!compact && (
+                                          <NavigatorRowMeta
+                                            entry={entry}
+                                            showEnvironment={grouped}
+                                            pullRequest={
+                                              trailing?.kind === 'pull-request'
+                                                ? trailing
+                                                : undefined
+                                            }
+                                          />
+                                        )}
+                                      </ItemContent>
+                                    </Item>
                                   )}
-                                </div>
-                              </NavigatorRowMenu>
-                              {compact && actions}
-                            </SidebarMenuItem>
-                          );
-                        })}
-                        {(shown.more > 0 || shown.less) && (
-                          <SidebarMenuItem>
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              className="w-full cursor-pointer justify-start"
-                              onClick={() =>
-                                setShowingAll(source.key, shown.more > 0)
-                              }
-                            >
-                              <span className="text-2xs text-muted-foreground">
-                                {shown.more > 0
-                                  ? `Show ${shown.more} more`
-                                  : 'Show less'}
-                              </span>
-                            </Button>
+                                />
+                                {trailing?.kind === 'pull-request' && (
+                                  <Button
+                                    variant="ghost"
+                                    size="xs"
+                                    className={cn(
+                                      'shrink-0 cursor-pointer',
+                                      compact
+                                        ? 'mr-0.5'
+                                        : 'absolute right-0.5 bottom-1',
+                                    )}
+                                    aria-label={`Open PR #${trailing.number} · ${entry.projectName} · ${entry.environmentName} · ${navigatorChecksLabel(review?.checks)}${trailing.merged ? ' · Merged' : ''}`}
+                                    data-merged={
+                                      trailing.merged ? '' : undefined
+                                    }
+                                    onClick={() => {
+                                      onOpenPullRequest(entry);
+                                      setOpenMobile(false);
+                                    }}
+                                  >
+                                    <PullRequestMark trailing={trailing} />
+                                  </Button>
+                                )}
+                              </div>
+                            </NavigatorRowMenu>
+                            {compact && actions}
                           </SidebarMenuItem>
-                        )}
-                        {source.entries.length === 0 && !loading && (
-                          <p className="px-2 py-3 text-xs text-muted-foreground">
-                            No matching worktrees
-                          </p>
-                        )}
-                      </SidebarMenu>
-                    ))}
+                        );
+                      })}
+                      {(shown.more > 0 || shown.less) && (
+                        <SidebarMenuItem>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            className="w-full cursor-pointer justify-start"
+                            onClick={() => setShowingAll(key, shown.more > 0)}
+                          >
+                            <span className="text-2xs text-muted-foreground">
+                              {shown.more > 0
+                                ? `Show ${shown.more} more`
+                                : 'Show less'}
+                            </span>
+                          </Button>
+                        </SidebarMenuItem>
+                      )}
+                      {shown.rows.length === 0 && !loading && (
+                        <p className="px-2 py-3 text-xs text-muted-foreground">
+                          No matching worktrees
+                        </p>
+                      )}
+                    </SidebarMenu>
                   </CollapsibleContent>
                 </Collapsible>
               </SidebarGroup>
             );
           })}
-          {!loading && projects.length === 0 && neverRead && (
+          {!loading && groups.length === 0 && neverRead && (
             <Empty>
               <EmptyHeader>
                 <EmptyTitle>Couldn’t reach Porcelain</EmptyTitle>
@@ -721,7 +699,7 @@ export function ProjectNavigator({
               </EmptyContent>
             </Empty>
           )}
-          {!loading && projects.length === 0 && !neverRead && (
+          {!loading && groups.length === 0 && !neverRead && (
             <p className="px-4 py-3 text-xs text-muted-foreground">
               {emptyTitle}
             </p>
