@@ -63,11 +63,50 @@ const markWait = `import { writeFileSync } from 'node:fs';
 export async function setTimeout() {
   writeFileSync(process.env.MERGE_WAIT_MARKER, '');
 }`;
+const hostedReview = `export default class OpenAI {
+  constructor() {
+    let reads = 0;
+    this.beta = { agents: { sessions: {
+      async create() {
+        return { withResultCollection() {
+          return {
+            async *[Symbol.asyncIterator]() {
+              yield { type: 'agent.session.created', session: { id: 'fixture-session' } };
+            },
+            async finalResult() {
+              const output_text = process.env.HOSTED_REVIEW_FAILURE === 'invalid'
+                ? '{invalid'
+                : JSON.stringify({ summary: 'No findings.', findings: [] });
+              return { output_text };
+            },
+          };
+        } };
+      },
+      async retrieve() {
+        reads += 1;
+        if (process.env.HOSTED_REVIEW_FAILURE === 'usage' && reads === 1)
+          throw new Error('Fixture usage service unavailable');
+        return {
+          status: 'completed',
+          usage: { input_tokens: 1, input_tokens_details: { cached_tokens: 0 }, output_tokens: 1 },
+        };
+      },
+      async delete(id) {
+        console.log('Fixture deletion attempted for ' + id);
+        if (process.env.HOSTED_REVIEW_FAILURE === 'delete')
+          throw new Error('Fixture delete service unavailable');
+      },
+    } } };
+  }
+}`;
 const skipWait = `import { registerHooks } from 'node:module';
 registerHooks({
   resolve(specifier, context, next) {
     if (specifier === 'node:timers/promises' && context.parentURL === ${JSON.stringify(reviewScript.href)}) {
       return next(${JSON.stringify(`data:text/javascript,${encodeURIComponent(markWait)}`)}, context);
+    }
+    if (specifier === 'openai' && process.env.HOSTED_REVIEW_FAILURE) {
+      return next(${JSON.stringify(`data:text/javascript,${encodeURIComponent(hostedReview)}`)}, context);
     }
     return next(specifier, context);
   },
@@ -84,6 +123,7 @@ function landing(
     | 'label-with-active-ci'
     | 'approve-promotion'
     | 'capped-promotion'
+    | 'final-release-review'
     | 'ready-with-active-ci'
     | 'ci-starts-before-first-merge'
     | 'ci-starts-before-retry'
@@ -99,7 +139,15 @@ function landing(
     | 'workflow-ci-failed'
     | 'workflow-failed-check-green'
     | 'workflow-old-cancel-latest-green',
-  { aiReview = 'on', approved = false } = {},
+  {
+    aiReview = 'on',
+    approved = false,
+    hostedReviewFailure,
+  }: {
+    aiReview?: string;
+    approved?: boolean;
+    hostedReviewFailure?: 'usage' | 'delete' | 'invalid';
+  } = {},
 ) {
   const directory = mkdtempSync(join(temporaryRoot, 'porcelain-landing-'));
   const events = join(directory, 'events.json');
@@ -122,7 +170,7 @@ const reply = (value) => console.log(JSON.stringify(value));
 const blocked = events.includes('blocked');
 const scenario = ${JSON.stringify(scenario)};
 const head = ${JSON.stringify(head)};
-const promotion = ['approve-promotion', 'capped-promotion'].includes(scenario);
+const promotion = ['approve-promotion', 'capped-promotion', 'final-release-review'].includes(scenario);
 const branch = promotion ? 'main' : scenario === 'branch-renamed-after-ci' ? 'feature-renamed' : 'feature';
 if (args[0] === 'pr' && args[1] === 'view') {
   reply({
@@ -178,7 +226,9 @@ if (args[0] === 'pr' && args[1] === 'view') {
 } else if (args.at(-1) === 'repos/owner/repo/actions/runs/2/attempts/1/jobs') {
   reply([{ jobs: [{ name: 'checks', conclusion: scenario === 'workflow-ci-failed' ? 'failure' : 'success' }] }]);
 } else if (args.at(-1) === 'repos/owner/repo/issues/42/comments') {
-  reply([[{ id: 1, user: { type: 'Bot' }, body: scenario === 'capped-promotion' ? ${JSON.stringify(
+  reply([[{ id: 1, user: { type: 'Bot' }, body: scenario === 'final-release-review' ? ${JSON.stringify(
+    withState(undefined, { releaseBase: base, releaseRound: 2 }),
+  )} : scenario === 'capped-promotion' ? ${JSON.stringify(
     withState(undefined, {
       releaseBase: base,
       releaseRound: 3,
@@ -289,6 +339,12 @@ if (args[0] === 'pr' && args[1] === 'view') {
           GITHUB_RUN_ID: '123',
           MERGE_TOKEN: 'fixture-merge-token',
           MERGE_WAIT_MARKER: waitMarker,
+          ...(hostedReviewFailure === undefined
+            ? {}
+            : {
+                HOSTED_REVIEW_FAILURE: hostedReviewFailure,
+                OPENAI_API_KEY: 'fixture-key',
+              }),
         },
       },
     );
@@ -562,4 +618,37 @@ describe('landing after a verdict', () => {
       'Resource not accessible by personal access token',
     );
   });
+});
+
+it.each(['usage', 'delete'] as const)(
+  'keeps the final release verdict when session %s fails',
+  (hostedReviewFailure) => {
+    const result = landing('final-release-review', { hostedReviewFailure });
+    expect(result.output).toContain(
+      'Fixture deletion attempted for fixture-session',
+    );
+    expect(savedState(result.verdictComment)).toMatchObject({
+      releaseRound: 3,
+      reviewed: {
+        sha: head,
+        releaseRound: 3,
+        review: { summary: 'No findings.', findings: [] },
+      },
+    });
+    expect(result.events).toContain('Release verdict: success');
+    expect(result.events).toContain('merged promotion');
+    expect(result.status).toBe(0);
+  },
+);
+
+it('records hosted review usage when the verdict is invalid', () => {
+  const result = landing('final-release-review', {
+    hostedReviewFailure: 'invalid',
+  });
+  expect(result.output).toContain('Reviewer estimated cost');
+  expect(result.verdictComment).toContain(
+    'The reviewer did not return a verdict.',
+  );
+  expect(savedState(result.verdictComment)?.reviewed).toBeUndefined();
+  expect(result.events).not.toContain('merged promotion');
 });
