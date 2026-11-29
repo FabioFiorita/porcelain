@@ -338,7 +338,10 @@ export function useTabLayout({
         actives[index] === null || actives[index] === undefined
           ? -1
           : order.indexOf(actives[index]);
-      goPane(index, order[(at + delta + order.length) % order.length] ?? null);
+      const key = order[(at + delta + order.length) % order.length] ?? null;
+      const moveFocus = focus.isTabFocused(index);
+      goPane(index, key);
+      if (moveFocus && key !== null) focus.request({ pane: index, key });
     },
   };
 }
@@ -411,13 +414,13 @@ const tabFocus = Atom.family((_owner: string) =>
         return restoringQuickOpen;
       },
       current,
-      isTabFocused(index: PaneIndex, key: string) {
+      isTabFocused(index: PaneIndex, key?: string) {
         const pane = elements[index];
-        const tab =
-          pane?.ownerDocument.activeElement?.closest<HTMLElement>(
-            '[role="tab"]',
-          );
-        return tab?.dataset.entry === key && pane?.contains(tab) === true;
+        const tab = pane?.ownerDocument.activeElement?.closest<HTMLElement>(
+          '[role="tab"][data-entry]',
+        );
+        if (!tab || !pane?.contains(tab)) return false;
+        return key === undefined || tab.dataset.entry === key;
       },
       cancel,
       schedule,
