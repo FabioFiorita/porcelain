@@ -165,7 +165,7 @@ function describeTab(key: string) {
 
 type TabActions = {
   onActivate: (key: string) => void;
-  onClose: (key: string) => void;
+  onClose: (key: string, restoreFocus?: boolean) => void;
   onCloseOthers: (key: string) => void;
   onCloseUnpinned: () => void;
   onTogglePin: (key: string) => void;
@@ -193,6 +193,29 @@ export function DocumentTabs({
   trailing?: ReactNode;
   commitContext?: { connection: Connection; scope: HistoryScope };
 }) {
+  const [focusedTab, setFocusedTab] = useState<string | null>(null);
+  const tabStop =
+    focusedTab !== null && tabs.includes(focusedTab)
+      ? focusedTab
+      : (active ?? tabs[0]);
+  const moveTabFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (
+      (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    const elements = [
+      ...event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'),
+    ];
+    const index = elements.findIndex((tab) => tab === event.target);
+    if (index < 0) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    elements[(index + step + elements.length) % elements.length]?.focus();
+  };
   return (
     <div
       data-pane-bar=""
@@ -207,6 +230,11 @@ export function DocumentTabs({
       )}
       <div
         role="tablist"
+        onKeyDown={moveTabFocus}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget))
+            setFocusedTab(null);
+        }}
         aria-label={
           side === null || side === undefined
             ? 'Open documents'
@@ -220,6 +248,8 @@ export function DocumentTabs({
               tabKey={REVIEW_TAB}
               ids={ids(REVIEW_TAB)}
               active={active === REVIEW_TAB}
+              tabStop={tabStop === REVIEW_TAB}
+              onTabFocus={setFocusedTab}
               pinned={false}
               hasUnpinned={tabs.some(
                 (key) => !permanentTab(key) && !pinned.includes(key),
@@ -235,6 +265,7 @@ export function DocumentTabs({
         <ScrollAreaRoot className="@container/tabs relative h-full min-w-0 flex-1">
           <ScrollStripViewport
             data-tab-viewport=""
+            tabIndex={-1}
             className="size-full overflow-y-hidden"
             ref={(viewport) => {
               if (!viewport) return;
@@ -270,6 +301,8 @@ export function DocumentTabs({
                     tabKey: key,
                     ids: ids(key),
                     active: key === active,
+                    tabStop: key === tabStop,
+                    onTabFocus: setFocusedTab,
                     pinned: isPinned,
                     hasUnpinned: tabs.some(
                       (item) => !permanentTab(item) && !pinned.includes(item),
@@ -393,6 +426,8 @@ function DocumentTab({
   commitSubject,
   ids,
   active,
+  tabStop,
+  onTabFocus,
   pinned,
   hasUnpinned,
   hasOthers,
@@ -409,6 +444,8 @@ function DocumentTab({
   ids: DocumentIds;
   commitSubject?: string | undefined;
   active: boolean;
+  tabStop: boolean;
+  onTabFocus: (key: string) => void;
   pinned: boolean;
   hasUnpinned: boolean;
   hasOthers: boolean;
@@ -447,7 +484,7 @@ function DocumentTab({
                   role="tab"
                   id={ids.tab}
                   aria-controls={active ? ids.panel : undefined}
-                  tabIndex={0}
+                  tabIndex={tabStop ? 0 : -1}
                   aria-selected={active}
                   aria-label={commitSubject ? tabTitle : accessibleName}
                   data-entry={tabKey}
@@ -459,6 +496,11 @@ function DocumentTab({
                     active && !permanentTab(tabKey) && !pinned && 'pr-0.5',
                   )}
                   onClick={() => onActivate(tabKey)}
+                  onFocus={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    onTabFocus(tabKey);
+                    revealTab(event.currentTarget);
+                  }}
                   onAuxClick={(event) => {
                     if (
                       event.button === 1 &&
@@ -487,6 +529,7 @@ function DocumentTab({
                     render={
                       <Button
                         type="button"
+                        tabIndex={-1}
                         aria-label={`Unpin ${title}`}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -508,6 +551,7 @@ function DocumentTab({
                     render={
                       <Button
                         type="button"
+                        tabIndex={-1}
                         aria-label={`Close ${title}`}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -562,7 +606,7 @@ function DocumentTab({
           <ContextMenuSeparator />
           <ContextMenuItem
             disabled={permanentTab(tabKey)}
-            onSelect={() => onClose(tabKey)}
+            onSelect={() => onClose(tabKey, true)}
           >
             <XIcon />
             Close
