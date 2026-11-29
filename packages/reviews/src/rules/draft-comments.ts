@@ -23,7 +23,7 @@ export function patchLines(patch: string): PatchLines {
   let inHunk = false;
   let left = 0;
   let right = 0;
-  for (const line of splitLines(patch)) {
+  for (const line of splitLines(patch.replace(/\r?\n$/, ''))) {
     const header = HUNK.exec(line);
     if (header) {
       inHunk = true;
@@ -122,7 +122,7 @@ function inlineComment(
   const texts: string[] = [];
   for (let line = anchor.start; line <= anchor.end; line += 1) {
     const entry = lines.get(line);
-    if (!entry) return 'not-in-pull-request';
+    if (entry === undefined) return 'not-in-pull-request';
     texts.push(entry);
   }
   if (texts.join('\n') !== anchor.text) return 'not-in-pull-request';
