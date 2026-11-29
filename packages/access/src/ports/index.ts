@@ -8,6 +8,7 @@ export { PairingGrantStore } from './pairing-grant-store.ts';
 export { PairingReachReader } from './pairing-reach-reader.ts';
 export { RuntimeStatusReader } from './runtime-status-reader.ts';
 export { NetworkAddressReader } from './network-address-reader.ts';
+export { ManagedLanStatusReporter } from './managed-lan-status-reporter.ts';
 export { RemoteAccessStore } from './remote-access-store.ts';
 export { RouteListenerRunner } from './route-listener-runner.ts';
 export { RouteStateStore } from './route-state-store.ts';

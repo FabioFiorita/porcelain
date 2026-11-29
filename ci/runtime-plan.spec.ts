@@ -1,6 +1,14 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vite-plus/test';
-import { runtimePlan } from './runtime-plan.ts';
+import { runtimePlan as planRuntime } from './runtime-plan.ts';
+import { readPackageBuildGraph } from './package-build-inputs.ts';
+
+const packageBuildInputs = (await readPackageBuildGraph()).inputs;
+const runtimePlan = (
+  release: boolean,
+  changed: readonly string[],
+  browserSpecs: readonly string[],
+) => planRuntime(release, changed, browserSpecs, packageBuildInputs);
 
 it('runs touched browser specs, a separate smoke and storage checks on main', () => {
   const live = [
@@ -93,13 +101,16 @@ it('prints the full runtime plan without a comparison commit', () => {
   expect(result.stdout).toContain('desktop=true\n');
 });
 
-it.each(['scripts/check-package.sh', 'scripts/build-package.ts'])(
-  'runs the package job when %s changes',
-  (path) => {
-    expect(runtimePlan(false, [path], [])).toMatchObject({
-      package: true,
-      server: false,
-      desktop: false,
-    });
-  },
-);
+it.each([
+  'scripts/check-package.sh',
+  'scripts/build-package.ts',
+  'apps/server/src/cli/lan-disclosure.ts',
+  'packages/contracts/package.json',
+  'packages/contracts/src/access/lan-disclosure.ts',
+])('runs the package job when %s changes', (path) => {
+  expect(runtimePlan(false, [path], [])).toMatchObject({
+    package: true,
+    server: false,
+    desktop: false,
+  });
+});

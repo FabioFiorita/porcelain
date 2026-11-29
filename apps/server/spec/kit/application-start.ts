@@ -22,6 +22,7 @@ import {
   openServerResources,
 } from '../../src/runtime/server-resources.ts';
 import { startApplication } from '../../src/runtime/start-application.ts';
+import { quietLanDisclosure } from '../fakes/quiet-lan-disclosure.ts';
 
 export async function applicationStartFixture(
   ownerFails = false,
@@ -79,6 +80,7 @@ export async function applicationStartFixture(
             return {
               network,
               owner,
+              lanDisclosure: quietLanDisclosure,
               jobs: [
                 {
                   start: () =>

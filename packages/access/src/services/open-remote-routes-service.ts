@@ -1,5 +1,5 @@
 import { RemoteRouteOptions } from '../ports/remote-route-options.ts';
-import { Effect, Context, Layer } from 'effect';
+import { Effect, Context, Layer, Ref } from 'effect';
 import type {
   NetworkAddress,
   OpenRemoteRoutesInput,
@@ -9,6 +9,7 @@ import type {
   TailnetProxy,
 } from '../models/remote-access.ts';
 import { NetworkAddressReader } from '../ports/network-address-reader.ts';
+import { ManagedLanStatusReporter } from '../ports/managed-lan-status-reporter.ts';
 import { RemoteAccessStore } from '../ports/remote-access-store.ts';
 import { RouteListenerRunner } from '../ports/route-listener-runner.ts';
 import { RouteStateStore } from '../ports/route-state-store.ts';
@@ -46,6 +47,10 @@ export class OpenRemoteRoutesService extends Context.Service<
       const remoteAccess = yield* RemoteAccessStore;
       const routeStates = yield* RouteStateStore;
       const networkAddresses = yield* NetworkAddressReader;
+      const managedLanStatusReporter = yield* ManagedLanStatusReporter;
+      const lastLan = yield* Ref.make<RouteState['kind'] | undefined>(
+        undefined,
+      );
       const routeListeners = yield* RouteListenerRunner;
       const tunnelProbe = yield* TunnelProbe;
       const options = yield* RemoteRouteOptions;
@@ -54,10 +59,9 @@ export class OpenRemoteRoutesService extends Context.Service<
           settings: RemoteAccessSettings,
           found: NetworkAddress[],
         ): Effect.fn.Return<RouteState, never> {
-          const here = localNetwork(
-            found,
-            yield* networkAddresses.defaultRoutes(),
-          );
+          const here = settings.lan
+            ? localNetwork(found, yield* networkAddresses.defaultRoutes())
+            : undefined;
           if (!settings.lan || !sameNetwork(here, settings.lanNetwork)) {
             yield* routeListeners.close({ route: 'lan' });
             return settings.lan ? { kind: 'paused' } : { kind: 'off' };
@@ -158,6 +162,8 @@ export class OpenRemoteRoutesService extends Context.Service<
             : saved;
           const current = routeStates.read().states;
           const lan = yield* operationLan(settings, networkAddresses.list());
+          if ((yield* Ref.getAndSet(lastLan, lan.kind)) !== lan.kind)
+            yield* managedLanStatusReporter.report(lan.kind);
           const tailnet = yield* operationTailnet(settings, current.tailnet);
           const opened = { ...current, lan, tailnet: tailnet.state };
           operationSave(opened, tailnet.proxy);

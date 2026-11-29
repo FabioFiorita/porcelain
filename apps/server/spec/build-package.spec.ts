@@ -1,5 +1,4 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
-import { buildSync } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -14,17 +13,13 @@ import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vite-plus/test';
 
 let root: string;
-const buildSources = Object.keys(
-  buildSync({
-    entryPoints: ['scripts/build-package.ts'],
-    bundle: true,
-    format: 'esm',
-    metafile: true,
-    packages: 'external',
-    platform: 'node',
-    write: false,
-  }).metafile.inputs,
-);
+const sources = spawnSync(process.execPath, ['ci/package-build-inputs.ts'], {
+  encoding: 'utf8',
+});
+if (sources.status !== 0) throw new Error(sources.stderr);
+const buildSources = sources.stdout
+  .split('\0')
+  .filter((source) => source !== '' && !source.startsWith('packages/'));
 const metadata = {
   type: 'module',
   version: '1.2.3',

@@ -272,7 +272,9 @@ service update\` installs that exact version instead.
 
 \`porcelain share lan on\` shares the service over unencrypted HTTP on the
 local network. ${lanNotice}
-\`porcelain share\` shows how the service is shared. Sharing is kept in the
+If LAN starts listening after startup, systemd writes the warning to
+\`~/.local/share/porcelain/service/logs/stdout.log\`. Run \`porcelain share\`
+to see the sharing status and warning in your terminal. Sharing is kept in the
 data directory, so it survives restarts and updates.
 
 Updates stop the service and back up SQLite before the new runtime can migrate

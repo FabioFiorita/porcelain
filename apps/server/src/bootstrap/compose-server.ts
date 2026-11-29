@@ -419,7 +419,7 @@ function serverResources(
           ),
           yield* makeIntervalJob(
             'open-remote-routes',
-            access.openRemoteRoutes,
+            access.managedLan.trackJob(access.openRemoteRoutes),
             { atStart: true, every: limits.jobs.openRemoteRoutes },
             logger,
             observability,
@@ -471,6 +471,7 @@ function serverResources(
         });
         return {
           jobs,
+          lanDisclosure: access.managedLan.lanDisclosure,
           network,
           owner: createOwnerServer({
             application: { ...useCases, comments: { owner: comments.owner } },
