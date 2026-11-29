@@ -1,3 +1,5 @@
+import { readPullRequestResponseSchema } from '@porcelain/contracts/projects';
+import { Schema } from 'effect';
 import { expect, test } from './fixtures.ts';
 import { archiveFixture } from '../kit/archive-fixture.ts';
 
@@ -5,22 +7,34 @@ test('the composer uses the repository supplied by the PR read and gates older s
   pairedPage: page,
   server,
   app,
+  world,
 }) => {
-  const main = (await server.project()).worktrees.find((row) => row.main)?.path;
+  const project = await server.project();
+  const main = project.worktrees.find((row) => row.main)?.path;
   if (!main) throw new Error('Missing main checkout');
   await archiveFixture(main);
   const draft = 'Check the release notes.';
   const repository = { owner: 'old_owner', repo: 'old-name' };
-  let legacy = true;
-  await page.route('**/pull-requests/423', async (route) => {
-    const response = await route.fetch();
-    const answer = await response.json();
-    if (answer.kind === 'available') {
-      delete answer.pullRequest.repository;
-      if (!legacy) answer.pullRequest.repository = repository;
-    }
-    await route.fulfill({ response, json: answer });
+  const response = await world.read({
+    server: 'this',
+    target: 'network',
+    path: `/api/projects/${project.id}/pull-requests/423`,
   });
+  expect(response.status).toBe(200);
+  const answer = Schema.decodeUnknownSync(readPullRequestResponseSchema)(
+    response.body,
+  );
+  if (answer.kind !== 'available') throw new Error('Missing fixture PR');
+  const { repository: _repository, ...pullRequest } = answer.pullRequest;
+  let legacy = true;
+  await page.route('**/pull-requests/423', (route) =>
+    route.fulfill({
+      json: {
+        ...answer,
+        pullRequest: legacy ? pullRequest : { ...pullRequest, repository },
+      },
+    }),
+  );
   let posted: unknown;
   await page.route('**/pull-requests/423/comments', async (route) => {
     posted = route.request().postDataJSON();
