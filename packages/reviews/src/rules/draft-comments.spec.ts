@@ -209,7 +209,10 @@ describe('reviewPayload', () => {
 
   it('puts general comments after the summary', () => {
     expect(reviewPayload(plan, '  Looks close.  ')).toEqual({
-      ids: ['a', 'b'],
+      published: [
+        { id: 'a', text: 'Edited a' },
+        { id: 'b', text: 'Edited b' },
+      ],
       body: 'Looks close.\n\n**Walkthrough step “Search”**\n\nEdited b',
       comments: [
         { path: 'src/search.ts', side: 'RIGHT', line: 3, body: 'Edited a' },

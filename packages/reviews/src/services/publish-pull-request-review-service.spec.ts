@@ -122,14 +122,16 @@ describe('PublishPullRequestReviewService', () => {
         await Effect.runPromise(
           store.list({ worktreeId, branch: 'feature/search' }),
         )
-      ).map((comment) => comment.publication),
+      ).map(({ text, publication }) => ({ text, ...publication })),
     ).toEqual([
       {
+        text: 'Name this better.',
         status: 'published',
         url: 'https://github.com/acme/notes/pull/7#pullrequestreview-9',
         publishedAt: '2026-11-25T12:00:00.000Z',
       },
       {
+        text: 'Show no notes.',
         status: 'published',
         url: 'https://github.com/acme/notes/pull/7#pullrequestreview-9',
         publishedAt: '2026-11-25T12:00:00.000Z',

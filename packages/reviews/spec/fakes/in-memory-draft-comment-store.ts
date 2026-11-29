@@ -14,14 +14,14 @@ export class InMemoryDraftCommentStore implements DraftCommentStore {
   >();
   private readonly publications = new Map<
     string,
-    StoredDraftComment['publication']
+    Pick<StoredDraftComment, 'text' | 'publication'>
   >();
 
   private read(comment: StoredDraftComment) {
     return {
       ...comment,
       ...this.edits.get(key(comment)),
-      publication: this.publications.get(key(comment)) ?? comment.publication,
+      ...this.publications.get(key(comment)),
     };
   }
 
@@ -75,16 +75,19 @@ export class InMemoryDraftCommentStore implements DraftCommentStore {
 
   markPublished(input: {
     worktreeId: string;
-    ids: readonly string[];
+    comments: readonly { id: string; text: string }[];
     url: string;
     publishedAt: string;
   }) {
     return Effect.sync(() => {
-      input.ids.forEach((id) => {
+      input.comments.forEach(({ id, text }) => {
         this.publications.set(key({ worktreeId: input.worktreeId, id }), {
-          status: 'published',
-          url: input.url,
-          publishedAt: input.publishedAt,
+          text,
+          publication: {
+            status: 'published',
+            url: input.url,
+            publishedAt: input.publishedAt,
+          },
         });
       });
     });
