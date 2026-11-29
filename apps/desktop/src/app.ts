@@ -6,6 +6,7 @@ import {
   Effect,
   Exit,
   ManagedRuntime,
+  Option,
   Schema,
   Result,
   Scope,
@@ -76,7 +77,7 @@ let started = false;
 let pendingAction: DesktopAction | undefined;
 let stopServing: (() => void) | undefined;
 const runtime = ManagedRuntime.make(NodeServices.layer);
-const quit = Deferred.makeUnsafe<void>();
+const quit = Deferred.makeUnsafe<BrowserWindow | undefined>();
 let savedWindow: Effect.Success<ReturnType<typeof openWindowState>>;
 let credentials: Effect.Success<ReturnType<typeof openEncryptedCredentials>>;
 
@@ -308,7 +309,7 @@ app.on('second-instance', () => {
     ),
   );
 });
-function beginQuit() {
+function beginQuit(unresponsiveWindow?: BrowserWindow) {
   if (quitting) return;
   quitting = true;
   process.stderr.write('Porcelain: stopping server\n');
@@ -317,30 +318,48 @@ function beginQuit() {
     if (!view.isFullScreen() && savedWindow !== undefined)
       runtime.runFork(savedWindow.schedule(windowState(view)));
   }
-  Deferred.doneUnsafe(quit, Effect.void);
+  Deferred.doneUnsafe(quit, Effect.succeed(unresponsiveWindow));
 }
 
 const confirmQuit = Effect.fn('Desktop.confirmQuit')(function* (
   view: BrowserWindow,
 ) {
+  const contents = view.webContents;
+  const rendererGone = Effect.callback<void>((resume) => {
+    const gone = () => resume(Effect.void);
+    contents.once('render-process-gone', gone);
+    return Effect.sync(() => {
+      contents.removeListener('render-process-gone', gone);
+    });
+  });
   const allowed: unknown = yield* Effect.tryPromise(() =>
-    view.webContents.executeJavaScript(
+    contents.executeJavaScript(
       `dispatchEvent(new Event(${JSON.stringify(DESKTOP_QUIT_CHECK_EVENT)}, { cancelable: true }))`,
     ),
-  ).pipe(Effect.orElseSucceed(() => false));
-  if (allowed === true || view.isDestroyed()) return true;
+  ).pipe(
+    Effect.raceFirst(rendererGone),
+    Effect.timeout('2 seconds'),
+    Effect.orElseSucceed(() => undefined),
+  );
+  if (allowed === true || view.isDestroyed()) return { confirmed: true };
   const answer = yield* Effect.promise(() =>
     dialog.showMessageBox(view, {
       type: 'question',
       title: 'Unsaved changes',
-      message: 'You have unsaved edits.',
+      message:
+        allowed === false
+          ? 'You have unsaved edits.'
+          : 'Some edits may be unsaved.',
       detail: 'Keep editing to save or copy your draft.',
       buttons: ['Keep editing', 'Quit without saving'],
       defaultId: 0,
       cancelId: 0,
     }),
   );
-  return answer.response === 1;
+  return {
+    confirmed: answer.response === 1,
+    unresponsiveWindow: allowed === false ? undefined : view,
+  };
 });
 
 app.on('before-quit', (event) => {
@@ -356,9 +375,9 @@ app.on('before-quit', (event) => {
   checkingQuit = true;
   runtime.runFork(
     confirmQuit(view).pipe(
-      Effect.tap((confirmed) =>
+      Effect.tap(({ confirmed, unresponsiveWindow }) =>
         Effect.sync(() => {
-          if (confirmed) beginQuit();
+          if (confirmed) beginQuit(unresponsiveWindow);
         }),
       ),
       Effect.ensuring(
@@ -622,6 +641,10 @@ if (!app.requestSingleInstanceLock()) {
       yield* Effect.addFinalizer(() =>
         Effect.gen(function* () {
           yield* savedWindow.flush();
+          const request = yield* Deferred.poll(quit);
+          const unresponsiveWindow = Option.isSome(request)
+            ? yield* request.value
+            : undefined;
           yield* Effect.all(
             BrowserWindow.getAllWindows().map((view) =>
               Effect.callback<void>((resume) => {
@@ -630,7 +653,8 @@ if (!app.requestSingleInstanceLock()) {
                   return;
                 }
                 view.once('closed', () => resume(Effect.void));
-                view.close();
+                if (view === unresponsiveWindow) view.destroy();
+                else view.close();
               }),
             ),
             { concurrency: 'unbounded' },
