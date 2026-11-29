@@ -3,6 +3,7 @@ import {
   clientFixtures,
   readClientAtom,
 } from '../../../../spec/kit/client-fixture.ts';
+import { commentCommands } from '../../comments/commands/comments.ts';
 import { readProjectPullRequest } from '../queries/pull-requests.ts';
 import { commentOnPullRequest } from './pull-requests.ts';
 
@@ -14,6 +15,45 @@ const payload = {
   repository: { owner: 'fixture', repo: 'project' },
   comment: body,
 };
+
+function pullRequestResponse(kind: 'comment' | 'review', posted: boolean) {
+  return Response.json({
+    kind: 'available',
+    account: 'fixture',
+    pullRequest: {
+      number: 7,
+      repository: payload.repository,
+      title: 'Release notes',
+      url,
+      state: 'open',
+      draft: false,
+      headBranch: 'feature',
+      baseBranch: 'main',
+      updatedAt: '2026-11-25T10:00:00Z',
+      headSha: 'a'.repeat(40),
+      mergeable: 'MERGEABLE',
+      description: '',
+      labels: [],
+      checks: [],
+      checksTruncated: false,
+      timeline: posted
+        ? [
+            {
+              kind,
+              id: '1',
+              url:
+                kind === 'comment'
+                  ? `${url}#issuecomment-1`
+                  : `${url}#pullrequestreview-1`,
+              time: '2026-11-25T10:00:00Z',
+              body,
+            },
+          ]
+        : [],
+      truncated: false,
+    },
+  });
+}
 
 it('shows a comment after the server loses the response to the accepted write', async () => {
   let posted = false;
@@ -33,39 +73,7 @@ it('shows a comment after the server loses the response to the accepted write', 
       );
     }
     expect(target).toBe(path);
-    return Response.json({
-      kind: 'available',
-      account: 'fixture',
-      pullRequest: {
-        number: 7,
-        repository: payload.repository,
-        title: 'Release notes',
-        url,
-        state: 'open',
-        draft: false,
-        headBranch: 'feature',
-        baseBranch: 'main',
-        updatedAt: '2026-11-25T10:00:00Z',
-        headSha: 'a'.repeat(40),
-        mergeable: 'MERGEABLE',
-        description: '',
-        labels: [],
-        checks: [],
-        checksTruncated: false,
-        timeline: posted
-          ? [
-              {
-                kind: 'comment',
-                id: '1',
-                url: `${url}#issuecomment-1`,
-                time: '2026-11-25T10:00:00Z',
-                body,
-              },
-            ]
-          : [],
-        truncated: false,
-      },
-    });
+    return pullRequestResponse('comment', posted);
   });
   const input = { connection, projectId: 'project', number: 7 };
   const document = readProjectPullRequest(input);
@@ -85,6 +93,62 @@ it('shows a comment after the server loses the response to the accepted write', 
       .toMatchObject({
         value: { pullRequest: { timeline: [{ body }] } },
       });
+  } finally {
+    stop();
+  }
+});
+
+it('shows a successfully posted review in the open pull request', async () => {
+  const headOid = 'a'.repeat(40);
+  const worktreeId = '0'.repeat(32);
+  const scope = { projectId: 'project', worktreeId };
+  let writes = 0;
+  let reads = 0;
+  const { connection, registry } = create((target, init) => {
+    if (
+      target === `/api/worktrees/${worktreeId}/comments/review` &&
+      init?.method === 'POST'
+    ) {
+      writes += 1;
+      return Promise.resolve(
+        Response.json({
+          url: `${url}#pullrequestreview-1`,
+          view: { branch: 'feature', headOid, comments: [], markdown: '' },
+        }),
+      );
+    }
+    expect(target).toBe(path);
+    reads += 1;
+    return Promise.resolve(pullRequestResponse('review', writes > 0));
+  });
+  const document = readProjectPullRequest({
+    connection,
+    projectId: 'project',
+    number: 7,
+  });
+  const publish = commentCommands({ connection, scope }).publish;
+  const stop = registry.mount(document);
+  try {
+    expect(await readClientAtom(registry, document)).toMatchObject({
+      pullRequest: { timeline: [] },
+    });
+    expect(reads).toBe(1);
+    registry.set(publish, {
+      pullRequest: { ...payload.repository, number: 7 },
+      headOid,
+      summary: '',
+      bodies: { draft: body },
+    });
+    await expect(readClientAtom(registry, publish)).resolves.toMatchObject({
+      url: `${url}#pullrequestreview-1`,
+    });
+    await expect
+      .poll(() => registry.get(document))
+      .toMatchObject({
+        value: { pullRequest: { timeline: [{ kind: 'review', body }] } },
+      });
+    expect(writes).toBe(1);
+    expect(reads).toBe(2);
   } finally {
     stop();
   }
