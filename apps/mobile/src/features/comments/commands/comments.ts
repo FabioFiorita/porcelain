@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useAtom, useAtomSet } from '@effect/atom-react';
 import type { Atom } from 'effect/reactivity';
-import { commandBinding, commentCommands } from '@porcelain/client/comments';
+import {
+  commandBinding,
+  commentCommands,
+  postReviewFailure,
+} from '@porcelain/client/comments';
 import {
   commentFailureText,
-  postReviewFailureText,
   reviewUnavailableText,
   type CommentAnchor,
 } from '@porcelain/client/comments/rules';
@@ -23,14 +26,19 @@ function useBound<I, A, E>(command: Atom.AtomResultFn<I, A, E>) {
   return commandBinding(useAtom(command, { mode: 'promiseExit' }));
 }
 
-function useCommand<I, A, E>(
+function useCommand<
+  I,
+  A,
+  E,
+  Failure extends string | ReturnType<typeof postReviewFailure>,
+>(
   owner: CommentOwner,
   command: Atom.AtomResultFn<I, A, E>,
-  failureText: (error: unknown) => string,
+  describeFailure: (error: unknown) => Failure,
 ) {
   const bound = useBound(command);
   const allowed = useWriteAllowed(owner.connection.environmentId);
-  const [failure, setFailure] = useState<string>();
+  const [failure, setFailure] = useState<Failure>();
   return {
     failure,
     waiting: bound.waiting,
@@ -40,7 +48,7 @@ function useCommand<I, A, E>(
       try {
         return await bound.run(input);
       } catch (error) {
-        setFailure(failureText(error));
+        setFailure(describeFailure(error));
         return undefined;
       }
     },
@@ -95,7 +103,7 @@ export function usePostReview(owner: CommentOwner) {
   return useCommand(
     owner,
     commentCommands(ownerSelection(owner)).publish,
-    postReviewFailureText,
+    postReviewFailure,
   );
 }
 

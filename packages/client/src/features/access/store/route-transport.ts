@@ -10,7 +10,10 @@ import {
   type Remote,
   type ConnectionRoute,
 } from '../rules/remotes.ts';
-import { RequestError } from '../../../shared/api/request-error.ts';
+import {
+  RequestError,
+  SAVED_CONNECTION_REJECTED,
+} from '../../../shared/api/request-error.ts';
 import { readRemoteRoute } from '../queries/environments.ts';
 import { remoteStatus } from '../rules/remotes.ts';
 import type { AccessPlatformValue } from '../ports/access-platform.ts';
@@ -62,8 +65,7 @@ export function createRouteTransport(
         return yield* Effect.fail(
           new RequestError({
             status: 401,
-            message:
-              'This computer no longer accepts the saved connections. Pair it again.',
+            message: SAVED_CONNECTION_REJECTED,
           }),
         );
       return yield* Effect.fail(

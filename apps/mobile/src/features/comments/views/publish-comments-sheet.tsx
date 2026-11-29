@@ -306,10 +306,12 @@ function ReviewStep({
         />
       ))}
       {post.failure ? (
+        <Text variant="caption" tone="destructive" accessibilityRole="alert">
+          {post.failure.message}
+        </Text>
+      ) : null}
+      {post.failure?.showPullRequest ? (
         <>
-          <Text variant="caption" tone="destructive" accessibilityRole="alert">
-            {post.failure}
-          </Text>
           <Button
             label="Open pull request"
             variant="tonal"
