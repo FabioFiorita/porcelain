@@ -221,3 +221,51 @@ for (const width of [1440, 414]) {
     }
   });
 }
+
+test('an unreadable linked HTML page offers Back and Reload', async ({
+  pairedPage: page,
+  repo,
+}) => {
+  await repo.write(
+    'source-preview.html',
+    '<h1>Repository preview</h1><a href="large-linked.html">Open linked HTML</a>',
+  );
+  await repo.write('large-linked.html', `<h1>${'x'.repeat(1_048_576)}</h1>`);
+  await page.getByRole('button', { name: 'Side panel', exact: true }).click();
+  await page.getByRole('tab', { name: 'Files', exact: true }).click();
+  await page
+    .getByRole('treeitem', { name: 'source-preview.html', exact: true })
+    .click();
+  const preview = (path: string) =>
+    page
+      .getByLabel(`${path} HTML preview`, { exact: true })
+      .contentFrame()
+      .getByLabel('Preview content', { exact: true })
+      .contentFrame();
+  const source = preview('source-preview.html');
+  const link = source.getByRole('link', {
+    name: 'Open linked HTML',
+    exact: true,
+  });
+  await link.click();
+
+  await expect(
+    page.getByRole('alert').filter({
+      hasText: 'Could not read large-linked.html. Try again.',
+    }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(
+    source.getByRole('heading', { name: 'Repository preview', exact: true }),
+  ).toBeVisible();
+  await link.click();
+
+  await repo.write('large-linked.html', '<h1>Recovered linked HTML</h1>');
+  await page.getByRole('button', { name: 'Reload', exact: true }).click();
+  await expect(
+    preview('large-linked.html').getByRole('heading', {
+      name: 'Recovered linked HTML',
+      exact: true,
+    }),
+  ).toBeVisible();
+});

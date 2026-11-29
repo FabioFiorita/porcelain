@@ -61,12 +61,12 @@ export function HtmlPreview({
           onReload={page.retry}
           scripts={scripts}
         />
-        {page.failed ? (
-          <p role="alert" className="p-4 text-ui">
-            Could not read {current}.
-          </p>
-        ) : (
+        {page.pending ? (
           <StateSpinner label="Preparing the preview" />
+        ) : (
+          <p role="alert" className="p-4 text-ui">
+            Could not read {current}. Try again.
+          </p>
         )}
       </div>
     );

@@ -25,6 +25,7 @@ An HTML page opened from the file tree renders in a sandboxed frame with its rep
 
 - Review → Files → click an `.html`/`.htm` file: a single click opens the page itself, even when it is a change (the tree menu's "Open file" or "Open" does the same).
 - In the file toolbar, tabs "Preview" and "Source"; Preview is the default unless Settings sets HTML files to open as source.
+- Follow an HTML link inside Preview. If the linked file cannot be read, Preview shows "Could not read <file>. Try again." Back returns to the previous page and Reload retries the link.
 
 ## Driving it with browser
 
