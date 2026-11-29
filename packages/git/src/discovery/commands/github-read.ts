@@ -13,6 +13,7 @@ class GitHubCommandError extends Schema.TaggedError<GitHubCommandError>()(
       'invalid-response',
       'not-found',
     ]),
+    timedOut: Schema.optionalKey(Schema.Literal(true)),
   },
 ) {}
 
@@ -53,7 +54,9 @@ const invoke = Effect.fn('Git.githubInvoke')(function* (
         }),
     ),
   );
-  if (result.stopped === 'deadline' || !result.groupStopped)
+  if (result.stopped === 'deadline')
+    return yield* new GitHubCommandError({ reason: 'offline', timedOut: true });
+  if (!result.groupStopped)
     return yield* new GitHubCommandError({ reason: 'offline' });
   if (result.stopped === 'output-limit' && budget === undefined)
     return yield* new GitHubCommandError({ reason: 'invalid-response' });
@@ -142,6 +145,11 @@ class GitHubWriteRefusedError extends Schema.TaggedError<GitHubWriteRefusedError
   { detail: Schema.String },
 ) {}
 
+class GitHubWriteUncertainError extends Schema.TaggedError<GitHubWriteUncertainError>()(
+  'GitHubWriteUncertainError',
+  {},
+) {}
+
 const githubCommentSchema = Schema.fromJsonString(
   Schema.Struct({ html_url: Schema.String }),
 );
@@ -184,6 +192,10 @@ const postGitHubComment = Effect.fn('Git.postGitHubComment')(function* (
     limits,
     token,
     JSON.stringify(payload),
+  ).pipe(
+    Effect.mapError((error) =>
+      error.timedOut ? new GitHubWriteUncertainError() : error,
+    ),
   );
   if (result.exitCode !== 0) {
     const stderr = result.stderr.toString('utf8');
@@ -192,18 +204,16 @@ const postGitHubComment = Effect.fn('Git.postGitHubComment')(function* (
       return yield* new GitHubWriteRefusedError({
         detail: githubErrorDetail(invalid, token),
       });
+    if (githubErrorLine(stderr, /\(HTTP 5\d\d\)$|\bEOF$/i))
+      return yield* new GitHubWriteUncertainError();
     return yield* new GitHubCommandError({ reason: failureReason(stderr) });
   }
   const response = result.stdout.toString('utf8');
   if (response.includes(Redacted.value(token)))
-    return yield* new GitHubCommandError({ reason: 'invalid-response' });
+    return yield* new GitHubWriteUncertainError();
   const decoded = yield* Schema.decodeEffect(githubCommentSchema)(
     response,
-  ).pipe(
-    Effect.mapError(
-      () => new GitHubCommandError({ reason: 'invalid-response' }),
-    ),
-  );
+  ).pipe(Effect.mapError(() => new GitHubWriteUncertainError()));
   return decoded.html_url;
 });
 

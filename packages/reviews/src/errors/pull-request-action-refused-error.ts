@@ -10,6 +10,8 @@ const refusals: Record<typeof pullRequestActionRefusalSchema.Type, string> = {
     'Update Porcelain on this device before commenting on GitHub.',
   'comment-target-changed':
     'This checkout now points to a different GitHub repository. Reopen the pull request before commenting.',
+  'comment-delivery-uncertain':
+    'GitHub may have received this comment. Check the conversation before posting again.',
   'gh-not-installed': 'The GitHub CLI (gh) is not installed on this computer.',
   'no-accounts':
     'No GitHub account is signed in. Run gh auth login on this computer.',

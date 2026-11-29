@@ -454,6 +454,7 @@ export const pullRequestActionRefusalSchema = Schema.Literals([
   'not-rerunnable',
   'comment-target-required',
   'comment-target-changed',
+  'comment-delivery-uncertain',
   'gh-not-installed',
   'no-accounts',
   'no-access',

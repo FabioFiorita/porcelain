@@ -101,9 +101,7 @@ export const ghPullRequestReviewerLayer = (
               (error) =>
                 new PullRequestReviewFailedError({
                   message:
-                    error._tag === 'GitHubCommandError' &&
-                    (error.reason === 'offline' ||
-                      error.reason === 'invalid-response')
+                    error._tag === 'GitHubWriteUncertainError'
                       ? 'GitHub may have received this review. Check the pull request before posting again.'
                       : 'GitHub did not take this review. Check your sign-in and that the pull request is still open, then try again.',
                 }),
