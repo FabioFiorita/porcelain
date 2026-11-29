@@ -18,7 +18,7 @@ const JOB_LOG = [
   '',
 ].join('\n');
 
-test('checks the discussion repository and the head for re-run and merge', async ({
+test('checks the discussion destination and delivery, and rejects a stale head for re-run and merge', async ({
   session,
   server,
 }) => {
@@ -28,7 +28,7 @@ test('checks the discussion repository and the head for re-run and merge', async
   const ghPath = join(text(manifest.bin), 'gh');
   const statePath = join(session.projectHome, 'actions-gh-state.json');
   const writesPath = join(session.projectHome, 'actions-gh-writes');
-  const state = { blocked: false };
+  const state = { blocked: false, credentialOffline: false };
   const save = () => writeFile(statePath, JSON.stringify(state));
   await save();
   await writeFile(writesPath, '');
@@ -46,7 +46,10 @@ const refuse = (line) => { console.error(line); process.exit(1); };
 const job = { __typename: 'CheckRun', databaseId: 61004, name: 'Browser tests', status: 'COMPLETED', conclusion: 'FAILURE', detailsUrl: 'https://github.com/fixture/project/actions/runs/9001/job/61004', startedAt: '2026-11-25T10:00:00Z', completedAt: '2026-11-25T10:03:00Z', isRequired: true, title: null, summary: null, checkSuite: { app: { name: 'GitHub Actions', slug: 'github-actions' }, workflowRun: { databaseId: 9001, workflow: { name: 'CI' } } }, steps: { nodes: [{ number: 1, name: 'Run tests', status: 'COMPLETED', conclusion: 'FAILURE', startedAt: '2026-11-25T10:01:00Z', completedAt: '2026-11-25T10:03:00Z' }] }, annotations: { nodes: [] } };
 const status = { number: 7, state: 'OPEN', isDraft: false, headRefOid: ${JSON.stringify(HEAD)}, mergeable: 'MERGEABLE', mergeStateStatus: 'BLOCKED', reviewDecision: 'APPROVED', reviewRequests: { nodes: [{ requestedReviewer: { login: 'octo' } }] }, commits: { nodes: [{ commit: { statusCheckRollup: { state: 'FAILURE', contexts: { nodes: [job], pageInfo: { hasNextPage: false } } } } }] } };
 if (args[0] === 'auth' && args[1] === 'status') console.log(JSON.stringify(['fixture']));
-else if (args[0] === 'auth' && args[1] === 'token') console.log('fixture-token');
+else if (args[0] === 'auth' && args[1] === 'token') {
+  if (fixture.credentialOffline) refuse('gh: credential lookup interrupted');
+  console.log('fixture-token');
+}
 else if (args.includes('graphql') && args.some(arg => arg.includes('PullRequestRead'))) {
   if (repository !== 'project' && repository !== 'replacement' && repository !== 'legacy-name') refuse('gh: Not Found (HTTP 404)');
   const empty = { nodes: [], pageInfo: { hasNextPage: false } };
@@ -59,7 +62,14 @@ else if (endpoint.endsWith('/actions/jobs/61004/logs')) process.stdout.write(${J
 else if (endpoint.includes('/actions/jobs/') && endpoint.endsWith('/logs')) refuse('gh: Not Found (HTTP 404)');
 else if (endpoint.endsWith('/actions/jobs/61004/rerun')) write(stdin());
 else if (['repos/fixture/project/issues/7/comments', 'repos/fixture/replacement/issues/7/comments', 'repos/old_owner/legacy-name/issues/7/comments'].includes(endpoint)) {
-  write(JSON.parse(stdin()));
+  const input = JSON.parse(stdin());
+  if (input.body === 'GitHub offline') refuse('Post "https://api.github.com/": dial tcp: lookup api.github.com: no such host');
+  if (input.body === 'Refused draft') refuse('gh: Comment refused by GitHub. (HTTP 422)');
+  write(input);
+  if (input.body === 'Accepted without a reply') {
+    console.log('unreadable reply');
+    process.exit(0);
+  }
   const canonical = endpoint.includes('/legacy-name/') ? 'new_owner/new-name' : 'fixture/' + endpoint.split('/')[2];
   console.log(JSON.stringify({ html_url: 'https://github.com/' + canonical + '/pull/7#issuecomment-1' }));
 }
@@ -267,6 +277,40 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
       endpoint: 'repos/old_owner/legacy-name/issues/7/comments',
       input: { body: draft },
     });
+
+    const beforeDelivery = await writes();
+    await refusal(
+      `${pull}/comments`,
+      { repository: renamed.repository, comment: 'GitHub offline' },
+      'GitHub could not be reached. Try again.',
+    );
+    state.credentialOffline = true;
+    await save();
+    await refusal(
+      `${pull}/comments`,
+      { repository: renamed.repository, comment: 'Credential lookup failed' },
+      'GitHub could not be reached. Try again.',
+    );
+    state.credentialOffline = false;
+    await save();
+    await refusal(
+      `${pull}/comments`,
+      { repository: renamed.repository, comment: 'Refused draft' },
+      'GitHub refused: Comment refused by GitHub.',
+    );
+    expect(await writes()).toEqual(beforeDelivery);
+    await refusal(
+      `${pull}/comments`,
+      { repository: renamed.repository, comment: 'Accepted without a reply' },
+      'GitHub may have received this comment. Check the conversation before posting again.',
+    );
+    expect(await writes()).toEqual([
+      ...beforeDelivery,
+      {
+        endpoint: 'repos/old_owner/legacy-name/issues/7/comments',
+        input: { body: 'Accepted without a reply' },
+      },
+    ]);
 
     const registered = server.routes.filter((route) =>
       /\/pull-requests\/:number\/(?:status|jobs|rerun|comments|merge)/.test(

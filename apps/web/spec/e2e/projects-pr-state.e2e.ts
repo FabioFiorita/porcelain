@@ -23,7 +23,7 @@ test('posts to a renamed repository using the identity supplied by the PR read',
   await input.fill(draft);
   await composer.getByRole('button', { name: 'Comment', exact: true }).click();
   await expect(composer.getByRole('alert')).toHaveText(
-    'GitHub could not be reached. Try again.',
+    'GitHub may have received this comment. Check the conversation before posting again.',
   );
   await expect(input).toHaveValue(draft);
   await expect(
