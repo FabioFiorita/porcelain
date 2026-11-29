@@ -181,9 +181,6 @@ async function runReview(
       }
     }
     const result = await stream.finalResult();
-    const review = Schema.decodeUnknownSync(Schema.fromJsonString(Review))(
-      result.output_text,
-    );
     if (sessionId) {
       await recordSessionCost(client, sessionId).catch(() => {
         costs.record('Reviewer', undefined);
@@ -192,7 +189,9 @@ async function runReview(
         );
       });
     }
-    return review;
+    return Schema.decodeUnknownSync(Schema.fromJsonString(Review))(
+      result.output_text,
+    );
   } finally {
     clearTimeout(deadline);
     process.off('SIGINT', stop);

@@ -74,7 +74,10 @@ const hostedReview = `export default class OpenAI {
               yield { type: 'agent.session.created', session: { id: 'fixture-session' } };
             },
             async finalResult() {
-              return { output_text: JSON.stringify({ summary: 'No findings.', findings: [] }) };
+              const output_text = process.env.HOSTED_REVIEW_FAILURE === 'invalid'
+                ? '{invalid'
+                : JSON.stringify({ summary: 'No findings.', findings: [] });
+              return { output_text };
             },
           };
         } };
@@ -143,7 +146,7 @@ function landing(
   }: {
     aiReview?: string;
     approved?: boolean;
-    hostedReviewFailure?: 'usage' | 'delete';
+    hostedReviewFailure?: 'usage' | 'delete' | 'invalid';
   } = {},
 ) {
   const directory = mkdtempSync(join(temporaryRoot, 'porcelain-landing-'));
@@ -637,3 +640,15 @@ it.each(['usage', 'delete'] as const)(
     expect(result.status).toBe(0);
   },
 );
+
+it('records hosted review usage when the verdict is invalid', () => {
+  const result = landing('final-release-review', {
+    hostedReviewFailure: 'invalid',
+  });
+  expect(result.output).toContain('Reviewer estimated cost');
+  expect(result.verdictComment).toContain(
+    'The reviewer did not return a verdict.',
+  );
+  expect(savedState(result.verdictComment)?.reviewed).toBeUndefined();
+  expect(result.events).not.toContain('merged promotion');
+});
