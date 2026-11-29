@@ -242,7 +242,41 @@ const porcelainWalkthroughBlocks: BrowserCommand<[], string> = async (
   context,
 ) => walkthroughBlocksFixture(world(context));
 
+const porcelainProfileMarkdownAutosave: BrowserCommand<
+  [string, string, string],
+  { editing: number; reading: number }
+> = async (context, path, markdown, heading) => {
+  const profile = await context.context.newCDPSession(context.page);
+  try {
+    await profile.send('Profiler.enable');
+    await profile.send('Profiler.startPreciseCoverage', { callCount: true });
+    const countParses = async () => {
+      const { result } = await profile.send('Profiler.takePreciseCoverage');
+      return result
+        .filter((script) => script.url.includes('/markdown-html.tsx'))
+        .flatMap((script) => script.functions)
+        .filter((entry) => entry.functionName === 'parseMarkdownDocument')
+        .reduce((count, entry) => count + (entry.ranges[0]?.count ?? 0), 0);
+    };
+
+    const app = context.iframe;
+    await app.getByRole('button', { name: 'Edit', exact: true }).click();
+    await replaceEditorContent(
+      app.getByRole('textbox', { name: path, exact: true }),
+      markdown,
+    );
+    await app.getByText('Saved', { exact: true }).waitFor();
+    const editing = await countParses();
+    await app.getByRole('button', { name: 'Done', exact: true }).click();
+    await app.getByRole('heading', { name: heading, exact: true }).waitFor();
+    return { editing, reading: await countParses() };
+  } finally {
+    await profile.detach();
+  }
+};
+
 export const hostCommands = {
+  porcelainProfileMarkdownAutosave,
   porcelainWalkthroughBlocks,
   porcelainWalkthroughConversations,
   porcelainCollectGarbage,

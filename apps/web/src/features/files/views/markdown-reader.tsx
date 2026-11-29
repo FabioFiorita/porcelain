@@ -25,7 +25,7 @@ import {
   type MarkdownFile,
 } from './markdown-view';
 
-export function useMarkdownDocument(text: string) {
+export function markdownReaderDocument(text: string) {
   const document = parseMarkdownDocument(text);
   const outline: MarkdownOutline = markdownOutline(document.headings ?? []);
   return { document, outline };
