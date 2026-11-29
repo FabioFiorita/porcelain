@@ -67,9 +67,6 @@ export class ProjectsApi extends porcelainApi.add(
         query: browseProjectFoldersQuerySchema.fields,
         success: browseProjectFoldersResponseSchema,
         error: [
-          httpFailure(RepositoryInspectionFailedError, 'UnprocessableEntity', {
-            message: { fromError: true },
-          }),
           httpFailure(FolderNotFoundError, 'NotFound'),
           httpFailure(FolderNotReadableError, 'UnprocessableEntity'),
           httpFailure(UnsupportedFolderNameError, 'UnprocessableEntity'),

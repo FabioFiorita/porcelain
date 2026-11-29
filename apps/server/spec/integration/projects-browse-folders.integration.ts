@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises';
 import * as Schema from 'effect/Schema';
 import { browseProjectFoldersResponseSchema } from '@porcelain/contracts/projects';
 import { expect } from 'vite-plus/test';
@@ -32,6 +33,26 @@ test('browsing without a path lists the project home with its parent and subfold
       })),
     repository: false,
     truncated: false,
+  });
+});
+
+test('browsing home still lists child folders when its Git marker is broken', async ({
+  session,
+}) => {
+  await mkdir(`${session.projectHome}/.git`);
+
+  const response = await session.send({
+    method: 'GET',
+    path: '/api/projects/folders',
+  });
+
+  expect(response.status).toBe(200);
+  expect(response.body).toMatchObject({
+    path: session.projectHome,
+    repository: false,
+    directories: Object.values(session.fixture.folders)
+      .sort()
+      .map((name) => ({ name, path: `${session.projectHome}/${name}` })),
   });
 });
 

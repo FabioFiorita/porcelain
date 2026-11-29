@@ -1,7 +1,6 @@
 import { BrowseProjectFoldersOptions } from '../ports/browse-project-folders-options.ts';
 import { Effect, Context, Layer } from 'effect';
 import { withoutGitDirectory } from '@porcelain/kernel/rules';
-import type { RepositoryInspectionFailedError } from '../errors/repository-inspection-failed-error.ts';
 import { FolderNotFoundError } from '../errors/folder-not-found-error.ts';
 import { FolderNotReadableError } from '../errors/folder-not-readable-error.ts';
 import { UnsupportedFolderNameError } from '../errors/unsupported-folder-name-error.ts';
@@ -19,10 +18,7 @@ export class BrowseProjectFoldersService extends Context.Service<
       input: BrowseProjectFoldersInput,
     ) => Effect.Effect<
       BrowseProjectFoldersResult,
-      | FolderNotFoundError
-      | FolderNotReadableError
-      | UnsupportedFolderNameError
-      | RepositoryInspectionFailedError
+      FolderNotFoundError | FolderNotReadableError | UnsupportedFolderNameError
     >;
   }
 >()('@porcelain/projects/BrowseProjectFoldersService') {
@@ -41,7 +37,6 @@ export class BrowseProjectFoldersService extends Context.Service<
           | FolderNotFoundError
           | FolderNotReadableError
           | UnsupportedFolderNameError
-          | RepositoryInspectionFailedError
         > {
           const read = yield* projectFolderReaderCapability.read({
             path: input.path ?? optionsCapability.home,
@@ -56,9 +51,13 @@ export class BrowseProjectFoldersService extends Context.Service<
           const folder = read.contents;
           const repository =
             folder.gitMarker &&
-            (yield* projectRepositoryReaderCapability.find({
-              path: folder.path,
-            })) !== undefined;
+            (yield* projectRepositoryReaderCapability
+              .find({ path: folder.path })
+              .pipe(
+                Effect.catchTag('RepositoryInspectionFailedError', () =>
+                  Effect.succeed(undefined),
+                ),
+              )) !== undefined;
           return {
             path: folder.path,
             parent: folder.parent,
