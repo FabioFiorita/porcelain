@@ -134,6 +134,50 @@ describe('planPullRequestReview', () => {
     });
   });
 
+  it('keeps added blank lines and ranges spanning them inline', () => {
+    const plan = planPullRequestReview(
+      [
+        draft('range', lines(1, 3, 'const a = 1;\n\nconst b = 2;')),
+        draft('blank', lines(2, 2, '')),
+        draft('beyond-hunk', lines(4, 4, '')),
+      ],
+      {
+        headOid: diff.headOid,
+        files: [
+          {
+            path: 'src/search.ts',
+            patch: '@@ -0,0 +1,3 @@\n+const a = 1;\n+\n+const b = 2;\n',
+          },
+        ],
+      },
+    );
+    expect(plan.inline).toEqual([
+      {
+        id: 'range',
+        path: 'src/search.ts',
+        side: 'RIGHT',
+        startLine: 1,
+        line: 3,
+        body: 'comment range',
+      },
+      {
+        id: 'blank',
+        path: 'src/search.ts',
+        side: 'RIGHT',
+        line: 2,
+        body: 'comment blank',
+      },
+    ]);
+    expect(plan.general).toEqual([
+      {
+        id: 'beyond-hunk',
+        location: 'src/search.ts:4',
+        reason: 'not-in-pull-request',
+        body: 'comment beyond-hunk',
+      },
+    ]);
+  });
+
   it('moves every comment GitHub cannot place into the body with its location', () => {
     const plan = planPullRequestReview(
       [
