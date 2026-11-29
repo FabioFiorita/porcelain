@@ -52,3 +52,5 @@ export {
   environmentIcons,
   type EnvironmentIcon,
 } from './environment-icon.ts';
+
+export { updatePorcelainOnComputer } from './computer-version.ts';

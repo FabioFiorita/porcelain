@@ -1,3 +1,4 @@
+import { githubRepositorySchema } from '../shared/github-repository.ts';
 import { nullableAsUndefined } from '../shared/schema.ts';
 import { Schema } from 'effect';
 import {
@@ -16,7 +17,10 @@ export const readPullRequestResponseSchema = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal('available'),
     account: Schema.String,
-    pullRequest: pullRequestSchema,
+    pullRequest: Schema.Struct({
+      ...pullRequestSchema.fields,
+      repository: Schema.optionalKey(githubRepositorySchema),
+    }),
   }),
   githubUnavailableSchema,
 ]);
@@ -135,9 +139,7 @@ const commentBodySchema = Schema.String.check(
   Schema.isPattern(/\S/),
 );
 export const commentOnPullRequestRequestSchema = Schema.Struct({
-  repository: Schema.String.check(
-    Schema.isPattern(/^[a-z0-9-]+\/[a-z0-9._-]+$/i),
-  ),
+  repository: githubRepositorySchema,
   comment: commentBodySchema,
 });
 export type CommentOnPullRequestRequest =

@@ -18,7 +18,7 @@ const JOB_LOG = [
   '',
 ].join('\n');
 
-test('keeps pull request actions on the head or repository the developer saw', async ({
+test('checks the discussion repository and the head for re-run and merge', async ({
   session,
   server,
 }) => {
@@ -48,18 +48,20 @@ const status = { number: 7, state: 'OPEN', isDraft: false, headRefOid: ${JSON.st
 if (args[0] === 'auth' && args[1] === 'status') console.log(JSON.stringify(['fixture']));
 else if (args[0] === 'auth' && args[1] === 'token') console.log('fixture-token');
 else if (args.includes('graphql') && args.some(arg => arg.includes('PullRequestRead'))) {
-  if (repository !== 'project' && repository !== 'replacement') refuse('gh: Not Found (HTTP 404)');
+  if (repository !== 'project' && repository !== 'replacement' && repository !== 'legacy-name') refuse('gh: Not Found (HTTP 404)');
   const empty = { nodes: [], pageInfo: { hasNextPage: false } };
-  const pullRequest = { ...status, title: repository, url: 'https://github.com/fixture/' + repository + '/pull/7', author: null, headRefName: 'feature', baseRefName: 'main', updatedAt: '2026-11-25T10:00:00Z', commits: { nodes: [] }, body: '', labels: empty, comments: empty, reviews: empty };
+  const canonical = repository === 'legacy-name' ? 'new_owner/new-name' : 'fixture/' + repository;
+  const pullRequest = { ...status, title: repository, url: 'https://github.com/' + canonical + '/pull/7', author: null, headRefName: 'feature', baseRefName: 'main', updatedAt: '2026-11-25T10:00:00Z', commits: { nodes: [] }, body: '', labels: empty, comments: empty, reviews: empty };
   console.log(JSON.stringify({ data: { repository: { pullRequest } } }));
 }
 else if (args.includes('graphql') && args.some(arg => arg.includes('PullRequestStatus'))) console.log(JSON.stringify({ data: { repository: { viewerPermission: 'WRITE', pullRequest: status } } }));
 else if (endpoint.endsWith('/actions/jobs/61004/logs')) process.stdout.write(${JSON.stringify(JOB_LOG)});
 else if (endpoint.includes('/actions/jobs/') && endpoint.endsWith('/logs')) refuse('gh: Not Found (HTTP 404)');
 else if (endpoint.endsWith('/actions/jobs/61004/rerun')) write(stdin());
-else if (['repos/fixture/project/issues/7/comments', 'repos/fixture/replacement/issues/7/comments'].includes(endpoint)) {
+else if (['repos/fixture/project/issues/7/comments', 'repos/fixture/replacement/issues/7/comments', 'repos/old_owner/legacy-name/issues/7/comments'].includes(endpoint)) {
   write(JSON.parse(stdin()));
-  console.log(JSON.stringify({ html_url: 'https://github.com/fixture/' + endpoint.split('/')[2] + '/pull/7#issuecomment-1' }));
+  const canonical = endpoint.includes('/legacy-name/') ? 'new_owner/new-name' : 'fixture/' + endpoint.split('/')[2];
+  console.log(JSON.stringify({ html_url: 'https://github.com/' + canonical + '/pull/7#issuecomment-1' }));
 }
 else if (endpoint.endsWith('/pulls/7/merge')) {
   const input = JSON.parse(stdin());
@@ -131,6 +133,7 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
     expect(displayed).toMatchObject({
       number: 7,
       url: 'https://github.com/fixture/project/pull/7',
+      repository: { owner: 'fixture', repo: 'project' },
     });
     await session.git(
       'remote',
@@ -139,17 +142,24 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
       'https://github.com/fixture/replacement.git',
     );
     const draft = 'Looks good once the browser tests pass.';
-    const shownRepository = (view: typeof displayed) =>
-      new URL(text(view.url)).pathname.split('/').slice(1, 3).join('/');
     await refusal(
       `${pull}/comments`,
-      { repository: shownRepository(displayed), comment: draft },
+      { repository: displayed.repository, comment: draft },
       'This checkout now points to a different GitHub repository. Reopen the pull request before commenting.',
     );
     await refusal(
       `${pull}/comments`,
       { body: draft },
       'Update Porcelain on this device before commenting on GitHub.',
+    );
+    const invalid = await session.send({
+      method: 'POST',
+      path: `${pull}/comments`,
+      body: { repository: displayed.repository, comment: ' ' },
+    });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body).toEqual(
+      apiError(400, 'Bad Request', 'Invalid request'),
     );
     expect(await writes()).toEqual([]);
 
@@ -178,13 +188,14 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
     expect(reopened).toMatchObject({
       number: 7,
       url: 'https://github.com/fixture/replacement/pull/7',
+      repository: { owner: 'fixture', repo: 'replacement' },
     });
     expect(
       await read(session, {
         method: 'POST',
         path: `${pull}/comments`,
         body: {
-          repository: shownRepository(reopened).toUpperCase(),
+          repository: { owner: 'FIXTURE', repo: 'REPLACEMENT' },
           comment: draft,
         },
       }),
@@ -228,6 +239,34 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
         input: { merge_method: 'squash', sha: HEAD },
       },
     ]);
+
+    await session.git(
+      'remote',
+      'set-url',
+      'origin',
+      'https://github.com/old_owner/legacy-name.git',
+    );
+    const renamed = record(
+      (await read(session, { method: 'GET', path: pull })).pullRequest,
+    );
+    expect(renamed.url).toBe('https://github.com/new_owner/new-name/pull/7');
+    expect(renamed.repository).toEqual({
+      owner: 'old_owner',
+      repo: 'legacy-name',
+    });
+    expect(
+      await read(session, {
+        method: 'POST',
+        path: `${pull}/comments`,
+        body: { repository: renamed.repository, comment: draft },
+      }),
+    ).toEqual({
+      url: 'https://github.com/new_owner/new-name/pull/7#issuecomment-1',
+    });
+    expect((await writes()).at(-1)).toEqual({
+      endpoint: 'repos/old_owner/legacy-name/issues/7/comments',
+      input: { body: draft },
+    });
 
     const registered = server.routes.filter((route) =>
       /\/pull-requests\/:number\/(?:status|jobs|rerun|comments|merge)/.test(

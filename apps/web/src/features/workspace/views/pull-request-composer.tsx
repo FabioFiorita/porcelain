@@ -27,7 +27,7 @@ export function PullRequestComposer({
   context: ConnectionContext;
   projectId: string;
   number: number;
-  repository: string | undefined;
+  repository: PullRequestCommentDraft['repository'];
   reviewAction?: ReactNode;
 }) {
   const inputId = useId();

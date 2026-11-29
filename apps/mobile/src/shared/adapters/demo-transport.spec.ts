@@ -447,7 +447,7 @@ test('a comment on the demo pull request joins its conversation', async () => {
   await send(
     `${pull}/7/comments`,
     request('POST', {
-      repository: 'porcelain-demo/hello-garden',
+      repository: { owner: 'porcelain-demo', repo: 'hello-garden' },
       comment: 'Ship it',
     }),
   );

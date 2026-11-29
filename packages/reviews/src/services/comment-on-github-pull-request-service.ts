@@ -1,6 +1,8 @@
 import { Context, Effect, Layer } from 'effect';
 import { PullRequestActionRefusedError } from '../errors/pull-request-action-refused-error.ts';
 import { GitHubPullRequestActions } from '../ports/github-pull-request-actions.ts';
+import type { GitHubRepository } from '../models/pull-request.ts';
+import { matchesGitHubPullRequest } from '../rules/github-account.ts';
 import type { GitHubWriteTarget } from './rerun-github-checks-service.ts';
 
 function failure(reason: PullRequestActionRefusedError['reason']) {
@@ -8,8 +10,9 @@ function failure(reason: PullRequestActionRefusedError['reason']) {
 }
 
 type ConfirmedComment = {
+  readonly kind: 'confirmed';
   readonly target: GitHubWriteTarget;
-  readonly expectedRepository: string;
+  readonly displayed: GitHubRepository & { readonly number: number };
   readonly body: string;
 };
 
@@ -17,7 +20,7 @@ export class CommentOnGitHubPullRequestService extends Context.Service<
   CommentOnGitHubPullRequestService,
   {
     readonly execute: (
-      input: ConfirmedComment | undefined,
+      input: ConfirmedComment | { readonly kind: 'legacy' },
     ) => Effect.Effect<{ url: string }, PullRequestActionRefusedError>;
   }
 >()('@porcelain/reviews/CommentOnGitHubPullRequestService') {
@@ -28,21 +31,17 @@ export class CommentOnGitHubPullRequestService extends Context.Service<
       return {
         execute: Effect.fn('CommentOnGitHubPullRequestService.execute')(
           function* (input) {
-            if (input === undefined)
+            if (input.kind === 'legacy')
               return yield* failure('comment-target-required');
-            const { target, expectedRepository, body } = input;
+            const { target, displayed, body } = input;
             if (target.kind === 'unavailable')
               return yield* failure(target.reason);
-            const { owner, repo } = target.repository;
-            if (
-              `${owner}/${repo}`.toLowerCase() !==
-              expectedRepository.toLowerCase()
-            )
+            const destination = { ...target.repository, number: target.number };
+            if (!matchesGitHubPullRequest(destination, displayed))
               return yield* failure('comment-target-changed');
             return yield* actions.comment({
-              ...target.repository,
+              ...destination,
               account: target.account,
-              number: target.number,
               body,
             });
           },

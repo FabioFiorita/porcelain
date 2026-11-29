@@ -28,10 +28,11 @@ export class CommentOnPullRequestUseCase extends Context.Service<
         execute: Effect.fn('CommentOnPullRequestUseCase.execute')(
           function* (input) {
             if (!('repository' in input))
-              return yield* comment.execute(undefined);
+              return yield* comment.execute({ kind: 'legacy' });
             return yield* comment.execute({
+              kind: 'confirmed',
               target: yield* targets.execute(input),
-              expectedRepository: input.repository,
+              displayed: { ...input.repository, number: input.number },
               body: input.comment,
             });
           },

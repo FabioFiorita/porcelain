@@ -163,6 +163,7 @@ export function demoPullRequests() {
     checksTruncated: false,
   });
   const pull = (): Pull => ({
+    repository: { owner, repo },
     ...summary(),
     description:
       '## What changed\n\n- Trim the visitor’s name before greeting them.\n- Greet a blank name as **friend**.\n\nThis is the bundled demo; nothing here reaches GitHub.',

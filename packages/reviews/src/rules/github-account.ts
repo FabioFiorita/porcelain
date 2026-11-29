@@ -28,6 +28,22 @@ export function githubRepository(
     ? { owner: parts[0], repo: parts[1] }
     : undefined;
 }
+export function githubRepositoryKey(repository: GitHubRepository): string {
+  return `${repository.owner}/${repository.repo}`.toLowerCase();
+}
+
+type GitHubPullRequestIdentity = GitHubRepository & { readonly number: number };
+
+export function matchesGitHubPullRequest(
+  target: GitHubPullRequestIdentity,
+  displayed: GitHubPullRequestIdentity,
+): boolean {
+  return (
+    target.number === displayed.number &&
+    githubRepositoryKey(target) === githubRepositoryKey(displayed)
+  );
+}
+
 export function githubAccountCandidates(
   accounts: readonly string[],
   preference: GitHubAccountPreference | undefined,

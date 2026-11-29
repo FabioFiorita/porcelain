@@ -1,4 +1,8 @@
-export { githubAccountCandidates, githubRepository } from './github-account.ts';
+export {
+  githubAccountCandidates,
+  githubRepository,
+  githubRepositoryKey,
+} from './github-account.ts';
 export {
   mapPullRequestSummary,
   mapPullRequest,

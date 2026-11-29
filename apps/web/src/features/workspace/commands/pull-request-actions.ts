@@ -1,3 +1,4 @@
+import type { CommentOnPullRequestRequest } from '@porcelain/contracts/projects';
 import { useAtom } from '@effect/atom-react';
 import { Cause, Exit } from 'effect';
 import {
@@ -61,7 +62,10 @@ export function useCommentOnPullRequest(
   );
   return {
     result,
-    submit: async (repository: string, comment: string) => {
+    submit: async (
+      repository: CommentOnPullRequestRequest['repository'],
+      comment: string,
+    ) => {
       const exit = await run({ repository, comment });
       if (!Exit.isSuccess(exit)) return;
       onPosted();

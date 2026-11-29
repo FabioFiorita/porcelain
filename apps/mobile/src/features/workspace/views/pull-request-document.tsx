@@ -298,10 +298,7 @@ function PullRequestConversation({
           everything.
         </Text>
       ) : null}
-      <PullRequestComposer
-        target={target}
-        repository={pullRequestRepository(pull.url)?.toLowerCase()}
-      />
+      <PullRequestComposer target={target} repository={pull.repository} />
     </Box>
   );
 }
@@ -368,7 +365,7 @@ function PullRequestComposer({
   repository,
 }: {
   target: PullRequestRef;
-  repository: string | undefined;
+  repository: PullRequest['repository'];
 }) {
   const [draft, setDraft] = useState<PullRequestCommentDraft>();
   const body = draft?.body ?? '';

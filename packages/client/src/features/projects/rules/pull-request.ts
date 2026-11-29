@@ -1,3 +1,4 @@
+import { updatePorcelainOnComputer } from '@porcelain/client/access/rules';
 import type {
   PullRequestStatus,
   ReadPullRequestResponse,
@@ -499,14 +500,16 @@ export function pullRequestRepository(url: string): string | undefined {
   return /^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\//.exec(url)?.[1];
 }
 
+type CommentRepository = LinkedPullRequest['repository'];
+
 export type PullRequestCommentDraft = {
-  readonly repository: string | undefined;
+  readonly repository: CommentRepository;
   readonly body: string;
 };
 
 export function editPullRequestCommentDraft(
   draft: PullRequestCommentDraft | undefined,
-  repository: string | undefined,
+  repository: CommentRepository,
   body: string,
 ): PullRequestCommentDraft | undefined {
   if (body === '') return undefined;
@@ -515,10 +518,16 @@ export function editPullRequestCommentDraft(
 
 export function pullRequestCommentBlock(
   draft: PullRequestCommentDraft | undefined,
-  repository: string | undefined,
+  repository: CommentRepository,
 ): string | undefined {
-  if (!repository) return 'The GitHub repository could not be confirmed.';
-  if (draft && draft.repository !== repository)
+  if (!repository)
+    return updatePorcelainOnComputer('before commenting on GitHub');
+  if (
+    draft &&
+    (!draft.repository ||
+      draft.repository.owner.toLowerCase() !== repository.owner.toLowerCase() ||
+      draft.repository.repo.toLowerCase() !== repository.repo.toLowerCase())
+  )
     return 'This draft belongs to a different repository. Copy or clear it before commenting here.';
   return undefined;
 }

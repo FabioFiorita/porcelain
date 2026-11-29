@@ -32,31 +32,52 @@ const pending = { name: 'ci/legacy', status: 'PENDING' };
 const failed = { name: 'units', status: 'COMPLETED', conclusion: 'FAILURE' };
 const errored = { name: 'ci/legacy', status: 'COMPLETED', conclusion: 'ERROR' };
 
+it('explains how to enable commenting when the computer omits the repository', () => {
+  expect(pullRequestCommentBlock(undefined, undefined)).toBe(
+    'Update Porcelain on this computer before commenting on GitHub.',
+  );
+});
+
 it('keeps a conversation draft tied to its repository across a refresh', () => {
   const original = editPullRequestCommentDraft(
     undefined,
-    'fixture/project',
+    { owner: 'fixture', repo: 'project' },
     'A draft',
   );
-  expect(pullRequestCommentBlock(original, 'fixture/project')).toBeUndefined();
-  expect(pullRequestCommentBlock(original, 'fixture/replacement')).toBe(
+  expect(
+    pullRequestCommentBlock(original, { owner: 'fixture', repo: 'project' }),
+  ).toBeUndefined();
+  expect(
+    pullRequestCommentBlock(original, {
+      owner: 'fixture',
+      repo: 'replacement',
+    }),
+  ).toBe(
     'This draft belongs to a different repository. Copy or clear it before commenting here.',
   );
   expect(
-    editPullRequestCommentDraft(original, 'fixture/replacement', 'An edit'),
+    editPullRequestCommentDraft(
+      original,
+      { owner: 'fixture', repo: 'replacement' },
+      'An edit',
+    ),
   ).toEqual({
-    repository: 'fixture/project',
+    repository: { owner: 'fixture', repo: 'project' },
     body: 'An edit',
   });
   const cleared = editPullRequestCommentDraft(
     original,
-    'fixture/replacement',
+    { owner: 'fixture', repo: 'replacement' },
     '',
   );
   expect(
-    editPullRequestCommentDraft(cleared, 'fixture/replacement', 'New draft'),
+    editPullRequestCommentDraft(
+      cleared,
+      { owner: 'fixture', repo: 'replacement' },
+      'New draft',
+    ),
   ).toEqual({
-    repository: 'fixture/replacement',
+    repository: { owner: 'fixture', repo: 'replacement' },
     body: 'New draft',
   });
 });

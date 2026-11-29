@@ -1,6 +1,61 @@
 import { expect, test } from './fixtures.ts';
 import { archiveFixture } from '../kit/archive-fixture.ts';
 
+test('the composer uses the repository supplied by the PR read and gates older servers', async ({
+  pairedPage: page,
+  server,
+  app,
+}) => {
+  const main = (await server.project()).worktrees.find((row) => row.main)?.path;
+  if (!main) throw new Error('Missing main checkout');
+  await archiveFixture(main);
+  const draft = 'Check the release notes.';
+  const repository = { owner: 'old_owner', repo: 'old-name' };
+  let legacy = true;
+  await page.route('**/pull-requests/423', async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    if (answer.kind === 'available') {
+      delete answer.pullRequest.repository;
+      if (!legacy) answer.pullRequest.repository = repository;
+    }
+    await route.fulfill({ response, json: answer });
+  });
+  let posted: unknown;
+  await page.route('**/pull-requests/423/comments', async (route) => {
+    posted = route.request().postDataJSON();
+    await route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Invalid request',
+      },
+    });
+  });
+
+  await page.setViewportSize({ width: 1440, height: 896 });
+  await app.reload();
+  await page.getByRole('button', { name: /^Open PR #423/ }).click();
+  const composer = page.getByRole('form', { name: 'Comment on GitHub' });
+  const input = composer.getByRole('textbox');
+  const submit = composer.getByRole('button', { name: 'Comment', exact: true });
+  await input.fill(draft);
+  await expect(submit).toBeDisabled();
+  await expect(composer).toContainText(
+    'Update Porcelain on this computer before commenting on GitHub.',
+  );
+  expect(posted).toBeUndefined();
+
+  legacy = false;
+  await page.reload();
+  await input.fill(draft);
+  await submit.click();
+  await expect(composer.getByRole('alert')).toHaveText('Invalid request');
+  await expect(input).toHaveValue(draft);
+  expect(posted).toEqual({ repository, comment: draft });
+});
+
 for (const width of [1440, 414]) {
   test(`a PR opens in the current workspace and unavailable GitHub state retries without moving its card at ${width}px`, async ({
     pairedPage: page,
