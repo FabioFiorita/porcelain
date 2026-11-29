@@ -35,7 +35,7 @@ import {
   MarkdownReader,
   scrollToFragment,
   useDirectoryIfReady,
-  useMarkdownDocument,
+  markdownReaderDocument,
   useReaderPlaces,
   useDiskChangeNotice,
   useFileDraft,
@@ -238,8 +238,11 @@ function ReadableFileDocument({
   const { element: reader, attach: attachReader } =
     useElement<HTMLDivElement>();
   const reading =
-    kind === 'markdown' && mode === 'rendered' && (!large || renderLarge);
-  const markdown = useMarkdownDocument(reading ? text : '');
+    !editing &&
+    kind === 'markdown' &&
+    mode === 'rendered' &&
+    (!large || renderLarge);
+  const markdown = reading ? markdownReaderDocument(text) : undefined;
   const places = useReaderPlaces();
   const openPath = (target: string, hash: string) => {
     if (target !== path) {
@@ -268,11 +271,9 @@ function ReadableFileDocument({
       >
         {draftState.diskChanged.has(editorId) ? 'Changed on disk just now' : ''}
       </span>
-      {kind === 'markdown' &&
-        mode === 'rendered' &&
-        (!large || renderLarge) && (
-          <MarkdownOutlineMenu outline={markdown.outline} root={reader} />
-        )}
+      {markdown && (
+        <MarkdownOutlineMenu outline={markdown.outline} root={reader} />
+      )}
       {kind !== 'code' && (
         <Tabs
           value={mode}
@@ -388,7 +389,7 @@ function ReadableFileDocument({
         />
       </div>
     );
-  else if (kind === 'markdown')
+  else if (markdown)
     rendered = (
       <MarkdownReader
         key={path}
@@ -403,7 +404,7 @@ function ReadableFileDocument({
         }}
       />
     );
-  else
+  else if (kind === 'html')
     rendered = (
       <HtmlPreview
         key={path}

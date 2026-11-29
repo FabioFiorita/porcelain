@@ -71,4 +71,5 @@ Automated coverage: `files-edit.test.tsx`.
 ## Gotchas
 
 - Autosave waits three seconds after the last edit; each edit restarts it. Mod+S with editor focus or Done saves immediately.
+- When editing from Markdown Reader, parsing and outline generation pause until the Reader returns.
 - Per-worktree tabs survive reload and can duplicate names/splits: close leftovers or reset the instance before the recipe.
