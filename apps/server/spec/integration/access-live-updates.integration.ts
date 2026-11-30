@@ -60,7 +60,9 @@ test('every subscription is confirmed, including an empty replacement', async ({
   await connection.follow({ projects: [], worktrees: [] });
 
   for (let index = 0; index < 2; index += 1) {
-    const notice = await connection.next(() => true);
+    const notice = await connection.next(
+      (notice) => notice.type === 'subscribed',
+    );
     expect(notice).toStrictEqual({ type: 'subscribed' });
     expect(notice).toEqual(
       expect.schemaMatching(
@@ -141,9 +143,9 @@ test('an explicitly followed ignored file is watched before its subscription is 
       },
     ],
   });
-  expect(await connection.next(() => true)).toStrictEqual({
-    type: 'subscribed',
-  });
+  expect(
+    await connection.next((notice) => notice.type === 'subscribed'),
+  ).toStrictEqual({ type: 'subscribed' });
   await session.writeFile('agent-cache/state.txt', 'After confirmation\n');
   expect(await connection.next(isWorktree('files'))).toStrictEqual(
     worktreeNotice(session, 'files'),
