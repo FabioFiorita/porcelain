@@ -57,24 +57,29 @@ const databaseFileDigest = Effect.fn('Installer.databaseFileDigest')(function* (
   return digest.digest('hex');
 });
 
+const emptyFileDigest = createHash('sha256').digest('hex');
+
 export const databaseMatchesBackup = Effect.fn(
   'Installer.databaseMatchesBackup',
 )(function* (directory: string, backup: string) {
   const path = yield* Path.Path;
   for (const file of databaseFiles) {
     if (file.endsWith('-shm')) continue;
-    const saved = yield* databaseFileDigest(path.join(backup, file));
-    const current = yield* databaseFileDigest(path.join(directory, file));
+    const absent = file.endsWith('-wal') ? emptyFileDigest : undefined;
+    const saved =
+      (yield* databaseFileDigest(path.join(backup, file))) ?? absent;
+    const current =
+      (yield* databaseFileDigest(path.join(directory, file))) ?? absent;
     if (current !== saved) return false;
   }
   return true;
 });
 
-export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(
+const prepareDatabaseBackup = Effect.fn('Installer.prepareDatabaseBackup')(
   function* (dataDirectory: string, backup: string) {
     const fs = yield* FileSystem.FileSystem;
     const pathApi = yield* Path.Path;
-    const prepared = yield* Effect.gen(function* () {
+    return yield* Effect.gen(function* () {
       const entries = yield* fs.readDirectory(backup);
       const files = databaseFiles.filter((file) => entries.includes(file));
       if (files.length > 0 && !files.includes('inventory.sqlite'))
@@ -155,6 +160,23 @@ export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(
           }),
       ),
     );
+  },
+);
+
+export const validateDatabaseBackup = Effect.fn(
+  'Installer.validateDatabaseBackup',
+)((dataDirectory: string, backup: string) =>
+  prepareDatabaseBackup(dataDirectory, backup).pipe(
+    Effect.asVoid,
+    Effect.scoped,
+  ),
+);
+
+export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(
+  function* (dataDirectory: string, backup: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const pathApi = yield* Path.Path;
+    const prepared = yield* prepareDatabaseBackup(dataDirectory, backup);
     yield* Effect.gen(function* () {
       const previous = yield* fs.makeTempDirectory({
         directory: dataDirectory,

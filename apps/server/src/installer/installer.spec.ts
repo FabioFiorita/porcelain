@@ -491,9 +491,9 @@ it.each(['restore-previous', 'restart-current', 'finish-update'] as const)(
   },
 );
 
-async function interruptedRollback() {
+async function interruptedRollback(entry: 'running' | 'stopped' = 'stopped') {
   await install();
-  await stopService();
+  if (entry === 'stopped') await stopService();
   const backup = join(root, 'saved-database');
   mkdirSync(backup);
   writeDatabase(join(backup, 'inventory.sqlite'), 'saved database');
@@ -590,20 +590,28 @@ it('retains trial ownership after staging fails so another recovery command can 
 });
 
 it.each([
-  { request: { action: 'recover' }, journalFormat: 'linked' },
+  { request: { action: 'recover' }, journalFormat: 'linked', entry: 'stopped' },
   {
     request: { action: 'update', allowDowngrade: false },
     journalFormat: 'linked',
+    entry: 'stopped',
   },
-  { request: { action: 'recover' }, journalFormat: 'legacy' },
+  { request: { action: 'recover' }, journalFormat: 'legacy', entry: 'stopped' },
+  { request: { action: 'recover' }, journalFormat: 'legacy', entry: 'running' },
   {
     request: { action: 'update', allowDowngrade: false },
     journalFormat: 'legacy',
+    entry: 'stopped',
+  },
+  {
+    request: { action: 'update', allowDowngrade: false },
+    journalFormat: 'legacy',
+    entry: 'running',
   },
 ] as const)(
-  'keeps a departed standalone server’s writes on service $request.action with a $journalFormat journal',
-  async ({ request, journalFormat }) => {
-    const journal = await interruptedRollback();
+  'keeps newer writes and a $entry unit on service $request.action with a $journalFormat journal',
+  async ({ request, journalFormat, entry }) => {
+    const journal = await interruptedRollback(entry);
     writeDatabase(database(), 'written after the backup');
     renameSync(runtime(), join(root, 'runtime.previous'));
     writeRuntime(runtime(), '2.0.0');
@@ -620,7 +628,34 @@ it.each([
     );
     expect(readFileSync(journal, 'utf8')).toBe(before);
     expect(record('installed.json')).toEqual({ version: '2.0.0' });
-    expect(service).toBeUndefined();
+    expect(await execute({ action: 'status' })).toMatchObject({
+      status: { running: entry === 'running' },
+    });
+  },
+);
+
+it.each(['live', 'backup'] as const)(
+  'rolls back an unchanged legacy database in place with an empty %s WAL',
+  async (side) => {
+    const journal = await interruptedRollback();
+    renameSync(runtime(), join(root, 'runtime.previous'));
+    writeRuntime(runtime(), '2.0.0');
+    writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
+    const wal =
+      side === 'live'
+        ? `${database()}-wal`
+        : join(root, 'saved-database/inventory.sqlite-wal');
+    writeFileSync(wal, '');
+    const inode = statSync(database()).ino;
+    await expect(
+      execute({ action: 'recover' }, '2.0.0'),
+    ).resolves.toMatchObject({
+      result: { recovered: true },
+    });
+    expect(statSync(database()).ino).toBe(inode);
+    expect(readDatabase(database())).toBe('saved database');
+    expect(record('installed.json')).toEqual({ version: '1.0.0' });
+    expect(existsSync(journal)).toBe(false);
   },
 );
 
@@ -659,7 +694,7 @@ it.each(['stopped', 'status unavailable'] as const)(
 );
 
 it('holds the data directory lease while promoting the restored database', async () => {
-  await interruptedRollback();
+  await killedTrial('current');
   const claims: string[] = [];
   const files = await Effect.runPromise(
     Effect.gen(function* () {
@@ -691,6 +726,7 @@ it('holds the data directory lease while promoting the restored database', async
     result: { recovered: true },
   });
   expect(claims).toEqual(['Failure']);
+  expect(readDatabase(database())).toBe('saved database');
   expect(existsSync(join(data, 'server.lock'))).toBe(false);
 });
 
