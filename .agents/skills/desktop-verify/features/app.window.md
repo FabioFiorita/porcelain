@@ -34,6 +34,8 @@ On Linux, drive step 5 and quit through the lifecycle's `stop()` or the card's s
 
 To check Quit with a draft, edit a file and request Quit while its text is unsaved. The native question offers Keep editing and Quit without saving. Choose Keep editing, save the file, then quit and relaunch the same profile to read it back. Repeat with an outside edit that blocks saving. Keep editing must leave the draft and Copy draft available. After resolving the draft, Quit exits without a question.
 
+With an unsaved draft, close the window. Choose Keep editing or press Escape and confirm the draft is still open. Choose Close without saving on a second close and verify the file on disk retains its saved content.
+
 Automated coverage: `window.e2e.ts`.
 
 ## Gotchas

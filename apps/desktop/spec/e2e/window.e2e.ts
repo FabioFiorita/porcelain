@@ -206,6 +206,62 @@ test('Quit lets the editor keep a draft that could not be saved', async ({
   expect(app.output.join('').split(QUIT_QUESTION_MARKER)).toHaveLength(2);
 });
 
+test('Close Window lets the user keep or discard a conflicted draft', async ({
+  desktop,
+}) => {
+  const file = join(desktop.repository, 'notes.txt');
+  await writeFile(file, 'Original note.\n');
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  const editor = await openNotesEditor(page);
+  await page.keyboard.insertText('Keep my draft.\n');
+  await writeFile(file, 'An outside edit.\n');
+  await editor.press('ControlOrMeta+s');
+  await expect(page.getByRole('alert')).toContainText(
+    'Your draft is kept here.',
+  );
+
+  const question = 'Porcelain e2e: close question ';
+  await app.electron.evaluate(({ BrowserWindow, dialog }, marker) => {
+    let response = 0;
+    dialog.showMessageBoxSync = (
+      _view: unknown,
+      options?: MessageBoxOptions,
+    ) => {
+      process.stderr.write(
+        marker +
+          JSON.stringify({
+            buttons: options?.buttons,
+            defaultId: options?.defaultId,
+            cancelId: options?.cancelId,
+          }) +
+          '\n',
+      );
+      return response++;
+    };
+    BrowserWindow.getAllWindows()[0]?.close();
+  }, question);
+  const safeQuestion =
+    question +
+    JSON.stringify({
+      buttons: ['Keep editing', 'Close without saving'],
+      defaultId: 0,
+      cancelId: 0,
+    });
+  const questionCount = () =>
+    app.output.join('').split(safeQuestion).length - 1;
+  await expect.poll(questionCount).toBe(1);
+  await expect(editor).toContainText('Keep my draft.');
+  const closed = page.waitForEvent('close');
+  await app.electron.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.close();
+  });
+  await closed;
+  await expect.poll(questionCount).toBe(2);
+  expect(await readFile(file, 'utf8')).toBe('An outside edit.\n');
+});
+
 test('Quit without saving closes an ordinary unsaved draft after confirmation', async ({
   desktop,
 }) => {
