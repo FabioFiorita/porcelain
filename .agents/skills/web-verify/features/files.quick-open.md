@@ -21,6 +21,7 @@ Quick open searches eligible worktree file names and opens the chosen file docum
 ## How to get to it (user POV)
 
 - `Mod+P` (`ControlOrMeta+p` with the browser driver) while reading the worktree, including with the Files panel closed. It opens the command dialog "Find a file" with combobox "Find a file by name".
+- The navigator’s Keyboard shortcuts dialog lists the key under Workspace → Find a file.
 - Pressing `Mod+P` again closes it.
 
 ## Driving it with browser
