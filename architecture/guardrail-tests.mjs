@@ -6,7 +6,7 @@ import {
   strictEqual,
   throws,
 } from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   chmodSync,
@@ -22,6 +22,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { parse } from 'yaml';
 import { Effect } from 'effect';
 import { Statement } from 'effect/sql';
@@ -418,14 +419,14 @@ async function checkCiInputs(entry) {
   }
 }
 
-function ciSelectionFixture(entry) {
+async function ciSelectionFixture(entry) {
   const root = fixtureRoot('porcelain-ci-selection-');
   const repository = fileURLToPath(new URL('../', import.meta.url));
-  const run = (command, args, env = {}) => {
-    const result = spawnSync(command, args, {
+  const execute = promisify(execFile);
+  const git = (...args) => {
+    const result = spawnSync('git', args, {
       cwd: root,
       encoding: 'utf8',
-      env: { ...process.env, ...env },
     });
     if (result.error) throw result.error;
     strictEqual(result.status, 0, result.stdout + result.stderr);
@@ -457,9 +458,9 @@ function ciSelectionFixture(entry) {
     writeFiles(root, entry.files);
     for (const fixture of entry.cases)
       if (fixture.source) writeFiles(root, { [fixture.path]: fixture.source });
-    run('git', ['init', '--quiet']);
-    run('git', ['add', '.']);
-    run('git', [
+    git('init', '--quiet');
+    git('add', '.');
+    git(
       '-c',
       'user.name=CI fixture',
       '-c',
@@ -470,10 +471,10 @@ function ciSelectionFixture(entry) {
       '--quiet',
       '-m',
       'Create CI selection fixture',
-    ]);
-    const base = run('git', ['rev-parse', 'HEAD']).trim();
+    );
+    const base = git('rev-parse', 'HEAD').trim();
     const planner = join(repository, 'ci/check-plan.ts');
-    const runtimePlanner = 'ci/runtime-plan.ts';
+    const runtimePlanner = join(repository, 'ci/runtime-plan.ts');
     const workflow = parse(
       readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8'),
     );
@@ -487,8 +488,8 @@ function ciSelectionFixture(entry) {
       if (path) {
         writeFileSync(path, original + '\n');
         for (const removed of fixture.remove ?? []) rmSync(join(root, removed));
-        run('git', ['add', '--', fixture.path, ...(fixture.remove ?? [])]);
-        run('git', [
+        git('add', '--', fixture.path, ...(fixture.remove ?? []));
+        git(
           '-c',
           'user.name=CI fixture',
           '-c',
@@ -499,36 +500,37 @@ function ciSelectionFixture(entry) {
           '--quiet',
           '-m',
           fixture.name,
-        ]);
+        );
       }
-      const plan = (suite) =>
-        JSON.parse(
-          run(process.execPath, [planner, suite, '--ci', '--list'], {
+      const runPlanner = (...args) =>
+        execute(process.execPath, args, {
+          cwd: root,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
             DIFF_BASE: base,
             RELEASE_LANE: String(fixture.release ?? false),
-          }),
-        );
+          },
+        });
+      const plan = (suite) => runPlanner(planner, suite, '--ci', '--list');
       if (fixture.unitProjects)
         deepStrictEqual(
-          plan('unit').map((id) => id.split('#')[0]),
+          JSON.parse((await plan('unit')).stdout).map((id) => id.split('#')[0]),
           fixture.unitProjects,
           `${fixture.name}: affected unit projects`,
         );
+      const [staticOutput, runtimeOutput] = (
+        await Promise.allSettled([plan('static'), runPlanner(runtimePlanner)])
+      ).map((result) => {
+        if (result.status === 'rejected') throw result.reason;
+        return result.value.stdout;
+      });
       strictEqual(
-        plan('static').includes('//#test:rules'),
+        JSON.parse(staticOutput).includes('//#test:rules'),
         fixture.rules ?? false,
         `${fixture.name}: test:rules affected selection`,
       );
-      const outputs = run(
-        process.execPath,
-        [join(repository, runtimePlanner)],
-        {
-          DIFF_BASE: base,
-          RELEASE_LANE: String(fixture.release ?? false),
-        },
-      )
-        .trim()
-        .split('\n');
+      const outputs = runtimeOutput.trim().split('\n');
       const selected = [
         'server',
         'web-integration',
@@ -564,7 +566,7 @@ function ciSelectionFixture(entry) {
           `integration=${JSON.stringify(fixture.integration)}`,
           `${fixture.name}: integration spec output`,
         );
-      if (path) run('git', ['reset', '--hard', '--quiet', base]);
+      if (path) git('reset', '--hard', '--quiet', base);
       process.stdout.write(`PASS ci-affected-selection: ${fixture.name}\n`);
     }
   } finally {
@@ -892,7 +894,7 @@ export async function runGuardrailCases(named = []) {
       );
       process.stdout.write('PASS ci-action-pins: actual ci.yml\n');
     } else if (entry.rule === 'ci-affected-selection') {
-      ciSelectionFixture(entry);
+      await ciSelectionFixture(entry);
     } else if (entry.rule === 'ci-task-inputs') {
       await checkCiInputs(entry);
     } else if (entry.rule === 'ci-landing-completion') {
