@@ -52,6 +52,7 @@ The desktop app lists projects from local and remote computers together, each wi
 - Desktop shell only. Settings → `Computers` (`/settings/computers`) → `Pairing link` → `Add`; then the sidebar (phone width: `Toggle Sidebar`, or `ControlOrMeta+b`) → project with the remote computer badge → its worktree card.
 - Route `/remotes/<environmentId>/<projectId>/<worktreeId>` (full page load works once the remote is saved; it redirects to `/` when the remote is unknown or the shell is not desktop).
 - After a successful inventory read, an offline reload keeps the remote projects in the sidebar with "Computer unavailable".
+- When a computer has multiple saved addresses, a silent preferred route gets a 500 ms head start. A verified alternate can connect during the preferred route’s timeout.
 - A first live handshake that never becomes ready changes to unavailable when it times out. Try again starts the next attempt and Computer settings opens the saved computer.
 - Once the app shows a worktree on this computer, the open review, Files panel, and editor stay mounted through connection checks, reconnects and offline periods. Writes are disabled until the computer is online. A computer that needs pairing or an update, reports a different identity, or has never shown a worktree in this session still uses the existing recovery flow.
 
@@ -84,7 +85,7 @@ Required instance mode: `--desktop`.
 
 ### The remote's disk shows live
 
-5. Click button `Side panel`, click tab `Files`, Right-click treeitem `README.md`, click menuitem `Open file`
+5. Open `Files` in the `Side panel` navigation if the tree is hidden, right-click treeitem `README.md`, and click menuitem `Open file`.
    Expect: title "README.md — remote-sample · Remote journey computer".
 6. Click tab `Source`
    Expect: the code shows "# Sample repository" and "A change to review.".
@@ -99,6 +100,8 @@ For a slow connection, hold responses to one open folder and its open text file 
    Expect: the local workspace with button "Mark README.md as reviewed" (this computer's README carries no mark).
 
 ### The computer drops off the network
+
+For route fallback, put two independent forwarders in front of the second server and add each address with a freshly minted pairing link. While one address still answers, hold the preferred address's health response and reload the already saved remote workspace. Check that the browser opens the alternate's live socket before the preferred probe's 2.5-second deadline and that the review appears. The held request ends once the alternate is verified.
 
 At 1440px wide with both sidebars open, open README.md from Files, choose Edit, and type a draft. Before autosave, close the remote live WebSocket and refuse both replacement sockets and HTTP requests to that remote origin. Confirm a failed remote health check.
 
