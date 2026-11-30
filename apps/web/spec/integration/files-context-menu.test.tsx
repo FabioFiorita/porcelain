@@ -204,6 +204,10 @@ test.for(
     });
     await repo.write('beta/second.md', 'Second folder\n');
     const held = fetchGate.holdNextDirectoryRead('beta');
+    const create =
+      outcome === 'cancel' || outcome === 'empty'
+        ? undefined
+        : fetchGate.holdNextPost('/files');
     const page = await render.workspace();
     await page.viewport(width, 896);
     if (width === 414) {
@@ -235,26 +239,32 @@ test.for(
         await userEvent.keyboard('{Home}x');
         await expect.element(name).toHaveValue(`x${value}`);
       }
+      create?.arm();
       if (outcome === 'blur')
         await page
           .getByRole('textbox', { name: 'Search files', exact: true })
           .click();
       else
         await userEvent.keyboard(outcome === 'cancel' ? '{Escape}' : '{Enter}');
-      await expect.element(name).not.toBeInTheDocument();
-      if (outcome === 'cancel' || outcome === 'empty')
+      if (create) {
+        await create.requested;
+        create.release();
+        await create.finished;
+      } else
         await expect
           .element(
             page.getByRole('treeitem', { name: 'second.md', exact: true }),
           )
           .toBeVisible();
-      await expect
-        .poll(async () =>
-          (await server.directory('beta')).entries.map((entry) => entry.name),
-        )
-        .toEqual(entries);
+      await expect.element(name).not.toBeInTheDocument();
+      await expect(
+        server
+          .directory('beta')
+          .then((directory) => directory.entries.map((entry) => entry.name)),
+      ).resolves.toEqual(entries);
     } finally {
       held.release();
+      create?.release();
     }
   },
 );
