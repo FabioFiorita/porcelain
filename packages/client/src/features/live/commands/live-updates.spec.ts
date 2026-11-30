@@ -840,29 +840,33 @@ it.effect('records the close code and excludes untrusted close reasons', () =>
 );
 
 it.effect(
-  'keeps the socket and applies the latest subscription when a resume reply misses its deadline but pongs arrive',
+  'refreshes only after the retry acknowledges an unchanged subscription on a responsive socket',
   () =>
     Effect.gen(function* () {
       const subject = yield* connectedSession;
       const first = subject.first;
+      const subscription = {
+        projects: ['11111111-1111-4111-8111-111111111111'],
+        worktrees: [],
+      } as const;
+      subject.live.subscribe(subscription);
+      expect(yield* Queue.take(first.followed)).toStrictEqual(subscription);
       first.holdFollowReply();
       subject.activity.resume();
       yield* Queue.take(first.followed);
       yield* TestClock.adjust(5000);
       expect(first.hasHeldReply()).toBe(true);
       expect(first.pongs()).toBe(1);
-      const subscription = {
-        projects: ['11111111-1111-4111-8111-111111111111'],
-        worktrees: [],
-      } as const;
-      subject.live.subscribe(subscription);
+      first.holdFollowReply();
       yield* TestClock.adjust(5000);
       expect(subject.port.state.value).toBe('connected');
       expect(first.pongs()).toBe(2);
       expect(yield* Queue.size(first.closed)).toBe(0);
+      expect(subject.refreshes()).toBe(0);
+      expect(yield* Queue.size(first.followed)).toBe(1);
       expect(yield* Queue.take(first.followed)).toStrictEqual(subscription);
-      yield* Queue.take(subject.refreshed);
       first.releaseFollowReply();
+      yield* Queue.take(subject.refreshed);
       yield* TestClock.adjust(5000);
       expect(subject.port.state.value).toBe('connected');
       expect(subject.refreshes()).toBe(1);
