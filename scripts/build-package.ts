@@ -248,14 +248,15 @@ porcelain service update
 \`\`\`
 
 State lives in \`~/.porcelain/\`; pass \`--data-directory\` to keep it somewhere
-else. Use \`porcelain serve --help\` for all options.
+else. Use \`npx @fabiofiorita/porcelain@latest serve --help\` for all options.
 
-Nothing can reach the server until you pair a device. On the machine running
-it, \`porcelain pair "Phone" --address <the address serve printed>\` prints a
-link that works once; open it on the device itself. The address must be one
-this server answers at, and the not-paired screen in the browser shows the
-whole command with that device's own origin already filled in. \`porcelain devices\` lists what is paired and
-\`porcelain revoke <id>\` ends it.
+To pair a browser, open the address the server prints. Run the pairing command
+shown there on the server machine, using
+\`npx @fabiofiorita/porcelain@latest pair\` in place of \`porcelain pair\` if you
+started the server with \`npx\`. Open the single-use link on the device you want
+to pair. The command uses the browser's address so the device can reach the
+server. Run \`devices\` to list paired devices and \`revoke <id>\` to unpair one,
+using the same CLI prefix as for \`pair\`.
 
 ## Background service
 
