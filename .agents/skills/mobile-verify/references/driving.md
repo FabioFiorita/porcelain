@@ -11,8 +11,9 @@ D=(/private/instance/agent-device --config /private/instance/agent-device.json -
 "${D[@]}" fill @eN 'text'
 "${D[@]}" wait text Online 45000
 "${D[@]}" screenshot /private/evidence/settings.png
-"${D[@]}" close
 ```
+
+At teardown, run the card's stop command to release the app's claim before the device owner closes the device.
 
 Use `mobile.bundleIdentifier` from connection.json rather than assuming the example bundle ID. Refresh `snapshot -i` before using refs; ref numbers from another snapshot can address a different node. Native tab selected traits may be missing; inspect a screenshot and the destination heading.
 
@@ -20,7 +21,7 @@ Use `mobile.bundleIdentifier` from connection.json rather than assuming the exam
 
 For deep links use the development scheme with `__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1`, e.g. `porcelain.dev://files?__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1`. Accept an iOS open-link confirmation when present. A development-client cold launch must reconnect to `mobile.metroUrl` (the development-client URL is `porcelain.dev://expo-development-client/?url=<encoded Metro URL>&` followed by the same flags).
 
-Fixture commands remain on the lifecycle CLI: `pairing-link`, `agent`, and `server` readbacks (run the CLI without arguments for options). A one-time link expires and works once. Pairing happens through Settings; wait for the Pair control to be enabled. Keep links, config and screenshots containing them private. The CLI records its deterministic operations, not your driver calls; save snapshots/screenshots/readbacks yourself in evidenceDirectory.
+Use the lifecycle CLI's `walkthrough sample` to seed a ready Walkthrough. Run the CLI without arguments for fixture, pairing and server readback commands. A one-time link expires and works once. Pairing happens through Settings; wait for the Pair control to be enabled. Keep links, config and screenshots containing them private. The CLI records its deterministic operations, not your driver calls; save snapshots/screenshots/readbacks yourself in evidenceDirectory.
 
 Relaunch the development client with that development-client URL, not `open --relaunch`: a plain relaunch brings back the Expo tools button, which covers the top bar's trailing buttons. Never run `close` on a device tool's bound session; it ends the lease's session, and only a new lease (device close with shutdown, then open) recovers it.
 
