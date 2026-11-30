@@ -181,10 +181,10 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
     expect(retained.walkthrough?.id).toBe(secondId);
     expect(retained.attempt?.state).toEqual(state);
     expect(retained.freshness).toBe('current');
+    expect(
+      title(await read(session, { method: 'GET', path: '/api/inventory' })),
+    ).toBe('Finished evidence fixture');
   }
-  expect(
-    title(await read(session, { method: 'GET', path: '/api/inventory' })),
-  ).toBe('Finished evidence fixture');
   await session.git('commit', '--allow-empty', '-m', 'Advance during update');
   expect((await readState()).freshness).toBe('current');
   await session.git('reset', '--hard', secondHead);
