@@ -74,8 +74,15 @@ test('durable pins remain reachable before their containing directory has been r
 });
 
 test('clearing search restores browse and pinned entries without search matches', () => {
+  const paths = [...input.paths];
+  Object.defineProperty(paths, 0, {
+    get() {
+      throw new Error('Blank search read the path index');
+    },
+  });
   const result = filePreferenceEntries({
     ...input,
+    paths,
     query: ' ',
     showHidden: false,
   });
