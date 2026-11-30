@@ -507,32 +507,82 @@ async function interruptedRollback() {
   return journal;
 }
 
-it('rolls back SQLite changes from a killed trial that still owns the stale lease', async () => {
+async function killedTrial(boot: 'current' | 'previous') {
   const journal = await interruptedRollback();
   renameSync(runtime(), join(root, 'runtime.previous'));
   writeRuntime(runtime(), '2.0.0');
   writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
   symlinkSync(journal, join(data, 'service-update.json'));
   const lock = join(data, 'server.lock');
+  const owner = join(lock, 'owner.json');
+  const backup = join(root, 'saved-database');
+  const exitedPid = spawnSync(process.execPath, ['-e', '']).pid;
   mkdirSync(lock);
   writeFileSync(
-    join(lock, 'owner.json'),
+    owner,
     JSON.stringify({
-      pid: spawnSync(process.execPath, ['-e', '']).pid,
+      pid: exitedPid,
       token: 'killed-trial',
       bootId:
         process.platform === 'linux'
-          ? readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
+          ? boot === 'previous'
+            ? 'previous boot'
+            : readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
           : undefined,
-      witness: join(root, 'saved-database'),
+      witness: backup,
     }),
   );
+  return { journal, owner, backup, exitedPid };
+}
+
+it.each(['current', 'previous'] as const)(
+  'rolls back SQLite changes from a killed trial with an intact lease from the %s boot',
+  async (boot) => {
+    const { journal, owner } = await killedTrial(boot);
+    await expect(
+      execute({ action: 'recover' }, '2.0.0'),
+    ).resolves.toMatchObject({
+      result: { recovered: true },
+    });
+    expect(readDatabase(database())).toBe('saved database');
+    expect(record('installed.json')).toEqual({ version: '1.0.0' });
+    expect(existsSync(journal)).toBe(false);
+    expect(existsSync(owner)).toBe(false);
+  },
+);
+
+it('retains trial ownership after staging fails so another recovery command can roll back', async () => {
+  const { journal, owner, backup, exitedPid } = await killedTrial('current');
+  const files = await Effect.runPromise(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      return {
+        ...fs,
+        copyFile: (from: string, to: string) =>
+          fs.copyFile(
+            from.startsWith(backup) ? join(root, 'failed-copy') : from,
+            to,
+          ),
+      };
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+  await expect(
+    execute({ action: 'recover' }, '2.0.0', source, files),
+  ).rejects.toThrow('Could not prepare database backup');
+  expect(readDatabase(database())).toBe('interrupted database');
+  const retained = Schema.decodeUnknownSync(
+    Schema.fromJsonString(
+      Schema.Struct({ token: Schema.String, witness: Schema.String }),
+    ),
+  )(readFileSync(owner, 'utf8'));
+  expect(retained.witness).toBe(backup);
+  writeFileSync(owner, JSON.stringify({ ...retained, pid: exitedPid }));
   await expect(execute({ action: 'recover' }, '2.0.0')).resolves.toMatchObject({
     result: { recovered: true },
   });
   expect(readDatabase(database())).toBe('saved database');
-  expect(record('installed.json')).toEqual({ version: '1.0.0' });
   expect(existsSync(journal)).toBe(false);
+  expect(existsSync(owner)).toBe(false);
 });
 
 it.each([
