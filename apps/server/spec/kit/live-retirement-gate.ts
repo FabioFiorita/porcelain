@@ -26,7 +26,8 @@ export function gatedLiveConnector(
     connect: (channel) =>
       connector.connect({
         ...channel,
-        terminate: () => wait.pipe(Effect.andThen(channel.terminate())),
+        terminate: (reason) =>
+          wait.pipe(Effect.andThen(channel.terminate(reason))),
       }),
   };
 }
