@@ -99,23 +99,12 @@ export class ReadInventoryUseCase extends Context.Service<
               Effect.gen(function* () {
                 const metadata = yield* walkthroughs.execute({
                   projectId: project.id,
-                  worktreeIds: project.worktrees.map((worktree) => worktree.id),
+                  worktrees: project.worktrees,
                 });
                 const walkthroughSettings = metadata.settings;
                 const titles = metadata.titles;
                 const worktrees = project.worktrees.map((worktree) => {
-                  const run = metadata.runs.find(
-                    (run) =>
-                      run?.worktreeId === worktree.id &&
-                      run.branch === worktree.branch &&
-                      run.state.status === 'ready',
-                  );
-                  const title =
-                    run?.state.status === 'ready' &&
-                    run.branch !== undefined &&
-                    run.branch === worktree.branch
-                      ? run.state.content.title
-                      : undefined;
+                  const title = metadata.walkthroughTitles.get(worktree.id);
                   const pull = titles.find(
                     (pull) => pull.branch === worktree.branch,
                   );
