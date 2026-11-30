@@ -8,7 +8,7 @@ Porcelain is built by one developer working with coding agents, and it moves qui
 
 Pull requests into `main` run affected checks and a lightweight Decisions API check. The owner reviews outside contributions and consequential changes. Routine owner changes land after green checks. A maintainer can request a hosted review with `agent-review`.
 
-A promotion PR from `main` into `release` runs every runtime suite and a hosted agent review. A version tag on that qualified main commit publishes the release. The pull request and release sections of the development guide describe the gates.
+Open a promotion PR from `main` into `release` once `main checks` passes for the current `main` commit. The promotion can reuse that run when the merge has the same tree, and it also runs a hosted agent review. A version tag on the qualified commit publishes the release. The [release skill](.agents/skills/release/SKILL.md) describes the steps and gates.
 
 ### Hosted automation
 
