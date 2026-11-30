@@ -1,5 +1,6 @@
 import { expect } from 'vite-plus/test';
 import {
+  checkTrialAdmission,
   closeStartedApplication,
   failOwnerStartup,
   interruptApplicationStartup,
@@ -49,4 +50,25 @@ test('native startup interruption drains acquired jobs, persistence and the dire
     events: closedEvents,
     locked: false,
   });
+});
+
+test('the replacement admits requests and starts jobs only after recording cutover', async () => {
+  const result = await checkTrialAdmission();
+  expect(result).toMatchObject({
+    phase: 'committing',
+    before: {
+      write: 503,
+      owner: 503,
+      jobs: [],
+      journal: { installed: { version: '1.0.0' }, target: '2.0.0' },
+    },
+    after: {
+      write: 200,
+      body: 'accepted',
+      owner: 200,
+      jobs: ['job-started'],
+      journal: { healthy: true, target: '2.0.0' },
+    },
+  });
+  expect(result.before?.journal).not.toHaveProperty('healthy');
 });

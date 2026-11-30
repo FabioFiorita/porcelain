@@ -17,6 +17,10 @@ import { DataDirectoryOwnedError } from './errors/data-directory-owned-error.ts'
 import { OwnerSocketUnreadableError } from './errors/owner-socket-unreadable-error.ts';
 import { restrictOwnerSocket } from './owner-socket.ts';
 import { releaseInOrder } from './release-in-order.ts';
+import {
+  prepareServiceCutover,
+  type ServiceRuntimeIdentity,
+} from '../installer/service-cutover.ts';
 
 export type OpenServer = (input: {
   settings: ServerSettings;
@@ -27,6 +31,7 @@ type ApplicationStarter = {
   openServer: OpenServer;
   ownerProbe: OwnerProbe;
   clock: Clock.Clock;
+  serviceRuntime?: ServiceRuntimeIdentity | undefined;
 };
 type RuntimeParts = {
   opened?: OpenedServer | undefined;
@@ -97,6 +102,10 @@ export const startApplication = Effect.fn('startApplication')(function* (
           new OwnerSocketUnreadableError(socketPath, probe.reason),
         );
       yield* fs.remove(socketPath, { force: true });
+      const cutover = yield* prepareServiceCutover(
+        { ...settings, dataDirectory: directory },
+        starter.serviceRuntime,
+      );
       parts.opened = yield* starter
         .openServer({
           settings: { ...settings, dataDirectory: directory },
@@ -106,12 +115,19 @@ export const startApplication = Effect.fn('startApplication')(function* (
         .pipe(Scope.provide(applicationScope));
       yield* Scope.addFinalizer(applicationScope, shutDown(parts));
       const opened = parts.opened;
-      for (const job of opened.jobs) {
-        parts.jobs.push(job);
-        yield* job.start();
-      }
+      const startJobs = Effect.forEach(
+        opened.jobs,
+        (job) => {
+          parts.jobs.push(job);
+          return job.start();
+        },
+        { discard: true },
+      );
+      if (cutover === undefined) yield* startJobs;
+      let acceptingRequests = false;
+      const admit = cutover === undefined ? undefined : () => acceptingRequests;
       const network = yield* opened.network
-        .start({ host, port })
+        .start({ host, port }, admit)
         .pipe(Scope.provide(applicationScope));
       parts.listeners.push(network);
       const address = network.address;
@@ -119,10 +135,15 @@ export const startApplication = Effect.fn('startApplication')(function* (
       reach.port = Number(new URL(address).port);
       reach.policy = { allowedHosts, localAddresses: listeningOn(host) };
       const owner = yield* opened.owner
-        .start({ path: socketPath })
+        .start({ path: socketPath }, admit)
         .pipe(Scope.provide(applicationScope));
       parts.listeners.push(owner);
       yield* restrictOwnerSocket(socketPath);
+      if (cutover !== undefined) {
+        yield* cutover();
+        acceptingRequests = true;
+        yield* startJobs;
+      }
       const close = yield* Effect.cached(
         Scope.close(applicationScope, Exit.void),
       );

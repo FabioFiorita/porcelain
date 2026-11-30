@@ -24,12 +24,14 @@ const NATIVE_MODULES_LOAD = [
 ].join('\n');
 
 export function runtimeEntryPoint(runtime: string, pathApi: Path.Path): string {
-  return pathApi.join(
-    runtime,
-    'node_modules',
-    PACKAGE_NAME,
-    'bin/porcelain.js',
-  );
+  return pathApi.join(runtimePackageRoot(runtime, pathApi), 'bin/porcelain.js');
+}
+
+export function runtimePackageRoot(
+  runtime: string,
+  pathApi: Path.Path,
+): string {
+  return pathApi.join(runtime, 'node_modules', PACKAGE_NAME);
 }
 
 export const installRuntime = Effect.fn('Installer.installRuntime')(function* (

@@ -17,6 +17,7 @@ import { OwnerSocketModeError } from '../runtime/errors/owner-socket-mode-error.
 import type { ServerSettings } from '../config/server-settings.ts';
 import type { ServerHost } from '../ports/server-host.ts';
 import { startServer } from './compose-server.ts';
+import { ServiceCutoverBlockedError } from '../installer/service-cutover.ts';
 
 export const runCli = createCliRunner(
   Layer.effect(
@@ -35,6 +36,7 @@ export const runCli = createCliRunner(
         actionableErrors: [
           ServeConfigurationError,
           DataDirectoryOwnedError,
+          ServiceCutoverBlockedError,
           DataDirectoryInsecureError,
           OwnerSocketUnreadableError,
           OwnerSocketModeError,
