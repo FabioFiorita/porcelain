@@ -42,8 +42,15 @@ for (const width of [1440, 414]) {
     };
     const before = await relativeTop();
 
-    if (width === 414) await page.keyboard.press('Escape');
-    else await toggle();
+    if (width === 414) {
+      await navigator
+        .getByRole('searchbox', { name: 'Search worktrees', exact: true })
+        .hover();
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+    } else {
+      await toggle();
+    }
     await expect(navigator).not.toBeAttached();
     await toggle();
     await expect(row).toBeInViewport();
