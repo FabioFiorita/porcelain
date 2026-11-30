@@ -4,7 +4,7 @@ Contributors on Linux or macOS can build and drive the native Android developmen
 
 # Porcelain mobile delivery
 
-The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/porcelain) uses the repository's `apps/mobile` base directory. In Expo, open **Workflows → Run a workflow**, choose `main` and select **Preview delivery** or **Production delivery**. Both workflows are manual only; pushes and pull requests do not start EAS jobs.
+The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/porcelain) uses the repository's `apps/mobile` base directory. After a successful tagged Porcelain release, GitHub Actions delivers an iOS preview from the released commit. For an on-demand preview, open **Actions → iOS preview → Run workflow** and select the ref. For production, open **Workflows → Run a workflow** in Expo, choose `main` and select **Production delivery**.
 
 | Profile       | Delivery                                                   | App               |
 | ------------- | ---------------------------------------------------------- | ----------------- |
@@ -14,7 +14,7 @@ The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/por
 
 Preview builds include the JavaScript bundle and connect directly to a paired Porcelain service; Metro is only needed for development. One iOS build supports iPhone and iPad. Preview delivery builds iOS only. Production delivery handles iOS and Android independently.
 
-Each manual run fingerprints the selected variant and looks for a compatible build on its own channel. If one exists, the workflow publishes an OTA update; if the native runtime changed, it creates a signed binary. Set **force_build** to create a new binary regardless, for example after changing the ad hoc provisioning profile. A matching in-progress build is awaited instead of starting another one.
+Each delivery fingerprints the selected variant and looks for a compatible build on its own channel. If one exists, the workflow publishes an OTA update; if the native runtime changed, it creates a signed binary. Set **force_build** to create a new binary regardless, for example after changing the ad hoc provisioning profile. A matching in-progress build is awaited instead of starting another one.
 
 Production submits newly built iOS binaries to App Store Connect for TestFlight and Android app bundles to Google Play internal testing. An OTA-only run has no store submission. A production OTA reaches compatible installations on the production channel, including TestFlight and any future store installations. Public store review and release remain separate actions. Build numbers increment on EAS.
 
@@ -33,9 +33,11 @@ Paste the following into App Review Notes in App Store Connect.
 
 ## One-time Expo setup
 
+Set the GitHub Actions secret `EXPO_TOKEN` to an Expo access token with permission to build and publish updates for the project. Preview fingerprinting and OTA bundling run on GitHub. Expo hosts the updates and builds the signed binaries.
+
 Connect `FabioFiorita/porcelain` in the project's GitHub settings and set its base directory to `apps/mobile`. Use an Expo account with access to the `fabiofiorita` project. The profile's committed `APP_VARIANT` selects the app identity; no product secrets or server address are required at build time.
 
-Ad hoc preview requires Apple signing credentials for `com.fabiofiorita.porcelain.preview` and a provisioning profile that includes each physical iPhone/iPad. Register devices and configure the `preview` profile before running it from the dashboard. Existing provisioning profiles do not automatically gain newly registered devices; regenerate the profile before building for additional devices.
+Ad hoc preview requires Apple signing credentials for `com.fabiofiorita.porcelain.preview` and a provisioning profile that includes each physical iPhone/iPad. Register devices and configure the `preview` profile before running it from GitHub Actions. Existing provisioning profiles do not automatically gain newly registered devices; regenerate the profile before building for additional devices.
 
 Production uses the existing Porcelain App Store Connect app (`6796720233`, bundle `com.fabiofiorita.porcelain`). Configure its store signing credentials and an EAS-managed App Store Connect submission key before the first production run. For Android, create the Google Play app for `com.fabiofiorita.porcelain` and assign a Google Service Account key for Play Store submissions in EAS Android credentials. Signing and submission credentials belong in EAS, not in Git.
 
@@ -54,7 +56,7 @@ eas credentials --platform ios
 The last command configures the production submission key through **App Store Connect → Manage your API Key**. Local login is unnecessary when starting an already configured workflow from Expo's dashboard. For a manual CLI run from this directory:
 
 ```sh
-eas workflow:run .eas/workflows/preview.yml --ref main
+gh workflow run mobile-preview.yml --ref main
 # Only when intentionally preparing TestFlight and Google Play internal testing:
 eas workflow:run .eas/workflows/production.yml --ref main
 ```
