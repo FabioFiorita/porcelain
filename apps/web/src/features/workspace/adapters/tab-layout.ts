@@ -105,6 +105,7 @@ export function useTabLayout({
       ready: ready && pending[0] === undefined && pending[1] === undefined,
       entry,
       side,
+      fallback,
       actives,
       onSearch,
     }),
@@ -455,12 +456,14 @@ const tabRoute = Atom.family(
     ready,
     entry,
     side,
+    fallback,
     actives,
     onSearch,
   }: {
     ready: boolean;
     entry: string | undefined;
     side: string | undefined;
+    fallback: string | null;
     actives: readonly [string, string | null];
     onSearch: SetWorkspaceSearch;
   }) =>
@@ -468,6 +471,16 @@ const tabRoute = Atom.family(
       if (!ready) return;
       const [active, right] = actives;
       const activeSide = right ?? undefined;
+      if (
+        entry === undefined &&
+        side === undefined &&
+        fallback === null &&
+        active === REVIEW_TAB &&
+        activeSide === undefined
+      ) {
+        onSearch({}, { replace: true, implicitReview: true });
+        return;
+      }
       if (entry !== active || side !== activeSide)
         onSearch({ entry: active, side: activeSide }, { replace: true });
     }),

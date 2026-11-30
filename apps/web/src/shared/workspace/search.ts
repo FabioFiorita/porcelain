@@ -24,7 +24,7 @@ export type ChangeScope = typeof changeScopeSchema.Type;
 export type WorkspaceSearch = typeof workspaceSearchSchema.Type;
 export type SetWorkspaceSearch = (
   update: Partial<WorkspaceSearch>,
-  options?: { replace: boolean },
+  options?: { replace: boolean; implicitReview?: boolean },
 ) => void;
 
 export const isSurface: (value: unknown) => value is Surface =

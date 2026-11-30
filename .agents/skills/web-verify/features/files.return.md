@@ -37,5 +37,6 @@ Choose a worktree in the project/worktree sidebar, open Files, then select a pla
 
 10. From Review, select a previously unopened tracked file and hold its text response. Its tab becomes active while the read is pending. The selected pane shows the delayed spinner, and Review returns through browser Back. Release the read and confirm the file text appears if the file is still selected. Use browser Back after scrolling, then reopen the file and verify the same reading landmark.
 11. Open `notes.md`, then load the worktree URL without search parameters. Confirm the file returns. Select Review, go Back to the file, then go Forward to Review. Repeat with a second document open in the right pane. Confirm it stays selected throughout and that a second Back from Review reaches the page before the bare worktree URL.
+12. In a fresh browser context, open a clean worktree with a tracked file. Confirm "No changes to review." and a bare URL. Open the tracked file, then go Back to the same bare URL and confirm Review is selected. Go Forward and confirm the file is selected again.
 
 Web/desktop renderer behavior is shared. Electron bridge, native phone Back and iPad dock/sheet behavior require their own surface proof. No browser width is native evidence.

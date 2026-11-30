@@ -99,6 +99,46 @@ test('opening a file from the tree selects it before its text arrives', async ({
     .toBeVisible();
 });
 
+test('Back returns from a file to Review at a bare empty-worktree URL', async ({
+  repo,
+  render,
+  server,
+}) => {
+  await repo.write('notes.txt', 'Notes in a clean worktree\n');
+  await repo.commit('Add notes');
+  const project = await server.project();
+  const main = project.worktrees.find((worktree) => worktree.main);
+  if (!main) throw new Error('The fixture has no main worktree');
+  const workspace = `/${project.id}/${main.id}`;
+  const route = await render.route(workspace);
+  const review = route.page.getByRole('tab', { name: 'Review', exact: true });
+  const notes = route.page.getByText('Notes in a clean worktree', {
+    exact: true,
+  });
+  const emptyReview = route.page.getByText('No changes to review.', {
+    exact: true,
+  });
+  await expect.element(emptyReview).toBeVisible();
+  await expect.poll(() => route.location()).toBe(workspace);
+
+  await route.page
+    .getByRole('button', { name: 'Side panel', exact: true })
+    .click();
+  await route.page.getByRole('tab', { name: 'Files', exact: true }).click();
+  await route.page
+    .getByRole('treeitem', { name: 'notes.txt', exact: true })
+    .click();
+  await expect.element(notes).toBeVisible();
+
+  await route.back();
+  await expect.element(review).toHaveAttribute('aria-selected', 'true');
+  await expect.element(emptyReview).toBeVisible();
+  await expect.poll(() => route.location()).toBe(workspace);
+
+  await route.forward();
+  await expect.element(notes).toBeVisible();
+});
+
 test.for(['single pane', 'split panes'] as const)(
   'Back restores documents opened by a bare worktree URL: %s',
   async (layout, { repo, render, server }) => {
