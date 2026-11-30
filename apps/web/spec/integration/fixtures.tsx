@@ -88,6 +88,7 @@ export type Render = {
     navigate: (path: string) => Promise<void>;
     back: () => Promise<void>;
     forward: () => Promise<void>;
+    holdNavigationTo: (path: string) => () => void;
     whenRendered: (path: string) => Promise<void>;
     pair: () => Promise<void>;
     location: () => string;
@@ -223,6 +224,7 @@ function Navigator({
       onOpenPullRequest={() => {}}
       onOpenProject={() => {}}
       onOpenSettings={() => {}}
+      onManageComputers={() => {}}
       onOpenShortcuts={() => {}}
     />
   );
@@ -486,6 +488,24 @@ export const test = base
           forward: async () => {
             mounted.router.history.forward();
             await mounted.router.load();
+          },
+          holdNavigationTo: (path) => {
+            const held = Promise.withResolvers<boolean>();
+            const unblock = mounted.router.history.block({
+              enableBeforeUnload: false,
+              blockerFn: ({ nextLocation }) =>
+                nextLocation.pathname === path ? held.promise : false,
+            });
+            const stop = () => {
+              unblock();
+              held.resolve(true);
+            };
+            subscriptions.add(stop);
+            return () => {
+              unblock();
+              held.resolve(false);
+              subscriptions.delete(stop);
+            };
           },
           whenRendered: (path) =>
             new Promise<void>((resolve) => {

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { ElementTarget } from '@/shared/hooks/use-element';
-import { useNavigate } from '@tanstack/react-router';
 import {
   settingsUpdateAvailable,
   settingsUpdatesVisible,
@@ -11,7 +10,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useSidebar } from '@/components/ui/sidebar';
 import {
   Popover,
   PopoverContent,
@@ -23,8 +21,10 @@ import { SettingsUpdateRow } from './settings-update-row';
 
 export function UpdatesMenu({
   fallbackFocus,
+  onManageComputers,
 }: {
   fallbackFocus: ElementTarget<HTMLButtonElement>;
+  onManageComputers: () => void;
 }) {
   const {
     rows,
@@ -37,8 +37,6 @@ export function UpdatesMenu({
     refresh,
     retry,
   } = useSettingsUpdates();
-  const navigate = useNavigate();
-  const { setOpenMobile } = useSidebar();
   const [open, setOpen] = useState(false);
   const offered = rows.filter(({ target }) => settingsUpdateAvailable(target));
   const shown = rows.filter(
@@ -138,11 +136,7 @@ export function UpdatesMenu({
             variant="link"
             onClick={() => {
               setOpen(false);
-              setOpenMobile(false);
-              void navigate({
-                to: '/settings/$section',
-                params: { section: 'computers' },
-              });
+              onManageComputers();
             }}
           >
             Manage computers
