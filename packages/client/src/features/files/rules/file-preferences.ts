@@ -38,10 +38,12 @@ export function filePreferenceEntries({
         showHidden ||
         hiddenPathFor(canonicalPreferencePath(entry.path), hidden) === null,
     ),
-    matches: quickOpenMatches(
-      visibleFileTreePaths(paths, hidden, showHidden),
-      query,
-    ).map((path) => ({ path, kind: 'file' as const })),
+    matches: query.trim()
+      ? quickOpenMatches(
+          visibleFileTreePaths(paths, hidden, showHidden),
+          query,
+        ).map((path) => ({ path, kind: 'file' as const }))
+      : [],
     pinnedPaths: visibleFileTreePaths([...pinned], hidden, showHidden),
   };
 }
