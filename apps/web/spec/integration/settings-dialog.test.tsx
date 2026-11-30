@@ -183,17 +183,26 @@ for (const width of [1440, 414]) {
 }
 
 for (const way of ['Close', 'Back'] as const) {
-  test(`${way} from Settings opened in the phone sidebar returns focus to Toggle Sidebar`, async ({
+  test(`${way} from Settings opened after the phone sidebar unmounts returns focus to Toggle Sidebar`, async ({
     render,
     server,
   }) => {
-    const { app, path, settings, toggle, openSettings } = await openWorktree(
+    const { app, path, opener, settings, toggle } = await openWorktree(
       render,
       server,
       '',
       414,
     );
-    await openSettings();
+    const showSettings = app.holdNavigationTo('/settings/general');
+    await toggle.click();
+    await opener.click();
+    await expect
+      .element(
+        app.page.getByText('Displays the mobile sidebar.', { exact: true }),
+      )
+      .not.toBeInTheDocument();
+    showSettings();
+    await expect.element(settings).toBeVisible();
     if (way === 'Close')
       await settings
         .getByRole('button', { name: 'Close', exact: true })
