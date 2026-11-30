@@ -49,7 +49,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -n "$RELEASE_TAG" ]]; then
-            latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+            latest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+              jq -ers 'add | map(select(.draft == false and (.tag_name | startswith("v")))) | max_by(.published_at, .id).tag_name // empty')
             if [[ "$RELEASE_TAG" != "$latest" ]]; then
               echo "Skipped $RELEASE_TAG because the latest release is $latest." >> "$GITHUB_STEP_SUMMARY"
               exit 0
