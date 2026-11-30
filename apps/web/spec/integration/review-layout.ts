@@ -1,4 +1,5 @@
 import { page, userEvent, type Locator } from 'vite-plus/test/browser';
+import { host } from './commands.ts';
 
 function uncovered(element: Element) {
   const box = element.getBoundingClientRect();
@@ -48,9 +49,7 @@ export const reviewLayout = {
     return () => element.isConnected;
   },
   pressPageCorner() {
-    return userEvent.click(page.elementLocator(document.body), {
-      position: { x: 8, y: 8 },
-    });
+    return host.porcelainPressPageCorner();
   },
   fileHeaders(locator: Locator) {
     return [...locator.element().querySelectorAll('diffs-container')].flatMap(
