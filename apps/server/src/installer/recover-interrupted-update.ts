@@ -1,23 +1,20 @@
 import { Effect, FileSystem } from 'effect';
 import {
-  acquireDataDirectoryLock,
-  canonicalDataDirectory,
-} from '../runtime/data-directory.ts';
-import {
   serviceIsHealthy,
   servicePlan,
+  lockServiceDataDirectory,
   type InstallerContext,
 } from './context.ts';
 import {
   restoreDatabase,
+  requireUnchangedDatabase,
   pruneDatabaseBackupsAfterUpdate,
 } from './database-backup.ts';
-import { DataDirectoryBusyError } from './errors/data-directory-busy-error.ts';
 import { InstalledServiceUnhealthyError } from './errors/installed-service-unhealthy-error.ts';
 import { UpdatedServiceUnhealthyError } from './errors/updated-service-unhealthy-error.ts';
 import { InterruptedUpdateUnrecoverableError } from './errors/interrupted-update-unrecoverable-error.ts';
 import { RestoredServiceUnhealthyError } from './errors/restored-service-unhealthy-error.ts';
-import { exists, writeJsonFile } from './json-file.ts';
+import { exists, syncPath, writeJsonFile } from './json-file.ts';
 import {
   readInstalledRecord,
   readServiceConfiguration,
@@ -25,6 +22,10 @@ import {
   readUpdateRecord,
 } from './records.ts';
 import { recoveryPlan } from './recovery-plan.ts';
+import {
+  hasLinkedUpdateJournal,
+  unlinkUpdateJournal,
+} from './service-cutover.ts';
 
 export type RecoveryOutcome = {
   recovered: boolean;
@@ -32,6 +33,21 @@ export type RecoveryOutcome = {
 
 const NOTHING_RECOVERED: RecoveryOutcome = { recovered: false };
 const RECOVERED: RecoveryOutcome = { recovered: true };
+
+export const finishUpdate = Effect.fn('Installer.finishUpdate')(function* (
+  context: InstallerContext,
+  dataDirectory: string,
+  progress: { from: string; target: string },
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const { paths } = context;
+  yield* fs.remove(paths.previousRuntime, { recursive: true, force: true });
+  yield* fs.remove(paths.nextRuntime, { recursive: true, force: true });
+  yield* pruneDatabaseBackupsAfterUpdate(paths.backups);
+  yield* writeJsonFile(paths.updateRecord, { ...progress, stage: 'updated' });
+  yield* unlinkUpdateJournal(dataDirectory, paths.updateJournal);
+  yield* fs.remove(paths.updateJournal, { force: true });
+});
 
 export const recoverInterruptedUpdate = Effect.fn(
   'Installer.recoverInterruptedUpdate',
@@ -49,7 +65,7 @@ export const recoverInterruptedUpdate = Effect.fn(
       rollback.installed.version
   ) {
     yield* fs.remove(paths.rollbackJournal, { force: true });
-    return NOTHING_RECOVERED;
+    return;
   }
   const journal = pending ?? rollback;
   const plan = recoveryPlan({
@@ -58,10 +74,10 @@ export const recoverInterruptedUpdate = Effect.fn(
     runtimeExists: yield* exists(paths.runtime),
     previousExists: yield* exists(paths.previousRuntime),
   });
-  if (plan === 'nothing') return NOTHING_RECOVERED;
+  if (plan === 'nothing') return;
   if (plan === 'discard-previous') {
     yield* fs.remove(paths.previousRuntime, { recursive: true, force: true });
-    return NOTHING_RECOVERED;
+    return;
   }
   if (plan === 'unrecoverable' || journal === undefined)
     return yield* Effect.fail(new InterruptedUpdateUnrecoverableError());
@@ -70,30 +86,19 @@ export const recoverInterruptedUpdate = Effect.fn(
     from: journal.installed.version,
     target: journal.target ?? '',
   };
-  if (plan === 'finish-update') {
-    if (!(yield* systemd.probe()).running) yield* systemd.start();
-    if (!(yield* serviceIsHealthy(context, configuration.dataDirectory)))
-      return yield* Effect.fail(new UpdatedServiceUnhealthyError());
-    yield* fs.remove(paths.previousRuntime, { recursive: true, force: true });
-    yield* fs.remove(paths.nextRuntime, { recursive: true, force: true });
-    yield* fs.remove(paths.updateJournal, { force: true });
-    yield* pruneDatabaseBackupsAfterUpdate(paths.backups);
-    yield* writeJsonFile(paths.updateRecord, { ...progress, stage: 'updated' });
-    return RECOVERED;
-  }
-  if (plan !== 'finish-rollback') {
+  let committed = plan === 'finish-update';
+  if (!committed && plan !== 'finish-rollback') {
     if ((yield* systemd.probe()).running) yield* systemd.stop();
-    yield* Effect.gen(function* () {
-      const directory = yield* canonicalDataDirectory(
+    committed = yield* Effect.gen(function* () {
+      const directory = yield* lockServiceDataDirectory(
+        context,
         configuration.dataDirectory,
+        'recover',
       );
-      yield* acquireDataDirectoryLock(
-        directory,
-        context.limits.locks,
-        context.clock,
-        () =>
-          new DataDirectoryBusyError({ state: 'running', phase: 'recover' }),
-      );
+      if ((yield* readUpdateJournal(paths.updateJournal))?.healthy === true)
+        return true;
+      if (yield* hasLinkedUpdateJournal(directory, paths.updateJournal))
+        yield* requireUnchangedDatabase(directory, journal.backup);
       yield* restoreDatabase(directory, journal.backup);
       if (plan === 'restore-previous') {
         yield* fs.remove(paths.runtime, { recursive: true, force: true });
@@ -102,8 +107,18 @@ export const recoverInterruptedUpdate = Effect.fn(
       yield* writeJsonFile(paths.installed, journal.installed);
       yield* systemd.write(servicePlan(context, configuration));
       yield* fs.rename(paths.updateJournal, paths.rollbackJournal);
+      return false;
     }).pipe(Effect.scoped);
   }
+  if (committed) {
+    if (!(yield* systemd.probe()).running) yield* systemd.start();
+    if (!(yield* serviceIsHealthy(context, configuration.dataDirectory)))
+      return yield* Effect.fail(new UpdatedServiceUnhealthyError());
+    yield* finishUpdate(context, configuration.dataDirectory, progress);
+    return 'updated' as const;
+  }
+  yield* syncPath(paths.root);
+  yield* unlinkUpdateJournal(configuration.dataDirectory, paths.updateJournal);
   if (!(yield* systemd.probe()).running) yield* systemd.start();
   if (!(yield* serviceIsHealthy(context, configuration.dataDirectory)))
     return yield* Effect.fail(new RestoredServiceUnhealthyError());
@@ -118,14 +133,14 @@ export const recoverInterruptedUpdate = Effect.fn(
       reason: `The update was interrupted, so Porcelain went back to ${journal.installed.version} and the database it had before the update.`,
     });
   yield* fs.remove(paths.rollbackJournal, { force: true });
-  return RECOVERED;
+  return 'rolled-back' as const;
 });
 
 export const recoverService = Effect.fn('Installer.recoverService')(function* (
   context: InstallerContext,
 ) {
   const interrupted = yield* recoverInterruptedUpdate(context);
-  if (interrupted.recovered) return interrupted;
+  if (interrupted !== undefined) return RECOVERED;
   if (!(yield* exists(context.paths.installed))) return NOTHING_RECOVERED;
   const running = (yield* context.systemd.probe()).running;
   const configuration = yield* readServiceConfiguration(

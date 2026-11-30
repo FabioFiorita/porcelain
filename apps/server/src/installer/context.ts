@@ -9,6 +9,11 @@ import type { OwnerProbe } from '../ports/owner-probe.ts';
 import { waitForHealthyService } from './service-health.ts';
 import type { SystemdService } from './systemd-service.ts';
 import type { ServicePlan } from './systemd-unit.ts';
+import {
+  acquireDataDirectoryLock,
+  canonicalDataDirectory,
+} from '../runtime/data-directory.ts';
+import { DataDirectoryBusyError } from './errors/data-directory-busy-error.ts';
 
 export type InstallerContext = {
   paths: ServicePaths;
@@ -53,4 +58,21 @@ export const serviceIsHealthy = Effect.fn('Installer.serviceIsHealthy')((
     attempts: context.limits.installer.health.attempts,
     intervalMs: context.limits.installer.health.intervalMs,
   });
+});
+
+export const lockServiceDataDirectory = Effect.fn(
+  'Installer.lockServiceDataDirectory',
+)(function* (
+  context: InstallerContext,
+  dataDirectory: string,
+  phase: 'update' | 'recover',
+) {
+  const directory = yield* canonicalDataDirectory(dataDirectory);
+  yield* acquireDataDirectoryLock(
+    directory,
+    context.limits.locks,
+    context.clock,
+    () => new DataDirectoryBusyError({ state: 'running', phase }),
+  );
+  return directory;
 });

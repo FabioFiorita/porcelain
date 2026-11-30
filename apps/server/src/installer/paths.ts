@@ -21,7 +21,19 @@ export function servicePaths(
   homeDirectory: string,
   pathApi: Path.Path,
 ): ServicePaths {
-  const root = pathApi.join(homeDirectory, '.local/share/porcelain/service');
+  return {
+    ...servicePathsAt(
+      pathApi.join(homeDirectory, '.local/share/porcelain/service'),
+      pathApi,
+    ),
+    command: pathApi.join(homeDirectory, '.local/bin/porcelain'),
+  };
+}
+
+export function servicePathsAt(
+  root: string,
+  pathApi: Path.Path,
+): Omit<ServicePaths, 'command'> {
   return {
     root,
     runtime: pathApi.join(root, 'runtime'),
@@ -36,6 +48,5 @@ export function servicePaths(
     backups: pathApi.join(root, 'database-backups'),
     stdoutLog: pathApi.join(root, 'logs/stdout.log'),
     stderrLog: pathApi.join(root, 'logs/stderr.log'),
-    command: pathApi.join(homeDirectory, '.local/bin/porcelain'),
   };
 }

@@ -121,7 +121,11 @@ export class CliOperations extends Context.Service<
               { ...settings, webRoot },
               {
                 startServer: host.startServer,
-                host: { serviceUpdateRunner, version },
+                host: {
+                  serviceUpdateRunner,
+                  version,
+                  servicePackageRoot: packageRoot,
+                },
                 output: (message) => stdout(`${message}\n`),
               },
             ).pipe(
