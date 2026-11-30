@@ -13,6 +13,7 @@ import { handlerCoverage } from '../kit/route-coverage.ts';
 import { expect } from 'vite-plus/test';
 import { Schema } from 'effect';
 import {
+  CAPTURED_EXCERPT_ACCEPT,
   readWalkthroughResponseSchema,
   walkthroughConversationsResponseSchema,
 } from '@porcelain/contracts/walkthroughs';
@@ -827,4 +828,90 @@ test('records a decision on a call with who made it, keeps it after a refresh, c
   expect(registered).toHaveLength(1);
   const requested = await server.requestedRoutes();
   expect(() => handlerCoverage([{ registered, requested }])).not.toThrow();
+});
+
+test('serves only the requested captured hunk when the client asks for excerpt mode', async ({
+  session,
+  server,
+}) => {
+  const path = `/api/worktrees/${session.worktreeId}/walkthrough`;
+  await session.git('switch', '-c', 'thin-excerpt-review');
+  await session.git('branch', 'thin-excerpt-base');
+  const base = 'refs/heads/thin-excerpt-base';
+  const writer = await scriptedWalkthroughs(session, server.manifestPath, {
+    answer: '',
+    costUsd: 0,
+    failurePath: join(session.projectHome, 'thin-excerpt-failure'),
+    postsPath: join(session.projectHome, 'thin-excerpt-posts'),
+  });
+  const write = () =>
+    writer.write(
+      {
+        version: 1,
+        outcome: 'worth_knowing',
+        title: 'Explain the note',
+        summary: 'The change adds one note.',
+        growth: [],
+        onlyInTranscript: [],
+        stillUnclear: [],
+        stops: [
+          {
+            title: 'Read the note',
+            explanation: 'The note defines the new behavior.',
+            blocks: [
+              {
+                kind: 'diff_excerpt',
+                path: 'thin-excerpt.txt',
+                side: 'new',
+                start: 1,
+                end: 3,
+                caption: 'The saved note',
+              },
+            ],
+          },
+        ],
+      },
+      { base },
+    );
+  await session.writeFile(
+    'thin-excerpt.txt',
+    'First capture\nline two\nline three\n',
+  );
+  const first = await write();
+  const excerpt = (id: string, thin = true) =>
+    read(session, {
+      method: 'GET',
+      path,
+      query: { excerptRunId: id, excerptStep: 1, excerptBlock: 1 },
+      ...(thin ? { headers: { accept: CAPTURED_EXCERPT_ACCEPT } } : {}),
+    });
+  const legacy = await excerpt(first.id, false);
+  expect(record(legacy.walkthrough).id).toBe(first.id);
+  expect(legacy.capturedPatch).toEqual(
+    expect.stringContaining('+First capture'),
+  );
+  expect(await excerpt(first.id)).toEqual({
+    walkthrough: null,
+    freshness: 'unknown',
+    capturedRunId: first.id,
+    capturedPatch: legacy.capturedPatch,
+  });
+  await session.writeFile(
+    'thin-excerpt.txt',
+    'Replacement capture\nline two\nline three\n',
+  );
+  expect((await read(session, { method: 'GET', path })).freshness).toBe(
+    'changed',
+  );
+  expect((await excerpt(first.id)).capturedPatch).toBe(legacy.capturedPatch);
+  const second = await write();
+  expect(await excerpt(first.id)).toEqual({
+    walkthrough: null,
+    freshness: 'unknown',
+  });
+  const replacement = await excerpt(second.id);
+  expect(replacement.capturedRunId).toBe(second.id);
+  expect(replacement.capturedPatch).toEqual(
+    expect.stringContaining('+Replacement capture'),
+  );
 });
