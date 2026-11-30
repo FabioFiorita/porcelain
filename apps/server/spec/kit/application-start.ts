@@ -1,6 +1,7 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { existsSync } from 'node:fs';
 import { request } from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
 import { NodeServices } from '@effect/platform-node';
 import {
   Cause,
@@ -16,6 +17,7 @@ import {
 import { HttpRouter, HttpServerResponse } from 'effect/http';
 import {
   mkdir,
+  copyFile,
   mkdtemp,
   realpath,
   rm,
@@ -33,8 +35,9 @@ import {
 } from '../../src/runtime/server-resources.ts';
 import { startApplication } from '../../src/runtime/start-application.ts';
 import { quietLanDisclosure } from '../fakes/quiet-lan-disclosure.ts';
+import { occupyPort } from './http.ts';
 
-async function prepareTrial(root: string, data: string) {
+async function prepareTrial(root: string, data: string, port: number) {
   const packageRoot = join(
     root,
     'runtime/node_modules/@fabiofiorita/porcelain',
@@ -47,7 +50,7 @@ async function prepareTrial(root: string, data: string) {
     writeFile(join(root, 'installed.json'), '{"version":"2.0.0"}'),
     writeFile(
       join(root, 'config.json'),
-      JSON.stringify({ dataDirectory: data, port: 0 }),
+      JSON.stringify({ dataDirectory: data, port }),
     ),
     writeFile(
       journal,
@@ -58,6 +61,18 @@ async function prepareTrial(root: string, data: string) {
       }),
     ),
   ]);
+  const databaseFile = join(data, 'inventory.sqlite');
+  const backup = join(root, 'backup');
+  await mkdir(backup);
+  const database = new DatabaseSync(databaseFile);
+  try {
+    database.exec(
+      "CREATE TABLE porcelain_migrations (migration_id INTEGER PRIMARY KEY, name TEXT NOT NULL); INSERT INTO porcelain_migrations VALUES (20, 'draft_comments')",
+    );
+  } finally {
+    database.close();
+  }
+  await copyFile(databaseFile, join(backup, 'inventory.sqlite'));
   await symlink(journal, join(data, 'service-update.json'));
   const entered = Deferred.makeUnsafe<void>();
   const resume = Deferred.makeUnsafe<void>();
@@ -65,6 +80,7 @@ async function prepareTrial(root: string, data: string) {
     journal,
     entered,
     resume,
+    databaseFile,
     identity: { packageRoot, version: '2.0.0' },
     files: (fs: FileSystem.FileSystem): FileSystem.FileSystem => ({
       ...fs,
@@ -83,6 +99,7 @@ export async function applicationStartFixture({
   ownerFails = false,
   pauseAtJob = false,
   holdTrial = false,
+  port = 0,
 } = {}) {
   const root = await realpath(
     await mkdtemp(join(temporaryRoot, 'porcelain-start-')),
@@ -90,10 +107,10 @@ export async function applicationStartFixture({
   const settings = readServerSettings({
     dataDirectory: join(root, 'data'),
     projectHome: root,
-    port: 0,
+    port,
   });
   const trial = holdTrial
-    ? await prepareTrial(root, settings.dataDirectory)
+    ? await prepareTrial(root, settings.dataDirectory, port)
     : undefined;
   const events: string[] = [];
   const started = Deferred.makeUnsafe<void>();
@@ -132,6 +149,16 @@ export async function applicationStartFixture({
         Layer.effect(
           ServerComponents,
           Effect.gen(function* () {
+            if (trial !== undefined) {
+              const database = new DatabaseSync(trial.databaseFile);
+              yield* Effect.addFinalizer(() =>
+                Effect.sync(() => database.close()),
+              );
+              database.exec(
+                "INSERT INTO porcelain_migrations VALUES (21, 'walkthrough_decisions')",
+              );
+              events.push('trial migrated');
+            }
             yield* Effect.addFinalizer(() =>
               Effect.sync(() => {
                 events.push('persistence');
@@ -337,5 +364,44 @@ export async function checkTrialAdmission() {
   } finally {
     await Effect.runPromise(Fiber.interrupt(startup));
     await running.cleanup();
+  }
+}
+
+export async function failTrialBind() {
+  const occupied = await occupyPort();
+  try {
+    const address = occupied.server.address();
+    if (address === null || typeof address === 'string')
+      throw new Error('Missing occupied port');
+    const running = await applicationStartFixture({
+      holdTrial: true,
+      port: address.port,
+    });
+    try {
+      const exit = await Effect.runPromiseExit(running.start);
+      const database = new DatabaseSync(
+        join(running.root, 'data', 'inventory.sqlite'),
+        { readOnly: true },
+      );
+      try {
+        return {
+          failed: Exit.isFailure(exit),
+          migrated: running.events.includes('trial migrated'),
+          previous: database
+            .prepare(
+              'SELECT migration_id FROM porcelain_migrations ORDER BY migration_id',
+            )
+            .all(),
+          occupied: occupied.server.listening,
+          locked: existsSync(join(running.root, 'data', 'server.lock')),
+        };
+      } finally {
+        database.close();
+      }
+    } finally {
+      await running.cleanup();
+    }
+  } finally {
+    await occupied.close();
   }
 }

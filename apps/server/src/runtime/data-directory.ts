@@ -51,6 +51,7 @@ export const acquireDataDirectoryLock = Effect.fn('acquireDataDirectoryLock')(
       staleTakeovers: limits.staleTakeovers,
       clock,
       held,
+      inheritWitness: true,
     });
   },
 );

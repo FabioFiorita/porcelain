@@ -69,7 +69,7 @@ export const startApplication = Effect.fn('startApplication')(function* (
   starter: ApplicationStarter,
 ) {
   const fs = yield* FileSystem.FileSystem;
-  const applicationScope = yield* Scope.fork(yield* Scope.Scope, 'sequential');
+  const leaseScope = yield* Scope.fork(yield* Scope.Scope, 'sequential');
   const { host, port, allowedHosts, limits } = settings;
   const parts: RuntimeParts = { jobs: [], listeners: [] };
   const startup = Effect.scoped(
@@ -85,12 +85,12 @@ export const startApplication = Effect.fn('startApplication')(function* (
         dataDirectory: directory,
         pid: process.pid,
       };
-      yield* acquireDataDirectoryLock(
+      const lock = yield* acquireDataDirectoryLock(
         directory,
         limits.locks,
         starter.clock,
         () => new DataDirectoryOwnedError(directory),
-      ).pipe(Scope.provide(applicationScope));
+      ).pipe(Scope.provide(leaseScope));
       const probe = yield* starter.ownerProbe.probe({
         socketPath,
         timeoutMs: limits.owner.probeTimeoutMs,
@@ -105,7 +105,13 @@ export const startApplication = Effect.fn('startApplication')(function* (
       const cutover = yield* prepareServiceCutover(
         { ...settings, dataDirectory: directory },
         starter.serviceRuntime,
+        lock,
       );
+      if (cutover !== undefined)
+        yield* Scope.addFinalizerExit(leaseScope, (exit) =>
+          Exit.isFailure(exit) ? cutover.abort.pipe(Effect.orDie) : Effect.void,
+        );
+      const applicationScope = yield* Scope.fork(leaseScope, 'sequential');
       parts.opened = yield* starter
         .openServer({
           settings: { ...settings, dataDirectory: directory },
@@ -140,13 +146,11 @@ export const startApplication = Effect.fn('startApplication')(function* (
       parts.listeners.push(owner);
       yield* restrictOwnerSocket(socketPath);
       if (cutover !== undefined) {
-        yield* cutover();
+        yield* cutover.commit();
         acceptingRequests = true;
         yield* startJobs;
       }
-      const close = yield* Effect.cached(
-        Scope.close(applicationScope, Exit.void),
-      );
+      const close = yield* Effect.cached(Scope.close(leaseScope, Exit.void));
       return {
         address,
         socketPath,
@@ -157,7 +161,7 @@ export const startApplication = Effect.fn('startApplication')(function* (
   );
   return yield* startup.pipe(
     Effect.onExit((exit) =>
-      Exit.isFailure(exit) ? Scope.close(applicationScope, exit) : Effect.void,
+      Exit.isFailure(exit) ? Scope.close(leaseScope, exit) : Effect.void,
     ),
     Effect.orDie,
   );

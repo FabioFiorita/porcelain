@@ -507,6 +507,34 @@ async function interruptedRollback() {
   return journal;
 }
 
+it('rolls back SQLite changes from a killed trial that still owns the stale lease', async () => {
+  const journal = await interruptedRollback();
+  renameSync(runtime(), join(root, 'runtime.previous'));
+  writeRuntime(runtime(), '2.0.0');
+  writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
+  symlinkSync(journal, join(data, 'service-update.json'));
+  const lock = join(data, 'server.lock');
+  mkdirSync(lock);
+  writeFileSync(
+    join(lock, 'owner.json'),
+    JSON.stringify({
+      pid: spawnSync(process.execPath, ['-e', '']).pid,
+      token: 'killed-trial',
+      bootId:
+        process.platform === 'linux'
+          ? readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
+          : undefined,
+      witness: join(root, 'saved-database'),
+    }),
+  );
+  await expect(execute({ action: 'recover' }, '2.0.0')).resolves.toMatchObject({
+    result: { recovered: true },
+  });
+  expect(readDatabase(database())).toBe('saved database');
+  expect(record('installed.json')).toEqual({ version: '1.0.0' });
+  expect(existsSync(journal)).toBe(false);
+});
+
 it.each([
   { action: 'recover' },
   { action: 'update', allowDowngrade: false },
