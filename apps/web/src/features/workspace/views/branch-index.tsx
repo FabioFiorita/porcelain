@@ -138,7 +138,15 @@ function BranchFileList({
   const specsApart = useSpecsApart(context.connection);
   const range = branchReviewRange(branch);
   const marks = useReviewedMarks(scope, context, range);
-  const comments = useFileComments({ scope, context });
+  const comments = useFileComments({
+    scope,
+    context,
+    jump: (anchor) =>
+      onOpen(
+        { kind: anchor.surface ?? 'branch-file', path: anchor.path },
+        { path: anchor.path, lines: anchor },
+      ),
+  });
   const current = useDiffFocus(scope.worktreeId, activeEntry);
   const reviewed = useToggleReviewed(
     scope,
@@ -172,7 +180,7 @@ function BranchFileList({
       sideLabel={sideLabel}
       writeBlock={reviewed.writeBlock}
       commentCount={comments.counts.get(item.path)}
-      onComment={() => comments.comment(item.path)}
+      onComment={(composing) => comments.comment(item.path, composing)}
       canReview={item.fingerprint !== null && item.fingerprint !== undefined}
       onReview={() =>
         reviewed.toggle({
@@ -184,49 +192,51 @@ function BranchFileList({
     />
   );
   return (
-    <ScrollArea className="h-0 min-h-0 flex-1">
-      <div className="px-2.5 pt-2 pb-3">
-        <ReviewedCount
-          reviewed={
-            items.filter((item) => item.reviewStatus === 'reviewed').length
-          }
-          total={items.length}
-          label={`${commits} on ${head} since ${refLabel(branch.base.ref)}`}
-          scope="Committed files only"
-        />
-        {comments.summary}
-        {comments.dialogs}
-        <SidebarDocumentRow
-          label={allLabel}
-          active={activeEntry === entryKey(BRANCH)}
-          onOpen={() => onOpen(BRANCH)}
-          plain={Grouping !== undefined}
-        >
-          <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <TruncatedText className="min-w-0 flex-1" text={allLabel} />
-          <span className="ml-auto text-2xs text-muted-foreground tabular-nums">
-            {items.length}
-          </span>
-        </SidebarDocumentRow>
-        {items.length === 0 && (
-          <p className="px-2 py-1 text-caption text-muted-foreground">
-            No changes since {refLabel(branch.base.ref)}
-          </p>
-        )}
-        {Grouping ? (
-          <Grouping
-            scope={scope}
-            context={context}
-            base={base}
-            items={items}
-            row={row}
-            activeEntry={activeEntry}
-            onOpen={onOpen}
+    <>
+      {comments.summary}
+      {comments.dialogs}
+      <ScrollArea className="h-0 min-h-0 flex-1">
+        <div className="px-2.5 pt-2 pb-3">
+          <ReviewedCount
+            reviewed={
+              items.filter((item) => item.reviewStatus === 'reviewed').length
+            }
+            total={items.length}
+            label={`${commits} on ${head} since ${refLabel(branch.base.ref)}`}
+            scope="Committed files only"
           />
-        ) : (
-          groupSpecPaths(items, specsApart).map((item) => row(item))
-        )}
-      </div>
-    </ScrollArea>
+          <SidebarDocumentRow
+            label={allLabel}
+            active={activeEntry === entryKey(BRANCH)}
+            onOpen={() => onOpen(BRANCH)}
+            plain={Grouping !== undefined}
+          >
+            <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            <TruncatedText className="min-w-0 flex-1" text={allLabel} />
+            <span className="ml-auto text-2xs text-muted-foreground tabular-nums">
+              {items.length}
+            </span>
+          </SidebarDocumentRow>
+          {items.length === 0 && (
+            <p className="px-2 py-1 text-caption text-muted-foreground">
+              No changes since {refLabel(branch.base.ref)}
+            </p>
+          )}
+          {Grouping ? (
+            <Grouping
+              scope={scope}
+              context={context}
+              base={base}
+              items={items}
+              row={row}
+              activeEntry={activeEntry}
+              onOpen={onOpen}
+            />
+          ) : (
+            groupSpecPaths(items, specsApart).map((item) => row(item))
+          )}
+        </div>
+      </ScrollArea>
+    </>
   );
 }

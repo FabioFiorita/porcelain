@@ -304,10 +304,12 @@ function ListStep({
   arrived,
   owner,
   onPublish,
+  onClose,
 }: {
   arrived: boolean;
   owner: CommentOwner;
   onPublish: () => void;
+  onClose: () => void;
 }) {
   const { view, failed, refresh } = useComments(owner);
   const open = openComments(view);
@@ -347,6 +349,7 @@ function ListStep({
             key={comment.id}
             owner={owner}
             comment={comment}
+            onLeave={onClose}
             location={anchorLabel(comment.anchor)}
           />
         ))}
@@ -361,6 +364,7 @@ function ListStep({
                   key={comment.id}
                   owner={owner}
                   comment={comment}
+                  onLeave={onClose}
                   location={anchorLabel(comment.anchor)}
                 />
               ))}
@@ -370,7 +374,7 @@ function ListStep({
       </div>
       <DialogFooter>
         <Button disabled={open.length === 0} onClick={onPublish}>
-          Publish review
+          Share comments
         </Button>
       </DialogFooter>
     </>
@@ -451,6 +455,10 @@ export function CommentsDialog({
         arrived={arrived}
         owner={owner}
         onPublish={() => go('publish')}
+        onClose={() => {
+          setStep(initialStep);
+          onOpenChange(false);
+        }}
       />
     );
   };

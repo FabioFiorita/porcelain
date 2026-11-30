@@ -159,16 +159,7 @@ it('keeps captured lines and real PR evidence, and drops blocks that cite unavai
     },
   ]);
   expect(result.stops[1]?.blocks).toEqual([]);
-  expect(result.stops[2]).toEqual({
-    title: 'Everything else',
-    explanation: 'These changed files complete the change.',
-    blocks: [
-      {
-        kind: 'files',
-        files: [{ path: 'support.ts', note: 'Supporting change' }],
-      },
-    ],
-  });
+  expect(result.stops).toHaveLength(2);
   const ready: WalkthroughJob = {
     ...job,
     run: {
@@ -246,31 +237,31 @@ it('requires no coverage and hides unanswered questions for nothing', () => {
   expect(result.stillUnclear).toEqual([]);
 });
 
-it('merges leftover files into a writer-supplied Everything else stop', () => {
+it('assigns captured paths by their most specific owner and leaves unrelated files outside', () => {
   const result = qualifyWalkthrough(
     {
       ...content,
       stops: [
-        stop('One owner'),
-        stop('Everything else', {
-          kind: 'files',
-          files: [{ path: 'owner.ts', note: 'Writer note' }],
-        }),
+        { ...stop('Runtime'), paths: ['src/', 'missing.ts'] },
+        { ...stop('Plans'), paths: ['src/plan/'] },
+        { ...stop('Public contract'), paths: ['src/plan/index.ts'] },
       ],
     },
-    job,
+    {
+      ...job,
+      files: [
+        'src/app.ts',
+        'src/plan/date.ts',
+        'src/plan/index.ts',
+        'src-old/other.ts',
+      ].map((path) => ({ path, hunks: [] })),
+    },
     evidence,
   );
-  expect(result.stops.map((item) => item.title)).toEqual([
-    'One owner',
-    'Everything else',
-  ]);
-  expect(result.stops[1]?.blocks).toEqual([
-    { kind: 'files', files: [{ path: 'owner.ts', note: 'Writer note' }] },
-    {
-      kind: 'files',
-      files: [{ path: 'support.ts', note: 'Supporting change' }],
-    },
+  expect(result.stops.map((step) => step.paths)).toEqual([
+    ['src/app.ts'],
+    ['src/plan/date.ts'],
+    ['src/plan/index.ts'],
   ]);
 });
 

@@ -1,3 +1,8 @@
+import type { CommentAnchor } from '@porcelain/client/comments/rules';
+type LineRange = Pick<
+  Extract<CommentAnchor, { kind: 'lines' }>,
+  'side' | 'start' | 'end'
+>;
 import { shortOid } from '@porcelain/client/history/rules';
 
 export type DocumentRef =
@@ -176,6 +181,7 @@ export function withDocument(
 export type OpenDocument = (
   ref: DocumentRef,
   options?: {
+    lines?: LineRange;
     toSide?: boolean;
     preserveFocus?: boolean;
     path?: string;
@@ -184,6 +190,7 @@ export type OpenDocument = (
 ) => void;
 
 export type DocumentFileTarget = {
+  lines?: LineRange | undefined;
   path: string;
   entry?: string | undefined;
   nonce: number;

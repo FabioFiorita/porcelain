@@ -1,3 +1,5 @@
+import { useCommentList } from '../store';
+import { notify } from '@/shared/views/notify';
 import { useState } from 'react';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 import type {
@@ -28,6 +30,7 @@ function CommentComposer({
   initial = '',
   label,
   submitLabel = 'Comment',
+  onSaved,
   onSubmit,
   onClose,
 }: {
@@ -35,6 +38,7 @@ function CommentComposer({
   initial?: string;
   label: string;
   submitLabel?: string;
+  onSaved?: () => void;
   onSubmit: (text: string) => Promise<unknown>;
   onClose: () => void;
 }) {
@@ -43,7 +47,7 @@ function CommentComposer({
     waiting,
     failure,
     submit: save,
-  } = useCommentSubmission(onSubmit, onClose);
+  } = useCommentSubmission(onSubmit, onSaved ?? onClose);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const trimmed = text.trim();
   const submit = () => {
@@ -133,10 +137,12 @@ export function DraftCard({
   owner,
   comment,
   location,
+  onLeave,
 }: {
   owner: CommentOwner;
   comment: DraftComment;
   location?: string;
+  onLeave?: (() => void) | undefined;
 }) {
   const [editing, setEditing] = useState(false);
   const { failure, waiting, remove } = useRemoveComment(owner, comment.id);
@@ -207,6 +213,23 @@ export function DraftCard({
       <p className="text-ui whitespace-pre-wrap text-foreground">
         {comment.text}
       </p>
+      {owner.jump &&
+        location &&
+        comment.anchor.kind === 'lines' &&
+        !comment.outdated && (
+          <Button
+            size="xs"
+            variant="link"
+            onClick={() => {
+              if (comment.anchor.kind === 'lines') {
+                onLeave?.();
+                owner.jump?.(comment.anchor);
+              }
+            }}
+          >
+            Go to lines
+          </Button>
+        )}
       {failure && (
         <p role="alert" className="text-caption text-destructive">
           {failure}
@@ -232,6 +255,7 @@ export function CommentThread({
   className?: string;
 }) {
   const commands = useCommentCommands(owner);
+  const [, showComments] = useCommentList(owner.scope.worktreeId);
   if (drafts.length === 0 && !composing) return null;
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -244,6 +268,17 @@ export function CommentThread({
           label="New comment"
           onSubmit={(text) => commands.add.run({ anchor, text })}
           onClose={onClose}
+          onSaved={() => {
+            onClose();
+            notify({
+              title: 'Saved as draft',
+              type: 'success',
+              actionProps: {
+                children: 'View comment',
+                onClick: () => showComments(true),
+              },
+            });
+          }}
         />
       )}
     </div>

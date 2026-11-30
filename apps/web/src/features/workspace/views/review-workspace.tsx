@@ -1,3 +1,4 @@
+import { CommentsDialog, useCommentList } from '@/features/comments/index';
 import { useHotkeysEnabled } from '@/shared/hooks/use-hotkeys-enabled';
 import type { ComponentType } from 'react';
 import type { DocumentProps, WalkthroughCodeProps } from './documents';
@@ -118,6 +119,7 @@ export function ReviewWorkspace({
   firstDocument,
 }: ReviewWorkspaceProps) {
   const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen();
+  const [commentsOpen, setCommentsOpen] = useCommentList(worktree.id);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sheetReturnsFocus, setSheetReturnsFocus] = useState(true);
   const [sheetWasOpen, setSheetWasOpen] = useState(mobileOpen);
@@ -218,6 +220,7 @@ export function ReviewWorkspace({
         ? {
             path: options.path,
             entry: options.entry,
+            lines: options.lines,
             nonce: Date.now(),
             pane,
             key,
@@ -322,6 +325,26 @@ export function ReviewWorkspace({
 
   return (
     <>
+      <CommentsDialog
+        owner={{
+          scope,
+          context,
+          jump: (anchor) => {
+            const dirty = Option.getOrUndefined(
+              AsyncResult.value(overview),
+            )?.changes.some((change) => change.path === anchor.path);
+            open(
+              {
+                kind: anchor.surface ?? (dirty ? 'change' : 'branch-file'),
+                path: anchor.path,
+              },
+              { path: anchor.path, lines: anchor },
+            );
+          },
+        }}
+        open={commentsOpen}
+        onOpenChange={setCommentsOpen}
+      />
       <FilesQuickOpen
         bindPopup={layout.bindQuickOpen}
         openFiles={layout.recentFiles}

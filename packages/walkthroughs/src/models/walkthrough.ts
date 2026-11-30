@@ -75,6 +75,7 @@ export const walkthroughContentSchema = Schema.Struct({
     Schema.Struct({
       title: Schema.String,
       explanation: Schema.String,
+      paths: Schema.optional(Schema.Array(Schema.String)),
       blocks: Schema.Array(walkthroughBlockSchema),
     }),
   ),
@@ -148,6 +149,7 @@ export type WalkthroughDraft = Omit<WalkthroughContent, 'stops'> & {
   readonly stops: readonly {
     readonly title: string;
     readonly explanation: string;
+    readonly paths?: readonly string[] | undefined;
     readonly blocks: readonly WalkthroughBlockRequest[];
   }[];
 };

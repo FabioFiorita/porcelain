@@ -68,6 +68,7 @@ export type StepBlock =
   | { readonly kind: 'diagram'; readonly diagram: StepDiagram };
 
 export type WalkthroughStop = {
+  readonly paths?: readonly string[];
   readonly title: string;
   readonly explanation: string;
   readonly blocks: readonly StepBlock[];
@@ -116,6 +117,7 @@ export function readStop({
   title,
   explanation,
   blocks,
+  paths,
 }: WireStop): WalkthroughStop {
   const shown: StepBlock[] = [];
   const callouts: WalkthroughCallout[] = [];
@@ -186,6 +188,7 @@ export function readStop({
   return {
     title,
     explanation,
+    ...(paths ? { paths } : {}),
     blocks: shown,
     callouts,
   };
@@ -200,11 +203,19 @@ export function stepScreenshots(
 }
 
 export function stepCitedPaths(stop: WalkthroughStop): readonly string[] {
-  return stop.blocks.flatMap((block) =>
-    block.kind === 'excerpt'
-      ? [block.excerpt.path]
-      : block.kind === 'files'
-        ? block.files.map((file) => file.path)
-        : [],
+  if (stop.paths !== undefined) return stop.paths;
+  const evidence = stop.blocks.flatMap((block) =>
+    block.kind === 'diagram'
+      ? block.diagram.nodes.flatMap(({ anchor }) =>
+          anchor
+            ? [anchor.kind === 'file' ? anchor.path : anchor.excerpt.path]
+            : [],
+        )
+      : block.kind === 'excerpt'
+        ? [block.excerpt.path]
+        : block.kind === 'files'
+          ? block.files.map((file) => file.path)
+          : [],
   );
+  return [...new Set(evidence)];
 }
