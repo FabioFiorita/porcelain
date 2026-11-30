@@ -92,7 +92,7 @@ async function readSession(
   folder: string,
   provider: Provider,
 ): Promise<string> {
-  const messages: string[] = [];
+  let transcript = '';
   let sessionInput = 0;
   let acceptedCodex = false;
   let previousCodex: { type: string; content: string } | undefined;
@@ -139,15 +139,20 @@ async function readSession(
         }
         previousCodex = { type: codexEvent, content };
       }
-      messages.push(content.slice(0, MAX_MESSAGE_LENGTH));
+      if (transcript) transcript += MESSAGE_SEPARATOR;
+      transcript += content.slice(0, MAX_MESSAGE_LENGTH);
       sessionInput += line.length;
-      if (sessionInput >= MAX_SESSION_INPUT) break;
+      if (
+        transcript.length >= MAX_TRANSCRIPT_LENGTH ||
+        sessionInput >= MAX_SESSION_INPUT
+      )
+        break;
     }
   } finally {
     reader.close();
     input.destroy();
   }
-  return messages.join(MESSAGE_SEPARATOR).slice(0, MAX_TRANSCRIPT_LENGTH);
+  return transcript.slice(0, MAX_TRANSCRIPT_LENGTH);
 }
 
 async function sessionFiles(path: string): Promise<string[]> {
