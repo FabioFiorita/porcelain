@@ -11,6 +11,11 @@ import type { ConnectionError } from './connection-error.ts';
 import { ReadSubscriptions } from './read-subscriptions.ts';
 import { READ_RETAIN_IDLE_MS } from '../../config/limits.ts';
 
+type WorktreeReadOptions = {
+  paths?: readonly string[];
+  refresh?: 'after-settling';
+};
+
 export function worktreeRead<A, E, R>(
   connection: RuntimeConnection,
   scope: WorktreeScope,
@@ -18,30 +23,69 @@ export function worktreeRead<A, E, R>(
   read: Effect.Effect<A, E, R>,
   runtime: Atom.AtomRuntime<R | ReadSubscriptions>,
   paths: readonly string[] = [],
+  refresh?: WorktreeReadOptions['refresh'],
 ) {
+  const request = runtime.atom((get) =>
+    Effect.gen(function* () {
+      const subscriptions = yield* ReadSubscriptions;
+      yield* subscriptions.retain({
+        ...scope,
+        paths,
+        surface: String(surface[0]),
+        settled: AtomRegistry.getResult(get.registry, atom, {
+          suspendOnWaiting: true,
+        }).pipe(Effect.ignore, Effect.asVoid),
+      });
+      const result = yield* read;
+      yield* currentAnswerEffect(connection);
+      return result;
+    }),
+  );
   const atom: Atom.Atom<AsyncResult.AsyncResult<A, E | ConnectionError>> =
-    reactiveRead(
-      connection,
-      scope,
-      surface,
-      runtime.atom((get) =>
-        Effect.gen(function* () {
-          const subscriptions = yield* ReadSubscriptions;
-          yield* subscriptions.retain({
-            ...scope,
-            paths,
-            surface: String(surface[0]),
-            settled: AtomRegistry.getResult(get.registry, atom, {
-              suspendOnWaiting: true,
-            }).pipe(Effect.ignore, Effect.asVoid),
-          });
-          const result = yield* read;
-          yield* currentAnswerEffect(connection);
-          return result;
-        }),
-      ),
-    );
+    refresh === 'after-settling'
+      ? refreshAfterSettling(
+          connection,
+          scope,
+          surface,
+          request.pipe(Atom.setIdleTTL(0)),
+        )
+      : reactiveRead(connection, scope, surface, request);
   return atom;
+}
+
+function refreshAfterSettling<A, E>(
+  connection: RuntimeConnection,
+  scope: WorktreeScope,
+  surface: readonly unknown[],
+  read: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
+) {
+  const invalidation = reactiveRead(
+    connection,
+    scope,
+    surface,
+    Atom.make(() => Symbol()),
+  );
+  return Atom.transform(read, (get) => {
+    let pending = false;
+    const dispatcher = get.registry.schedulerAsync.makeDispatcher();
+    const refresh = () => {
+      if (!pending || get.once(read).waiting) return;
+      pending = false;
+      get.refresh(read);
+    };
+    get.addFinalizer(() => {
+      pending = false;
+    });
+    get.subscribe(invalidation, () => {
+      pending = true;
+      refresh();
+    });
+    get.subscribe(read, (result) => {
+      get.setSelf(result);
+      if (pending && !result.waiting) dispatcher.scheduleTask(refresh, 0);
+    });
+    return get.once(read);
+  });
 }
 
 export function retainRead<A, E>(
@@ -163,7 +207,7 @@ export function clientWorktreeRead<A, E>(
   surface: readonly unknown[],
   request: (api: PorcelainApi) => Effect.Effect<A, E>,
   accepts: (answer: A) => boolean = () => true,
-  paths: readonly string[] = [],
+  options: WorktreeReadOptions = {},
 ) {
   return worktreeRead(
     selection.connection,
@@ -175,6 +219,7 @@ export function clientWorktreeRead<A, E>(
       ),
     ),
     clientRuntime(selection.connection),
-    paths,
+    options.paths,
+    options.refresh,
   );
 }

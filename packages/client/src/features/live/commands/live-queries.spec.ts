@@ -4,7 +4,7 @@ import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 
 import { AtomRegistry, Reactivity } from 'effect/reactivity';
 import { readFilePreferences, readInventory } from '@porcelain/client/projects';
-import { readTextFile } from '@porcelain/client/files';
+import { readDirectory, readTextFile } from '@porcelain/client/files';
 import { Equal, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
@@ -502,6 +502,86 @@ it('native file reads catch up when ready, refresh from notices and release thei
     expect(subject.sent.at(-1)?.worktrees).toEqual([]);
   } finally {
     stop();
+    await subject.cleanup();
+  }
+});
+
+it('finishes slow directory and text reads amid live edits, then catches up once', async () => {
+  const worktreeId = '0123456789abcdef0123456789abcdef';
+  const scope = { projectId, worktreeId };
+  const directory = { worktreeId, path: 'notes', entries: [] };
+  const text = {
+    worktreeId,
+    path: 'notes/open.txt',
+    encoding: 'utf-8',
+    byteLength: 6,
+    text: 'Before',
+  };
+  const firstReplies = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const signals: AbortSignal[] = [];
+  let fresh = false;
+  const subject = await setup(async (path, init) => {
+    const endpoint = path.split('?')[0];
+    const readingDirectory = endpoint?.endsWith('/directory');
+    if (!readingDirectory && !endpoint?.endsWith('/text'))
+      return Response.json({
+        environmentId,
+        environment: { name: 'Live', custom: false },
+        projects: [],
+      });
+    signals.push(init!.signal!);
+    if (signals.length === 2) firstReplies.resolve();
+    const answer = readingDirectory
+      ? {
+          ...directory,
+          entries: fresh ? [{ name: 'new.txt', kind: 'file' }] : [],
+        }
+      : { ...text, text: fresh ? 'Edited' : 'Before' };
+    await release.promise;
+    return Response.json(answer);
+  });
+  const folder = readDirectory({
+    connection: subject.connection,
+    scope,
+    path: 'notes',
+  });
+  const file = readTextFile({
+    connection: subject.connection,
+    scope,
+    path: 'notes/open.txt',
+  });
+  const stop = [subject.registry.mount(folder), subject.registry.mount(file)];
+  try {
+    const firstFolder = readClientAtom(subject.registry, folder);
+    const firstFile = readClientAtom(subject.registry, file);
+    await firstReplies.promise;
+    fresh = true;
+    for (let edit = 0; edit < 4; edit += 1)
+      subject.live()?.onNotice({ type: 'worktree', ...scope, change: 'files' });
+    expect(signals.map((signal) => signal.aborted)).toEqual([false, false]);
+    release.resolve();
+
+    await expect(firstFolder).resolves.toEqual(directory);
+    await expect(firstFile).resolves.toMatchObject({ text: 'Before' });
+    await expect
+      .poll(() => subject.registry.get(folder))
+      .toMatchObject({
+        _tag: 'Success',
+        waiting: false,
+        value: { entries: [{ name: 'new.txt', kind: 'file' }] },
+      });
+    await expect
+      .poll(() => subject.registry.get(file))
+      .toMatchObject({
+        _tag: 'Success',
+        waiting: false,
+        value: { text: 'Edited' },
+      });
+    expect(signals).toHaveLength(4);
+  } finally {
+    release.resolve();
+    for (const dispose of stop) dispose();
     await subject.cleanup();
   }
 });
