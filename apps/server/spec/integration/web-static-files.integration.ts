@@ -32,14 +32,16 @@ test('a hashed asset is cached for good and compressed when the client requests 
   const asset = page(`/${session.fixture.web.asset.path}`);
   const response = await session.send(asset);
   const encoded = { ...asset, headers: { 'accept-encoding': 'gzip' } };
-  const compressed = await session.send(encoded);
+  const compressed = await fetch(new URL(asset.path, session.address), {
+    headers: encoded.headers,
+  });
   const head = await session.send({ ...encoded, method: 'HEAD' });
 
   expect(head.status).toBe(200);
   expect(head.headers['content-encoding']).toBe('gzip');
   expect(head.body).toBeUndefined();
   expect(compressed.status).toBe(200);
-  expect(compressed.headers['content-encoding']).toBe('gzip');
+  expect(compressed.headers.get('content-encoding')).toBe('gzip');
   expect(response.status).toBe(200);
   expect(response.body).toBe(session.fixture.web.asset.text);
   expect(response.headers['content-type']).toBe(
@@ -48,6 +50,7 @@ test('a hashed asset is cached for good and compressed when the client requests 
   expect(response.headers['cache-control']).toBe(
     'public, max-age=31536000, immutable',
   );
+  expect(await compressed.text()).toBe(session.fixture.web.asset.text);
 });
 
 test('a client route answers the web shell, revalidated', async ({
