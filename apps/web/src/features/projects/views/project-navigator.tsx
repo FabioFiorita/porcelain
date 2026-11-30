@@ -557,7 +557,7 @@ export function ProjectNavigator({
                                       className={cn(
                                         'w-full cursor-pointer text-left text-ui leading-4.5',
                                         compact
-                                          ? 'min-w-0 flex-1 py-2'
+                                          ? 'min-w-0 flex-1 border-x-0 px-2 py-2'
                                           : 'py-1.5',
                                       )}
                                       data-sidebar="menu-button"
