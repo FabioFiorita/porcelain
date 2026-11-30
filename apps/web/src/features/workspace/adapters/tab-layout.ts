@@ -59,6 +59,7 @@ export function useTabLayout({
   const {
     panes: stored,
     saved,
+    activeEntries,
     save,
     latest,
     saveActives,
@@ -92,18 +93,17 @@ export function useTabLayout({
     return target === undefined ? urlActive[index] : (target ?? undefined);
   };
 
-  const lastPrimary = orderedTabs(stored?.[0] ?? emptyPane()).at(-1);
-  const restoredPrimary =
-    lastPrimary && !permanentTab(lastPrimary) ? lastPrimary : REVIEW_TAB;
+  const restored = (index: PaneIndex) => {
+    const pane = base[index];
+    if (!pane) return null;
+    const remembered = activeEntries?.[index];
+    return remembered && pane.tabs.includes(remembered)
+      ? remembered
+      : (orderedTabs(pane).at(-1) ?? null);
+  };
   const actives: [string | null, string | null] = [
-    current(0) ??
-      (stored === null || stored === undefined
-        ? (fallback ?? REVIEW_TAB)
-        : restoredPrimary),
-    current(1) ??
-      (current(0) !== undefined || base[1] === null || base[1] === undefined
-        ? null
-        : (orderedTabs(base[1]).at(-1) ?? null)),
+    current(0) ?? (stored === null ? fallback : restored(0)) ?? REVIEW_TAB,
+    current(1) ?? (current(0) === undefined ? restored(1) : null),
   ];
 
   const panes: Pane[] = [
@@ -126,7 +126,7 @@ export function useTabLayout({
     if (lastActive[0] !== actives[0] || lastActive[1] !== actives[1])
       setLastActive(actives);
   }
-  useAtomMount(persistTabLayout({ worktreeId, panes, ready }));
+  useAtomMount(persistTabLayout({ worktreeId, panes, actives, ready }));
   const { recent } = useAtomValue(tabActivationState(worktreeId));
   const active = actives[focused] ?? null;
   useAtomMount(
@@ -486,10 +486,12 @@ const persistTabLayout = Atom.family(
   ({
     worktreeId,
     panes,
+    actives,
     ready,
   }: {
     worktreeId: string;
     panes: readonly Pane[];
+    actives: readonly [string | null, string | null];
     ready: boolean;
   }) =>
     Atom.make((get) => {
@@ -499,6 +501,8 @@ const persistTabLayout = Atom.family(
       if (
         current.saved &&
         JSON.stringify(current.panes) === JSON.stringify(panes) &&
+        current.activeEntries?.[0] === actives[0] &&
+        current.activeEntries[1] === actives[1] &&
         (panes.length > 1 || current.focused === 0)
       )
         return;
@@ -507,6 +511,7 @@ const persistTabLayout = Atom.family(
         panes,
         saved: true,
         focused: panes.length > 1 ? current.focused : 0,
+        activeEntries: actives,
       });
     }),
 );

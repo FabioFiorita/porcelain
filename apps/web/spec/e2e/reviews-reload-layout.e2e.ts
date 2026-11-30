@@ -88,3 +88,55 @@ test('a reloaded split keeps shortcuts on the saved side pane and closing it pre
     opened.getByRole('tab', { name: 'Review', exact: true }),
   ).toBeVisible();
 });
+
+test('returning to a worktree restores its selected document and focused pane', async ({
+  app,
+  page,
+  repo,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await repo.write('notes.md', '# Main checkout notes\n');
+  await repo.write('other.md', '# Other document\n');
+  await repo.worktree('linked');
+
+  const opened = await app.open(await app.link('this'));
+  const navigator = opened.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
+  });
+  const main = navigator.getByRole('button', { name: /Main worktree/ });
+  const linked = navigator.getByRole('button', { name: /^linked,/ });
+  await main.click();
+  await expect(main).toHaveAttribute('aria-current', 'page');
+  const mainPath = app.address().path;
+  await opened.keyboard.press('Alt+1');
+  const notes = opened.getByRole('tab', { name: 'notes.md', exact: true });
+  const review = opened.getByRole('tab', { name: 'Review', exact: true });
+  const file = (name: string) =>
+    opened.getByRole('treeitem', { name, exact: true });
+  await file('notes.md').click();
+  await file('other.md').click({ button: 'right' });
+  await opened.getByRole('menuitem', { name: /Open to the side/ }).click();
+  await review.click();
+  const right = opened.getByRole('region', { name: 'Right pane', exact: true });
+  await right.getByRole('tab', { name: 'other.md', exact: true }).click();
+
+  await linked.click();
+  await expect(linked).toHaveAttribute('aria-current', 'page');
+  await expect(notes).not.toBeAttached();
+  await main.click();
+  await expect(review).toHaveAttribute('aria-selected', 'true');
+  await expect(right).toHaveAttribute('data-focused', 'true');
+  await expect(
+    right.getByRole('tab', { name: 'other.md', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+
+  await app.reload();
+  await expect(review).toHaveAttribute('aria-selected', 'true');
+  await expect(right).toHaveAttribute('data-focused', 'true');
+  await app.follow(mainPath + '?entry=file%3Anotes.md');
+  await expect(notes).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    opened.getByRole('heading', { name: 'Main checkout notes', exact: true }),
+  ).toBeVisible();
+});

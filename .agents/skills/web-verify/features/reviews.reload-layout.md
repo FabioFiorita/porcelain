@@ -21,7 +21,7 @@ api:
 
 # reviews.reload-layout
 
-The document tabs (which are open, which are pinned) and each diff's collapsed state are saved per worktree in the browser, so after a reload the same tabs come back, the pinned tab still shows its pin, and a collapsed diff stays collapsed.
+The document layout and each diff's collapsed state are saved per worktree in the browser. Returning to a worktree or reloading restores the open and pinned tabs, the selected tab in each pane, and the focused pane. An address that names a document opens that document. A collapsed diff stays collapsed.
 
 ## How to get to it (user POV)
 
@@ -60,10 +60,12 @@ printf '# Notes\n' > "$REPO/notes.md"
 
 Reload exact path/query: pin, third tab and collapsed README diff remain. Open a file to the side, reload while the right pane is focused and press Alt+W: only the right pane closes and the permanent Review document remains.
 
+Open a file in each pane, select Review in the left pane, then focus the right pane. Select another worktree in the navigator and return. Review and the right pane's file are still selected, and the right pane is focused. Reload this worktree address with no document query to check the same return after remounting.
+
 Automated coverage: `reviews-reload-layout.e2e.ts`.
 
 ## Gotchas
 
-- Reload exact path/query: without entry=all-changes, bare `/` may activate notes.md. Inactive Close buttons remain accessible while transparent.
+- Reload the exact path/query when testing an explicit document address. An address with no document uses the saved selection for that worktree. Inactive Close buttons remain accessible while transparent.
 - Focus is saved per worktree or immutable review revision in the existing layout record. Reloading a split restores logical pane ownership without forcing DOM focus into an editor or composer. Old saved records default to the left pane.
 - Tabs/pins/folds persist locally. Reset via Unpin, close file tabs, Expand README.md and remove notes.md.
