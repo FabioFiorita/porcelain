@@ -39,7 +39,11 @@ export const backupDatabase = Effect.fn('Installer.backupDatabase')(function* (
 });
 
 export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(
-  function* (dataDirectory: string, backup: string) {
+  function* (
+    dataDirectory: string,
+    backup: string,
+    preserveCurrentIn?: string,
+  ) {
     const fs = yield* FileSystem.FileSystem;
     const pathApi = yield* Path.Path;
     const prepared = yield* Effect.gen(function* () {
@@ -123,6 +127,15 @@ export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(
           }),
       ),
     );
+    if (preserveCurrentIn !== undefined)
+      yield* backupDatabase(dataDirectory, preserveCurrentIn).pipe(
+        Effect.mapError(
+          (error) =>
+            new UpdateRecoveryError({
+              detail: `Could not preserve the database before rollback in "${preserveCurrentIn}". ${failureDetail(error)}`,
+            }),
+        ),
+      );
     yield* Effect.gen(function* () {
       const previous = yield* fs.makeTempDirectory({
         directory: dataDirectory,

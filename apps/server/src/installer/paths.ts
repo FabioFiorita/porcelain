@@ -12,6 +12,7 @@ export type ServicePaths = {
   installed: string;
   configuration: string;
   backups: string;
+  recoveryDatabases: string;
   stdoutLog: string;
   stderrLog: string;
   command: string;
@@ -34,6 +35,7 @@ export function servicePaths(
     installed: pathApi.join(root, 'installed.json'),
     configuration: pathApi.join(root, 'config.json'),
     backups: pathApi.join(root, 'database-backups'),
+    recoveryDatabases: pathApi.join(root, 'recovery-databases'),
     stdoutLog: pathApi.join(root, 'logs/stdout.log'),
     stderrLog: pathApi.join(root, 'logs/stderr.log'),
     command: pathApi.join(homeDirectory, '.local/bin/porcelain'),

@@ -8,6 +8,7 @@ import {
   spawnSync,
   type ChildProcess,
 } from 'node:child_process';
+import { once } from 'node:events';
 import {
   chmodSync,
   existsSync,
@@ -427,6 +428,91 @@ it('restores the previous runtime and all database files when the replacement is
     status: { version: '1.0.0', running: true },
   });
 });
+
+it.each(['healthy', 'unhealthy'] as const)(
+  'preserves committed WAL writes after an interrupted update when the replacement is %s',
+  async (state) => {
+    await install();
+    candidate();
+    const journal = join(root, 'update.json');
+    const files = await Effect.runPromise(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        return {
+          ...fs,
+          rename: (from: string, to: string) =>
+            to === journal && readFileSync(from, 'utf8').includes('"healthy"')
+              ? Effect.die(new Error('interrupted before recording health'))
+              : fs.rename(from, to),
+        };
+      }).pipe(Effect.provide(NodeServices.layer)),
+    );
+    await expect(
+      execute(
+        { action: 'update', allowDowngrade: false },
+        '2.0.0',
+        source,
+        files,
+      ),
+    ).rejects.toThrow('interrupted before recording health');
+    expect(record('update.json')).not.toHaveProperty('healthy');
+    const pid = service?.pid;
+    expect(pid).toBeGreaterThan(0);
+    const writer = spawn(
+      process.execPath,
+      [
+        '-e',
+        `const { DatabaseSync } = require('node:sqlite');
+       const database = new DatabaseSync(process.argv[1]);
+       database.exec('PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0');
+       database.prepare('UPDATE saved SET value = ?').run('accepted after replacement started');
+       process.exit(0);`,
+        database(),
+      ],
+      { stdio: 'ignore' },
+    );
+    expect(await once(writer, 'exit')).toEqual([0, null]);
+    const wal = readFileSync(`${database()}-wal`);
+    expect(wal.byteLength).toBeGreaterThan(0);
+    rejectCandidate = state === 'unhealthy';
+
+    const recovery = await execute({ action: 'recover' });
+    expect(recovery).toMatchObject({
+      result: { recovered: true },
+    });
+
+    if (state === 'healthy') {
+      expect(readDatabase(database())).toBe(
+        'accepted after replacement started',
+      );
+      expect(service?.pid).toBe(pid);
+      expect(record('installed.json')).toEqual({ version: '2.0.0' });
+      expect(record('update-record.json')).toMatchObject({ stage: 'updated' });
+    } else {
+      expect(readDatabase(database())).toBe('database before update');
+      expect(record('installed.json')).toEqual({ version: '1.0.0' });
+      const archive = readdirSync(join(root, 'recovery-databases'));
+      expect(archive).toHaveLength(1);
+      const directory = join(root, 'recovery-databases', archive[0] ?? '');
+      expect(recovery).toMatchObject({
+        result: { databaseArchive: directory },
+      });
+      expect(record('update-record.json')).toMatchObject({
+        stage: 'failed',
+        reason: `The update was interrupted, so Porcelain went back to 1.0.0 and the database it had before the update. Database before rollback preserved in "${directory}".`,
+      });
+      const snapshots = readdirSync(directory);
+      expect(snapshots).toHaveLength(1);
+      const preserved = join(directory, snapshots[0] ?? '', 'inventory.sqlite');
+      expect(readFileSync(`${preserved}-wal`)).toEqual(wal);
+      expect(readDatabase(preserved)).toBe(
+        'accepted after replacement started',
+      );
+    }
+    expect(existsSync(journal)).toBe(false);
+    expect(existsSync(join(root, 'rollback.json'))).toBe(false);
+  },
+);
 
 it.each(['restore-previous', 'restart-current', 'finish-update'] as const)(
   'recovers the persisted %s plan after interruption',
@@ -1007,6 +1093,7 @@ it.each([
   'no-migrations',
   'empty-migrations',
   'copy-failure',
+  'preservation-failure',
   'promotion-failure',
 ] as const)(
   'retains both runtimes, current data, journal and backup after %s restore failure and allows retry',
@@ -1068,7 +1155,8 @@ it.each([
         return {
           ...fs,
           copyFile: (from: string, to: string) =>
-            failure === 'copy-failure' && from.startsWith(backup)
+            (failure === 'copy-failure' && from.startsWith(backup)) ||
+            (failure === 'preservation-failure' && from === database())
               ? fs.copyFile(join(root, 'missing-copy-source'), to)
               : fs.copyFile(from, to),
           rename: (from: string, to: string) => {
@@ -1086,21 +1174,19 @@ it.each([
       }).pipe(Effect.provide(NodeServices.layer)),
     );
     const commandCount = commands.length;
-    await expect(
-      execute({ action: 'recover' }, '2.0.0', source, files),
-    ).rejects.toThrow(
+    const message =
       failure === 'promotion-failure'
         ? 'Could not promote database backup'
-        : 'Could not prepare database backup',
-    );
+        : failure === 'preservation-failure'
+          ? 'Could not preserve the database before rollback'
+          : 'Could not prepare database backup';
+    await expect(
+      execute({ action: 'recover' }, '2.0.0', source, files),
+    ).rejects.toThrow(message);
     failRename = true;
     await expect(
       execute({ action: 'recover' }, '2.0.0', source, files),
-    ).rejects.toThrow(
-      failure === 'promotion-failure'
-        ? 'Could not promote database backup'
-        : 'Could not prepare database backup',
-    );
+    ).rejects.toThrow(message);
     expect(existsSync(database())).toBe(true);
     expect(readFileSync(database())).toEqual(currentBytes);
     expect(readDatabase(database())).toBe('newer surviving data');
@@ -1130,7 +1216,13 @@ it.each([
     writeDatabase(join(backup, 'inventory.sqlite'), 'saved database');
     expect(await execute({ action: 'recover' })).toEqual({
       action: 'recover',
-      result: { recovered: true },
+      result: {
+        recovered: true,
+        databaseArchive: join(
+          root,
+          'recovery-databases/saved-database.before-rollback',
+        ),
+      },
     });
     expect(readDatabase(database())).toBe('saved database');
     expect(record('installed.json')).toEqual({ version: '1.0.0' });

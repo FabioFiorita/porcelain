@@ -155,6 +155,10 @@ export const runServiceCommand = Effect.fn('runServiceCommand')(
             ? 'Recovered the Porcelain service.\n'
             : 'The Porcelain service needed no recovery.\n',
         );
+        if (recovery.databaseArchive !== undefined)
+          dependencies.stdout(
+            `Database before rollback preserved in "${recovery.databaseArchive}".\n`,
+          );
         return;
       }
       const outcome = yield* installer.execute({ action: 'uninstall' });

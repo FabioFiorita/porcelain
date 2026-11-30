@@ -164,8 +164,9 @@ const replaceRuntime = Effect.fn('Installer.replaceRuntime')(function* (
   }).pipe(
     Effect.catch(
       Effect.fn('Installer.rollbackUpdate')(function* (error) {
+        let databaseArchive: string | undefined;
         if (yield* exists(paths.updateJournal)) {
-          yield* recoverInterruptedUpdate(context).pipe(
+          const recovered = yield* recoverInterruptedUpdate(context).pipe(
             Effect.mapError(
               (recoveryError) =>
                 new UpdateRecoveryError({
@@ -173,6 +174,8 @@ const replaceRuntime = Effect.fn('Installer.replaceRuntime')(function* (
                 }),
             ),
           );
+          if (recovered?.state === 'updated') return;
+          databaseArchive = recovered?.databaseArchive;
         } else if (stopped) {
           yield* restartPrevious(context, configuration.dataDirectory).pipe(
             Effect.mapError(
@@ -184,7 +187,7 @@ const replaceRuntime = Effect.fn('Installer.replaceRuntime')(function* (
           );
         }
         const recovery = replaced
-          ? 'the previous runtime and database were restored'
+          ? `the previous runtime and database were restored${databaseArchive === undefined ? '' : `, and the database before rollback was preserved in "${databaseArchive}"`}`
           : stopped
             ? 'the previous runtime was restarted before replacement'
             : 'the installed service was left unchanged';
