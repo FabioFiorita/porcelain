@@ -68,6 +68,7 @@ import { useReviewPanelOpen, useTabLayoutStore } from '../store';
 import {
   entryKey,
   type DocumentFileTarget,
+  openCommentLines,
   type OpenDocument,
   parseEntry,
 } from '../rules/documents';
@@ -329,18 +330,8 @@ export function ReviewWorkspace({
         owner={{
           scope,
           context,
-          jump: (anchor) => {
-            const dirty = Option.getOrUndefined(
-              AsyncResult.value(overview),
-            )?.changes.some((change) => change.path === anchor.path);
-            open(
-              {
-                kind: anchor.surface ?? (dirty ? 'change' : 'branch-file'),
-                path: anchor.path,
-              },
-              { path: anchor.path, lines: anchor },
-            );
-          },
+          base: search.base,
+          jump: openCommentLines(open),
         }}
         open={commentsOpen}
         onOpenChange={setCommentsOpen}

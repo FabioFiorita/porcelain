@@ -10,7 +10,12 @@ import { useToggleReviewed } from '../commands/reviewed';
 import { useReviewedMarks } from '../queries/reviewed';
 import { useDiffFocus } from '../store';
 import { counted } from '@porcelain/client/changes/rules';
-import { BRANCH, entryKey, type OpenDocument } from '../rules/documents';
+import {
+  BRANCH,
+  entryKey,
+  openCommentLines,
+  type OpenDocument,
+} from '../rules/documents';
 import {
   mergeBranchChanges,
   type ReviewScope,
@@ -141,11 +146,8 @@ function BranchFileList({
   const comments = useFileComments({
     scope,
     context,
-    jump: (anchor) =>
-      onOpen(
-        { kind: anchor.surface ?? 'branch-file', path: anchor.path },
-        { path: anchor.path, lines: anchor },
-      ),
+    base,
+    jump: openCommentLines(onOpen),
   });
   const current = useDiffFocus(scope.worktreeId, activeEntry);
   const reviewed = useToggleReviewed(

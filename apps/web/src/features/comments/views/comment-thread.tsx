@@ -21,7 +21,9 @@ import {
   useCommentSubmission,
   useRemoveComment,
 } from '../commands/comments';
-import type { CommentOwner } from '../queries/comments';
+import { useBranchChanges, useReviewOverview } from '@/features/changes/index';
+import { AsyncResult } from 'effect/reactivity';
+import type { LineAnchor, CommentOwner } from '../queries/comments';
 
 const MAX_LENGTH = 8000;
 
@@ -133,6 +135,45 @@ function IconAction({
   );
 }
 
+function LegacyLineJump({
+  owner,
+  anchor,
+  navigate,
+}: {
+  owner: CommentOwner;
+  anchor: LineAnchor;
+  navigate: (surface: 'branch-file' | 'change') => void;
+}) {
+  const branch = useBranchChanges(
+    owner.scope,
+    owner.context.connection,
+    owner.base,
+  ).result;
+  const overview = useReviewOverview(owner.scope, owner.context.connection);
+  if (!AsyncResult.isSuccess(branch) || !AsyncResult.isSuccess(overview))
+    return null;
+  const committed = branch.value.files.some(
+    (file) => file.path === anchor.path,
+  );
+  const dirty = overview.value.changes.some(
+    (file) => file.path === anchor.path,
+  );
+  if (committed === dirty) return null;
+  return (
+    <JumpButton
+      onClick={() => navigate(committed ? 'branch-file' : 'change')}
+    />
+  );
+}
+
+function JumpButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button size="xs" variant="link" onClick={onClick}>
+      Go to lines
+    </Button>
+  );
+}
+
 export function DraftCard({
   owner,
   comment,
@@ -149,6 +190,14 @@ export function DraftCard({
   const commands = useCommentCommands(owner);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const published = comment.publication.status === 'published';
+  const anchor = comment.anchor;
+  const surface = anchor.kind === 'lines' ? anchor.surface : undefined;
+  const navigate = (surface: NonNullable<LineAnchor['surface']>) => {
+    if (anchor.kind === 'lines' && owner.jump) {
+      onLeave?.();
+      owner.jump(anchor, surface);
+    }
+  };
   if (editing)
     return (
       <CommentComposer
@@ -215,21 +264,13 @@ export function DraftCard({
       </p>
       {owner.jump &&
         location &&
-        comment.anchor.kind === 'lines' &&
-        !comment.outdated && (
-          <Button
-            size="xs"
-            variant="link"
-            onClick={() => {
-              if (comment.anchor.kind === 'lines') {
-                onLeave?.();
-                owner.jump?.(comment.anchor);
-              }
-            }}
-          >
-            Go to lines
-          </Button>
-        )}
+        anchor.kind === 'lines' &&
+        !comment.outdated &&
+        (surface ? (
+          <JumpButton onClick={() => navigate(surface)} />
+        ) : (
+          <LegacyLineJump owner={owner} anchor={anchor} navigate={navigate} />
+        ))}
       {failure && (
         <p role="alert" className="text-caption text-destructive">
           {failure}

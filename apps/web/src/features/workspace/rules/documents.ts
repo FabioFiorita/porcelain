@@ -52,6 +52,17 @@ export function pullRequestDocument(input: {
   };
 }
 
+export function openCommentLines(open: OpenDocument) {
+  return (
+    anchor: Extract<CommentAnchor, { kind: 'lines' }>,
+    surface: NonNullable<typeof anchor.surface>,
+  ) =>
+    open(
+      { kind: surface, path: anchor.path },
+      { path: anchor.path, lines: anchor },
+    );
+}
+
 export function entryKey(ref: DocumentRef): string {
   switch (ref.kind) {
     case 'review':

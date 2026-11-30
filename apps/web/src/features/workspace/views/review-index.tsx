@@ -19,6 +19,7 @@ import {
   ALL_CHANGES,
   SPECS,
   entryKey,
+  openCommentLines,
   type OpenDocument,
 } from '../rules/documents';
 
@@ -161,11 +162,8 @@ function LayersView({
   const comments = useFileComments({
     scope,
     context,
-    jump: (anchor) =>
-      onOpen(
-        { kind: anchor.surface ?? 'change', path: anchor.path },
-        { path: anchor.path, lines: anchor },
-      ),
+    base,
+    jump: openCommentLines(onOpen),
   });
   const current = useDiffFocus(scope.worktreeId, activeEntry);
   const [discard, setDiscard] = useState<{
