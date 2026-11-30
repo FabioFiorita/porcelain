@@ -1,4 +1,5 @@
 import { Atom } from 'effect/reactivity';
+import { CAPTURED_EXCERPT_ACCEPT } from '@porcelain/contracts/walkthroughs';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
 import { clientWorktreeRead } from '../../../shared/api/worktree-read.ts';
 
@@ -27,6 +28,7 @@ export const readWalkthrough = Atom.family(
       (api) =>
         api.walkthroughs.readWalkthrough({
           params: { worktreeId: selection.scope.worktreeId },
+          headers: selection.excerpt ? { accept: CAPTURED_EXCERPT_ACCEPT } : {},
           query:
             selection.excerpt === undefined
               ? {}

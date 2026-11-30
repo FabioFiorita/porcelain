@@ -14,12 +14,14 @@ export class ReadWalkthroughUseCase extends Context.Service<
   {
     readonly execute: (
       input: WorktreeParams & ReadWalkthroughQuery,
+      excerptOnly: boolean,
     ) => Effect.Effect<
       {
         walkthrough: WalkthroughRun | undefined;
         attempt: WalkthroughRun | undefined;
         freshness: WalkthroughFreshness;
         capturedPatch?: string;
+        capturedRunId?: string;
       },
       WorktreeAccessFailure | GitIoFailure
     >;
@@ -31,11 +33,13 @@ export class ReadWalkthroughUseCase extends Context.Service<
       const access = yield* WorktreeAccess;
       const store = yield* ReadWalkthroughService;
       return {
-        execute: Effect.fn('ReadWalkthroughUseCase.execute')(function* (input) {
-          return yield* access.read(input.worktreeId, () =>
-            store.execute(input),
-          );
-        }),
+        execute: Effect.fn('ReadWalkthroughUseCase.execute')(
+          function* (input, excerptOnly) {
+            return yield* access.read(input.worktreeId, () =>
+              store.execute({ ...input, excerptOnly }),
+            );
+          },
+        ),
       };
     }),
   );
