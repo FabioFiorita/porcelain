@@ -22,13 +22,21 @@ const job: WalkthroughJob = {
     '-old',
     '+new',
     ' tail',
+    '@@ -20,3 +20,3 @@',
+    ' context',
+    '-old behavior',
+    '+new behavior',
+    ' tail',
     '',
   ].join('\n'),
   files: [
     {
       path: 'owner.ts',
       oldPath: 'before.ts',
-      hunks: [{ oldStart: 1, oldEnd: 3, newStart: 1, newEnd: 3 }],
+      hunks: [
+        { oldStart: 1, oldEnd: 3, newStart: 1, newEnd: 3 },
+        { oldStart: 20, oldEnd: 22, newStart: 20, newEnd: 22 },
+      ],
     },
     { path: 'support.ts', hunks: [] },
   ],
@@ -195,6 +203,37 @@ it('leaves a step readable with no evidence when the patch and PR cannot confirm
   );
   expect(result.outcome).toBe('worth_knowing');
   expect(result.stops[0]).toEqual(stop('One owner'));
+});
+
+it('keeps distinct hunks from one file and shows each hunk only once', () => {
+  const behavior = {
+    ...oldExcerpt,
+    path: 'owner.ts',
+    side: 'new',
+    start: 21,
+    end: 21,
+    caption: 'New behavior',
+  } as const;
+  const result = qualifyWalkthrough(
+    {
+      ...content,
+      stops: [
+        stop('Contract', oldExcerpt),
+        stop(
+          'Behavior',
+          behavior,
+          { ...oldExcerpt, path: 'owner.ts', side: 'new' },
+          { ...behavior, caption: 'Repeated behavior' },
+        ),
+      ],
+    },
+    job,
+    evidence,
+  );
+  expect(result.stops.slice(0, 2).map((step) => step.blocks)).toEqual([
+    [{ ...oldExcerpt, headOid: 'head', contentTreeOid: 'tree' }],
+    [{ ...behavior, headOid: 'head', contentTreeOid: 'tree' }],
+  ]);
 });
 
 it('requires no coverage and hides unanswered questions for nothing', () => {

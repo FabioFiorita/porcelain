@@ -35,7 +35,7 @@ function qualifyBlock(
   job: WalkthroughJob,
   evidence: WalkthroughEvidence,
   covered: ReadonlySet<string>,
-  excerpted: ReadonlySet<string>,
+  excerptedHunks: Set<string>,
 ): { block: WalkthroughBlock; paths: readonly string[] } | undefined {
   switch (block.kind) {
     case 'diff_excerpt': {
@@ -44,12 +44,10 @@ function qualifyBlock(
           (block.side === 'old' ? (item.oldPath ?? item.path) : item.path) ===
           block.path,
       );
-      if (
-        file === undefined ||
-        excerpted.has(file.path) ||
-        !capturedDiffHunk(job.patch, block)
-      )
-        return undefined;
+      if (file === undefined) return undefined;
+      const hunk = capturedDiffHunk(job.patch, block);
+      if (hunk === undefined || excerptedHunks.has(hunk)) return undefined;
+      excerptedHunks.add(hunk);
       return {
         block: {
           ...block,
@@ -200,18 +198,14 @@ export function qualifyWalkthrough(
   if (content.outcome === 'nothing')
     return { ...content, stops: [], stillUnclear: [] };
   const covered = new Set<string>();
-  const excerpted = new Set<string>();
+  const excerptedHunks = new Set<string>();
   const stops = content.stops.map((stop) => {
     const qualified = stop.blocks.flatMap((block) => {
-      const match = qualifyBlock(block, job, evidence, covered, excerpted);
+      const match = qualifyBlock(block, job, evidence, covered, excerptedHunks);
       return match === undefined ? [] : [match];
     });
-    for (const item of qualified) {
-      for (const path of item.paths) {
-        covered.add(path);
-        if (item.block.kind === 'diff_excerpt') excerpted.add(path);
-      }
-    }
+    for (const item of qualified)
+      for (const path of item.paths) covered.add(path);
     return { ...stop, blocks: qualified.map((item) => item.block) };
   });
   const [first, ...rest] = job.files
