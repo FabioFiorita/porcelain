@@ -1,6 +1,48 @@
 import { expect, test } from './fixtures.ts';
 import { archiveFixture } from '../kit/archive-fixture.ts';
 
+test('returning to a pull request keeps the conversation in view', async ({
+  pairedPage: page,
+  server,
+  app,
+}) => {
+  const main = (await server.project()).worktrees.find((row) => row.main)?.path;
+  if (!main) throw new Error('Missing main checkout');
+  await archiveFixture(main, {
+    codeComment: true,
+    description: Array.from(
+      { length: 30 },
+      (_, index) => `Release note ${index + 1}.`,
+    ).join('\n\n'),
+  });
+  await page.setViewportSize({ width: 1440, height: 896 });
+  await app.reload();
+  const checkout = page.getByRole('button', {
+    name: /(^|, )archive-fixture,/,
+  });
+  await checkout.click();
+  const openPull = page.getByRole('button', { name: /^Open PR #423/ });
+  await openPull.click();
+  const source = page.getByRole('button', {
+    name: 'Open archive.txt:1',
+    exact: true,
+  });
+  await source.scrollIntoViewIfNeeded();
+  await expect(source).toBeInViewport();
+  await source.click();
+  const sourceTab = page.getByRole('tab', { name: 'archive.txt', exact: true });
+  await expect(sourceTab).toHaveAttribute('aria-selected', 'true');
+  const pullTab = page.getByRole('tab', { name: 'PR #423', exact: true });
+  await pullTab.click();
+  await expect(source).toBeInViewport();
+
+  await source.click();
+  await expect(sourceTab).toHaveAttribute('aria-selected', 'true');
+  await page.goBack();
+  await expect(pullTab).toHaveAttribute('aria-selected', 'true');
+  await expect(source).toBeInViewport();
+});
+
 test('posts to a renamed repository using the identity supplied by the PR read', async ({
   pairedPage: page,
   server,

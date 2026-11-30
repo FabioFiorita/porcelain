@@ -274,3 +274,7 @@ export function useSecondsClock(ticking: boolean) {
 export const pullRequestCheckFocus = Atom.make<
   { projectId: string; number: number; name: string } | undefined
 >(undefined).pipe(Atom.keepAlive);
+
+export const pullRequestConversationPlace = Atom.family((_document: string) =>
+  Atom.make<number | null>(null).pipe(Atom.keepAlive),
+);
