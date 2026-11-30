@@ -242,22 +242,23 @@ test('Close Window lets the user keep or discard a conflicted draft', async ({
     };
     BrowserWindow.getAllWindows()[0]?.close();
   }, question);
-  await expect
-    .poll(() => app.output.join(''))
-    .toContain(
-      question +
-        JSON.stringify({
-          buttons: ['Keep editing', 'Close without saving'],
-          defaultId: 0,
-          cancelId: 0,
-        }),
-    );
+  const safeQuestion =
+    question +
+    JSON.stringify({
+      buttons: ['Keep editing', 'Close without saving'],
+      defaultId: 0,
+      cancelId: 0,
+    });
+  const questionCount = () =>
+    app.output.join('').split(safeQuestion).length - 1;
+  await expect.poll(questionCount).toBe(1);
   await expect(editor).toContainText('Keep my draft.');
   const closed = page.waitForEvent('close');
   await app.electron.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0]?.close();
   });
   await closed;
+  await expect.poll(questionCount).toBe(2);
   expect(await readFile(file, 'utf8')).toBe('An outside edit.\n');
 });
 
