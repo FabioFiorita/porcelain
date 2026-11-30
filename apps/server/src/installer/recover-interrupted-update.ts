@@ -7,6 +7,7 @@ import {
 } from './context.ts';
 import {
   restoreDatabase,
+  requireUnchangedDatabase,
   pruneDatabaseBackupsAfterUpdate,
 } from './database-backup.ts';
 import { InstalledServiceUnhealthyError } from './errors/installed-service-unhealthy-error.ts';
@@ -21,7 +22,10 @@ import {
   readUpdateRecord,
 } from './records.ts';
 import { recoveryPlan } from './recovery-plan.ts';
-import { unlinkUpdateJournal } from './service-cutover.ts';
+import {
+  hasLinkedUpdateJournal,
+  unlinkUpdateJournal,
+} from './service-cutover.ts';
 
 export type RecoveryOutcome = {
   recovered: boolean;
@@ -93,6 +97,8 @@ export const recoverInterruptedUpdate = Effect.fn(
       );
       if ((yield* readUpdateJournal(paths.updateJournal))?.healthy === true)
         return true;
+      if (yield* hasLinkedUpdateJournal(directory, paths.updateJournal))
+        yield* requireUnchangedDatabase(directory, journal.backup);
       yield* restoreDatabase(directory, journal.backup);
       if (plan === 'restore-previous') {
         yield* fs.remove(paths.runtime, { recursive: true, force: true });

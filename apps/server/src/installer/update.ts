@@ -178,11 +178,12 @@ const replaceRuntime = Effect.fn('Installer.replaceRuntime')(function* (
       Effect.fn('Installer.rollbackUpdate')(function* (error) {
         if (yield* exists(paths.updateJournal)) {
           const outcome = yield* recoverInterruptedUpdate(context).pipe(
-            Effect.mapError(
-              (recoveryError) =>
-                new UpdateRecoveryError({
-                  detail: failureDetail(recoveryError),
-                }),
+            Effect.mapError((recoveryError) =>
+              recoveryError instanceof UpdateRecoveryError
+                ? recoveryError
+                : new UpdateRecoveryError({
+                    detail: failureDetail(recoveryError),
+                  }),
             ),
           );
           if (outcome === 'updated') return true;

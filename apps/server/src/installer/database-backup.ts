@@ -1,5 +1,5 @@
-import { ByteSize, Effect, FileSystem, Path } from 'effect';
-import { randomUUID } from 'node:crypto';
+import { ByteSize, Effect, FileSystem, Path, Stream } from 'effect';
+import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { UpdateRecoveryError } from './errors/update-recovery-error.ts';
 import { failureDetail } from './failure-detail.ts';
@@ -36,6 +36,38 @@ export const backupDatabase = Effect.fn('Installer.backupDatabase')(function* (
       fs.remove(staging, { recursive: true, force: true }).pipe(Effect.orDie),
     ),
   );
+});
+
+const databaseFileDigest = Effect.fn('Installer.databaseFileDigest')(function* (
+  file: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  if (!(yield* exists(file))) return;
+  const digest = yield* fs.stream(file).pipe(
+    Stream.runFold(
+      () => createHash('sha256'),
+      (hash, chunk) => hash.update(chunk),
+    ),
+  );
+  return digest.digest('hex');
+});
+
+export const requireUnchangedDatabase = Effect.fn(
+  'Installer.requireUnchangedDatabase',
+)(function* (directory: string, backup: string) {
+  const path = yield* Path.Path;
+  for (const file of databaseFiles) {
+    if (file.endsWith('-shm')) continue;
+    const saved = yield* databaseFileDigest(path.join(backup, file));
+    const current = yield* databaseFileDigest(path.join(directory, file));
+    if (current !== saved)
+      return yield* Effect.fail(
+        new UpdateRecoveryError({
+          detail:
+            'The database changed after the update backup. The current database was kept. If the replacement is installed, resolve its startup error, start it with `systemctl --user start porcelain.service`, and retry `porcelain service recover`.',
+        }),
+      );
+  }
 });
 
 export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(

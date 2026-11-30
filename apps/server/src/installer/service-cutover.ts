@@ -31,12 +31,17 @@ const readJournalLink = Effect.fn('ServiceCutover.readJournalLink')(function* (
     );
 });
 
+export const hasLinkedUpdateJournal = Effect.fn(
+  'ServiceCutover.hasLinkedJournal',
+)((directory: string, journal: string) =>
+  readJournalLink(directory).pipe(Effect.map((linked) => linked === journal)),
+);
+
 export const linkUpdateJournal = Effect.fn('ServiceCutover.linkJournal')(
   function* (directory: string, journal: string) {
     const fs = yield* FileSystem.FileSystem;
     const pathApi = yield* Path.Path;
-    const linked = yield* readJournalLink(directory);
-    if (linked !== journal)
+    if (!(yield* hasLinkedUpdateJournal(directory, journal)))
       yield* fs.symlink(journal, journalLink(directory, pathApi));
     yield* syncPath(directory);
   },
@@ -46,7 +51,7 @@ export const unlinkUpdateJournal = Effect.fn('ServiceCutover.unlinkJournal')(
   function* (directory: string, journal: string) {
     const fs = yield* FileSystem.FileSystem;
     const pathApi = yield* Path.Path;
-    if ((yield* readJournalLink(directory)) === journal)
+    if (yield* hasLinkedUpdateJournal(directory, journal))
       yield* fs.remove(journalLink(directory, pathApi), { force: true });
   },
 );
