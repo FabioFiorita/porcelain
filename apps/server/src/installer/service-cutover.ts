@@ -109,6 +109,7 @@ export const prepareServiceCutover = Effect.fn('ServiceCutover.prepare')(
       if (pending === undefined || pending.healthy === true) return;
       if (!(yield* databaseMatchesBackup(directory, journal.backup)))
         yield* restoreDatabase(directory, journal.backup);
+      yield* lock.release;
     });
     return {
       commit: () => writeJsonFile(path, { ...journal, healthy: true }, true),

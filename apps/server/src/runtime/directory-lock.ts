@@ -2,6 +2,7 @@ import {
   Clock,
   DateTime,
   Effect,
+  Exit,
   FileSystem,
   Option,
   Path,
@@ -11,6 +12,7 @@ import * as PlatformError from 'effect/PlatformError';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import type { DirectoryLock } from '../ports/directory-lock.ts';
+import { syncPath, writeJsonFile } from '../installer/json-file.ts';
 
 type DirectoryLockOptions = {
   path: string;
@@ -186,26 +188,28 @@ export const acquireDirectoryLock = Effect.fn('acquireDirectoryLock')(
     const token = randomUUID();
     const candidate = `${options.path}.candidate-${token}`;
     const retired = `${candidate}.released`;
-    const release = Effect.gen(function* () {
-      for (;;) {
-        const owner = yield* ownerOf(fs, pathApi, options.path);
-        if (owner?.token !== token) return;
-        const released = yield* withOwnershipExclusion(
-          fs,
-          pathApi,
-          options.path,
-          Effect.gen(function* () {
-            const current = yield* ownerOf(fs, pathApi, options.path);
-            if (current?.token === token)
-              yield* fs.rename(options.path, retired);
-            return true;
-          }),
-        );
-        if (released) break;
-        yield* Effect.sleep(options.pollMs);
-      }
-      yield* fs.remove(retired, { recursive: true, force: true });
-    }).pipe(Effect.orDie);
+    const release = (retainWitness: boolean) =>
+      Effect.gen(function* () {
+        for (;;) {
+          const owner = yield* ownerOf(fs, pathApi, options.path);
+          if (owner?.token !== token) return;
+          if (retainWitness && owner.witness !== undefined) return;
+          const released = yield* withOwnershipExclusion(
+            fs,
+            pathApi,
+            options.path,
+            Effect.gen(function* () {
+              const current = yield* ownerOf(fs, pathApi, options.path);
+              if (current?.token === token)
+                yield* fs.rename(options.path, retired);
+              return true;
+            }),
+          );
+          if (released) break;
+          yield* Effect.sleep(options.pollMs);
+        }
+        yield* fs.remove(retired, { recursive: true, force: true });
+      }).pipe(Effect.orDie);
     const claim = Effect.gen(function* () {
       yield* fs.makeDirectory(candidate, { mode: 0o700 });
       const createdAt = yield* DateTime.now.pipe(
@@ -218,24 +222,28 @@ export const acquireDirectoryLock = Effect.fn('acquireDirectoryLock')(
         token,
       };
       const candidateOwner = pathApi.join(candidate, OWNER_FILE);
-      const writeOwner = (file: string, witness: string | undefined) =>
-        fs.writeFileString(file, JSON.stringify({ ...owner, witness }), {
-          mode: 0o600,
-        });
       const ownerFile = pathApi.join(options.path, OWNER_FILE);
+      const sync = (path: string) =>
+        syncPath(path).pipe(Effect.provideService(FileSystem.FileSystem, fs));
+      const durableOwner = (file: string, witness: string) =>
+        writeJsonFile(file, { ...owner, witness }, true).pipe(
+          Effect.provideService(FileSystem.FileSystem, fs),
+          Effect.provideService(Path.Path, pathApi),
+        );
       const held = (witness: string | undefined) =>
         ({
-          release,
+          release: release(false),
           witness,
           recordWitness: Effect.fn('DirectoryLock.recordWitness')(function* (
             value: string,
           ) {
-            const temporary = `${ownerFile}.${token}.tmp`;
-            yield* writeOwner(temporary, value);
-            yield* fs.rename(temporary, ownerFile);
+            yield* durableOwner(ownerFile, value);
+            yield* sync(pathApi.dirname(options.path));
           }),
         }) satisfies DirectoryLock;
-      yield* writeOwner(candidateOwner, undefined);
+      yield* fs.writeFileString(candidateOwner, JSON.stringify(owner), {
+        mode: 0o600,
+      });
       let waited = 0;
       for (;;) {
         const renamed = yield* fs.rename(candidate, options.path).pipe(
@@ -263,15 +271,13 @@ export const acquireDirectoryLock = Effect.fn('acquireDirectoryLock')(
             Effect.gen(function* () {
               const previous = yield* ownerOf(fs, pathApi, options.path);
               if (yield* ownerIsAlive(fs, previous)) return false;
-              if (
-                options.inheritWitness === true &&
-                previous?.bootId === owner.bootId
-              ) {
+              if (options.inheritWitness === true) {
                 witness = previous?.witness;
                 if (witness !== undefined)
-                  yield* writeOwner(candidateOwner, witness);
+                  yield* durableOwner(candidateOwner, witness);
               }
               yield* fs.rename(candidateOwner, ownerFile);
+              if (witness !== undefined) yield* sync(options.path);
               return true;
             }),
           );
@@ -288,6 +294,8 @@ export const acquireDirectoryLock = Effect.fn('acquireDirectoryLock')(
           .pipe(Effect.orDie),
       ),
     );
-    return yield* Effect.acquireRelease(claim, (lock) => lock.release);
+    return yield* Effect.acquireRelease(claim, (_, exit) =>
+      release(Exit.isFailure(exit)),
+    );
   },
 );
