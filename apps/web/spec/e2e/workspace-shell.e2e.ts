@@ -1,6 +1,64 @@
 import { expect, test } from './fixtures.ts';
 import { documentTabIsRevealed } from '../kit/workspace-shell.ts';
 
+for (const width of [1440, 414]) {
+  test(`the worktree navigator keeps a manually scrolled position when reopened at ${width}px`, async ({
+    pairedPage: page,
+    repo,
+    app,
+  }) => {
+    await page.setViewportSize({ width, height: 360 });
+    for (let index = 1; index <= 5; index++) {
+      await repo.worktree(`position-${index}`);
+    }
+    await app.reload();
+    const navigator = page.getByRole('navigation', {
+      name: 'Projects and worktrees',
+      exact: true,
+    });
+    const toggle = () => page.keyboard.press('ControlOrMeta+b');
+    if (width === 414)
+      await page
+        .getByRole('button', { name: 'Toggle Sidebar', exact: true })
+        .click();
+    const selected = navigator.getByRole('button', { name: /, Current$/ });
+    const row = navigator.getByRole('button', { name: /^position-4, / });
+    await expect(selected).toBeVisible();
+    await expect(row).toBeAttached();
+    const bounds = await navigator.boundingBox();
+    if (!bounds) throw new Error('The worktree navigator is missing');
+    await page.mouse.move(
+      bounds.x + bounds.width / 2,
+      bounds.y + bounds.height / 2,
+    );
+    await page.mouse.wheel(0, 1_000);
+    await expect(selected).not.toBeInViewport();
+    await expect(row).toBeInViewport();
+    const relativeTop = async () => {
+      const card = await row.boundingBox();
+      const pane = await navigator.boundingBox();
+      if (!card || !pane) throw new Error('The worktree card is missing');
+      return card.y - pane.y;
+    };
+    const before = await relativeTop();
+
+    if (width === 414) await page.keyboard.press('Escape');
+    else await toggle();
+    await expect(navigator).not.toBeAttached();
+    await toggle();
+    await expect(row).toBeInViewport();
+    await expect.poll(relativeTop).toBeCloseTo(before, 0);
+    await expect(selected).not.toBeInViewport();
+
+    if (width === 1440) {
+      await app.reload();
+      await expect(row).toBeInViewport();
+      await expect.poll(relativeTop).toBeCloseTo(before, 0);
+      await expect(selected).not.toBeInViewport();
+    }
+  });
+}
+
 for (const preferred of [220, 420]) {
   test(`the navigator keeps a deliberate ${preferred}px width across resize and temporary constraints`, async ({
     pairedPage: page,
