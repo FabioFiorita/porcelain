@@ -89,8 +89,8 @@ it('places each draft after its last line, and file drafts first', () => {
       path: 'src/a.ts',
       side: 'additions',
       start: 2,
-      end: 2,
-      text: 'TWO',
+      end: 3,
+      text: 'TWO\nthree',
     }),
     draft('2', { kind: 'file', path: 'src/a.ts' }, 'Split\nthis file'),
     draft('3', {
@@ -109,15 +109,15 @@ it('places each draft after its last line, and file drafts first', () => {
     'b',
     'comment:3',
     'c',
-    'comment:1',
     'd',
+    'comment:1',
   ]);
   expect(lines[0]).toEqual({
     id: 'comment:2',
     kind: 'gap',
     text: 'File · Draft: Split this file',
   });
-  expect(lines[6]?.text).toBe('Line 2 · Draft: Why?');
+  expect(lines[7]?.text).toBe('Lines 2–3 · Draft: Why?');
   expect(lines[4]?.text).toBe('Removed line 2 · Draft: Why?');
 });
 
@@ -125,4 +125,70 @@ it('reads back which draft a note row stands for', () => {
   expect(noteComment('comment:abc')).toBe('abc');
   expect(noteComment('gap-3')).toBeUndefined();
   expect(selectionLabel({ startLine: 4, endLine: 9 })).toBe('Lines 4–9');
+});
+
+it('keeps an outdated draft editable above a diff whose lines still match the old snapshot', () => {
+  const lines = withDraftNotes(diff, [
+    {
+      ...draft(
+        'old',
+        {
+          kind: 'lines',
+          path: 'src/a.ts',
+          side: 'additions',
+          start: 2,
+          end: 2,
+          text: 'TWO',
+        },
+        'Keep this text',
+      ),
+      outdated: true,
+    },
+  ]);
+  expect(lines[0]).toEqual({
+    id: 'comment:old',
+    kind: 'gap',
+    text: 'Original line 2 · Outdated draft: Keep this text',
+  });
+  expect(noteComment(lines[0]?.id ?? '')).toBe('old');
+  expect(lines.slice(1)).toEqual(diff);
+});
+
+it('keeps a draft above the diff when only the end of its cited range still matches', () => {
+  const moved = [
+    ...diff,
+    { id: 'e', kind: 'added' as const, text: 'moved text', newLine: 4 },
+  ];
+  const lines = withDraftNotes(moved, [
+    draft('changed', {
+      kind: 'lines',
+      path: 'src/a.ts',
+      side: 'additions',
+      start: 2,
+      end: 3,
+      text: 'moved text\nthree',
+    }),
+  ]);
+  expect(lines[0]?.text).toBe('Original lines 2–3 · Draft: Why?');
+  expect(lines.slice(1)).toEqual(moved);
+});
+
+it('keeps a draft above the diff when the cited lines are split across hunks', () => {
+  const sparse = [
+    ...diff.slice(0, 4),
+    { id: 'h2', kind: 'gap' as const, text: '@@ -5,1 +5,1 @@' },
+    { id: 'e', kind: 'added' as const, text: 'five', newLine: 5 },
+  ];
+  const lines = withDraftNotes(sparse, [
+    draft('gap', {
+      kind: 'lines',
+      path: 'src/a.ts',
+      side: 'additions',
+      start: 2,
+      end: 5,
+      text: 'TWO\nfive',
+    }),
+  ]);
+  expect(lines[0]?.text).toBe('Original lines 2–5 · Draft: Why?');
+  expect(lines.slice(1)).toEqual(sparse);
 });
