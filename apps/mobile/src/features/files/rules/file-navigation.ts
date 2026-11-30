@@ -1,10 +1,15 @@
 import {
   fileTreeAncestors,
+  movedPath,
+  pathInside,
   visibleFileTreeRows,
   type FileTreeEntry,
   type PinnedFileEntry,
 } from '@porcelain/client/files/rules';
-import type { ListDirectoryResponse } from '@porcelain/contracts/files';
+import type {
+  EditFileRequest,
+  ListDirectoryResponse,
+} from '@porcelain/contracts/files';
 import { directoryRequests } from './directory-requests';
 
 export type FileNavigationState = {
@@ -14,6 +19,21 @@ export type FileNavigationState = {
   readonly showHidden: boolean;
   readonly selectedPath: string | undefined;
 };
+
+export function reconcileFileEdit(
+  state: FileNavigationState,
+  edit: Extract<EditFileRequest, { kind: 'move' | 'trash' }>,
+): FileNavigationState {
+  const path = state.selectedPath;
+  if (path === undefined || !pathInside(path, edit.path)) return state;
+  return {
+    ...state,
+    selectedPath:
+      edit.kind === 'move'
+        ? movedPath(path, edit.path, edit.destination)
+        : undefined,
+  };
+}
 
 export function reconcileFileNavigation(
   state: FileNavigationState,

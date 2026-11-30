@@ -1,21 +1,32 @@
-import { useAtom } from '@effect/atom-react';
+import { useAtom, useAtomSet } from '@effect/atom-react';
 import { editFile } from '@porcelain/client/files';
-import type { RuntimeConnection } from '@porcelain/client/transport';
-import type { FilesScope } from '@porcelain/client/files/rules';
 import { Cause, Exit } from 'effect';
 import { fileErrorMessage } from '@porcelain/client/files/rules';
 import type { EditFileRequest } from '@porcelain/contracts/files';
 import { useWriteAllowed } from '../../access';
+import type { Workspace } from '../../projects';
+import { reconcileFileEdit } from '../rules/file-navigation';
+import { fileNavigation } from '../store';
 
 export type FileAction =
   | { kind: 'create'; folder: string; entryKind: 'file' | 'directory' }
   | { kind: 'move'; path: string };
 
-export function useEditFile(connection: RuntimeConnection, scope: FilesScope) {
-  const [result, submit] = useAtom(editFile({ connection, scope }), {
+export function useEditFile({ connection, scope, key }: Workspace) {
+  const [result, run] = useAtom(editFile({ connection, scope }), {
     mode: 'promiseExit',
   });
+  const setNavigation = useAtomSet(fileNavigation(key));
   const allowed = useWriteAllowed(connection.environmentId);
+  const submit = async (request: EditFileRequest) => {
+    const exit = await run(request);
+    if (
+      Exit.isSuccess(exit) &&
+      (request.kind === 'move' || request.kind === 'trash')
+    )
+      setNavigation((current) => reconcileFileEdit(current, request));
+    return exit;
+  };
   return {
     result,
     trash: (path: string, onFailure: (message: string) => void) => {
