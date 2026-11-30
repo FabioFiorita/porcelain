@@ -26,13 +26,20 @@ test('the root answers the web shell, revalidated, and HEAD answers its headers 
   );
 });
 
-test('a hashed asset is served with its media type and cached for good', async ({
+test('a hashed asset is cached for good and compressed when the client requests gzip', async ({
   session,
 }) => {
-  const response = await session.send(
-    page(`/${session.fixture.web.asset.path}`),
-  );
+  const asset = page(`/${session.fixture.web.asset.path}`);
+  const response = await session.send(asset);
+  const encoded = { ...asset, headers: { 'accept-encoding': 'gzip' } };
+  const compressed = await session.send(encoded);
+  const head = await session.send({ ...encoded, method: 'HEAD' });
 
+  expect(head.status).toBe(200);
+  expect(head.headers['content-encoding']).toBe('gzip');
+  expect(head.body).toBeUndefined();
+  expect(compressed.status).toBe(200);
+  expect(compressed.headers['content-encoding']).toBe('gzip');
   expect(response.status).toBe(200);
   expect(response.body).toBe(session.fixture.web.asset.text);
   expect(response.headers['content-type']).toBe(
