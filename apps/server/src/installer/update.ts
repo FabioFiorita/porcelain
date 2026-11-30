@@ -134,7 +134,7 @@ const replaceRuntime = Effect.fn('Installer.replaceRuntime')(function* (
     yield* systemd.stop();
     stopped = true;
     yield* Effect.gen(function* () {
-      const directory = yield* lockServiceDataDirectory(
+      const { directory } = yield* lockServiceDataDirectory(
         context,
         configuration.dataDirectory,
         'update',
