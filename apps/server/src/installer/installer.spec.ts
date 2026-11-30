@@ -10,6 +10,7 @@ import {
 } from 'node:child_process';
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -456,7 +457,9 @@ it.each(['restore-previous', 'restart-current', 'finish-update'] as const)(
         JSON.stringify({ version: '2.0.0' }),
       );
     }
-    writeDatabase(database(), 'interrupted database');
+    if (plan === 'finish-update')
+      writeDatabase(database(), 'interrupted database');
+    else copyFileSync(join(backup, 'inventory.sqlite'), database());
     writeFileSync(
       join(root, 'update.json'),
       JSON.stringify({
@@ -494,7 +497,7 @@ async function interruptedRollback() {
   const backup = join(root, 'saved-database');
   mkdirSync(backup);
   writeDatabase(join(backup, 'inventory.sqlite'), 'saved database');
-  writeDatabase(database(), 'interrupted database');
+  copyFileSync(join(backup, 'inventory.sqlite'), database());
   const journal = join(root, 'update.json');
   writeFileSync(
     journal,
@@ -509,6 +512,7 @@ async function interruptedRollback() {
 
 async function killedTrial(boot: 'current' | 'previous') {
   const journal = await interruptedRollback();
+  writeDatabase(database(), 'interrupted database');
   renameSync(runtime(), join(root, 'runtime.previous'));
   writeRuntime(runtime(), '2.0.0');
   writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
@@ -586,21 +590,31 @@ it('retains trial ownership after staging fails so another recovery command can 
 });
 
 it.each([
-  { action: 'recover' },
-  { action: 'update', allowDowngrade: false },
+  { request: { action: 'recover' }, journalFormat: 'linked' },
+  {
+    request: { action: 'update', allowDowngrade: false },
+    journalFormat: 'linked',
+  },
+  { request: { action: 'recover' }, journalFormat: 'legacy' },
+  {
+    request: { action: 'update', allowDowngrade: false },
+    journalFormat: 'legacy',
+  },
 ] as const)(
-  'keeps a departed standalone server’s writes on service $action',
-  async (request) => {
+  'keeps a departed standalone server’s writes on service $request.action with a $journalFormat journal',
+  async ({ request, journalFormat }) => {
     const journal = await interruptedRollback();
+    writeDatabase(database(), 'written after the backup');
     renameSync(runtime(), join(root, 'runtime.previous'));
     writeRuntime(runtime(), '2.0.0');
     writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
-    symlinkSync(journal, join(data, 'service-update.json'));
+    if (journalFormat === 'linked')
+      symlinkSync(journal, join(data, 'service-update.json'));
     const before = readFileSync(journal, 'utf8');
     const outcome = await execute(request, '2.0.0').catch(
       (error: unknown) => error,
     );
-    expect(readDatabase(database())).toBe('interrupted database');
+    expect(readDatabase(database())).toBe('written after the backup');
     expect(outcome instanceof Error && outcome.message).toContain(
       'The database changed after the update backup',
     );
@@ -631,7 +645,7 @@ it.each(['stopped', 'status unavailable'] as const)(
           await expect(result).rejects.toThrow(
             'owned by a running Porcelain server',
           );
-          expect(readDatabase(database())).toBe('interrupted database');
+          expect(readDatabase(database())).toBe('saved database');
           expect(readFileSync(journal, 'utf8')).toBe(before);
           expect(service).toBeUndefined();
         });
@@ -735,6 +749,7 @@ it.each(['uninstalled', 'updated', 'updated to the same version'] as const)(
     const journal = await interruptedRollback();
     const rollback = join(root, 'rollback.json');
     renameSync(journal, rollback);
+    writeDatabase(database(), 'written after rollback');
     const version = action === 'updated' ? '3.0.0' : '1.0.0';
     const receipt = { from: '1.0.0', target: version, stage: 'updated' };
     if (action === 'uninstalled') {
@@ -756,7 +771,7 @@ it.each(['uninstalled', 'updated', 'updated to the same version'] as const)(
       expect(record('update-record.json')).toEqual(receipt);
     }
     expect(existsSync(rollback)).toBe(false);
-    expect(readDatabase(database())).toBe('interrupted database');
+    expect(readDatabase(database())).toBe('written after rollback');
   },
 );
 
@@ -1164,20 +1179,14 @@ it.each([
 ] as const)(
   'retains both runtimes, current data, journal and backup after %s restore failure and allows retry',
   async (failure) => {
-    await install();
-    await stopService();
-    renameSync(runtime(), join(root, 'runtime.previous'));
-    writeRuntime(runtime(), '2.0.0');
+    const { backup, journal, owner } = await killedTrial('current');
     writeDatabase(database(), 'newer surviving data');
     const currentBytes = readFileSync(database());
     writeRuntime(join(root, 'runtime.next'), '2.0.0');
-    writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
-    const backup = join(root, 'saved-database');
-    if (failure !== 'missing') {
-      mkdirSync(backup);
+    if (failure === 'missing') rmSync(backup, { recursive: true });
+    else {
       if (failure === 'corrupt')
         writeFileSync(join(backup, 'inventory.sqlite'), 'corrupt');
-      else writeDatabase(join(backup, 'inventory.sqlite'), 'saved database');
       if (failure === 'zero-byte')
         writeFileSync(join(backup, 'inventory.sqlite'), '');
       if (failure.startsWith('truncated-')) {
@@ -1204,12 +1213,8 @@ it.each([
         }
       }
     }
-    const journal = JSON.stringify({
-      installed: { version: '1.0.0' },
-      backup,
-      target: '2.0.0',
-    });
-    writeFileSync(join(root, 'update.json'), journal);
+    const journalBytes = readFileSync(journal);
+    const deadOwner = readFileSync(owner);
     const backupBytes =
       failure === 'missing'
         ? undefined
@@ -1246,6 +1251,7 @@ it.each([
         ? 'Could not promote database backup'
         : 'Could not prepare database backup',
     );
+    writeFileSync(owner, deadOwner);
     failRename = true;
     await expect(
       execute({ action: 'recover' }, '2.0.0', source, files),
@@ -1274,13 +1280,14 @@ it.each([
         .filter((command) => command.includes(' start ')),
     ).toEqual([]);
     expect(record('installed.json')).toEqual({ version: '2.0.0' });
-    expect(readFileSync(join(root, 'update.json'), 'utf8')).toBe(journal);
+    expect(readFileSync(journal)).toEqual(journalBytes);
     if (backupBytes !== undefined)
       expect(readFileSync(join(backup, 'inventory.sqlite'))).toEqual(
         backupBytes,
       );
     mkdirSync(backup, { recursive: true });
     writeDatabase(join(backup, 'inventory.sqlite'), 'saved database');
+    writeFileSync(owner, deadOwner);
     expect(await execute({ action: 'recover' })).toEqual({
       action: 'recover',
       result: { recovered: true },
