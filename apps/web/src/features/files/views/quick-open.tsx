@@ -22,7 +22,8 @@ import { useWorktreePaths } from '../queries/paths';
 import { useDirectories } from '../queries/directory';
 import { quickOpenDialog, quickOpenOperations } from '../overlays';
 import { useQuickOpenActions } from '../commands/quick-open';
-import { useQuickOpenShortcut } from '../adapters/quick-open-shortcut';
+import { useHotkey } from '@tanstack/react-hotkeys';
+import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { type Connection } from '@/shared/workspace/connection';
 import { useFilePreferencesRead } from '@/features/projects/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
@@ -37,7 +38,7 @@ type Props = {
 };
 
 export function FilesQuickOpen(props: Props) {
-  useQuickOpenShortcut(() => quickOpenOperations.toggle());
+  useHotkey(SHORTCUTS.findFile, () => quickOpenOperations.toggle());
   return (
     <CommandDialog
       controller={quickOpenDialog}
