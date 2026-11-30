@@ -36,7 +36,10 @@ jobs:
           runtime: node@26.13.0
           require-lockfile: true
       - run: pnpm install --frozen-lockfile
-      - run: npm install --global eas-cli@24.12.0
+      - name: Install EAS CLI
+        run: |
+          npm install --global --prefix "$RUNNER_TEMP/eas-cli" eas-cli@24.12.0
+          echo "$RUNNER_TEMP/eas-cli/bin" >> "$GITHUB_PATH"
       - name: Deliver iOS preview
         working-directory: apps/mobile
         env:
