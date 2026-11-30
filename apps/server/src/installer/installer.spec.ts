@@ -158,6 +158,15 @@ const command = Effect.fn('Test.installerCommand')(
           readFileSync(manifest(runtime()), 'utf8').includes('2.0.0')
         )
           writeDatabase(database(), 'candidate changed the database');
+        const journal = join(root, 'update.json');
+        if (!rejectCandidate && existsSync(join(data, 'service-update.json')))
+          writeFileSync(
+            journal,
+            JSON.stringify({
+              ...JSON.parse(readFileSync(journal, 'utf8')),
+              healthy: true,
+            }),
+          );
         if (
           rejectRetention &&
           readFileSync(manifest(runtime()), 'utf8').includes('2.0.0')
@@ -564,6 +573,44 @@ it('holds the data directory lease while promoting the restored database', async
   });
   expect(claims).toEqual(['Failure']);
   expect(existsSync(join(data, 'server.lock'))).toBe(false);
+});
+
+it('keeps accepted database writes when the replacement commits after recovery reads the journal', async () => {
+  const journal = await interruptedRollback();
+  renameSync(runtime(), join(root, 'runtime.previous'));
+  writeRuntime(runtime(), '2.0.0');
+  writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
+  const files = await Effect.runPromise(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      let replacementCommitted = false;
+      return {
+        ...fs,
+        readFileString: (path: string, encoding?: string) =>
+          fs.readFileString(path, encoding).pipe(
+            Effect.tap((snapshot) =>
+              Effect.sync(() => {
+                if (path !== journal || replacementCommitted) return;
+                replacementCommitted = true;
+                writeFileSync(
+                  journal,
+                  JSON.stringify({ ...JSON.parse(snapshot), healthy: true }),
+                );
+                writeDatabase(database(), 'accepted after cutover');
+              }),
+            ),
+          ),
+      };
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+  expect(
+    await execute({ action: 'recover' }, '2.0.0', source, files),
+  ).toMatchObject({
+    result: { recovered: true },
+  });
+  expect(readDatabase(database())).toBe('accepted after cutover');
+  expect(record('installed.json')).toEqual({ version: '2.0.0' });
+  expect(record('update-record.json')).toMatchObject({ stage: 'updated' });
 });
 
 it('can roll back to a runtime that used a readable legacy data directory', async () => {

@@ -6,14 +6,20 @@ export type ClosableListener = {
 };
 
 export type NetworkListener = {
-  start(options: {
-    host: string;
-    port: number;
-  }): Effect.Effect<ClosableListener, never, Scope.Scope>;
+  start(
+    options: {
+      host: string;
+      port: number;
+    },
+    admit?: () => boolean,
+  ): Effect.Effect<ClosableListener, never, Scope.Scope>;
 };
 
 export type SocketListener = {
-  start(options: {
-    path: string;
-  }): Effect.Effect<ClosableListener, never, Scope.Scope>;
+  start(
+    options: {
+      path: string;
+    },
+    admit?: () => boolean,
+  ): Effect.Effect<ClosableListener, never, Scope.Scope>;
 };

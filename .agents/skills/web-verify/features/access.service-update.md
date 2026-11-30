@@ -39,3 +39,4 @@ Automated coverage: `access-service-update.test.tsx`, `settings-update-matrix.sp
 ## Gotchas
 
 - Use only the disposable scripted updater; never run a real installed service update for this journey.
+- The installer cutover belongs to server verification. With a disposable managed-service fixture, interrupt startup before the update journal records readiness and check that the replacement cannot accept writes. Interrupt after a paired write succeeds, then run `porcelain service recover` and read that write back from the active database.

@@ -5,4 +5,5 @@ export type ServerHost = {
   serviceUpdateRunner: ServiceUpdateRunner;
   desktopSession?: DesktopSession | undefined;
   version: string | undefined;
+  servicePackageRoot?: string;
 };

@@ -516,6 +516,10 @@ export const composeServerWithLiveConnector =
       return yield* startApplication(settings, {
         openServer: openServerWith(adapters, liveConnector, host),
         ownerProbe: Context.get(ownerContext, OwnerProbe),
+        serviceRuntime: {
+          packageRoot: host.servicePackageRoot,
+          version: host.version,
+        },
         clock,
       });
     });

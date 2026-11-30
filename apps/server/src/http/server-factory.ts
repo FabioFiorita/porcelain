@@ -69,6 +69,7 @@ export function createHttpListener(options: {
     server,
     start: Effect.fn('HttpListener.start')(function* (
       listenOptions: ListenOptions,
+      admit?: () => boolean,
     ) {
       const scope = yield* Scope.make();
       const bindingScope = yield* Scope.fork(scope, 'sequential');
@@ -141,13 +142,18 @@ export function createHttpListener(options: {
           ) =>
             Effect.gen(function* () {
               const ownedScope = yield* Effect.scope;
+              const admittedApp = Effect.suspend(() =>
+                admit === undefined || admit()
+                  ? app
+                  : Effect.succeed(HttpServerResponse.empty({ status: 503 })),
+              );
               const handler = yield* NodeHttpServer.makeHandler(
-                Effect.orDie(app),
+                Effect.orDie(admittedApp),
                 { scope: ownedScope },
               );
               const upgrade = yield* NodeHttpServer.makeUpgradeHandler(
                 Effect.succeed(sockets.server),
-                Effect.orDie(app),
+                Effect.orDie(admittedApp),
                 { scope: ownedScope },
               );
               server.on('request', handler);
