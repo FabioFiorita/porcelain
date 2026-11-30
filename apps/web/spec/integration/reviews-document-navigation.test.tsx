@@ -159,9 +159,10 @@ test.for(['single pane', 'split panes'] as const)(
     const readme = route.page
       .getByRole('region', { name: 'Right pane', exact: true })
       .getByRole('tab', { name: 'README.md', exact: true });
-    const content = primary.getByText('Notes for browser return', {
-      exact: true,
-    });
+    const content = primary
+      .getByRole('tabpanel', { name: 'notes.md', exact: true })
+      .getByRole('paragraph')
+      .filter({ hasText: /^Notes for browser return$/ });
     const search = () => new URL(route.location(), 'http://test').searchParams;
     await expect.element(content).toBeVisible();
     if (split)
