@@ -12,7 +12,12 @@ import {
   parseHotkey,
   useHotkey,
 } from '@tanstack/react-hotkeys';
-import { Link, useNavigate, useRouter } from '@tanstack/react-router';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useRouter,
+} from '@tanstack/react-router';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import type { Sheet } from '@/components/ui/sheet';
 import { StateNotice, StateSpinner } from '@/shared/views/state-notice';
@@ -43,6 +48,7 @@ import {
   entryKey,
   firstDocumentTitle,
   pullRequestDocument,
+  REVIEW_TAB,
   workspaceTitle,
 } from '@/features/workspace/index';
 import { useDocumentTitle } from '@/shared/hooks/use-document-title';
@@ -62,6 +68,12 @@ import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { desktopShell } from '@/shared/shell';
 import { cn } from '@/shared/lib/utils';
 import type { ConnectionContext } from '@/shared/workspace/connection';
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    implicitReview?: boolean;
+  }
+}
 
 type Review = {
   selection: NonNullable<ReturnType<typeof selectedWorktreeInProject>>;
@@ -130,6 +142,9 @@ export function ConnectedWorkspace({
   };
   const navigate = useNavigate();
   const router = useRouter();
+  const implicitReview = useLocation({
+    select: (location) => location.state.implicitReview === true,
+  });
   const local = useConnectedContext();
   const localInventory = useInventory(local.connection);
   const recovery = selectedWorktreeInProject(
@@ -245,10 +260,14 @@ export function ConnectedWorkspace({
       router.buildLocation(destination).pathname
     )
       return;
+    const keepImplicitReview =
+      options?.implicitReview === true ||
+      (implicitReview && !('entry' in update));
     void navigate({
       ...destination,
       search: (previous) => ({ ...previous, ...update }),
-      ...options,
+      replace: options?.replace ?? false,
+      state: keepImplicitReview ? { implicitReview: true } : {},
     });
   };
 
@@ -283,7 +302,11 @@ export function ConnectedWorkspace({
             navigationTrigger={navigationTrigger}
             worktree={review.selection.worktree}
             projectId={review.selection.projectId}
-            search={review.search}
+            search={
+              implicitReview && review.search.entry === undefined
+                ? { ...review.search, entry: REVIEW_TAB }
+                : review.search
+            }
             onSearch={onSearch}
             context={context}
           />
