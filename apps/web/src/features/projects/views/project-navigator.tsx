@@ -41,7 +41,6 @@ import {
   navigatorRowTitle,
   navigatorRowTrailing,
   navigatorTouchedAt,
-  navigatorVisibleRows,
   type NavigatorEntry,
 } from '@porcelain/client/projects/rules';
 import {
@@ -139,12 +138,20 @@ export function ProjectNavigator({
     connection,
     ...(remotes ?? []).map((entry) => entry.connection),
   ];
+  const selection = selected
+    ? {
+        kind: 'worktree' as const,
+        worktreeId: selected.worktreeId,
+        environmentId: selected.remote ?? connection.environmentId,
+      }
+    : undefined;
   const { groups, filters, loading, neverRead } = useAtomValue(
     readWorktreeNavigatorWithSnapshots({
       connections,
       snapshots: remoteWorktreeSnapshots(remotes ?? []),
       expandSingleCheckout: true,
       groupRepositories: true,
+      compact: { selected: selection },
     }),
   );
   const state = useAtomValue(worktreeNavigatorState);
@@ -165,37 +172,17 @@ export function ProjectNavigator({
   const emptyTitle =
     query.trim() || filtered ? 'No matching worktrees' : 'No projects yet';
   const { setOpenMobile, isMobile } = useSidebar();
-  const checkoutSelection = selected
-    ? {
-        kind: 'worktree' as const,
-        worktreeId: selected.worktreeId,
-        environmentId: selected.remote ?? connection.environmentId,
-      }
-    : undefined;
-  const selection = checkoutSelection;
-  const searching = query.trim().length > 0;
   const reconnecting = (source: (typeof groups)[number]['sources'][number]) =>
     showRemoteNotice &&
     selected?.remote === source.connection.environmentId &&
     selected.projectId === source.project.id;
-  const shownGroups = groups.map((group) => ({
-    ...group,
-    shown: navigatorVisibleRows(group.rows, {
-      selectedKey: group.rows.find(
-        (entry) =>
-          selection !== undefined && navigatorEntrySelected(entry, selection),
-      )?.key,
-      showAll: state.showingAll[group.key] === true,
-      searching,
-    }),
-  }));
   const setShowingAll = (key: string, showingAll: boolean) =>
     setState((current) => ({
       ...current,
       showingAll: { ...current.showingAll, [key]: showingAll },
     }));
-  const visibleEntries = shownGroups
-    .flatMap(({ shown }) => shown.rows)
+  const visibleEntries = groups
+    .flatMap(({ rows }) => rows)
     .filter(
       (entry) => entry.available || entry.pullRequest.state === 'available',
     );
@@ -329,7 +316,7 @@ export function ProjectNavigator({
           </DropdownMenu>
         </div>
         <SidebarContent>
-          {shownGroups.map(({ key, sources, members, shown }) => {
+          {groups.map(({ key, sources, members, rows, more, less }) => {
             const heading = members[0];
             if (!heading) return null;
             const grouped = key !== heading.key;
@@ -464,7 +451,7 @@ export function ProjectNavigator({
                   ))}
                   <CollapsibleContent>
                     <SidebarMenu>
-                      {shown.rows.map((entry) => {
+                      {rows.map((entry) => {
                         const { source } = entry;
                         const active =
                           selection !== undefined &&
@@ -660,23 +647,21 @@ export function ProjectNavigator({
                           </SidebarMenuItem>
                         );
                       })}
-                      {(shown.more > 0 || shown.less) && (
+                      {(more > 0 || less) && (
                         <SidebarMenuItem>
                           <Button
                             variant="ghost"
                             size="xs"
                             className="w-full cursor-pointer justify-start"
-                            onClick={() => setShowingAll(key, shown.more > 0)}
+                            onClick={() => setShowingAll(key, more > 0)}
                           >
                             <span className="text-2xs text-muted-foreground">
-                              {shown.more > 0
-                                ? `Show ${shown.more} more`
-                                : 'Show less'}
+                              {more > 0 ? `Show ${more} more` : 'Show less'}
                             </span>
                           </Button>
                         </SidebarMenuItem>
                       )}
-                      {shown.rows.length === 0 && !loading && (
+                      {rows.length === 0 && !loading && (
                         <p className="px-2 py-3 text-xs text-muted-foreground">
                           No matching worktrees
                         </p>
