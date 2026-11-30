@@ -75,11 +75,17 @@ const readWalkthroughQuerySchema = Schema.Struct({
   excerptNode: Schema.optional(Schema.String),
 });
 export type ReadWalkthroughQuery = typeof readWalkthroughQuerySchema.Type;
+const readWalkthroughHeadersSchema = Schema.Struct({
+  accept: Schema.optional(Schema.String),
+});
+export const CAPTURED_EXCERPT_ACCEPT =
+  'application/json, application/vnd.porcelain.captured-excerpt+json';
 export const readWalkthroughResponseSchema = Schema.Struct({
   walkthrough: nullableAsUndefined(walkthroughRunSchema),
   attempt: Schema.optional(walkthroughRunSchema),
   freshness: walkthroughFreshnessSchema,
   capturedPatch: Schema.optional(Schema.String),
+  capturedRunId: Schema.optional(Schema.String),
 });
 const walkthroughWriterSettingsQuerySchema = Schema.Struct({
   projectId: Schema.optional(Schema.String),
@@ -155,6 +161,7 @@ export class WalkthroughsApi extends porcelainApi.add(
           disableCodecs: true,
           params: worktreeParamsSchema,
           query: readWalkthroughQuerySchema.fields,
+          headers: readWalkthroughHeadersSchema.fields,
           success: readWalkthroughResponseSchema,
           error: [...worktreeFailures, ...gitReadFailures],
         },

@@ -69,7 +69,8 @@ function CapturedLines({ document, runId, step, excerpt }: ExcerptProps) {
     );
   const answer = result.value;
   const file =
-    answer.walkthrough?.id === runId && answer.capturedPatch
+    (answer.capturedRunId ?? answer.walkthrough?.id) === runId &&
+    answer.capturedPatch
       ? capturedExcerpt(answer.capturedPatch, excerpt)
       : undefined;
   if (!file)

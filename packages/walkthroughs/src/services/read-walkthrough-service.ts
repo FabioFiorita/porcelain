@@ -18,12 +18,14 @@ export class ReadWalkthroughService extends Context.Service<
       excerptStep?: number | undefined;
       excerptBlock?: number | undefined;
       excerptNode?: string | undefined;
+      excerptOnly?: boolean | undefined;
     }) => Effect.Effect<
       {
         walkthrough: WalkthroughRun | undefined;
         attempt: WalkthroughRun | undefined;
         freshness: WalkthroughFreshness;
         capturedPatch?: string;
+        capturedRunId?: string;
       },
       GitIoFailure,
       WorktreeRead
@@ -51,16 +53,6 @@ export class ReadWalkthroughService extends Context.Service<
             walkthrough === undefined
               ? undefined
               : yield* store.readJob(walkthrough.id);
-          const identity =
-            job === undefined
-              ? undefined
-              : yield* heads
-                  .content({
-                    worktreeId: input.worktreeId,
-                    worktreePath: job.worktreePath,
-                    baseRef: job.run.baseRef,
-                  })
-                  .pipe(Effect.catch(() => Effect.succeed(undefined)));
           const capturedPatch =
             job !== undefined &&
             job.run.id === input.excerptRunId &&
@@ -72,6 +64,26 @@ export class ReadWalkthroughService extends Context.Service<
                   input.excerptNode,
                 )
               : undefined;
+          if (input.excerptOnly && input.excerptStep !== undefined) {
+            return {
+              walkthrough: undefined,
+              attempt: undefined,
+              freshness: 'unknown' as const,
+              ...(capturedPatch === undefined || job === undefined
+                ? {}
+                : { capturedPatch, capturedRunId: job.run.id }),
+            };
+          }
+          const identity =
+            job === undefined
+              ? undefined
+              : yield* heads
+                  .content({
+                    worktreeId: input.worktreeId,
+                    worktreePath: job.worktreePath,
+                    baseRef: job.run.baseRef,
+                  })
+                  .pipe(Effect.catch(() => Effect.succeed(undefined)));
           return {
             walkthrough,
             ...(capturedPatch === undefined ? {} : { capturedPatch }),
