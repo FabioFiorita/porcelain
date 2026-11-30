@@ -72,6 +72,8 @@ export async function walkthroughConversationsFixture(
       'https://github.com/example/sample.git',
     );
     await session.git('branch', 'walkthrough-conversation-base');
+    if (action === 'legacy-line')
+      await session.git('checkout', '-b', 'line-review');
     await session.writeFile(
       'walkthrough-fixture.txt',
       'A conversation fixture.\n',

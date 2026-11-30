@@ -79,10 +79,20 @@ test('an older line comment opens the only matching comparison and hides its jum
   await conversationFixture('legacy-line');
   await browserPage.viewport(1280, 896);
   const app = await render.route('/');
-  await app.navigate(
-    `${app.location().split('?')[0]}?base=refs%2Fheads%2Fwalkthrough-conversation-base&entry=review`,
-  );
   const { page } = app;
+  const sidebar = page.getByRole('complementary', {
+    name: 'Review sidebar',
+    exact: true,
+  });
+  await sidebar.getByRole('tab', { name: 'Branch', exact: true }).click();
+  await expect
+    .element(
+      sidebar.getByRole('button', {
+        name: 'walkthrough-fixture.txt · added',
+        exact: true,
+      }),
+    )
+    .toBeVisible();
   const comments = page
     .getByRole('button', { name: 'Comments (1)', exact: true })
     .first();
