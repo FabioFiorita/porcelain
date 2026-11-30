@@ -1,9 +1,59 @@
 import { expect, test } from 'vite-plus/test';
 import {
   pinnedNavigationRows,
+  reconcileFileEdit,
   reconcileFileNavigation,
   type FileNavigationState,
 } from './file-navigation';
+
+const reading: FileNavigationState = {
+  expanded: new Set(['docs']),
+  requested: ['', 'docs'],
+  query: 'notes',
+  showHidden: true,
+  selectedPath: 'docs/notes.ts',
+};
+
+test.each([
+  {
+    name: 'Renaming the selected file keeps it open under the new name',
+    edit: {
+      kind: 'move',
+      path: 'docs/notes.ts',
+      destination: 'docs/guide.ts',
+    },
+    selectedPath: 'docs/guide.ts',
+  },
+  {
+    name: 'Renaming the parent keeps the selected descendant open',
+    edit: {
+      kind: 'move',
+      path: 'docs/',
+      destination: 'archive',
+    },
+    selectedPath: 'archive/notes.ts',
+  },
+  {
+    name: 'Trashing the selected file clears the reader',
+    edit: { kind: 'trash', path: 'docs/notes.ts' },
+    selectedPath: undefined,
+  },
+  {
+    name: 'Trashing the parent clears the selected descendant',
+    edit: { kind: 'trash', path: 'docs/' },
+    selectedPath: undefined,
+  },
+  {
+    name: 'Trashing a sibling with a shared prefix preserves selection',
+    edit: { kind: 'trash', path: 'docs/notes' },
+    selectedPath: 'docs/notes.ts',
+  },
+] as const)('$name', ({ edit, selectedPath }) => {
+  expect(reconcileFileEdit(reading, edit)).toEqual({
+    ...reading,
+    selectedPath,
+  });
+});
 
 test('removed folders retire expansion and child reads together without losing the saved place', () => {
   const state: FileNavigationState = {

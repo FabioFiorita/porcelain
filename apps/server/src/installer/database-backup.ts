@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { UpdateRecoveryError } from './errors/update-recovery-error.ts';
 import { failureDetail } from './failure-detail.ts';
 import { databaseFiles } from '@porcelain/storage';
-import { exists } from './json-file.ts';
+import { exists, syncPath } from './json-file.ts';
 
 export function backupLocation(
   root: string,
@@ -27,10 +27,15 @@ export const backupDatabase = Effect.fn('Installer.backupDatabase')(function* (
     yield* fs.makeDirectory(staging, { recursive: true, mode: 0o700 });
     for (const file of databaseFiles) {
       const source = pathApi.join(dataDirectory, file);
-      if (yield* exists(source))
-        yield* fs.copyFile(source, pathApi.join(staging, file));
+      if (yield* exists(source)) {
+        const target = pathApi.join(staging, file);
+        yield* fs.copyFile(source, target);
+        yield* syncPath(target);
+      }
     }
+    yield* syncPath(staging);
     yield* fs.rename(staging, destination);
+    yield* syncPath(pathApi.dirname(destination));
   }).pipe(
     Effect.ensuring(
       fs.remove(staging, { recursive: true, force: true }).pipe(Effect.orDie),
@@ -52,29 +57,29 @@ const databaseFileDigest = Effect.fn('Installer.databaseFileDigest')(function* (
   return digest.digest('hex');
 });
 
-export const requireUnchangedDatabase = Effect.fn(
-  'Installer.requireUnchangedDatabase',
+const emptyFileDigest = createHash('sha256').digest('hex');
+
+export const databaseMatchesBackup = Effect.fn(
+  'Installer.databaseMatchesBackup',
 )(function* (directory: string, backup: string) {
   const path = yield* Path.Path;
   for (const file of databaseFiles) {
     if (file.endsWith('-shm')) continue;
-    const saved = yield* databaseFileDigest(path.join(backup, file));
-    const current = yield* databaseFileDigest(path.join(directory, file));
-    if (current !== saved)
-      return yield* Effect.fail(
-        new UpdateRecoveryError({
-          detail:
-            'The database changed after the update backup. The current database was kept. If the replacement is installed, resolve its startup error, start it with `systemctl --user start porcelain.service`, and retry `porcelain service recover`.',
-        }),
-      );
+    const absent = file.endsWith('-wal') ? emptyFileDigest : undefined;
+    const saved =
+      (yield* databaseFileDigest(path.join(backup, file))) ?? absent;
+    const current =
+      (yield* databaseFileDigest(path.join(directory, file))) ?? absent;
+    if (current !== saved) return false;
   }
+  return true;
 });
 
-export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(
+const prepareDatabaseBackup = Effect.fn('Installer.prepareDatabaseBackup')(
   function* (dataDirectory: string, backup: string) {
     const fs = yield* FileSystem.FileSystem;
     const pathApi = yield* Path.Path;
-    const prepared = yield* Effect.gen(function* () {
+    return yield* Effect.gen(function* () {
       const entries = yield* fs.readDirectory(backup);
       const files = databaseFiles.filter((file) => entries.includes(file));
       if (files.length > 0 && !files.includes('inventory.sqlite'))
@@ -155,6 +160,23 @@ export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(
           }),
       ),
     );
+  },
+);
+
+export const validateDatabaseBackup = Effect.fn(
+  'Installer.validateDatabaseBackup',
+)((dataDirectory: string, backup: string) =>
+  prepareDatabaseBackup(dataDirectory, backup).pipe(
+    Effect.asVoid,
+    Effect.scoped,
+  ),
+);
+
+export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(
+  function* (dataDirectory: string, backup: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const pathApi = yield* Path.Path;
+    const prepared = yield* prepareDatabaseBackup(dataDirectory, backup);
     yield* Effect.gen(function* () {
       const previous = yield* fs.makeTempDirectory({
         directory: dataDirectory,

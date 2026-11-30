@@ -1,6 +1,12 @@
 import type { RouterHistory } from '@tanstack/react-router';
 import { Option, Schema } from 'effect';
 
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    settingsFromNavigator?: boolean;
+  }
+}
+
 const sessionSchema = Schema.Struct({
   start: Schema.Number,
   workspace: Schema.Boolean,
@@ -22,6 +28,7 @@ export function settingsEntry(history: History) {
   return {
     index: state.__TSR_index,
     pathname,
+    fromNavigator: state.settingsFromNavigator === true,
     session: Option.getOrUndefined(
       Option.map(readState(state), (read) => read.settings),
     ),

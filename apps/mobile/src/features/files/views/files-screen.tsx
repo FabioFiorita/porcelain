@@ -131,7 +131,7 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
     setSelectedPath,
   } = useFileNavigation(selected.key);
   const router = useRouter();
-  const trash = useEditFile(selected.connection, selected.scope);
+  const trash = useEditFile(selected);
   const blocked = useWritesBlocked(selected.connection.environmentId);
   const openAction = (action: FileAction) =>
     router.navigate({

@@ -75,7 +75,7 @@ function ActionForm({
   onCreated: (path: string) => void;
 }) {
   const [value, setValue] = useState(action.kind === 'move' ? action.path : '');
-  const edit = useEditFile(selected.connection, selected.scope);
+  const edit = useEditFile(selected);
   const [attempted, setAttempted] = useState(false);
   const pending = attempted && edit.result.waiting;
   const blocked = useWritesBlocked(selected.connection.environmentId);

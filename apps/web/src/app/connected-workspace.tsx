@@ -172,10 +172,17 @@ export function ConnectedWorkspace({
     });
   };
   const openHere = useOpenProjectOnThisComputer(local.connection, openWorktree);
-  const leaveForSettings = () => setOpenMobile(false);
+  const leaveForSettings = () => {
+    const settingsFromNavigator = isMobile && openMobile;
+    setOpenMobile(false);
+    return { settingsFromNavigator };
+  };
   const openSettings = (section = defaultSettingsSection) => {
-    leaveForSettings();
-    void navigate({ to: '/settings/$section', params: { section } });
+    void navigate({
+      to: '/settings/$section',
+      params: { section },
+      state: leaveForSettings(),
+    });
   };
   const navigator = {
     remotes: desktopShell ? remotes : undefined,
@@ -220,11 +227,12 @@ export function ConnectedWorkspace({
           })
         : openHere(),
     onOpenSettings: () => openSettings(),
+    onManageComputers: () => openSettings('computers'),
     onOpenRemotes: (environmentId: string) => {
-      leaveForSettings();
       void navigate({
         to: '/settings/$section/$environmentId',
         params: { section: 'computers', environmentId },
+        state: leaveForSettings(),
       });
     },
     onOpenShortcuts: () => setShortcuts(true),

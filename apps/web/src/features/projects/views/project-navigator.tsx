@@ -102,6 +102,7 @@ import { ProjectActions } from './project-actions';
 import { ProjectHeading, ProjectReconnectingBadge } from './project-heading';
 import { NavigatorHeader } from './navigator-header';
 import { OpenProjectMenu } from './open-project-menu';
+import { worktreeNavigatorViewport } from '../store';
 
 function entryIcon(entry: NavigatorEntry) {
   return entry.main ? HouseIcon : GitBranchIcon;
@@ -117,6 +118,7 @@ type Props = {
   onOpenPullRequest: (entry: NavigatorEntry) => void;
   onOpenProject: (remote: RemoteConnection | null) => void;
   onOpenSettings: () => void;
+  onManageComputers: () => void;
   onOpenShortcuts: () => void;
 };
 
@@ -127,10 +129,14 @@ export function ProjectNavigator({
   onOpenPullRequest,
   onOpenProject,
   onOpenSettings,
+  onManageComputers,
   showRemoteNotice,
   onOpenShortcuts,
 }: Props) {
   const { connection } = useConnectedContext();
+  const attachViewport = useAtomValue(
+    worktreeNavigatorViewport(connection.environmentId),
+  );
   const settingsButton = useElement<HTMLButtonElement>();
   const firstEntry = useElement<HTMLElement>();
   const lastEntry = useElement<HTMLElement>();
@@ -145,15 +151,16 @@ export function ProjectNavigator({
         environmentId: selected.remote ?? connection.environmentId,
       }
     : undefined;
-  const { groups, filters, loading, neverRead } = useAtomValue(
-    readWorktreeNavigatorWithSnapshots({
-      connections,
-      snapshots: remoteWorktreeSnapshots(remotes ?? []),
-      expandSingleCheckout: true,
-      groupRepositories: true,
-      compact: { selected: selection },
-    }),
-  );
+  const { groups, filters, loading, loadingWithoutSavedRows, neverRead } =
+    useAtomValue(
+      readWorktreeNavigatorWithSnapshots({
+        connections,
+        snapshots: remoteWorktreeSnapshots(remotes ?? []),
+        expandSingleCheckout: true,
+        groupRepositories: true,
+        compact: { selected: selection },
+      }),
+    );
   const state = useAtomValue(worktreeNavigatorState);
   const setState = useAtomSet(worktreeNavigatorState);
   const { query, filter } = state;
@@ -315,7 +322,9 @@ export function ProjectNavigator({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <SidebarContent>
+        <SidebarContent
+          ref={loadingWithoutSavedRows ? undefined : attachViewport}
+        >
           {groups.map(({ key, sources, members, rows, more, less }) => {
             const heading = members[0];
             if (!heading) return null;
@@ -333,7 +342,11 @@ export function ProjectNavigator({
               />
             );
             return (
-              <SidebarGroup key={key} className={compact ? 'py-0' : 'mb-3'}>
+              <SidebarGroup
+                key={key}
+                data-navigator-group={key}
+                className={compact ? 'py-0' : 'mb-3'}
+              >
                 <Collapsible
                   open={heading.expanded}
                   onOpenChange={(open) =>
@@ -715,7 +728,10 @@ export function ProjectNavigator({
             </TooltipContent>
           </Tooltip>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <UpdatesMenu fallbackFocus={settingsButton} />
+            <UpdatesMenu
+              fallbackFocus={settingsButton}
+              onManageComputers={onManageComputers}
+            />
             <Tooltip hoverable={false}>
               <TooltipTrigger
                 render={
