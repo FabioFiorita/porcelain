@@ -2,6 +2,7 @@ import { createFileRoute, redirect, useMatch } from '@tanstack/react-router';
 import { SettingsDialog, settingsTarget } from '@/app/settings-page';
 
 export const Route = createFileRoute('/_paired/settings/$section')({
+  codeSplitGroupings: [],
   beforeLoad: ({ params }) => {
     if (params.section === 'devices' || params.section === 'integrations')
       redirect({
