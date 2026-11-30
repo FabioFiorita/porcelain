@@ -131,7 +131,7 @@ export class LiveConnections extends Context.Service<
               yield* remove(connection);
               yield* Effect.forkIn(
                 connection.channel
-                  .terminate()
+                  .terminate('notice-backlog')
                   .pipe(
                     Effect.ensuring(Scope.close(connection.scope, Exit.void)),
                     Effect.catchCause(report),
@@ -219,7 +219,11 @@ export class LiveConnections extends Context.Service<
                   }),
                 ).pipe(
                   Effect.catchCause((cause) =>
-                    report(cause).pipe(Effect.andThen(channel.terminate())),
+                    report(cause).pipe(
+                      Effect.andThen(
+                        channel.terminate('notice-delivery-failed'),
+                      ),
+                    ),
                   ),
                   Effect.ensuring(
                     Queue.shutdown(connection.notices).pipe(
@@ -304,7 +308,7 @@ export class LiveConnections extends Context.Service<
                   );
                   if (!answered) {
                     yield* Scope.close(connection.scope, Exit.void);
-                    yield* connection.channel.terminate();
+                    yield* connection.channel.terminate('missed-pong');
                   } else yield* connection.channel.ping();
                 }).pipe(Effect.catchCause(report)),
               { discard: true },
