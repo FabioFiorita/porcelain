@@ -205,18 +205,16 @@ function ScopedFileNavigation({
       fileTreeAncestors(path).map((parent) => `${parent}/`),
     ),
   );
-  const entries: FileTreeEntry[] = [
-    ...loadedEntries,
-    ...searchPaths
-      .filter((path) => !loadedEntries.some((entry) => entry.path === path))
-      .map((path): FileTreeEntry => ({
-        path,
-        kind: path.endsWith('/') ? 'directory' : 'file',
-      })),
-  ];
+  const entries: FileTreeEntry[] = [...loadedEntries];
+  const kinds = new Map(entries.map((entry) => [entry.path, entry.kind]));
+  for (const path of searchPaths) {
+    if (kinds.has(path)) continue;
+    const kind = path.endsWith('/') ? 'directory' : 'file';
+    entries.push({ path, kind });
+    kinds.set(path, kind);
+  }
   const paths = searching ? searchPaths : entries.map((entry) => entry.path);
   const visiblePaths = visibleFileTreePaths(paths, hidden, showHidden);
-  const kinds = new Map(entries.map((entry) => [entry.path, entry.kind]));
   const failed = directoriesRead.results.filter(AsyncResult.isFailure);
   const omittedNotes = searching
     ? []
