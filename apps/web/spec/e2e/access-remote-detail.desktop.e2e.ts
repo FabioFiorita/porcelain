@@ -33,6 +33,12 @@ for (const entry of ['list', 'direct']) {
       .fill(await app.remoteLink());
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     if (entry === 'direct') {
+      await expect(
+        page.getByRole('listitem', {
+          name: inventory.environment.name,
+          exact: true,
+        }),
+      ).toBeVisible();
       await closeSettings(page);
       await expect(page).toHaveURL(workspace);
       await app.follow(`/settings/computers/${inventory.environmentId}`);
