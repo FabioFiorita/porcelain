@@ -364,16 +364,29 @@ it('reads inventory from the delayed preferred route after the alternate refuses
   const clock = await runtime.runPromise(Clock.Clock);
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  const refused = Promise.withResolvers<void>();
+  const nextProbe = Promise.withResolvers<void>();
   const routing = createRouteTransport(
-    remote,
+    {
+      ...remote,
+      alternateRoutes: [
+        ...remote.alternateRoutes,
+        {
+          address: 'https://last.example.test',
+          credential: remote.credential,
+          deviceId: remote.deviceId,
+        },
+      ],
+    },
     async (url, init) => {
       if (url.origin === remote.address && url.pathname === '/api/health') {
         started.resolve();
         await release.promise;
       }
+      if (url.hostname === 'last.example.test') {
+        nextProbe.resolve();
+        return new Response(null, { status: 503 });
+      }
       if (url.origin !== remote.address && url.pathname === '/api/session') {
-        refused.resolve();
         return new Response(null, { status: 401 });
       }
       return subject.send(url, init);
@@ -383,7 +396,7 @@ it('reads inventory from the delayed preferred route after the alternate refuses
   const inventory = routing.transport('/api/inventory');
   await started.promise;
   await runtime.runPromise(TestClock.adjust(500));
-  await refused.promise;
+  await Promise.race([nextProbe.promise, inventory]);
   release.resolve();
   expect(await (await inventory).json()).toEqual({ host: '192.168.1.2' });
 });
