@@ -6,14 +6,15 @@ import {
   type InstallerContext,
 } from './context.ts';
 import {
+  databaseMatchesBackup,
   restoreDatabase,
-  requireUnchangedDatabase,
   pruneDatabaseBackupsAfterUpdate,
 } from './database-backup.ts';
 import { InstalledServiceUnhealthyError } from './errors/installed-service-unhealthy-error.ts';
 import { UpdatedServiceUnhealthyError } from './errors/updated-service-unhealthy-error.ts';
 import { InterruptedUpdateUnrecoverableError } from './errors/interrupted-update-unrecoverable-error.ts';
 import { RestoredServiceUnhealthyError } from './errors/restored-service-unhealthy-error.ts';
+import { UpdateRecoveryError } from './errors/update-recovery-error.ts';
 import { exists, syncPath, writeJsonFile } from './json-file.ts';
 import {
   readInstalledRecord,
@@ -97,11 +98,21 @@ export const recoverInterruptedUpdate = Effect.fn(
       );
       if ((yield* readUpdateJournal(paths.updateJournal))?.healthy === true)
         return true;
+      const linked = yield* hasLinkedUpdateJournal(
+        directory,
+        paths.updateJournal,
+      );
       if (
-        lock.witness !== journal.backup &&
-        (yield* hasLinkedUpdateJournal(directory, paths.updateJournal))
+        (!linked || lock.witness !== journal.backup) &&
+        !(yield* databaseMatchesBackup(directory, journal.backup))
       )
-        yield* requireUnchangedDatabase(directory, journal.backup);
+        return yield* Effect.fail(
+          new UpdateRecoveryError({
+            detail: linked
+              ? 'The database changed after the update backup. The current database was kept. If the replacement is installed, resolve its startup error, start it with `systemctl --user start porcelain.service`, and retry `porcelain service recover`.'
+              : 'The database changed after the update backup. The current database was kept. This older update journal cannot establish that rollback is safe.',
+          }),
+        );
       yield* restoreDatabase(directory, journal.backup);
       if (plan === 'restore-previous') {
         yield* fs.remove(paths.runtime, { recursive: true, force: true });
