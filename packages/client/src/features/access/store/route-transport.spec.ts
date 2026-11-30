@@ -355,6 +355,52 @@ it('keeps a pending preferred route eligible until its own timeout when the alte
   await preferred.aborted;
 });
 
+it('reads inventory from the delayed preferred route after the alternate refuses access', async ({
+  onTestFinished,
+}) => {
+  const subject = fixture();
+  const runtime = ManagedRuntime.make(TestClock.layer());
+  onTestFinished(() => runtime.dispose());
+  const clock = await runtime.runPromise(Clock.Clock);
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const nextProbe = Promise.withResolvers<void>();
+  const routing = createRouteTransport(
+    {
+      ...remote,
+      alternateRoutes: [
+        ...remote.alternateRoutes,
+        {
+          address: 'https://last.example.test',
+          credential: remote.credential,
+          deviceId: remote.deviceId,
+        },
+      ],
+    },
+    async (url, init) => {
+      if (url.origin === remote.address && url.pathname === '/api/health') {
+        started.resolve();
+        await release.promise;
+      }
+      if (url.hostname === 'last.example.test') {
+        nextProbe.resolve();
+        return new Response(null, { status: 503 });
+      }
+      if (url.origin !== remote.address && url.pathname === '/api/session') {
+        return new Response(null, { status: 401 });
+      }
+      return subject.send(url, init);
+    },
+    clock,
+  );
+  const inventory = routing.transport('/api/inventory');
+  await started.promise;
+  await runtime.runPromise(TestClock.adjust(500));
+  await Promise.race([nextProbe.promise, inventory]);
+  release.resolve();
+  expect(await (await inventory).json()).toEqual({ host: '192.168.1.2' });
+});
+
 it('retries a failed read once over the authorized fallback', async () => {
   const subject = fixture();
   await subject.routing.transport('/api/inventory');
