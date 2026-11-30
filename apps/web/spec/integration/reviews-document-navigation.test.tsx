@@ -99,6 +99,61 @@ test('opening a file from the tree selects it before its text arrives', async ({
     .toBeVisible();
 });
 
+test.for(['single pane', 'split panes'] as const)(
+  'Back restores documents opened by a bare worktree URL: %s',
+  async (layout, { repo, render, server }) => {
+    await repo.write('notes.md', 'Notes for browser return\n');
+    const project = await server.project();
+    const worktree = project.worktrees.find((entry) => entry.main);
+    if (!worktree) throw new Error('The fixture has no main worktree');
+    const split = layout === 'split panes';
+    const workspace = `/${project.id}/${worktree.id}`;
+    const route = await render.route(
+      `${workspace}?entry=file:notes.md&surface=files${split ? '&side=file:README.md' : ''}`,
+    );
+    const primary = split
+      ? route.page.getByRole('region', { name: 'Left pane', exact: true })
+      : route.page;
+    const notes = primary.getByRole('tab', { name: 'notes.md', exact: true });
+    const review = route.page.getByRole('tab', { name: 'Review', exact: true });
+    const readme = route.page
+      .getByRole('region', { name: 'Right pane', exact: true })
+      .getByRole('tab', { name: 'README.md', exact: true });
+    const content = primary.getByText('Notes for browser return', {
+      exact: true,
+    });
+    const search = () => new URL(route.location(), 'http://test').searchParams;
+    await expect.element(content).toBeVisible();
+    if (split)
+      await expect.element(readme).toHaveAttribute('aria-selected', 'true');
+
+    await route.navigate(workspace);
+    await expect.element(notes).toHaveAttribute('aria-selected', 'true');
+    if (split)
+      await expect.element(readme).toHaveAttribute('aria-selected', 'true');
+    await review.click();
+    await expect.element(review).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => search().get('entry')).toBe('review');
+
+    await route.back();
+    await expect.element(notes).toHaveAttribute('aria-selected', 'true');
+    await expect.element(content).toBeVisible();
+    if (split)
+      await expect.element(readme).toHaveAttribute('aria-selected', 'true');
+    await expect
+      .poll(() => search().get('side'))
+      .toBe(split ? 'file:README.md' : null);
+
+    await route.forward();
+    await expect.element(review).toHaveAttribute('aria-selected', 'true');
+    if (split)
+      await expect.element(readme).toHaveAttribute('aria-selected', 'true');
+    await route.back();
+    await route.back();
+    await expect.poll(() => search().get('surface')).toBe('files');
+  },
+);
+
 test('source is readable while a requested review-marks read is held', async ({
   repo,
   render,
