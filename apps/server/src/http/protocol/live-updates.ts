@@ -1,8 +1,10 @@
 import { decorateRequest } from '../decorate-request.ts';
 import { handlerAudit } from '../diagnostics.ts';
 import {
+  Clock,
   Layer,
   Effect,
+  Logger,
   Queue,
   Result,
   Schema,
@@ -76,8 +78,20 @@ export function liveUpdates(
         return yield* Effect.die(
           new Error('The live RPC connection was not acquired'),
         );
+      const clock = yield* Clock.Clock;
+      const loggers = yield* Logger.CurrentLoggers;
+      let lastInboundMessageAt: bigint | undefined;
       const socket = Socket.make({
-        reader: Effect.succeed(reader),
+        reader: Effect.succeed({
+          ...reader,
+          pull: reader.pull.pipe(
+            Effect.tap(() =>
+              Effect.sync(() => {
+                lastInboundMessageAt = clock.monotonicTimeNanosUnsafe();
+              }),
+            ),
+          ),
+        }),
         writer: Effect.succeed(writer),
       });
       const watches = yield* options.worktreeWatches.open();
@@ -92,7 +106,26 @@ export function liveUpdates(
       const connection = yield* options.liveUpdates.connect({
         send: (notice) => Queue.offer(notices, notice).pipe(Effect.asVoid),
         ping: () => Effect.sync(() => ws.ping()),
-        terminate: () => Effect.sync(() => ws.terminate()),
+        terminate: (reason) =>
+          Effect.suspend(() =>
+            Effect.logWarning('Retiring live update connection').pipe(
+              Effect.annotateLogs({
+                requestId: context.requestId,
+                route: context.client.route,
+                reason,
+                lastInboundMessageAgeMs:
+                  lastInboundMessageAt === undefined
+                    ? null
+                    : Number(
+                        (clock.monotonicTimeNanosUnsafe() -
+                          lastInboundMessageAt) /
+                          1_000_000n,
+                      ),
+              }),
+              Effect.provideService(Logger.CurrentLoggers, loggers),
+              Effect.andThen(Effect.sync(() => ws.terminate())),
+            ),
+          ),
       });
       const releaseDevice = options.deviceConnections.insert({
         deviceId: principal.deviceId,
