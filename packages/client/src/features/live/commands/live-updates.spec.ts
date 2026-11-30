@@ -7,6 +7,7 @@ import {
   Effect,
   Exit,
   Queue,
+  Schema,
   Scope,
   Stream,
   Redacted,
@@ -23,9 +24,16 @@ import type { LiveSubscription } from '../ports/live-update.ts';
 import type { LiveDiagnostic } from '../rules/diagnostics.ts';
 import { createLiveUpdates } from './live-updates.ts';
 
+const decodeFrameTag = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Struct({ _tag: Schema.String })),
+);
+
 const socketPort = (sendReady = true) =>
   Effect.gen(function* () {
     let silent = false;
+    let holdNextReply = false;
+    let heldReply: string | undefined;
+    let pongs = 0;
     const frames = yield* Queue.make<string, Socket.SocketError>();
     const requests = yield* Queue.make<string, Socket.SocketError>();
     const closed = yield* Queue.make<void>();
@@ -66,25 +74,27 @@ const socketPort = (sendReady = true) =>
           ),
       }),
     });
+    const send = Effect.fn(function* (
+      frame: Uint8Array | string | Socket.CloseEvent,
+    ) {
+      if (silent || typeof frame !== 'string') return;
+      const { _tag } = decodeFrameTag(frame);
+      if (_tag === 'Exit' && holdNextReply) {
+        holdNextReply = false;
+        heldReply = frame;
+        return;
+      }
+      if (_tag === 'Pong') pongs++;
+      yield* Queue.offer(frames, frame);
+    });
     const serverSocket = Socket.make({
       reader: Effect.succeed({
         pull: Effect.map(Queue.take(requests), (frame) => [frame] as const),
         upgrade: () => Effect.void,
       }),
       writer: Effect.succeed({
-        write: (frame) =>
-          !silent && typeof frame === 'string'
-            ? Queue.offer(frames, frame).pipe(Effect.asVoid)
-            : Effect.void,
-        writeAll: (batch) =>
-          Effect.forEach(
-            batch,
-            (frame) =>
-              !silent && typeof frame === 'string'
-                ? Queue.offer(frames, frame)
-                : Effect.void,
-            { discard: true },
-          ),
+        write: send,
+        writeAll: (batch) => Effect.forEach(batch, send, { discard: true }),
       }),
     });
     const protocol = yield* RpcServer.makeProtocolSocketServer.pipe(
@@ -131,6 +141,16 @@ const socketPort = (sendReady = true) =>
       socket,
       followed,
       closed,
+      holdFollowReply: () => {
+        holdNextReply = true;
+      },
+      hasHeldReply: () => heldReply !== undefined,
+      releaseFollowReply: () => {
+        if (heldReply === undefined) return;
+        Queue.offerUnsafe(frames, heldReply);
+        heldReply = undefined;
+      },
+      pongs: () => pongs,
       silence: () => {
         silent = true;
       },
@@ -667,7 +687,7 @@ const observedSession = Effect.fn(function* (silentAttempts: number = 0) {
     context,
     { activity: activity.port, diagnostic: (event) => diagnostics.push(event) },
   );
-  yield* port
+  const live = yield* port
     .connect({
       onNotice(notice) {
         if (notice.type === 'ready') Queue.offerUnsafe(ready, undefined);
@@ -688,6 +708,7 @@ const observedSession = Effect.fn(function* (silentAttempts: number = 0) {
     ready,
     refreshed,
     diagnostics,
+    live,
     port,
     refreshes: () => refreshes,
     attempts: () => attempts,
@@ -819,6 +840,37 @@ it.effect('records the close code and excludes untrusted close reasons', () =>
 );
 
 it.effect(
+  'keeps the socket and applies the latest subscription when a resume reply misses its deadline but pongs arrive',
+  () =>
+    Effect.gen(function* () {
+      const subject = yield* connectedSession;
+      const first = subject.first;
+      first.holdFollowReply();
+      subject.activity.resume();
+      yield* Queue.take(first.followed);
+      yield* TestClock.adjust(5000);
+      expect(first.hasHeldReply()).toBe(true);
+      expect(first.pongs()).toBe(1);
+      const subscription = {
+        projects: ['11111111-1111-4111-8111-111111111111'],
+        worktrees: [],
+      } as const;
+      subject.live.subscribe(subscription);
+      yield* TestClock.adjust(5000);
+      expect(subject.port.state.value).toBe('connected');
+      expect(first.pongs()).toBe(2);
+      expect(yield* Queue.size(first.closed)).toBe(0);
+      expect(yield* Queue.take(first.followed)).toStrictEqual(subscription);
+      yield* Queue.take(subject.refreshed);
+      first.releaseFollowReply();
+      yield* TestClock.adjust(5000);
+      expect(subject.port.state.value).toBe('connected');
+      expect(subject.refreshes()).toBe(1);
+      expect(subject.attempts()).toBe(1);
+    }),
+);
+
+it.effect(
   'replaces a silently dead session after the foreground round trip fails',
   () =>
     Effect.gen(function* () {
@@ -831,6 +883,8 @@ it.effect(
       yield* TestClock.adjust(10000);
       yield* Queue.take(first.closed);
       expect(subject.port.state.value).toBe('reconnecting');
+      expect(first.pongs()).toBe(0);
+      expect(yield* Queue.size(first.followed)).toBe(0);
       yield* TestClock.adjust(500);
       const second = yield* Queue.take(subject.openings);
       yield* Queue.take(subject.ready);
