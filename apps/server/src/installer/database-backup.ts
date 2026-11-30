@@ -70,18 +70,6 @@ export const databaseMatchesBackup = Effect.fn(
   return true;
 });
 
-export const requireUnchangedDatabase = Effect.fn(
-  'Installer.requireUnchangedDatabase',
-)(function* (directory: string, backup: string) {
-  if (!(yield* databaseMatchesBackup(directory, backup)))
-    return yield* Effect.fail(
-      new UpdateRecoveryError({
-        detail:
-          'The database changed after the update backup. The current database was kept. If the replacement is installed, resolve its startup error, start it with `systemctl --user start porcelain.service`, and retry `porcelain service recover`.',
-      }),
-    );
-});
-
 export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(
   function* (dataDirectory: string, backup: string) {
     const fs = yield* FileSystem.FileSystem;
