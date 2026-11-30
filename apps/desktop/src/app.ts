@@ -27,6 +27,7 @@ import {
   shell,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
+  type MessageBoxOptions,
 } from 'electron';
 import { join } from 'node:path';
 import {
@@ -80,6 +81,23 @@ const runtime = ManagedRuntime.make(NodeServices.layer);
 const quit = Deferred.makeUnsafe<BrowserWindow | undefined>();
 let savedWindow: Effect.Success<ReturnType<typeof openWindowState>>;
 let credentials: Effect.Success<ReturnType<typeof openEncryptedCredentials>>;
+
+function unsavedEditsQuestion(
+  action: 'Close' | 'Quit',
+  knownDraft: boolean,
+): MessageBoxOptions {
+  return {
+    type: 'question',
+    title: 'Unsaved changes',
+    message: knownDraft
+      ? 'You have unsaved edits.'
+      : 'Some edits may be unsaved.',
+    detail: 'Keep editing to save or copy your draft.',
+    buttons: ['Keep editing', `${action} without saving`],
+    defaultId: 0,
+    cancelId: 0,
+  };
+}
 
 function releaseUpdater() {
   const updater = electronUpdater.autoUpdater;
@@ -217,7 +235,9 @@ const openWindow = Effect.fn('openWindow')(function* () {
     if (!quitting && !view.isDestroyed() && !view.isFullScreen())
       runtime.runFork(savedWindow.schedule(windowState(view)));
   };
+  let closingWindow = false;
   view.on('close', () => {
+    closingWindow = true;
     if (!quitting) {
       save();
       runtime.runFork(savedWindow.flush());
@@ -287,7 +307,16 @@ const openWindow = Effect.fn('openWindow')(function* () {
     return { action: 'deny' };
   });
   view.webContents.on('will-prevent-unload', (event) => {
-    if (quitting) event.preventDefault();
+    if (quitting) {
+      event.preventDefault();
+    } else if (closingWindow) {
+      closingWindow = false;
+      if (
+        dialog.showMessageBoxSync(view, unsavedEditsQuestion('Close', true)) ===
+        1
+      )
+        event.preventDefault();
+    }
   });
   yield* Effect.tryPromise(() => view.loadURL(desktopAddress));
 });
@@ -343,18 +372,10 @@ const confirmQuit = Effect.fn('Desktop.confirmQuit')(function* (
   );
   if (allowed === true || view.isDestroyed()) return { confirmed: true };
   const answer = yield* Effect.promise(() =>
-    dialog.showMessageBox(view, {
-      type: 'question',
-      title: 'Unsaved changes',
-      message:
-        allowed === false
-          ? 'You have unsaved edits.'
-          : 'Some edits may be unsaved.',
-      detail: 'Keep editing to save or copy your draft.',
-      buttons: ['Keep editing', 'Quit without saving'],
-      defaultId: 0,
-      cancelId: 0,
-    }),
+    dialog.showMessageBox(
+      view,
+      unsavedEditsQuestion('Quit', allowed === false),
+    ),
   );
   return {
     confirmed: answer.response === 1,
