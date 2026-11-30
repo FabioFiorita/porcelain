@@ -11,7 +11,8 @@ import {
   type BranchFile,
   type ChangeList,
 } from '@porcelain/client/changes/rules';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
+import { SidebarActionMenu } from './sidebar-action-menu';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import {
   Tooltip,
@@ -237,25 +238,25 @@ export function ReviewedCheckbox({
   );
 }
 
-export function StepReviewed({
-  scope,
-  context,
-  interaction,
-  branchFiles,
-  changes,
-  committed,
-  dirty,
-  range,
-}: {
+type StepReviewScope = {
   scope: ReviewScope;
   context: ConnectionContext;
-  interaction: DocumentInteraction;
   branchFiles: readonly BranchFile[];
   changes: ChangeList;
   committed: readonly string[];
   dirty: readonly string[];
   range: ReviewRange;
-}) {
+};
+
+function useStepReview({
+  scope,
+  context,
+  branchFiles,
+  changes,
+  committed,
+  dirty,
+  range,
+}: StepReviewScope) {
   const branch = mergeBranchChanges(
     branchFiles,
     useReviewedMarks(scope, context, range),
@@ -275,6 +276,58 @@ export function StepReviewed({
     (notice) => notify(notice),
   );
 
+  const entries = [...branch, ...worktree];
+  return {
+    reviewed,
+    disabled,
+    toggle,
+    writeBlock,
+    count: entries.length,
+    done: entries.filter((item) => item.reviewStatus === 'reviewed').length,
+  };
+}
+
+export function StepReviewMenu({
+  label,
+  children,
+  ...props
+}: StepReviewScope & { label: string; children: ReactNode }) {
+  const { reviewed, disabled, toggle, writeBlock, count, done } =
+    useStepReview(props);
+  return (
+    <SidebarActionMenu
+      label={label}
+      actions={[
+        {
+          id: 'review',
+          label: reviewed ? 'Mark step unreviewed' : 'Mark step reviewed',
+          disabled,
+        },
+      ]}
+      writeBlock={writeBlock}
+      onAction={toggle}
+    >
+      {(menu) => (
+        <div className="flex min-w-0 items-center">
+          {children}
+          <span
+            aria-label={`${done} of ${count} reviewed`}
+            className="ml-auto text-2xs tabular-nums text-muted-foreground"
+          >
+            {done}/{count}
+          </span>
+          {menu}
+        </div>
+      )}
+    </SidebarActionMenu>
+  );
+}
+
+export function StepReviewed({
+  interaction,
+  ...props
+}: StepReviewScope & { interaction: DocumentInteraction }) {
+  const { reviewed, disabled, toggle, writeBlock } = useStepReview(props);
   if (!interaction.toolbarTarget) return null;
   return createPortal(
     <>

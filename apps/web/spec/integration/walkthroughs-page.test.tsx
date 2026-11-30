@@ -138,12 +138,7 @@ test('a developer writes a walkthrough, watches it run and reads each step with 
     )
     .toBeVisible();
   await expect
-    .element(
-      page.getByRole('heading', {
-        name: 'Not covered by the steps',
-        exact: true,
-      }),
-    )
+    .element(page.getByText(/^Other changed files \(/))
     .not.toBeInTheDocument();
 
   const sidebar = page.getByRole('complementary', {
@@ -249,7 +244,7 @@ test('local edits group by step, and files the walkthrough never read stand apar
   });
   await sidebar.getByRole('tab', { name: 'Uncommitted', exact: true }).click();
   await expect
-    .element(sidebar.getByText('Not in the walkthrough yet', { exact: true }))
+    .element(sidebar.getByText(/^Other changed files \(/))
     .toBeVisible();
   await expect
     .element(sidebar.getByRole('button', { name: 'All changes', exact: true }))
@@ -259,7 +254,7 @@ test('local edits group by step, and files the walkthrough never read stand apar
     .toBeVisible();
   await expect
     .element(sidebar.getByRole('button', { name: 'Step 2', exact: true }))
-    .not.toBeInTheDocument();
+    .toBeVisible();
 });
 
 test('with Spec files on, specs outside the walkthrough get their own list', async ({
@@ -302,20 +297,14 @@ test('with Spec files on, specs outside the walkthrough get their own list', asy
     exact: true,
   });
   await sidebar.getByRole('tab', { name: 'Uncommitted', exact: true }).click();
-  const outside = sidebar.getByRole('group', {
-    name: 'Not in the walkthrough yet',
-    exact: true,
-  });
-  const specs = sidebar.getByRole('group', { name: 'Specs', exact: true });
+  await sidebar.getByText(/^Other changed files \(/).click();
+  const specRow = sidebar.getByText(/local-note\.spec\.ts/).first();
+  await expect.element(specRow).not.toBeVisible();
+  await sidebar.getByText('Specs (1)', { exact: true }).click();
+  await expect.element(specRow).toBeVisible();
   await expect
-    .element(specs.getByText(/local-note\.spec\.ts/).first())
+    .element(sidebar.getByText(/local-note\.txt/).first())
     .toBeVisible();
-  await expect
-    .element(outside.getByText(/local-note\.txt/).first())
-    .toBeVisible();
-  await expect
-    .element(outside.getByText(/local-note\.spec\.ts/))
-    .not.toBeInTheDocument();
 });
 
 test('a later commit lists its file outside the steps, and a refused Update says why', async ({
@@ -350,30 +339,27 @@ test('a later commit lists its file outside the steps, and a refused Update says
     exact: true,
   });
   await expect
-    .element(sidebar.getByText('Not in the walkthrough yet', { exact: true }))
+    .element(sidebar.getByText(/^Other changed files \(/))
     .toBeVisible();
+  await sidebar.getByText(/^Other changed files \(/).click();
   await expect
     .element(
       sidebar.getByRole('button', { name: 'later.md · added', exact: true }),
     )
     .toBeVisible();
-  await expect
-    .element(
-      page.getByRole('heading', {
-        name: 'Not covered by the steps',
-        exact: true,
-      }),
-    )
-    .toBeVisible();
   await page
-    .getByRole('group', { name: 'Code: Not covered by the steps', exact: true })
+    .getByRole('tabpanel', { name: 'Review', exact: true })
+    .getByText(/^Other changed files \(/)
+    .click();
+  await page
+    .getByRole('group', { name: 'Code: Other changed files', exact: true })
     .getByText('later.md', { exact: true })
     .click();
   await expect
     .element(
       page
         .getByRole('region', {
-          name: 'Not covered by the steps: branch',
+          name: 'Other changed files: branch',
           exact: true,
         })
         .getByText('later', { exact: true }),
@@ -624,8 +610,8 @@ test('uncommitted-only work opens the review with its diffs and stays fresh when
     .element(sidebar.getByText('No changes since main', { exact: true }))
     .toBeVisible();
   await expect
-    .element(sidebar.getByText('By step', { exact: true }))
-    .not.toBeInTheDocument();
+    .element(sidebar.getByRole('button', { name: 'Step 1', exact: true }))
+    .toBeVisible();
   await expect
     .poll(() =>
       new URL(app.location(), 'http://test').searchParams.get('scope'),
@@ -764,12 +750,7 @@ for (const state of ['uncommitted', 'mixed', 'committed'] as const) {
         .toBeVisible();
     else await expect.element(working).not.toBeInTheDocument();
     await expect
-      .element(
-        page.getByRole('heading', {
-          name: 'Not covered by the steps',
-          exact: true,
-        }),
-      )
+      .element(page.getByText(/^Other changed files \(/))
       .not.toBeInTheDocument();
   });
 }
@@ -832,7 +813,12 @@ for (const state of ['uncommitted', 'mixed', 'committed'] as const) {
         .toEqual(['zebra.md']);
     }
     await page.getByRole('tab', { name: 'Step 1', exact: true }).click();
-    await reviewed.click();
+    await page
+      .getByRole('button', { name: 'Actions for step 1', exact: true })
+      .click();
+    await page
+      .getByRole('menuitem', { name: 'Mark step reviewed', exact: true })
+      .click();
     if (state !== 'uncommitted')
       await expect
         .poll(() => marks('refs/heads/review-feature'))
@@ -957,7 +943,7 @@ test('a step citing a staged rename shows the committed file and its local edit 
   await expect
     .element(
       page.getByRole('region', {
-        name: 'Not covered by the steps: branch',
+        name: 'Other changed files: branch',
         exact: true,
       }),
     )

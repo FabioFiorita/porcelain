@@ -3,11 +3,17 @@ import { Schema } from 'effect';
 export const commentSideSchema = Schema.Literals(['additions', 'deletions']);
 export type CommentSide = typeof commentSideSchema.Type;
 
+export const commentSurfaceSchema = Schema.Literals([
+  'branch-file',
+  'change',
+  'file',
+]);
 export const draftCommentAnchorSchema = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal('lines'),
     path: Schema.String,
     side: commentSideSchema,
+    surface: Schema.optional(commentSurfaceSchema),
     start: Schema.Int,
     end: Schema.Int,
     text: Schema.String,

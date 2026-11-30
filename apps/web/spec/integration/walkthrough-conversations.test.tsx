@@ -34,9 +34,93 @@ test('asks, preserves a draft through an answer, and adds the answer to the revi
     .element(page.getByText('Added to the review', { exact: true }))
     .toBeVisible();
   await expect
-    .element(page.getByText('1 draft comment', { exact: true }))
+    .element(page.getByRole('button', { name: 'Comments (1)', exact: true }))
     .toBeVisible();
   await expect.poll(() => conversationFixture('posts')).toBe('');
+});
+
+test('a prose-only step keeps the document toolbar and a way back to the previous step', async ({
+  render,
+}) => {
+  await conversationFixture('pr');
+  await browserPage.viewport(1280, 896);
+  const { page } = await render.route('/');
+  await page.getByRole('button', { name: 'Step 2', exact: true }).click();
+  const panel = page.getByRole('tabpanel', { name: 'Step 2', exact: true });
+  await expect
+    .element(
+      panel.getByRole('heading', {
+        level: 1,
+        name: 'Step 2 of 2: Failure handling',
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+  await expect
+    .element(
+      panel.getByText('Keep the behavior close to its owner.', { exact: true }),
+    )
+    .toBeVisible();
+  await expect
+    .element(panel.getByRole('button', { name: 'Next step', exact: true }))
+    .toHaveAttribute('aria-disabled', 'true');
+  await panel
+    .getByRole('button', { name: 'Previous step', exact: true })
+    .click();
+  await expect
+    .element(page.getByRole('tab', { name: 'Step 1', exact: true }))
+    .toHaveAttribute('aria-selected', 'true');
+});
+
+test('an older line comment opens the only matching comparison and hides its jump when both contain the file', async ({
+  render,
+  repo,
+}) => {
+  await conversationFixture('legacy-line');
+  await browserPage.viewport(1280, 896);
+  const app = await render.route('/');
+  const { page } = app;
+  const sidebar = page.getByRole('complementary', {
+    name: 'Review sidebar',
+    exact: true,
+  });
+  await sidebar.getByRole('tab', { name: 'Branch', exact: true }).click();
+  await expect
+    .element(
+      sidebar.getByRole('button', {
+        name: 'walkthrough-fixture.txt · added',
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+  const comments = page
+    .getByRole('button', { name: 'Comments (1)', exact: true })
+    .first();
+  await comments.click();
+  const dialog = page.getByRole('dialog');
+  const jump = dialog.getByRole('button', { name: 'Go to lines', exact: true });
+  await jump.click();
+  await expect
+    .poll(() => decodeURIComponent(app.location()))
+    .toContain('entry=branch:walkthrough-fixture.txt');
+  await repo.write(
+    'walkthrough-fixture.txt',
+    'A conversation fixture.\nLocal edit.\n',
+  );
+  await page.getByRole('tab', { name: 'Uncommitted', exact: true }).click();
+  await expect
+    .element(
+      page.getByRole('button', {
+        name: 'walkthrough-fixture.txt · unstaged',
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+  await comments.click();
+  await expect
+    .element(dialog.getByText('Keep the boundary here.', { exact: true }))
+    .toBeVisible();
+  await expect.element(jump).not.toBeInTheDocument();
 });
 
 test('a failed answer can be retried', async ({ render }) => {

@@ -44,6 +44,7 @@ export async function walkthroughConversationsFixture(
     | 'failed-update'
     | 'other-worktree'
     | 'revision'
+    | 'legacy-line'
     | 'two-branches',
 ): Promise<string> {
   const server = world.server;
@@ -71,6 +72,8 @@ export async function walkthroughConversationsFixture(
       'https://github.com/example/sample.git',
     );
     await session.git('branch', 'walkthrough-conversation-base');
+    if (action === 'legacy-line')
+      await session.git('checkout', '-b', 'line-review');
     await session.writeFile(
       'walkthrough-fixture.txt',
       'A conversation fixture.\n',
@@ -140,6 +143,23 @@ export async function walkthroughConversationsFixture(
     base,
     ...(hasPr ? { pullRequestNumber: 423 } : {}),
   });
+  if (action === 'legacy-line') {
+    await session.read({
+      method: 'POST',
+      path: `/api/worktrees/${session.worktreeId}/comments`,
+      body: {
+        anchor: {
+          kind: 'lines',
+          path: 'walkthrough-fixture.txt',
+          side: 'additions',
+          start: 1,
+          end: 1,
+          text: 'A conversation fixture.',
+        },
+        text: 'Keep the boundary here.',
+      },
+    });
+  }
   if (action === 'two-branches') {
     const branchA = (await session.git('branch', '--show-current')).trim();
     await writer.comment(run.id, 'Retry boundary', 'Only branch A');

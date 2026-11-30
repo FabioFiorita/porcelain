@@ -19,6 +19,7 @@ import {
   ALL_CHANGES,
   SPECS,
   entryKey,
+  openCommentLines,
   type OpenDocument,
 } from '../rules/documents';
 
@@ -158,7 +159,12 @@ function LayersView({
   const reviewed = useToggleReviewed(scope, context, (notice) =>
     notify(notice),
   );
-  const comments = useFileComments({ scope, context });
+  const comments = useFileComments({
+    scope,
+    context,
+    base,
+    jump: openCommentLines(onOpen),
+  });
   const current = useDiffFocus(scope.worktreeId, activeEntry);
   const [discard, setDiscard] = useState<{
     path: string;
@@ -209,7 +215,7 @@ function LayersView({
       sideLabel={sideLabel}
       writeBlock={reviewed.writeBlock}
       commentCount={comments.counts.get(path)}
-      onComment={() => comments.comment(path)}
+      onComment={(composing) => comments.comment(path, composing)}
       canReview={
         changeByPath.get(path)?.fingerprint !== null &&
         changeByPath.get(path)?.fingerprint !== undefined
@@ -230,78 +236,80 @@ function LayersView({
     />
   );
   return (
-    <ScrollArea className="h-0 min-h-0 flex-1">
-      <div className="px-2.5 pt-2 pb-3">
-        {paths.length > 0 && (
-          <ReviewedCount
-            reviewed={
-              paths.filter(
-                (path) => changeByPath.get(path)?.reviewStatus === 'reviewed',
-              ).length
-            }
-            total={paths.length}
-          />
-        )}
-        {shownChangesText(paths.length, list.omittedChanges) && (
-          <p className="px-2 py-1 text-caption text-muted-foreground">
-            {shownChangesText(paths.length, list.omittedChanges)}
-          </p>
-        )}
-        {comments.summary}
-        {comments.dialogs}
-        {navigation()}
-        {!Grouping && paths.length === 0 && (
-          <p className="px-2 py-1 text-caption text-muted-foreground">
-            No changes
-          </p>
-        )}
-        {!Grouping && mainPaths.length > 0 && (
-          <SidebarGroup
-            name="Changed files"
-            count={mainPaths.length}
-            expanded={groups.changes}
-            onExpanded={(changes) =>
-              setGroups((current) => ({ ...current, changes }))
-            }
-            onAll={(expanded) =>
-              setGroups({ changes: expanded, specs: expanded })
-            }
-          >
-            {mainPaths.map((path) => renderChange(path))}
-          </SidebarGroup>
-        )}
-        {!Grouping && specPaths.length > 0 && (
-          <SidebarGroup
-            name="Specs"
-            count={specPaths.length}
-            expanded={groups.specs}
-            onExpanded={(specs) =>
-              setGroups((current) => ({ ...current, specs }))
-            }
-            onAll={(expanded) =>
-              setGroups({ changes: expanded, specs: expanded })
-            }
-          >
-            <SidebarDocumentRow
-              label="Open all specs"
-              active={activeEntry === 'specs'}
-              onOpen={() => onOpen(SPECS)}
+    <>
+      {comments.summary}
+      {comments.dialogs}
+      <ScrollArea className="h-0 min-h-0 flex-1">
+        <div className="px-2.5 pt-2 pb-3">
+          {paths.length > 0 && (
+            <ReviewedCount
+              reviewed={
+                paths.filter(
+                  (path) => changeByPath.get(path)?.reviewStatus === 'reviewed',
+                ).length
+              }
+              total={paths.length}
+            />
+          )}
+          {shownChangesText(paths.length, list.omittedChanges) && (
+            <p className="px-2 py-1 text-caption text-muted-foreground">
+              {shownChangesText(paths.length, list.omittedChanges)}
+            </p>
+          )}
+          {navigation()}
+          {!Grouping && paths.length === 0 && (
+            <p className="px-2 py-1 text-caption text-muted-foreground">
+              No changes
+            </p>
+          )}
+          {!Grouping && mainPaths.length > 0 && (
+            <SidebarGroup
+              name="Changed files"
+              count={mainPaths.length}
+              expanded={groups.changes}
+              onExpanded={(changes) =>
+                setGroups((current) => ({ ...current, changes }))
+              }
+              onAll={(expanded) =>
+                setGroups({ changes: expanded, specs: expanded })
+              }
             >
-              Open all specs
-            </SidebarDocumentRow>
-            {specPaths.map((path) => renderChange(path))}
-          </SidebarGroup>
-        )}
-        {discard && (
-          <DiscardButton
-            scope={scope}
-            context={context}
-            path={discard.path}
-            signal={discard.nonce}
-            hiddenTrigger
-          />
-        )}
-      </div>
-    </ScrollArea>
+              {mainPaths.map((path) => renderChange(path))}
+            </SidebarGroup>
+          )}
+          {!Grouping && specPaths.length > 0 && (
+            <SidebarGroup
+              name="Specs"
+              count={specPaths.length}
+              expanded={groups.specs}
+              onExpanded={(specs) =>
+                setGroups((current) => ({ ...current, specs }))
+              }
+              onAll={(expanded) =>
+                setGroups({ changes: expanded, specs: expanded })
+              }
+            >
+              <SidebarDocumentRow
+                label="Open all specs"
+                active={activeEntry === 'specs'}
+                onOpen={() => onOpen(SPECS)}
+              >
+                Open all specs
+              </SidebarDocumentRow>
+              {specPaths.map((path) => renderChange(path))}
+            </SidebarGroup>
+          )}
+          {discard && (
+            <DiscardButton
+              scope={scope}
+              context={context}
+              path={discard.path}
+              signal={discard.nonce}
+              hiddenTrigger
+            />
+          )}
+        </div>
+      </ScrollArea>
+    </>
   );
 }

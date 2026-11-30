@@ -1,13 +1,22 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { GitBranchIcon, MessageSquareIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  GitBranchIcon,
+  MessageSquareIcon,
+} from 'lucide-react';
 import {
   commentCountsByPath,
   commentsAt,
 } from '@porcelain/client/comments/rules';
 import { useComments } from '@/features/comments/index';
-import { basename, type ReviewScope } from '@porcelain/client/changes/rules';
+import {
+  branchReviewRange,
+  basename,
+  type ReviewScope,
+} from '@porcelain/client/changes/rules';
 import {
   plainText,
   reviewCodeIn,
@@ -21,6 +30,7 @@ import { useBranchChanges, useChanges } from '@/features/changes/index';
 import { FileTreeIcon } from '@/features/files/index';
 import { cn } from '@/shared/lib/utils';
 import {
+  StepReviewMenu,
   ALL_CHANGES,
   entryKey,
   ReviewIndex,
@@ -106,6 +116,7 @@ function useStepComments(scope: ReviewScope, context: ConnectionContext) {
 }
 
 type StepRows<File> = {
+  code: ReturnType<typeof reviewCodeSections>['steps'][number];
   stop: WalkthroughStop;
   step: number;
   files: readonly File[];
@@ -148,6 +159,8 @@ function ElsewhereRow({
 
 function StepList<File>({
   steps,
+  review,
+  pathOf,
   activeEntry,
   onOpen,
   row,
@@ -155,6 +168,11 @@ function StepList<File>({
   elsewhere,
   callMark,
 }: {
+  review: Omit<
+    ComponentProps<typeof StepReviewMenu>,
+    'children' | 'label' | 'committed' | 'dirty'
+  >;
+  pathOf: (file: File) => string;
   callMark: (step: number) => ReactNode;
   steps: readonly StepRows<File>[];
   activeEntry: string | undefined;
@@ -163,17 +181,29 @@ function StepList<File>({
   comments: (stop: WalkthroughStop, paths: readonly string[]) => number;
   elsewhere: 'branch' | 'worktree';
 }) {
+  const specsApart = useSpecsApart(review.context.connection);
+  const [overrides, setOverrides] = useState<Readonly<Record<number, boolean>>>(
+    {},
+  );
   if (steps.length === 0) return null;
   return (
     <div className="mt-1 flex flex-col">
       <p className="flex px-2 pt-2 pb-1 text-2xs text-muted-foreground">
         <span>By step</span>
-        <span className="ml-auto">Files</span>
+        <span className="ml-auto">Reviewed</span>
       </p>
       {steps.map((entry) => {
         const { stop, step, files } = entry;
         const commented = comments(stop, entry.paths);
         const count = files.length + entry.elsewhere.length;
+        const expanded = overrides[step] ?? (files.length > 0 && count <= 8);
+        const Icon = expanded ? ChevronDownIcon : ChevronRightIcon;
+        const main = specsApart
+          ? files.filter((file) => !isSpecPath(pathOf(file)))
+          : files;
+        const specs = specsApart
+          ? files.filter((file) => isSpecPath(pathOf(file)))
+          : [];
         const document = { kind: 'walkthrough-step', step } as const;
         const active = activeEntry === entryKey(document);
         return (
@@ -183,49 +213,76 @@ function StepList<File>({
             aria-label={`Step ${step}`}
             className="flex flex-col"
           >
-            <SidebarDocumentRow
-              plain
-              label={`Step ${step}`}
-              active={active}
-              onOpen={() => onOpen(document)}
+            <StepReviewMenu
+              {...review}
+              label={`Actions for step ${step}`}
+              committed={entry.code.branch}
+              dirty={entry.code.worktree}
             >
-              <span className="w-3.5 shrink-0 text-center font-mono text-2xs text-muted-foreground">
-                {step}
-              </span>
-              <TruncatedText
-                className="min-w-0 flex-1"
-                text={plainText(stop.title)}
-              />
-              {stop.callouts.length > 0 && callMark(step)}
-              {commented > 0 && (
-                <span
-                  aria-label={
-                    commented === 1 ? '1 comment' : `${commented} comments`
-                  }
-                  className="flex shrink-0 items-center gap-0.5 text-2xs text-muted-foreground tabular-nums"
-                >
-                  <MessageSquareIcon aria-hidden className="size-3" />
-                  {commented}
-                </span>
-              )}
-              <span
-                aria-label={count === 1 ? '1 file' : `${count} files`}
-                className="ml-auto text-2xs text-muted-foreground tabular-nums"
+              <button
+                type="button"
+                className="shrink-0 p-1"
+                aria-label={`${expanded ? 'Collapse' : 'Expand'} step ${step}`}
+                aria-expanded={expanded}
+                onClick={() =>
+                  setOverrides((current) => ({ ...current, [step]: !expanded }))
+                }
               >
-                {count}
-              </span>
-            </SidebarDocumentRow>
-            <div className="pl-3">
-              {files.map(row)}
-              {entry.elsewhere.map((path) => (
-                <ElsewhereRow
-                  key={path}
-                  path={path}
-                  where={elsewhere}
-                  onOpen={onOpen}
-                />
-              ))}
-            </div>
+                <Icon className="size-3" />
+              </button>
+              <div className="min-w-0 flex-1">
+                <SidebarDocumentRow
+                  plain
+                  label={`Step ${step}`}
+                  active={active}
+                  onOpen={() => onOpen(document)}
+                >
+                  <span className="w-3.5 shrink-0 text-center font-mono text-2xs text-muted-foreground">
+                    {step}
+                  </span>
+                  <TruncatedText
+                    className="min-w-0 flex-1"
+                    text={plainText(stop.title)}
+                  />
+                  {stop.callouts.length > 0 && callMark(step)}
+                  {commented > 0 && (
+                    <span
+                      aria-label={
+                        commented === 1 ? '1 comment' : `${commented} comments`
+                      }
+                      className="flex shrink-0 items-center gap-0.5 text-2xs text-muted-foreground tabular-nums"
+                    >
+                      <MessageSquareIcon aria-hidden className="size-3" />
+                      {commented}
+                    </span>
+                  )}
+                  <span className="sr-only">
+                    {count === 1 ? '1 file' : `${count} files`}
+                  </span>
+                </SidebarDocumentRow>
+              </div>
+            </StepReviewMenu>
+            {expanded && (
+              <div className="pl-3">
+                {main.map(row)}
+                {specs.length > 0 && (
+                  <details>
+                    <summary className="cursor-pointer px-2 py-1 text-caption text-muted-foreground">
+                      Specs ({specs.length})
+                    </summary>
+                    {specs.map(row)}
+                  </details>
+                )}
+                {entry.elsewhere.map((path) => (
+                  <ElsewhereRow
+                    key={path}
+                    path={path}
+                    where={elsewhere}
+                    onOpen={onOpen}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         );
       })}
@@ -245,17 +302,16 @@ function stepRows<File>(
     if (code === undefined) return [];
     const { here, elsewhere } = reviewCodeIn(code, side);
     const listed = files.filter((file) => here.includes(pathOf(file)));
-    return listed.length === 0
-      ? []
-      : [
-          {
-            stop,
-            step: index + 1,
-            files: listed,
-            elsewhere,
-            paths: [...listed.map(pathOf), ...elsewhere],
-          },
-        ];
+    return [
+      {
+        stop,
+        code,
+        step: index + 1,
+        files: listed,
+        elsewhere,
+        paths: [...listed.map(pathOf), ...elsewhere],
+      },
+    ];
   });
 }
 
@@ -273,27 +329,22 @@ function NotInWalkthrough<File extends { path: string }>({
   const others = specsApart
     ? files.filter((file) => !isSpecPath(file.path))
     : files;
+  if (!files.length) return null;
   return (
-    <>
-      {others.length > 0 && (
-        <div
-          role="group"
-          aria-label="Not in the walkthrough yet"
-          className="mt-1 flex flex-col"
-        >
-          <p className="px-2 pt-2 pb-1 text-2xs text-muted-foreground">
-            Not in the walkthrough yet
-          </p>
-          {others.map(row)}
-        </div>
-      )}
+    <details className="mt-2">
+      <summary className="cursor-pointer px-2 py-1 text-caption">
+        Other changed files ({files.length})
+      </summary>
+      {others.map(row)}
       {specs.length > 0 && (
-        <div role="group" aria-label="Specs" className="mt-1 flex flex-col">
-          <p className="px-2 pt-2 pb-1 text-2xs text-muted-foreground">Specs</p>
+        <details className="pl-3">
+          <summary className="cursor-pointer px-2 py-1 text-caption">
+            Specs ({specs.length})
+          </summary>
           {specs.map(row)}
-        </div>
+        </details>
       )}
-    </>
+    </details>
   );
 }
 
@@ -309,6 +360,8 @@ function BranchSteps({
   const ready = useWalkthroughContent(scope, context);
   const comments = useStepComments(scope, context);
   const worktree = useChanges(scope, context.connection);
+  const result = useBranchChanges(scope, context.connection, base).result;
+  const branch = Option.getOrUndefined(AsyncResult.value(result));
   const sections = reviewCodeSections({
     content: ready?.content,
     branch: items,
@@ -333,6 +386,14 @@ function BranchSteps({
   return (
     <>
       <StepList
+        review={{
+          scope,
+          context,
+          range: branchReviewRange(branch),
+          branchFiles: branch?.files ?? [],
+          changes: worktree,
+        }}
+        pathOf={(item) => item.path}
         steps={steps}
         activeEntry={activeEntry}
         onOpen={onOpen}
@@ -420,6 +481,14 @@ function UncommittedSteps({
     <div className="flex flex-col">
       {allChanges}
       <StepList
+        review={{
+          scope,
+          context,
+          range: branchReviewRange(branch),
+          branchFiles: branch?.files ?? [],
+          changes: worktree,
+        }}
+        pathOf={(path) => path}
         steps={steps}
         activeEntry={activeEntry}
         onOpen={onOpen}
