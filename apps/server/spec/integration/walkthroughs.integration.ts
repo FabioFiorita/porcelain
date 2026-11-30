@@ -78,7 +78,7 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
   server,
 }) => {
   await session.writeFile('evidence-fixture.txt', 'First evidence state.\n');
-  await session.git('add', 'evidence-fixture.txt');
+  await session.git('add', 'README.md', 'evidence-fixture.txt');
   await session.git('commit', '-m', 'Prepare first evidence state');
   const firstHead = (await session.git('rev-parse', 'HEAD')).trim();
   await session.git('branch', 'walkthrough-evidence-base');
