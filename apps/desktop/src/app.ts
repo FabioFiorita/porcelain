@@ -388,7 +388,13 @@ app.on('before-quit', (event) => {
   event.preventDefault();
   if (quitting) return;
   const view = window;
-  if (!view || !actionsReady || !appDocument(view.webContents.getURL())) {
+  if (
+    !view ||
+    !actionsReady ||
+    view.isDestroyed() ||
+    view.webContents.isDestroyed() ||
+    !appDocument(view.webContents.getURL())
+  ) {
     beginQuit();
     return;
   }
