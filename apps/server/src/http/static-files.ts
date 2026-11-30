@@ -1,7 +1,12 @@
 import { handlerAudit } from './diagnostics.ts';
 import { basename, extname, isAbsolute, posix } from 'node:path';
 import { Layer, Effect } from 'effect';
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
+import {
+  HttpMiddleware,
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerResponse,
+} from 'effect/http';
 import { RequestError } from '../runtime/errors/request-error.ts';
 import type { WebRootReader } from '../ports/web-root-reader.ts';
 
@@ -136,14 +141,14 @@ export function staticFiles(files: WebRootReader) {
       'Content-Length': String(file.size),
       'Content-Type': contentTypeForPath(file.path),
     };
-    if (request.method === 'HEAD')
-      return HttpServerResponse.empty({ status: 200, headers });
     return HttpServerResponse.stream(
       files.open({ path: file.path, size: file.size }),
       { headers },
     );
   });
-  return HttpRouter.add('GET', '/*', answer).pipe(
-    Layer.provide(handlerAudit.layer),
-  );
+  return HttpRouter.add(
+    'GET',
+    '/*',
+    answer.pipe(HttpMiddleware.compression()),
+  ).pipe(Layer.provide(handlerAudit.layer));
 }

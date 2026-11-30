@@ -9,11 +9,13 @@ import {
 } from './pull-requests.ts';
 import {
   navigatorEntryMatches,
+  navigatorEntrySelected,
   navigatorGroupsBy,
   navigatorProjectVisible,
   navigatorFilterSections,
   navigatorInventoryEntries,
   navigatorWorktreeOrder,
+  navigatorVisibleRows,
   type NavigatorEntry,
 } from '../rules/worktree-navigator.ts';
 import type { Project } from '../rules/inventory.ts';
@@ -43,6 +45,10 @@ type NavigatorProject = {
 type NavigatorSnapshots = Atom.Atom<
   readonly { environmentId: string; snapshot: WorktreeSnapshot }[]
 >;
+type CompactNavigator = {
+  selected: Parameters<typeof navigatorEntrySelected>[1];
+};
+
 const readProjectEntries = Atom.family(
   (input: { connection: RuntimeConnection; projectId: string }) =>
     Atom.readable((get) => {
@@ -104,36 +110,48 @@ export const readMatchingProjectEntries = Atom.family(
     }).pipe(Atom.setIdleTTL(0)),
 );
 
-const readNavigatorProject = Atom.family(
-  (input: { connection: RuntimeConnection; projectId: string }) =>
-    Atom.readable((get) => {
-      const entries = get(readMatchingProjectEntries(input)).map((source) => {
-        const entry: NavigatorEntry = { ...source };
-        if (entry.available && entry.worktreeId) {
-          const status = get(
-            readGitStatus({
-              connection: input.connection,
-              scope: {
-                projectId: entry.projectId,
-                worktreeId: entry.worktreeId,
-              },
-            }),
-          );
-          const answer = Option.getOrUndefined(AsyncResult.value(status));
-          entry.changes = answer
-            ? {
-                state: 'available',
-                count: changedFileCount(answer),
-              }
-            : AsyncResult.isFailure(status)
-              ? { state: 'unavailable' }
-              : { state: 'loading' };
-        }
-        return entry;
-      });
-      return entries;
-    }).pipe(Atom.setIdleTTL(0)),
-);
+function readEntryDetails(
+  get: Atom.AtomContext,
+  connection: RuntimeConnection,
+  entry: NavigatorEntry,
+): NavigatorEntry {
+  let changes = entry.changes;
+  if (entry.available && entry.worktreeId) {
+    const status = get(
+      readGitStatus({
+        connection,
+        scope: { projectId: entry.projectId, worktreeId: entry.worktreeId },
+      }),
+    );
+    const answer = Option.getOrUndefined(AsyncResult.value(status));
+    changes = answer
+      ? { state: 'available', count: changedFileCount(answer) }
+      : AsyncResult.isFailure(status)
+        ? { state: 'unavailable' }
+        : { state: 'loading' };
+  }
+  const pullRequest = entry.pullRequest;
+  if (pullRequest.state !== 'available') return { ...entry, changes };
+
+  const result = get(
+    readProjectPullChecks({
+      connection,
+      projectId: entry.projectId,
+      number: pullRequest.number,
+    }),
+  );
+  const value = Option.getOrUndefined(AsyncResult.value(result));
+  const checks =
+    AsyncResult.isFailure(result) ||
+    (value &&
+      (value.kind !== 'available' || value.number !== pullRequest.number))
+      ? { state: 'unavailable' as const }
+      : value?.kind === 'available'
+        ? { state: 'available' as const, result: value.checks }
+        : { state: 'loading' as const };
+  return { ...entry, changes, pullRequest: { ...pullRequest, checks } };
+}
+
 function connectionInventories(
   get: Atom.AtomContext,
   connections: readonly RuntimeConnection[],
@@ -200,6 +218,7 @@ function navigator(
   snapshots?: NavigatorSnapshots,
   expandSingleCheckout = false,
   groupRepositories = false,
+  compact?: CompactNavigator,
 ) {
   return Atom.readable((get) => {
     const state = get(worktreeNavigatorState);
@@ -302,56 +321,49 @@ function navigator(
         connection: source.connection,
         projectId: source.project.id,
       };
-      const entries = get(readNavigatorProject(input)).map(
-        (entry): NavigatorEntry => ({
-          ...entry,
-          pullRequest: { ...entry.pullRequest },
-          changes: { ...entry.changes },
-        }),
-      );
-      for (const entry of entries) {
-        if (entry.pullRequest.state === 'available') {
-          const result = get(
-            readProjectPullChecks({
-              connection: source.connection,
-              projectId: entry.projectId,
-              number: entry.pullRequest.number,
-            }),
-          );
-          const value = Option.getOrUndefined(AsyncResult.value(result));
-          entry.pullRequest.checks = { state: 'loading' };
-          if (
-            AsyncResult.isFailure(result) ||
-            (value &&
-              (value.kind !== 'available' ||
-                value.number !== entry.pullRequest.number))
-          )
-            entry.pullRequest.checks = { state: 'unavailable' };
-          else if (value?.kind === 'available')
-            entry.pullRequest.checks = {
-              state: 'available',
-              result: value.checks,
-            };
-        }
-      }
+      const entries = get(readMatchingProjectEntries(input));
       if (entries.length === 0 && query.trim()) continue;
       projects.push({ ...source, entries });
     }
     const members = navigatorGroupsBy(all, (source) => source.groupKey);
+    const details = new Map<string, NavigatorEntry>();
     const groups = [
       ...navigatorGroupsBy(projects, (source) => source.groupKey),
-    ].map(([key, sources]) => ({
-      key,
-      sources,
-      members: members.get(key) ?? sources,
-      rows: sources
+    ].map(([key, sources]) => {
+      const rows = sources
         .flatMap((source) =>
           source.entries.map((entry) => ({ ...entry, source })),
         )
-        .sort(navigatorWorktreeOrder),
-    }));
+        .sort(navigatorWorktreeOrder);
+      const shown = compact
+        ? navigatorVisibleRows(rows, {
+            selectedKey: rows.find((entry) =>
+              navigatorEntrySelected(entry, compact.selected),
+            )?.key,
+            showAll: state.showingAll[key] === true,
+            searching: query.trim().length > 0,
+          })
+        : { rows, more: 0, less: false };
+      return {
+        key,
+        sources,
+        members: members.get(key) ?? sources,
+        more: shown.more,
+        less: shown.less,
+        rows: shown.rows.map((row) => {
+          const { source, ...entry } = row;
+          if (source.saved) return row;
+          const detail = readEntryDetails(get, source.connection, entry);
+          details.set(entry.key, detail);
+          return { ...detail, source };
+        }),
+      };
+    });
     return {
-      projects,
+      projects: projects.map((source) => ({
+        ...source,
+        entries: source.entries.map((entry) => details.get(entry.key) ?? entry),
+      })),
       allProjects: all,
       groups,
       filters,
@@ -372,11 +384,19 @@ export const readWorktreeNavigatorWithSnapshots = Atom.family(
     snapshots,
     expandSingleCheckout,
     groupRepositories,
+    compact,
   }: {
     connections: readonly RuntimeConnection[];
     snapshots: NavigatorSnapshots;
     expandSingleCheckout?: boolean;
     groupRepositories?: boolean;
+    compact?: CompactNavigator;
   }) =>
-    navigator(connections, snapshots, expandSingleCheckout, groupRepositories),
+    navigator(
+      connections,
+      snapshots,
+      expandSingleCheckout,
+      groupRepositories,
+      compact,
+    ),
 );

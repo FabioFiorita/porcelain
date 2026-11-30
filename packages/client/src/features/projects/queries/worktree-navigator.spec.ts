@@ -911,3 +911,65 @@ it('marks a computer whose first inventory read fails, until a read succeeds', a
     navigator.stop();
   }
 });
+
+it('reads status and checks when an older checkout is shown', async () => {
+  const snapshot = inventory();
+  const extras = Array.from({ length: 6 }, (_, index) => ({
+    id: String(index + 1).repeat(32),
+    path: `/code/recent-${index + 1}`,
+    branch: `recent-${index + 1}`,
+    main: false,
+    available: true,
+  }));
+  snapshot.projects[0]?.worktrees.push(...extras);
+  const paths: string[] = [];
+  const subject = create(
+    (path) => {
+      paths.push(path);
+      const worktreeId = path.split('/')[3];
+      return path.endsWith('/git/status')
+        ? Promise.resolve(Response.json({ ...status(path), worktreeId }))
+        : navigatorResponse(path, snapshot);
+    },
+    undefined,
+    1000,
+    environmentId,
+  );
+  const list = readWorktreeNavigatorWithSnapshots({
+    connections: [subject.connection],
+    snapshots: Atom.make([]),
+    compact: { selected: undefined },
+  });
+  const unmount = subject.registry.mount(list);
+  const topicStatus = `/api/worktrees/${topicId}/git/status`;
+  const topicChecks = `/api/projects/${projectId}/pull-requests/42/checks`;
+  try {
+    await expect
+      .poll(
+        () =>
+          subject.registry
+            .get(list)
+            .projects[0]?.entries.find(
+              ({ worktreeId }) => worktreeId === topicId,
+            )?.pullRequest.state,
+      )
+      .toBe('available');
+    expect(paths.filter((path) => path.endsWith('/git/status')).sort()).toEqual(
+      [mainId, ...extras.slice(0, 5).map(({ id }) => id)]
+        .map((id) => `/api/worktrees/${id}/git/status`)
+        .sort(),
+    );
+    expect(paths).not.toContain(topicChecks);
+
+    const current = subject.registry.get(worktreeNavigatorState);
+    subject.registry.set(worktreeNavigatorState, {
+      ...current,
+      showingAll: { [projectKey]: true },
+    });
+    await expect
+      .poll(() => paths.includes(topicStatus) && paths.includes(topicChecks))
+      .toBe(true);
+  } finally {
+    unmount();
+  }
+});

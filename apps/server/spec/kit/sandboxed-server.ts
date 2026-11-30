@@ -232,7 +232,7 @@ const fixture = {
   initialCommit: 'Initial commit',
   web: {
     shell: '<!doctype html><title>Porcelain</title>\n',
-    asset: { path: 'assets/app-0123abcd.js', text: 'export {};\n' },
+    asset: { path: 'assets/app-0123abcd.js', text: 'export {};\n'.repeat(128) },
     escape: 'leak.txt',
   },
   summaryLinkLifetimeMs: 2000,

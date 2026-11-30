@@ -1,9 +1,18 @@
 import type { EnvironmentConnection } from '../ports/connection-factory.ts';
-import { Effect, Layer, Option, Queue, Schedule, Stream } from 'effect';
+import {
+  Deferred,
+  Effect,
+  Layer,
+  Option,
+  Queue,
+  Schedule,
+  Stream,
+} from 'effect';
 import { AsyncResult, Atom, AtomRegistry } from 'effect/reactivity';
 import { ENVIRONMENT_PROTOCOL } from '@porcelain/contracts/shared';
 import {
   REMOTE_STATUS_REFRESH_MS,
+  REMOTE_ROUTE_HEAD_START_MS,
   REMOTE_ROUTE_TIMEOUT_MS,
   REMOTE_STATUS_TIMEOUT_MS,
 } from '../../../config/limits.ts';
@@ -86,46 +95,72 @@ export function revalidateRemoteStatus(
   statusChanges(platform.send).set({ remote, revision: Symbol() });
 }
 
-export const readRemoteRoute = Effect.fn('Environments.readVerifiedRoute')(
-  function* (
-    route: ConnectionRoute,
-    environmentId: string,
-    send: AccessPlatformValue['send'],
-  ) {
-    const transport = remoteTransport(route.address, route.credential, send);
-    return yield* Effect.gen(function* () {
-      const api = yield* BootstrapClient;
-      const health = yield* mapRequestErrors(api.publicAccess.readHealth());
-      if (health.environmentId !== environmentId)
-        return { kind: 'foreign' as const };
-      return yield* readRemoteEnvironment(transport, environmentId);
-    }).pipe(
-      Effect.provide(BootstrapClient.layer(transport)),
-      Effect.catch(() => Effect.succeed<RemoteAnswer>({ kind: 'unreachable' })),
-    );
-  },
-);
-
-const readRemoteRoutes = Effect.fn('Environments.readRoutes')(function* (
-  platform: AccessPlatformValue,
-  remote: Remote,
+const readRemoteRoute = Effect.fn('Environments.readVerifiedRoute')(function* (
+  route: ConnectionRoute,
+  environmentId: string,
+  send: AccessPlatformValue['send'],
 ) {
-  let failure: RemoteAnswer = { kind: 'unreachable' };
-  for (const route of connectionRoutes(remote)) {
-    const answer = yield* readRemoteRoute(
-      route,
-      remote.environmentId,
-      platform.send,
-    ).pipe(
+  const transport = remoteTransport(route.address, route.credential, send);
+  return yield* Effect.gen(function* () {
+    const api = yield* BootstrapClient;
+    const health = yield* mapRequestErrors(api.publicAccess.readHealth());
+    if (health.environmentId !== environmentId)
+      return { kind: 'foreign' as const };
+    return yield* readRemoteEnvironment(transport, environmentId);
+  }).pipe(
+    Effect.provide(BootstrapClient.layer(transport)),
+    Effect.catch(() => Effect.succeed<RemoteAnswer>({ kind: 'unreachable' })),
+  );
+});
+
+export const readRemoteRoutes = Effect.fn('Environments.readRoutes')(function* (
+  remote: Remote,
+  routes: readonly ConnectionRoute[],
+  send: AccessPlatformValue['send'],
+) {
+  const probe = (route: ConnectionRoute) =>
+    readRemoteRoute(route, remote.environmentId, send).pipe(
       Effect.timeoutOption(REMOTE_ROUTE_TIMEOUT_MS),
-      Effect.map((value) =>
-        Option.getOrElse(value, (): RemoteAnswer => ({ kind: 'unreachable' })),
+      Effect.map((result) => ({
+        route,
+        answer: Option.getOrElse(result, (): RemoteAnswer => ({
+          kind: 'unreachable',
+        })),
+      })),
+    );
+  const online = ({ answer }: { answer: RemoteAnswer }) =>
+    remoteStatus(remote, answer).kind === 'online';
+  const scan = (candidates: readonly ConnectionRoute[]) =>
+    Stream.fromIterable(candidates).pipe(
+      Stream.mapEffect(probe),
+      Stream.takeUntil(online),
+    );
+  const [preferred, ...alternates] = routes;
+  let checks = scan(routes);
+  if (preferred && alternates.length > 0) {
+    const preferredFailed = yield* Deferred.make<void>();
+    const first = Stream.fromEffect(
+      probe(preferred).pipe(
+        Effect.tap((result) =>
+          online(result)
+            ? Effect.void
+            : Deferred.succeed(preferredFailed, undefined),
+        ),
       ),
     );
-    if (remoteStatus(remote, answer).kind === 'online') return answer;
-    if (answer.kind !== 'unreachable') failure = answer;
+    const fallback = Stream.fromEffect(
+      Effect.raceFirst(
+        Deferred.await(preferredFailed),
+        Effect.sleep(REMOTE_ROUTE_HEAD_START_MS),
+      ),
+    ).pipe(Stream.flatMap(() => scan(alternates)));
+    checks = Stream.merge(first, fallback).pipe(Stream.takeUntil(online));
   }
-  return failure;
+  const results = yield* Stream.runCollect(checks);
+  return {
+    matched: results.find(online),
+    answers: new Map(results.map(({ route, answer }) => [route, answer])),
+  };
 });
 
 const statusAtoms = Atom.family(
@@ -173,7 +208,19 @@ const statusAtoms = Atom.family(
         );
         const probe = Effect.gen(function* () {
           pending = true;
-          const answer = yield* readRemoteRoutes(platform, remote);
+          const routes = connectionRoutes(remote);
+          const { matched, answers } = yield* readRemoteRoutes(
+            remote,
+            routes,
+            send,
+          );
+          const answer = matched?.answer ??
+            routes
+              .map((route) => answers.get(route))
+              .findLast(
+                (answer) =>
+                  answer !== undefined && answer.kind !== 'unreachable',
+              ) ?? { kind: 'unreachable' as const };
           previous = answer;
           return answer;
         }).pipe(

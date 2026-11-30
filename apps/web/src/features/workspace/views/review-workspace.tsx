@@ -643,7 +643,9 @@ function PaneView({
   const deferredEntry = useDeferredValue(pane.active);
   const requested = parseEntry(pane.active ?? undefined);
   const shownEntry =
-    requested?.kind !== 'file' && pane.tabs.includes(deferredEntry ?? '')
+    requested?.kind !== 'file' &&
+    requested?.kind !== 'change' &&
+    pane.tabs.includes(deferredEntry ?? '')
       ? deferredEntry
       : pane.active;
   const pending = shownEntry !== pane.active;

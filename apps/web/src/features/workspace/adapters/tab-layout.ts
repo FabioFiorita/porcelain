@@ -58,7 +58,7 @@ export function useTabLayout({
 }) {
   const {
     panes: stored,
-    saved,
+    activeEntries,
     save,
     latest,
     saveActives,
@@ -83,34 +83,37 @@ export function useTabLayout({
     keptSide,
   ];
 
-  useAtomMount(
-    tabRoute({ ready, entry, side, keptSide, onSearch, fallback, saved }),
-  );
-
   const current = (index: PaneIndex): string | undefined => {
     const target = pending[index];
     return target === undefined ? urlActive[index] : (target ?? undefined);
   };
 
-  const lastPrimary = orderedTabs(stored?.[0] ?? emptyPane()).at(-1);
-  const restoredPrimary =
-    lastPrimary && !permanentTab(lastPrimary) ? lastPrimary : REVIEW_TAB;
-  const actives: [string | null, string | null] = [
-    current(0) ??
-      (stored === null || stored === undefined
-        ? (fallback ?? REVIEW_TAB)
-        : restoredPrimary),
-    current(1) ??
-      (current(0) !== undefined || base[1] === null || base[1] === undefined
-        ? null
-        : (orderedTabs(base[1]).at(-1) ?? null)),
+  const restored = (index: PaneIndex) => {
+    const pane = base[index];
+    if (!pane) return null;
+    const remembered = activeEntries?.[index];
+    return remembered && pane.tabs.includes(remembered)
+      ? remembered
+      : (orderedTabs(pane).at(-1) ?? null);
+  };
+  const actives: [string, string | null] = [
+    current(0) ?? (stored === null ? fallback : restored(0)) ?? REVIEW_TAB,
+    current(1) ?? (current(0) === undefined ? restored(1) : null),
   ];
+  useAtomMount(
+    tabRoute({
+      ready: ready && pending[0] === undefined && pending[1] === undefined,
+      entry,
+      side,
+      fallback,
+      actives,
+      onSearch,
+    }),
+  );
 
   const panes: Pane[] = [
-    openInPane(base[0] ?? emptyPane(), actives[0] ?? '', lastActive[0]),
+    openInPane(base[0] ?? emptyPane(), actives[0], lastActive[0]),
   ];
-  if (actives[0] === null || actives[0] === undefined)
-    panes[0] = base[0] ?? emptyPane();
   if (actives[1] !== null && actives[1] !== undefined)
     panes[1] = openInPane(base[1] ?? emptyPane(), actives[1], lastActive[1]);
   const split = panes.length > 1;
@@ -126,7 +129,7 @@ export function useTabLayout({
     if (lastActive[0] !== actives[0] || lastActive[1] !== actives[1])
       setLastActive(actives);
   }
-  useAtomMount(persistTabLayout({ worktreeId, panes, ready }));
+  useAtomMount(persistTabLayout({ worktreeId, panes, actives, ready }));
   const { recent } = useAtomValue(tabActivationState(worktreeId));
   const active = actives[focused] ?? null;
   useAtomMount(
@@ -453,32 +456,33 @@ const tabRoute = Atom.family(
     ready,
     entry,
     side,
-    keptSide,
-    onSearch,
     fallback,
-    saved,
+    actives,
+    onSearch,
   }: {
     ready: boolean;
     entry: string | undefined;
     side: string | undefined;
-    keptSide: string | undefined;
-    onSearch: SetWorkspaceSearch;
     fallback: string | null;
-    saved: boolean;
+    actives: readonly [string, string | null];
+    onSearch: SetWorkspaceSearch;
   }) =>
     Atom.make(() => {
       if (!ready) return;
-      if (entry !== undefined && canonicalEntry(entry) !== entry)
-        onSearch({ entry: canonicalEntry(entry) }, { replace: true });
-      if (side !== undefined && keptSide !== side)
-        onSearch({ side: keptSide }, { replace: true });
+      const [active, right] = actives;
+      const activeSide = right ?? undefined;
       if (
-        !saved &&
         entry === undefined &&
         side === undefined &&
-        fallback !== null
-      )
-        onSearch({ entry: fallback }, { replace: true });
+        fallback === null &&
+        active === REVIEW_TAB &&
+        activeSide === undefined
+      ) {
+        onSearch({}, { replace: true, implicitReview: true });
+        return;
+      }
+      if (entry !== active || side !== activeSide)
+        onSearch({ entry: active, side: activeSide }, { replace: true });
     }),
 );
 
@@ -486,10 +490,12 @@ const persistTabLayout = Atom.family(
   ({
     worktreeId,
     panes,
+    actives,
     ready,
   }: {
     worktreeId: string;
     panes: readonly Pane[];
+    actives: readonly [string | null, string | null];
     ready: boolean;
   }) =>
     Atom.make((get) => {
@@ -499,6 +505,8 @@ const persistTabLayout = Atom.family(
       if (
         current.saved &&
         JSON.stringify(current.panes) === JSON.stringify(panes) &&
+        current.activeEntries?.[0] === actives[0] &&
+        current.activeEntries[1] === actives[1] &&
         (panes.length > 1 || current.focused === 0)
       )
         return;
@@ -507,6 +515,7 @@ const persistTabLayout = Atom.family(
         panes,
         saved: true,
         focused: panes.length > 1 ? current.focused : 0,
+        activeEntries: actives,
       });
     }),
 );

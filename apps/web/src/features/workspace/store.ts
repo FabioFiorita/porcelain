@@ -18,6 +18,13 @@ const savedFlag = Schema.decodeUnknownOption(
 const savedFocus = Schema.decodeUnknownOption(
   Schema.Struct({ focused: Schema.Literals([0, 1]) }),
 );
+const activeEntriesSchema = Schema.Tuple([
+  Schema.NullOr(Schema.String),
+  Schema.NullOr(Schema.String),
+]);
+const savedActiveEntries = Schema.decodeUnknownOption(
+  Schema.Struct({ activeEntries: activeEntriesSchema }),
+);
 const tabsSchema = Schema.Unknown.pipe(
   Schema.decodeTo(
     Schema.Struct({
@@ -31,6 +38,7 @@ const tabsSchema = Schema.Unknown.pipe(
       ),
       saved: Schema.Boolean,
       focused: Schema.Literals([0, 1]),
+      activeEntries: Schema.NullOr(activeEntriesSchema),
     }),
     {
       decode: SchemaGetter.transform((value) => ({
@@ -42,6 +50,10 @@ const tabsSchema = Schema.Unknown.pipe(
         focused: savedFocus(value).pipe(
           Option.map((layout) => layout.focused),
           Option.getOrElse(() => 0 as const),
+        ),
+        activeEntries: savedActiveEntries(value).pipe(
+          Option.map((layout) => layout.activeEntries),
+          Option.getOrNull,
         ),
       })),
       encode: SchemaGetter.passthrough(),
@@ -65,7 +77,12 @@ const tabs = Atom.family((worktreeId: string) =>
     runtime: storageRuntime,
     key: `porcelain.tabs.${worktreeId}`,
     schema: tabsSchema,
-    defaultValue: () => ({ panes: null, saved: false, focused: 0 as const }),
+    defaultValue: () => ({
+      panes: null,
+      saved: false,
+      focused: 0 as const,
+      activeEntries: null,
+    }),
   }),
 );
 export const tabActivationState = Atom.family((_worktreeId: string) =>
@@ -85,7 +102,7 @@ const folds = Atom.family((key: string) =>
 
 export function useTabLayoutStore(worktreeId: string) {
   const atom = tabs(worktreeId);
-  const { panes, saved, focused } = useAtomValue(atom);
+  const { panes, saved, focused, activeEntries } = useAtomValue(atom);
   const set = useAtomSet(atom);
   const registry = useAtomValue(atomRegistry);
   const activation = tabActivationState(worktreeId);
@@ -93,6 +110,7 @@ export function useTabLayoutStore(worktreeId: string) {
     panes,
     saved,
     focused,
+    activeEntries,
     setFocused: (focused: 0 | 1) => {
       const current = registry.get(atom);
       if (current.focused !== focused)
@@ -274,3 +292,7 @@ export function useSecondsClock(ticking: boolean) {
 export const pullRequestCheckFocus = Atom.make<
   { projectId: string; number: number; name: string } | undefined
 >(undefined).pipe(Atom.keepAlive);
+
+export const pullRequestConversationPlace = Atom.family((_document: string) =>
+  Atom.make<number | null>(null).pipe(Atom.keepAlive),
+);

@@ -277,6 +277,21 @@ function hangingRoute() {
   return { send, requested: requested.promise, aborted: aborted.promise };
 }
 
+async function routingWithSilentPreferred(send: AccessPlatformValue['send']) {
+  const runtime = ManagedRuntime.make(TestClock.layer());
+  const clock = await runtime.runPromise(Clock.Clock);
+  const preferred = hangingRoute();
+  const routing = createRouteTransport(
+    remote,
+    (url, init) =>
+      url.origin === remote.address
+        ? preferred.send(url, init)
+        : send(url, init),
+    clock,
+  );
+  return { runtime, preferred, routing };
+}
+
 it('cancels an unreachable preferred route before trying another route', async () => {
   const preferred = hangingRoute();
   const controller = new AbortController();
@@ -296,40 +311,94 @@ it('cancels an unreachable preferred route before trying another route', async (
   expect(routing.active.value).toBeUndefined();
 });
 
-it('bounds an unresponsive LAN probe before using Tailscale', async ({
+it('uses a healthy alternate after a 500 ms head start and cancels the pending LAN probe', async ({
   onTestFinished,
 }) => {
-  const runtime = ManagedRuntime.make(TestClock.layer());
-  onTestFinished(() => runtime.dispose());
-  const clock = await runtime.runPromise(Clock.Clock);
-  const preferred = hangingRoute();
-  const routing = createRouteTransport(
-    remote,
-    (url, init) => {
-      if (url.hostname === '192.168.1.2') return preferred.send(url, init);
-      return Promise.resolve(
-        Response.json(
-          url.pathname === '/api/health'
-            ? { status: 'ok', environmentId: 'computer' }
-            : url.pathname === '/api/environment'
-              ? descriptor
-              : { kind: 'owner' },
-        ),
-      );
-    },
-    clock,
+  const subject = fixture();
+  const { runtime, preferred, routing } = await routingWithSilentPreferred(
+    subject.send,
   );
+  onTestFinished(() => runtime.dispose());
   const result = routing.transport('/api/inventory');
   const signal = await preferred.requested;
-  await runtime.runPromise(TestClock.adjust(2499));
+  await runtime.runPromise(TestClock.adjust(499));
   expect(signal?.aborted).toBe(false);
+  expect(subject.calls).toEqual([]);
   await runtime.runPromise(TestClock.adjust(1));
-  expect(signal?.aborted).toBe(true);
+  expect(subject.calls[0]?.path).toBe('/api/health');
   await result;
   await preferred.aborted;
   expect(routing.active.value?.address).toBe(
     'https://development.example.ts.net',
   );
+});
+
+it('keeps a pending preferred route eligible until its own timeout when the alternate refuses access', async ({
+  onTestFinished,
+}) => {
+  const subject = fixture();
+  const { runtime, preferred, routing } = await routingWithSilentPreferred(
+    (url, init) =>
+      url.pathname === '/api/session'
+        ? Promise.resolve(new Response(null, { status: 401 }))
+        : subject.send(url, init),
+  );
+  onTestFinished(() => runtime.dispose());
+  const failure = expect(
+    routing.transport('/api/inventory'),
+  ).rejects.toBeInstanceOf(ConnectionError);
+  const signal = await preferred.requested;
+  await runtime.runPromise(TestClock.adjust(2499));
+  expect(signal?.aborted).toBe(false);
+  await runtime.runPromise(TestClock.adjust(1));
+  await failure;
+  await preferred.aborted;
+});
+
+it('reads inventory from the delayed preferred route after the alternate refuses access', async ({
+  onTestFinished,
+}) => {
+  const subject = fixture();
+  const runtime = ManagedRuntime.make(TestClock.layer());
+  onTestFinished(() => runtime.dispose());
+  const clock = await runtime.runPromise(Clock.Clock);
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const nextProbe = Promise.withResolvers<void>();
+  const routing = createRouteTransport(
+    {
+      ...remote,
+      alternateRoutes: [
+        ...remote.alternateRoutes,
+        {
+          address: 'https://last.example.test',
+          credential: remote.credential,
+          deviceId: remote.deviceId,
+        },
+      ],
+    },
+    async (url, init) => {
+      if (url.origin === remote.address && url.pathname === '/api/health') {
+        started.resolve();
+        await release.promise;
+      }
+      if (url.hostname === 'last.example.test') {
+        nextProbe.resolve();
+        return new Response(null, { status: 503 });
+      }
+      if (url.origin !== remote.address && url.pathname === '/api/session') {
+        return new Response(null, { status: 401 });
+      }
+      return subject.send(url, init);
+    },
+    clock,
+  );
+  const inventory = routing.transport('/api/inventory');
+  await started.promise;
+  await runtime.runPromise(TestClock.adjust(500));
+  await Promise.race([nextProbe.promise, inventory]);
+  release.resolve();
+  expect(await (await inventory).json()).toEqual({ host: '192.168.1.2' });
 });
 
 it('retries a failed read once over the authorized fallback', async () => {

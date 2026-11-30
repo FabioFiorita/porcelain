@@ -73,6 +73,27 @@ test('durable pins remain reachable before their containing directory has been r
   ).toEqual(['docs/guide.md', 'README.md']);
 });
 
+test('clearing search restores browse and pinned entries without search matches', () => {
+  const paths = [...input.paths];
+  Object.defineProperty(paths, 0, {
+    get() {
+      throw new Error('Blank search read the path index');
+    },
+  });
+  const result = filePreferenceEntries({
+    ...input,
+    paths,
+    query: ' ',
+    showHidden: false,
+  });
+  expect(result.nodes.map((entry) => entry.path)).toEqual([
+    'docs-other.md',
+    'README.md',
+  ]);
+  expect(result.pinnedPaths).toEqual(['README.md']);
+  expect(result.matches).toEqual([]);
+});
+
 test('files can be pinned and unpinned with an optional side action', () => {
   const file = { path: 'README.md', kind: 'file' as const };
   const unpinned = filePreferenceActions(file, new Set(), new Set(), true);

@@ -382,24 +382,24 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       Context.add(WalkthroughInventoryReader, {
         readDefaultWriter: () => store.readDefaultWriter(),
         readProject: Effect.fn('WalkthroughInventoryReader.readProject')(
-          function* (input: {
-            projectId: string;
-            worktreeIds: readonly string[];
-          }) {
+          function* (
+            input: Parameters<WalkthroughInventoryReader['readProject']>[0],
+          ) {
             const settings = yield* store.readSettings(input.projectId);
             const titles = yield* store.readTitles(input.projectId);
-            const groups = yield* Effect.forEach(input.worktreeIds, (id) =>
-              sql<{
-                payload: string;
-              }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${id} AND status = 'ready' ORDER BY sequence DESC`.pipe(
-                Effect.map((rows) =>
-                  rows.map((row) => decode(row.payload).run),
-                ),
-                Effect.orDie,
-              ),
-            );
-            const runs = groups.flat();
-            return { settings, titles, runs };
+            const walkthroughTitles = new Map<string, string>();
+            for (const { id, branch } of input.worktrees) {
+              if (branch === undefined) continue;
+              const [row] = yield* sql<{ title: string }>`
+                SELECT json_extract(payload, '$.run.state.content.title') AS title
+                FROM walkthrough_runs
+                WHERE worktree_id = ${id} AND status = 'ready'
+                  AND json_extract(payload, '$.run.branch') = ${branch}
+                ORDER BY sequence DESC LIMIT 1
+              `.pipe(Effect.orDie);
+              if (row) walkthroughTitles.set(id, row.title);
+            }
+            return { settings, titles, walkthroughTitles };
           },
         ),
       }),

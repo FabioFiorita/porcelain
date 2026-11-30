@@ -21,8 +21,11 @@ for (const width of [1440, 414]) {
       }) => {
         await page.setViewportSize({ width, height: 896 });
         await page.emulateMedia({ colorScheme });
-        const project = await server.project();
-        const computer = (await server.inventory()).environment.name;
+        const {
+          environment,
+          projects: [project],
+        } = await server.inventory();
+        if (!project) throw new Error('The isolated server has no project.');
         const main = project.worktrees.find((worktree) => worktree.main)?.path;
         if (!main) throw new Error('Missing main checkout');
         const fixture = await projectFixture(main);
@@ -37,12 +40,17 @@ for (const width of [1440, 414]) {
         await expect(
           page.getByText('Worktree not found', { exact: true }),
         ).toBeVisible();
+        await expect(
+          page.getByRole('link', {
+            name: 'Open available worktree',
+            exact: true,
+          }),
+        ).toBeVisible();
         const actionsButton = page.getByRole('button', {
-          name: `Project actions: ${project.name} · ${computer}`,
+          name: `Project actions: ${project.name} · ${environment.name}`,
           exact: true,
         });
         try {
-          await page.waitForLoadState('networkidle');
           await fixture.unavailable(fault);
           await app.reload();
           const toggle = page.getByRole('button', {
