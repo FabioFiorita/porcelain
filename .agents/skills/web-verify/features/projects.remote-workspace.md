@@ -25,6 +25,7 @@ selectors:
   - 'Source'
   - 'Walkthrough'
 tests:
+  - packages/client/src/features/live/commands/live-queries.spec.ts
   - apps/web/spec/integration/access-remote-access.test.tsx
   - apps/web/spec/e2e/access-remote-detail.desktop.e2e.ts
 api:
@@ -33,6 +34,7 @@ api:
   - GET /api/environment
   - GET /api/inventory
   - GET /api/live
+  - GET /api/worktrees/:worktreeId/directory
   - GET /api/worktrees/:worktreeId/reviewed
   - GET /api/worktrees/:worktreeId/text
   - POST /api/live/tickets
@@ -88,6 +90,8 @@ Required instance mode: `--desktop`.
    Expect: the code shows "# Sample repository" and "A change to review.".
 7. Disk on the remote: `printf '# Sample repository\n\nRewritten on the other computer while it is open.\n' > "$REMOTE_REPO/README.md"`, then wait for '/Rewritten on the other computer/'
    Look for (no reload): the code shows "Rewritten on the other computer while it is open."; `tail -1 "$REPO/README.md"` still prints `A change to review.`.
+
+For a slow connection, hold responses to one open folder and its open text file in the browser context. Make repeated edits outside that folder, waiting for a Files notice after each edit. The live socket stays open and neither held request is cancelled. Change the open file and add an entry to the open folder before releasing the first responses. One follow-up per read shows the new entry and text.
 
 ### This computer is untouched
 
