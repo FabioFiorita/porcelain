@@ -1,5 +1,7 @@
 import { editFileResponseSchema } from '@porcelain/contracts/files';
 import * as Schema from 'effect/Schema';
+import { chmod, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect } from 'vite-plus/test';
 import {
   apiError,
@@ -61,6 +63,38 @@ test('writing a file with the fingerprint just read replaces its text and answer
   expect(await session.readFile(session.fixture.readme.path)).toBe(
     'Rewritten\n',
   );
+});
+
+test('saving a file by replacement keeps its ordinary permissions and clears special bits', async ({
+  session,
+}) => {
+  const path = 'shared.txt';
+  const file = join(session.repository, path);
+  await session.writeFile(path, 'Original\n');
+  await chmod(file, 0o4664);
+  const before = await stat(file);
+  const fingerprint = await contentFingerprint(session, path);
+
+  const response = await session.send(
+    edit(session, {
+      kind: 'write',
+      path,
+      text: 'Saved\n',
+      expectedFingerprint: fingerprint,
+    }),
+  );
+
+  const after = await stat(file);
+  const result = await session.readFile(path);
+  await session.remove(path);
+
+  expect(response.status).toBe(200);
+  expect(before.mode & 0o7777).toBe(0o4664);
+  expect(after.mode & 0o7777).toBe(0o664);
+  expect(after.uid).toBe(before.uid);
+  expect(after.gid).toBe(before.gid);
+  expect(after.ino).not.toBe(before.ino);
+  expect(result).toBe('Saved\n');
 });
 
 test('writing over content that changed since it was read is a conflict and keeps the newer content', async ({

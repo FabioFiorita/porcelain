@@ -191,11 +191,7 @@ export const filesystemFileWriterLayer = (
                   ),
             );
             const handle = yield* Effect.uninterruptible(
-              openGuardedFile(
-                temporary,
-                exclusiveWrite,
-                Number(before.info.mode & 0o777n),
-              ).pipe(
+              openGuardedFile(temporary, exclusiveWrite, 0o600).pipe(
                 Effect.tap(() =>
                   Effect.sync(() => {
                     opened = true;
@@ -206,6 +202,25 @@ export const filesystemFileWriterLayer = (
             yield* syscall(() =>
               handle.writeFile(input.text, { encoding: 'utf8' }),
             );
+            const original = before.info;
+            const mode = original.mode & 0o777n;
+            const staged = yield* syscall(() => handle.stat({ bigint: true }));
+            if (staged.uid !== original.uid || staged.gid !== original.gid)
+              yield* syscall(() =>
+                handle.chown(Number(original.uid), Number(original.gid)),
+              ).pipe(
+                Effect.mapError((cause) =>
+                  pathRefused('unreadable', { cause }),
+                ),
+              );
+            yield* syscall(() => handle.chmod(Number(mode)));
+            const ready = yield* syscall(() => handle.stat({ bigint: true }));
+            if (
+              ready.uid !== original.uid ||
+              ready.gid !== original.gid ||
+              (ready.mode & 0o7777n) !== mode
+            )
+              return yield* Effect.fail(pathRefused('unreadable'));
             yield* syscall(() => handle.sync());
             yield* verifyPath(before, target);
             yield* verifyParent(folder, target);
