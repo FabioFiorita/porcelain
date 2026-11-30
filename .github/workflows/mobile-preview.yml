@@ -23,7 +23,7 @@ jobs:
       startsWith(github.event.workflow_run.head_branch, 'v'))
     concurrency:
       group: porcelain-ios-preview
-      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
