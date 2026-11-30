@@ -18,6 +18,7 @@ import {
   renameSync,
   rmSync,
   statSync,
+  symlinkSync,
   truncateSync,
   writeFileSync,
 } from 'node:fs';
@@ -158,6 +159,15 @@ const command = Effect.fn('Test.installerCommand')(
           readFileSync(manifest(runtime()), 'utf8').includes('2.0.0')
         )
           writeDatabase(database(), 'candidate changed the database');
+        const journal = join(root, 'update.json');
+        if (!rejectCandidate && existsSync(join(data, 'service-update.json')))
+          writeFileSync(
+            journal,
+            JSON.stringify({
+              ...JSON.parse(readFileSync(journal, 'utf8')),
+              healthy: true,
+            }),
+          );
         if (
           rejectRetention &&
           readFileSync(manifest(runtime()), 'utf8').includes('2.0.0')
@@ -408,9 +418,10 @@ it('keeps the same running process and records the reason when downloading an up
   });
 });
 
-it('restores the previous runtime and all database files when the replacement is unhealthy', async () => {
+it('restores the previous runtime when the replacement fails before the database changes', async () => {
   await install();
   candidate();
+  mutateDatabase = false;
   rejectCandidate = true;
   await expect(
     execute({ action: 'update', allowDowngrade: false }, '2.0.0'),
@@ -496,6 +507,109 @@ async function interruptedRollback() {
   return journal;
 }
 
+async function killedTrial(boot: 'current' | 'previous') {
+  const journal = await interruptedRollback();
+  renameSync(runtime(), join(root, 'runtime.previous'));
+  writeRuntime(runtime(), '2.0.0');
+  writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
+  symlinkSync(journal, join(data, 'service-update.json'));
+  const lock = join(data, 'server.lock');
+  const owner = join(lock, 'owner.json');
+  const backup = join(root, 'saved-database');
+  const exitedPid = spawnSync(process.execPath, ['-e', '']).pid;
+  mkdirSync(lock);
+  writeFileSync(
+    owner,
+    JSON.stringify({
+      pid: exitedPid,
+      token: 'killed-trial',
+      bootId:
+        process.platform === 'linux'
+          ? boot === 'previous'
+            ? 'previous boot'
+            : readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
+          : undefined,
+      witness: backup,
+    }),
+  );
+  return { journal, owner, backup, exitedPid };
+}
+
+it.each(['current', 'previous'] as const)(
+  'rolls back SQLite changes from a killed trial with an intact lease from the %s boot',
+  async (boot) => {
+    const { journal, owner } = await killedTrial(boot);
+    await expect(
+      execute({ action: 'recover' }, '2.0.0'),
+    ).resolves.toMatchObject({
+      result: { recovered: true },
+    });
+    expect(readDatabase(database())).toBe('saved database');
+    expect(record('installed.json')).toEqual({ version: '1.0.0' });
+    expect(existsSync(journal)).toBe(false);
+    expect(existsSync(owner)).toBe(false);
+  },
+);
+
+it('retains trial ownership after staging fails so another recovery command can roll back', async () => {
+  const { journal, owner, backup, exitedPid } = await killedTrial('current');
+  const files = await Effect.runPromise(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      return {
+        ...fs,
+        copyFile: (from: string, to: string) =>
+          fs.copyFile(
+            from.startsWith(backup) ? join(root, 'failed-copy') : from,
+            to,
+          ),
+      };
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+  await expect(
+    execute({ action: 'recover' }, '2.0.0', source, files),
+  ).rejects.toThrow('Could not prepare database backup');
+  expect(readDatabase(database())).toBe('interrupted database');
+  const retained = Schema.decodeUnknownSync(
+    Schema.fromJsonString(
+      Schema.Struct({ token: Schema.String, witness: Schema.String }),
+    ),
+  )(readFileSync(owner, 'utf8'));
+  expect(retained.witness).toBe(backup);
+  writeFileSync(owner, JSON.stringify({ ...retained, pid: exitedPid }));
+  await expect(execute({ action: 'recover' }, '2.0.0')).resolves.toMatchObject({
+    result: { recovered: true },
+  });
+  expect(readDatabase(database())).toBe('saved database');
+  expect(existsSync(journal)).toBe(false);
+  expect(existsSync(owner)).toBe(false);
+});
+
+it.each([
+  { action: 'recover' },
+  { action: 'update', allowDowngrade: false },
+] as const)(
+  'keeps a departed standalone server’s writes on service $action',
+  async (request) => {
+    const journal = await interruptedRollback();
+    renameSync(runtime(), join(root, 'runtime.previous'));
+    writeRuntime(runtime(), '2.0.0');
+    writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
+    symlinkSync(journal, join(data, 'service-update.json'));
+    const before = readFileSync(journal, 'utf8');
+    const outcome = await execute(request, '2.0.0').catch(
+      (error: unknown) => error,
+    );
+    expect(readDatabase(database())).toBe('interrupted database');
+    expect(outcome instanceof Error && outcome.message).toContain(
+      'The database changed after the update backup',
+    );
+    expect(readFileSync(journal, 'utf8')).toBe(before);
+    expect(record('installed.json')).toEqual({ version: '2.0.0' });
+    expect(service).toBeUndefined();
+  },
+);
+
 it.each(['stopped', 'status unavailable'] as const)(
   'preserves the database and recovery journal while another server owns the data directory and systemd reports %s',
   async (status) => {
@@ -564,6 +678,44 @@ it('holds the data directory lease while promoting the restored database', async
   });
   expect(claims).toEqual(['Failure']);
   expect(existsSync(join(data, 'server.lock'))).toBe(false);
+});
+
+it('keeps accepted database writes when the replacement commits after recovery reads the journal', async () => {
+  const journal = await interruptedRollback();
+  renameSync(runtime(), join(root, 'runtime.previous'));
+  writeRuntime(runtime(), '2.0.0');
+  writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
+  const files = await Effect.runPromise(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      let replacementCommitted = false;
+      return {
+        ...fs,
+        readFileString: (path: string, encoding?: string) =>
+          fs.readFileString(path, encoding).pipe(
+            Effect.tap((snapshot) =>
+              Effect.sync(() => {
+                if (path !== journal || replacementCommitted) return;
+                replacementCommitted = true;
+                writeFileSync(
+                  journal,
+                  JSON.stringify({ ...JSON.parse(snapshot), healthy: true }),
+                );
+                writeDatabase(database(), 'accepted after cutover');
+              }),
+            ),
+          ),
+      };
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+  expect(
+    await execute({ action: 'recover' }, '2.0.0', source, files),
+  ).toMatchObject({
+    result: { recovered: true },
+  });
+  expect(readDatabase(database())).toBe('accepted after cutover');
+  expect(record('installed.json')).toEqual({ version: '2.0.0' });
+  expect(record('update-record.json')).toMatchObject({ stage: 'updated' });
 });
 
 it('can roll back to a runtime that used a readable legacy data directory', async () => {
@@ -807,6 +959,7 @@ it('retains every backup when an update must roll back', async () => {
   await install();
   const saved = oldBackups();
   candidate();
+  mutateDatabase = false;
   rejectCandidate = true;
   await expect(
     execute({ action: 'update', allowDowngrade: false }, '2.0.0'),

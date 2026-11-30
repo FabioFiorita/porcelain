@@ -10,6 +10,7 @@ test('a failed background status read keeps the row’s last count and shows no 
   await page.setViewportSize({ width: 1440, height: 896 });
   await repo.worktree('quiet-status');
   await repo.write('quiet-one.md', 'One\n');
+  const follows = live.observeFollowedWorktrees(page);
   await app.reload();
   await expect
     .poll(async () => (await server.project()).worktrees.length)
@@ -25,6 +26,7 @@ test('a failed background status read keeps the row’s last count and shows no 
   });
   const count = mainCard.getByText(/^\d+ uncommitted$/);
   await expect(count).toHaveText('2 uncommitted');
+  await expect.poll(() => follows(main.id)).toBe(true);
   const restore = await live.failWorktreeStatusRead(main.id);
   try {
     const failed = live.worktreeStatusFailed(main.id);

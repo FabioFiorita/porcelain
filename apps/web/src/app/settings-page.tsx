@@ -174,13 +174,11 @@ export function SettingsDialog({
   const { isMobile } = useSidebar();
   const [origin] = useState<SettingsSession>(() => {
     const entry = settingsEntry(router.history);
-    const navigator =
-      isMobile && document.querySelector('[data-mobile="true"]') !== null;
     return (
       entry.session ?? {
         start: entry.index,
         workspace: canGoBack,
-        ...(navigator ? { navigator } : {}),
+        ...(entry.fromNavigator ? { navigator: true } : {}),
       }
     );
   });

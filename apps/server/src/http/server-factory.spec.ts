@@ -16,6 +16,46 @@ const options = {
   closeGrace: Duration.millis(100),
 };
 
+it('refuses HTTP and WebSocket requests before startup admits them', async () => {
+  let ready = false;
+  const pong = Promise.withResolvers<void>();
+  const listener = createHttpListener({
+    ...options,
+    application: Layer.mergeAll(
+      HttpRouter.add('POST', '/', HttpServerResponse.text('accepted')),
+      liveSocketRoute(pong),
+    ),
+  });
+  const scope = Effect.runSync(Scope.make());
+  try {
+    const opened = await Effect.runPromise(
+      listener
+        .start({ host: '127.0.0.1', port: 0 }, () => ready)
+        .pipe(Scope.provide(scope)),
+    );
+    expect((await fetch(opened.address, { method: 'POST' })).status).toBe(503);
+    const socket = liveClient(opened.address);
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      socket.once('open', () => {
+        socket.close();
+        reject(new Error('WebSocket admitted before startup'));
+      });
+      socket.once('error', reject);
+      socket.once('unexpected-response', (_request, response) => {
+        response.resume();
+        resolve(response.statusCode);
+      });
+    });
+    expect(status).toBe(503);
+    ready = true;
+    const accepted = await fetch(opened.address, { method: 'POST' });
+    expect(accepted.status).toBe(200);
+    expect(await accepted.text()).toBe('accepted');
+  } finally {
+    await Effect.runPromise(Scope.close(scope, Exit.void));
+  }
+});
+
 it('shares listener close failure through draining and opens a fresh lifetime afterwards', async () => {
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();

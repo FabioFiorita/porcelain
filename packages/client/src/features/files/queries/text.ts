@@ -40,6 +40,6 @@ export const readTextFile = Atom.family(
       (answer) =>
         'reason' in answer ||
         (answer.worktreeId === scope.worktreeId && answer.path === path),
-      [path],
+      { paths: [path], refresh: 'after-settling' },
     ).pipe(retainRead),
 );

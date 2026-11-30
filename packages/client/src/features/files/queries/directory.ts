@@ -28,7 +28,7 @@ export const readDirectory = Atom.family(
           query: { path },
         }),
       (answer) => answer.worktreeId === scope.worktreeId,
-      [path],
+      { paths: [path], refresh: 'after-settling' },
     ).pipe(retainRead),
 );
 

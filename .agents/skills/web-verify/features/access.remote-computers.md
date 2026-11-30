@@ -42,6 +42,8 @@ Automated coverage: `access-remote-computers.desktop.e2e.ts`.
 
 With a paired, live remote, fail only its HTTP status request in the browser and return focus. Independently read host health, then change an open remote file on disk: the existing socket remains open, Online stays visible and the file updates. Repeated ordinary focus changes must retain the socket and selected fallback route. A long resume checks that session and refreshes active reads and pending Git receipts after an acknowledged round trip.
 
+Hold the first foreground `follow` reply past its deadline while forwarding the other RPC frames, including pongs. The same socket attempts one more `follow` with the current subscription. Release the held reply after the fresh `follow` succeeds, then confirm Online and an independent file change without a new live ticket or socket. Separately, drop every inbound frame before foreground and confirm that the silent session is replaced within the original deadline before receiving fresh file data.
+
 Drop the actual live socket, restore transport and verify a replacement session receives the current subscription and fresh file data without a reload. A silent socket and an initial ready handshake that never arrives must also recover within their bounded setup/probe deadlines. Confirmed revocation ends retries; an unreachable alternative does not count as revoked. Forget stops that computer's session while other computers remain available. Retain socket open/close counts, frames, route identity, status-probe failures and independent file readbacks.
 
 ### Isolation and silent transport

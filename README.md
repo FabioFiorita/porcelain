@@ -39,7 +39,7 @@ Porcelain does not run your coding agent. It sits beside the one you already use
 npx @fabiofiorita/porcelain@latest serve
 ```
 
-Open the address it prints. The page shows the command that pairs this browser; run it on the same machine and open the link it prints. Then choose **Open project** and pick a repository.
+Open the address it prints. Run the pairing command shown in the browser on the server machine, using `npx @fabiofiorita/porcelain@latest pair` in place of `porcelain pair`. Open the link it prints, then choose **Open project** and pick a repository.
 
 On Linux, keep it running as a user service:
 

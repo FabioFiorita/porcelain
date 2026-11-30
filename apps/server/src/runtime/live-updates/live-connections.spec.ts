@@ -10,7 +10,10 @@ import {
   Queue,
 } from 'effect';
 import type { LiveChannel } from '../../ports/live-channel.ts';
-import { RecordingLiveChannel } from '../../../spec/fakes/recording-live-channel.ts';
+import {
+  type LiveControl,
+  RecordingLiveChannel,
+} from '../../../spec/fakes/recording-live-channel.ts';
 import { Logger } from '../../ports/logger.ts';
 import { LiveConnections } from './live-connections.ts';
 
@@ -33,7 +36,7 @@ const channel = Effect.fn(function* (
 ) {
   return new RecordingLiveChannel({
     messages: yield* Queue.unbounded<Parameters<LiveChannel['send']>[0]>(),
-    controls: yield* Queue.unbounded<'ping' | 'terminated'>(),
+    controls: yield* Queue.unbounded<LiveControl>(),
     onSend,
   });
 });
@@ -169,7 +172,7 @@ describe('LiveConnections', () => {
         yield* live.ping();
         expect(yield* peer.nextControl()).toBe('ping');
         yield* live.ping();
-        expect(yield* peer.nextControl()).toBe('terminated');
+        expect(yield* peer.nextControl()).toEqual({ retired: 'missed-pong' });
         yield* client.follow(targets('a', 'one'));
         yield* live.heartbeat();
         expect(peer.notices()).toEqual([{ type: 'ready' }]);
@@ -247,7 +250,9 @@ describe('LiveConnections', () => {
           ]);
           expect(yield* blocked.nextControl()).toBe('ping');
           expect(yield* blocked.nextControl()).toBe('ping');
-          expect(yield* blocked.nextControl()).toBe('terminated');
+          expect(yield* blocked.nextControl()).toEqual({
+            retired: 'notice-backlog',
+          });
           yield* Deferred.await(aborted);
           const fresh = yield* channel();
           const recovered = yield* live.connect(fresh);
@@ -423,7 +428,9 @@ describe('LiveConnections', () => {
         yield* live.connect(broken);
         yield* broken.next();
         yield* live.toEveryone({ type: 'inventory' });
-        expect(yield* broken.nextControl()).toBe('terminated');
+        expect(yield* broken.nextControl()).toEqual({
+          retired: 'notice-delivery-failed',
+        });
         const peer = yield* channel();
         yield* live.connect(peer);
         yield* peer.next();

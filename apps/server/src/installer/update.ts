@@ -4,13 +4,10 @@ import { ownerSocketPath } from '../config/owner-socket-settings.ts';
 import {
   serviceIsHealthy,
   servicePlan,
+  lockServiceDataDirectory,
   type InstallerContext,
 } from './context.ts';
-import {
-  backupDatabase,
-  backupLocation,
-  pruneDatabaseBackupsAfterUpdate,
-} from './database-backup.ts';
+import { backupDatabase, backupLocation } from './database-backup.ts';
 import { DataDirectoryBusyError } from './errors/data-directory-busy-error.ts';
 import { NotInstalledError } from './errors/not-installed-error.ts';
 import { PreviousServiceUnhealthyError } from './errors/previous-service-unhealthy-error.ts';
@@ -29,10 +26,15 @@ import {
 import {
   readInstalledRecord,
   readServiceConfiguration,
+  readUpdateJournal,
   type InstalledRecord,
   type ServiceConfiguration,
 } from './records.ts';
-import { recoverInterruptedUpdate } from './recover-interrupted-update.ts';
+import {
+  finishUpdate,
+  recoverInterruptedUpdate,
+} from './recover-interrupted-update.ts';
+import { linkUpdateJournal } from './service-cutover.ts';
 import { isDowngrade } from './version-policy.ts';
 
 export type UpdateOutcome = {
@@ -84,8 +86,6 @@ export const update = Effect.fn('Installer.update')(function* (
       () =>
         writeJsonFile(paths.updateRecord, { ...progress, stage: 'restarting' }),
     );
-    yield* pruneDatabaseBackupsAfterUpdate(paths.backups);
-    yield* writeJsonFile(paths.updateRecord, { ...progress, stage: 'updated' });
     const outcome: UpdateOutcome = { backup, command };
     return outcome;
   }).pipe(
@@ -129,50 +129,64 @@ const replaceRuntime = Effect.fn('Installer.replaceRuntime')(function* (
   );
   let stopped = false;
   let replaced = false;
-  yield* Effect.gen(function* () {
+  const recovered = yield* Effect.gen(function* () {
     yield* restarting();
     yield* systemd.stop();
     stopped = true;
-    const socket = yield* probeOwner(context.ownerProbe, {
-      socketPath: ownerSocketPath(configuration.dataDirectory),
-      timeoutMs: context.limits.owner.quickProbeTimeoutMs,
-    });
-    if (socket.kind !== 'absent')
-      return yield* Effect.fail(
-        new DataDirectoryBusyError({ state: socket.kind, phase: 'update' }),
+    yield* Effect.gen(function* () {
+      const { directory } = yield* lockServiceDataDirectory(
+        context,
+        configuration.dataDirectory,
+        'update',
       );
-    yield* backupDatabase(configuration.dataDirectory, backup);
-    yield* writeJsonFile(paths.updateJournal, {
-      installed,
-      backup,
-      target: context.packageVersion,
-    });
-    yield* fs.rename(paths.runtime, previous);
-    replaced = true;
-    yield* fs.rename(staging, paths.runtime);
-    yield* writeJsonFile(paths.installed, { version: context.packageVersion });
-    yield* systemd.write(servicePlan(context, configuration));
+      const socket = yield* probeOwner(context.ownerProbe, {
+        socketPath: ownerSocketPath(directory),
+        timeoutMs: context.limits.owner.quickProbeTimeoutMs,
+      });
+      if (socket.kind !== 'absent')
+        return yield* Effect.fail(
+          new DataDirectoryBusyError({ state: socket.kind, phase: 'update' }),
+        );
+      yield* backupDatabase(directory, backup);
+      yield* linkUpdateJournal(directory, paths.updateJournal);
+      yield* writeJsonFile(
+        paths.updateJournal,
+        {
+          installed,
+          backup,
+          target: context.packageVersion,
+        },
+        true,
+      );
+      yield* fs.rename(paths.runtime, previous);
+      replaced = true;
+      yield* fs.rename(staging, paths.runtime);
+      yield* writeJsonFile(paths.installed, {
+        version: context.packageVersion,
+      });
+      yield* systemd.write(servicePlan(context, configuration));
+    }).pipe(Effect.scoped);
     yield* systemd.enableAndStart();
-    if (!(yield* serviceIsHealthy(context, configuration.dataDirectory)))
+    if (
+      !(yield* serviceIsHealthy(context, configuration.dataDirectory)) ||
+      (yield* readUpdateJournal(paths.updateJournal))?.healthy !== true
+    )
       return yield* Effect.fail(new UpdatedServiceUnhealthyError());
-    yield* writeJsonFile(paths.updateJournal, {
-      installed,
-      backup,
-      target: context.packageVersion,
-      healthy: true,
-    });
+    return false;
   }).pipe(
     Effect.catch(
       Effect.fn('Installer.rollbackUpdate')(function* (error) {
         if (yield* exists(paths.updateJournal)) {
-          yield* recoverInterruptedUpdate(context).pipe(
-            Effect.mapError(
-              (recoveryError) =>
-                new UpdateRecoveryError({
-                  detail: failureDetail(recoveryError),
-                }),
+          const outcome = yield* recoverInterruptedUpdate(context).pipe(
+            Effect.mapError((recoveryError) =>
+              recoveryError instanceof UpdateRecoveryError
+                ? recoveryError
+                : new UpdateRecoveryError({
+                    detail: failureDetail(recoveryError),
+                  }),
             ),
           );
+          if (outcome === 'updated') return true;
         } else if (stopped) {
           yield* restartPrevious(context, configuration.dataDirectory).pipe(
             Effect.mapError(
@@ -200,7 +214,10 @@ const replaceRuntime = Effect.fn('Installer.replaceRuntime')(function* (
       fs.remove(staging, { recursive: true, force: true }).pipe(Effect.orDie),
     ),
   );
-  yield* fs.remove(previous, { recursive: true, force: true });
-  yield* fs.remove(paths.updateJournal, { force: true });
+  if (!recovered)
+    yield* finishUpdate(context, configuration.dataDirectory, {
+      from: installed.version,
+      target: context.packageVersion,
+    });
   return backup;
 });

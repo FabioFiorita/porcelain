@@ -118,6 +118,7 @@ type Props = {
   onOpenPullRequest: (entry: NavigatorEntry) => void;
   onOpenProject: (remote: RemoteConnection | null) => void;
   onOpenSettings: () => void;
+  onManageComputers: () => void;
   onOpenShortcuts: () => void;
 };
 
@@ -128,6 +129,7 @@ export function ProjectNavigator({
   onOpenPullRequest,
   onOpenProject,
   onOpenSettings,
+  onManageComputers,
   showRemoteNotice,
   onOpenShortcuts,
 }: Props) {
@@ -730,7 +732,10 @@ export function ProjectNavigator({
             </TooltipContent>
           </Tooltip>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <UpdatesMenu fallbackFocus={settingsButton} />
+            <UpdatesMenu
+              fallbackFocus={settingsButton}
+              onManageComputers={onManageComputers}
+            />
             <Tooltip hoverable={false}>
               <TooltipTrigger
                 render={

@@ -1,5 +1,7 @@
 import { expect } from 'vite-plus/test';
 import {
+  checkTrialAdmission,
+  failTrialBind,
   closeStartedApplication,
   failOwnerStartup,
   interruptApplicationStartup,
@@ -47,6 +49,37 @@ test('native startup interruption drains acquired jobs, persistence and the dire
     networkListening: false,
     ownerListening: false,
     events: closedEvents,
+    locked: false,
+  });
+});
+
+test('the replacement admits requests and starts jobs only after recording cutover', async () => {
+  const result = await checkTrialAdmission();
+  expect(result).toMatchObject({
+    phase: 'committing',
+    before: {
+      write: 503,
+      owner: 503,
+      jobs: ['trial migrated'],
+      journal: { installed: { version: '1.0.0' }, target: '2.0.0' },
+    },
+    after: {
+      write: 200,
+      body: 'accepted',
+      owner: 200,
+      jobs: ['trial migrated', 'job-started'],
+      journal: { healthy: true, target: '2.0.0' },
+    },
+  });
+  expect(result.before?.journal).not.toHaveProperty('healthy');
+});
+
+test('the replacement unwinds its SQLite changes when the port is already occupied', async () => {
+  expect(await failTrialBind()).toEqual({
+    failed: true,
+    migrated: true,
+    previous: [{ migration_id: 20 }],
+    occupied: true,
     locked: false,
   });
 });

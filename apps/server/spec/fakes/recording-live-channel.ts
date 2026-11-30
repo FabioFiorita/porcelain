@@ -1,17 +1,21 @@
 import { Effect, Queue } from 'effect';
-import type { LiveChannel } from '../../src/ports/live-channel.ts';
+import type {
+  LiveChannel,
+  LiveRetirementReason,
+} from '../../src/ports/live-channel.ts';
 
 type SentNotice = Parameters<LiveChannel['send']>[0];
+export type LiveControl = 'ping' | { retired: LiveRetirementReason };
 
 export class RecordingLiveChannel implements LiveChannel {
   private readonly history: SentNotice[] = [];
   private readonly messages: Queue.Queue<SentNotice>;
-  private readonly controls: Queue.Queue<'ping' | 'terminated'>;
+  private readonly controls: Queue.Queue<LiveControl>;
   private readonly onSend: (notice: SentNotice) => Effect.Effect<void>;
 
   constructor(seed: {
     messages: Queue.Queue<SentNotice>;
-    controls: Queue.Queue<'ping' | 'terminated'>;
+    controls: Queue.Queue<LiveControl>;
     onSend: (notice: SentNotice) => Effect.Effect<void>;
   }) {
     this.messages = seed.messages;
@@ -31,15 +35,15 @@ export class RecordingLiveChannel implements LiveChannel {
     return Queue.offer(this.controls, 'ping').pipe(Effect.asVoid);
   }
 
-  terminate(): Effect.Effect<void> {
-    return Queue.offer(this.controls, 'terminated').pipe(Effect.asVoid);
+  terminate(reason: LiveRetirementReason): Effect.Effect<void> {
+    return Queue.offer(this.controls, { retired: reason }).pipe(Effect.asVoid);
   }
 
   next(): Effect.Effect<SentNotice> {
     return Queue.take(this.messages);
   }
 
-  nextControl(): Effect.Effect<'ping' | 'terminated'> {
+  nextControl(): Effect.Effect<LiveControl> {
     return Queue.take(this.controls);
   }
 

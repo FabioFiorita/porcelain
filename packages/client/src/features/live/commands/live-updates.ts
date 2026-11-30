@@ -182,6 +182,18 @@ export function createLiveUpdates<E>(
             never,
             Socket.SocketError
           >();
+          let receivedFrames = 0;
+          const observedSocket = Socket.make({
+            writer: socket.writer,
+            reader: Effect.map(socket.reader, (reader) => ({
+              ...reader,
+              pull: Effect.tap(reader.pull, () =>
+                Effect.sync(() => {
+                  receivedFrames++;
+                }),
+              ),
+            })),
+          });
           const protocol = yield* RpcClient.makeProtocolSocket({
             onPingTimeout: Effect.sync(() => {
               silent = true;
@@ -192,7 +204,7 @@ export function createLiveUpdates<E>(
               Schedule.upTo({ times: 0 }),
             ),
           }).pipe(
-            Effect.provideService(Socket.Socket, socket),
+            Effect.provideService(Socket.Socket, observedSocket),
             Effect.provideService(
               RpcSerialization.RpcSerialization,
               RpcSerialization.json,
@@ -238,13 +250,19 @@ export function createLiveUpdates<E>(
             ),
           );
 
+          const probe = follow.pipe(Effect.timeout(LIVE_PROBE_TIMEOUT_MS));
           const monitor = Effect.forever(
             Effect.gen(function* () {
               yield* foreground;
               yield* Deferred.await(ready);
               const refresh = refreshOnForeground;
               refreshOnForeground = false;
-              yield* follow.pipe(Effect.timeout(LIVE_PROBE_TIMEOUT_MS));
+              const beforeProbe = receivedFrames;
+              yield* probe.pipe(
+                Effect.catchTag('TimeoutError', (error) =>
+                  receivedFrames === beforeProbe ? Effect.fail(error) : probe,
+                ),
+              );
               if (refresh) {
                 refreshInPlace();
                 onNotice({ type: 'ready' });
