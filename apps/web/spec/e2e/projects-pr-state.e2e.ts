@@ -1,5 +1,75 @@
 import { expect, test } from './fixtures.ts';
-import { archiveFixture } from '../kit/archive-fixture.ts';
+import {
+  archiveFixture,
+  reviewSourcePosition,
+} from '../kit/archive-fixture.ts';
+
+test('returning to a pull request keeps the conversation in view', async ({
+  pairedPage: page,
+  server,
+  app,
+}) => {
+  const main = (await server.project()).worktrees.find((row) => row.main)?.path;
+  if (!main) throw new Error('Missing main checkout');
+  await archiveFixture(main, {
+    codeComment: true,
+    codeCommentBody: Array.from(
+      { length: 30 },
+      (_, index) => `Review detail ${index + 1}.`,
+    ).join('\n\n'),
+    description: Array.from(
+      { length: 30 },
+      (_, index) => `Release note ${index + 1}.`,
+    ).join('\n\n'),
+  });
+  await page.setViewportSize({ width: 1440, height: 896 });
+  await app.reload();
+  const checkout = page.getByRole('button', {
+    name: /(^|, )archive-fixture,/,
+  });
+  await checkout.click();
+  const openPull = page.getByRole('button', { name: /^Open PR #423/ });
+  await openPull.click();
+  const source = page.getByRole('button', {
+    name: 'Open archive.txt:1',
+    exact: true,
+  });
+  const readingPosition = () => reviewSourcePosition(source);
+  const followSource = async () => {
+    await expect
+      .poll(async () => (await readingPosition()).room)
+      .toBeGreaterThan(100);
+    const { offset } = await readingPosition();
+    await source.click({ scroll: 'none' });
+    return offset;
+  };
+  const expectReturnTo = (offset: number) =>
+    expect
+      .poll(async () => Math.abs((await readingPosition()).offset - offset))
+      .toBeLessThanOrEqual(2);
+
+  await source.evaluate((element) =>
+    element.scrollIntoView({ block: 'center' }),
+  );
+  const beforeTabReturn = await followSource();
+  const sourceTab = page.getByRole('tab', { name: 'archive.txt', exact: true });
+  await expect(sourceTab).toHaveAttribute('aria-selected', 'true');
+  const pullTab = page.getByRole('tab', { name: 'PR #423', exact: true });
+  await pullTab.click();
+  await expectReturnTo(beforeTabReturn);
+
+  await page
+    .getByRole('article', { name: 'Pull request #423', exact: true })
+    .evaluate((article) => article.parentElement?.scrollBy(0, 120));
+  await expect
+    .poll(async () => beforeTabReturn - (await readingPosition()).offset)
+    .toBeGreaterThan(100);
+  const beforeBack = await followSource();
+  await expect(sourceTab).toHaveAttribute('aria-selected', 'true');
+  await page.goBack();
+  await expect(pullTab).toHaveAttribute('aria-selected', 'true');
+  await expectReturnTo(beforeBack);
+});
 
 test('posts to a renamed repository using the identity supplied by the PR read', async ({
   pairedPage: page,

@@ -7,13 +7,29 @@ import {
   existsSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
+import type { Locator } from '@playwright/test';
 import { ServerHandle, Recorder } from '@porcelain/server/kit/isolated-server';
 import { record, text } from '@porcelain/server/kit/session';
+
+export function reviewSourcePosition(source: Locator) {
+  return source.evaluate((link) => {
+    const pane = link.closest('article')?.parentElement;
+    if (!pane) throw new Error('Missing conversation viewport');
+    return {
+      offset: link.getBoundingClientRect().y - pane.getBoundingClientRect().y,
+      room: Math.min(
+        pane.scrollTop,
+        pane.scrollHeight - pane.clientHeight - pane.scrollTop,
+      ),
+    };
+  });
+}
 
 export async function archiveFixture(
   main: string,
   options: {
     codeComment?: boolean;
+    codeCommentBody?: string;
     description?: string;
     branch?: string;
     commentRepository?: string;
@@ -83,7 +99,9 @@ export async function archiveFixture(
                     id: 'fixture-code-comment',
                     author: { login: 'fixture-reviewer' },
                     createdAt: '2026-10-21T03:00:00Z',
-                    body: 'Keep the file scoped to this computer',
+                    body:
+                      options.codeCommentBody ??
+                      'Keep the file scoped to this computer',
                     url: 'https://github.com/FabioFiorita/porcelain/pull/423#discussion_r1',
                     path: 'archive.txt',
                     line: 1,
