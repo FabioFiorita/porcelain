@@ -262,6 +262,38 @@ test('Close Window lets the user keep or discard a conflicted draft', async ({
   expect(await readFile(file, 'utf8')).toBe('An outside edit.\n');
 });
 
+test('Quit while the last window is closing drains the server', async ({
+  desktop,
+}) => {
+  const app = await desktop.launch();
+  await app.window();
+  await expect
+    .poll(() => app.output.join(''))
+    .toContain('Porcelain: renderer ready');
+  const { pid } = await app.server();
+  const child = app.electron.process();
+  const requested = 'Porcelain e2e: Quit after renderer destruction';
+
+  await app.electron.evaluate(({ app, BrowserWindow }, requested) => {
+    const view = BrowserWindow.getAllWindows()[0];
+    if (view === undefined) throw new Error('The app window is missing');
+    view.webContents.once('destroyed', () => {
+      process.stderr.write(`${requested}\n`);
+      app.quit();
+    });
+    view.close();
+  }, requested);
+
+  await expect.poll(() => app.output.join('')).toContain(requested);
+  expect(app.output.join('')).not.toContain('Object has been destroyed');
+  await expect.poll(() => child.exitCode).toBe(0);
+  expect(processAlive(pid)).toBe(false);
+  expect(existsSync(join(app.serverData, 'server.sock'))).toBe(false);
+  expect(
+    await readFile(join(desktop.profile, 'logs', 'server.log'), 'utf8'),
+  ).toContain('Porcelain server: closed\n');
+});
+
 test('Quit without saving closes an ordinary unsaved draft after confirmation', async ({
   desktop,
 }) => {
