@@ -1,6 +1,7 @@
 import type { ReviewComparison } from '../../../shared/rules/review-comparison';
 import { useAtomValue, useAtomRefresh } from '@effect/atom-react';
 import { Atom, AsyncResult } from 'effect/reactivity';
+import type { RuntimeConnection } from '@porcelain/client/transport';
 import { keepLoadedChunk } from '../rules/diff-page';
 import {
   readChanges,
@@ -26,12 +27,17 @@ import {
   type ReviewSnapshot,
 } from '../rules/comparison';
 
+type ReviewWorkspace = {
+  connection: RuntimeConnection;
+  scope: Workspace['scope'];
+};
+
 const snapshots = Atom.family(
   ({
     workspace,
     comparison,
   }: {
-    workspace: Pick<Workspace, 'connection' | 'scope'>;
+    workspace: ReviewWorkspace;
     comparison: ReviewComparison;
   }) => {
     const input = { connection: workspace.connection, scope: workspace.scope };
@@ -75,7 +81,7 @@ const snapshots = Atom.family(
 );
 
 export function useReviewSnapshot(
-  workspace: Pick<Workspace, 'connection' | 'scope'>,
+  workspace: ReviewWorkspace,
   comparison: ReviewComparison,
 ) {
   const query = snapshots({ workspace, comparison });
@@ -145,13 +151,17 @@ type ChunkDiffs = AsyncResult.AsyncResult<
   unknown
 >;
 
+const retryBranchDiffs = Atom.fnSync((query: Atom.Atom<unknown>, get) =>
+  get.refresh(query),
+);
+
 export const changePageDiffs = Atom.family(
   ({
     workspace,
     comparison,
     keys,
   }: {
-    workspace: Pick<Workspace, 'connection' | 'scope'>;
+    workspace: ReviewWorkspace;
     comparison: ReviewComparison;
     keys: readonly string[];
   }) => {
@@ -161,6 +171,8 @@ export const changePageDiffs = Atom.family(
     } = { query: undefined, window: undefined };
     return Atom.writable(
       (get): ChunkDiffs => {
+        get.mount(retryBranchDiffs);
+        source.query = undefined;
         source.window = undefined;
         const current = chunkDiffs(
           (query) => {
@@ -182,6 +194,7 @@ export const changePageDiffs = Atom.family(
       },
       (ctx, _: void) => {
         if (source.window) ctx.set(source.window, undefined);
+        else if (source.query) ctx.set(retryBranchDiffs, source.query);
         else ctx.refreshSelf();
       },
       (refresh) =>
@@ -196,7 +209,7 @@ function chunkDiffs(
     window: ReturnType<typeof readChangeDiffWindow>,
   ) => Atom.Type<ReturnType<typeof readChangeDiffWindow>>,
   snapshot: AsyncResult.AsyncResult<ReviewSnapshot, unknown>,
-  workspace: Pick<Workspace, 'connection' | 'scope'>,
+  workspace: ReviewWorkspace,
   keys: readonly string[],
 ): ChunkDiffs {
   if (!AsyncResult.isSuccess(snapshot))
