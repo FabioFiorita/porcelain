@@ -42,10 +42,20 @@ jobs:
         env:
           APP_VARIANT: preview
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
           FORCE_BUILD: ${{ inputs.force_build || false }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -n "$RELEASE_TAG" ]]; then
+            latest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+              jq -ers 'add | map(select(.draft == false and (.tag_name | startswith("v")))) | max_by(.published_at, .id).tag_name // empty')
+            if [[ "$RELEASE_TAG" != "$latest" ]]; then
+              echo "Skipped $RELEASE_TAG because the latest release is $latest." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
           : "${EXPO_TOKEN:?Set the EXPO_TOKEN Actions secret for preview delivery}"
           commit=$(git rev-parse HEAD)
           if [[ "$FORCE_BUILD" != true ]]; then
