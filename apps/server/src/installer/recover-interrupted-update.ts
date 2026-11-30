@@ -90,14 +90,17 @@ export const recoverInterruptedUpdate = Effect.fn(
   if (!committed && plan !== 'finish-rollback') {
     if ((yield* systemd.probe()).running) yield* systemd.stop();
     committed = yield* Effect.gen(function* () {
-      const directory = yield* lockServiceDataDirectory(
+      const { directory, lock } = yield* lockServiceDataDirectory(
         context,
         configuration.dataDirectory,
         'recover',
       );
       if ((yield* readUpdateJournal(paths.updateJournal))?.healthy === true)
         return true;
-      if (yield* hasLinkedUpdateJournal(directory, paths.updateJournal))
+      if (
+        lock.witness !== journal.backup &&
+        (yield* hasLinkedUpdateJournal(directory, paths.updateJournal))
+      )
         yield* requireUnchangedDatabase(directory, journal.backup);
       yield* restoreDatabase(directory, journal.backup);
       if (plan === 'restore-previous') {

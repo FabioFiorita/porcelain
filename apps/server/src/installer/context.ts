@@ -68,11 +68,11 @@ export const lockServiceDataDirectory = Effect.fn(
   phase: 'update' | 'recover',
 ) {
   const directory = yield* canonicalDataDirectory(dataDirectory);
-  yield* acquireDataDirectoryLock(
+  const lock = yield* acquireDataDirectoryLock(
     directory,
     context.limits.locks,
     context.clock,
     () => new DataDirectoryBusyError({ state: 'running', phase }),
   );
-  return directory;
+  return { directory, lock };
 });

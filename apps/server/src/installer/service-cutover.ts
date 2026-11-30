@@ -1,5 +1,7 @@
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import type { ServerSettings } from '../config/server-settings.ts';
+import type { DirectoryLock } from '../ports/directory-lock.ts';
+import { databaseMatchesBackup, restoreDatabase } from './database-backup.ts';
 import { exists, syncPath, writeJsonFile } from './json-file.ts';
 import {
   readInstalledRecord,
@@ -69,6 +71,7 @@ export const prepareServiceCutover = Effect.fn('ServiceCutover.prepare')(
   function* (
     settings: ServerSettings,
     identity: ServiceRuntimeIdentity | undefined,
+    lock: DirectoryLock,
   ) {
     const path = yield* readJournalLink(settings.dataDirectory);
     if (path === undefined) return;
@@ -76,9 +79,11 @@ export const prepareServiceCutover = Effect.fn('ServiceCutover.prepare')(
     if (journal === undefined) return;
     const pathApi = yield* Path.Path;
     const fs = yield* FileSystem.FileSystem;
+    const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
     const root = pathApi.dirname(path);
     const paths = servicePathsAt(root, pathApi);
-    if (journal.healthy === true) return () => syncPath(root);
+    if (journal.healthy === true)
+      return { commit: () => syncPath(root), abort: Effect.void };
     if (
       identity === undefined ||
       identity.version === undefined ||
@@ -92,6 +97,22 @@ export const prepareServiceCutover = Effect.fn('ServiceCutover.prepare')(
         settings.port
     )
       return yield* Effect.fail(new ServiceCutoverBlockedError());
-    return () => writeJsonFile(path, { ...journal, healthy: true }, true);
+    const directory = settings.dataDirectory;
+    const canRestore =
+      lock.witness === journal.backup ||
+      (yield* databaseMatchesBackup(directory, journal.backup));
+    if (canRestore && lock.witness !== journal.backup)
+      yield* lock.recordWitness(journal.backup);
+    const abort = Effect.gen(function* () {
+      if (!canRestore) return;
+      const pending = yield* readUpdateJournal(path);
+      if (pending === undefined || pending.healthy === true) return;
+      if (!(yield* databaseMatchesBackup(directory, journal.backup)))
+        yield* restoreDatabase(directory, journal.backup);
+    });
+    return {
+      commit: () => writeJsonFile(path, { ...journal, healthy: true }, true),
+      abort: abort.pipe(Effect.provide(services)),
+    };
   },
 );
