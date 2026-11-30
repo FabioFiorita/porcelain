@@ -284,9 +284,10 @@ test('Quit while the last window is closing drains the server', async ({
     view.close();
   }, requested);
 
-  await expect.poll(() => app.output.join('')).toContain(requested);
+  await app.exited;
+  expect(app.output.join('')).toContain(requested);
   expect(app.output.join('')).not.toContain('Object has been destroyed');
-  await expect.poll(() => child.exitCode).toBe(0);
+  expect(child.exitCode).toBe(0);
   expect(processAlive(pid)).toBe(false);
   expect(existsSync(join(app.serverData, 'server.sock'))).toBe(false);
   expect(

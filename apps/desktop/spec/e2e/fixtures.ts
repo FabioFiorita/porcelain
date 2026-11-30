@@ -51,7 +51,7 @@ export function processAlive(pid: number): boolean {
 export class DesktopApp {
   readonly electron: ElectronApplication;
   private readonly child: ReturnType<ElectronApplication['process']>;
-  private readonly exited: Promise<void>;
+  readonly exited: Promise<void>;
   readonly profile: string;
   readonly errors: string[] = [];
   readonly output: string[] = [];
