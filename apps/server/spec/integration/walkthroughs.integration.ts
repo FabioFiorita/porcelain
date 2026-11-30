@@ -79,7 +79,7 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
   server,
 }) => {
   await session.writeFile('evidence-fixture.txt', 'First evidence state.\n');
-  await session.git('add', 'evidence-fixture.txt');
+  await session.git('add', 'README.md', 'evidence-fixture.txt');
   await session.git('commit', '-m', 'Prepare first evidence state');
   const firstHead = (await session.git('rev-parse', 'HEAD')).trim();
   await session.git('branch', 'walkthrough-evidence-base');
@@ -93,10 +93,11 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWZkAAAAASUVORK5CYII=',
     'base64',
   );
-  const run: WalkthroughRun = {
+  const run = {
     id: firstId,
     projectId: session.projectId,
     worktreeId: session.worktreeId,
+    branch: session.fixture.branch.replace(/^refs\/heads\//, ''),
     baseOid: firstHead,
     baseRef: 'refs/heads/walkthrough-evidence-base',
     contentTreeOid: (
@@ -113,7 +114,7 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
       content: {
         version: 1 as const,
         outcome: 'nothing',
-        title: 'Finished evidence fixture',
+        title: 'Earlier evidence fixture',
         summary: 'A completed walkthrough.',
         growth: [],
         stops: [],
@@ -121,10 +122,7 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
         stillUnclear: [],
       },
     },
-  };
-  Object.assign(run, {
-    branch: session.fixture.branch.replace(/^refs\/heads\//, ''),
-  });
+  } satisfies WalkthroughRun;
   const job: WalkthroughJob = {
     run,
     worktreePath: session.repository,
@@ -140,6 +138,10 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
       contentTreeOid: (
         await session.git('rev-parse', `${secondHead}^{tree}`)
       ).trim(),
+      state: {
+        ...run.state,
+        content: { ...run.state.content, title: 'Finished evidence fixture' },
+      },
     },
   };
   const directory = join(session.projectHome, session.fixture.folders.state);
@@ -166,6 +168,8 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
     ...other,
     run: { ...other.run, id: 'new-attempt', state: { status: 'queued' } },
   };
+  const title = (body: Record<string, unknown>) =>
+    record(list(record(list(body.projects)[0]).worktrees)[0]).walkthroughTitle;
   for (const state of [
     { status: 'queued' },
     { status: 'running' },
@@ -178,6 +182,9 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
     expect(retained.walkthrough?.id).toBe(secondId);
     expect(retained.attempt?.state).toEqual(state);
     expect(retained.freshness).toBe('current');
+    expect(
+      title(await read(session, { method: 'GET', path: '/api/inventory' })),
+    ).toBe('Finished evidence fixture');
   }
   await session.git('commit', '--allow-empty', '-m', 'Advance during update');
   expect((await readState()).freshness).toBe('current');
@@ -228,11 +235,6 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
   expect(missing.body).toEqual(
     apiError(404, 'Not Found', 'Walkthrough evidence asset not found'),
   );
-  const title = (body: Record<string, unknown>) =>
-    record(list(record(list(body.projects)[0]).worktrees)[0]).walkthroughTitle;
-  expect(
-    title(await read(session, { method: 'GET', path: '/api/inventory' })),
-  ).toBe('Finished evidence fixture');
   await session.git('commit', '--allow-empty', '-m', 'Advance same branch');
   expect(
     title(await read(session, { method: 'GET', path: '/api/inventory' })),
