@@ -455,6 +455,9 @@ test('Quit persists the latest maximized window before closing it, even while it
   await maximize(app);
   const quitting = app.quit();
   try {
+    await expect
+      .poll(() => app.output.join(''))
+      .toContain('Porcelain: stopping server');
     await expect.poll(() => app.output.join('')).toContain(held.marker);
     expect(
       await app.electron.evaluate(
