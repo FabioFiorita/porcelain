@@ -9,12 +9,14 @@ import {
   databaseMatchesBackup,
   restoreDatabase,
   pruneDatabaseBackupsAfterUpdate,
+  validateDatabaseBackup,
 } from './database-backup.ts';
 import { InstalledServiceUnhealthyError } from './errors/installed-service-unhealthy-error.ts';
 import { UpdatedServiceUnhealthyError } from './errors/updated-service-unhealthy-error.ts';
 import { InterruptedUpdateUnrecoverableError } from './errors/interrupted-update-unrecoverable-error.ts';
 import { RestoredServiceUnhealthyError } from './errors/restored-service-unhealthy-error.ts';
 import { UpdateRecoveryError } from './errors/update-recovery-error.ts';
+import { failureDetail } from './failure-detail.ts';
 import { exists, syncPath, writeJsonFile } from './json-file.ts';
 import {
   readInstalledRecord,
@@ -89,15 +91,16 @@ export const recoverInterruptedUpdate = Effect.fn(
   };
   let committed = plan === 'finish-update';
   if (!committed && plan !== 'finish-rollback') {
-    if ((yield* systemd.probe()).running) yield* systemd.stop();
-    committed = yield* Effect.gen(function* () {
+    const wasRunning = (yield* systemd.probe()).running;
+    if (wasRunning) yield* systemd.stop();
+    const outcome = yield* Effect.gen(function* () {
       const { directory, lock } = yield* lockServiceDataDirectory(
         context,
         configuration.dataDirectory,
         'recover',
       );
       if ((yield* readUpdateJournal(paths.updateJournal))?.healthy === true)
-        return true;
+        return 'committed' as const;
       const linked = yield* hasLinkedUpdateJournal(
         directory,
         paths.updateJournal,
@@ -105,15 +108,17 @@ export const recoverInterruptedUpdate = Effect.fn(
       if (
         (!linked || lock.witness !== journal.backup) &&
         !(yield* databaseMatchesBackup(directory, journal.backup))
-      )
+      ) {
+        if (!linked) return 'legacy-mismatch' as const;
         return yield* Effect.fail(
           new UpdateRecoveryError({
-            detail: linked
-              ? 'The database changed after the update backup. The current database was kept. If the replacement is installed, resolve its startup error, start it with `systemctl --user start porcelain.service`, and retry `porcelain service recover`.'
-              : 'The database changed after the update backup. The current database was kept. This older update journal cannot establish that rollback is safe.',
+            detail:
+              'The database changed after the update backup. The current database was kept. If the replacement is installed, resolve its startup error, start it with `systemctl --user start porcelain.service`, and retry `porcelain service recover`.',
           }),
         );
-      yield* restoreDatabase(directory, journal.backup);
+      }
+      if (linked) yield* restoreDatabase(directory, journal.backup);
+      else yield* validateDatabaseBackup(directory, journal.backup);
       if (plan === 'restore-previous') {
         yield* fs.remove(paths.runtime, { recursive: true, force: true });
         yield* fs.rename(paths.previousRuntime, paths.runtime);
@@ -121,8 +126,25 @@ export const recoverInterruptedUpdate = Effect.fn(
       yield* writeJsonFile(paths.installed, journal.installed);
       yield* systemd.write(servicePlan(context, configuration));
       yield* fs.rename(paths.updateJournal, paths.rollbackJournal);
-      return false;
+      return 'rolled-back' as const;
     }).pipe(Effect.scoped);
+    if (outcome === 'legacy-mismatch') {
+      let detail =
+        'The database changed after the update backup. The current database was kept. This older update journal cannot establish that rollback is safe.';
+      if (wasRunning) {
+        const restart = yield* Effect.gen(function* () {
+          yield* systemd.start();
+          if (!(yield* serviceIsHealthy(context, configuration.dataDirectory)))
+            return yield* Effect.fail(new InstalledServiceUnhealthyError());
+        }).pipe(Effect.result);
+        detail +=
+          restart._tag === 'Failure'
+            ? ` Could not bring the running service back: ${failureDetail(restart.failure)}`
+            : ' The service was restarted with the current database.';
+      }
+      return yield* Effect.fail(new UpdateRecoveryError({ detail }));
+    }
+    committed = outcome === 'committed';
   }
   if (committed) {
     if (!(yield* systemd.probe()).running) yield* systemd.start();
