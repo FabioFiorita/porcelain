@@ -42,6 +42,7 @@ import {
   StateSpinner,
 } from '@/shared/views/state-notice';
 import { TruncatedText } from '@/shared/views/truncated-text';
+import { atomRegistry } from '@/shared/store';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import type { DocumentRef } from '../rules/documents';
 import { Dot, PullStatePill } from './pull-request-parts';
@@ -57,7 +58,7 @@ import {
   PullRequestCallNotes,
   PullRequestDraftNote,
 } from './pull-request-review-notes';
-import { pullRequestCheckFocus } from '../store';
+import { pullRequestCheckFocus, pullRequestConversationPlace } from '../store';
 import { PublishReviewButton } from '@/features/comments/index';
 import { useRerunChecks } from '../commands/pull-request-actions';
 import {
@@ -123,8 +124,18 @@ export function PullRequestDocument({
       />
     );
   const pull = value.pullRequest;
+  const document = JSON.stringify([
+    context.connection.environmentId,
+    projectId,
+    pull.url,
+  ]);
   return (
-    <div className="@container/pr flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
+    <PullRequestViewport
+      key={document}
+      document={document}
+      projectId={projectId}
+      number={number}
+    >
       <PullRequestActions
         url={pull.url}
         target={toolbarTarget}
@@ -183,6 +194,50 @@ export function PullRequestDocument({
           onFile={onFile}
         />
       </article>
+    </PullRequestViewport>
+  );
+}
+
+function PullRequestViewport({
+  document,
+  projectId,
+  number,
+  children,
+}: {
+  document: string;
+  projectId: string;
+  number: number;
+  children: ReactNode;
+}) {
+  const registry = useAtomValue(atomRegistry);
+  const place = pullRequestConversationPlace(document);
+  const [attach] = useState(() => (viewport: HTMLDivElement | null) => {
+    const conversation = viewport?.querySelector('[data-pr-conversation]');
+    if (!viewport || !conversation) return;
+    const conversationTop = () =>
+      conversation.getBoundingClientRect().top -
+      viewport.getBoundingClientRect().top;
+    const saved = registry.get(place);
+    const check = registry.get(pullRequestCheckFocus);
+    if (
+      saved !== null &&
+      !(check?.projectId === projectId && check.number === number)
+    )
+      viewport.scrollTop += conversationTop() + saved;
+    return () => {
+      const top = conversationTop();
+      registry.set(
+        place,
+        viewport.scrollTop > 0 && top < viewport.clientHeight ? -top : null,
+      );
+    };
+  });
+  return (
+    <div
+      ref={attach}
+      className="@container/pr flex min-h-0 min-w-0 flex-1 flex-col overflow-auto"
+    >
+      {children}
     </div>
   );
 }
@@ -345,7 +400,11 @@ function PullRequestConversation({
 }) {
   const conversation = pullRequestConversation(pull.timeline);
   return (
-    <section aria-label="Conversation on GitHub" className="mt-8 min-w-0">
+    <section
+      aria-label="Conversation on GitHub"
+      data-pr-conversation=""
+      className="mt-8 min-w-0"
+    >
       <div className={sectionHeading}>
         <h2>Conversation</h2>
         <span className="font-normal tabular-nums">{pull.timeline.length}</span>
