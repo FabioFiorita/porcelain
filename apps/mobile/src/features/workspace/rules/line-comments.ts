@@ -5,20 +5,12 @@ const SNAPSHOT_CHARACTERS = 64_000;
 const NOTE_CHARACTERS = 100;
 const NOTE = 'comment:';
 
-type Side = 'additions' | 'deletions';
+export type LineAnchor = Extract<DraftComment['anchor'], { kind: 'lines' }>;
+type Side = LineAnchor['side'];
 type ReviewRange = {
   readonly startLine: number;
   readonly endLine: number;
   readonly side?: Side | undefined;
-};
-
-export type LineAnchor = {
-  readonly kind: 'lines';
-  readonly path: string;
-  readonly side: Side;
-  readonly start: number;
-  readonly end: number;
-  readonly text: string;
 };
 
 export function codeLines(source: string): RenderLine[] {
@@ -39,6 +31,20 @@ function lineOn(line: RenderLine, side: Side) {
   return line.kind === 'removed' ? undefined : line.newLine;
 }
 
+function linesInRange(
+  lines: readonly RenderLine[],
+  { side, start, end }: Pick<LineAnchor, 'side' | 'start' | 'end'>,
+) {
+  return lines.filter((line) => {
+    const number = lineOn(line, side);
+    return number !== undefined && number >= start && number <= end;
+  });
+}
+
+function snapshot(lines: readonly RenderLine[]) {
+  return lines.map((line) => line.text).join('\n');
+}
+
 export function lineCommentAnchor(
   path: string,
   lines: readonly RenderLine[],
@@ -47,13 +53,7 @@ export function lineCommentAnchor(
   const side = range.side ?? 'additions';
   const start = Math.min(range.startLine, range.endLine);
   const end = Math.max(range.startLine, range.endLine);
-  const text = lines
-    .filter((line) => {
-      const number = lineOn(line, side);
-      return number !== undefined && number >= start && number <= end;
-    })
-    .map((line) => line.text)
-    .join('\n');
+  const text = snapshot(linesInRange(lines, { side, start, end }));
   if (text.length > SNAPSHOT_CHARACTERS)
     return { refused: 'Select fewer lines to comment on them.' };
   return { anchor: { kind: 'lines', path, side, start, end, text } };
@@ -68,21 +68,38 @@ export function selectionLabel(range: ReviewRange) {
     : `${lines.charAt(0).toUpperCase()}${lines.slice(1)}`;
 }
 
-function noteText(comment: DraftComment) {
-  const where =
-    comment.anchor.kind === 'lines'
-      ? selectionLabel({
-          startLine: comment.anchor.start,
-          endLine: comment.anchor.end,
-          side: comment.anchor.side,
-        })
-      : 'File';
+function attachedLine(lines: readonly RenderLine[], comment: DraftComment) {
+  const { anchor } = comment;
+  if (anchor.kind !== 'lines' || comment.outdated) return undefined;
+  const range = linesInRange(lines, anchor);
+  if (
+    range.length !== anchor.end - anchor.start + 1 ||
+    range.some(
+      (line, index) => lineOn(line, anchor.side) !== anchor.start + index,
+    ) ||
+    snapshot(range) !== anchor.text
+  )
+    return undefined;
+  return range.at(-1)?.id;
+}
+
+function noteText(comment: DraftComment, attached: boolean) {
+  const { anchor } = comment;
+  let where = 'File';
+  if (anchor.kind === 'lines') {
+    const label = selectionLabel({
+      startLine: anchor.start,
+      endLine: anchor.end,
+      side: anchor.side,
+    });
+    where = attached ? label : `Original ${label.toLowerCase()}`;
+  }
   const body = comment.text.replace(/\s+/g, ' ').trim();
   const shown =
     body.length > NOTE_CHARACTERS
       ? `${body.slice(0, NOTE_CHARACTERS - 1)}…`
       : body;
-  return `${where} · Draft: ${shown}`;
+  return `${where} · ${comment.outdated ? 'Outdated draft' : 'Draft'}: ${shown}`;
 }
 
 export function withDraftNotes(
@@ -91,26 +108,20 @@ export function withDraftNotes(
 ): readonly RenderLine[] {
   if (drafts.length === 0) return lines;
   const top: RenderLine[] = [];
-  const after = new Map<number, RenderLine[]>();
+  const after = new Map<string, RenderLine[]>();
   for (const draft of drafts) {
+    const id = attachedLine(lines, draft);
     const note: RenderLine = {
       id: `${NOTE}${draft.id}`,
       kind: 'gap',
-      text: noteText(draft),
+      text: noteText(draft, id !== undefined),
     };
-    const anchor = draft.anchor;
-    const index =
-      anchor.kind === 'lines'
-        ? lines.findLastIndex(
-            (line) => lineOn(line, anchor.side) === anchor.end,
-          )
-        : -1;
-    if (index < 0) top.push(note);
-    else after.set(index, [...(after.get(index) ?? []), note]);
+    if (id === undefined) top.push(note);
+    else after.set(id, [...(after.get(id) ?? []), note]);
   }
   return [
     ...top,
-    ...lines.flatMap((line, index) => [line, ...(after.get(index) ?? [])]),
+    ...lines.flatMap((line) => [line, ...(after.get(line.id) ?? [])]),
   ];
 }
 

@@ -5,6 +5,7 @@ selectors:
   - 'Comment on this file'
   - 'line-selection'
   - 'Clear selection'
+  - 'Outdated draft'
   - 'Select fewer lines to comment on them.'
   - 'Mark reviewed'
   - 'Comparison:'
@@ -39,7 +40,9 @@ Open the document from its worktree. Confirm the native top bar contains the doc
 
 An uncached syntax-heavy diff draws its literal rows and change markers before both sides finish coloring. Each side can gain colors independently; the hunk order, word changes, reading line and selection stay intact. Leave during coloring and reopen to check cancellation and retained completed colors.
 
-Draft comments: the top bar's Comment on this file opens the `/comment` sheet with a file anchor. Tap a line to select it and tap more lines to extend the range on the same side (long press offers Select for review and Extend review selection); a floating bar names the range (`Line n`, `Lines n–m`, `Removed line n`) with Comment and Clear selection. Comment opens `/comment` with a lines anchor holding the selected text and clears the selection. A range longer than 64,000 characters says `Select fewer lines to comment on them.` instead. Existing drafts on the file show inline after their last line as a tappable row `Line n · Draft: …` (file drafts and lines outside the shown hunks at the top); tapping one opens `/comment?commentId=`. Read drafts back with `GET /api/worktrees/:worktreeId/comments`.
+Draft comments: the top bar's Comment on this file opens the `/comment` sheet with a file anchor. Tap a line to select it and tap more lines to extend the range on the same side (long press offers Select for review and Extend review selection); a floating bar names the range (`Line n`, `Lines n–m`, `Removed line n`) with Comment and Clear selection. Comment opens `/comment` with a lines anchor holding the selected text and clears the selection. A range longer than 64,000 characters says `Select fewer lines to comment on them.` instead.
+
+Save a draft on a changed line. A tappable `Line n · Draft: …` row follows the cited range while the whole range still matches on its selected side. Move the cited text in the fixture while leaving different text at its old line number. Reopen the file and verify `Original line n · Outdated draft: …` above the diff and no note at the old line. Tap the row to read the full text in Edit comment, then go Back to the same file. Confirm the original anchor and `outdated: true` with `GET /api/worktrees/:worktreeId/comments`. File drafts and ranges missing from the selected comparison also appear above the diff. A range that still matches the worktree but is absent from this comparison shows its original location with `Draft`.
 
 ## Gotchas
 
