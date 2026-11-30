@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { UpdateRecoveryError } from './errors/update-recovery-error.ts';
 import { failureDetail } from './failure-detail.ts';
 import { databaseFiles } from '@porcelain/storage';
-import { exists } from './json-file.ts';
+import { exists, syncPath } from './json-file.ts';
 
 export function backupLocation(
   root: string,
@@ -27,10 +27,15 @@ export const backupDatabase = Effect.fn('Installer.backupDatabase')(function* (
     yield* fs.makeDirectory(staging, { recursive: true, mode: 0o700 });
     for (const file of databaseFiles) {
       const source = pathApi.join(dataDirectory, file);
-      if (yield* exists(source))
-        yield* fs.copyFile(source, pathApi.join(staging, file));
+      if (yield* exists(source)) {
+        const target = pathApi.join(staging, file);
+        yield* fs.copyFile(source, target);
+        yield* syncPath(target);
+      }
     }
+    yield* syncPath(staging);
     yield* fs.rename(staging, destination);
+    yield* syncPath(pathApi.dirname(destination));
   }).pipe(
     Effect.ensuring(
       fs.remove(staging, { recursive: true, force: true }).pipe(Effect.orDie),
