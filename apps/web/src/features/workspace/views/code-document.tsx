@@ -671,11 +671,24 @@ function CodeSurface({
                 requested.nonce !== handledFile
               ) {
                 folds.setCollapsed([requestedEntry.id], false);
-                handle.scrollTo({
-                  type: 'item',
-                  id: requestedEntry.id,
-                  align: 'start',
-                });
+                if (requested.lines) {
+                  setSelection({
+                    id: requestedEntry.id,
+                    range: requested.lines,
+                  });
+                  handle.scrollTo({
+                    type: 'line',
+                    id: requestedEntry.id,
+                    lineNumber: requested.lines.end,
+                    side: requested.lines.side,
+                    align: 'center',
+                  });
+                } else
+                  handle.scrollTo({
+                    type: 'item',
+                    id: requestedEntry.id,
+                    align: 'start',
+                  });
                 setFocusedId(requestedEntry.id);
                 setHandledFile(requested.nonce);
               }
@@ -717,10 +730,16 @@ function CodeSurface({
               (candidate) => candidate.id === composer?.id,
             );
             const composing = note.composing;
+            const diffSurface =
+              range?.kind === 'branch' ? 'branch-file' : 'change';
+            const surface: 'file' | 'branch-file' | 'change' = compactThreads
+              ? 'file'
+              : diffSurface;
             const anchor =
               composing && entry
                 ? {
                     kind: 'lines' as const,
+                    surface,
                     path: entry.path,
                     ...composing,
                     text:

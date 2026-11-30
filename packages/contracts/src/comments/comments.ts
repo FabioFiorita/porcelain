@@ -3,6 +3,7 @@ import type { WorktreeParams } from '../shared/worktree-params.ts';
 import { Schema } from 'effect';
 import {
   commentSideSchema,
+  commentSurfaceSchema,
   draftCommentViewSchema,
   generalReviewCommentSchema,
   githubUnavailableReasonSchema,
@@ -31,6 +32,7 @@ const commentAnchorRequestSchema = Schema.Union([
     kind: Schema.Literal('lines'),
     path: relativePathSchema,
     side: commentSideSchema,
+    surface: Schema.optional(commentSurfaceSchema),
     start: lineNumber,
     end: lineNumber,
     text: Schema.String.check(Schema.isMaxLength(MAX_SNAPSHOT_LENGTH)),

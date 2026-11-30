@@ -1,3 +1,8 @@
+import type { CommentAnchor } from '@porcelain/client/comments/rules';
+type LineRange = Pick<
+  Extract<CommentAnchor, { kind: 'lines' }>,
+  'side' | 'start' | 'end'
+>;
 import { shortOid } from '@porcelain/client/history/rules';
 
 export type DocumentRef =
@@ -45,6 +50,17 @@ export function pullRequestDocument(input: {
       ? {}
       : { environmentId: input.environmentId }),
   };
+}
+
+export function openCommentLines(open: OpenDocument) {
+  return (
+    anchor: Extract<CommentAnchor, { kind: 'lines' }>,
+    surface: NonNullable<typeof anchor.surface>,
+  ) =>
+    open(
+      { kind: surface, path: anchor.path },
+      { path: anchor.path, lines: anchor },
+    );
 }
 
 export function entryKey(ref: DocumentRef): string {
@@ -176,6 +192,7 @@ export function withDocument(
 export type OpenDocument = (
   ref: DocumentRef,
   options?: {
+    lines?: LineRange;
     toSide?: boolean;
     preserveFocus?: boolean;
     path?: string;
@@ -184,6 +201,7 @@ export type OpenDocument = (
 ) => void;
 
 export type DocumentFileTarget = {
+  lines?: LineRange | undefined;
   path: string;
   entry?: string | undefined;
   nonce: number;

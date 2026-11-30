@@ -27,6 +27,7 @@ const proseFields = {
   stillUnclear: walkthroughContentSchema.fields.stillUnclear,
 };
 const stopFields = {
+  paths: Schema.optional(Schema.Array(Schema.String)),
   title: Schema.String,
   explanation: Schema.String,
 };
@@ -130,7 +131,9 @@ Return JSON with:
 - title: 3 to 7 words naming what this change does. It becomes the worktree's name in a sidebar. No ticket numbers, no file names.
 - summary: at most 3 sentences, before and after.
 - growth: how the system's shape changed, each with change ("added", "changed" or "removed"), what and note (one line). Empty if the shape did not change.
+- Use recorded decisions as context. When the reason for a choice is known, explain it and ask only what is still open. If the build conversation is unavailable, describe what the change establishes. Missing historical rationale alone does not create a decision.
 - stops: the tour, empty when outcome is "nothing". Usually 2 to 6, at most 8, each building on the last: data shape or contract first, then what implements it, then what uses it. Each stop has:
+  - paths: assign changed files to the step that owns their behavior, independently of evidence. Use exact repo-relative files or directory prefixes ending in /. More specific paths take precedence. Include tests alongside the behavior they prove. Cover the main implementation, tests and tooling in meaningful groups. Leave genuinely unrelated files outside the tour.
   - title: a claim about what this stop accomplishes, not a file name.
   - explanation: 2 to 4 sentences, before and after. Never narrate code line by line.
   - ${
@@ -144,7 +147,7 @@ Return JSON with:
 Block catalog:
 - diff_excerpt: path, side ("new" or "old"), start, end and caption. Choose 3 to 25 lines within one hunk of the captured diff. For a rename, use the old path only on the old side.
 - before_after: before and after, each with assetId and shows. Use two different existing PR images you inspected that actually depict before and after. Omit if either is missing.
-- files: files, each with path and note. Use changed paths from the capture. Group mechanical files in a last stop.
+- files: files, each with path and note. Use changed paths from the capture. Show representative files. Use paths for complete membership.
 - checks: headOid, the captured head (${job.run.headOid}). Only use when results are recorded above. Porcelain supplies the results.
 - callout: attention with kind ("tradeoff", "contract", "product", "risk" or "accessibility"), note (why it matters) and question (the decision). comparison is optional and has columns (two options, each a short label naming what the product would do), rows (up to six pairs of short text cells) and implemented (the column the captured change already does, copied exactly; omit it when the change does neither). Use only for a real decision or risk.
 - diagram: layout ("flow" left to right, "layers" top to bottom, or "sequence" where edge order is time), optional title, nodes (2 to 12) and edges (1 to 20). Each node has id, label (a code name of at most 28 characters), optional kind ("file", "function", "type", "component", "route", "table", "test" or "external"), note (one line, at most 80 characters), mark ("added", "changed", "removed" or "unchanged") and anchor (path, with optional lines: side, start and end within one hunk of the captured diff). Each edge has from, to, optional label of at most 24 characters ("calls", "reads", "returns"…) and mark ("added" or "removed"). Node ids are unique and every edge joins two different nodes, or the diagram is dropped. Use one only when relationships matter: a new call path, a changed data flow or a moved responsibility. Anchor nodes to changed files and real lines. Never draw anything the diff does not show.
