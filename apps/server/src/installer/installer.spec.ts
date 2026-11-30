@@ -24,6 +24,7 @@ import {
 } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it } from 'vite-plus/test';
 import type { OwnerProbe } from '../ports/owner-probe.ts';
 import { acquireDirectoryLock } from '../runtime/directory-lock.ts';
@@ -532,7 +533,7 @@ async function killedTrial(boot: 'current' | 'previous') {
       witness: backup,
     }),
   );
-  return { journal, owner, backup, exitedPid };
+  return { journal, owner, backup };
 }
 
 it.each(['current', 'previous'] as const)(
@@ -552,31 +553,36 @@ it.each(['current', 'previous'] as const)(
 );
 
 it('retains trial ownership after staging fails so another recovery command can roll back', async () => {
-  const { journal, owner, backup, exitedPid } = await killedTrial('current');
-  const files = await Effect.runPromise(
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      return {
-        ...fs,
-        copyFile: (from: string, to: string) =>
-          fs.copyFile(
-            from.startsWith(backup) ? join(root, 'failed-copy') : from,
-            to,
-          ),
-      };
-    }).pipe(Effect.provide(NodeServices.layer)),
+  const { journal, owner, backup } = await killedTrial('current');
+  const unavailable = join(home, 'unavailable-backup');
+  renameSync(backup, unavailable);
+  const recovery = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(
+        new URL('../../spec/kit/recover-service.ts', import.meta.url),
+      ),
+      home,
+      source,
+    ],
+    { encoding: 'utf8' },
   );
-  await expect(
-    execute({ action: 'recover' }, '2.0.0', source, files),
-  ).rejects.toThrow('Could not prepare database backup');
+  expect(recovery.stderr).toContain('Could not prepare database backup');
+  expect(recovery.status).toBe(1);
   expect(readDatabase(database())).toBe('interrupted database');
-  const retained = Schema.decodeUnknownSync(
-    Schema.fromJsonString(
-      Schema.Struct({ token: Schema.String, witness: Schema.String }),
-    ),
-  )(readFileSync(owner, 'utf8'));
-  expect(retained.witness).toBe(backup);
-  writeFileSync(owner, JSON.stringify({ ...retained, pid: exitedPid }));
+  expect(JSON.parse(readFileSync(owner, 'utf8'))).toMatchObject({
+    pid: recovery.pid,
+    witness: backup,
+    ...(process.platform === 'linux'
+      ? {
+          bootId: readFileSync(
+            '/proc/sys/kernel/random/boot_id',
+            'utf8',
+          ).trim(),
+        }
+      : {}),
+  });
+  renameSync(unavailable, backup);
   await expect(execute({ action: 'recover' }, '2.0.0')).resolves.toMatchObject({
     result: { recovered: true },
   });
