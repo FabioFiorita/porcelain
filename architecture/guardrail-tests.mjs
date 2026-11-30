@@ -1061,7 +1061,7 @@ ${reuse.run}`;
         'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
       });
       for (const fixture of entry.webE2eCases) {
-        const release = fixture.specs.length === 0;
+        const release = fixture.jobTotal !== undefined;
         const runBrowser = browser.steps.find(
           (step) =>
             step.if ===
@@ -1071,35 +1071,52 @@ ${reuse.run}`;
         );
 
         const shell = `pnpm() {
-  [[ "$1 $2 $3" == "--filter @porcelain/web test:e2e" ]] || return 2
+  [[ "$1 $2" == "--filter @porcelain/web" ]] || return 2
+  if [[ "$3 $4 $5" == "exec node spec/e2e/global-setup.ts" ]]; then
+    [[ -d "$PORCELAIN_E2E_SERVER_BUILD" ]] || return 2
+    touch "$PORCELAIN_E2E_SERVER_BUILD/built"
+    printf 'build disposable server\\n'
+    [[ "$REJECT" != build ]]
+    return
+  fi
+  [[ "$3" == test:e2e ]] || return 2
   shift 3
+  [[ "$SHARED_BUILD" == false || -f "$PORCELAIN_E2E_SERVER_BUILD/built" ]] || return 2
   printf '%s\\n' "$*"
   [[ "$1" != "$REJECT" ]]
 }
 ${runBrowser.run
   .replace('${{ matrix.shard }}', '"$SHARD"')
   .replace('${{ strategy.job-total }}', '"$JOB_TOTAL"')}`;
-        const result = spawnSync(
-          'bash',
-          ['-e', '-o', 'pipefail', '-c', shell],
-          {
-            encoding: 'utf8',
-            env: {
-              ...process.env,
-              SHARD: fixture.shard,
-              JOB_TOTAL: fixture.jobTotal ?? '1',
-              SPECS: JSON.stringify(fixture.specs),
-              REJECT: fixture.reject ?? '',
+        const root = fixtureRoot('porcelain-ci-web-e2e-');
+        try {
+          const result = spawnSync(
+            'bash',
+            ['-e', '-o', 'pipefail', '-c', shell],
+            {
+              encoding: 'utf8',
+              env: {
+                ...process.env,
+                TMPDIR: root,
+                SHARD: fixture.shard,
+                JOB_TOTAL: fixture.jobTotal ?? '1',
+                SPECS: JSON.stringify(fixture.specs),
+                SHARED_BUILD: String(fixture.specs.length > 1),
+                REJECT: fixture.reject ?? '',
+              },
             },
-          },
-        );
-        if (result.error) throw result.error;
-        strictEqual(result.status, fixture.status, fixture.name);
-        deepStrictEqual(
-          result.stdout.trim().split('\n'),
-          fixture.commands,
-          fixture.name,
-        );
+          );
+          if (result.error) throw result.error;
+          strictEqual(result.status, fixture.status, fixture.name);
+          deepStrictEqual(
+            result.stdout.trim().split('\n').filter(Boolean),
+            fixture.commands,
+            fixture.name,
+          );
+          deepStrictEqual(globSync('*', { cwd: root }), [], fixture.name);
+        } finally {
+          rmSync(root, { recursive: true, force: true });
+        }
         process.stdout.write(`PASS ci-required-checks: ${fixture.name}\n`);
       }
       const gate = workflow.jobs.checks;

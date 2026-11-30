@@ -6870,6 +6870,7 @@ export const guardrailCases = [
           'spec/e2e/access-pairing.e2e.ts',
         ],
         commands: [
+          'build disposable server',
           'spec/e2e/projects-manual-selection.e2e.ts --workers=1',
           'spec/e2e/access-pairing.e2e.ts --workers=1',
         ],
@@ -6883,6 +6884,7 @@ export const guardrailCases = [
           'spec/e2e/app-routing.e2e.ts',
         ],
         commands: [
+          'build disposable server',
           'spec/e2e/access-pairing.e2e.ts --workers=1',
           'spec/e2e/app-routing.e2e.ts --workers=1',
         ],
@@ -6896,7 +6898,35 @@ export const guardrailCases = [
           'spec/e2e/access-pairing.e2e.ts',
         ],
         reject: 'spec/e2e/projects-manual-selection.e2e.ts',
-        commands: ['spec/e2e/projects-manual-selection.e2e.ts --workers=1'],
+        commands: [
+          'build disposable server',
+          'spec/e2e/projects-manual-selection.e2e.ts --workers=1',
+        ],
+        status: 1,
+      },
+      {
+        name: 'a failed build fails the browser job before running any spec',
+        shard: '1',
+        specs: [
+          'spec/e2e/projects-manual-selection.e2e.ts',
+          'spec/e2e/access-pairing.e2e.ts',
+        ],
+        reject: 'build',
+        commands: ['build disposable server'],
+        status: 1,
+      },
+      {
+        name: 'a smoke-only browser job lets Playwright own its single build',
+        shard: '1',
+        specs: ['spec/e2e/access-pairing.e2e.ts'],
+        commands: ['spec/e2e/access-pairing.e2e.ts --workers=1'],
+        status: 0,
+      },
+      {
+        name: 'an empty selection fails the browser job before building',
+        shard: '1',
+        specs: [],
+        commands: [],
         status: 1,
       },
     ],

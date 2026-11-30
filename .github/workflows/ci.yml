@@ -247,12 +247,19 @@ jobs:
       - run: pnpm exec playwright install --only-shell chromium
       - if: env.RELEASE_LANE == 'true'
         run: pnpm --filter @porcelain/web test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-      - if: env.RELEASE_LANE != 'true'
+      - name: Run selected browser specs
+        if: env.RELEASE_LANE != 'true'
         env:
           SPECS: ${{ needs.affected.outputs.e2e }}
         run: |
           mapfile -d '' files < <(jq -j '.[] | ., "\u0000"' <<< "$SPECS")
           (( ${#files[@]} > 0 ))
+          if (( ${#files[@]} > 1 )); then
+            PORCELAIN_E2E_SERVER_BUILD=$(mktemp -d -t porcelain-server-build-XXXXXXXXXX)
+            trap 'rm -rf -- "$PORCELAIN_E2E_SERVER_BUILD"' EXIT
+            export PORCELAIN_E2E_SERVER_BUILD
+            pnpm --filter @porcelain/web exec node spec/e2e/global-setup.ts
+          fi
           for spec in "${files[@]}"; do
             pnpm --filter @porcelain/web test:e2e "$spec" --workers=1
           done
