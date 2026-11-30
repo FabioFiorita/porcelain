@@ -14,10 +14,8 @@ import {
   RequestError,
   SAVED_CONNECTION_REJECTED,
 } from '../../../shared/api/request-error.ts';
-import { readRemoteRoute } from '../queries/environments.ts';
-import { remoteStatus } from '../rules/remotes.ts';
+import { readRemoteRoutes } from '../queries/environments.ts';
 import type { AccessPlatformValue } from '../ports/access-platform.ts';
-import { REMOTE_ROUTE_TIMEOUT_MS } from '../../../config/limits.ts';
 
 export function createRouteTransport(
   remote: Remote,
@@ -42,26 +40,17 @@ export function createRouteTransport(
       if (active.value) return active.value;
       if (routes.every((route) => failedRoutes.has(route.address)))
         failedRoutes.clear();
-      let refused = 0;
-      for (const route of routes) {
-        if (failedRoutes.has(route.address)) continue;
-        const result = yield* readRemoteRoute(
-          route,
-          remote.environmentId,
-          send,
-        ).pipe(Effect.timeoutOption(REMOTE_ROUTE_TIMEOUT_MS));
-        if (
-          Option.isSome(result) &&
-          remoteStatus(remote, result.value).kind === 'online'
-        ) {
-          active.set(route);
-          return route;
-        }
-        if (Option.isSome(result) && result.value.kind === 'unauthorized')
-          refused++;
+      const { matched, answers } = yield* readRemoteRoutes(
+        remote,
+        routes.filter((route) => !failedRoutes.has(route.address)),
+        send,
+      );
+      if (matched) {
+        active.set(matched.route);
+        return matched.route;
       }
       failedRoutes.clear();
-      if (refused === routes.length)
+      if (routes.every((route) => answers.get(route)?.kind === 'unauthorized'))
         return yield* Effect.fail(
           new RequestError({
             status: 401,
