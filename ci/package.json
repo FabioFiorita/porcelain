@@ -1,7 +1,7 @@
 {
   "name": "@porcelain/ci",
   "private": true,
-  "description": "Workspace package for the CI planners and the landing loop that merges pull requests.",
+  "description": "Workspace package for the CI planners that select checks and runtime jobs.",
   "type": "module",
   "scripts": {
     "test": "pnpm --dir .. test --project @porcelain/ci"

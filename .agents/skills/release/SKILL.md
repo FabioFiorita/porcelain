@@ -7,7 +7,7 @@ description: Release a new Porcelain version (the npm package and the notarized 
 
 The version in the root `package.json` is the one version for the npm package `@fabiofiorita/porcelain`, the Mac app and its server. Pushing a tag `v<version>` runs `.github/workflows/release.yml`: it builds the notarized Mac disk image and the update files, creates the GitHub release with them and generated notes, then checks the packed npm package and publishes it. A final, separate job installs the published package from npm. The releasing agent then rewrites those notes for users (step 7). The owner approves every release.
 
-1. **Bump.** Set `version` in the root `package.json` (minor for features, patch for fixes). Open a pull request `Release <version>`. The landing workflow marks it `decision`; ask the owner, and after their yes add the `approved` label, which merges it once CI is green.
+1. **Bump.** Set `version` in the root `package.json` (minor for features, patch for fixes). Open a pull request `Release <version>`. It is a one-way door: merge it once the owner approves and CI is green.
 2. **Promote.** Before opening a PR, look up CI for the current `main` commit on GitHub.
 
    ```sh
@@ -18,12 +18,14 @@ The version in the root `package.json` is the one version for the npm package `@
 
    Open the run from the list with `gh run view <run-id> --repo "$repo"` and confirm both the workflow and its `main checks` job succeeded. If the run is missing, queued, or in progress, check again later. If it fails, inspect the failed jobs and fix the failure on `main` or rerun a transient failure. Recheck the GitHub `main` SHA just before opening the PR. If it changed, check CI for the new SHA first.
 
-   Open the PR from this repository’s `main` into `release`. The `release checks` gate links to the successful run for the exact PR head when the promotion merge has the same tree. If that run is unavailable or the merge has a different tree, the promotion runs the same full suites. Fix failures on main. `Release verdict` merges the promotion with a merge commit once `release checks` passes.
+   Open the PR from this repository’s `main` into `release`. The `release checks` gate links to the successful run for the exact PR head when the promotion merge has the same tree. If that run is unavailable or the merge has a different tree, the promotion runs the same full suites. Fix failures on main. Once `release checks` passes on the PR head, merge it with `gh pr merge "$promotion" --merge --match-head-commit <head>`.
 
    While the promotion qualifies, merge only fixes it waits for into `main`. When a fix made during qualification fails twice, restore the previous release's behavior for that area instead of patching again, and redesign it on `main` after the tag.
-3. **Pin the tested candidate.** Read the merged promotion’s `headRefOid` from `gh pr view "$promotion" --json state,baseRefName,headRefName,headRefOid,mergeCommit`. Confirm the PR merged from main into release and its head passed both required checks. Set `candidate` to that head, verify its root package version, and confirm its tree matches the promotion merge with `git diff --exit-code "$candidate" "$merge"`.
+
+3. **Pin the tested candidate.** Read the merged promotion’s `headRefOid` from `gh pr view "$promotion" --json state,baseRefName,headRefName,headRefOid,mergeCommit`. Confirm the PR merged from main into release and its head passed `release checks`. Set `candidate` to that head, verify its root package version, and confirm its tree matches the promotion merge with `git diff --exit-code "$candidate" "$merge"`.
 
    In an isolated checkout at `$candidate`, use the relevant verification skills to drive the journeys that changed since the previous release. For mobile, use the affected device class and platform, including both orientations for shared tablet changes. Record the candidate SHA, CI link, journeys driven and any outstanding proof.
+
 4. **Rehearse build or release changes.** Use `gh workflow run release.yml --ref main` when the build or release workflow changed. Dispatch while `main` points at `$candidate`, then verify the rehearsal's `headSha` and successful `mac` job. If `main` advanced before rehearsal, qualify the new candidate with the owner. The tag workflow verifies signing, notarization and Gatekeeper acceptance before publishing the Mac artifacts.
 5. **Tag.** Tag the qualified SHA with `git tag -a "v$version" "$candidate" -m "Porcelain $version"`, then push that tag with `git push origin "refs/tags/v$version"`. The workflow validates the version, the merged promotion and the exact qualified tree. Re-runs preserve an existing GitHub release and skip an npm version that is already published.
 6. **Confirm.** Watch `gh run list --workflow release.yml`. The release is done when `npm view @fabiofiorita/porcelain dist-tags` shows the version as `latest` and the GitHub release carries `Porcelain-<version>-arm64.dmg`, `Porcelain-<version>-arm64-mac.zip` and `latest-mac.yml`.

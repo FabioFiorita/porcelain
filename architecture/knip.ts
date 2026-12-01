@@ -120,7 +120,7 @@ export default {
       project: ['**/*.ts'],
     },
     ci: {
-      entry: ['review.ts', '*.spec.ts'],
+      entry: ['check-plan.ts', 'runtime-plan.ts', '*.spec.ts'],
       project: ['*.ts'],
     },
     'apps/desktop': {
