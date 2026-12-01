@@ -26,6 +26,7 @@ declare module 'vitest/browser' {
         | 'reject-send'
         | 'other-worktree'
         | 'revision'
+        | 'legacy-line'
         | 'two-branches',
     ) => Promise<string>;
     porcelainProfileMarkdownAutosave: (

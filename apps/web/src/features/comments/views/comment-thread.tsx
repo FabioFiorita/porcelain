@@ -1,3 +1,5 @@
+import { useCommentList } from '../store';
+import { notify } from '@/shared/views/notify';
 import { useState } from 'react';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 import type {
@@ -19,7 +21,9 @@ import {
   useCommentSubmission,
   useRemoveComment,
 } from '../commands/comments';
-import type { CommentOwner } from '../queries/comments';
+import { useBranchChanges, useReviewOverview } from '@/features/changes/index';
+import { AsyncResult } from 'effect/reactivity';
+import type { LineAnchor, CommentOwner } from '../queries/comments';
 
 const MAX_LENGTH = 8000;
 
@@ -28,6 +32,7 @@ function CommentComposer({
   initial = '',
   label,
   submitLabel = 'Comment',
+  onSaved,
   onSubmit,
   onClose,
 }: {
@@ -35,6 +40,7 @@ function CommentComposer({
   initial?: string;
   label: string;
   submitLabel?: string;
+  onSaved?: () => void;
   onSubmit: (text: string) => Promise<unknown>;
   onClose: () => void;
 }) {
@@ -43,7 +49,7 @@ function CommentComposer({
     waiting,
     failure,
     submit: save,
-  } = useCommentSubmission(onSubmit, onClose);
+  } = useCommentSubmission(onSubmit, onSaved ?? onClose);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const trimmed = text.trim();
   const submit = () => {
@@ -129,20 +135,69 @@ function IconAction({
   );
 }
 
+function LegacyLineJump({
+  owner,
+  anchor,
+  navigate,
+}: {
+  owner: CommentOwner;
+  anchor: LineAnchor;
+  navigate: (surface: 'branch-file' | 'change') => void;
+}) {
+  const branch = useBranchChanges(
+    owner.scope,
+    owner.context.connection,
+    owner.base,
+  ).result;
+  const overview = useReviewOverview(owner.scope, owner.context.connection);
+  if (!AsyncResult.isSuccess(branch) || !AsyncResult.isSuccess(overview))
+    return null;
+  const committed = branch.value.files.some(
+    (file) => file.path === anchor.path,
+  );
+  const dirty = overview.value.changes.some(
+    (file) => file.path === anchor.path,
+  );
+  if (committed === dirty) return null;
+  return (
+    <JumpButton
+      onClick={() => navigate(committed ? 'branch-file' : 'change')}
+    />
+  );
+}
+
+function JumpButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button size="xs" variant="link" onClick={onClick}>
+      Go to lines
+    </Button>
+  );
+}
+
 export function DraftCard({
   owner,
   comment,
   location,
+  onLeave,
 }: {
   owner: CommentOwner;
   comment: DraftComment;
   location?: string;
+  onLeave?: (() => void) | undefined;
 }) {
   const [editing, setEditing] = useState(false);
   const { failure, waiting, remove } = useRemoveComment(owner, comment.id);
   const commands = useCommentCommands(owner);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const published = comment.publication.status === 'published';
+  const anchor = comment.anchor;
+  const surface = anchor.kind === 'lines' ? anchor.surface : undefined;
+  const navigate = (surface: NonNullable<LineAnchor['surface']>) => {
+    if (anchor.kind === 'lines' && owner.jump) {
+      onLeave?.();
+      owner.jump(anchor, surface);
+    }
+  };
   if (editing)
     return (
       <CommentComposer
@@ -207,6 +262,15 @@ export function DraftCard({
       <p className="text-ui whitespace-pre-wrap text-foreground">
         {comment.text}
       </p>
+      {owner.jump &&
+        location &&
+        anchor.kind === 'lines' &&
+        !comment.outdated &&
+        (surface ? (
+          <JumpButton onClick={() => navigate(surface)} />
+        ) : (
+          <LegacyLineJump owner={owner} anchor={anchor} navigate={navigate} />
+        ))}
       {failure && (
         <p role="alert" className="text-caption text-destructive">
           {failure}
@@ -232,6 +296,7 @@ export function CommentThread({
   className?: string;
 }) {
   const commands = useCommentCommands(owner);
+  const [, showComments] = useCommentList(owner.scope.worktreeId);
   if (drafts.length === 0 && !composing) return null;
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -244,6 +309,17 @@ export function CommentThread({
           label="New comment"
           onSubmit={(text) => commands.add.run({ anchor, text })}
           onClose={onClose}
+          onSaved={() => {
+            onClose();
+            notify({
+              title: 'Saved as draft',
+              type: 'success',
+              actionProps: {
+                children: 'View comment',
+                onClick: () => showComments(true),
+              },
+            });
+          }}
         />
       )}
     </div>

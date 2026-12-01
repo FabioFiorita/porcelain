@@ -67,7 +67,7 @@ export function ChangeRow({
   onDiscard?: () => void;
   indented?: boolean;
   commentCount?: number | undefined;
-  onComment?: () => void;
+  onComment?: (composing: boolean) => void;
 }) {
   const label = `${basename(path)}${scopes.length > 0 ? ` · ${scopes.join(' + ')}` : ''}`;
   const act = (id: ReviewSidebarAction['id']) => {
@@ -94,7 +94,7 @@ export function ChangeRow({
         onDiscard?.();
         break;
       case 'comment':
-        onComment?.();
+        onComment?.(true);
         break;
     }
   };
@@ -148,19 +148,21 @@ export function ChangeRow({
             />
             <FileTreeIcon path={path} className="size-3.5 shrink-0" />
             <TruncatedText className="min-w-0 flex-1" text={basename(path)} />
-            {commentCount > 0 && (
-              <span
-                aria-label={
-                  commentCount === 1 ? '1 comment' : `${commentCount} comments`
-                }
-                className="flex shrink-0 items-center gap-0.5 text-2xs text-muted-foreground tabular-nums"
-              >
-                <MessageSquareIcon aria-hidden className="size-3" />
-                {commentCount}
-              </span>
-            )}
             {trailing}
           </button>
+          {commentCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onComment?.(false)}
+              aria-label={
+                commentCount === 1 ? '1 comment' : `${commentCount} comments`
+              }
+              className="flex shrink-0 items-center gap-0.5 text-2xs text-muted-foreground tabular-nums"
+            >
+              <MessageSquareIcon aria-hidden className="size-3" />
+              {commentCount}
+            </button>
+          )}
           {tick && (
             <ReviewTick
               path={path}

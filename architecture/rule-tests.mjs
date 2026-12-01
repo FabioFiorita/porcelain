@@ -53,7 +53,6 @@ function diagnosticFixture(entry) {
       'scripts/style.ts',
       'architecture/duplicate-policy.ts',
       'architecture/duplicate-ceilings.json',
-      'architecture/github-head-lookup.ts',
     ]) {
       mkdirSync(dirname(join(directory, path)), { recursive: true });
       cpSync(new URL(path, root), join(directory, path));

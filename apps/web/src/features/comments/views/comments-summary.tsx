@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import {
   commentSpread,
   draftCountLabel,
@@ -6,11 +6,11 @@ import {
   postedComments,
 } from '@porcelain/client/comments/rules';
 import { useComments, type CommentOwner } from '../queries/comments';
-import { CommentsDialog } from './comments-dialog';
+import { useCommentList } from '../store';
 
 export function CommentsSummary({ owner }: { owner: CommentOwner }) {
   const { view } = useComments(owner);
-  const [open, setOpen] = useState(false);
+  const [, setOpen] = useCommentList(owner.scope.worktreeId);
   const comments = openComments(view);
   const count = comments.length;
   const posted = postedComments(view).length;
@@ -38,7 +38,7 @@ export function CommentsSummary({ owner }: { owner: CommentOwner }) {
               · {commentSpread(comments)}
             </span>
           </>,
-          'Publish review',
+          'View comments',
         )}
       {count === 0 &&
         posted > 0 &&
@@ -51,7 +51,6 @@ export function CommentsSummary({ owner }: { owner: CommentOwner }) {
       {count === 0 && posted === 0 && (
         <p className="py-1 text-ui text-muted-foreground">No draft comments</p>
       )}
-      <CommentsDialog owner={owner} open={open} onOpenChange={setOpen} />
     </>
   );
 }

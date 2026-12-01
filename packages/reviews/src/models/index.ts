@@ -27,6 +27,7 @@ export type {
 } from './pull-request.ts';
 export {
   commentSideSchema,
+  commentSurfaceSchema,
   draftCommentAnchorSchema,
   draftCommentViewSchema,
   inlineReviewCommentSchema,

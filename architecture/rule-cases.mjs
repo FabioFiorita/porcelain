@@ -921,64 +921,6 @@ const nativeLaneCases = [
 ];
 
 export default [
-  ...[
-    [
-      'ci/explain-failure.ts',
-      'const pulls = `repos/${repository}/pulls`; gh(["api", `${pulls}?state=open&head=${head}`]);',
-    ],
-    [
-      'ci/explain-failure.ts',
-      'const commit = `repos/${repository}/commits/${sha}`; gh(["api", `${commit}/pulls`]);',
-    ],
-    [
-      'ci/explain-failure.ts',
-      'const options = ["-f", `head=${head}`] as const; gh(["api", pulls, ...options]);',
-    ],
-    [
-      'scripts/pulls.ts',
-      'execFileSync("gh", ["pr", "list", "--head", branch]);',
-    ],
-    ['scripts/pulls.ts', 'spawnSync("gh", ["pr", "list", "-H", branch]);'],
-    [
-      'scripts/pulls.ts',
-      'execSync("gh api repos/owner/repo/pulls --method GET -f head=main");',
-    ],
-  ].map(([path, invalid]) => ({
-    rule: 'ci-pull-request-resolver',
-    path,
-    valid:
-      'const args = ["api", pulls, "-f", "state=open"]; execFileSync("gh", args);',
-    invalid,
-    errors: 1,
-  })),
-
-  {
-    rule: 'ci-pull-request-resolver',
-    path: 'ci/explain-failure.ts',
-    valid:
-      "import { resolveWorkflowPullRequest } from './github.ts'; resolveWorkflowPullRequest(repository, head);",
-    invalid: 'gh(["api", `repos/${repository}/commits/${headSha}/pulls`]);',
-    errors: 1,
-  },
-  {
-    rule: 'ci-pull-request-resolver',
-    path: 'ci/review.ts',
-    validPath: 'ci/github.ts',
-    valid:
-      'function resolveWorkflowPullRequest(repository, head) { return pages(Pulls, `repos/${repository}/pulls?state=open&head=${head}`); }',
-    invalid: 'pages(Pulls, base + "/pulls?state=open&" + "head=" + head);',
-    errors: 1,
-  },
-  {
-    rule: 'ci-pull-request-resolver',
-    path: 'ci/review.ts',
-    validPath: 'ci/review.spec.ts',
-    valid: 'const endpoint = "pulls?head=owner:branch";',
-    invalid:
-      'fetch("https://api.github.com/repos/owner/repo/pulls?head=owner:branch");',
-    errors: 1,
-  },
-
   {
     rule: 'pending-control-owner',
     path: 'apps/web/src/features/history/views/file-timeline.tsx',
@@ -5959,15 +5901,6 @@ const styleConfigCases = [
     details: [toolOutput === '{}' ? '{}' : 'SyntaxError'],
   })),
   { name: 'canonical configs and empty source', status: 0, rules: [] },
-  {
-    name: 'shell scripts use the CI pull request resolver',
-    files: {
-      'scripts/resolve-pull.sh': 'gh pr list --head main\n',
-    },
-    status: 1,
-    rules: [],
-    findings: ['porcelain(ci-pull-request-resolver)'],
-  },
   ...[
     ['events-after-lane', 'warning', 1],
     ['use-case-input-is-contract', 'warning', 1],
@@ -6696,7 +6629,6 @@ export const guardrailCases = [
       ...[
         'package.json',
         '.github/workflows/ci.yml',
-        '.github/workflows/agent-review.yml',
         'ci/check-plan.ts',
         'pnpm-workspace.yaml',
       ].map((path) => ({
@@ -6797,10 +6729,6 @@ export const guardrailCases = [
       task: 'test:rules',
       path: 'packages/changes/src/models/index.ts',
     },
-  },
-  {
-    rule: 'ci-landing-completion',
-    workflowRun: { workflows: ['CI'], types: ['completed'] },
   },
   {
     rule: 'ci-promotion-reuse',

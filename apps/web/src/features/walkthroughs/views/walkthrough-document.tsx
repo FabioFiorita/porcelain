@@ -371,25 +371,25 @@ function Written({
         titles={content.stops.map((stop) => stop.title)}
       />
       {hasCode(code.sections.outside, code.branch) && (
-        <section
+        <details
           aria-labelledby="review-not-covered"
           className="flex flex-col gap-2.5 border-t pt-5"
         >
-          <h2
+          <summary
             id="review-not-covered"
             className="text-section font-semibold text-pretty"
           >
-            Not covered by the steps
-          </h2>
+            Other changed files ({outsideCount})
+          </summary>
           <ReviewCode
             document={props}
             entry="review:not-covered"
             code={code.sections.outside}
             branch={code.branch}
             eager={code.eager.outside}
-            label="Not covered by the steps"
+            label="Other changed files"
           />
-        </section>
+        </details>
       )}
       <WalkthroughMerge document={props} run={run} content={content} />
     </Column>

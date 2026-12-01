@@ -1,3 +1,4 @@
+import type { CommentAnchor } from '@porcelain/client/comments/rules';
 import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import {
   commentSelection,
@@ -7,7 +8,16 @@ import {
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 
+export type LineAnchor = Extract<CommentAnchor, { kind: 'lines' }>;
+
 export type CommentOwner = {
+  base?: string | undefined;
+  jump?:
+    | ((
+        anchor: LineAnchor,
+        surface: NonNullable<LineAnchor['surface']>,
+      ) => void)
+    | undefined;
   scope: ReviewScope;
   context: ConnectionContext;
 };

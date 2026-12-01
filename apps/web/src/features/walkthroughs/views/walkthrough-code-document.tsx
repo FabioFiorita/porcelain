@@ -85,6 +85,21 @@ export function WalkthroughCodeDocument({
     ),
   };
   const only = stopPaths(stop, renames);
+  if (only.length === 0)
+    return (
+      <section className="flex min-h-0 flex-1 flex-col">
+        <DocumentToolbar
+          inline
+          title={heading.title}
+          titleLabel={heading.titleLabel}
+        >
+          {heading.after}
+        </DocumentToolbar>
+        <p className="overflow-auto p-4 text-ui">
+          <RichText text={stop.explanation} />
+        </p>
+      </section>
+    );
   return <WalkthroughChangeDocument {...props} only={only} heading={heading} />;
 }
 

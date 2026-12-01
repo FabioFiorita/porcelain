@@ -1,9 +1,3 @@
-import {
-  githubHeadLookupArgs,
-  githubHeadLookupCommand,
-  githubHeadLookupEndpoint,
-  githubHeadLookupMessage,
-} from './github-head-lookup.ts';
 import { replacesGlobal } from './spec-globals.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
@@ -288,23 +282,6 @@ function staticString(node, context, depth = 0, placeholder) {
     return left === undefined || right === undefined ? undefined : left + right;
   }
   return read(constantInitializer(node, context));
-}
-
-function gitHubArguments(node, context, depth = 0) {
-  if (!node || depth > 8) return [];
-  if (node.type === 'ArrayExpression')
-    return node.elements.flatMap((element) =>
-      element?.type === 'SpreadElement'
-        ? gitHubArguments(element.argument, context, depth + 1)
-        : [staticString(element, context, 0, 'value') ?? 'value'],
-    );
-  if (node.type === 'TSAsExpression' || node.type === 'TSSatisfiesExpression')
-    return gitHubArguments(node.expression, context, depth + 1);
-  return gitHubArguments(
-    constantInitializer(node, context),
-    context,
-    depth + 1,
-  );
 }
 
 function propertyName(node, context) {
@@ -1558,59 +1535,6 @@ function primitiveValue(node) {
 export default {
   meta: { name: 'porcelain' },
   rules: {
-    'ci-pull-request-resolver': {
-      create(context) {
-        const path = repositoryPath(context);
-        if (!/^(?:ci|scripts)\//.test(path) || isSpec(context)) return {};
-        const report = (node) => {
-          if (
-            path === 'ci/github.ts' &&
-            context.sourceCode
-              .getAncestors(node)
-              .some(
-                (ancestor) =>
-                  ancestor.type === 'FunctionDeclaration' &&
-                  ancestor.id?.name === 'resolveWorkflowPullRequest',
-              )
-          )
-            return;
-          context.report({
-            node,
-            message: githubHeadLookupMessage,
-          });
-        };
-        const check = (node) => {
-          if (
-            node.parent?.type === 'BinaryExpression' &&
-            node.parent.operator === '+'
-          )
-            return;
-          const endpoint = staticString(node, context, 0, 'value') ?? '';
-          if (
-            githubHeadLookupEndpoint(endpoint) ||
-            githubHeadLookupCommand(endpoint)
-          )
-            report(node);
-        };
-        return {
-          Literal: check,
-          TemplateLiteral: check,
-          BinaryExpression(node) {
-            if (node.operator === '+') check(node);
-          },
-          CallExpression(node) {
-            const [first, second] = node.arguments;
-            const wrapped =
-              node.callee.type === 'Identifier' && node.callee.name === 'gh';
-            const args = wrapped ? first : second;
-            if (!wrapped && staticString(first, context) !== 'gh') return;
-            if (githubHeadLookupArgs(gitHubArguments(args, context)))
-              report(node);
-          },
-        };
-      },
-    },
-
     'hermes-array-methods': {
       create(context) {
         if (

@@ -6,15 +6,9 @@ Porcelain is built by one developer working with coding agents, and it moves qui
 
 ## How a pull request lands
 
-Pull requests into `main` run affected checks and a lightweight Decisions API check. The owner reviews outside contributions and consequential changes. Routine owner changes land after green checks. A maintainer can request a hosted review with `agent-review`.
+Pull requests into `main` run affected checks. The owner reviews outside contributions and consequential changes. Routine owner changes land after green checks.
 
-Open a promotion PR from `main` into `release` once `main checks` passes for the current `main` commit. The promotion can reuse that run when the merge has the same tree, and it also runs a hosted agent review. A version tag on the qualified commit publishes the release. The [release skill](.agents/skills/release/SKILL.md) describes the steps and gates.
-
-### Hosted automation
-
-Run `gh variable set AI_REVIEW --body off` to pause hosted review, CI failure explanations and the release-notes rewrite. While it is off, the landing workflow uses the existing `approved` label to land feature PRs after the owner approves their current head and CI passes. A release promotion waits for hosted review to be enabled. Published releases keep their GitHub-generated notes.
-
-Run `gh variable set AI_REVIEW --body on` to restore hosted automation. The verdict reuses a saved Decisions result or runs the lightweight Decisions check.
+Open a promotion PR from `main` into `release` once `main checks` passes for the current `main` commit. The promotion can reuse that run when the merge has the same tree. A version tag on the qualified commit publishes the release. The [release skill](.agents/skills/release/SKILL.md) describes the steps and gates.
 
 ## Architecture and decisions
 
@@ -40,8 +34,6 @@ Porcelain is a TypeScript monorepo using pnpm, Vite+ and Effect. The server owns
 ## Develop from source
 
 Use the Node version in [.node-version](.node-version) and the pnpm version named by `packageManager` in [package.json](package.json). Disposable server development also needs Git and either Linux with bubblewrap (`bwrap`) or macOS with `sandbox-exec`.
-
-The private Agent review, Explain CI failure and Release notes workflows retain Node 24.20.0 because their OpenAI SDK currently declares support for Node 22 and 24, with Node 26 forward-tested. Their runtime pins can move after the SDK's supported matrix includes Node 26 and their CI paths are qualified on it. This exception does not change the development or published server runtime range.
 
 ```sh
 git clone https://github.com/FabioFiorita/porcelain.git

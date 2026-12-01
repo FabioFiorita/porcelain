@@ -14,7 +14,20 @@ export type WalkthroughContent = Omit<BlockContent, 'stops' | 'version'> & {
 };
 
 function readBlockContent(content: BlockContent): WalkthroughContent {
-  return { ...content, stops: content.stops.map(readStop) };
+  const stops = content.stops.filter(
+    (stop, index) =>
+      !(
+        index === content.stops.length - 1 &&
+        stop.title === 'Everything else' &&
+        stop.explanation === 'These changed files complete the change.' &&
+        stop.blocks.every(
+          (block) =>
+            block.kind === 'files' &&
+            block.files.every((file) => file.note === 'Supporting change'),
+        )
+      ),
+  );
+  return { ...content, stops: stops.map(readStop) };
 }
 export type WalkthroughFailure = Extract<
   WalkthroughRun['state'],

@@ -10,8 +10,6 @@ import type {
 } from '../models/walkthrough.ts';
 import { capturedDiffHunk } from './captured-excerpt.ts';
 
-const LEFTOVER_TITLE = 'Everything else';
-
 function withUniqueTitles<Stop extends { readonly title: string }>(
   stops: readonly Stop[],
 ): Stop[] {
@@ -190,6 +188,16 @@ function qualifyDiagram(
   };
 }
 
+function fileOwner(owners: ReadonlyMap<string, Set<string>>, path: string) {
+  let key = path;
+  while (key) {
+    const owner = owners.get(key);
+    if (owner) return owner;
+    key = key.slice(0, key.lastIndexOf('/', key.length - 2) + 1);
+  }
+  return undefined;
+}
+
 export function qualifyWalkthrough(
   content: WalkthroughDraft,
   job: WalkthroughJob,
@@ -199,29 +207,53 @@ export function qualifyWalkthrough(
     return { ...content, stops: [], stillUnclear: [] };
   const covered = new Set<string>();
   const excerptedHunks = new Set<string>();
-  const stops = content.stops.map((stop) => {
+  const owners = new Map<string, Set<string>>();
+  const members = content.stops.map((stop) => {
+    const files = new Set<string>();
+    for (const path of stop.paths ?? []) {
+      if (!owners.has(path)) owners.set(path, files);
+    }
+    return files;
+  });
+  const assigned = new Set<string>();
+  for (const { path } of job.files) {
+    const owner = fileOwner(owners, path);
+    if (owner) {
+      owner.add(path);
+      assigned.add(path);
+    }
+  }
+  const stops = content.stops.map((stop, index) => {
     const qualified = stop.blocks.flatMap((block) => {
       const match = qualifyBlock(block, job, evidence, covered, excerptedHunks);
       return match === undefined ? [] : [match];
     });
     for (const item of qualified)
       for (const path of item.paths) covered.add(path);
-    return { ...stop, blocks: qualified.map((item) => item.block) };
+    const paths = members[index];
+    for (const { block, paths: cited } of qualified) {
+      const anchors =
+        block.kind === 'diagram'
+          ? block.nodes.flatMap((node) =>
+              node.anchor ? [node.anchor.path] : [],
+            )
+          : [];
+      for (const path of [...cited, ...anchors]) {
+        if (!assigned.has(path)) {
+          paths?.add(path);
+          assigned.add(path);
+        }
+      }
+    }
+    return {
+      title: stop.title,
+      explanation: stop.explanation,
+      ...(owners.size > 0 || stop.paths !== undefined
+        ? { paths: [...(paths ?? [])] }
+        : {}),
+      blocks: qualified.map((item) => item.block),
+    };
   });
-  const [first, ...rest] = job.files
-    .filter((file) => !covered.has(file.path))
-    .map((file) => ({ path: file.path, note: 'Supporting change' }));
-  if (first !== undefined) {
-    const block: WalkthroughBlock = { kind: 'files', files: [first, ...rest] };
-    const leftover = stops.find((stop) => stop.title === LEFTOVER_TITLE);
-    if (leftover) leftover.blocks.push(block);
-    else
-      stops.push({
-        title: LEFTOVER_TITLE,
-        explanation: 'These changed files complete the change.',
-        blocks: [block],
-      });
-  }
   return {
     ...content,
     outcome:
