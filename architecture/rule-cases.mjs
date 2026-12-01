@@ -923,15 +923,15 @@ const nativeLaneCases = [
 export default [
   ...[
     [
-      'ci/explain-failure.ts',
+      'ci/landing.ts',
       'const pulls = `repos/${repository}/pulls`; gh(["api", `${pulls}?state=open&head=${head}`]);',
     ],
     [
-      'ci/explain-failure.ts',
+      'ci/landing.ts',
       'const commit = `repos/${repository}/commits/${sha}`; gh(["api", `${commit}/pulls`]);',
     ],
     [
-      'ci/explain-failure.ts',
+      'ci/landing.ts',
       'const options = ["-f", `head=${head}`] as const; gh(["api", pulls, ...options]);',
     ],
     [
@@ -954,7 +954,7 @@ export default [
 
   {
     rule: 'ci-pull-request-resolver',
-    path: 'ci/explain-failure.ts',
+    path: 'ci/landing.ts',
     valid:
       "import { resolveWorkflowPullRequest } from './github.ts'; resolveWorkflowPullRequest(repository, head);",
     invalid: 'gh(["api", `repos/${repository}/commits/${headSha}/pulls`]);',

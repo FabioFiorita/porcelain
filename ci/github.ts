@@ -13,23 +13,7 @@ const CommitPull = Schema.Struct({
   base: Schema.Struct({ ref: Schema.String }),
 });
 
-const CurrentPull = Schema.Struct({
-  author_association: Schema.String,
-  state: Schema.String,
-  draft: Schema.Boolean,
-  head: Schema.Struct({
-    sha: Schema.String,
-    ref: Schema.String,
-    repo: Schema.NullOr(
-      Schema.Struct({ owner: Schema.Struct({ login: Schema.String }) }),
-    ),
-  }),
-  base: Schema.Struct({ ref: Schema.String }),
-});
-
 type WorkflowHead = { sha: string; owner: string; branch: string };
-
-const trustedAssociations = new Set(['OWNER', 'COLLABORATOR']);
 
 export function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -132,26 +116,6 @@ export function resolveWorkflowPullRequest(
     );
 }
 
-export function isCurrentTrustedPullRequest(
-  repository: string,
-  number: number,
-  head: WorkflowHead,
-  base: string,
-): boolean {
-  const pull = Schema.decodeUnknownSync(Schema.fromJsonString(CurrentPull))(
-    gh(['api', `repos/${repository}/pulls/${number}`]),
-  );
-  return (
-    trustedAssociations.has(pull.author_association) &&
-    pull.state === 'open' &&
-    !pull.draft &&
-    pull.head.sha === head.sha &&
-    pull.head.ref === head.branch &&
-    pull.head.repo?.owner.login.toLowerCase() === head.owner.toLowerCase() &&
-    pull.base.ref === base
-  );
-}
-
 const Check = Schema.Struct({
   name: Schema.String,
   conclusion: Schema.NullOr(Schema.String),
@@ -230,21 +194,6 @@ export function pullRequestCiRuns(
       ) || right.id - left.id,
   )[0];
   return { active: matching.some((run) => run.status !== 'completed'), latest };
-}
-
-export function isAncestor(
-  repository: string,
-  ancestor: string,
-  sha: string,
-): boolean {
-  try {
-    const status = Schema.decodeUnknownSync(
-      Schema.fromJsonString(Schema.Struct({ status: Schema.String })),
-    )(gh(['api', `repos/${repository}/compare/${ancestor}...${sha}`]));
-    return status.status === 'ahead';
-  } catch {
-    return false;
-  }
 }
 
 export function setStatus(

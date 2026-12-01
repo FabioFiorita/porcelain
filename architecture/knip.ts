@@ -120,13 +120,7 @@ export default {
       project: ['**/*.ts'],
     },
     ci: {
-      entry: [
-        'review.ts',
-        'advisory-review.ts',
-        'explain-failure.ts',
-        'release-notes.ts',
-        '*.spec.ts',
-      ],
+      entry: ['review.ts', '*.spec.ts'],
       project: ['*.ts'],
     },
     'apps/desktop': {
