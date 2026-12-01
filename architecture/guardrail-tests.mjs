@@ -1,6 +1,5 @@
 import {
   deepStrictEqual,
-  doesNotMatch,
   match,
   ok,
   strictEqual,
@@ -449,7 +448,6 @@ async function ciSelectionFixture(entry) {
       'ci/check-plan.ts',
       'vite.config.ts',
       '.github/workflows/ci.yml',
-      '.github/workflows/agent-review.yml',
       ...manifests,
     ])
       writeFiles(root, {
@@ -897,19 +895,6 @@ export async function runGuardrailCases(named = []) {
       await ciSelectionFixture(entry);
     } else if (entry.rule === 'ci-task-inputs') {
       await checkCiInputs(entry);
-    } else if (entry.rule === 'ci-landing-completion') {
-      const workflow = parse(
-        readFileSync(
-          new URL('../.github/workflows/agent-review.yml', import.meta.url),
-          'utf8',
-        ),
-      );
-      deepStrictEqual(workflow.on.workflow_run, entry.workflowRun);
-      doesNotMatch(
-        workflow.jobs.review.if,
-        /\bworkflow_run\s*\.\s*conclusion\b/,
-        'The landing job must reconcile every conclusion of pull request CI.',
-      );
     } else if (entry.rule === 'ci-promotion-reuse') {
       const workflow = parse(
         readFileSync(

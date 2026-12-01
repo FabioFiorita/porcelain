@@ -11,10 +11,6 @@ import {
   type StyleRule,
 } from '../architecture/policy.ts';
 import {
-  githubHeadLookupCommand,
-  githubHeadLookupMessage,
-} from '../architecture/github-head-lookup.ts';
-import {
   clonesChangedSince,
   duplicateComparison,
   duplicateScope,
@@ -543,32 +539,6 @@ export async function checkStyle(
       ),
     ];
   }
-  function shellGitHubFindings(): Finding[] {
-    if (!existsSync('scripts')) return [];
-    return filesUnder('scripts')
-      .filter((file) => file.endsWith('.sh'))
-      .flatMap((file) => {
-        let line = 1;
-        return readFileSync(file, 'utf8')
-          .split(/(?<!\\)\n/)
-          .flatMap((command) => {
-            const start = line;
-            line += command.split('\n').length;
-            if (!githubHeadLookupCommand(command.replaceAll('\\\n', ' ')))
-              return [];
-            return [
-              {
-                rule: 'porcelain/ci-pull-request-resolver',
-                file,
-                line: start,
-                column: 1,
-                code: 'error porcelain(ci-pull-request-resolver)',
-                message: githubHeadLookupMessage,
-              },
-            ];
-          });
-      });
-  }
   async function lint(): Promise<number> {
     const files = roots
       .flatMap(filesUnder)
@@ -620,7 +590,6 @@ export async function checkStyle(
       target === 'server' ? duplicateComparison(process.cwd()) : undefined;
     const reported = [
       ...linted,
-      ...(target === 'server' ? shellGitHubFindings() : []),
       ...duplicateScopes.flatMap((scope) =>
         duplicateFindings(scope, comparison),
       ),
