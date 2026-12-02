@@ -482,6 +482,9 @@ async function main() {
           HOME: root,
           TMPDIR: root,
           PORCELAIN_DEV_ROOT: root,
+          ...(process.env.PORCELAIN_DEV_TIMING === 'production'
+            ? { PORCELAIN_DEV_TIMING: 'production' }
+            : {}),
           ...(process.env.PORCELAIN_TEST_CLOCK === '1'
             ? { PORCELAIN_TEST_CLOCK: '1' }
             : {}),

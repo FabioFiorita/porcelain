@@ -716,6 +716,7 @@ test('a Git action that Git allows says the computer is offline when the compute
 
   const outage = await app.dropRemoteComputer(link);
   try {
+    await outage.healthFailure;
     await expect(stash).toHaveAttribute('aria-disabled', 'true');
     await stash.hover();
     await expect(page.getByRole('tooltip')).toHaveText(

@@ -25,14 +25,13 @@ import {
   LIVE_ACCESS_REVOKED_CLOSE_CODE,
   LIVE_CONNECT_TIMEOUT_MS,
   LIVE_PROBE_TIMEOUT_MS,
-  LIVE_RESUME_REFRESH_MS,
   LIVE_RECONNECT_BACKOFF,
   LIVE_RECONNECT_FIRST_MS,
   LIVE_RECONNECT_MAX_MS,
   LIVE_SUBSCRIPTION_BUFFER,
 } from '../../../config/limits.ts';
 
-function socketReason(error: unknown) {
+export function socketReason(error: unknown) {
   return error instanceof RpcClientError.RpcClientError ||
     Socket.isSocketError(error)
     ? error.reason
@@ -127,7 +126,6 @@ export function createLiveUpdates<E>(
         onReconnect();
       };
       const wakeups = yield* Queue.sliding<void>(1);
-      let refreshOnForeground = false;
       const foreground = Queue.take(wakeups);
       const retries = yield* Queue.sliding<void>(1);
       yield* Effect.acquireRelease(
@@ -138,26 +136,14 @@ export function createLiveUpdates<E>(
       );
       if (options?.activity) {
         const activity = options.activity;
-        let wasActive = activity.isActive();
         let suspended = false;
-        let inactiveAt = clock.monotonicTimeNanosUnsafe();
         yield* Effect.acquireRelease(
           Effect.sync(() =>
             activity.subscribe((event) => {
               if (event) record({ event: activityEvents[event] });
               if (event) suspended = event === 'suspend';
-              const active = !suspended && activity.isActive();
-              const now = clock.monotonicTimeNanosUnsafe();
-              if (!active && wasActive) inactiveAt = now;
-              refreshOnForeground ||= event === 'resume';
-              if (active) {
-                refreshOnForeground ||=
-                  !wasActive &&
-                  now - inactiveAt >=
-                    BigInt(LIVE_RESUME_REFRESH_MS) * 1_000_000n;
+              if (!suspended && activity.isActive())
                 Queue.offerUnsafe(wakeups, undefined);
-              }
-              wasActive = active;
             }),
           ),
           (unsubscribe) => Effect.sync(unsubscribe),
@@ -255,18 +241,12 @@ export function createLiveUpdates<E>(
             Effect.gen(function* () {
               yield* foreground;
               yield* Deferred.await(ready);
-              const refresh = refreshOnForeground;
-              refreshOnForeground = false;
               const beforeProbe = receivedFrames;
               yield* probe.pipe(
                 Effect.catchTag('TimeoutError', (error) =>
                   receivedFrames === beforeProbe ? Effect.fail(error) : probe,
                 ),
               );
-              if (refresh) {
-                refreshInPlace();
-                onNotice({ type: 'ready' });
-              }
             }),
           );
           const restart = Effect.forever(

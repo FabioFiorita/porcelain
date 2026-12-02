@@ -112,6 +112,13 @@ export const reviewLayout = {
     const frame = codeScroller(locator).getBoundingClientRect();
     return bounds.top >= frame.top && bounds.bottom <= frame.bottom;
   },
+  codeLineCursor(locator: Locator, number: number) {
+    const line = locator
+      .element()
+      .querySelector('diffs-container')
+      ?.shadowRoot?.querySelector(`[data-line="${number}"]`);
+    return line ? getComputedStyle(line).cursor : undefined;
+  },
   scrollHistoryToEnd(locator: Locator) {
     const viewport = historyScroller(locator);
     viewport.scrollTop = viewport.scrollHeight;

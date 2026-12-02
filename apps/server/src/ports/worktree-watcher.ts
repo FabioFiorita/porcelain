@@ -3,6 +3,7 @@ export type WatchedWorktree = {
   worktreeId: string;
   root: string;
   available: boolean;
+  administrativeDirectory: string | undefined;
 };
 
 export type WatchedProject = {
@@ -26,9 +27,15 @@ export type FileWatchRequest = {
   changed: (paths: readonly string[]) => void;
 };
 
+export type RepositoryChange = {
+  readonly checkouts: 'every' | ReadonlySet<string>;
+  readonly inventory: boolean;
+  readonly ignoreRules: boolean;
+};
+
 export type RepositoryWatchRequest = {
   project: WatchedProject;
-  changed: () => void;
+  changed: (change: RepositoryChange) => void;
 };
 
 export interface WorktreeWatcher {

@@ -1,4 +1,9 @@
 import { fileWatchPaths } from './file-watch-paths.ts';
+import {
+  administrativeDirectory,
+  everyRepositoryChange,
+  repositoryChange,
+} from './repository-change-paths.ts';
 import { watch as watchDirectory } from 'node:fs';
 import {
   Effect,
@@ -179,6 +184,24 @@ export const parcelWorktreeWatcherLayer = (options: {
           }
         }
       });
+      const readAdministrativeDirectory = Effect.fn(
+        'ParcelWorktreeWatcher.readAdministrativeDirectory',
+      )(function* (root: string) {
+        const dotGit = pathCapability.join(root, options.gitDirectory);
+        const info = yield* fsCapability
+          .stat(dotGit)
+          .pipe(Effect.catch(() => Effect.succeed(undefined)));
+        if (info?.type === 'Directory')
+          return administrativeDirectory({ kind: 'directory' });
+        if (info?.type !== 'File') return undefined;
+        const text = yield* fsCapability
+          .readFileString(dotGit)
+          .pipe(Effect.catch(() => Effect.succeed('')));
+        const gitdir = /^gitdir:\s*(.+?)\s*$/m.exec(text)?.[1];
+        return gitdir === undefined
+          ? undefined
+          : administrativeDirectory({ kind: 'file', gitdir });
+      });
       const refreshIgnoreRules = Effect.fn(
         'ParcelWorktreeWatcher.refreshIgnoreRules',
       )(function* (
@@ -215,14 +238,16 @@ export const parcelWorktreeWatcherLayer = (options: {
             const check = yield* options.worktrees.known({
               worktreeId: input.worktreeId,
             });
-            return check.kind === 'found'
-              ? {
-                  projectId: check.worktree.projectId,
-                  worktreeId: check.worktree.id,
-                  root: check.worktree.path,
-                  available: check.worktree.available,
-                }
-              : undefined;
+            if (check.kind !== 'found') return undefined;
+            return {
+              projectId: check.worktree.projectId,
+              worktreeId: check.worktree.id,
+              root: check.worktree.path,
+              available: check.worktree.available,
+              administrativeDirectory: yield* readAdministrativeDirectory(
+                check.worktree.path,
+              ),
+            };
           },
         ),
         findProject: Effect.fn('ParcelWorktreeWatcher.findProject')((input) =>
@@ -302,8 +327,11 @@ export const parcelWorktreeWatcherLayer = (options: {
               subscribe(
                 input.project.commonDirectory,
                 (failure, events) => {
-                  if (failure !== undefined || events.length > 0)
-                    input.changed();
+                  const change =
+                    failure === undefined
+                      ? repositoryChange(input.project.commonDirectory, events)
+                      : everyRepositoryChange;
+                  if (change) input.changed(change);
                 },
                 unpublished.map((path) =>
                   path.includes('*')

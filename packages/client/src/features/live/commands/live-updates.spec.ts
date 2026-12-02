@@ -2,8 +2,6 @@ import { ENVIRONMENT_PROTOCOL } from '@porcelain/contracts/shared';
 import { expect, it } from '@effect/vitest';
 import {
   Cause,
-  Clock,
-  Context,
   Effect,
   Exit,
   Queue,
@@ -352,9 +350,12 @@ function routedFixture() {
   };
   let revoked = false;
   let tailnetAvailable = true;
+  let lanAvailable = true;
   const routing = createRouteTransport(remote, async (url) => {
     if (!tailnetAvailable && url.hostname === 'development.example.ts.net')
       throw new TypeError('VPN unavailable');
+    if (!lanAvailable && url.hostname === '192.168.1.2')
+      throw new TypeError('Network unreachable');
     if (
       revoked &&
       url.hostname === '192.168.1.2' &&
@@ -371,6 +372,9 @@ function routedFixture() {
     },
     tailnet(value: boolean) {
       tailnetAvailable = value;
+    },
+    lan(value: boolean) {
+      lanAvailable = value;
     },
   };
 }
@@ -457,7 +461,7 @@ it.effect(
 );
 
 it.effect(
-  'a failed LAN socket advances to Tailscale and foreground preserves the healthy fallback',
+  'a dropped LAN socket reconnects on the LAN while it still answers and foreground keeps it',
   () =>
     Effect.gen(function* () {
       const { scope, openings, hosts, activity } = yield* routedSession();
@@ -468,12 +472,31 @@ it.effect(
       yield* TestClock.adjust(500);
       const second = yield* Queue.take(openings);
       yield* Queue.take(second.followed);
-      expect(hosts).toEqual(['192.168.1.2', 'development.example.ts.net']);
+      expect(hosts).toEqual(['192.168.1.2', '192.168.1.2']);
       activity.setActive(false);
       activity.setActive(true);
       yield* TestClock.adjust(1);
       expect(yield* Queue.size(second.closed)).toBe(0);
       expect(yield* Queue.size(openings)).toBe(0);
+      expect(hosts).toEqual(['192.168.1.2', '192.168.1.2']);
+      yield* Scope.close(scope, Exit.void);
+    }),
+);
+
+it.effect(
+  'a dropped LAN socket advances to Tailscale once the LAN stops answering',
+  () =>
+    Effect.gen(function* () {
+      const { scope, openings, hosts, subject } = yield* routedSession();
+      const first = yield* Queue.take(openings);
+      yield* Queue.take(first.followed);
+      subject.lan(false);
+      first.disconnect(1006);
+      yield* Queue.take(first.closed);
+      yield* TestClock.adjust(500);
+      yield* TestClock.adjust(1000);
+      const second = yield* Queue.take(openings);
+      yield* Queue.take(second.followed);
       expect(hosts).toEqual(['192.168.1.2', 'development.example.ts.net']);
       yield* Scope.close(scope, Exit.void);
     }),
@@ -655,23 +678,7 @@ const observedSession = Effect.fn(function* (silentAttempts: number = 0) {
   const activity = activityFixture();
   const ready = yield* Queue.make<void>();
   const refreshed = yield* Queue.make<void>();
-  const clock = yield* Clock.Clock;
-  let elapsed = 0n;
-  const monotonic = () => clock.monotonicTimeNanosUnsafe() + elapsed;
-  const activityClock: Clock.Clock = {
-    currentTimeMillisUnsafe: () => clock.currentTimeMillisUnsafe(),
-    currentTimeMillis: clock.currentTimeMillis,
-    currentTimeNanosUnsafe: () => clock.currentTimeNanosUnsafe(),
-    currentTimeNanos: clock.currentTimeNanos,
-    monotonicTimeNanosUnsafe: monotonic,
-    monotonicTimeNanos: Effect.sync(monotonic),
-    sleep: clock.sleep.bind(clock),
-  };
-  const context = Context.add(
-    yield* Effect.context(),
-    Clock.Clock,
-    activityClock,
-  );
+  const context = yield* Effect.context();
   const diagnostics: LiveDiagnostic[] = [];
   let refreshes = 0;
   let attempts = 0;
@@ -698,10 +705,7 @@ const observedSession = Effect.fn(function* (silentAttempts: number = 0) {
       },
       onUnauthorized() {},
     })
-    .pipe(
-      Effect.provideService(Clock.Clock, activityClock),
-      Effect.provideService(Scope.Scope, fixture.scope),
-    );
+    .pipe(Effect.provideService(Scope.Scope, fixture.scope));
   return {
     ...fixture,
     activity,
@@ -712,9 +716,6 @@ const observedSession = Effect.fn(function* (silentAttempts: number = 0) {
     port,
     refreshes: () => refreshes,
     attempts: () => attempts,
-    elapse: (ms: number) => {
-      elapsed += BigInt(ms) * 1_000_000n;
-    },
   };
 });
 
@@ -727,14 +728,15 @@ const connectedSession = Effect.gen(function* () {
 });
 
 it.effect(
-  'an operating system resume refreshes active reads without a focus transition or replacing a healthy socket',
+  'an operating system resume checks a healthy socket without refreshing reads',
   () =>
     Effect.gen(function* () {
       const subject = yield* connectedSession;
       subject.activity.resume();
       yield* Queue.take(subject.first.followed);
       yield* TestClock.adjust(1);
-      expect(subject.refreshes()).toBe(1);
+      expect(subject.refreshes()).toBe(0);
+      expect(yield* Queue.size(subject.ready)).toBe(0);
       expect(subject.attempts()).toBe(1);
       expect(subject.port.state.value).toBe('connected');
       expect(yield* Queue.size(subject.first.closed)).toBe(0);
@@ -743,21 +745,21 @@ it.effect(
 );
 
 it.effect(
-  'retains an operating system resume until the unfocused app becomes active',
+  'waits for an unfocused app to become active before checking the socket after an operating system resume',
   () =>
     Effect.gen(function* () {
       const subject = yield* connectedSession;
       subject.activity.setActive(false);
       subject.activity.resume();
       yield* TestClock.adjust(1);
-      expect(subject.refreshes()).toBe(0);
+      expect(yield* Queue.size(subject.first.followed)).toBe(0);
       subject.activity.setActive(true);
       yield* Queue.take(subject.first.followed);
       yield* TestClock.adjust(1);
       expect({
         refreshes: subject.refreshes(),
         attempts: subject.attempts(),
-      }).toEqual({ refreshes: 1, attempts: 1 });
+      }).toEqual({ refreshes: 0, attempts: 1 });
       yield* Scope.close(subject.scope, Exit.void);
     }),
 );
@@ -773,26 +775,27 @@ it.effect(
       expect(yield* Queue.size(subject.first.followed)).toBe(0);
       subject.activity.resume();
       yield* Queue.take(subject.first.followed);
-      yield* Queue.take(subject.refreshed);
       expect(subject.attempts()).toBe(1);
       yield* Scope.close(subject.scope, Exit.void);
     }),
 );
 
 it.effect(
-  'refreshes after a long suspension while retaining a healthy session',
+  'returning to the window after a long absence keeps every read while the session stays healthy',
   () =>
     Effect.gen(function* () {
       const subject = yield* connectedSession;
       const first = subject.first;
       subject.activity.setActive(false);
-      subject.elapse(30000);
-      subject.activity.setActive(true);
+      yield* TestClock.adjust(60000);
       subject.activity.setActive(true);
       yield* Queue.take(first.followed);
-      yield* Queue.take(subject.refreshed);
-      yield* Queue.take(subject.ready);
-      expect(subject.refreshes()).toBe(1);
+      yield* TestClock.adjust(1);
+      expect(subject.refreshes()).toBe(0);
+      expect(yield* Queue.size(subject.ready)).toBe(0);
+      expect(subject.diagnostics.map(({ event }) => event)).not.toContain(
+        'Refreshed in place',
+      );
       expect(subject.port.state.value).toBe('connected');
       expect(yield* Queue.size(first.closed)).toBe(0);
       expect(yield* Queue.size(subject.openings)).toBe(0);
@@ -840,7 +843,7 @@ it.effect('records the close code and excludes untrusted close reasons', () =>
 );
 
 it.effect(
-  'refreshes only after the retry acknowledges an unchanged subscription on a responsive socket',
+  'keeps a responsive socket whose foreground check answers late without refreshing reads',
   () =>
     Effect.gen(function* () {
       const subject = yield* connectedSession;
@@ -862,14 +865,11 @@ it.effect(
       expect(subject.port.state.value).toBe('connected');
       expect(first.pongs()).toBe(2);
       expect(yield* Queue.size(first.closed)).toBe(0);
-      expect(subject.refreshes()).toBe(0);
-      expect(yield* Queue.size(first.followed)).toBe(1);
       expect(yield* Queue.take(first.followed)).toStrictEqual(subscription);
       first.releaseFollowReply();
-      yield* Queue.take(subject.refreshed);
       yield* TestClock.adjust(5000);
       expect(subject.port.state.value).toBe('connected');
-      expect(subject.refreshes()).toBe(1);
+      expect(subject.refreshes()).toBe(0);
       expect(subject.attempts()).toBe(1);
     }),
 );

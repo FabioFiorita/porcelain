@@ -37,12 +37,22 @@ const subject = Effect.fn(function* (
         worktreeId,
         root: `/repositories/${worktreeId}`,
         available: true,
+        administrativeDirectory:
+          worktreeId === 'one' ? '' : `worktrees/${worktreeId}`,
       })),
+      {
+        projectId: PROJECT,
+        worktreeId: 'unplaced',
+        root: '/repositories/unplaced',
+        available: true,
+        administrativeDirectory: undefined,
+      },
       {
         projectId: PROJECT,
         worktreeId: 'away',
         root: '/repositories/away',
         available: false,
+        administrativeDirectory: undefined,
       },
     ],
     onFilesOpened,
@@ -326,6 +336,80 @@ describe('WatchWorktrees', () => {
           { worktreeId: 'two', change: 'git' },
         ]);
         expect(refresh.isFresh()).toBe(true);
+      }),
+  );
+
+  it.effect(
+    'announces a change inside one checkout only to that checkout and leaves the inventory and ignore rules alone',
+    () =>
+      Effect.gen(function* () {
+        const { follow, watcher, events, refresh } = yield* subject({
+          maxConnections: 4,
+          maxWatchedWorktrees: 8,
+        });
+        yield* follow(
+          [PROJECT],
+          [wish('one'), wish('two'), wish('three'), wish('unplaced')],
+        );
+        watcher.changeIgnoreRules('two');
+        watcher.changeRepository(PROJECT, {
+          checkouts: new Set(['worktrees/two']),
+          inventory: false,
+          ignoreRules: false,
+        });
+        yield* TestClock.adjust(1);
+        expect(events.all()).toEqual([
+          { worktreeId: 'two', change: 'git' },
+          { worktreeId: 'unplaced', change: 'git' },
+        ]);
+        expect(refresh.isFresh()).toBe(false);
+      }),
+  );
+
+  it.effect(
+    'combines a burst of checkout changes into one announcement per touched checkout',
+    () =>
+      Effect.gen(function* () {
+        const { follow, watcher, events, refresh } = yield* subject();
+        yield* follow([PROJECT], [wish('one'), wish('two'), wish('three')]);
+        watcher.changeRepository(PROJECT, {
+          checkouts: new Set(['']),
+          inventory: false,
+          ignoreRules: false,
+        });
+        watcher.changeRepository(PROJECT, {
+          checkouts: new Set(['worktrees/three']),
+          inventory: true,
+          ignoreRules: false,
+        });
+        yield* TestClock.adjust(1);
+        expect(events.all()).toEqual([
+          { worktreeId: 'one', change: 'git' },
+          { worktreeId: 'three', change: 'git' },
+        ]);
+        expect(refresh.isFresh()).toBe(true);
+      }),
+  );
+
+  it.effect(
+    'rereads the ignore rules of watched worktrees when shared settings change',
+    () =>
+      Effect.gen(function* () {
+        const { follow, watcher, events } = yield* subject();
+        yield* follow([PROJECT], [wish('two')]);
+        watcher.changeIgnoreRules('two');
+        watcher.changeRepository(PROJECT, {
+          checkouts: 'every',
+          inventory: false,
+          ignoreRules: true,
+        });
+        yield* TestClock.adjust(1);
+        expect(events.all()).toEqual([{ worktreeId: 'two', change: 'git' }]);
+        yield* TestClock.adjust(1);
+        expect(events.all()).toEqual([
+          { worktreeId: 'two', change: 'git' },
+          { worktreeId: 'two', change: 'files', paths: [] },
+        ]);
       }),
   );
 

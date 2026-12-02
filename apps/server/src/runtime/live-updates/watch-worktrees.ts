@@ -24,6 +24,7 @@ import { Logger } from '../../ports/logger.ts';
 import {
   WorktreeWatcher,
   type FileWatch,
+  type RepositoryChange,
   type WatchedProject,
   type WatchedWorktree,
 } from '../../ports/worktree-watcher.ts';
@@ -55,12 +56,13 @@ type ProjectEntry = {
   project: WatchedProject;
   scope: Scope.Closeable;
   demands: Set<Demand>;
+  pending: RepositoryChange | undefined;
   timer: Fiber.Fiber<void> | undefined;
 };
 
 type WatchEvent =
   | { kind: 'files'; entry: WorktreeEntry; paths: readonly string[] }
-  | { kind: 'repository'; entry: ProjectEntry }
+  | { kind: 'repository'; entry: ProjectEntry; change: RepositoryChange }
   | { kind: 'flush-files'; entry: WorktreeEntry }
   | { kind: 'flush-repository'; entry: ProjectEntry };
 
@@ -73,6 +75,29 @@ type Registry = {
 
 function changesIgnoreRules(path: string): boolean {
   return path === '.gitignore' || path.endsWith('/.gitignore');
+}
+
+function combined(
+  earlier: RepositoryChange | undefined,
+  later: RepositoryChange,
+): RepositoryChange {
+  if (!earlier) return later;
+  return {
+    checkouts:
+      earlier.checkouts === 'every' || later.checkouts === 'every'
+        ? 'every'
+        : new Set([...earlier.checkouts, ...later.checkouts]),
+    inventory: earlier.inventory || later.inventory,
+    ignoreRules: earlier.ignoreRules || later.ignoreRules,
+  };
+}
+
+function touches(change: RepositoryChange, worktree: WatchedWorktree) {
+  return (
+    change.checkouts === 'every' ||
+    worktree.administrativeDirectory === undefined ||
+    change.checkouts.has(worktree.administrativeDirectory)
+  );
 }
 
 export class WatchWorktrees extends Context.Service<
@@ -234,10 +259,15 @@ export class WatchWorktrees extends Context.Service<
                   return;
                 case 'repository':
                   if (
-                    state.projects.get(event.entry.project.projectId) ===
-                      event.entry &&
-                    !event.entry.timer
+                    state.projects.get(event.entry.project.projectId) !==
+                    event.entry
                   )
+                    return;
+                  event.entry.pending = combined(
+                    event.entry.pending,
+                    event.change,
+                  );
+                  if (!event.entry.timer)
                     event.entry.timer = yield* later(options.burst, {
                       kind: 'flush-repository',
                       entry: event.entry,
@@ -268,22 +298,28 @@ export class WatchWorktrees extends Context.Service<
                   )
                     return;
                   event.entry.timer = undefined;
+                  const change = event.entry.pending;
+                  event.entry.pending = undefined;
+                  if (!change) return;
                   const watched = [...state.worktrees.values()].filter(
                     (worktree) =>
                       worktree.worktree.projectId ===
                       event.entry.project.projectId,
                   );
                   for (const worktree of watched)
-                    yield* announceChange({
-                      worktreeId: worktree.worktree.worktreeId,
-                      change: 'git',
-                    });
-                  yield* Effect.forkIn(
-                    guarded(scanCapability.execute()),
-                    workerScope,
-                    { startImmediately: true },
-                  );
-                  yield* refreshIgnoreRules(state, watched);
+                    if (touches(change, worktree.worktree))
+                      yield* announceChange({
+                        worktreeId: worktree.worktree.worktreeId,
+                        change: 'git',
+                      });
+                  if (change.inventory)
+                    yield* Effect.forkIn(
+                      guarded(scanCapability.execute()),
+                      workerScope,
+                      { startImmediately: true },
+                    );
+                  if (change.ignoreRules)
+                    yield* refreshIgnoreRules(state, watched);
                   return;
                 }
               }
@@ -390,16 +426,18 @@ export class WatchWorktrees extends Context.Service<
                   project,
                   scope,
                   demands: new Set(),
+                  pending: undefined,
                   timer: undefined,
                 };
                 const opened = yield* Effect.exit(
                   watcherCapability
                     .watchRepository({
                       project,
-                      changed: () => {
+                      changed: (change) => {
                         offerExternal({
                           kind: 'repository',
                           entry,
+                          change,
                         });
                       },
                     })

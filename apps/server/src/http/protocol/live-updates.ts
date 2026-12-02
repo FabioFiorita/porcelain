@@ -81,6 +81,7 @@ export function liveUpdates(
       const clock = yield* Clock.Clock;
       const loggers = yield* Logger.CurrentLoggers;
       let lastInboundMessageAt: bigint | undefined;
+      let heard = () => {};
       const socket = Socket.make({
         reader: Effect.succeed({
           ...reader,
@@ -88,6 +89,7 @@ export function liveUpdates(
             Effect.tap(() =>
               Effect.sync(() => {
                 lastInboundMessageAt = clock.monotonicTimeNanosUnsafe();
+                heard();
               }),
             ),
           ),
@@ -150,6 +152,7 @@ export function liveUpdates(
         }),
       );
       const answered = () => Effect.runSync(connection.answered());
+      heard = answered;
       yield* Effect.acquireRelease(
         Effect.sync(() => ws.on('pong', answered)),
         () => Effect.sync(() => ws.off('pong', answered)),

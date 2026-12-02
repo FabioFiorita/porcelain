@@ -151,6 +151,10 @@ export const PIERRE_SURFACE_CSS = `
   --diffs-computed-diff-line-bg: var(--del-bg);
 }
 
+[data-interactive-lines] [data-line] {
+  cursor: text;
+}
+
 ::selection {
   background: color-mix(in oklab, var(--foreground) 14%, transparent);
   color: inherit;
