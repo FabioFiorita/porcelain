@@ -17,7 +17,6 @@ import {
   ReadEnvironmentLabelService,
 } from '@porcelain/access/services';
 import { InventoryScan } from '../ports/inventory-scan.ts';
-import { WorktreeDating } from '../ports/worktree-dating.ts';
 import { EventPublisher } from '../ports/event-publisher.ts';
 import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
@@ -74,7 +73,6 @@ import { ListFilePreferencesUseCase } from '../use-cases/projects/list-file-pref
 import { ReadInventoryUseCasePort } from '../ports/read-inventory-use-case-port.ts';
 import { ReadInventoryUseCase } from '../use-cases/projects/read-inventory.ts';
 import { ScanInventoryUseCase } from '../use-cases/projects/scan-inventory.ts';
-import { DateWorktreesUseCase } from '../use-cases/projects/date-worktrees.ts';
 import { RefreshInventoryUseCase } from '../use-cases/projects/refresh-inventory.ts';
 import { RegisterProjectUseCase } from '../use-cases/projects/register-project.ts';
 import { RemoveProjectUseCase } from '../use-cases/projects/remove-project.ts';
@@ -99,16 +97,6 @@ class InventoryScanCoordinator extends Context.Service<
   static readonly layer = Layer.effect(
     InventoryScanCoordinator,
     Effect.flatMap(ScanInventoryUseCase, makeCoalescedWork),
-  );
-}
-
-class WorktreeDatingCoordinator extends Context.Service<
-  WorktreeDatingCoordinator,
-  Effect.Success<ReturnType<typeof makeCoalescedWork<ProjectNotFoundError>>>
->()('@porcelain/server/WorktreeDatingCoordinator') {
-  static readonly layer = Layer.effect(
-    WorktreeDatingCoordinator,
-    Effect.flatMap(DateWorktreesUseCase, makeCoalescedWork),
   );
 }
 
@@ -192,7 +180,6 @@ export function composeProjects(
   ).pipe(Layer.provideMerge(ports));
   const operations = Layer.mergeAll(
     ScanInventoryUseCase.layer,
-    DateWorktreesUseCase.layer,
     RenameProjectUseCase.layer,
     SaveWalkthroughSettingsUseCase.layer,
     BrowseProjectFoldersUseCase.layer,
@@ -200,13 +187,11 @@ export function composeProjects(
     SetFilePreferenceUseCase.layer,
     CollectAbsentWorktreesUseCase.layer,
   ).pipe(Layer.provideMerge(services));
-  const admission = Layer.mergeAll(
-    InventoryScanCoordinator.layer,
-    WorktreeDatingCoordinator.layer,
-  ).pipe(Layer.provideMerge(operations));
+  const admission = Layer.mergeAll(InventoryScanCoordinator.layer).pipe(
+    Layer.provideMerge(operations),
+  );
   const application = Layer.mergeAll(
     Layer.effect(InventoryScan, InventoryScanCoordinator),
-    Layer.effect(WorktreeDating, WorktreeDatingCoordinator),
   ).pipe(Layer.provideMerge(admission));
   const layer4 = Layer.mergeAll(
     CheckWorktreeUseCase.layer,
@@ -237,7 +222,6 @@ export function composeProjects(
       const useCases = {
         readInventory: yield* ReadInventoryUseCase,
         scanInventory: yield* InventoryScanCoordinator,
-        dateWorktrees: yield* WorktreeDatingCoordinator,
         checkWorktree: yield* CheckWorktreeUseCase,
         registerProject: yield* RegisterProjectUseCase,
         renameProject: yield* RenameProjectUseCase,
