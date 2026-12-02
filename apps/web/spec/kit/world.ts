@@ -216,12 +216,6 @@ export class World {
       );
       return stdout;
     }
-    if (step.kind === 'worktree-write') {
-      const target = join(repository.projectHome, step.name, step.path);
-      await mkdir(dirname(target), { recursive: true });
-      await writeFile(target, step.text);
-      return '';
-    }
     if (step.kind === 'detach-worktree') {
       await promisify(execFile)('git', [
         '-C',

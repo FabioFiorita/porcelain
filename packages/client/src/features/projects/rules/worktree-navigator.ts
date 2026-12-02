@@ -82,7 +82,6 @@ export type NavigatorEntry = {
   branch: string;
   main: boolean;
   headCommittedAt?: string;
-  uncommittedChangedAt?: string;
   detached: boolean;
   available: boolean;
   pullRequest: NavigatorPullRequest;
@@ -90,17 +89,11 @@ export type NavigatorEntry = {
 };
 type NavigatorOrder = Pick<
   NavigatorEntry,
-  'key' | 'name' | 'main' | 'headCommittedAt' | 'uncommittedChangedAt'
+  'key' | 'name' | 'main' | 'headCommittedAt'
 >;
-export function navigatorTouchedAt(entry: NavigatorOrder) {
-  const times = [entry.headCommittedAt, entry.uncommittedChangedAt].filter(
-    (time) => time !== undefined,
-  );
-  return times.length === 0 ? undefined : times.sort().at(-1);
-}
 export function navigatorWorktreeOrder(a: NavigatorOrder, b: NavigatorOrder) {
-  const aTouched = navigatorTouchedAt(a);
-  const bTouched = navigatorTouchedAt(b);
+  const aTouched = a.headCommittedAt;
+  const bTouched = b.headCommittedAt;
   return (
     Number(b.main) - Number(a.main) ||
     Number(bTouched !== undefined) - Number(aTouched !== undefined) ||
@@ -181,9 +174,6 @@ export function navigatorInventoryEntries(
         main: worktree.main,
         ...(worktree.headCommittedAt
           ? { headCommittedAt: worktree.headCommittedAt }
-          : {}),
-        ...(worktree.uncommittedChangedAt
-          ? { uncommittedChangedAt: worktree.uncommittedChangedAt }
           : {}),
         detached: !worktree.branch,
         available: project.available && worktree.available,
