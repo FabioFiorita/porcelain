@@ -53,6 +53,7 @@ The desktop app lists projects from local and remote computers together, each wi
 - Route `/remotes/<environmentId>/<projectId>/<worktreeId>` (full page load works once the remote is saved; it redirects to `/` when the remote is unknown or the shell is not desktop).
 - After a successful inventory read, an offline reload keeps the remote projects in the sidebar with "Computer unavailable".
 - When a computer has multiple saved addresses, a silent preferred route gets a 500 ms head start. A verified alternate can connect during the preferred route’s timeout.
+- A live socket that carried data and then dropped reconnects on the same address while it still answers; only an address that fails before delivering, or that the server refuses with a 4xxx close, gives way to the next saved address. The server keeps any client that sent a message during the last ping interval, even if it missed a WebSocket pong.
 - A first live handshake that never becomes ready changes to unavailable when it times out. Try again starts the next attempt and Computer settings opens the saved computer.
 - Once the app shows a worktree on this computer, the open review, Files panel, and editor stay mounted through connection checks, reconnects and offline periods. Writes are disabled until the computer is online. A computer that needs pairing or an update, reports a different identity, or has never shown a worktree in this session still uses the existing recovery flow.
 
