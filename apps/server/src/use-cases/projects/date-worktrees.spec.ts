@@ -32,6 +32,7 @@ import { LaneOptions } from '../../ports/lane-options.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
 import { CheckWorktreeUseCase } from './check-worktree.ts';
+import { DateWorktreesUseCase } from './date-worktrees.ts';
 import { ScanInventoryUseCase } from './scan-inventory.ts';
 
 const project: RegisteredProject = {
@@ -58,7 +59,7 @@ const feature: ListedWorktree = {
   repositoryId: project.repositoryIdentity,
 };
 
-it('publishes usable inventory while activity is held and opens a worktree after the freshness window', async () => {
+it('keeps the inventory readable and worktrees openable while their dates are read, then records and announces the dates', async () => {
   const catalog = new InMemoryWorktreeCatalogStore();
   const notices: (string | undefined)[] = [];
   const clock = await testClock('2026-11-18T23:00:00.000Z');
@@ -121,7 +122,10 @@ it('publishes usable inventory while activity is held and opens a worktree after
           }),
         ),
       );
-      const layer = ScanInventoryUseCase.layer.pipe(
+      const layer = Layer.mergeAll(
+        ScanInventoryUseCase.layer,
+        DateWorktreesUseCase.layer,
+      ).pipe(
         Layer.provideMerge(Layer.mergeAll(services, lanes, LaneKeys.layer)),
         Layer.provideMerge(
           Layer.succeed(EventPublisher, {
@@ -139,6 +143,7 @@ it('publishes usable inventory while activity is held and opens a worktree after
       );
       return yield* Effect.gen(function* () {
         const scan = yield* ScanInventoryUseCase;
+        const dating = yield* DateWorktreesUseCase;
         const laneKeys = yield* LaneKeys;
         const lanesCapability = yield* Lanes;
         const known = yield* ListKnownWorktreesService;
@@ -146,14 +151,8 @@ it('publishes usable inventory while activity is held and opens a worktree after
           Effect.provide(CheckWorktreeUseCase.layer),
           Effect.provideService(InventoryScan, scan),
         );
-        const opening = yield* Effect.forkChild(
-          Effect.result(
-            check.execute({
-              worktreeId: 'feature',
-              requireAvailableProject: false,
-            }),
-          ),
-        );
+        yield* scan.execute();
+        const datingRun = yield* Effect.forkChild(dating.execute());
         yield* Deferred.await(entered);
         const whileHeld = yield* lanesCapability
           .run(laneKeys.inventory(), 'read', () =>
@@ -161,12 +160,19 @@ it('publishes usable inventory while activity is held and opens a worktree after
           )
           .pipe(Effect.timeout('2 seconds'));
         yield* clock.adjust('201 millis');
+        const opened = yield* Effect.result(
+          check.execute({
+            worktreeId: 'feature',
+            requireAvailableProject: false,
+          }),
+        ).pipe(Effect.timeout('2 seconds'));
         yield* Deferred.succeed(release, undefined);
+        yield* Fiber.join(datingRun);
         return {
           answer: whileHeld.listings[0]?.worktrees.map(
             (worktree) => worktree.id,
           ),
-          opened: yield* Fiber.join(opening),
+          opened,
         };
       }).pipe(Effect.provide(layer));
     }),
