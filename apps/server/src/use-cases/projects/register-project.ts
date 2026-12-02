@@ -1,5 +1,6 @@
 import { type RepositoryUnavailableError } from '@porcelain/kernel/errors';
 import { InventoryScan } from '../../ports/inventory-scan.ts';
+import { WorktreeDating } from '../../ports/worktree-dating.ts';
 import { Effect, Context, Layer } from 'effect';
 import {
   type RegisterProjectRequest,
@@ -45,6 +46,7 @@ export class RegisterProjectUseCase extends Context.Service<
       const readRepositoryOriginCapability = yield* ReadRepositoryOriginService;
       const registerProjectCapability = yield* RegisterProjectService;
       const scanInventoryCapability = yield* InventoryScan;
+      const worktreeDatingCapability = yield* WorktreeDating;
       const listRegisteredProjectsCapability =
         yield* ListRegisteredProjectsService;
       const listKnownWorktreesCapability = yield* ListKnownWorktreesService;
@@ -81,6 +83,7 @@ export class RegisterProjectUseCase extends Context.Service<
               }),
           );
           yield* scanInventoryCapability.execute();
+          yield* worktreeDatingCapability.execute();
           const { listings } = yield* lanesCapability.run(
             laneKeysCapability.inventory(),
             'read',

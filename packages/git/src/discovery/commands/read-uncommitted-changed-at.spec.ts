@@ -36,8 +36,8 @@ function read(limits = gitLimits) {
   );
 }
 
-function at(time: string) {
-  utimesSync(checkout, new Date(time), new Date(time));
+function at(time: string, folder = '') {
+  utimesSync(join(checkout, folder), new Date(time), new Date(time));
 }
 
 beforeEach(() => {
@@ -74,12 +74,27 @@ describe('readUncommittedChangedAt', () => {
 
   it('is the newest change among edited and untracked files, ignoring unchanged and ignored ones', async () => {
     write('docs/edited.md', 'second\n', '2026-03-01T10:00:00.000Z');
-    write('notes/new/draft.md', 'draft\n', '2026-03-02T09:30:00.000Z');
+    write('docs/draft.md', 'draft\n', '2026-03-02T09:30:00.000Z');
     write('kept.md', 'kept\n', '2026-04-01T00:00:00.000Z');
     write('build/output.txt', 'output\n', '2026-05-01T00:00:00.000Z');
     expect(await read()).toEqual({
       kind: 'dated',
       at: '2026-03-02T09:30:00.000Z',
+    });
+  });
+
+  it('dates an untracked folder by the folder itself, not by the files inside it', async () => {
+    write('docs/edited.md', 'second\n', '2026-03-01T10:00:00.000Z');
+    write('notes/new/draft.md', 'draft\n', '2026-05-01T00:00:00.000Z');
+    at('2026-02-01T00:00:00.000Z', 'notes');
+    expect(await read()).toEqual({
+      kind: 'dated',
+      at: '2026-03-01T10:00:00.000Z',
+    });
+    at('2026-03-05T00:00:00.000Z', 'notes');
+    expect(await read()).toEqual({
+      kind: 'dated',
+      at: '2026-03-05T00:00:00.000Z',
     });
   });
 
@@ -104,11 +119,11 @@ describe('readUncommittedChangedAt', () => {
   it('finds the newest change anywhere in a long list of changes', async () => {
     for (let index = 0; index < 2100; index += 1)
       write(
-        `many/file-${String(index).padStart(4, '0')}.md`,
+        `docs/many-${String(index).padStart(4, '0')}.md`,
         'many\n',
         '2026-02-01T00:00:00.000Z',
       );
-    write('many/file-2100.md', 'newest\n', '2026-08-01T00:00:00.000Z');
+    write('docs/many-2100.md', 'newest\n', '2026-08-01T00:00:00.000Z');
     expect(await read()).toEqual({
       kind: 'dated',
       at: '2026-08-01T00:00:00.000Z',
@@ -117,7 +132,7 @@ describe('readUncommittedChangedAt', () => {
 
   it('fails instead of dating a status cut at its output limit', async () => {
     for (let index = 0; index < 50; index += 1)
-      write(`cut/file-${index}.md`, 'cut\n', '2026-02-01T00:00:00.000Z');
+      write(`docs/cut-${index}.md`, 'cut\n', '2026-02-01T00:00:00.000Z');
     await expect(
       read({
         ...gitLimits,
