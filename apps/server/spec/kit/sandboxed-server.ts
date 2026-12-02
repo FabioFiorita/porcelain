@@ -389,6 +389,7 @@ try {
             : {
                 ...settings.limits.jobs,
                 scanInventory: Duration.millis(250),
+                dateWorktrees: Duration.millis(250),
               },
           access: {
             ...settings.limits.access,

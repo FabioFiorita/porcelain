@@ -23,7 +23,7 @@ export const readUncommittedChangedAt = Effect.fn(
       '--porcelain=v1',
       '-z',
       '--no-renames',
-      '--untracked-files=all',
+      '--untracked-files=normal',
       '--ignore-submodules=dirty',
     ],
     limits,
