@@ -350,9 +350,12 @@ function routedFixture() {
   };
   let revoked = false;
   let tailnetAvailable = true;
+  let lanAvailable = true;
   const routing = createRouteTransport(remote, async (url) => {
     if (!tailnetAvailable && url.hostname === 'development.example.ts.net')
       throw new TypeError('VPN unavailable');
+    if (!lanAvailable && url.hostname === '192.168.1.2')
+      throw new TypeError('Network unreachable');
     if (
       revoked &&
       url.hostname === '192.168.1.2' &&
@@ -369,6 +372,9 @@ function routedFixture() {
     },
     tailnet(value: boolean) {
       tailnetAvailable = value;
+    },
+    lan(value: boolean) {
+      lanAvailable = value;
     },
   };
 }
@@ -455,7 +461,7 @@ it.effect(
 );
 
 it.effect(
-  'a failed LAN socket advances to Tailscale and foreground preserves the healthy fallback',
+  'a dropped LAN socket reconnects on the LAN while it still answers and foreground keeps it',
   () =>
     Effect.gen(function* () {
       const { scope, openings, hosts, activity } = yield* routedSession();
@@ -466,12 +472,31 @@ it.effect(
       yield* TestClock.adjust(500);
       const second = yield* Queue.take(openings);
       yield* Queue.take(second.followed);
-      expect(hosts).toEqual(['192.168.1.2', 'development.example.ts.net']);
+      expect(hosts).toEqual(['192.168.1.2', '192.168.1.2']);
       activity.setActive(false);
       activity.setActive(true);
       yield* TestClock.adjust(1);
       expect(yield* Queue.size(second.closed)).toBe(0);
       expect(yield* Queue.size(openings)).toBe(0);
+      expect(hosts).toEqual(['192.168.1.2', '192.168.1.2']);
+      yield* Scope.close(scope, Exit.void);
+    }),
+);
+
+it.effect(
+  'a dropped LAN socket advances to Tailscale once the LAN stops answering',
+  () =>
+    Effect.gen(function* () {
+      const { scope, openings, hosts, subject } = yield* routedSession();
+      const first = yield* Queue.take(openings);
+      yield* Queue.take(first.followed);
+      subject.lan(false);
+      first.disconnect(1006);
+      yield* Queue.take(first.closed);
+      yield* TestClock.adjust(500);
+      yield* TestClock.adjust(1000);
+      const second = yield* Queue.take(openings);
+      yield* Queue.take(second.followed);
       expect(hosts).toEqual(['192.168.1.2', 'development.example.ts.net']);
       yield* Scope.close(scope, Exit.void);
     }),

@@ -31,7 +31,7 @@ import {
   LIVE_SUBSCRIPTION_BUFFER,
 } from '../../../config/limits.ts';
 
-function socketReason(error: unknown) {
+export function socketReason(error: unknown) {
   return error instanceof RpcClientError.RpcClientError ||
     Socket.isSocketError(error)
     ? error.reason
