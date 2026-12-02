@@ -152,7 +152,6 @@ export type Limits = {
   fileWatcher: { heartbeat: Duration.Duration; answer: Duration.Duration };
   jobs: {
     scanInventory: Duration.Duration;
-    dateWorktrees: Duration.Duration;
     collectAbsentWorktrees: Duration.Duration;
     flushDeviceActivity: Duration.Duration;
     openRemoteRoutes: Duration.Duration;
@@ -384,7 +383,6 @@ export const LIMITS: Limits = {
   fileWatcher: { heartbeat: Duration.seconds(5), answer: Duration.minutes(2) },
   jobs: {
     scanInventory: Duration.seconds(30),
-    dateWorktrees: Duration.minutes(2),
     collectAbsentWorktrees: Duration.hours(1),
     flushDeviceActivity: Duration.minutes(1),
     openRemoteRoutes: Duration.seconds(5),
