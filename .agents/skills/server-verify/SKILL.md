@@ -15,6 +15,8 @@ $C doctor
 $C start
 ```
 
+The instance scans the inventory every 250 ms so tests settle quickly. To measure background work as an installed server does it (CPU, Git processes), start it with `PORCELAIN_DEV_TIMING=production $C start`, which keeps the production scan interval and inventory staleness.
+
 `doctor` separates startup dependencies (Node, Git, ps, the OS sandbox and installed checkout dependencies) from optional drivers. It works before an instance exists. `doctor --instance <id>` also checks ownership, build freshness, and a JSON health response.
 
 `start` prints a short connection card: instance id, server/web/WebSocket URLs, private `connection.json` path, exact pairing-link command, evidence folder and stop command. The server's web URL serves the kit's minimal SPA shell, not the built web client; use web-verify for UI behavior.
