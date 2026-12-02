@@ -7,7 +7,6 @@ import { WorktreeCatalogStore } from '../ports/worktree-catalog-store.ts';
 import { WorktreeListingReader } from '../ports/worktree-listing-reader.ts';
 import { repositoryMoved } from '../rules/repository-moved.ts';
 import { unavailableWorktrees } from '../rules/unavailable-worktrees.ts';
-import { carryWorktreeActivity } from '../rules/worktree-activity.ts';
 
 export class ListProjectWorktreesService extends Context.Service<
   ListProjectWorktreesService,
@@ -36,10 +35,7 @@ export class ListProjectWorktreesService extends Context.Service<
             repositoryMoved(input.project, listing);
           if (listing.kind === 'listed' && !moved) {
             const complete = listing.unidentified === 0;
-            const worktrees = carryWorktreeActivity(
-              listing.worktrees,
-              previous,
-            );
+            const worktrees = listing.worktrees;
             return {
               projectId: listing.projectId,
               available: true,

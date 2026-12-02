@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures.ts';
 
-test('an expanded project shows main and its five most recently touched worktrees, keeps the selected one and promotes live uncommitted work', async ({
+test('an expanded project shows main and its five most recently committed worktrees and keeps the selected one', async ({
   pairedPage: page,
   repo,
   server,
@@ -48,14 +48,6 @@ test('an expanded project shows main and its five most recently touched worktree
   await expect(
     page.getByRole('tooltip', { name: /^recent-5 · \// }),
   ).toBeVisible();
-  await repo.writeInWorktree('recent-7', 'agent-notes.md', 'In progress\n');
-  await expectOrder([
-    mainBranch,
-    'recent-7',
-    'zz-dated',
-    ...names.slice(0, 3),
-    'recent-5',
-  ]);
   await sidebar
     .getByRole('searchbox', { name: 'Search worktrees', exact: true })
     .fill('recent-6');

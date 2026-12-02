@@ -300,10 +300,10 @@ it('offers both same-named projects as scoped choices and keeps an empty review 
   ]);
 });
 
-it('keeps the main worktree first, then the most recently touched by commit or uncommitted change, with undated worktrees last by name', () => {
+it('keeps the main worktree first, then the most recent last commit, with undated worktrees last by name', () => {
   const worktree = (
     name: string,
-    times: { headCommittedAt?: string; uncommittedChangedAt?: string } = {},
+    times: { headCommittedAt?: string } = {},
     main = false,
   ) => ({ key: `desk/project/${name}`, name, main, ...times });
   expect(
@@ -314,13 +314,8 @@ it('keeps the main worktree first, then the most recently touched by commit or u
       worktree('main', { headCommittedAt: '2026-01-01T00:00:00.000Z' }, true),
       worktree('alpha', { headCommittedAt: '2026-10-30T12:00:00.000Z' }),
       worktree('newest', { headCommittedAt: '2026-10-31T08:00:00.000Z' }),
-      worktree('editing', {
-        headCommittedAt: '2026-09-01T00:00:00.000Z',
-        uncommittedChangedAt: '2026-11-01T10:00:00.000Z',
-      }),
-      worktree('edited-earlier', {
+      worktree('committed-later', {
         headCommittedAt: '2026-10-31T09:00:00.000Z',
-        uncommittedChangedAt: '2026-10-02T10:00:00.000Z',
       }),
       worktree('catalog-only'),
     ]
@@ -328,8 +323,7 @@ it('keeps the main worktree first, then the most recently touched by commit or u
       .map((entry) => entry.name),
   ).toEqual([
     'main',
-    'editing',
-    'edited-earlier',
+    'committed-later',
     'newest',
     'alpha',
     'beta',
