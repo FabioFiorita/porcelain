@@ -404,13 +404,6 @@ function serverResources(
             observability,
           ),
           yield* makeIntervalJob(
-            'date-worktrees',
-            projects.dateWorktrees,
-            { atStart: true, every: limits.jobs.dateWorktrees },
-            logger,
-            observability,
-          ),
-          yield* makeIntervalJob(
             'collect-absent-worktrees',
             projects.collectAbsentWorktrees,
             { every: limits.jobs.collectAbsentWorktrees },
