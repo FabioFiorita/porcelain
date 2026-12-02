@@ -35,7 +35,7 @@ Preconditions: [surface baseline](README.md).
 
 Automated coverage: `bridge.e2e.ts`.
 
-6. With an already open remote file/review, capture socket identity and independently change fixture data while the app is suspended. Resume without assuming a browser focus/visibility transition; accepted live subscription refreshes active reads and pending Git receipts, keeping a healthy socket. If the window remains unfocused, that refresh is retained until it becomes active. Computers diagnostic reads pause during native suspension. Keep another computer usable throughout. Run the native suspend/resume bridge regression separately from actual OS sleep/wake; emitted test events do not prove physical sleep. Repeat after closing/reopening the window and confirm power listeners are released.
+6. With an already open remote file/review, capture socket identity and independently change fixture data while the app is suspended. Resume without assuming a browser focus/visibility transition; once the window is active the app checks the session with one round trip, keeps the healthy socket and its active reads without reloading them, and the change made during suspension arrives as a live update. Active reads and pending Git receipts reload only after a reconnect. Computers diagnostic reads pause during native suspension. Keep another computer usable throughout. Run the native suspend/resume bridge regression separately from actual OS sleep/wake; emitted test events do not prove physical sleep. Repeat after closing/reopening the window and confirm power listeners are released.
 
 ## Gotchas
 
