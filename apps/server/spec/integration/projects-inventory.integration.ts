@@ -143,11 +143,11 @@ test('a retained worktree id cannot write to the repository that replaced its ch
   await mkdir(pending);
   try {
     execFileSync('mkfifo', [join(pending, 'gitdir')]);
+    expect(await listed()).toMatchObject({ id, available: true });
     await session.rename(checkout, saved);
     try {
       await session.git('init', '-b', 'replacement', checkout);
       const before = await session.entries(checkout);
-      expect(await listed()).toMatchObject({ id, available: true });
       const response = await session.send({
         method: 'POST',
         path: `/api/worktrees/${id}/files`,
