@@ -40,7 +40,7 @@ Automated coverage: `access-remote-computers.desktop.e2e.ts`.
 
 ### Connection lifecycle
 
-With a paired, live remote, fail only its HTTP status request in the browser and return focus. Independently read host health, then change an open remote file on disk: the existing socket remains open, Online stays visible and the file updates. Repeated ordinary focus changes must retain the socket and selected fallback route. A long resume checks that session and refreshes active reads and pending Git receipts after an acknowledged round trip.
+With a paired, live remote, fail only its HTTP status request in the browser and return focus. Independently read host health, then change an open remote file on disk: the existing socket remains open, Online stays visible and the file updates. Repeated ordinary focus changes must retain the socket and selected fallback route. Returning focus after any absence, however long, checks that session with one round trip and keeps every open read: a healthy session sends no other requests. Active reads and pending Git receipts refresh only after a real reconnect.
 
 Hold the first foreground `follow` reply past its deadline while forwarding the other RPC frames, including pongs. The same socket attempts one more `follow` with the current subscription. Release the held reply after the fresh `follow` succeeds, then confirm Online and an independent file change without a new live ticket or socket. Separately, drop every inbound frame before foreground and confirm that the silent session is replaced within the original deadline before receiving fresh file data.
 
