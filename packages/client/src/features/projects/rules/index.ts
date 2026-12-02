@@ -28,7 +28,6 @@ export {
   navigatorEntrySelected,
   navigatorRowTitle,
   navigatorRowTrailing,
-  navigatorTouchedAt,
   type NavigatorFilterSection,
   type NavigatorEntry,
 } from './worktree-navigator.ts';

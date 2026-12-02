@@ -40,7 +40,6 @@ import {
   navigatorChecksLabel,
   navigatorRowTitle,
   navigatorRowTrailing,
-  navigatorTouchedAt,
   type NavigatorEntry,
 } from '@porcelain/client/projects/rules';
 import {
@@ -487,7 +486,7 @@ export function ProjectNavigator({
                           ? `Checks failed${failedOn}`
                           : undefined;
                         const touched = compact
-                          ? navigatorTouchedAt(entry)
+                          ? entry.headCommittedAt
                           : undefined;
                         const disclosure = [
                           compact ? entry.projectName : undefined,
@@ -785,7 +784,7 @@ function NavigatorRowMeta({
   const branch = entry.displayTitle === undefined ? undefined : entry.branch;
   const label = navigatorCardChangesLabel(entry.changes);
   const changes = label === '—' || label === '' ? undefined : label;
-  const touched = navigatorTouchedAt(entry);
+  const touched = entry.headCommittedAt;
   return (
     <div className="flex h-4 min-w-0 items-center gap-2 text-2xs leading-4 text-muted-foreground">
       <div className="flex h-4 min-w-0 flex-1 flex-wrap justify-between gap-x-2 overflow-hidden">

@@ -240,6 +240,11 @@
   --trees-focus-ring-color-override: var(--ring);
   --trees-border-color-override: var(--border);
   --trees-border-radius-override: var(--radius-md);
+  --trees-padding-inline-override: 8px;
+  --trees-item-padding-x-override: 6px;
+  --trees-item-margin-x-override: 0px;
+  --trees-level-gap-override: 4px;
+  --trees-item-row-gap-override: 4px;
   display: block;
 }
 

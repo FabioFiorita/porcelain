@@ -151,5 +151,5 @@ export async function tunnelOn(session: Session, hostname: string) {
 }
 
 export function inventoryNotice(notice: Record<string, unknown>) {
-  return notice.type === 'inventory' && notice.change === undefined;
+  return notice.type === 'inventory';
 }

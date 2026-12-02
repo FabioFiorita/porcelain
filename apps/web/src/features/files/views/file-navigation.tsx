@@ -538,7 +538,7 @@ function ScopedFileNavigation({
       >
         <FileSectionHeader label="All files" />
         {searching && AsyncResult.isFailure(indexed.result) && (
-          <div role="alert" className="px-6 py-2 text-xs">
+          <div role="alert" className="px-3.5 py-2 text-xs">
             Could not search files.
             <Button variant="link" size="xs" onClick={() => indexed.refresh()}>
               Try again
@@ -551,7 +551,7 @@ function ScopedFileNavigation({
           matches.length === 0 && (
             <p
               role="status"
-              className="px-6 py-2 text-xs text-muted-foreground"
+              className="px-3.5 py-2 text-xs text-muted-foreground"
             >
               No files match your search.
             </p>
