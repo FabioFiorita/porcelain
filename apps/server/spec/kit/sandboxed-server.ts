@@ -373,6 +373,7 @@ try {
     ),
     webRoot: web,
   });
+  const productionTiming = process.env.PORCELAIN_DEV_TIMING === 'production';
   const gitActions =
     sample === 'git-interruption'
       ? { ...settings.limits.gitActions, deadlineMs: 1500 }
@@ -383,10 +384,12 @@ try {
         ...settings,
         limits: {
           ...settings.limits,
-          jobs: {
-            ...settings.limits.jobs,
-            scanInventory: Duration.millis(250),
-          },
+          jobs: productionTiming
+            ? settings.limits.jobs
+            : {
+                ...settings.limits.jobs,
+                scanInventory: Duration.millis(250),
+              },
           access: {
             ...settings.limits.access,
             liveTicket: {
@@ -394,10 +397,12 @@ try {
               lifetimeMs: fixture.liveTicketLifetimeMs,
             },
           },
-          inventory: {
-            ...settings.limits.inventory,
-            staleAfterMs: fixture.inventoryStaleAfterMs,
-          },
+          inventory: productionTiming
+            ? settings.limits.inventory
+            : {
+                ...settings.limits.inventory,
+                staleAfterMs: fixture.inventoryStaleAfterMs,
+              },
           gitActions,
           reviews: {
             ...settings.limits.reviews,

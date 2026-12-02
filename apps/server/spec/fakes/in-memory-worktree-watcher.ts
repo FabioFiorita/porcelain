@@ -2,6 +2,7 @@ import { Effect, type Scope } from 'effect';
 import type {
   FileWatch,
   FileWatchRequest,
+  RepositoryChange,
   RepositoryWatchRequest,
   WatchedProject,
   WatchedProjectLookup,
@@ -17,7 +18,8 @@ export class InMemoryWorktreeWatcher implements WorktreeWatcher {
   private readonly projects: ReadonlyMap<string, WatchedProject>;
   private readonly files: Listeners<(paths: readonly string[]) => void> =
     new Map();
-  private readonly repositories: Listeners<() => void> = new Map();
+  private readonly repositories: Listeners<(change: RepositoryChange) => void> =
+    new Map();
   private readonly paths = new Map<string, readonly string[]>();
   private readonly onFilesOpened: (
     changed: (paths: readonly string[]) => void,
@@ -98,8 +100,15 @@ export class InMemoryWorktreeWatcher implements WorktreeWatcher {
     this.files.get(worktreeId)?.(paths);
   }
 
-  changeRepository(projectId: string): void {
-    this.repositories.get(projectId)?.();
+  changeRepository(
+    projectId: string,
+    change: RepositoryChange = {
+      checkouts: 'every',
+      inventory: true,
+      ignoreRules: true,
+    },
+  ): void {
+    this.repositories.get(projectId)?.(change);
   }
 
   changeIgnoreRules(worktreeId: string): void {
