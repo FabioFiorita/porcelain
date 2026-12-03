@@ -303,9 +303,10 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
       },
     }));
   };
-  const collapseAll = (
+  const collapseAll = (size: 'default' | 'sm') => (
     <IconButton
       icon="collapse"
+      size={size}
       accessibilityLabel={
         searching ? 'Clear search and collapse all' : 'Collapse all'
       }
@@ -317,7 +318,7 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
     />
   );
   const header = (
-    <Box gap={2} paddingY={2}>
+    <Box gap={2} {...(search === 'content' ? { paddingY: 2 } : {})}>
       {search === 'content' ? (
         <Box className="flex-row items-center" gap={2}>
           <Box className="min-w-0 flex-1">
@@ -334,7 +335,7 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
               autoCorrect={false}
             />
           </Box>
-          {collapseAll}
+          {collapseAll('default')}
         </Box>
       ) : null}
       {knownPath ? (
@@ -347,27 +348,24 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
           <Text variant="caption">Open {knownPath}</Text>
         </ButtonSurface>
       ) : null}
-      {preferenceEntries.hidden.size > 0 || search === 'top-bar' ? (
+      {preferenceEntries.hidden.size > 0 ? (
         <Box className="min-h-8 flex-row items-center justify-end" gap={2}>
-          {preferenceEntries.hidden.size > 0 ? (
-            <ButtonSurface
-              variant="plain"
-              size="sm"
-              accessibilityLabel={`${showHidden ? 'Hide hidden' : 'Show hidden'} (${preferenceEntries.hidden.size})`}
-              onPress={() => setShowHidden((current) => !current)}
-            >
-              <Icon
-                name={showHidden ? 'visible' : 'hidden'}
-                tone="brand"
-                size="small"
-              />
-              <Text variant="caption" tone="brand" weight="medium">
-                {showHidden ? 'Hide hidden' : 'Show hidden'} (
-                {preferenceEntries.hidden.size})
-              </Text>
-            </ButtonSurface>
-          ) : null}
-          {search === 'top-bar' ? collapseAll : null}
+          <ButtonSurface
+            variant="plain"
+            size="sm"
+            accessibilityLabel={`${showHidden ? 'Hide hidden' : 'Show hidden'} (${preferenceEntries.hidden.size})`}
+            onPress={() => setShowHidden((current) => !current)}
+          >
+            <Icon
+              name={showHidden ? 'visible' : 'hidden'}
+              tone="brand"
+              size="small"
+            />
+            <Text variant="caption" tone="brand" weight="medium">
+              {showHidden ? 'Hide hidden' : 'Show hidden'} (
+              {preferenceEntries.hidden.size})
+            </Text>
+          </ButtonSurface>
         </Box>
       ) : null}
       {failure ? (
@@ -465,7 +463,12 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
           : []),
         {
           key: 'all',
-          header: <GroupHeader label="All files" />,
+          header: (
+            <GroupHeader
+              label="All files"
+              action={search === 'top-bar' ? collapseAll('sm') : undefined}
+            />
+          ),
         },
         ...(loading.rootLoaded && preferenceEntries.nodes.length === 0
           ? [
