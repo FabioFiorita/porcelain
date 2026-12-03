@@ -74,6 +74,7 @@ export type { PageActivity } from './ports/page-activity.ts';
 export { setProjectGitHubAccount } from './commands/github-account.ts';
 export {
   archivePullRequest,
+  openPullRequestWorktree,
   mergePullRequest,
   rerunPullRequestChecks,
   commentOnPullRequest,

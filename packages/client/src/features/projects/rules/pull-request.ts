@@ -555,6 +555,10 @@ export function pullRequestConversation(
     }));
 }
 
+export function pullRequestBaseRef(baseBranch: string) {
+  return `refs/remotes/origin/${baseBranch}`;
+}
+
 export function pullRequestBase(
   pullRequests:
     | readonly {
@@ -571,7 +575,44 @@ export function pullRequestBase(
       : pullRequests?.find(
           (entry) => entry.headBranch === branch && entry.state === 'open',
         );
-  return pull && `refs/remotes/origin/${pull.baseBranch}`;
+  return pull && pullRequestBaseRef(pull.baseBranch);
+}
+
+export function pullRequestWorktreeChoices(
+  pullRequests: readonly {
+    readonly number: number;
+    readonly title: string;
+    readonly state: string;
+    readonly headBranch: string;
+    readonly baseBranch: string;
+    readonly author?: string | undefined;
+    readonly crossRepository?: boolean | undefined;
+  }[],
+  worktrees: readonly {
+    readonly id: string;
+    readonly available: boolean;
+    readonly branch?: string | undefined;
+  }[],
+) {
+  return pullRequests
+    .filter((pull) => pull.state === 'open')
+    .map((pull) => ({
+      number: pull.number,
+      title: pull.title,
+      headBranch: pull.headBranch,
+      baseBranch: pull.baseBranch,
+      author: pull.author,
+      worktreeId: worktrees.find(
+        (worktree) => worktree.available && worktree.branch === pull.headBranch,
+      )?.id,
+      fork: pull.crossRepository === true,
+    }));
+}
+
+export function pullRequestWorktreeFailure(error: unknown) {
+  return error instanceof Error && error.message !== ''
+    ? error.message
+    : 'The worktree could not be created. Try again.';
 }
 
 export function pullRequestCheckout(

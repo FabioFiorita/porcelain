@@ -330,7 +330,7 @@ function WriterForm({
                 <SelectContent>
                   <SelectItem value="manual">Manual</SelectItem>
                   <SelectItem value="automatic">
-                    Automatic when a pull request opens
+                    Automatic for open pull requests with a worktree
                   </SelectItem>
                 </SelectContent>
               </Select>

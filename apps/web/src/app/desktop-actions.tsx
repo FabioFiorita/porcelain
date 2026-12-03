@@ -1,4 +1,4 @@
-import { linkOptions, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useAtomMount } from '@effect/atom-react';
 import { notify } from '@/shared/views/notify';
 import { connectionErrorMessage } from '@porcelain/client/access/rules';
@@ -7,22 +7,13 @@ import {
   OpenProjectDialog,
   openProjectDialog,
   useNativeProjectPicker,
+  worktreeLocation,
   type WorktreeTarget,
 } from '@/features/projects/index';
 import { defaultSettingsSection } from '@/app/settings-page';
 import { desktopActions } from '@/shared/adapters/desktop';
 import { useSidebar } from '@/components/ui/sidebar';
 import type { Connection } from '@/shared/workspace/connection';
-
-export function worktreeLocation(target: WorktreeTarget) {
-  const params = { projectId: target.projectId, worktreeId: target.worktreeId };
-  return target.remote === null
-    ? linkOptions({ to: '/$projectId/$worktreeId', params })
-    : linkOptions({
-        to: '/remotes/$environmentId/$projectId/$worktreeId',
-        params: { environmentId: target.remote, ...params },
-      });
-}
 
 export function useOpenProjectOnThisComputer(
   connection: Connection,

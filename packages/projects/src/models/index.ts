@@ -36,3 +36,4 @@ export {
 } from './project-unavailable-reason.ts';
 
 export * from './archive-branch.ts';
+export * from './pull-request-worktree.ts';
