@@ -33,6 +33,19 @@ export function ProjectActions({
         : {})}
       actions={[
         {
+          id: 'review-pull-request',
+          label: 'Review a pull request',
+          disabled: blocked,
+          onPress: () =>
+            router.navigate({
+              pathname: '/review-pull-request',
+              params: {
+                environmentId: connection.environmentId,
+                projectId: project.id,
+              },
+            }),
+        },
+        {
           id: 'copy',
           label: 'Copy path',
           onPress: () => onCopy(projectPath(project)),

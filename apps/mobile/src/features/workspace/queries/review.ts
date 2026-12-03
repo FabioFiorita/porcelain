@@ -20,6 +20,7 @@ import { changeEntries } from '../rules/changes-page';
 import { readReviewedFiles } from '@porcelain/client/changes';
 import { WORKTREE_RANGE } from '@porcelain/client/changes/rules';
 import type { Workspace } from '../../projects/index';
+import { usePullRequestBase } from './pull-request-base';
 import {
   snapshotChangeMarks,
   fileReviewLabels,
@@ -81,10 +82,18 @@ const snapshots = Atom.family(
 );
 
 export function useReviewSnapshot(
-  workspace: ReviewWorkspace,
-  comparison: ReviewComparison,
+  workspace: ReviewWorkspace & Pick<Workspace, 'worktree'>,
+  chosen: ReviewComparison,
 ) {
-  const query = snapshots({ workspace, comparison });
+  const pullBase = usePullRequestBase(workspace);
+  const comparison =
+    chosen.kind === 'branch' && !chosen.base && pullBase
+      ? { kind: 'branch' as const, base: pullBase }
+      : chosen;
+  const query = snapshots({
+    workspace: { connection: workspace.connection, scope: workspace.scope },
+    comparison,
+  });
   const result = useAtomValue(query);
   const refresh = useAtomRefresh(query);
   const identity = JSON.stringify([workspace.scope, comparison]);

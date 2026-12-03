@@ -1,19 +1,16 @@
 import { useState } from 'react';
-import { Cause, Option } from 'effect';
+import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { RuntimeConnection } from '@porcelain/client/transport';
 import type { Project } from '@porcelain/client/projects/rules';
 import { connectionErrorMessage } from '@porcelain/client/access/rules';
-import { useComputerConnection } from '../store';
 import { Button } from '../../../components/ui/button';
-import { Empty } from '../../../components/ui/empty';
 import { Field } from '../../../components/ui/field';
 import { Input } from '../../../components/ui/input';
-import { Sheet } from '../../../components/ui/sheet';
 import { Text } from '../../../components/ui/text';
-import { useInventory } from '../queries/inventory';
 import { useRenameProject } from '../commands/project-actions';
-import { ComputerConnectionNotice, useWritesBlocked } from '../../access';
+import { useWritesBlocked } from '../../access';
+import { ProjectSheet } from './project-sheet';
 
 export function RenameProjectSheet({
   environmentId,
@@ -24,24 +21,20 @@ export function RenameProjectSheet({
   projectId: string | undefined;
   onClose: () => void;
 }) {
-  const connection = useComputerConnection(environmentId);
-  const inventory = useInventory(connection);
-  const project = Option.getOrUndefined(
-    AsyncResult.value(inventory.result),
-  )?.projects.find((entry) => entry.id === projectId);
   return (
-    <Sheet title="Rename project">
-      {connection && project ? (
+    <ProjectSheet
+      title="Rename project"
+      environmentId={environmentId}
+      projectId={projectId}
+    >
+      {(connection, project) => (
         <RenameProjectForm
           connection={connection}
           project={project}
           onClose={onClose}
         />
-      ) : (
-        <Empty title="Project unavailable" />
       )}
-      <ComputerConnectionNotice environmentId={environmentId} />
-    </Sheet>
+    </ProjectSheet>
   );
 }
 

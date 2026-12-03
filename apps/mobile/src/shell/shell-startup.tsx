@@ -38,6 +38,10 @@ export function ShellStartup() {
         options={{ title: 'Rename project', ...sheetOptions('half') }}
       />
       <Stack.Screen
+        name="review-pull-request"
+        options={{ title: 'Review a pull request', ...sheetOptions('tall') }}
+      />
+      <Stack.Screen
         name="file-action"
         options={{ title: 'File', ...sheetOptions('half') }}
       />
