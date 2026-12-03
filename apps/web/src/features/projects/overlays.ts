@@ -19,6 +19,9 @@ export const openProjectDialog = createDialogController<{
 export const walkthroughSettingsDialog =
   createDialogController<ProjectTarget>();
 export const renameProjectDialog = createDialogController<ProjectTarget>();
+export const reviewPullRequestDialog = createDialogController<
+  ProjectTarget & { requestId: string }
+>();
 export const removeProjectDialog = createAlertDialogController<ProjectTarget>();
 
 export const archivePullRequestDialog = createAlertDialogController<{

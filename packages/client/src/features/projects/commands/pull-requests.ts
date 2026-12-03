@@ -12,6 +12,7 @@ import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import { requestedReruns } from '../store/pull-request-reruns.ts';
 import type { RequestedRerun } from '../rules/pull-request-checks.ts';
+import { pullRequestBaseRef } from '../rules/pull-request.ts';
 const rereadPullRequests = (input: {
   connection: RuntimeConnection;
   projectId: string;
@@ -46,6 +47,41 @@ export const archivePullRequest = Atom.family(
             input.projectId,
           ),
         ]);
+        return answer;
+      }),
+    ),
+);
+
+export const openPullRequestWorktree = Atom.family(
+  (input: { connection: RuntimeConnection; projectId: string }) =>
+    clientRuntime(input.connection).fn(
+      Effect.fn('Projects.openPullRequestWorktree')(function* (pull: {
+        number: number;
+        baseBranch: string;
+        automatic: boolean;
+      }) {
+        const answer = yield* requestApi(input.connection, (api) =>
+          api.pullRequests.openPullRequestWorktree({
+            params: { projectId: input.projectId, number: pull.number },
+          }),
+        );
+        yield* Reactivity.invalidate([
+          queryKeys.inventory(input.connection.environmentId),
+          queryKeys.projectPullRequests(
+            input.connection.environmentId,
+            input.projectId,
+          ),
+        ]);
+        if (pull.automatic && answer.created)
+          yield* requestApi(input.connection, (api) =>
+            api.walkthroughs.startWalkthrough({
+              params: { worktreeId: answer.worktreeId },
+              payload: {
+                base: pullRequestBaseRef(pull.baseBranch),
+                pullRequestNumber: pull.number,
+              },
+            }),
+          ).pipe(Effect.ignore);
         return answer;
       }),
     ),

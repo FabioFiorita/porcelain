@@ -8,3 +8,4 @@ export { WorktreeUnavailableError } from './worktree-unavailable-error.ts';
 export { BranchArchiveRefusedError } from './branch-archive-refused-error.ts';
 export { ProjectReconnectionRefusedError } from './project-reconnection-refused-error.ts';
 export { RepositoryInspectionFailedError } from './repository-inspection-failed-error.ts';
+export { PullRequestWorktreeRefusedError } from './pull-request-worktree-refused-error.ts';

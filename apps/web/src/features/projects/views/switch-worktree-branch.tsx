@@ -24,6 +24,7 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandItem,
+  commandItemValue,
 } from '@/components/ui/command';
 import {
   useWorkspaceWriteBlock,
@@ -135,9 +136,7 @@ function SwitchWorktreeBranchContent({
           {(state) => (
             <CommandGroup>
               {state.items.map((item) => {
-                let value = '';
-                if (typeof item === 'string') value = item;
-                else if ('value' in item) value = item.value;
+                const value = commandItemValue(item);
                 const branch = byRef.get(value);
                 return (
                   branch && (

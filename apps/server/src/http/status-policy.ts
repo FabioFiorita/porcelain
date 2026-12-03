@@ -101,6 +101,7 @@ import {
 } from '@porcelain/kernel/errors';
 import {
   BranchArchiveRefusedError,
+  PullRequestWorktreeRefusedError,
   FilePreferenceLimitError,
   FolderNotFoundError,
   FolderNotReadableError,
@@ -233,6 +234,7 @@ const rules: readonly StatusRule[] = [
       PullRequestMergeRefusedError,
       PullRequestActionRefusedError,
       BranchArchiveRefusedError,
+      PullRequestWorktreeRefusedError,
       ProjectReconnectionRefusedError,
       UnrelatedBranchError,
       UnbornBranchError,

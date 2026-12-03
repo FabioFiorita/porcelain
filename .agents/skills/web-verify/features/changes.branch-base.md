@@ -17,7 +17,7 @@ api:
 
 # changes.branch-base
 
-In the branch review, choosing another base branch compares the checked-out branch against it and keeps the choice in the address (`base=`); choosing the default branch again drops `base` and brings back the default comparison.
+In the branch review, choosing another base branch compares the checked-out branch against it and keeps the choice in the address (`base=`); choosing the default branch again drops `base` and brings back the default comparison. When the branch has an open pull request, the default comparison is the PR's target branch (`origin/<baseBranch>`), and a Walkthrough written without a chosen base reads the same range.
 
 ## How to get to it (user POV)
 
@@ -72,3 +72,9 @@ Automated coverage: `changes-branch-base.e2e.ts`, `changes-branch-base.test.tsx`
 With the Changes side panel closed, open `entry=branch`, choose Compare against main, then checkpoint. Expect the actual head since checkpoint, its file count and the chosen base in the URL. Open a single changed file and use Branch comparison → Compare against checkpoint → main default. Expect the default comparison and no base query. Repeat at 1440 and 414, including a long base name; tabs and all comparison/Reviewed controls remain reachable.
 
 Automated coverage: changes-return.test.tsx.
+
+### Open pull request
+
+Give the fixture an `origin` remote (`git@github.com:FabioFiorita/porcelain.git`), a branch `feat/base` with two commits pushed to `refs/remotes/origin/feat/base`, and a worktree `feature-catalog` from it with one commit. Put a fake `gh` in the instance manifest's `bin` that answers `auth status` with `["fixture"]`, `repos/FabioFiorita/porcelain` with `{}`, and the `PullRequestList` query with one open PR whose `headRefName` is `feature-catalog` and `baseRefName` is `feat/base` (shape as in `apps/web/spec/kit/archive-fixture.ts`).
+
+Open the worktree's Review: "It reads 1 commit and 1 changed file since origin/feat/base." Changes → Branch shows "Against origin/feat/base", and the picker tags `origin/feat/base` as "pull request". Choose `origin/main`: the address gets `base=refs%2Fremotes%2Forigin%2Fmain` and the line counts the base branch's commits too. Remove `base=` and press Write walkthrough: the POST body is `{"base":"refs/remotes/origin/feat/base","pullRequestNumber":501}` and the run's `baseOid` equals `feat/base`.
