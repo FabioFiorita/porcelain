@@ -17,5 +17,8 @@ test('reading a file shows the text cursor over its code lines', async ({
     name: 'Code content',
     exact: true,
   });
+  await expect
+    .poll(() => reviewLayout.codeLineCursor(code, 1), { timeout: 5_000 })
+    .toBeDefined();
   await expect.poll(() => reviewLayout.codeLineCursor(code, 1)).toBe('text');
 });
