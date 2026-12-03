@@ -13,7 +13,8 @@ import {
   walkthroughPhase,
   type WalkthroughContent,
 } from '@porcelain/client/walkthroughs/rules';
-import { usePullRequestBase, type Workspace } from '../../projects/index';
+import type { Workspace } from '../../projects/index';
+import { usePullRequestBase } from '../../workspace/index';
 
 type Selection = Pick<Workspace, 'connection' | 'scope'>;
 type BranchSelection = Pick<Workspace, 'connection' | 'scope' | 'worktree'>;

@@ -19,7 +19,8 @@ import { retainedResult } from '../rules/retained-result';
 import { changeEntries } from '../rules/changes-page';
 import { readReviewedFiles } from '@porcelain/client/changes';
 import { WORKTREE_RANGE } from '@porcelain/client/changes/rules';
-import { usePullRequestBase, type Workspace } from '../../projects/index';
+import type { Workspace } from '../../projects/index';
+import { usePullRequestBase } from './pull-request-base';
 import {
   snapshotChangeMarks,
   fileReviewLabels,

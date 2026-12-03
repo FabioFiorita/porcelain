@@ -4,7 +4,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { readProjectPullRequests } from '@porcelain/client/projects';
 import { pullRequestBase } from '@porcelain/client/projects/rules';
 import type { RuntimeConnection } from '@porcelain/client/transport';
-import type { Workspace } from '../commands/workspace-connection';
+import type { Workspace } from '../../projects/index';
 
 export function usePullRequestBase(
   workspace: Pick<Workspace, 'scope' | 'worktree'> & {

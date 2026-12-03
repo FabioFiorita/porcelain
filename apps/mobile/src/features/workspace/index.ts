@@ -21,3 +21,4 @@ export {
   useLineComments,
 } from './views/line-comments';
 export { codeLines } from './rules/line-comments';
+export { usePullRequestBase } from './queries/pull-request-base';
