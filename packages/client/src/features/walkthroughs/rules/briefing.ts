@@ -71,13 +71,7 @@ export function nothingCaptured(run: Pick<WalkthroughRun, 'headOid'>) {
   return `No checks or screenshots were captured for ${run.headOid.slice(0, SHORT_OID)}.`;
 }
 
-type Decision = {
-  readonly step: number;
-  readonly call: number;
-  readonly option?: string | undefined;
-  readonly decidedBy: { readonly kind: string };
-  readonly decidedAt: string;
-};
+type Decision = { readonly step: number; readonly call: number };
 
 export function callDecision<D extends Decision>(
   decisions: readonly D[] | undefined,
