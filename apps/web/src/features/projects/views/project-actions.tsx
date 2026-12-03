@@ -3,6 +3,7 @@ import {
   EllipsisIcon,
   FolderMinusIcon,
   FolderGit2Icon,
+  GitPullRequestIcon,
   PencilIcon,
   SettingsIcon,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ import {
   openProjectDialog,
   removeProjectDialog,
   renameProjectDialog,
+  reviewPullRequestDialog,
   walkthroughSettingsDialog,
 } from '../overlays';
 import {
@@ -60,6 +62,19 @@ export function ProjectActions({
                     ? { path: projectPath(project) }
                     : {}),
                 },
+              }),
+            destructive: false,
+          },
+        ]
+      : []),
+    ...(project.available
+      ? [
+          {
+            label: 'Review a pull request…',
+            icon: GitPullRequestIcon,
+            run: () =>
+              void reviewPullRequestDialog.open({
+                payload: { ...target, requestId: crypto.randomUUID() },
               }),
             destructive: false,
           },

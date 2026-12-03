@@ -43,6 +43,7 @@ export {
   type Conversation,
   type WalkthroughAnchor,
 } from './conversations.ts';
+export { stepMarkdown } from './step-markdown.ts';
 export { worktreeOpening, type WorktreeOpening } from './opening.ts';
 export {
   callDecision,

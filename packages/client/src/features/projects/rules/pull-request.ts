@@ -555,6 +555,66 @@ export function pullRequestConversation(
     }));
 }
 
+export function pullRequestBaseRef(baseBranch: string) {
+  return `refs/remotes/origin/${baseBranch}`;
+}
+
+export function pullRequestBase(
+  pullRequests:
+    | readonly {
+        readonly headBranch: string;
+        readonly baseBranch: string;
+        readonly state: string;
+      }[]
+    | undefined,
+  branch: string | undefined,
+): string | undefined {
+  const pull =
+    branch === undefined
+      ? undefined
+      : pullRequests?.find(
+          (entry) => entry.headBranch === branch && entry.state === 'open',
+        );
+  return pull && pullRequestBaseRef(pull.baseBranch);
+}
+
+export function pullRequestWorktreeChoices(
+  pullRequests: readonly {
+    readonly number: number;
+    readonly title: string;
+    readonly state: string;
+    readonly headBranch: string;
+    readonly baseBranch: string;
+    readonly author?: string | undefined;
+    readonly crossRepository?: boolean | undefined;
+  }[],
+  worktrees: readonly {
+    readonly id: string;
+    readonly available: boolean;
+    readonly branch?: string | undefined;
+  }[],
+) {
+  return pullRequests
+    .filter((pull) => pull.state === 'open')
+    .map((pull) => ({
+      number: pull.number,
+      title: pull.title,
+      headBranch: pull.headBranch,
+      baseBranch: pull.baseBranch,
+      author: pull.author,
+      worktreeId: worktrees.find(
+        (worktree) => worktree.available && worktree.branch === pull.headBranch,
+      )?.id,
+      fork: pull.crossRepository === true,
+    }));
+}
+
+export function pullRequestWorktreeFailure(error: unknown) {
+  return error instanceof Error && error.message !== ''
+    ? error.message
+    : 'The worktree could not be created. Try again.';
+}
+
 export function pullRequestCheckout(
   projects: readonly {
     readonly id: string;
@@ -575,6 +635,19 @@ export function pullRequestCheckout(
     (entry) => entry.available && entry.branch === headBranch,
   );
   return worktree ? { projectId, worktreeId: worktree.id } : undefined;
+}
+
+export function worktreePullRequest<
+  P extends { readonly headBranch: string; readonly state: string },
+>(
+  pulls: readonly P[],
+  checkout: { readonly branch: string | undefined; readonly main: boolean },
+): P | undefined {
+  return pulls.find(
+    (pull) =>
+      pull.headBranch === checkout.branch &&
+      (!checkout.main || pull.state === 'open'),
+  );
 }
 
 export function callNotesAtHead(

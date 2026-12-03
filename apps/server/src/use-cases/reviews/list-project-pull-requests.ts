@@ -1,8 +1,9 @@
 import { EventPublisher } from '../../ports/event-publisher.ts';
-import { CacheWalkthroughPullTitlesService } from '@porcelain/walkthroughs/services';
+import { RecordWalkthroughPullRequestsService } from '@porcelain/walkthroughs/services';
 import { Lanes } from '../../runtime/lanes.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { recentPullRequestCutoff } from '@porcelain/reviews/rules';
+import { registeredProjectReport } from '@porcelain/projects/rules';
 import { Context, Effect, Layer, Clock } from 'effect';
 import type {
   ProjectParams,
@@ -10,6 +11,10 @@ import type {
 } from '@porcelain/contracts/projects';
 import type { ProjectNotFoundError } from '@porcelain/projects/errors';
 import { ListGitHubPullRequestsService } from '@porcelain/reviews/services';
+import {
+  CheckProjectService,
+  ListKnownWorktreesService,
+} from '@porcelain/projects/services';
 import { mapPullRequestSummary } from '@porcelain/reviews/rules';
 import { ResolveProjectGitHubUseCasePort } from '../../ports/resolve-project-github-use-case-port.ts';
 
@@ -25,7 +30,9 @@ export class ListProjectPullRequestsUseCase extends Context.Service<
     ListProjectPullRequestsUseCase,
     Effect.gen(function* () {
       const events = yield* EventPublisher;
-      const walkthroughs = yield* CacheWalkthroughPullTitlesService;
+      const walkthroughs = yield* RecordWalkthroughPullRequestsService;
+      const projects = yield* CheckProjectService;
+      const worktrees = yield* ListKnownWorktreesService;
       const resolve = yield* ResolveProjectGitHubUseCasePort;
       const github = yield* ListGitHubPullRequestsService;
       const lanes = yield* Lanes;
@@ -52,16 +59,40 @@ export class ListProjectPullRequestsUseCase extends Context.Service<
                 (pr) => pr.updatedAt >= recentlyClosedSince,
               ),
             ].map(mapPullRequestSummary);
-            const changed = yield* lanes.run(keys.walkthroughs(), 'write', () =>
-              walkthroughs.execute({
-                projectId: input.projectId,
-                pulls: pullRequests.map((pull) => ({
-                  branch: pull.headBranch,
-                  title: pull.title,
-                })),
-              }),
+            const project = yield* lanes.run(keys.inventory(), 'read', () =>
+              projects.execute(input),
             );
-            if (changed) yield* events.inventoryChanged();
+            const known = yield* worktrees.execute({ projects: [project] });
+            const main = registeredProjectReport(
+              project,
+              known.listings,
+            ).worktrees.find((worktree) => worktree.main);
+            const defaultCheckout =
+              main === undefined
+                ? undefined
+                : { worktreeId: main.id, branch: main.branch };
+            const recorded = yield* lanes.run(
+              keys.walkthroughs(),
+              'write',
+              () =>
+                walkthroughs.execute({
+                  projectId: input.projectId,
+                  defaultCheckout,
+                  pulls: pullRequests.map((pull) => ({
+                    number: pull.number,
+                    branch: pull.headBranch,
+                    title: pull.title,
+                    open: pull.state === 'open',
+                  })),
+                }),
+            );
+            if (recorded.titlesChanged || recorded.walkthroughsDeleted)
+              yield* events.inventoryChanged();
+            if (recorded.walkthroughsDeleted && defaultCheckout !== undefined)
+              yield* events.worktreeChanged({
+                worktreeId: defaultCheckout.worktreeId,
+                change: 'walkthrough',
+              });
             return {
               kind: 'available',
               account: selection.choice.account,

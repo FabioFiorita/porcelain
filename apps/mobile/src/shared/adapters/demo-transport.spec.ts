@@ -28,6 +28,7 @@ import {
 } from '@porcelain/contracts/walkthroughs';
 import { reviewPreviewResponseSchema } from '@porcelain/contracts/comments';
 import { createDemoTransport } from './demo-transport';
+import { demoHead } from './demo-data';
 
 const worktree = '/api/worktrees/9e939510f914ca5886ccab463c94166f';
 const request = (method: string, body: unknown): RequestInit => ({
@@ -414,7 +415,7 @@ test('the demo branch has a pull request whose failing check can be re-run befor
   await send(
     `${pull}/7/rerun`,
     request('POST', {
-      headSha: 'a'.repeat(40),
+      headSha: demoHead,
       target: { kind: 'failed-jobs', runId: 101 },
     }),
   );
@@ -432,7 +433,7 @@ test('the demo branch has a pull request whose failing check can be re-run befor
   );
   await send(
     `${pull}/7/merge`,
-    request('POST', { method: 'squash', headSha: 'a'.repeat(40) }),
+    request('POST', { method: 'squash', headSha: demoHead }),
   );
   const merged = Schema.decodeUnknownSync(readPullRequestResponseSchema)(
     await (await send(`${pull}/7`)).json(),

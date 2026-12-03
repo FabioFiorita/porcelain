@@ -9,7 +9,7 @@ import {
 
 export function useWalkthroughPull(
   document: DocumentProps,
-  run: Pick<WalkthroughRun, 'branch' | 'pullRequestNumber'>,
+  run: Pick<WalkthroughRun, 'worktreeId' | 'branch' | 'pullRequestNumber'>,
 ) {
   const { connection } = document.context;
   const { projectId } = document.scope;
@@ -18,6 +18,7 @@ export function useWalkthroughPull(
     readWalkthroughPull({
       connection,
       projectId,
+      worktreeId: run.worktreeId,
       branch: run.branch,
       pullRequestNumber: run.pullRequestNumber,
     }),

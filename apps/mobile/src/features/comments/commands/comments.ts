@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAtom, useAtomSet } from '@effect/atom-react';
+import { useAtom } from '@effect/atom-react';
 import type { Atom } from 'effect/reactivity';
 import {
   commandBinding,
@@ -12,8 +12,7 @@ import {
   type CommentAnchor,
 } from '@porcelain/client/comments/rules';
 import type { ReviewPreviewResponse } from '@porcelain/contracts/comments';
-import { copyToClipboard } from '../../../shared/adapters/clipboard';
-import { notify as notifyCommand } from '../../../shared/application/notify';
+import { useCopyText } from '../../../shared/application/copy';
 import { useWriteAllowed } from '../../access';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
 
@@ -108,16 +107,5 @@ export function usePostReview(owner: CommentOwner) {
 }
 
 export function useCopyComments() {
-  const notify = useAtomSet(notifyCommand);
-  const [failure, setFailure] = useState<string>();
-  return {
-    failure,
-    copy: (markdown: string) => {
-      setFailure(undefined);
-      copyToClipboard(markdown).then(
-        () => notify({ kind: 'copy', target: 'comments' }),
-        () => setFailure('The comments could not be copied.'),
-      );
-    },
-  };
+  return useCopyText('comments', 'The comments could not be copied.');
 }

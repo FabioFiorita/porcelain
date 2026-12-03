@@ -5,6 +5,7 @@ const copyTitles = {
   comments: 'Copied comments',
   'worktree path': 'Copied worktree path',
   'log lines': 'Copied the log lines',
+  step: 'Copied step',
 };
 
 const gitTitles = {
@@ -17,8 +18,10 @@ const pullRequestTitles = {
   commented: (number: number) => `Commented on #${number}`,
 };
 
+export type CopyTarget = keyof typeof copyTitles;
+
 export type NotifyEvent =
-  | { kind: 'copy'; target: keyof typeof copyTitles }
+  | { kind: 'copy'; target: CopyTarget }
   | { kind: 'git'; action: keyof typeof gitTitles }
   | {
       kind: 'pull-request';

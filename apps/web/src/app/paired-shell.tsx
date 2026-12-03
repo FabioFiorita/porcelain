@@ -3,6 +3,7 @@ import {
   ProjectWorkspaceProvider,
   RemoveProjectDialog,
   RenameProjectDialog,
+  ReviewPullRequestDialog,
   WalkthroughSettingsDialog,
 } from '@/features/projects/index';
 import { useLocalConnection } from '@/features/access/index';
@@ -22,6 +23,7 @@ export function PairedShell({ children }: { children: ReactNode }) {
           <>
             <RenameProjectDialog connection={connection} />
             <WalkthroughSettingsDialog connection={connection} />
+            <ReviewPullRequestDialog connection={connection} />
             <RemoveProjectDialog connection={connection} />
           </>
         )}

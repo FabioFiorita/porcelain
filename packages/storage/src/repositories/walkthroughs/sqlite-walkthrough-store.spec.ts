@@ -730,3 +730,65 @@ it('keeps one decision per call of a run, replaces it, removes it and survives a
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it('deletes a checkout walkthrough whose pull request is no longer open with its questions, and keeps the others', async () => {
+  const directory = mkdtempSync(join(temporaryRoot, 'finished-walkthrough-'));
+  const runtime = ManagedRuntime.make(
+    storageLayer(directory, {
+      worktreeIdLength: 32,
+      busyTimeoutMs: 5000,
+    }).pipe(Layer.provide(NodeServices.layer)),
+  );
+  try {
+    const store = await runtime.runPromise(WalkthroughStore);
+    const on = (
+      id: string,
+      worktreeId: string,
+      pullRequestNumber: number | undefined,
+    ): WalkthroughJob => {
+      const input = job(id, id);
+      return {
+        ...input,
+        run: { ...input.run, worktreeId, branch: 'main', pullRequestNumber },
+      };
+    };
+    await runtime.runPromise(store.accept(on('older', 'default', 1056)));
+    await runtime.runPromise(store.accept(on('promotion', 'default', 1093)));
+    await runtime.runPromise(store.accept(on('next', 'default', 1101)));
+    await runtime.runPromise(store.accept(on('local', 'default', undefined)));
+    await runtime.runPromise(store.accept(on('elsewhere', 'feature', 1093)));
+    await runtime.runPromise(
+      store.addMessage({
+        id: 'question',
+        runId: 'promotion',
+        worktreeId: 'default',
+        stopTitle: undefined,
+        text: 'Why?',
+        createdAt: '2026-11-09T00:00:00.000Z',
+        answer: { status: 'answering' },
+        writer: undefined,
+      }),
+    );
+    expect(
+      await runtime.runPromise(
+        store.deleteClosedPullRequestRuns('default', [1101]),
+      ),
+    ).toBe(true);
+    const remaining = async (id: string) =>
+      (await runtime.runPromise(store.readJob(id)))?.run.id;
+    expect(await remaining('older')).toBe(undefined);
+    expect(await remaining('promotion')).toBe(undefined);
+    expect(await runtime.runPromise(store.listMessages('default'))).toEqual([]);
+    expect(await remaining('next')).toBe('next');
+    expect(await remaining('local')).toBe('local');
+    expect(await remaining('elsewhere')).toBe('elsewhere');
+    expect(
+      await runtime.runPromise(
+        store.deleteClosedPullRequestRuns('default', [1101]),
+      ),
+    ).toBe(false);
+  } finally {
+    await runtime.dispose();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

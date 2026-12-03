@@ -16,8 +16,8 @@ export const demoRemote: Remote = {
 };
 export const demoProjectId = 'f5dd81bf-c039-4345-927a-e55315a50029';
 export const demoWorktreeId = '9e939510f914ca5886ccab463c94166f';
-export const demoHead = 'a'.repeat(40);
-export const demoBase = 'b'.repeat(40);
+export const demoHead = 'e22435de9cff23ef30669b7a675c3b190e9175c4';
+export const demoBase = '321b205b21462d3d19e0e1928afd29ec73a5ab98';
 export const demoFingerprint = 'c'.repeat(64);
 export const demoTime = '2026-01-01T12:00:00.000Z';
 export const demoBranch = 'feat/welcome-message';

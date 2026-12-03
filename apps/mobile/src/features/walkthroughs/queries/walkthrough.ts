@@ -14,8 +14,18 @@ import {
   type WalkthroughContent,
 } from '@porcelain/client/walkthroughs/rules';
 import type { Workspace } from '../../projects/index';
+import { usePullRequestBase } from '../../workspace/index';
 
 type Selection = Pick<Workspace, 'connection' | 'scope'>;
+type BranchSelection = Pick<Workspace, 'connection' | 'scope' | 'worktree'>;
+
+function useBranchSelection(workspace: BranchSelection) {
+  const base = usePullRequestBase(workspace);
+  return {
+    ...walkthroughSelection(workspace),
+    ...(base ? { base } : {}),
+  };
+}
 
 export function walkthroughSelection(workspace: Selection) {
   return { connection: workspace.connection, scope: workspace.scope };
@@ -37,14 +47,12 @@ export function useReadyWalkthrough(workspace: Selection) {
   return phase?.kind === 'ready' ? phase : undefined;
 }
 
-function useBranchFiles(workspace: Selection) {
-  const result = useAtomValue(
-    readBranchChanges(walkthroughSelection(workspace)),
-  );
+function useBranchFiles(workspace: BranchSelection) {
+  const result = useAtomValue(readBranchChanges(useBranchSelection(workspace)));
   return Option.getOrUndefined(AsyncResult.value(result))?.files ?? [];
 }
 
-export function useWalkthroughFiles(workspace: Selection) {
+export function useWalkthroughFiles(workspace: BranchSelection) {
   const branch = useBranchFiles(workspace);
   const result = useAtomValue(readChanges(walkthroughSelection(workspace)));
   const worktree =
@@ -77,8 +85,8 @@ export function useWalkthroughAsset(input: {
   };
 }
 
-export function useBranchFileList(workspace: Selection) {
-  const atom = readBranchChanges(walkthroughSelection(workspace));
+export function useBranchFileList(workspace: BranchSelection) {
+  const atom = readBranchChanges(useBranchSelection(workspace));
   const result = useAtomValue(atom);
   return {
     files: Option.getOrUndefined(AsyncResult.value(result))?.files,
@@ -108,12 +116,12 @@ export function useCapturedExcerpt(input: {
 }
 
 export function useWalkthroughScope(
-  workspace: Selection,
+  workspace: BranchSelection,
   content: WalkthroughContent,
 ) {
   const branch = Option.getOrUndefined(
     AsyncResult.value(
-      useAtomValue(readBranchChanges(walkthroughSelection(workspace))),
+      useAtomValue(readBranchChanges(useBranchSelection(workspace))),
     ),
   )?.files;
   const worktree =

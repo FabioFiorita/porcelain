@@ -40,6 +40,7 @@ import {
   ProjectNavigator,
   ProjectWorkspace,
   useInventory,
+  worktreeLocation,
   type WorktreeTarget,
 } from '@/features/projects/index';
 import { type Inventory } from '@porcelain/client/projects/rules';
@@ -54,10 +55,7 @@ import {
 import { useDocumentTitle } from '@/shared/hooks/use-document-title';
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { navigatorFocusPending } from '@/shared/store';
-import {
-  useOpenProjectOnThisComputer,
-  worktreeLocation,
-} from '@/app/desktop-actions';
+import { useOpenProjectOnThisComputer } from '@/app/desktop-actions';
 import { defaultSettingsSection } from '@/app/settings-page';
 import { ShortcutsDialog } from '@/app/shortcuts-dialog';
 import type {

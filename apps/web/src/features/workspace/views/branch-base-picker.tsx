@@ -23,6 +23,7 @@ import { useBranchBases, useBranchChanges } from '@/features/changes/index';
 import { cn } from '@/shared/lib/utils';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import { type ConnectionContext } from '@/shared/workspace/connection';
+import { usePullRequestBase } from '../queries/pull-request';
 
 export function BranchBasePicker({
   scope,
@@ -50,7 +51,8 @@ export function BranchBasePicker({
   const currentBase = base ?? compared?.base?.ref;
   const label =
     currentBase === undefined ? 'the default branch' : refLabel(currentBase);
-  const defaultRef = branches?.defaultRef ?? null;
+  const pullBase = usePullRequestBase(scope, connection);
+  const defaultRef = pullBase ?? branches?.defaultRef ?? null;
   const chosen = base ?? defaultRef;
   const entries = new Map(
     (branches?.bases ?? []).map((entry) => [entry.ref, entry]),
@@ -162,7 +164,7 @@ export function BranchBasePicker({
                             <TruncatedText text={entry.name} />
                             {entry.ref === defaultRef && (
                               <span className="text-xs text-muted-foreground">
-                                default
+                                {pullBase ? 'pull request' : 'default'}
                               </span>
                             )}
                           </CommandItem>
