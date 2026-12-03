@@ -14,7 +14,7 @@ test('renaming a project in the navigator shows the new name and the server keep
   });
   await expect.element(projectButton).toBeVisible();
   await projectButton.click();
-  await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
   await expect
     .element(
       navigator.getByRole('menuitem', { name: 'Rename project', exact: true }),
