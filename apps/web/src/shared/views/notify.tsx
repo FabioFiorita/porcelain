@@ -51,6 +51,7 @@ export type CopyTarget =
   | 'path'
   | 'project path'
   | 'relative path'
+  | 'step'
   | 'the command'
   | 'worktree path';
 

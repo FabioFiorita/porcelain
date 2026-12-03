@@ -9,6 +9,7 @@ import {
   growthSign,
   plainText,
   readyUpdate,
+  stepMarkdown,
   initialWriteFailure,
   stopPaths,
   walkthroughMeta,
@@ -32,8 +33,12 @@ import { Text } from '../../../components/ui/text';
 import { DraftComments, newCommentParams, useComments } from '../../comments';
 import type { Workspace } from '../../projects/index';
 import { reviewParams } from '../../workspace/index';
+import { useCopyText } from '../../../shared/application/copy';
 import { useStartWalkthrough } from '../commands/start-walkthrough';
-import type { ConversationOwner } from '../queries/conversations';
+import {
+  useConversations,
+  type ConversationOwner,
+} from '../queries/conversations';
 import type { WalkthroughPull } from '@porcelain/client/walkthroughs';
 import { useWalkthroughPull } from '../queries/pull';
 import { useWalkthroughScope } from '../queries/walkthrough';
@@ -286,6 +291,7 @@ function StepSection({
   owner,
   stop,
   step,
+  total,
   pull,
   place,
   scroller,
@@ -293,6 +299,7 @@ function StepSection({
   owner: ConversationOwner & { run: WalkthroughRun };
   stop: WalkthroughStop;
   step: number;
+  total: number;
   pull: WalkthroughPull;
   place: Place;
   scroller: KeyboardScroller;
@@ -300,6 +307,8 @@ function StepSection({
   const router = useRouter();
   const { workspace, run } = owner;
   const title = plainText(stop.title);
+  const { view } = useConversations(owner);
+  const copy = useCopyText('step', 'The step could not be copied.');
   return (
     <Box
       gap={3}
@@ -365,9 +374,31 @@ function StepSection({
                 })
               }
             />
+            <Button
+              label="Copy"
+              variant="plain"
+              size="sm"
+              accessibilityLabel={`Copy step ${step} for an agent`}
+              onPress={() =>
+                copy.copy(
+                  stepMarkdown({
+                    run,
+                    stop,
+                    step,
+                    total,
+                    decisions: view?.decisions,
+                  }),
+                )
+              }
+            />
           </>
         }
       />
+      {copy.failure ? (
+        <Text variant="caption" tone="destructive" accessibilityRole="alert">
+          {copy.failure}
+        </Text>
+      ) : null}
     </Box>
   );
 }
@@ -466,6 +497,7 @@ function Written({
                   owner={owner}
                   stop={stop}
                   step={index + 1}
+                  total={content.stops.length}
                   pull={pull}
                   place={place}
                   scroller={scroller}
