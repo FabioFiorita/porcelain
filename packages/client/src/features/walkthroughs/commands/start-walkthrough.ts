@@ -3,6 +3,7 @@ import {
   walkthroughStartRequest,
   walkthroughStartFailure,
 } from '../rules/walkthrough.ts';
+import { pullRequestBase } from '../../projects/rules/pull-request.ts';
 import { Cause, Effect, Option, type Exit } from 'effect';
 import { AsyncResult, Atom, Reactivity } from 'effect/reactivity';
 import type { StartWalkthroughRequest } from '@porcelain/contracts/walkthroughs';
@@ -48,10 +49,12 @@ export function walkthroughStartBinding<
   },
 ) {
   const available = Option.getOrUndefined(AsyncResult.value(input.pulls));
+  const pullRequests =
+    available?.kind === 'available' ? available.pullRequests : undefined;
   const request = walkthroughStartRequest({
     ...input,
-    pullRequests:
-      available?.kind === 'available' ? available.pullRequests : undefined,
+    pullRequests,
+    base: input.base ?? pullRequestBase(pullRequests, input.branch),
   });
   const accepted = Option.getOrUndefined(AsyncResult.value(result));
   return {

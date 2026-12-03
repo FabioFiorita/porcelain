@@ -555,6 +555,25 @@ export function pullRequestConversation(
     }));
 }
 
+export function pullRequestBase(
+  pullRequests:
+    | readonly {
+        readonly headBranch: string;
+        readonly baseBranch: string;
+        readonly state: string;
+      }[]
+    | undefined,
+  branch: string | undefined,
+): string | undefined {
+  const pull =
+    branch === undefined
+      ? undefined
+      : pullRequests?.find(
+          (entry) => entry.headBranch === branch && entry.state === 'open',
+        );
+  return pull && `refs/remotes/origin/${pull.baseBranch}`;
+}
+
 export function pullRequestCheckout(
   projects: readonly {
     readonly id: string;
