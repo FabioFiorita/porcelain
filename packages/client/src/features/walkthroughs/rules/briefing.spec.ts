@@ -17,31 +17,44 @@ const pull = (number: number, headBranch: string, state: string) => ({
 });
 
 describe('walkthroughPullRequest', () => {
-  const run = { branch: 'feature', pullRequestNumber: 7 };
+  const run = { pullRequestNumber: 7 };
 
-  it('prefers the open pull request of the branch over the one the run named', () => {
+  it('prefers the checkout’s open pull request over the one the run named', () => {
     expect(
       walkthroughPullRequest(
         [pull(7, 'other', 'open'), pull(9, 'feature', 'open')],
         run,
+        pull(9, 'feature', 'open'),
       )?.number,
     ).toBe(9);
   });
 
-  it('falls back to the run’s pull request, then to a closed one of the branch', () => {
+  it('falls back to the run’s pull request, then to the checkout’s closed one', () => {
     expect(
       walkthroughPullRequest(
         [pull(3, 'feature', 'merged'), pull(7, 'other', 'closed')],
         run,
+        pull(3, 'feature', 'merged'),
       )?.number,
     ).toBe(7);
     expect(
-      walkthroughPullRequest([pull(3, 'feature', 'merged')], {
-        branch: 'feature',
-        pullRequestNumber: undefined,
-      })?.number,
+      walkthroughPullRequest(
+        [pull(3, 'feature', 'merged')],
+        { pullRequestNumber: undefined },
+        pull(3, 'feature', 'merged'),
+      )?.number,
     ).toBe(3);
-    expect(walkthroughPullRequest([], run)).toBeUndefined();
+    expect(walkthroughPullRequest([], run, undefined)).toBeUndefined();
+  });
+
+  it('shows no pull request for a walkthrough without one when the checkout has none', () => {
+    expect(
+      walkthroughPullRequest(
+        [pull(1093, 'main', 'merged')],
+        { pullRequestNumber: undefined },
+        undefined,
+      ),
+    ).toBeUndefined();
   });
 });
 

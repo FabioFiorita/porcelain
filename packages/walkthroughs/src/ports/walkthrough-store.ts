@@ -28,6 +28,10 @@ export interface WalkthroughStore {
   readTitles(
     projectId: string,
   ): Effect.Effect<readonly { branch: string; title: string }[]>;
+  deleteClosedPullRequestRuns(
+    worktreeId: string,
+    openPullRequests: readonly number[],
+  ): Effect.Effect<boolean>;
   accept(
     job: WalkthroughJob,
     automaticKey?: string,

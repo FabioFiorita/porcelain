@@ -6,27 +6,48 @@ import {
   readProjectPullRequests,
   readProjectPullStatus,
 } from '../../projects/queries/pull-requests.ts';
-import { withPullRequestStatus } from '../../projects/rules/pull-request.ts';
+import { readInventory } from '../../projects/queries/inventory.ts';
+import {
+  withPullRequestStatus,
+  worktreePullRequest,
+} from '../../projects/rules/pull-request.ts';
 import { walkthroughPullRequest } from '../rules/briefing.ts';
 
 type PullSelection = {
   readonly connection: RuntimeConnection;
   readonly projectId: string;
+  readonly worktreeId: string;
   readonly branch: string | undefined;
   readonly pullRequestNumber: number | undefined;
 };
 
 export const readWalkthroughPull = Atom.family(
-  ({ connection, projectId, branch, pullRequestNumber }: PullSelection) =>
+  ({
+    connection,
+    projectId,
+    worktreeId,
+    branch,
+    pullRequestNumber,
+  }: PullSelection) =>
     Atom.make((get) => {
+      const inventory = Option.getOrUndefined(
+        AsyncResult.value(get(readInventory(connection))),
+      );
+      const main =
+        inventory?.projects
+          .find((project) => project.id === projectId)
+          ?.worktrees.find((worktree) => worktree.id === worktreeId)?.main ??
+        false;
       const pulls = Option.getOrUndefined(
         AsyncResult.value(
           get(readProjectPullRequests({ connection, projectId })),
         ),
       );
+      const listed = pulls?.kind === 'available' ? pulls.pullRequests : [];
       const pull = walkthroughPullRequest(
-        pulls?.kind === 'available' ? pulls.pullRequests : [],
-        { branch, pullRequestNumber },
+        listed,
+        { pullRequestNumber },
+        worktreePullRequest(listed, { branch, main }),
       );
       if (!pull) return undefined;
       const target = { connection, projectId, number: pull.number };
