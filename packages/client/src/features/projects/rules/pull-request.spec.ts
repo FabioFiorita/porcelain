@@ -6,6 +6,7 @@ import {
   recordedCheckNow,
   mergeConfirmation,
   pullRequestCheckout,
+  pullRequestWorktreeChoices,
   callNotesAtHead,
   walkthroughCheckRows,
   githubUnavailable,
@@ -660,4 +661,54 @@ it('leads a step’s checks with what fails now and keeps the written result sec
     names: [],
     note: undefined,
   });
+});
+
+it('lists open pull requests with their checkout and fork state', () => {
+  const pull = {
+    title: 'Catalog',
+    baseBranch: 'feat/spanish',
+    author: 'fabio',
+  };
+  expect(
+    pullRequestWorktreeChoices(
+      [
+        { ...pull, number: 1, state: 'open', headBranch: 'feat/catalog' },
+        { ...pull, number: 2, state: 'merged', headBranch: 'feat/old' },
+        { ...pull, number: 3, state: 'open', headBranch: 'feat/checked' },
+        {
+          ...pull,
+          number: 4,
+          state: 'open',
+          headBranch: 'main',
+          crossRepository: true,
+        },
+      ],
+      [
+        { id: 'tree-main', available: true, branch: 'main' },
+        { id: 'tree-checked', available: true, branch: 'feat/checked' },
+      ],
+    ),
+  ).toEqual([
+    {
+      ...pull,
+      number: 1,
+      headBranch: 'feat/catalog',
+      worktreeId: undefined,
+      fork: false,
+    },
+    {
+      ...pull,
+      number: 3,
+      headBranch: 'feat/checked',
+      worktreeId: 'tree-checked',
+      fork: false,
+    },
+    {
+      ...pull,
+      number: 4,
+      headBranch: 'main',
+      worktreeId: 'tree-main',
+      fork: true,
+    },
+  ]);
 });

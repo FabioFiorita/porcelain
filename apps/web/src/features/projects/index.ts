@@ -9,6 +9,7 @@ export {
 export { useInventory } from './queries/inventory';
 
 export type { WorktreeTarget } from './rules/worktree-target';
+export { worktreeLocation } from './commands/worktree-location';
 export { OpenProjectDialog } from './views/open-project-dialog';
 export { ProjectNavigator } from './views/project-navigator';
 export { RemoveProjectDialog } from './views/remove-project-dialog';
@@ -28,3 +29,4 @@ export {
 } from './views/merge-pull-request';
 
 export { WalkthroughSettingsDialog } from './views/walkthrough-settings-dialog';
+export { ReviewPullRequestDialog } from './views/review-pull-request-dialog';

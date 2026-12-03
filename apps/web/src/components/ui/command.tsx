@@ -148,6 +148,13 @@ function CommandList({
   );
 }
 
+function commandItemValue(item: unknown) {
+  if (typeof item === 'string') return item;
+  if (typeof item === 'object' && item !== null && 'value' in item)
+    return String(item.value);
+  return '';
+}
+
 function CommandEmpty({
   className,
   ...props
@@ -250,4 +257,5 @@ export {
   CommandItem,
   CommandShortcut,
   CommandSeparator,
+  commandItemValue,
 };

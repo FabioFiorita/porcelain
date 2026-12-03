@@ -85,6 +85,7 @@ export const githubPullSummarySchema = Schema.Struct({
   author: authorSchema,
   headRefName: Schema.String,
   baseRefName: Schema.String,
+  isCrossRepository: Schema.optional(Schema.Boolean),
   updatedAt: Schema.String,
   commits: Schema.Struct({
     nodes: Schema.Array(
@@ -189,6 +190,7 @@ export const pullRequestSummarySchema = Schema.Struct({
   author: Schema.optional(Schema.String),
   headBranch: Schema.String,
   baseBranch: Schema.String,
+  crossRepository: Schema.optional(Schema.Boolean),
   updatedAt: Schema.String,
   checksSummary: Schema.optional(Schema.String),
   checksTruncated: Schema.Boolean,
