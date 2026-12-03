@@ -78,6 +78,7 @@ import { DocumentTabs } from './document-tabs';
 import { DocumentView } from './documents';
 
 import { BranchBasePicker } from './branch-base-picker';
+import { usePullRequestBase } from '../queries/pull-request';
 import { ReviewBoundary } from './review-boundary';
 import { ReviewSidebar, SURFACES, surfaceNames } from './review-sidebar';
 import { SideRail } from './side-rail';
@@ -154,10 +155,12 @@ export function ReviewWorkspace({
     setFocused: setFocusedPane,
   } = useTabLayoutStore(worktree.id);
   const overview = useReviewOverview(scope, context.connection);
+  const pullBase = usePullRequestBase(scope, context.connection);
+  const base = search.base ?? pullBase;
   const branchChanges = useBranchChanges(
     firstDocument.guided && search.scope === undefined ? scope : undefined,
     context.connection,
-    search.base,
+    base,
   ).result;
   const onlyUncommitted =
     Option.getOrUndefined(AsyncResult.value(branchChanges))?.files.length ===
@@ -285,7 +288,7 @@ export function ReviewWorkspace({
       sideLabel={sideLabel}
       changes={{
         ...changes,
-        base: search.base,
+        base,
         onBase: (next) => onSearch({ base: next }),
       }}
     />
@@ -330,7 +333,7 @@ export function ReviewWorkspace({
         owner={{
           scope,
           context,
-          base: search.base,
+          base,
           jump: openCommentLines(open),
         }}
         open={commentsOpen}
@@ -370,7 +373,7 @@ export function ReviewWorkspace({
                 overview={overview}
                 needsDefault={needsDefault}
                 layout={layout}
-                base={search.base}
+                base={base}
                 changes={changes}
                 focused={focusedPane}
                 onOpen={open}
