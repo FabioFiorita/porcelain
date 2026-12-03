@@ -577,7 +577,7 @@ export function pullRequestCheckout(
   return worktree ? { projectId, worktreeId: worktree.id } : undefined;
 }
 
-export function checkoutPullRequest<
+export function worktreePullRequest<
   P extends { readonly headBranch: string; readonly state: string },
 >(
   pulls: readonly P[],

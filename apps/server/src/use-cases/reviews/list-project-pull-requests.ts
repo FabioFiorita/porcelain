@@ -86,9 +86,9 @@ export class ListProjectPullRequestsUseCase extends Context.Service<
                   })),
                 }),
             );
-            if (recorded.titlesChanged || recorded.finished)
+            if (recorded.titlesChanged || recorded.walkthroughsDeleted)
               yield* events.inventoryChanged();
-            if (recorded.finished && defaultCheckout !== undefined)
+            if (recorded.walkthroughsDeleted && defaultCheckout !== undefined)
               yield* events.worktreeChanged({
                 worktreeId: defaultCheckout.worktreeId,
                 change: 'walkthrough',

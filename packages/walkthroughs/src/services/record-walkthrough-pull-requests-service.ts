@@ -1,10 +1,10 @@
 import { Context, Effect, Layer } from 'effect';
 import { WalkthroughStore } from '../ports/walkthrough-store.ts';
-import {
-  defaultCheckoutPulls,
-  type DefaultCheckout,
-  type ListedPullRequest,
-} from '../rules/default-checkout-pulls.ts';
+import { defaultCheckoutPulls } from '../rules/default-checkout-pulls.ts';
+import type {
+  DefaultCheckout,
+  ListedPullRequest,
+} from '../models/default-checkout.ts';
 export class RecordWalkthroughPullRequestsService extends Context.Service<
   RecordWalkthroughPullRequestsService,
   {
@@ -12,7 +12,10 @@ export class RecordWalkthroughPullRequestsService extends Context.Service<
       projectId: string;
       defaultCheckout: DefaultCheckout | undefined;
       pulls: readonly ListedPullRequest[];
-    }) => Effect.Effect<{ titlesChanged: boolean; finished: boolean }>;
+    }) => Effect.Effect<{
+      titlesChanged: boolean;
+      walkthroughsDeleted: boolean;
+    }>;
   }
 >()('@porcelain/walkthroughs/RecordWalkthroughPullRequestsService') {
   static readonly layer = Layer.effect(
@@ -36,7 +39,7 @@ export class RecordWalkthroughPullRequestsService extends Context.Service<
             );
             return {
               titlesChanged,
-              finished:
+              walkthroughsDeleted:
                 input.defaultCheckout !== undefined &&
                 (yield* store.deleteClosedPullRequestRuns(
                   input.defaultCheckout.worktreeId,

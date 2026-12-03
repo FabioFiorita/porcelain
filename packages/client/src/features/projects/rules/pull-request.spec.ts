@@ -1,7 +1,7 @@
 import { expect, it } from 'vite-plus/test';
 import {
   checksHeadline,
-  checkoutPullRequest,
+  worktreePullRequest,
   currentWalkthroughChecks,
   editPullRequestCommentDraft,
   recordedCheckNow,
@@ -667,12 +667,12 @@ it('shows a merged pull request on its worktree but only an open one on the defa
   const merged = { number: 1093, headBranch: 'main', state: 'merged' };
   const open = { number: 1101, headBranch: 'main', state: 'open' };
   expect(
-    checkoutPullRequest([merged], { branch: 'main', main: false }),
+    worktreePullRequest([merged], { branch: 'main', main: false }),
   ).toEqual(merged);
   expect(
-    checkoutPullRequest([merged], { branch: 'main', main: true }),
+    worktreePullRequest([merged], { branch: 'main', main: true }),
   ).toBeUndefined();
   expect(
-    checkoutPullRequest([merged, open], { branch: 'main', main: true }),
+    worktreePullRequest([merged, open], { branch: 'main', main: true }),
   ).toEqual(open);
 });

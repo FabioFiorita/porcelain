@@ -4,19 +4,18 @@ import type { WalkthroughContent, WalkthroughRun } from './walkthrough.ts';
 
 type ListedPull = {
   readonly number: number;
-  readonly headBranch: string;
   readonly state: string;
 };
 
 export function walkthroughPullRequest<P extends ListedPull>(
   listed: readonly P[],
-  run: Pick<WalkthroughRun, 'branch' | 'pullRequestNumber'>,
+  run: Pick<WalkthroughRun, 'pullRequestNumber'>,
+  checkout: P | undefined,
 ): P | undefined {
-  const branch = listed.filter((pull) => pull.headBranch === run.branch);
   return (
-    branch.find((entry) => entry.state === 'open') ??
+    (checkout?.state === 'open' ? checkout : undefined) ??
     listed.find((entry) => entry.number === run.pullRequestNumber) ??
-    branch[0]
+    checkout
   );
 }
 
