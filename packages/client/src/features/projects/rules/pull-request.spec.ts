@@ -1,6 +1,7 @@
 import { expect, it } from 'vite-plus/test';
 import {
   checksHeadline,
+  worktreePullRequest,
   currentWalkthroughChecks,
   editPullRequestCommentDraft,
   recordedCheckNow,
@@ -661,6 +662,20 @@ it('leads a step’s checks with what fails now and keeps the written result sec
     names: [],
     note: undefined,
   });
+});
+
+it('shows a merged pull request on its worktree but only an open one on the default checkout', () => {
+  const merged = { number: 1093, headBranch: 'main', state: 'merged' };
+  const open = { number: 1101, headBranch: 'main', state: 'open' };
+  expect(
+    worktreePullRequest([merged], { branch: 'main', main: false }),
+  ).toEqual(merged);
+  expect(
+    worktreePullRequest([merged], { branch: 'main', main: true }),
+  ).toBeUndefined();
+  expect(
+    worktreePullRequest([merged, open], { branch: 'main', main: true }),
+  ).toEqual(open);
 });
 
 it('lists open pull requests with their checkout and fork state', () => {

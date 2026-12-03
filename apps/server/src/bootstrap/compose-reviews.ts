@@ -6,7 +6,7 @@ import { gitPullRequestWorktreeCreatorLayer } from '../adapters/projects/git-pul
 import { ghPullRequestMergerLayer } from '../adapters/reviews/gh-pull-request-merger.ts';
 import { ghCheckReaderLayer } from '../adapters/reviews/gh-check-reader.ts';
 import { ghPullRequestActionsLayer } from '../adapters/reviews/gh-pull-request-actions.ts';
-import { CacheWalkthroughPullTitlesService } from '@porcelain/walkthroughs/services';
+import { RecordWalkthroughPullRequestsService } from '@porcelain/walkthroughs/services';
 import { WalkthroughStore } from '@porcelain/walkthroughs/ports';
 import {
   GitHubAccountStore,
@@ -141,7 +141,7 @@ export function composeReviews(
     ReadGitHubCheckLogService.layer,
     RerunGitHubChecksService.layer,
     CommentOnGitHubPullRequestService.layer,
-    CacheWalkthroughPullTitlesService.layer,
+    RecordWalkthroughPullRequestsService.layer,
     CheckProjectService.layer,
     WorktreeAccess.layer,
     ArchiveBranchService.layer,
