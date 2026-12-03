@@ -8,7 +8,7 @@ export { ReadProjectWalkthroughsService } from './read-project-walkthroughs-serv
 
 export { SaveWalkthroughSettingsService } from './save-walkthrough-settings-service.ts';
 
-export { CacheWalkthroughPullTitlesService } from './cache-walkthrough-pull-titles-service.ts';
+export { RecordWalkthroughPullRequestsService } from './record-walkthrough-pull-requests-service.ts';
 
 export { ReadWalkthroughWriterSettingsService } from './read-walkthrough-writer-settings-service.ts';
 

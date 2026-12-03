@@ -158,6 +158,26 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           Effect.orDie,
         );
       }),
+      deleteClosedPullRequestRuns: Effect.fn(
+        'WalkthroughStore.deleteClosedPullRequestRuns',
+      )(function* (worktreeId: string, openPullRequests: readonly number[]) {
+        return yield* Effect.gen(function* () {
+          const runs = yield* sql<{
+            id: string;
+            pullRequestNumber: number | null;
+          }>`SELECT id, json_extract(payload, '$.run.pullRequestNumber') AS pull_request_number FROM walkthrough_runs WHERE worktree_id = ${worktreeId}`;
+          const ids = runs
+            .filter(
+              (run) =>
+                run.pullRequestNumber !== null &&
+                !openPullRequests.includes(run.pullRequestNumber),
+            )
+            .map((run) => run.id);
+          if (ids.length === 0) return false;
+          yield* sql`DELETE FROM walkthrough_runs WHERE ${sql.in('id', ids)}`;
+          return true;
+        }).pipe(sql.withTransaction, Effect.orDie);
+      }),
       accept: Effect.fn('WalkthroughStore.accept')(function* (
         job: WalkthroughJob,
         automaticKey?: string,

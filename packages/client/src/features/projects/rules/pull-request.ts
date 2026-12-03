@@ -577,6 +577,19 @@ export function pullRequestCheckout(
   return worktree ? { projectId, worktreeId: worktree.id } : undefined;
 }
 
+export function checkoutPullRequest<
+  P extends { readonly headBranch: string; readonly state: string },
+>(
+  pulls: readonly P[],
+  checkout: { readonly branch: string | undefined; readonly main: boolean },
+): P | undefined {
+  return pulls.find(
+    (pull) =>
+      pull.headBranch === checkout.branch &&
+      (!checkout.main || pull.state === 'open'),
+  );
+}
+
 export function callNotesAtHead(
   review: PullRequestMergeReview | undefined,
   headSha: string,

@@ -18,6 +18,7 @@ import {
   navigatorVisibleRows,
   type NavigatorEntry,
 } from '../rules/worktree-navigator.ts';
+import { checkoutPullRequest } from '../rules/pull-request.ts';
 import type { Project } from '../rules/inventory.ts';
 import { worktreeNavigatorState } from '../store/worktree-navigator.ts';
 import { readInventory } from './inventory.ts';
@@ -85,9 +86,7 @@ const readProjectEntries = Atom.family(
                 }
               : { state: 'unavailable' };
         } else if (answer?.kind === 'available') {
-          const pull = answer.pullRequests.find(
-            (pull) => pull.headBranch === entry.branch,
-          );
+          const pull = checkoutPullRequest(answer.pullRequests, entry);
           entry.pullRequest = pull
             ? {
                 state: 'available',
