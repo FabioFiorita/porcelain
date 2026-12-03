@@ -1,10 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  CopyIcon,
+} from 'lucide-react';
 import {
   attentionLabel,
   plainText,
   reviewCodeCount,
+  stepMarkdown,
   type ReviewCode as ReviewCodeFiles,
   type WalkthroughContent,
   type WalkthroughRun,
@@ -14,11 +20,13 @@ import type { ComparedBranch, DocumentProps } from '@/features/workspace/index';
 import { cn } from '@/shared/lib/utils';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { useHotkeysEnabled } from '@/shared/hooks/use-hotkeys-enabled';
+import { copyText } from '@/shared/workspace/copy';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { RichText } from './rich-text';
 import { ComparisonTable, StepBlocks } from './walkthrough-blocks';
 import { ReviewCode } from './walkthrough-code-document';
 import { StepButton } from './step-button';
+import { useConversations } from '../queries/conversations';
 import type { WalkthroughPull } from '../queries/pull';
 import {
   callId,
@@ -138,6 +146,41 @@ function StepRail({
   );
 }
 
+function CopyStep({
+  stop,
+  step,
+  total,
+  run,
+  props,
+}: {
+  stop: WalkthroughStop;
+  step: number;
+  total: number;
+  run: WalkthroughRun;
+  props: DocumentProps;
+}) {
+  const { view } = useConversations({ ...props, run });
+  return (
+    <StepButton
+      label={`Copy step ${step} for an agent`}
+      icon={<CopyIcon />}
+      disabled={false}
+      onClick={() =>
+        copyText(
+          stepMarkdown({
+            run,
+            stop,
+            step,
+            total,
+            decisions: view?.decisions,
+          }),
+          'step',
+        )
+      }
+    />
+  );
+}
+
 function CallPanel({
   stop,
   step,
@@ -224,6 +267,7 @@ function FullDiff({
 function StepCard({
   stop,
   step,
+  total,
   run,
   props,
   code,
@@ -236,6 +280,7 @@ function StepCard({
   pull: WalkthroughPull;
   stop: WalkthroughStop;
   step: number;
+  total: number;
   run: WalkthroughRun;
   props: DocumentProps;
   code: ReviewCodeFiles | undefined;
@@ -252,19 +297,30 @@ function StepCard({
         className="flex min-w-0 flex-col gap-4"
       >
         <header className="flex flex-col gap-1">
-          <h2
-            id={`${stepId(step)}-title`}
-            className="flex gap-2.5 text-section font-semibold text-pretty"
-          >
-            <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
-              <span className="sr-only">Step </span>
-              {step}
-              <span className="sr-only">: </span>
+          <div className="flex items-start gap-2">
+            <h2
+              id={`${stepId(step)}-title`}
+              className="flex min-w-0 flex-1 gap-2.5 text-section font-semibold text-pretty"
+            >
+              <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
+                <span className="sr-only">Step </span>
+                {step}
+                <span className="sr-only">: </span>
+              </span>
+              <span className="min-w-0">
+                <RichText text={stop.title} />
+              </span>
+            </h2>
+            <span className="-my-1 shrink-0">
+              <CopyStep
+                stop={stop}
+                step={step}
+                total={total}
+                run={run}
+                props={props}
+              />
             </span>
-            <span className="min-w-0">
-              <RichText text={stop.title} />
-            </span>
-          </h2>
+          </div>
           <p className="text-prose text-foreground-2">
             <RichText text={stop.explanation} />
           </p>
@@ -394,6 +450,7 @@ export function WalkthroughSteps({
             key={index}
             stop={stop}
             step={index + 1}
+            total={total}
             run={run}
             props={props}
             code={code[index]}
