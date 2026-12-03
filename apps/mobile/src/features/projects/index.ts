@@ -14,4 +14,6 @@ export {
   worktreeActionKind,
 } from './views/worktree-actions-sheet';
 export { RenameProjectSheet } from './views/rename-project-sheet';
+export { ReviewPullRequestSheet } from './views/review-pull-request-sheet';
 export { ArchivePullRequestSheet } from './views/archive-pull-request';
+export { usePullRequestBase } from './queries/pull-request-base';
