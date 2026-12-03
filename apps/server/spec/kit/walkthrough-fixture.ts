@@ -209,7 +209,7 @@ else if (endpoint) {
  const head = cp.execFileSync('git',['-C',${JSON.stringify(session.repository)},'rev-parse','HEAD'],{encoding:'utf8'}).trim();
  const repository = cp.execFileSync('git',['-C',${JSON.stringify(session.repository)},'config','--get','remote.origin.url'],{encoding:'utf8'}).trim().replace(/^.*github.com[:/]/,'').replace(/[.]git$/,'');
  const empty = {nodes:[],pageInfo:{hasNextPage:false}};
- console.log(JSON.stringify({data:{repository:{pullRequest:{number,title:'Fixture pull request',url:'https://github.com/'+repository+'/pull/'+number,state:'OPEN',isDraft:false,author:{login:'fixture'},headRefName:'fixture',baseRefName:'main',updatedAt:'2026-11-10T00:00:00Z',headRefOid:head,body:'Fixture',bodyHTML:'',mergeable:'MERGEABLE',commits:{nodes:[]},labels:empty,comments:empty,reviews:empty},open:{...empty,pageInfo:{hasNextPage:false,endCursor:null}},recent:empty}}}));
+ console.log(JSON.stringify({data:{repository:{pullRequest:{number,title:'Fixture pull request',url:'https://github.com/'+repository+'/pull/'+number,state:'OPEN',isDraft:false,author:{login:'fixture'},headRefName:'fixture',baseRefName:'main',updatedAt:'2026-11-10T00:00:00Z',headRefOid:head,body:'Fixture',bodyHTML:'',mergeable:'MERGEABLE',commits:{nodes:[]},labels:empty,comments:empty,reviews:empty},open:{nodes:[423,424].map(listed=>({number:listed,title:'Fixture pull request',url:'https://github.com/'+repository+'/pull/'+listed,state:'OPEN',isDraft:false,author:{login:'fixture'},headRefName:'fixture-'+listed,baseRefName:'main',updatedAt:'2026-11-10T00:00:00Z',commits:{nodes:[]}})),pageInfo:{hasNextPage:false,endCursor:null}},recent:empty}}}));
 } else console.log('{}');
 `,
     { mode: 0o755 },

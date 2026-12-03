@@ -583,7 +583,7 @@ const card = 'rounded-2xl border border-border bg-card shadow-[0_30px_80px_-50px
           <div class="rounded-xl border border-border bg-background p-4 text-sm" aria-hidden="true">
             <p class="text-xs text-muted-foreground">Write walkthroughs</p>
             <ul data-mode class="mt-2 flex flex-col gap-1 rounded-lg border border-border p-1">
-              {['Manual', 'Automatic when a pull request opens'].map((option, index) => (
+              {['Manual', 'Automatic for open pull requests with a worktree'].map((option, index) => (
                 <li data-mode-option={index} class="flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5">
                   {option}
                   <svg data-mode-check viewBox="0 0 24 24" class:list={['size-4 shrink-0', index === 1 && 'opacity-0']} fill="none" stroke="currentColor" stroke-width="2.2">
