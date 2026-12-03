@@ -26,6 +26,7 @@ export function mapPullRequestSummary(
     author: raw.author?.login ?? undefined,
     headBranch: raw.headRefName,
     baseBranch: raw.baseRefName,
+    ...(raw.isCrossRepository === true ? { crossRepository: true } : {}),
     updatedAt: raw.updatedAt,
     checksSummary: rollup?.state ?? undefined,
     checksTruncated: false,

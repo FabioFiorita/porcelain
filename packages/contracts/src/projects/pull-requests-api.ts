@@ -1,18 +1,21 @@
 import {
   archivePullRequestRequestSchema,
   archivePullRequestResponseSchema,
+  openPullRequestWorktreeResponseSchema,
 } from '@porcelain/projects/models';
 import {
   PullRequestMergeRefusedError,
   PullRequestActionRefusedError,
 } from '@porcelain/reviews/errors';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
+import { WorktreeNotFoundError } from '@porcelain/kernel/errors';
 import { porcelainApi } from '../shared/http-api.ts';
 import { PairedRequest } from '../shared/http-caller.ts';
 import { httpFailure } from '../shared/http-failure.ts';
 import {
   ProjectNotFoundError,
   BranchArchiveRefusedError,
+  PullRequestWorktreeRefusedError,
 } from '@porcelain/projects/errors';
 import {
   projectParamsSchema,
@@ -99,6 +102,22 @@ export class PullRequestsApi extends porcelainApi.add(
           error: [
             httpFailure(ProjectNotFoundError, 'NotFound'),
             httpFailure(BranchArchiveRefusedError, 'Conflict', {
+              message: { fromError: true },
+            }),
+          ],
+        },
+      ),
+      HttpApiEndpoint.post(
+        'openPullRequestWorktree',
+        '/api/projects/:projectId/pull-requests/:number/worktree',
+        {
+          disableCodecs: true,
+          params: projectPullRequestParamsSchema,
+          success: openPullRequestWorktreeResponseSchema,
+          error: [
+            httpFailure(ProjectNotFoundError, 'NotFound'),
+            httpFailure(WorktreeNotFoundError, 'NotFound'),
+            httpFailure(PullRequestWorktreeRefusedError, 'Conflict', {
               message: { fromError: true },
             }),
           ],

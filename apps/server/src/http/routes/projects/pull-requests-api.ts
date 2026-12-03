@@ -6,6 +6,7 @@ import { requestBody } from '../../hooks/request-body.ts';
 import type { ReadProjectPullRequestUseCase } from '../../../use-cases/projects/read-project-pull-request.ts';
 import type { ReadProjectPullChecksUseCase } from '../../../use-cases/projects/read-project-pull-checks.ts';
 import type { ArchivePullRequestUseCase } from '../../../use-cases/projects/archive-pull-request.ts';
+import type { OpenPullRequestWorktreeUseCase } from '../../../use-cases/projects/open-pull-request-worktree.ts';
 import type { MergePullRequestUseCase } from '../../../use-cases/projects/merge-pull-request.ts';
 import type { ReadProjectPullStatusUseCase } from '../../../use-cases/projects/read-project-pull-status.ts';
 import type { ReadProjectCheckLogUseCase } from '../../../use-cases/projects/read-project-check-log.ts';
@@ -21,6 +22,9 @@ type UseCases = {
     typeof ReadProjectPullChecksUseCase
   >;
   archivePullRequest: Context.Service.Shape<typeof ArchivePullRequestUseCase>;
+  openPullRequestWorktree: Context.Service.Shape<
+    typeof OpenPullRequestWorktreeUseCase
+  >;
   mergePullRequest: Context.Service.Shape<typeof MergePullRequestUseCase>;
   readProjectPullStatus: Context.Service.Shape<
     typeof ReadProjectPullStatusUseCase
@@ -53,6 +57,9 @@ export function pullRequestsRoutes(useCases: UseCases) {
         )
         .handle('archivePullRequest', ({ params, payload }) =>
           useCases.archivePullRequest.execute({ ...params, ...payload }),
+        )
+        .handle('openPullRequestWorktree', ({ params }) =>
+          useCases.openPullRequestWorktree.execute(params),
         )
         .handle('mergePullRequest', ({ params, payload }) =>
           useCases.mergePullRequest.execute({ ...params, ...payload }),

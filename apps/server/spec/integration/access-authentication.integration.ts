@@ -15,7 +15,7 @@ const unpairedRoutes = new Set([
   'POST /api/pair',
 ]);
 
-const PAIRED_ROUTES = 80;
+const PAIRED_ROUTES = 81;
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
@@ -115,6 +115,7 @@ test.for<{ credential: string; auth: NonNullable<HttpRequest['auth']> }>([
         'POST /api/projects/:projectId/pull-requests/:number/rerun',
         'POST /api/projects/:projectId/pull-requests/:number/comments',
         'POST /api/projects/:projectId/pull-requests/:number/merge',
+        'POST /api/projects/:projectId/pull-requests/:number/worktree',
         'GET /api/projects/:projectId/github-account',
         'PUT /api/projects/:projectId/github-account',
         'PUT /api/projects/:projectId/walkthrough-settings',
