@@ -4,7 +4,7 @@ export type ProjectActionMenuProps = {
   label: string;
   computer?: { name: string; icon: IconName };
   actions: readonly {
-    id: 'copy' | 'rename' | 'remove';
+    id: 'review-pull-request' | 'copy' | 'rename' | 'remove';
     label: string;
     onPress: () => void;
     destructive?: boolean;

@@ -4,6 +4,7 @@ import { ContentMenu } from '../../../components/ui/content-menu.ios';
 import type { ProjectActionMenuProps } from './project-action-menu-props';
 
 const images = {
+  'review-pull-request': 'arrow.triangle.pull',
   copy: 'document.on.clipboard',
   rename: 'pencil',
   remove: 'folder.badge.minus',
