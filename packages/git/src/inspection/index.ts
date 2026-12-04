@@ -1,6 +1,7 @@
 export { makeGitSession } from './request-git-session.ts';
 export { checkIgnored } from './commands/check-ignored.ts';
 export { listIgnoredPaths } from './commands/list-ignored-paths.ts';
+export { listNestedCheckouts } from './commands/list-nested-checkouts.ts';
 export { listTrackedPaths } from './commands/list-tracked-paths.ts';
 export {
   readDiffs,
