@@ -42,6 +42,7 @@ export const WATCHER_RESTARTED =
   'The file watcher stopped answering and was restarted';
 
 const MAX_BACKOFF_HEARTBEATS = 12;
+const RELEASED_TREES_STAY_REUSABLE = { MALLOC_ARENA_MAX: '1' };
 
 type Watched = {
   readonly directory: string;
@@ -208,7 +209,12 @@ export const makeWatchHost = Effect.fn('WatchHost.make')(function* (
     const child = yield* ChildProcess.make(
       settings.command,
       [...settings.args],
-      { killSignal: 'SIGKILL', stderr: 'inherit' },
+      {
+        killSignal: 'SIGKILL',
+        stderr: 'inherit',
+        env: RELEASED_TREES_STAY_REUSABLE,
+        extendEnv: true,
+      },
     ).pipe(
       Effect.provideService(Scope.Scope, scope),
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
