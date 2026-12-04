@@ -25,7 +25,7 @@ it('keeps an index write in the main worktree to the main worktree', () => {
   });
 });
 
-it('reads the inventory again when a worktree switches branch or appears', () => {
+it('reads the inventory and ignore rules again when a worktree switches branch or appears', () => {
   expect(
     repositoryChange(
       COMMON,
@@ -34,7 +34,7 @@ it('reads the inventory again when a worktree switches branch or appears', () =>
   ).toEqual({
     checkouts: new Set(['worktrees/feature', 'worktrees/new']),
     inventory: true,
-    ignoreRules: false,
+    ignoreRules: true,
   });
   expect(repositoryChange(COMMON, at('/repo/.git/HEAD'))).toEqual({
     checkouts: new Set(['']),
@@ -60,7 +60,7 @@ it('tells every worktree about fetched remote branches without rereading the inv
   ).toEqual({ checkouts: 'every', inventory: false, ignoreRules: false });
 });
 
-it('rereads ignore rules only when shared exclude rules or configuration change', () => {
+it('rereads ignore rules when shared exclude rules or configuration change', () => {
   expect(repositoryChange(COMMON, at('/repo/.git/info/exclude'))).toEqual({
     checkouts: 'every',
     inventory: false,
