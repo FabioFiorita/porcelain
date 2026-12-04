@@ -21,7 +21,10 @@ import {
   type WatchHostSettings,
 } from './watch-host-client.ts';
 import type { Limits } from '../../config/limits.ts';
-import { listIgnoredPaths } from '@porcelain/git/inspection';
+import {
+  listIgnoredPaths,
+  listNestedCheckouts,
+} from '@porcelain/git/inspection';
 import { captureGitPlatform } from '@porcelain/git/discovery';
 import type { WorktreeAccessReader } from '@porcelain/kernel/ports';
 import type {
@@ -77,6 +80,15 @@ export const parcelWorktreeWatcherLayer = (options: {
             gate.withPermit(Effect.uninterruptible(work)),
           ),
         );
+      const listUnwatchedPaths = (root: string) =>
+        Effect.all([
+          listIgnoredPaths(root, options.limits),
+          listNestedCheckouts(root, options.limits),
+        ]).pipe(
+          Effect.map(([ignored, nested]) => [...ignored, ...nested]),
+          provideGit,
+          Effect.orDie,
+        );
       const subscribe = Effect.fn('ParcelWorktreeWatcher.subscribe')(function* (
         directory: string,
         changed: WatchHostChange,
@@ -87,10 +99,7 @@ export const parcelWorktreeWatcherLayer = (options: {
           host.subscribe(directory, ignore, changed).pipe(Effect.orDie),
         );
         return {
-          unsubscribe: inTurn(
-            directory,
-            subscription.unsubscribe.pipe(Effect.orDie),
-          ),
+          unsubscribe: inTurn(directory, subscription.unsubscribe),
         };
       });
       const subscribeFiles = (
@@ -209,10 +218,7 @@ export const parcelWorktreeWatcherLayer = (options: {
         scope: Scope.Scope,
       ): Effect.fn.Return<IgnoreRulesRefresh> {
         if (state.closed) return 'unchanged';
-        const ignored = yield* listIgnoredPaths(
-          state.root,
-          options.limits,
-        ).pipe(provideGit, Effect.orDie);
+        const ignored = yield* listUnwatchedPaths(state.root);
         if (sameList(ignored, state.ignored)) return 'unchanged';
         if (state.subscription) yield* state.subscription.unsubscribe;
         state.subscription = undefined;
@@ -268,10 +274,7 @@ export const parcelWorktreeWatcherLayer = (options: {
             const scope = yield* Effect.scope;
             const state: FileWatchState = {
               root: input.worktree.root,
-              ignored: yield* listIgnoredPaths(
-                input.worktree.root,
-                options.limits,
-              ).pipe(provideGit, Effect.orDie),
+              ignored: yield* listUnwatchedPaths(input.worktree.root),
               explicit: [],
               subscription: undefined,
               supplements: new Map(),

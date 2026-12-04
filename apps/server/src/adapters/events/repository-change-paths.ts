@@ -28,8 +28,10 @@ export function repositoryChange(
     const [first, second, third] = segments;
     if (segments.at(-1)?.endsWith('.lock')) continue;
     if (first === 'worktrees') {
-      inventory ||=
+      const listed =
         second === undefined || third === undefined || third === 'HEAD';
+      inventory ||= listed;
+      ignoreRules ||= listed;
       if (second !== undefined) checkouts.add(`worktrees/${second}`);
     } else if (first !== undefined && SHARED_REFERENCES.has(first)) {
       every = true;
