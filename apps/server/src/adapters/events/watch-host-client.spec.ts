@@ -114,6 +114,50 @@ it.each(['SIGSTOP', 'SIGKILL'] as const)(
   },
 );
 
+it('replaces a helper that cannot release a watch, tells the other watches it restarted and keeps reporting changes', async () => {
+  const kept = folder();
+  const started = join(folder(), 'started');
+  const seen: string[] = [];
+  await withHost(
+    async (host) => {
+      await Effect.runPromise(host.subscribe(kept, [], recorder(seen)));
+      const released = await Effect.runPromise(
+        host.subscribe(folder(), [], () => undefined),
+      );
+      const [leaking] = helpers();
+
+      await Effect.runPromise(released.unsubscribe);
+
+      await expect.poll(() => seen, settled).toEqual([WATCHER_RESTARTED]);
+      expect(helpers()).toHaveLength(1);
+      expect(helpers()).not.toContain(leaking);
+      writeFileSync(join(kept, 'after.txt'), 'b');
+      await expect
+        .poll(() => seen, settled)
+        .toEqual([WATCHER_RESTARTED, join(kept, 'after.txt')]);
+    },
+    {
+      command: process.execPath,
+      args: [
+        '--input-type=module',
+        '-e',
+        `import { existsSync, writeFileSync } from 'node:fs';
+        import { createInterface } from 'node:readline';
+        if (existsSync(${JSON.stringify(started)})) {
+          await import(${JSON.stringify(pathToFileURL(watchHostEntry()).href)});
+        } else {
+          writeFileSync(${JSON.stringify(started)}, '');
+          createInterface({ input: process.stdin }).on('line', (line) => {
+            const { kind, request } = JSON.parse(line);
+            const failure = kind === 'unsubscribe' ? { failure: 'Unable to remove watcher: Invalid argument' } : {};
+            process.stdout.write(JSON.stringify({ kind: 'answer', request, ...failure }) + '\\n');
+          });
+        }`,
+      ],
+    },
+  );
+});
+
 it('fails a watch when its helper dies on every start, after trying once more', async () => {
   const starts = join(folder(), 'starts');
   writeFileSync(starts, '');

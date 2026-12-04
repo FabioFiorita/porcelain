@@ -99,10 +99,7 @@ export const parcelWorktreeWatcherLayer = (options: {
           host.subscribe(directory, ignore, changed).pipe(Effect.orDie),
         );
         return {
-          unsubscribe: inTurn(
-            directory,
-            subscription.unsubscribe.pipe(Effect.orDie),
-          ),
+          unsubscribe: inTurn(directory, subscription.unsubscribe),
         };
       });
       const subscribeFiles = (

@@ -27,7 +27,7 @@ export type WatchHostChange = (
 ) => void;
 
 type WatchHostSubscription = {
-  readonly unsubscribe: Effect.Effect<void, WorktreeWatchError>;
+  readonly unsubscribe: Effect.Effect<void>;
 };
 
 export type WatchHost = {
@@ -38,8 +38,7 @@ export type WatchHost = {
   ) => Effect.Effect<WatchHostSubscription, WorktreeWatchError>;
 };
 
-export const WATCHER_RESTARTED =
-  'The file watcher stopped answering and was restarted';
+export const WATCHER_RESTARTED = 'The file watcher was restarted';
 
 const MAX_BACKOFF_HEARTBEATS = 12;
 const RELEASED_TREES_STAY_REUSABLE = { MALLOC_ARENA_MAX: '1' };
@@ -329,8 +328,11 @@ export const makeWatchHost = Effect.fn('WatchHost.make')(function* (
             return ask(current, { kind: 'unsubscribe', subscription }).pipe(
               Effect.flatMap((result) =>
                 result.kind === 'answered' && result.failure !== undefined
-                  ? Effect.fail(
-                      new WorktreeWatchError({ cause: result.failure }),
+                  ? Effect.logWarning(
+                      'Restarting the file watcher to release a watch it could not remove',
+                    ).pipe(
+                      Effect.annotateLogs({ reason: result.failure }),
+                      Effect.andThen(lose(current)),
                     )
                   : Effect.void,
               ),
