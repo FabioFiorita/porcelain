@@ -78,7 +78,9 @@ export {
   openPullRequestWorktree,
 } from './commands/pull-requests.ts';
 export {
-  pullRequestActions,
+  pullRequestComment,
+  pullRequestMerge,
+  pullRequestRerun,
   pullRequestArchive,
   rerunPullRequestJobs,
   submitPullRequestComment,

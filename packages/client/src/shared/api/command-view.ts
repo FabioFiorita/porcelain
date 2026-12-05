@@ -1,0 +1,37 @@
+import { Cause } from 'effect';
+import { AsyncResult, Atom } from 'effect/reactivity';
+
+type Command = Atom.Writable<
+  AsyncResult.AsyncResult<unknown, unknown>,
+  typeof Atom.Reset
+>;
+
+export const commandLifetime = Atom.family((command: Command) =>
+  Atom.make((get) => {
+    get.mount(command);
+    const registry = get.registry;
+    get.addFinalizer(() => {
+      if (!registry.getNodes().has(command)) return;
+      if (!registry.get(command).waiting) registry.set(command, Atom.Reset);
+    });
+  }),
+);
+
+export function commandView<I, A, E, View>(
+  command: Atom.AtomResultFn<I, A, E>,
+  view: (result: AsyncResult.AsyncResult<A, E>, get: Atom.AtomContext) => View,
+): Atom.Atom<View> {
+  return Atom.readable((get) => {
+    get(commandLifetime(command));
+    return view(get(command), get);
+  });
+}
+
+export function settledFailure<A>(
+  result: AsyncResult.AsyncResult<unknown, unknown>,
+  describe: (error: unknown) => A,
+): A | undefined {
+  return AsyncResult.isFailure(result) && !result.waiting
+    ? describe(Cause.squash(result.cause))
+    : undefined;
+}

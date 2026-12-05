@@ -2,7 +2,8 @@ import type { CommentOnPullRequestRequest } from '@porcelain/contracts/projects'
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
 import {
-  pullRequestActions,
+  pullRequestComment,
+  pullRequestRerun,
   rerunPullRequestJobs,
   submitPullRequestComment,
 } from '@porcelain/client/projects';
@@ -23,7 +24,7 @@ export function useRerunChecks(
     mode: 'promiseExit',
   });
   return {
-    pending: useAtomValue(pullRequestActions(target)).rerun.pending,
+    pending: useAtomValue(pullRequestRerun(target)).pending,
     rerun: async (
       status: PullStatus,
       rerunTarget: PullRequestRerunTarget,
@@ -46,7 +47,7 @@ export function useCommentOnPullRequest(
     mode: 'promiseExit',
   });
   return {
-    ...useAtomValue(pullRequestActions(target)).comment,
+    ...useAtomValue(pullRequestComment(target)),
     submit: async (
       repository: CommentOnPullRequestRequest['repository'],
       comment: string,

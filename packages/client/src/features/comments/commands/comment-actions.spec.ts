@@ -7,7 +7,8 @@ import {
 } from '../../../../spec/kit/client-fixture.ts';
 import {
   commentRemoval,
-  commentReview,
+  commentReviewPost,
+  commentReviewPreview,
   previewCommentReview,
   removeComment,
 } from './comment-actions.ts';
@@ -81,11 +82,11 @@ it('hands over an available preview and explains an unavailable one', async () =
   );
   const selection = { connection, scope };
   const preview = previewCommentReview(selection);
-  const stop = registry.mount(commentReview(selection));
+  const stop = registry.mount(commentReviewPreview(selection));
   try {
     registry.set(preview, undefined);
     await expect(readClientAtom(registry, preview)).resolves.toBeUndefined();
-    expect(registry.get(commentReview(selection)).preview).toEqual({
+    expect(registry.get(commentReviewPreview(selection))).toEqual({
       pending: false,
       unavailable:
         'This branch has no open pull request. Push it and open one, or copy the comments for an agent.',
@@ -108,7 +109,7 @@ it('hands over an available preview and explains an unavailable one', async () =
       kind: 'available',
       pullRequest: { number: 7 },
     });
-    expect(registry.get(commentReview(selection)).preview.unavailable).toBe(
+    expect(registry.get(commentReviewPreview(selection)).unavailable).toBe(
       undefined,
     );
   } finally {
@@ -119,12 +120,12 @@ it('hands over an available preview and explains an unavailable one', async () =
 async function postFailure(transport: Transport, timeoutMs = 10_000) {
   const { connection, registry } = create(transport, undefined, timeoutMs);
   const selection = { connection, scope };
-  const stop = registry.mount(commentReview(selection));
+  const stop = registry.mount(commentReviewPost(selection));
   try {
     const publish = commentCommands(selection).publish;
     registry.set(publish, request);
     await expect(readClientAtom(registry, publish)).rejects.toBeDefined();
-    return registry.get(commentReview(selection)).post;
+    return registry.get(commentReviewPost(selection));
   } finally {
     stop();
   }
@@ -204,3 +205,30 @@ it.each([
     ).toEqual({ message: expected ?? message, showPullRequest });
   },
 );
+
+it('forgets a failed post once the review step closes, while the dialog that sends it stays open', async () => {
+  const { connection, registry } = create(() =>
+    Promise.resolve(new Response('Internal Server Error', { status: 500 })),
+  );
+  const selection = { connection, scope };
+  const publish = commentCommands(selection).publish;
+  const dialog = registry.mount(publish);
+  try {
+    const review = registry.mount(commentReviewPost(selection));
+    registry.set(publish, request);
+    await expect(readClientAtom(registry, publish)).rejects.toBeDefined();
+    expect(registry.get(commentReviewPost(selection)).failure).toBeDefined();
+    review();
+    await expect
+      .poll(() => registry.getNodes().has(commentReviewPost(selection)))
+      .toBe(false);
+    const reopened = registry.mount(commentReviewPost(selection));
+    expect(registry.get(commentReviewPost(selection))).toEqual({
+      pending: false,
+      failure: undefined,
+    });
+    reopened();
+  } finally {
+    dialog();
+  }
+});

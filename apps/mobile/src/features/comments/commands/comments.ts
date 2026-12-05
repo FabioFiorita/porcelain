@@ -6,7 +6,8 @@ import {
   commandBinding,
   commentCommands,
   commentRemoval,
-  commentReview,
+  commentReviewPost,
+  commentReviewPreview,
   previewCommentReview,
   removeComment,
 } from '@porcelain/client/comments';
@@ -90,7 +91,7 @@ export function useReviewPreview(owner: CommentOwner) {
     mode: 'promiseExit',
   });
   return {
-    ...useAtomValue(commentReview(selection)).preview,
+    ...useAtomValue(commentReviewPreview(selection)),
     read: async (): Promise<ReviewPreview | undefined> => {
       const exit = await read(undefined);
       return Exit.isSuccess(exit) ? exit.value : undefined;
@@ -105,7 +106,7 @@ export function usePostReview(owner: CommentOwner) {
   });
   const allowed = useWriteAllowed(owner.connection.environmentId);
   return {
-    ...useAtomValue(commentReview(selection)).post,
+    ...useAtomValue(commentReviewPost(selection)),
     run: async (input: PublishReviewRequest) => {
       if (!allowed()) return undefined;
       const exit = await post(input);

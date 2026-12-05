@@ -1,8 +1,12 @@
-import { Cause, Effect } from 'effect';
+import { Effect } from 'effect';
 import { AsyncResult, Atom, Reactivity } from 'effect/reactivity';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
+import {
+  commandView,
+  settledFailure,
+} from '../../../shared/api/command-view.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import {
   commentFailureText,
@@ -18,27 +22,18 @@ export type CommentRemoval = {
   readonly failure: string | undefined;
 };
 
-export type CommentReview = {
-  readonly preview: {
-    readonly pending: boolean;
-    readonly unavailable: string | undefined;
-  };
-  readonly post: {
-    readonly pending: boolean;
-    readonly failure: ReturnType<typeof postReviewFailure> | undefined;
-  };
+export type CommentReviewPreview = {
+  readonly pending: boolean;
+  readonly unavailable: string | undefined;
+};
+
+export type CommentReviewPost = {
+  readonly pending: boolean;
+  readonly failure: ReturnType<typeof postReviewFailure> | undefined;
 };
 
 const selectionOf = ({ connection, scope }: WorktreeSelection) =>
   commentSelection(connection, scope);
-
-const failureOf = <A>(
-  result: AsyncResult.AsyncResult<unknown, unknown>,
-  describe: (error: unknown) => A,
-) =>
-  AsyncResult.isFailure(result)
-    ? describe(Cause.squash(result.cause))
-    : undefined;
 
 export const removeComment = Atom.family(
   ({ connection, scope, commentId }: CommentTarget) =>
@@ -60,41 +55,44 @@ export const removeComment = Atom.family(
 );
 
 export const commentRemoval = Atom.family((target: CommentTarget) =>
-  Atom.readable((get): CommentRemoval => {
-    const result = get(
-      removeComment({ ...selectionOf(target), commentId: target.commentId }),
-    );
-    return {
+  commandView(
+    removeComment({ ...selectionOf(target), commentId: target.commentId }),
+    (result): CommentRemoval => ({
       pending: result.waiting,
-      failure: failureOf(result, (error) =>
+      failure: settledFailure(result, (error) =>
         commentFailureText(error, 'The comment was not deleted.'),
       ),
-    };
-  }),
+    }),
+  ),
 );
 
-export const commentReview = Atom.family((selection: WorktreeSelection) =>
-  Atom.readable((get): CommentReview => {
-    const commands = commentCommands(selectionOf(selection));
-    const preview = get(commands.preview);
-    const answer = AsyncResult.isSuccess(preview) ? preview.value : undefined;
-    const post = get(commands.publish);
-    return {
-      preview: {
-        pending: preview.waiting,
-        unavailable:
-          answer?.kind === 'unavailable'
-            ? reviewUnavailableText(answer.reason)
-            : failureOf(preview, (error) =>
-                commentFailureText(error, 'GitHub could not be read.'),
-              ),
+export const commentReviewPreview = Atom.family(
+  (selection: WorktreeSelection) =>
+    commandView(
+      commentCommands(selectionOf(selection)).preview,
+      (result): CommentReviewPreview => {
+        const answer = AsyncResult.isSuccess(result) ? result.value : undefined;
+        return {
+          pending: result.waiting,
+          unavailable:
+            answer?.kind === 'unavailable'
+              ? reviewUnavailableText(answer.reason)
+              : settledFailure(result, (error) =>
+                  commentFailureText(error, 'GitHub could not be read.'),
+                ),
+        };
       },
-      post: {
-        pending: post.waiting,
-        failure: failureOf(post, postReviewFailure),
-      },
-    };
-  }),
+    ),
+);
+
+export const commentReviewPost = Atom.family((selection: WorktreeSelection) =>
+  commandView(
+    commentCommands(selectionOf(selection)).publish,
+    (result): CommentReviewPost => ({
+      pending: result.waiting,
+      failure: settledFailure(result, postReviewFailure),
+    }),
+  ),
 );
 
 export const previewCommentReview = Atom.family(

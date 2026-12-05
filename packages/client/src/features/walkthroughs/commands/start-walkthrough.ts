@@ -6,13 +6,17 @@ import {
 } from '../rules/walkthrough.ts';
 import { pullRequestBase } from '../../projects/rules/pull-request.ts';
 import { readProjectPullRequests } from '../../projects/queries/pull-requests.ts';
-import { Cause, Effect, Option } from 'effect';
+import { Effect, Option } from 'effect';
 import { AsyncResult, Atom, Reactivity } from 'effect/reactivity';
 import type { StartWalkthroughRequest } from '@porcelain/contracts/walkthroughs';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
+import {
+  commandView,
+  settledFailure,
+} from '../../../shared/api/command-view.ts';
 
 const startWalkthrough = Atom.family((selection: WorktreeSelection) =>
   clientRuntime(selection.connection).fn(
@@ -54,18 +58,18 @@ const pullsOf = ({ connection, scope }: WorktreeSelection) =>
   readProjectPullRequests({ connection, projectId: scope.projectId });
 
 export const walkthroughStart = Atom.family((target: StartTarget) =>
-  Atom.readable((get): WalkthroughStart => {
-    get(pullsOf(target));
-    const result = get(startWalkthrough(selectionOf(target)));
-    const accepted = Option.getOrUndefined(AsyncResult.value(result));
-    return {
-      accepted: accepted?.branch === target.branch ? accepted : undefined,
-      pending: result.waiting,
-      failure: AsyncResult.isFailure(result)
-        ? walkthroughStartFailure(Cause.squash(result.cause))
-        : undefined,
-    };
-  }),
+  commandView(
+    startWalkthrough(selectionOf(target)),
+    (result, get): WalkthroughStart => {
+      get(pullsOf(target));
+      const accepted = Option.getOrUndefined(AsyncResult.value(result));
+      return {
+        accepted: accepted?.branch === target.branch ? accepted : undefined,
+        pending: result.waiting,
+        failure: settledFailure(result, walkthroughStartFailure),
+      };
+    },
+  ),
 );
 
 export const requestWalkthrough = Atom.family((target: StartTarget) =>

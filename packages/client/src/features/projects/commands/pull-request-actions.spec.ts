@@ -12,7 +12,8 @@ import {
   readCheckLogAgain,
 } from '../queries/pull-requests.ts';
 import {
-  pullRequestActions,
+  pullRequestMerge,
+  pullRequestRerun,
   pullRequestArchive,
   rerunPullRequestJobs,
   submitPullRequestComment,
@@ -79,20 +80,20 @@ it('reports a merge as pending, then names the merged pull request', async () =>
     return Promise.resolve(Response.json({ pullRequests: [] }));
   });
   const target = { connection, projectId: 'project', number: 7 };
-  const stop = registry.mount(pullRequestActions(target));
+  const stop = registry.mount(pullRequestMerge(target));
   try {
     registry.set(submitPullRequestMerge(target), {
       method: 'squash',
       headSha,
     });
     await expect
-      .poll(() => registry.get(pullRequestActions(target)).merge)
+      .poll(() => registry.get(pullRequestMerge(target)))
       .toEqual({ pending: true, failure: undefined });
     Effect.runSync(Deferred.succeed(answer, Response.json({ merged: true })));
     await expect(
       readClientAtom(registry, submitPullRequestMerge(target)),
     ).resolves.toEqual({ title: 'Merged #7', type: 'success' });
-    expect(registry.get(pullRequestActions(target)).merge).toEqual({
+    expect(registry.get(pullRequestMerge(target))).toEqual({
       pending: false,
       failure: undefined,
     });
@@ -101,7 +102,7 @@ it('reports a merge as pending, then names the merged pull request', async () =>
   }
 });
 
-it('shows people why GitHub refused a merge', async () => {
+it('shows people why GitHub refused a merge, until the merge sheet closes', async () => {
   const { connection, registry } = create((target) =>
     Promise.resolve(
       target === `${path}/merge`
@@ -110,17 +111,29 @@ it('shows people why GitHub refused a merge', async () => {
     ),
   );
   const target = { connection, projectId: 'project', number: 7 };
-  const stop = registry.mount(pullRequestActions(target));
+  const stop = registry.mount(pullRequestMerge(target));
   try {
     registry.set(submitPullRequestMerge(target), { method: 'merge', headSha });
     await expect
-      .poll(() => registry.get(pullRequestActions(target)).merge)
+      .poll(() => registry.get(pullRequestMerge(target)))
       .toEqual({
         pending: false,
         failure: 'The pull request has conflicts with main.',
       });
   } finally {
     stop();
+  }
+  await expect
+    .poll(() => registry.getNodes().has(pullRequestMerge(target)))
+    .toBe(false);
+  const reopened = registry.mount(pullRequestMerge(target));
+  try {
+    expect(registry.get(pullRequestMerge(target))).toEqual({
+      pending: false,
+      failure: undefined,
+    });
+  } finally {
+    reopened();
   }
 });
 
@@ -158,7 +171,7 @@ it('re-runs the job behind each check, and explains a refused re-run', async () 
   });
   const target = { connection, projectId: 'project', number: 7 };
   const rerun = rerunPullRequestJobs(target);
-  const stop = registry.mount(pullRequestActions(target));
+  const stop = registry.mount(pullRequestRerun(target));
   try {
     const request = {
       status,
@@ -184,7 +197,7 @@ it('re-runs the job behind each check, and explains a refused re-run', async () 
       description: 'The head commit changed. Read the checks again.',
       type: 'error',
     });
-    expect(registry.get(pullRequestActions(target)).rerun).toEqual({
+    expect(registry.get(pullRequestRerun(target))).toEqual({
       pending: false,
       failure: 'The head commit changed. Read the checks again.',
     });

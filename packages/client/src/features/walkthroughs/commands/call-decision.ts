@@ -1,9 +1,13 @@
-import { Cause, Effect, Option } from 'effect';
+import { Effect, Option } from 'effect';
 import { AsyncResult, Atom, Reactivity } from 'effect/reactivity';
 import type { WalkthroughConversationsResponse } from '@porcelain/contracts/walkthroughs';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
+import {
+  commandView,
+  settledFailure,
+} from '../../../shared/api/command-view.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import { callDecision, callDecisionRequest } from '../rules/briefing.ts';
 import { conversationFailure } from '../rules/conversations.ts';
@@ -56,22 +60,24 @@ export const decideWalkthroughCall = Atom.family(
 );
 
 export const walkthroughCallDecision = Atom.family((target: CallTarget) =>
-  Atom.readable((get): WalkthroughCallDecision => {
-    const { connection, scope, runId, step, call } = key(target);
-    const read = get(
-      readWalkthroughConversations({ connection, scope, runId }),
-    );
-    const view = Option.getOrUndefined(AsyncResult.value(read));
-    const decided = get(decideWalkthroughCall(key(target)));
-    return {
-      decision: callDecision(view?.decisions, step, call),
-      ready: view !== undefined,
-      pending: decided.waiting,
-      failure: AsyncResult.isFailure(decided)
-        ? conversationFailure(Cause.squash(decided.cause))
-        : AsyncResult.isFailure(read)
-          ? 'Decisions could not be read.'
-          : undefined,
-    };
-  }),
+  commandView(
+    decideWalkthroughCall(key(target)),
+    (decided, get): WalkthroughCallDecision => {
+      const { connection, scope, runId, step, call } = key(target);
+      const read = get(
+        readWalkthroughConversations({ connection, scope, runId }),
+      );
+      const view = Option.getOrUndefined(AsyncResult.value(read));
+      return {
+        decision: callDecision(view?.decisions, step, call),
+        ready: view !== undefined,
+        pending: decided.waiting,
+        failure:
+          settledFailure(decided, conversationFailure) ??
+          (AsyncResult.isFailure(read)
+            ? 'Decisions could not be read.'
+            : undefined),
+      };
+    },
+  ),
 );

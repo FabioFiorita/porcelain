@@ -6,7 +6,8 @@ export {
 export { commentCommands } from './commands/comments.ts';
 export {
   commentRemoval,
-  commentReview,
+  commentReviewPost,
+  commentReviewPreview,
   previewCommentReview,
   removeComment,
 } from './commands/comment-actions.ts';

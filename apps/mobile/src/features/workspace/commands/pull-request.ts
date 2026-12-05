@@ -2,7 +2,9 @@ import type { CommentOnPullRequestRequest } from '@porcelain/contracts/projects'
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
 import {
-  pullRequestActions,
+  pullRequestComment,
+  pullRequestMerge,
+  pullRequestRerun,
   rerunPullRequestJobs,
   submitPullRequestComment,
   submitPullRequestMerge,
@@ -21,7 +23,7 @@ export function useRerunChecks(target: PullRequestRef) {
   const run = useAtomSet(rerunPullRequestJobs(target));
   const allowed = useWriteAllowed(target.connection.environmentId);
   return {
-    ...useAtomValue(pullRequestActions(target)).rerun,
+    ...useAtomValue(pullRequestRerun(target)),
     rerun: (status: PullStatus, request: RerunRequest) => {
       if (allowed())
         run({ status, target: request.target, keys: request.keys });
@@ -39,7 +41,7 @@ export function useCommentOnPullRequest(
   const notify = useAtomSet(notifyCommand);
   const allowed = useWriteAllowed(target.connection.environmentId);
   return {
-    ...useAtomValue(pullRequestActions(target)).comment,
+    ...useAtomValue(pullRequestComment(target)),
     submit: async (
       repository: CommentOnPullRequestRequest['repository'],
       comment: string,
@@ -63,7 +65,7 @@ export function useMergePullRequest(
   const notify = useAtomSet(notifyCommand);
   const allowed = useWriteAllowed(target.connection.environmentId);
   return {
-    ...useAtomValue(pullRequestActions(target)).merge,
+    ...useAtomValue(pullRequestMerge(target)),
     submit: async (method: PullRequestMergeMethod, headSha: string) => {
       if (!allowed()) return;
       const exit = await run({ method, headSha });

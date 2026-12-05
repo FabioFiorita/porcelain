@@ -10,7 +10,8 @@ import {
   commandBinding,
   commentCommands,
   commentRemoval,
-  commentReview,
+  commentReviewPost,
+  commentReviewPreview,
   previewCommentReview,
   removeComment,
 } from '@porcelain/client/comments';
@@ -67,8 +68,8 @@ export function useReviewPreview(
     mode: 'promiseExit',
   });
   const { pending, unavailable } = useAtomValue(
-    commentReview(selection),
-  ).preview;
+    commentReviewPreview(selection),
+  );
   return {
     unavailable,
     waiting: pending,
@@ -87,7 +88,7 @@ export function usePostReview(
   const post = useAtomSet(commentCommands(selection).publish, {
     mode: 'promiseExit',
   });
-  const { pending, failure } = useAtomValue(commentReview(selection)).post;
+  const { pending, failure } = useAtomValue(commentReviewPost(selection));
   return {
     failure,
     waiting: pending,
