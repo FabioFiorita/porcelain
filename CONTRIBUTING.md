@@ -2,7 +2,7 @@
 
 Porcelain is built by one developer working with coding agents, and it moves quickly. Issues are the best way to help: a bug with the steps to reproduce it, a walkthrough that explained a change badly, or a problem you hit while reading an agent's work. For anything larger than a small fix, open an issue before a pull request, so we can agree on the shape first.
 
-[AGENTS.md](AGENTS.md) is the full development guide, for people and agents alike. It covers how a feature crosses the repository, testing, verification and pull requests.
+[AGENTS.md](AGENTS.md) holds the judgment calls for people and agents alike: testing, verification and pull requests. Type checks, lint, the architecture check and `pnpm agent-text:check` hold the rest.
 
 ## How a pull request lands
 
@@ -28,8 +28,6 @@ Porcelain is a TypeScript monorepo using pnpm, Vite+ and Effect. The server owns
 - **Browser devices pair with single-use links.** Local owner commands use the owner socket.
 - **Git remains Git.** Repository operations use the [Git CLI](packages/git/src/shared/commands/run-git.ts); persistent walkthrough, review and access data use SQLite with [migrations](packages/storage/drizzle).
 - **Each layer has one job.** Features move from contracts through domain services, server use cases and the shared client to app views. [read-environment-service.ts](packages/access/src/services/read-environment-service.ts) shows the Effect service and Layer pattern. [Architecture checks](scripts/architecture.ts) and [dependency rules](architecture/dependency-cruiser.cjs) enforce the boundaries.
-
-[AGENTS.md](AGENTS.md) is the development guide: it explains these decisions, testing, verification and pull requests.
 
 ## Develop from source
 

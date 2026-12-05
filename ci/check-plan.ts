@@ -18,6 +18,7 @@ const staticTasks = [
   'test:rules',
   'knip',
   'features:check',
+  'agent-text:check',
   'build:marketing',
 ];
 const suites = {
@@ -107,7 +108,7 @@ export const nodeTaskInputs = {
   'test:rules': [
     'architecture/**',
     'ci/**',
-    'scripts/{style,architecture,feature-maps,feature-api-routes,react-compiler}.ts',
+    'scripts/{style,architecture,feature-maps,feature-api-routes,react-compiler,agent-text}.ts',
     '**/tsconfig*.json',
     'apps/mobile/babel.config.js',
     'apps/server/spec/kit/route-coverage.ts',

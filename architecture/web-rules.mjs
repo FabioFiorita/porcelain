@@ -15,6 +15,10 @@ const zustandModule = /^zustand(?:\/|$)/;
 const replacedUiModule =
   /^(?:cmdk(?:\/|$)|@base-ui-components\/|@base-ui\/react(?:$|\/))/;
 const uiSdkModule = /^@ui-sdk\//;
+const replacedRendererModule =
+  /^(?:react-markdown|marked|markdown-it|micromark|unified|remark(?:-[\w-]+)?|rehype(?:-[\w-]+)?|react-syntax-highlighter|prismjs|prism-react-renderer|highlight\.js|lowlight|react-diff-viewer(?:-continued)?|react-diff-view|diff2html|react-arborist|rc-tree|react-complex-tree)(?:\/|$)/;
+const pierreBrowserRenderer =
+  /^(?:@pierre\/trees(?:\/|$)|@pierre\/diffs(?:\/react)?$|@tanstack\/markdown(?:\/react)?$)/;
 const routerDataHooks = new Set([
   'getRouteApi',
   'useLoaderData',
@@ -1026,6 +1030,40 @@ export const webRules = {
             typeof argument.value === 'string'
           )
             check(node, argument.value);
+        },
+      };
+    },
+  },
+  'render-library-owner': {
+    create(context) {
+      const path = webPath(context);
+      const mobile = path.startsWith('apps/mobile/');
+      if (
+        !mobile &&
+        !path.startsWith('apps/web/') &&
+        !path.startsWith('apps/desktop/')
+      )
+        return {};
+      const check = (node, source = sourceOf(node) ?? '') => {
+        if (replacedRendererModule.test(source))
+          context.report({
+            node,
+            message: mobile
+              ? `${source} is a second renderer; mobile draws its own code, diff, tree and Markdown views and highlights with Shiki, because one renderer per job keeps highlighting, themes and selection consistent.`
+              : `${source} is a second renderer; web and desktop render code and diffs with @pierre/diffs, file trees with @pierre/trees and Markdown with @tanstack/markdown, because one renderer per job keeps highlighting, themes, virtualization and selection consistent.`,
+          });
+        else if (mobile && pierreBrowserRenderer.test(source))
+          context.report({
+            node,
+            message: `${source} renders into a browser page; draw the view with mobile's own components and import only Pierre's utilities or themes, because React Native has no browser page for Pierre's renderers.`,
+          });
+      };
+      return {
+        ImportDeclaration: check,
+        ImportExpression: check,
+        ExportAllDeclaration: check,
+        ExportNamedDeclaration(node) {
+          if (node.source) check(node);
         },
       };
     },
