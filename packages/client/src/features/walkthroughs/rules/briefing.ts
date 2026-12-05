@@ -81,13 +81,6 @@ export function callDecision<D extends Decision>(
   return decisions?.find((entry) => entry.step === step && entry.call === call);
 }
 
-export function decidedWhen(at: string): string {
-  return new Date(at).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
-
 export function callDecisionRequest(input: {
   readonly step: number;
   readonly call: number;

@@ -38,7 +38,7 @@ export function HeaderTitle({
           variant="caption"
           tone="muted"
           numberOfLines={1}
-          ellipsizeMode="head"
+          ellipsizeMode="middle"
           maxFontSizeMultiplier={headerFontScale}
         >
           {subtitle}

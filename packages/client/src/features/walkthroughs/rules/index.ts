@@ -49,7 +49,6 @@ export {
   callDecision,
   callDecisionRequest,
   decidedOption,
-  decidedWhen,
   nothingCaptured,
   walkthroughVerified,
 } from './briefing.ts';

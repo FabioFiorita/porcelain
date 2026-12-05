@@ -6,9 +6,9 @@ import {
   callDecision,
   callState,
   decidedOption,
-  decidedWhen,
   type WalkthroughComparison,
 } from '@porcelain/client/walkthroughs/rules';
+import { absoluteTime } from '@porcelain/client/history/rules';
 import { Badge } from '../../../components/ui/badge';
 import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
@@ -96,7 +96,7 @@ export function CallDecision({
             {decidedOption(decision)}
           </Text>
           <Text variant="caption" tone="muted">
-            {decidedWhen(decision.decidedAt)}
+            {absoluteTime(decision.decidedAt)}
           </Text>
           <Button
             label="Undo"

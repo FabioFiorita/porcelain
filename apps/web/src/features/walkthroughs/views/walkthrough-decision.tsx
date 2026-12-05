@@ -6,9 +6,9 @@ import {
   callDeciding,
   callState,
   decidedOption,
-  decidedWhen,
   type WalkthroughStop,
 } from '@porcelain/client/walkthroughs/rules';
+import { absoluteTime } from '@porcelain/client/history/rules';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
@@ -124,7 +124,7 @@ export function CallDecision({
             dateTime={decision.decidedAt}
             className="text-caption text-muted-foreground"
           >
-            {decidedWhen(decision.decidedAt)}
+            {absoluteTime(decision.decidedAt)}
           </time>
           <Button
             variant="link"

@@ -73,7 +73,7 @@ export function Item({
       ? 'bg-brand-soft'
       : '',
     selected && !highlighted && selectionTone === 'neutral'
-      ? 'rounded-md bg-muted'
+      ? 'rounded-md bg-selected'
       : '',
     unavailable ? 'opacity-50' : '',
     pressable ? 'active:bg-accent' : '',

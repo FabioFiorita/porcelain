@@ -5,7 +5,7 @@ import {
   devicePlatformName,
   type DeviceKind,
 } from '../rules/settings';
-import { relativeTime } from '@porcelain/client/history/rules';
+import { clockTime, relativeTime } from '@porcelain/client/history/rules';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { GlobeIcon, LinkIcon, SmartphoneIcon, TabletIcon } from 'lucide-react';
@@ -146,8 +146,7 @@ export function PairedDevices({
                 <Badge variant="outline">Pending link</Badge>
               </ItemTitle>
               <ItemDescription>
-                Works once, until{' '}
-                {new Date(grant.expiresAt).toLocaleTimeString()}
+                Works once, until {clockTime(grant.expiresAt)}
               </ItemDescription>
             </ItemContent>
             <ItemActions>

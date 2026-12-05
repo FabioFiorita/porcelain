@@ -1,3 +1,4 @@
+import { absoluteTime } from './relative-time.ts';
 import { expect, it } from 'vite-plus/test';
 import {
   branchTracking,
@@ -104,7 +105,7 @@ it.each([
       id: '0123456789',
       subject: 'Fix the file',
       author: 'Developer',
-      time: new Date('2026-01-01T00:00:00Z').toLocaleString(),
+      time: absoluteTime('2026-01-01T00:00:00Z'),
       shortHash: '0123456',
       refs: [
         { kind: 'remote-branch', name: 'origin/topic' },

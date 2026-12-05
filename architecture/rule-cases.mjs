@@ -1568,6 +1568,15 @@ export const saveBoth = Atom.writable(
     errors: 4,
   },
   {
+    rule: 'web-readable-times',
+    path: 'apps/mobile/src/features/history/views/probe-time.tsx',
+    valid:
+      "export const At = ({ at, lines }) => <Text>{absoluteTime(at)} {lines.toLocaleString()} {new Date(at).toLocaleString(undefined, { dateStyle: 'medium' })}</Text>;",
+    invalid:
+      "export const At = ({ at }) => <Text>{new Date(at).toLocaleString()} {new Date(at).toLocaleTimeString()} {new Date(at).toLocaleDateString('en-US')}</Text>;",
+    errors: 3,
+  },
+  {
     rule: 'web-selection-keeps-weight',
     path: 'apps/web/src/features/history/views/probe-row.tsx',
     valid:

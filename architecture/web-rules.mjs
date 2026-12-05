@@ -1456,6 +1456,35 @@ export const webRules = {
       };
     },
   },
+  'web-readable-times': {
+    create(context) {
+      if (
+        !inApp(context) &&
+        !webPath(context).startsWith('packages/client/src/')
+      )
+        return {};
+      return {
+        CallExpression(node) {
+          const callee = node.callee;
+          if (
+            callee.type !== 'MemberExpression' ||
+            callee.property.type !== 'Identifier' ||
+            !/^toLocale(?:Date|Time)?String$/.test(callee.property.name) ||
+            callee.object.type !== 'NewExpression' ||
+            callee.object.callee.type !== 'Identifier' ||
+            callee.object.callee.name !== 'Date' ||
+            node.arguments.length > 1
+          )
+            return;
+          context.report({
+            node,
+            message:
+              'Show a time with absoluteTime or clockTime from @porcelain/client/history/rules (or relativeTime), because a bare toLocaleString prints seconds and a different shape on every screen.',
+          });
+        },
+      };
+    },
+  },
   'web-selection-keeps-weight': {
     create(context) {
       if (!inApp(context)) return {};

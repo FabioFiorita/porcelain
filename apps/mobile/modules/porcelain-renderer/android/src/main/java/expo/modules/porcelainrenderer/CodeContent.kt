@@ -59,9 +59,10 @@ internal fun CodeContent(lines: List<CodeLine>, options: CodeOptions, tokens: Re
   val scrolling = if (options.wrap) Modifier else Modifier.horizontalScroll(rememberScrollState())
   BoxWithConstraints(Modifier.fillMaxSize().background(options.background)) {
     val viewportWidth = maxWidth
+    // Context lines in a diff keep an empty marker slot so their code lines up with the +/− rows.
+    val marked = remember(lines) { lines.any { it.kind in listOf("added", "removed") } }
     val contentWidth = if (options.wrap) viewportWidth else remember(lines, options.lineNumbers, font, gutterWidth, viewportWidth, tokens.spacing) {
       val widest = lines.filter { it.kind != "gap" }.maxByOrNull { it.columns() }?.text.orEmpty()
-      val marked = lines.any { it.kind in listOf("added", "removed") }
       val gutters = if (!options.lineNumbers) 0 else if (marked || lines.any { it.oldLine != null }) 2 else 1
       val marker = if (marked) measurer.measure("+", font).size.width else 0
       val codeWidth = with(density) { (measurer.measure(widest, font, softWrap = false).size.width + marker).toDp() }
@@ -90,7 +91,7 @@ internal fun CodeContent(lines: List<CodeLine>, options: CodeOptions, tokens: Re
                 }
                 CodeLineNumber(line.newLine, gutterWidth, gutterHeight, gutterFont, measurer)
               }
-              if (line.kind in listOf("added", "removed")) Text(if (line.kind == "added") "+" else "−", color = options.muted, fontSize = tokens.codeSize.sp, fontFamily = codeFamily)
+              if (marked) Text(when (line.kind) { "added" -> "+"; "removed" -> "−"; else -> " " }, color = options.muted, fontSize = tokens.codeSize.sp, fontFamily = codeFamily)
                 Text(buildAnnotatedString {
                   if (line.tokens.isEmpty()) append(line.text.ifEmpty { " " })
                   else line.tokens.forEach { token -> withStyle(SpanStyle(fontStyle = if (token.fontStyle and 1 != 0) FontStyle.Italic else FontStyle.Normal, fontWeight = if (token.fontStyle and 2 != 0) FontWeight.Bold else FontWeight.Normal, textDecoration = if (token.fontStyle and 4 != 0) TextDecoration.Underline else TextDecoration.None, color = token.color ?: options.foreground, background = if (token.changed) (if (line.kind == "removed") Color.Red else Color.Green).copy(alpha = 0.2f) else Color.Transparent)) { append(token.text) } }

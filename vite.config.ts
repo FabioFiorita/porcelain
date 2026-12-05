@@ -97,6 +97,7 @@ export default {
       'porcelain/web-interface-copy': 'error',
       'porcelain/web-no-eyebrows': 'error',
       'porcelain/web-no-loading-placeholders': 'error',
+      'porcelain/web-readable-times': 'error',
       'porcelain/web-selection-keeps-weight': 'error',
       'porcelain/web-motion-tokens': 'error',
       'porcelain/web-journey-imports': 'error',

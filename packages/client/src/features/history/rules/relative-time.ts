@@ -35,3 +35,14 @@ export function relativeTime(iso: string, now: number): string {
   const [amount, unit] = age(elapsed, calendarDays);
   return future ? `in ${amount}${unit}` : `${amount}${unit} ago`;
 }
+
+export function absoluteTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
+
+export function clockTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short' });
+}
