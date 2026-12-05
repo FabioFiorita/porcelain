@@ -1,51 +1,36 @@
 import type { CommentOnPullRequestRequest } from '@porcelain/contracts/projects';
-import { useAtom } from '@effect/atom-react';
-import { Cause, Exit } from 'effect';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { Exit } from 'effect';
 import {
-  commentOnPullRequest,
-  rerunPullRequestChecks,
+  pullRequestActions,
+  rerunPullRequestJobs,
+  submitPullRequestComment,
 } from '@porcelain/client/projects';
-import {
-  pullRequestActionFailure,
-  type PullRequestRerunTarget,
-  type PullStatus,
+import type {
+  PullRequestRerunTarget,
+  PullStatus,
 } from '@porcelain/client/projects/rules';
 import type { Connection } from '@/shared/workspace/connection';
 import { notify } from '@/shared/views/notify';
-
-export function actionFailureMessage(cause: Cause.Cause<unknown>) {
-  return pullRequestActionFailure(Cause.squash(cause));
-}
 
 export function useRerunChecks(
   connection: Connection,
   projectId: string,
   number: number,
 ) {
-  const [result, run] = useAtom(
-    rerunPullRequestChecks({ connection, projectId, number }),
-    { mode: 'promiseExit' },
-  );
+  const target = { connection, projectId, number };
+  const run = useAtomSet(rerunPullRequestJobs(target), {
+    mode: 'promiseExit',
+  });
   return {
-    pending: result.waiting,
+    pending: useAtomValue(pullRequestActions(target)).rerun.pending,
     rerun: async (
       status: PullStatus,
-      target: PullRequestRerunTarget,
+      rerunTarget: PullRequestRerunTarget,
       keys: readonly string[],
     ) => {
-      const exit = await run({
-        payload: { headSha: status.headSha, target },
-        reruns: keys.map((key) => ({
-          key,
-          jobId: status.checks.find((check) => check.key === key)?.jobId,
-        })),
-      });
-      if (Exit.isSuccess(exit)) return;
-      notify({
-        title: 'Re-run refused',
-        description: actionFailureMessage(exit.cause),
-        type: 'error',
-      });
+      const exit = await run({ status, target: rerunTarget, keys });
+      if (Exit.isSuccess(exit) && exit.value) notify(exit.value);
     },
   };
 }
@@ -56,12 +41,12 @@ export function useCommentOnPullRequest(
   number: number,
   onPosted: () => void,
 ) {
-  const [result, run] = useAtom(
-    commentOnPullRequest({ connection, projectId, number }),
-    { mode: 'promiseExit' },
-  );
+  const target = { connection, projectId, number };
+  const run = useAtomSet(submitPullRequestComment(target), {
+    mode: 'promiseExit',
+  });
   return {
-    result,
+    ...useAtomValue(pullRequestActions(target)).comment,
     submit: async (
       repository: CommentOnPullRequestRequest['repository'],
       comment: string,
@@ -69,7 +54,7 @@ export function useCommentOnPullRequest(
       const exit = await run({ repository, comment });
       if (!Exit.isSuccess(exit)) return;
       onPosted();
-      notify({ title: `Commented on #${number}`, type: 'success' });
+      notify(exit.value);
     },
   };
 }

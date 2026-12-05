@@ -41,7 +41,10 @@ import {
 } from '../queries/conversations';
 import type { WalkthroughPull } from '@porcelain/client/walkthroughs';
 import { useWalkthroughPull } from '../queries/pull';
-import { useWalkthroughScope } from '../queries/walkthrough';
+import {
+  useWalkthroughActivity,
+  useWalkthroughScope,
+} from '../queries/walkthrough';
 import {
   useWalkthroughWriter,
   type WalkthroughWriter,
@@ -431,6 +434,7 @@ function Written({
   const router = useRouter();
   const owner = { workspace, run };
   const pull = useWalkthroughPull(workspace, run);
+  const activity = useWalkthroughActivity(workspace);
   const scope = useWalkthroughScope(workspace, content);
   const seeChange = () =>
     router.push({
@@ -453,6 +457,7 @@ function Written({
       <RichText text={content.summary} />
       <WalkthroughStatus
         run={progressRun}
+        activity={activity}
         requesting={requesting}
         reused={reused}
         freshness={freshness}
@@ -579,12 +584,13 @@ function Writing({
   workspace: Workspace;
   run: WalkthroughRun;
 }) {
+  const activity = useWalkthroughActivity(workspace);
   return (
     <Column workspace={workspace}>
       {() => (
         <Box gap={3}>
           <Meta run={run} />
-          <WalkthroughStatus run={run} />
+          <WalkthroughStatus run={run} activity={activity} />
         </Box>
       )}
     </Column>

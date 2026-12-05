@@ -79,6 +79,7 @@ export {
 export {
   acknowledgedWalkthrough,
   acknowledgedWalkthroughPhase,
+  type WalkthroughActivity,
   type WalkthroughStatusInput,
   walkthroughProgress,
   walkthroughFreshnessText,

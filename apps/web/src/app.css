@@ -125,7 +125,8 @@
 }
 
 .pending-appear {
-  animation: pending-appear 200ms ease-out backwards;
+  animation: pending-appear var(--transition-duration-slow) var(--ease-out)
+    backwards;
 }
 
 @keyframes pending-leave {

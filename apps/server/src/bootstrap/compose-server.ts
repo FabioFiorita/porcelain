@@ -164,13 +164,13 @@ function serverResources(
   const { limits, dataDirectory } = input.settings;
   const traceFile = traceFileLayer({
     path: join(dataDirectory, TRACE_DIRECTORY, TRACE_FILE),
-    maxBytes: limits.trace.fileBytes,
-    maxFiles: limits.trace.files,
+    maxBytes: limits.serverLogBytes,
     flushEvery: limits.trace.flushEvery,
   }).pipe(Layer.provide(NodeServices.layer));
   const logging = Layer.mergeAll(
     StderrLogger.layer,
     stallWatchLayer({
+      tickEvery: limits.trace.stallTickEvery,
       sampleEvery: limits.trace.stallSampleEvery,
       thresholdMs: limits.trace.stallThresholdMs,
     }).pipe(Layer.provide(nodeEventLoopSamplerLayer)),

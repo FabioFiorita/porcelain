@@ -694,7 +694,7 @@ function PaneView({
         '@container/pane relative flex h-full min-h-0 min-w-0 flex-col',
         split && index === 1 && 'border-l',
         index === 1 &&
-          'motion-safe:animate-in motion-safe:fade-in-0 duration-150',
+          'motion-safe:animate-in motion-safe:fade-in-0 duration-base ease-out',
       )}
     >
       <DocumentTabs

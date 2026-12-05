@@ -199,7 +199,6 @@ export class CliOperations extends Context.Service<
               limit: settings.limit,
             },
             output,
-            limits.trace.files,
           ).pipe(Effect.provideService(FileSystem.FileSystem, fs));
         }),
         service: Effect.fn('Cli.service')((settings) =>

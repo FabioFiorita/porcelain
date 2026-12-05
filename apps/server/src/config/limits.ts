@@ -139,9 +139,8 @@ export type Limits = {
   lanes: { readCapacity: number; operationTimeout: Duration.Duration };
   storage: { busyTimeoutMs: number };
   trace: {
-    fileBytes: number;
-    files: number;
     flushEvery: Duration.Duration;
+    stallTickEvery: Duration.Duration;
     stallSampleEvery: Duration.Duration;
     stallThresholdMs: number;
   };
@@ -376,11 +375,10 @@ export const LIMITS: Limits = {
   lanes: { readCapacity: 4, operationTimeout: Duration.seconds(30) },
   storage: { busyTimeoutMs: 5 * SECOND_MS },
   trace: {
-    fileBytes: 10 * MEBIBYTE,
-    files: 5,
     flushEvery: Duration.seconds(1),
+    stallTickEvery: Duration.millis(250),
     stallSampleEvery: Duration.seconds(10),
-    stallThresholdMs: SECOND_MS,
+    stallThresholdMs: 750,
   },
   liveUpdates: {
     maxConnections: 64,

@@ -12,6 +12,7 @@ import { Text } from '../../../components/ui/text';
 
 export function WalkthroughStatus({
   run,
+  activity,
   requesting = false,
   reused = false,
   freshness,
@@ -26,7 +27,7 @@ export function WalkthroughStatus({
   updateDisabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const progress = walkthroughProgress(run, requesting);
+  const progress = walkthroughProgress(run, requesting, false, activity);
   const log = (
     <>
       <Button
@@ -88,6 +89,11 @@ export function WalkthroughStatus({
       <Text weight="medium" accessibilityLiveRegion="polite">
         {progress.label}
       </Text>
+      {progress.activity && (
+        <Text variant="secondary" tone="muted" numberOfLines={1}>
+          {progress.activity}
+        </Text>
+      )}
       {run.state.status === 'ready' && (
         <Text variant="secondary" tone="muted">
           Last written {new Date(run.state.writtenAt).toLocaleString()}

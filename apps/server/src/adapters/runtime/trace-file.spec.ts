@@ -40,7 +40,6 @@ const openTrace = Effect.fn('openTrace')(function* (
     traceFileLayer({
       path,
       maxBytes,
-      maxFiles: 3,
       flushEvery: Duration.hours(1),
     }),
     scope,
@@ -66,35 +65,5 @@ it.effect('writes recorded entries as NDJSON when the server closes', () =>
       '2026-12-05T10:00:10.000Z',
     ]);
     expect((yield* fs.stat(path)).mode & 0o777).toBe(0o600);
-  }).pipe(Effect.provide(NodeServices.layer)),
-);
-
-it.effect('rotates past the size limit and keeps only the newest files', () =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const root = yield* fs.makeTempDirectoryScoped({
-      directory: temporaryRoot,
-    });
-    const path = `${root}/server.trace.ndjson`;
-    const lineBytes = `${JSON.stringify(stall('2026-12-05T10:00:00.000Z'))}\n`
-      .length;
-    for (const minute of [0, 1, 2, 3, 4]) {
-      const trace = yield* openTrace(path, lineBytes + 1);
-      trace.recorder.record(stall(`2026-12-05T10:0${minute}:00.000Z`));
-      yield* Scope.close(trace.scope, Exit.void);
-    }
-    const times = yield* Effect.forEach(
-      [path, `${path}.1`, `${path}.2`],
-      (file) =>
-        fs
-          .readFileString(file)
-          .pipe(Effect.map((text) => decodeStall(text.trimEnd()).time)),
-    );
-    expect(times).toEqual([
-      '2026-12-05T10:04:00.000Z',
-      '2026-12-05T10:03:00.000Z',
-      '2026-12-05T10:02:00.000Z',
-    ]);
-    expect(yield* fs.exists(`${path}.3`)).toBe(false);
   }).pipe(Effect.provide(NodeServices.layer)),
 );
