@@ -5,8 +5,11 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Schema } from 'effect';
 import {
+  consoleErrorText,
   DataRequests,
   DevTools,
+  evaluateExpression,
+  pageErrorText,
   type PageSession,
 } from '../../verify-core/devtools.ts';
 import { BrowserSession } from './agent-browser.ts';
@@ -26,38 +29,6 @@ type OpenOptions = {
 
 const networkIdleMs = 500;
 const networkPollMs = 100;
-const evaluatedSchema = Schema.Struct({
-  result: Schema.Struct({ value: Schema.optional(Schema.Unknown) }),
-  exceptionDetails: Schema.optional(
-    Schema.Struct({
-      text: Schema.String,
-      exception: Schema.optional(
-        Schema.Struct({ description: Schema.optional(Schema.String) }),
-      ),
-    }),
-  ),
-});
-const exceptionSchema = Schema.Struct({
-  exceptionDetails: Schema.Struct({
-    text: Schema.String,
-    exception: Schema.optional(
-      Schema.Struct({
-        className: Schema.optional(Schema.String),
-        description: Schema.optional(Schema.String),
-        value: Schema.optional(Schema.Unknown),
-      }),
-    ),
-  }),
-});
-const consoleSchema = Schema.Struct({
-  type: Schema.String,
-  args: Schema.Array(
-    Schema.Struct({
-      value: Schema.optional(Schema.Unknown),
-      description: Schema.optional(Schema.String),
-    }),
-  ),
-});
 const responseSchema = Schema.Struct({
   type: Schema.String,
   response: Schema.Struct({ status: Schema.Number, url: Schema.String }),
@@ -65,31 +36,6 @@ const responseSchema = Schema.Struct({
 const frameTreeSchema = Schema.Struct({
   frameTree: Schema.Struct({ frame: Schema.Struct({ id: Schema.String }) }),
 });
-
-function pageErrorText(params: unknown): string {
-  const { exceptionDetails } =
-    Schema.decodeUnknownSync(exceptionSchema)(params);
-  const exception = exceptionDetails.exception;
-  const first = exception?.description?.split('\n')[0];
-  if (first === undefined)
-    return exception?.value === undefined
-      ? exceptionDetails.text
-      : JSON.stringify(exception.value);
-  const prefix = `${exception?.className ?? 'Error'}: `;
-  return first.startsWith(prefix) ? first.slice(prefix.length) : first;
-}
-
-function consoleErrorText(params: unknown): string | undefined {
-  const call = Schema.decodeUnknownSync(consoleSchema)(params);
-  if (call.type !== 'error') return undefined;
-  return call.args
-    .map((arg) =>
-      typeof arg.value === 'string'
-        ? arg.value
-        : (arg.description ?? String(arg.value)),
-    )
-    .join(' ');
-}
 
 export class AgentPage {
   readonly browser: BrowserSession;
@@ -186,19 +132,7 @@ export class AgentPage {
       typeof run === 'string'
         ? run
         : `(${String(run)})(${argument === undefined ? '' : JSON.stringify(argument)})`;
-    const reply = Schema.decodeUnknownSync(evaluatedSchema)(
-      await this.session.send('Runtime.evaluate', {
-        expression,
-        returnByValue: true,
-        awaitPromise: true,
-      }),
-    );
-    if (reply.exceptionDetails !== undefined)
-      throw new Error(
-        reply.exceptionDetails.exception?.description?.split('\n')[0] ??
-          reply.exceptionDetails.text,
-      );
-    return reply.result.value;
+    return evaluateExpression(this.session, expression);
   }
 
   async url(): Promise<string> {

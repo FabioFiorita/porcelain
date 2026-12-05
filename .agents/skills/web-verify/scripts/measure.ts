@@ -1,6 +1,11 @@
 import { createWriteStream } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { DataRequests, type PageSession } from '../../verify-core/devtools.ts';
+import {
+  consoleErrorText,
+  DataRequests,
+  pageErrorText,
+  type PageSession,
+} from '../../verify-core/devtools.ts';
 import { Schema } from 'effect';
 
 const quietMs = 500;
@@ -267,40 +272,11 @@ export class MeasuredPage {
 
   onProblem(record: (problem: string) => void) {
     this.session.on('Runtime.exceptionThrown', (params) =>
-      record(
-        `page error: ${
-          Schema.decodeUnknownSync(
-            Schema.Struct({
-              exceptionDetails: Schema.Struct({
-                text: Schema.String,
-                exception: Schema.optional(
-                  Schema.Struct({
-                    description: Schema.optional(Schema.String),
-                  }),
-                ),
-              }),
-            }),
-          )(params).exceptionDetails.exception?.description?.split('\n')[0] ??
-          'uncaught exception'
-        }`,
-      ),
+      record(`page error: ${pageErrorText(params)}`),
     );
     this.session.on('Runtime.consoleAPICalled', (params) => {
-      const call = Schema.decodeUnknownSync(
-        Schema.Struct({
-          type: Schema.String,
-          args: Schema.Array(
-            Schema.Struct({
-              value: Schema.optional(Schema.Unknown),
-              description: Schema.optional(Schema.String),
-            }),
-          ),
-        }),
-      )(params);
-      if (call.type === 'error')
-        record(
-          `console error: ${call.args.map((arg) => arg.description ?? String(arg.value)).join(' ')}`,
-        );
+      const text = consoleErrorText(params);
+      if (text !== undefined) record(`console error: ${text}`);
     });
   }
 }

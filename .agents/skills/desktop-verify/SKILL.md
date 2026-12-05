@@ -1,6 +1,6 @@
 ---
 name: desktop-verify
-description: Verify disposable Porcelain Dev in real Electron on Linux or macOS through renderer CDP and raw Playwright Electron. Use macOS for Keychain, Mac menus/sheets, Dock and Mac window transitions.
+description: Verify disposable Porcelain Dev in real Electron on Linux or macOS through renderer CDP and the Electron main-process inspector. Use macOS for Keychain, Mac menus/sheets, Dock and Mac window transitions.
 ---
 
 # Desktop verification
@@ -32,7 +32,7 @@ Do not pair or navigate this renderer as an ordinary HTTP browser: it uses `porc
 
 ## Main process and bridge
 
-A CDP renderer connection does not expose Electron's main process. For menus, BrowserWindow and bridge journeys, run an in-process script from this checkout and import `startDesktop` from `.agents/skills/desktop-verify/scripts/start.ts`. It returns `{ electron, card, stop }`: `electron` is the raw Playwright ElectronApplication, with no command wrapper.
+A CDP renderer connection does not expose Electron's main process. For menus, BrowserWindow and bridge journeys, run an in-process script from this checkout and import `startDesktop` from `.agents/skills/desktop-verify/scripts/start.ts`. It returns `{ electron, card, stop }`. `electron.evaluate(({ app, BrowserWindow }, arg) => …, arg)` runs a typed function in the main process over its Node inspector and returns the JSON result; `electron.window(url => …)` waits for a renderer window and returns one whose `evaluate` runs in that page; `electron.process` is the app's child process.
 
 ```ts
 const evidenceDirectory = await mkdtemp('/tmp/porcelain-desktop-evidence-');
@@ -41,13 +41,15 @@ const opened = await startDesktop({
   evidenceDirectory,
 });
 try {
-  const page = await opened.electron.firstWindow();
+  const windows = await opened.electron.evaluate(
+    ({ BrowserWindow }) => BrowserWindow.getAllWindows().length,
+  );
 } finally {
   await opened.stop();
 }
 ```
 
-The lifecycle owns its temporary workspace, including the staged app, profile and launch-options file; a confirmed stop removes them together. The caller chooses and retains the separate evidence directory. The CLI supervisor calls this same entry point. The in-process caller owns `stop()`; its card's CLI stop/status commands belong to registered CLI instances only. Capture `electron.process()` before closing if the journey needs its exit code. Do not re-launch from the options file while the instance is running. A new lifecycle creates a fresh profile; regression fixtures prove restart persistence.
+The lifecycle owns its temporary workspace, including the staged app, profile and launch-options file; a confirmed stop removes them together. The caller chooses and retains the separate evidence directory. The CLI supervisor calls this same entry point. The in-process caller owns `stop()`; its card's CLI stop/status commands belong to registered CLI instances only. Read `electron.process` if the journey needs its exit code. Do not re-launch from the options file while the instance is running. A new lifecycle creates a fresh profile; regression fixtures prove restart persistence.
 
 ## Native sheets and feature evidence
 
@@ -70,7 +72,7 @@ Keep that shell open while driving the renderer. Run the card's stop command bef
 
 Linux can prove the shared renderer and bridge through real Electron, including removable power-event subscriptions, trusted IPC refusal, substituted picker answers, local pages and shutdown. Emitted power events prove delivery, not physical sleep/wake. A substituted picker answer proves the bridge, not the native dialog.
 
-An OS accessibility driver additionally needs the accessibility bus and a window manager in the same owned graphical session; a display alone is insufficient. Select the exact disposable process/window and retain the resulting app state. Unsupported native dialogs or actions remain explicit gaps; use the renderer/Playwright handle for supported journeys.
+An OS accessibility driver additionally needs the accessibility bus and a window manager in the same owned graphical session; a display alone is insufficient. Select the exact disposable process/window and retain the resulting app state. Unsupported native dialogs or actions remain explicit gaps; use the renderer and main-process handles for supported journeys.
 
 Keychain, macOS menus/sheets, Dock and Mac window transitions require macOS. Encrypted persistence needs a real supported encrypted store; never enable plaintext storage to make Linux proof pass. On macOS, Keychain writes need the logged-in session; full screen needs an unlocked screen. If Computer Use is unavailable, report bridge proof only and leave real-sheet assurance open.
 
