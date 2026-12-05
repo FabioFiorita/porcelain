@@ -2,6 +2,7 @@ import { pairingLink } from '@porcelain/contracts/access';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { REMOTE_COMPUTER_NAME } from '@porcelain/server/kit/remote-computer';
@@ -21,6 +22,9 @@ import {
 import { registry, type WebInstance } from './instance.ts';
 import { start, serve, vp, remoteRequest, remoteFailed } from './start.ts';
 
+const agentBrowser = fileURLToPath(
+  new URL('../../node_modules/.bin/agent-browser', import.meta.url),
+);
 const remoteReadyMs = 90 * 1000;
 const remotePollMs = 200;
 const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instance <id>]
@@ -41,11 +45,19 @@ const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instanc
              [--board-directory <folder>]
                           compare mapped roles with approved HTML; write Markdown and JSON;
                           fail on style mismatches, missing roles or unavailable pages
+  profile --route <path|feature map> [--journey <file.ts>] [--runs 10] [--cpu 1|2|4|6]
+          [--network none|slow-4g] [--width 1440|1080|414] [--heap] [--video]
+                          time loading the route, or a journey from it, over fresh paired
+                          browsers; record the medians, long tasks, layout and heap, then
+                          one evidence run with a CPU profile and its hottest functions
+  profile-compare <before.json> <after.json>
+                          compare two profile records taken under the same conditions;
+                          refuse when the conditions differ
   server reviewed-files [<branch ref>] | project | devices | pending-links | receipt <requestId>
   remote start            start a second disposable computer
   remote pairing-link [--trusted]
                           mint a link for that computer; server accepts --remote
-Drive the browser with your own tools. Open the browser fixture URL in a fresh browser context.
+Drive the browser with agent-browser in a session named web-<id>; see references/agent-browser.md.
 `;
 async function doctor(): Promise<string> {
   const sandbox = sandboxProblems();
@@ -54,7 +66,7 @@ async function doctor(): Promise<string> {
     `node ${process.versions.node}`,
     ...(sandbox.length > 0 ? sandbox : ['server sandbox and Git: ready']),
     `Vite+: ${existsSync(vp) ? 'ready' : 'missing; run pnpm install --frozen-lockfile'}`,
-    'Optional drivers (not required for startup): harness browser, project Playwright MCP, pnpm exec playwright cli',
+    `agent-browser: ${existsSync(agentBrowser) ? 'ready (pnpm --dir .agents/skills exec agent-browser)' : 'missing; run pnpm install --frozen-lockfile'}`,
     ...optionalDrivers(),
   ];
   const live = registry.doctorInstances(
@@ -172,6 +184,12 @@ async function command(args: readonly string[]): Promise<string> {
       width: { type: 'string' },
       theme: { type: 'string' },
       'board-directory': { type: 'string' },
+      journey: { type: 'string' },
+      runs: { type: 'string' },
+      cpu: { type: 'string' },
+      network: { type: 'string' },
+      heap: { type: 'boolean' },
+      video: { type: 'boolean' },
     },
     allowPositionals: true,
     strict: true,
@@ -201,6 +219,10 @@ async function command(args: readonly string[]): Promise<string> {
     }
   }
   if (name === 'doctor') return doctor();
+  if (name === 'profile-compare') {
+    const { compareFiles } = await import('./profile.ts');
+    return compareFiles(rest);
+  }
   if (
     name === undefined ||
     (values.board !== undefined && name !== 'sweep' && name !== 'board-diff')
@@ -221,6 +243,7 @@ async function command(args: readonly string[]): Promise<string> {
       'remote',
       'sweep',
       'board-diff',
+      'profile',
     ].includes(name)
   )
     throw new Usage(usage);
@@ -229,6 +252,11 @@ async function command(args: readonly string[]): Promise<string> {
     return registry.drive(instance, args, async () => {
       const { boardDiff } = await import('./board-diff.ts');
       return boardDiff(instance, args);
+    });
+  if (name === 'profile')
+    return registry.drive(instance, args, async () => {
+      const { profile } = await import('./profile.ts');
+      return profile(instance, args);
     });
   if (name === 'sweep')
     return registry.drive(instance, args, async () => {

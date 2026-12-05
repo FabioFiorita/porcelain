@@ -1,13 +1,22 @@
 # Inject browser failures
 
-Use a dedicated browser context; install HTTP/WebSocket routes before navigation. WebSocket routes affect new sockets only. Keep HTTP interception until context close, restoring pass-through to avoid stranding module-worker requests. Use native [context routing](https://playwright.dev/docs/api/class-browsercontext#browser-context-route) and [WebSocket routing](https://playwright.dev/docs/api/class-websocketroute).
+agent-browser's own `network route` covers an abort or a mocked JSON body. For the injections below, attach Playwright to the agent-browser session's Chrome and route its context, then keep driving with agent-browser. Run the script from `.agents/skills` so it resolves the project's Playwright:
+
+```js
+import { chromium } from 'playwright';
+const browser = await chromium.connectOverCDP(process.argv[2]);
+const context = browser.contexts()[0];
+```
+
+Pass it `$(pnpm --dir .agents/skills exec agent-browser --session web-<instance> get cdp-url)`, run it in the background while agent-browser drives, and end it with `browser.close()`, which detaches without closing the session's browser.
+
+Use the session's own browser; install HTTP/WebSocket routes before navigation. WebSocket routes affect new sockets only. Keep HTTP interception until context close, restoring pass-through to avoid stranding module-worker requests. Use native [context routing](https://playwright.dev/docs/api/class-browsercontext#browser-context-route) and [WebSocket routing](https://playwright.dev/docs/api/class-websocketroute).
 
 ### HTTP refusal and hold
 
-In one `async page => { ... }` operation, install the gate, drive inside `try` and restore in `finally`. The pathname regexp matches IDs as segments. String extraction works without Node globals in the CLI runner.
+In that script, install the gate, wait for the journey inside `try` and restore in `finally`. The pathname regexp matches IDs as segments.
 
 ```js
-const context = page.context();
 const method = 'GET';
 const path = /^\/api\/inventory$/;
 let fail = false;
@@ -46,14 +55,13 @@ await context.route('**/api/**', async (route) => {
 });
 ```
 
-Set `fail` or `hold` at the mapped point; await `arrived` before inspecting pending state. Restore pass-through and `release()` within the 15-second request timeout. A second hold needs new promises. Record arrival and actual response; an abort does not prove recovery. In `finally`, reset flags, release and close the context.
+Set `fail` or `hold` at the mapped point; await `arrived` before inspecting pending state. Restore pass-through and `release()` within the 15-second request timeout. A second hold needs new promises. Record arrival and actual response; an abort does not prove recovery. In `finally`, reset flags, release and detach.
 
 ### Live outage or held notices
 
-Install before pairing/navigation. Close/reject sockets or hold incoming frames while forwarding the real protocol. WebSocket routes have no unroute operation; restore the mode and close the context in `finally`.
+Install before pairing/navigation. Close/reject sockets or hold incoming frames while forwarding the real protocol. WebSocket routes have no unroute operation; restore the mode in `finally` and reload the session after detaching.
 
 ```js
-const context = page.context();
 let offline = false;
 let holdNotices = false;
 const sockets = new Set();
@@ -92,4 +100,4 @@ const restore = () => {
 | [git-actions.follow-receipt](../features/git-actions.follow-receipt.md) | Drop live before Commit/Pop stash submission, verify the action settled on the server while its UI waits, allow at least one refused reconnect, restore and observe the receipt GET and success/refusal. Reconnect backoff reaches ten seconds.                                                                                                                                     |
 | [git-actions.reload-running](../features/git-actions.reload-running.md) | Hold incoming live frames before submitting the blocked commit; leave the real socket open. Reload in the same context while the UI follows the action, inspect `Outcome not yet confirmed`, await the blocked action’s terminal receipt while frames stay held, then release queued frames and observe `interrupted`. Restore the FIFO/lock files or stop the disposable instance. |
 
-Use anchored pathname regexps and one bounded operation per failure journey. For reload-running, poll the accepted POST’s receipt (`$C server receipt <id>`) until `interrupted` before releasing; an early reload can still read running state. In `finally`, restore gates/sockets and close the context.
+Use anchored pathname regexps and one bounded operation per failure journey. For reload-running, poll the accepted POST’s receipt (`$C server receipt <id>`) until `interrupted` before releasing; an early reload can still read running state. In `finally`, restore gates/sockets and detach.
