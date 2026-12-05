@@ -64,7 +64,9 @@ export {
   readProjectPullRequest,
   readProjectPullRequests,
   readProjectGitHubAccount,
-  readProjectCheckLog,
+  checkLog,
+  readCheckLogAgain,
+  pullRequestBaseOf,
 } from './queries/pull-requests.ts';
 export {
   watchProjectPullStatus,
@@ -75,7 +77,11 @@ export { setProjectGitHubAccount } from './commands/github-account.ts';
 export {
   archivePullRequest,
   openPullRequestWorktree,
-  mergePullRequest,
-  rerunPullRequestChecks,
-  commentOnPullRequest,
 } from './commands/pull-requests.ts';
+export {
+  pullRequestActions,
+  pullRequestArchive,
+  rerunPullRequestJobs,
+  submitPullRequestComment,
+  submitPullRequestMerge,
+} from './commands/pull-request-actions.ts';

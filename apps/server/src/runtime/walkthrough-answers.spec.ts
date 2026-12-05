@@ -84,7 +84,7 @@ const wait = () => new Promise((resolve) => setTimeout(resolve, 10));
   const held = () => { try { return text === fs.readFileSync(path.join(here, 'hold'), 'utf8'); } catch { return false; } };
   while (held()) await wait();
   if (fs.existsSync(path.join(here, 'fail'))) { console.error('The tool crashed.'); process.exit(1); }
-  console.log(JSON.stringify({ session_id: 'writer-session', total_cost_usd: 0.02, result: 'Answer to: ' + text }));
+  console.log(JSON.stringify({ type: 'result', session_id: 'writer-session', total_cost_usd: 0.02, result: 'Answer to: ' + text }));
 })();
 `;
 

@@ -1,0 +1,167 @@
+import { Cause, Effect } from 'effect';
+import { AsyncResult, Atom } from 'effect/reactivity';
+import type {
+  CommentOnPullRequestRequest,
+  MergePullRequestRequest,
+  PullRequestRerunTarget,
+  WorktreeCleanupPlan,
+} from '@porcelain/contracts/projects';
+import type { RuntimeConnection } from '../../../shared/api/connection.ts';
+import type { PullStatus } from '../rules/pull-request-checks.ts';
+import {
+  mergeFailureMessage,
+  pullRequestActionFailure,
+} from '../rules/pull-request.ts';
+import {
+  archiveDescription,
+  archiveFailureMessage,
+} from '../rules/worktree-actions.ts';
+import {
+  archivePullRequest,
+  commentOnPullRequest,
+  mergePullRequest,
+  rerunPullRequestChecks,
+} from './pull-requests.ts';
+
+type Target = {
+  readonly connection: RuntimeConnection;
+  readonly projectId: string;
+  readonly number: number;
+};
+
+export type PullRequestNotice = {
+  readonly title: string;
+  readonly description?: string | undefined;
+  readonly type: 'success' | 'error';
+};
+
+export type PullRequestActionState = {
+  readonly pending: boolean;
+  readonly failure: string | undefined;
+};
+
+export type PullRequestActions = {
+  readonly merge: PullRequestActionState;
+  readonly comment: PullRequestActionState;
+  readonly rerun: PullRequestActionState;
+};
+
+const key = ({ connection, projectId, number }: Target): Target => ({
+  connection,
+  projectId,
+  number,
+});
+
+const actionState = (
+  result: AsyncResult.AsyncResult<unknown, unknown>,
+  message: (error: unknown) => string,
+): PullRequestActionState => ({
+  pending: result.waiting,
+  failure: AsyncResult.isFailure(result)
+    ? message(Cause.squash(result.cause))
+    : undefined,
+});
+
+export const pullRequestActions = Atom.family((target: Target) =>
+  Atom.readable((get): PullRequestActions => ({
+    merge: actionState(get(mergePullRequest(key(target))), mergeFailureMessage),
+    comment: actionState(
+      get(commentOnPullRequest(key(target))),
+      pullRequestActionFailure,
+    ),
+    rerun: actionState(
+      get(rerunPullRequestChecks(key(target))),
+      pullRequestActionFailure,
+    ),
+  })),
+);
+
+export const submitPullRequestMerge = Atom.family((target: Target) =>
+  Atom.fn(
+    Effect.fnUntraced(function* (
+      payload: MergePullRequestRequest,
+      get: Atom.FnContext,
+    ) {
+      yield* get.setResult(mergePullRequest(key(target)), payload);
+      return {
+        title: `Merged #${target.number}`,
+        type: 'success',
+      } satisfies PullRequestNotice;
+    }),
+  ),
+);
+
+export const submitPullRequestComment = Atom.family((target: Target) =>
+  Atom.fn(
+    Effect.fnUntraced(function* (
+      payload: CommentOnPullRequestRequest,
+      get: Atom.FnContext,
+    ) {
+      yield* get.setResult(commentOnPullRequest(key(target)), payload);
+      return {
+        title: `Commented on #${target.number}`,
+        type: 'success',
+      } satisfies PullRequestNotice;
+    }),
+  ),
+);
+
+export const rerunPullRequestJobs = Atom.family((target: Target) =>
+  Atom.fn(
+    (
+      request: {
+        readonly status: PullStatus;
+        readonly target: PullRequestRerunTarget;
+        readonly keys: readonly string[];
+      },
+      get,
+    ) =>
+      get
+        .setResult(rerunPullRequestChecks(key(target)), {
+          payload: { headSha: request.status.headSha, target: request.target },
+          reruns: request.keys.map((rerun) => ({
+            key: rerun,
+            jobId: request.status.checks.find((check) => check.key === rerun)
+              ?.jobId,
+          })),
+        })
+        .pipe(
+          Effect.match({
+            onSuccess: (): PullRequestNotice | undefined => undefined,
+            onFailure: (error): PullRequestNotice | undefined => ({
+              title: 'Re-run refused',
+              description: pullRequestActionFailure(error),
+              type: 'error',
+            }),
+          }),
+        ),
+  ),
+);
+
+export type PullRequestArchive = {
+  readonly pending: boolean;
+  readonly plan: WorktreeCleanupPlan | undefined;
+  readonly risky: boolean;
+  readonly description: string | undefined;
+  readonly failure: string | undefined;
+};
+
+export const pullRequestArchive = Atom.family((target: Target) =>
+  Atom.readable((get): PullRequestArchive => {
+    const result = get(archivePullRequest(key(target)));
+    const answer = AsyncResult.isSuccess(result) ? result.value : undefined;
+    const plan = answer && !answer.archived ? answer.plan : undefined;
+    const failure = AsyncResult.isFailure(result)
+      ? archiveFailureMessage(Cause.squash(result.cause))
+      : undefined;
+    return {
+      pending: result.waiting,
+      plan,
+      risky: Boolean(plan && (plan.dirty || plan.unpushed)),
+      description: answer
+        ? archiveDescription(answer.plan)
+        : failure && 'Archiving could not be completed.',
+      failure,
+    };
+  }),
+);

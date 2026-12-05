@@ -39,6 +39,9 @@ export const webSocketEventPublisherLayer = Layer.effect(
                   input.change === 'walkthrough' ? 'run' : 'conversations',
                 projectId,
                 worktreeId: input.worktreeId,
+                ...(input.activity === undefined
+                  ? {}
+                  : { activity: input.activity }),
               }
             : {
                 type: 'worktree',

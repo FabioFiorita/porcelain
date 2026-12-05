@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 type Group = { message: string; paths: string[] };
@@ -206,6 +206,25 @@ function answerWalkthrough(args: readonly string[], prompt: string): Answer {
     writeFileSync(
       filesPath,
       /<changed_files>([^\n]*)<\/changed_files>/.exec(prompt)?.[1] ?? '[]',
+    );
+  const [read] = Schema.decodeUnknownSync(
+    Schema.fromJsonString(Schema.Array(Schema.String)),
+  )(existsSync(filesPath) ? readFileSync(filesPath, 'utf8') : '[]');
+  if (read !== undefined)
+    writeSync(
+      1,
+      `${JSON.stringify({
+        type: 'assistant',
+        message: {
+          content: [
+            {
+              type: 'tool_use',
+              name: 'Read',
+              input: { file_path: read },
+            },
+          ],
+        },
+      })}\n`,
     );
   while (
     existsSync(scenarioPath) &&
