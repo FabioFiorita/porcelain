@@ -2,7 +2,6 @@ import * as React from 'react';
 import {
   Popover as PopoverRoot,
   PopoverContent as PopoverContentPrimitive,
-  PopoverDescription as PopoverDescriptionPrimitive,
   PopoverTitle as PopoverTitlePrimitive,
   PopoverTrigger as PopoverTriggerPrimitive,
 } from '@ui-sdk/react/popover';
@@ -67,24 +66,4 @@ function PopoverTitle({
   );
 }
 
-function PopoverDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof PopoverDescriptionPrimitive>) {
-  return (
-    <PopoverDescriptionPrimitive
-      data-slot="popover-description"
-      className={cn('text-muted-foreground', className)}
-      {...props}
-    />
-  );
-}
-
-export {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-};
+export { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger };

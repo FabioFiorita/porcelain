@@ -6,7 +6,6 @@ import {
   AlertDialogContent as AlertDialogContentPrimitive,
   AlertDialogDescription as AlertDialogDescriptionPrimitive,
   AlertDialogTitle as AlertDialogTitlePrimitive,
-  AlertDialogTrigger as AlertDialogTriggerPrimitive,
   createAlertDialogController,
   type AlertDialogController,
 } from '@ui-sdk/react/alert-dialog';
@@ -53,14 +52,6 @@ function AlertDialog<Payload = unknown>({
     >
       {typeof children === 'function' ? children(payload) : children}
     </AlertDialogRoot>
-  );
-}
-
-function AlertDialogTrigger(
-  props: React.ComponentProps<typeof AlertDialogTriggerPrimitive>,
-) {
-  return (
-    <AlertDialogTriggerPrimitive data-slot="alert-dialog-trigger" {...props} />
   );
 }
 
@@ -137,22 +128,6 @@ function AlertDialogFooter({
   );
 }
 
-function AlertDialogMedia({
-  className,
-  ...props
-}: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="alert-dialog-media"
-      className={cn(
-        "mb-2 inline-flex size-8 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 function AlertDialogTitle({
   className,
   ...props
@@ -185,19 +160,6 @@ function AlertDialogDescription({
   );
 }
 
-function AlertDialogAction({
-  className,
-  ...props
-}: React.ComponentProps<typeof Button>) {
-  return (
-    <Button
-      data-slot="alert-dialog-action"
-      className={cn(className)}
-      {...props}
-    />
-  );
-}
-
 function AlertDialogCancel({
   className,
   variant = 'outline',
@@ -218,14 +180,10 @@ function AlertDialogCancel({
 export {
   createAlertDialogController,
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogOverlay,
   AlertDialogTitle,
-  AlertDialogTrigger,
 };
