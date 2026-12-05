@@ -34,23 +34,25 @@ function AlertDialog<Payload = unknown>({
     | React.ReactNode
     | ((payload: Payload | undefined) => React.ReactNode);
 }) {
-  const [payload, setPayload] = React.useState<Payload | undefined>(undefined);
+  const [, showPayload] = React.useReducer((shown: number) => shown + 1, 0);
   return (
     <AlertDialogRoot
       data-slot="alert-dialog"
       container={pageRoot()}
       {...(controller === undefined ? {} : { controller })}
       onOpenChange={(open, details) => {
-        if (open && controller) setPayload(controller.getPayload());
+        if (open) showPayload();
         onOpenChange?.(open, details);
       }}
       onPayloadChange={(next, details) => {
-        setPayload(next as Payload);
+        showPayload();
         onPayloadChange?.(next, details);
       }}
       {...props}
     >
-      {typeof children === 'function' ? children(payload) : children}
+      {typeof children === 'function'
+        ? children(controller?.getPayload())
+        : children}
     </AlertDialogRoot>
   );
 }
