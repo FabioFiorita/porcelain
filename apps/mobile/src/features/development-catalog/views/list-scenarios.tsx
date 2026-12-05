@@ -96,8 +96,10 @@ export function fileTreeScenario(
         loaded: false,
         nodes: [],
         expanded: new Set(),
-        header: <Spinner />,
-        rows: treeRows([], new Set(), [], false),
+        rows: [
+          ...treeRows([], new Set(), [], false),
+          { key: 'loading', header: <Spinner /> },
+        ],
       };
     case 'empty':
       return {

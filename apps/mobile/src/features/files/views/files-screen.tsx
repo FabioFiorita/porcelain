@@ -396,7 +396,10 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
           retry={{ label: 'Search again', onPress: paths.refresh }}
         />
       ) : null}
-      {loading.initialRoot || (searching && !pathData) ? <Spinner /> : null}
+      {(loading.initialRoot && !preferencesLoaded) ||
+      (searching && !pathData) ? (
+        <Spinner />
+      ) : null}
       {!preferenceData && AsyncResult.isFailure(preferences.read.result) ? (
         <ErrorState
           message={fileErrorMessage(
@@ -470,6 +473,9 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
             />
           ),
         },
+        ...(loading.initialRoot
+          ? [{ key: 'loading', header: <Spinner /> }]
+          : []),
         ...(loading.rootLoaded && preferenceEntries.nodes.length === 0
           ? [
               {
