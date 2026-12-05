@@ -1,9 +1,10 @@
 import { requestBoundary } from '../../server-factory.ts';
 import { Effect, Layer } from 'effect';
 import { Observability } from '../../../runtime/observability.ts';
+import { untracedObservability } from '../../../../spec/kit/observability.ts';
 
 const observability = Effect.runSync(
-  Observability.pipe(Effect.provide(Observability.layer)),
+  Observability.pipe(Effect.provide(untracedObservability)),
 );
 import { expect, it } from 'vite-plus/test';
 import { openHttpApplication } from '@porcelain/server/kit/http';

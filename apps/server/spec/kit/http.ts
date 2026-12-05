@@ -28,6 +28,7 @@ import {
 } from '../../src/http/server-factory.ts';
 import { requestPolicy } from '../../src/http/hooks/request-policy.ts';
 import { Observability } from '../../src/runtime/observability.ts';
+import { untracedObservability } from './observability.ts';
 
 export async function openHttpApplication(
   application: HttpApplication,
@@ -36,7 +37,7 @@ export async function openHttpApplication(
   const scope = await Effect.runPromise(Scope.make());
   try {
     const context = await Effect.runPromise(
-      Layer.build(Observability.layer).pipe(
+      Layer.build(untracedObservability).pipe(
         Effect.provideService(Scope.Scope, scope),
       ),
     );
