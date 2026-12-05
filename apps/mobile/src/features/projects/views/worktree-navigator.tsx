@@ -37,7 +37,7 @@ import { Button } from '../../../components/ui/button';
 import { Empty } from '../../../components/ui/empty';
 import { ErrorState } from '../../../components/ui/error-state';
 import { Icon, type IconName } from '../../../components/ui/icon';
-import { Item } from '../../../components/ui/item';
+import { ItemMenu } from '../../../components/ui/item-menu';
 import { NavigatorScopePicker } from './navigator-filter';
 import { Spinner } from '../../../components/ui/spinner';
 import { Text } from '../../../components/ui/text';
@@ -91,16 +91,54 @@ export function WorktreeNavigator({
   const paired = useEnvironments();
   const storage = useEnvironmentStorageStatus();
   const selection = checkout;
-  const openActions = (entry: NavigatorEntry) => {
-    if (entry.worktreeId)
+  const worktreeMenu = (entry: NavigatorEntry) => {
+    const worktreeId = entry.worktreeId;
+    if (!worktreeId) return [];
+    const openAction = (kind: 'switch' | 'delete') =>
       router.navigate({
         pathname: '/worktree-actions',
-        params: {
-          environmentId: entry.environmentId,
-          worktreeId: entry.worktreeId,
-          kind: 'menu',
-        },
+        params: { environmentId: entry.environmentId, worktreeId, kind },
       });
+    const path = entry.path;
+    return [
+      ...(entry.available &&
+      entry.kind === 'worktree' &&
+      entry.changes.state === 'unavailable'
+        ? [
+            {
+              id: 'retry-changes',
+              label: 'Retry changes',
+              onPress: () => retry({ environmentId: entry.environmentId }),
+            },
+          ]
+        : []),
+      ...(path
+        ? [
+            {
+              id: 'copy-path',
+              label: 'Copy worktree path',
+              disabled: clipboard.result.waiting,
+              onPress: () => clipboard.copy(path),
+            },
+          ]
+        : []),
+      {
+        id: 'switch-branch',
+        label: 'Switch branch',
+        disabled: !entry.available,
+        onPress: () => openAction('switch'),
+      },
+      ...(entry.main
+        ? []
+        : [
+            {
+              id: 'delete',
+              label: 'Delete',
+              destructive: true,
+              onPress: () => openAction('delete'),
+            },
+          ]),
+    ];
   };
   const open = (entry: NavigatorEntry) => {
     if (entry.kind === 'worktree' && entry.available && entry.worktreeId) {
@@ -339,7 +377,8 @@ export function WorktreeNavigator({
                       ? { ref: reveal.row }
                       : {})}
                   >
-                    <Item
+                    <ItemMenu
+                      actions={project.saved ? [] : worktreeMenu(entry)}
                       title={compact ? entry.projectName : row.title}
                       {...(entry.detached ? { detail: 'Detached' } : {})}
                       titleNumberOfLines={1}
@@ -384,11 +423,6 @@ export function WorktreeNavigator({
                         cursor.claim();
                         open(entry);
                       }}
-                      {...(!project.saved && entry.worktreeId
-                        ? {
-                            onLongPress: () => openActions(entry),
-                          }
-                        : {})}
                     >
                       {!compact && (grouped || row.branch || row.changes) && (
                         <>
@@ -413,7 +447,7 @@ export function WorktreeNavigator({
                           ) : null}
                         </>
                       )}
-                    </Item>
+                    </ItemMenu>
                   </Box>
                 );
               })}

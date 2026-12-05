@@ -31,7 +31,12 @@ type ArchiveTarget = {
   mainWorktreeId: string;
 };
 
-function ArchivePullRequest(props: ArchiveTarget) {
+type SheetOpening = 'navigate' | 'replace';
+
+function ArchivePullRequest({
+  opening,
+  ...props
+}: ArchiveTarget & { opening: SheetOpening }) {
   const router = useRouter();
   const view = useReviewGitSettings(props.connection);
   const settings = confirmedReviewGitSettings(view);
@@ -48,7 +53,7 @@ function ArchivePullRequest(props: ArchiveTarget) {
         onPress={() => {
           if (settings)
             prepare(archiveOptions(settings), () =>
-              router.navigate({
+              router[opening]({
                 pathname: '/archive-pull-request',
                 params: {
                   environmentId: props.connection.environmentId,
@@ -169,10 +174,12 @@ export function PullRequestArchive({
   projectId,
   number,
   connection,
+  opening = 'navigate',
 }: {
   projectId: string;
   number: number;
   connection: RuntimeConnection;
+  opening?: SheetOpening;
 }) {
   const inventory = useInventory(connection);
   if (!AsyncResult.isSuccess(inventory.result)) return null;
@@ -184,6 +191,7 @@ export function PullRequestArchive({
   );
   return main ? (
     <ArchivePullRequest
+      opening={opening}
       connection={connection}
       number={number}
       projectId={projectId}
