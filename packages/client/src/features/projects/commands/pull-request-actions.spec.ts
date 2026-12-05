@@ -21,6 +21,7 @@ import {
 } from './pull-request-actions.ts';
 import {
   archivePullRequest,
+  mergePullRequest,
   openPullRequestWorktree,
 } from './pull-requests.ts';
 
@@ -111,6 +112,7 @@ it('shows people why GitHub refused a merge, until the merge sheet closes', asyn
     ),
   );
   const target = { connection, projectId: 'project', number: 7 };
+  const page = registry.mount(mergePullRequest(target));
   const stop = registry.mount(pullRequestMerge(target));
   try {
     registry.set(submitPullRequestMerge(target), { method: 'merge', headSha });
@@ -134,7 +136,34 @@ it('shows people why GitHub refused a merge, until the merge sheet closes', asyn
     });
   } finally {
     reopened();
+    page();
   }
+});
+
+it('finishes a merge when the merge sheet closes before GitHub answers', async () => {
+  const answer = Effect.runSync(Deferred.make<Response>());
+  let merges = 0;
+  const { connection, registry } = create((target, init) => {
+    if (target === `${path}/merge` && init?.method === 'POST') {
+      merges += 1;
+      return Effect.runPromise(Deferred.await(answer));
+    }
+    return Promise.resolve(Response.json({ pullRequests: [] }));
+  });
+  const target = { connection, projectId: 'project', number: 7 };
+  const sheet = registry.mount(pullRequestMerge(target));
+  registry.set(mergePullRequest(target), { method: 'squash', headSha });
+  await expect.poll(() => merges).toBe(1);
+  sheet();
+  await expect
+    .poll(() => registry.getNodes().has(pullRequestMerge(target)))
+    .toBe(false);
+  expect(registry.get(mergePullRequest(target)).waiting).toBe(true);
+  Effect.runSync(Deferred.succeed(answer, Response.json({ merged: true })));
+  await expect
+    .poll(() => registry.getNodes().has(mergePullRequest(target)))
+    .toBe(false);
+  expect(merges).toBe(1);
 });
 
 it('names the pull request a posted comment went to', async () => {

@@ -12,7 +12,14 @@ export const commandLifetime = Atom.family((command: Command) =>
     const registry = get.registry;
     get.addFinalizer(() => {
       if (!registry.getNodes().has(command)) return;
-      if (!registry.get(command).waiting) registry.set(command, Atom.Reset);
+      if (!registry.get(command).waiting)
+        return registry.set(command, Atom.Reset);
+      const release = registry.mount(command);
+      const settled = registry.subscribe(command, (result) => {
+        if (result.waiting) return;
+        settled();
+        release();
+      });
     });
   }),
 );

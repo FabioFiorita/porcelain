@@ -547,8 +547,17 @@ const commandViewFile =
   /\/packages\/client\/src\/shared\/api\/command-view\.ts$/;
 
 function atomRead(node: Node): Node | undefined {
-  if (!isCallExpression(node) || node.arguments.length !== 1) return undefined;
+  if (!isCallExpression(node)) return undefined;
   const callee = node.expression;
+  if (
+    isPropertyAccessExpression(callee) &&
+    isIdentifier(callee.expression) &&
+    callee.expression.text === 'Atom' &&
+    isIdentifier(callee.name) &&
+    callee.name.text === 'map'
+  )
+    return node.arguments[0];
+  if (node.arguments.length !== 1) return undefined;
   const reader =
     (isIdentifier(callee) && callee.text === 'get') ||
     (isPropertyAccessExpression(callee) &&
