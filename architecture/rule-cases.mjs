@@ -1550,6 +1550,33 @@ export const saveBoth = Atom.writable(
     errors: 4,
   },
   {
+    rule: 'web-selection-keeps-weight',
+    path: 'apps/web/src/features/history/views/probe-row.tsx',
+    valid:
+      "export const Row = ({ selected, title }) => <span className={cn('font-medium', selected && 'bg-selection text-foreground', title ? 'font-semibold' : 'font-normal')} />;",
+    invalid:
+      "export const Row = ({ selected, active, head }) => <span className={cn('font-normal aria-pressed:font-medium', selected && 'font-semibold', active ? 'bg-selection font-medium' : 'text-muted-foreground', (head || selected) && 'font-bold')} />;",
+    errors: 4,
+  },
+  {
+    rule: 'web-selection-keeps-weight',
+    path: 'apps/web/src/components/ui/probe-menu.tsx',
+    valid:
+      "export const item = 'flex file:font-medium md:font-semibold data-active:bg-accent';",
+    invalid:
+      "export const item = 'flex data-active:font-medium group-data-[state=open]/menu:font-semibold';",
+    errors: 1,
+  },
+  {
+    rule: 'web-selection-keeps-weight',
+    path: 'apps/mobile/src/features/files/views/probe-row.tsx',
+    valid:
+      "export const Row = ({ item }) => <Text className={item.current ? 'text-foreground' : 'text-muted-foreground'} />;",
+    invalid:
+      "export const Row = ({ item, value, option }) => <Text className={item.current ? 'font-semibold text-foreground' : 'text-muted-foreground'}><Text className={value === option.value ? 'font-semibold' : undefined} /></Text>;",
+    errors: 2,
+  },
+  {
     rule: 'web-views-no-iife',
     path: 'apps/web/src/features/files/views/probe-view.tsx',
     valid:
