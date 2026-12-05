@@ -1,5 +1,6 @@
 import { gitErrorMessage } from '@porcelain/client/git-actions/rules';
-import { Cause, Effect } from 'effect';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { Cause, Effect, Exit } from 'effect';
 import type {
   ReadChangesResponse,
   ReadGitStatusResponse,
@@ -12,15 +13,53 @@ import type {
   NetworkAction,
 } from '@porcelain/client/git-actions/rules';
 import {
+  checkNetworkMenuOutcome,
+  networkMenu,
+  networkMenuActivity,
+  runNetworkMenuAction,
+  type NetworkMenu,
+  type NetworkMenuActivity,
   type GitMenuControls,
-  runNetworkAction,
-  recoverNetworkAction,
   refreshGitLook,
   restoreDiscardedItem,
   type DiscardedItem,
 } from '@porcelain/client/git-actions';
 import { useGitAction } from './run-action';
-import type { ConnectionContext } from '@/shared/workspace/connection';
+import type {
+  Connection,
+  ConnectionContext,
+} from '@/shared/workspace/connection';
+
+export function useNetworkMenu(
+  selection: { connection: Connection; scope: GitScope },
+  detailed: boolean,
+  outcome: { failed: () => void; succeeded: (notice: GitNotice) => void },
+) {
+  const network: NetworkMenuActivity & Partial<Pick<NetworkMenu, 'actions'>> =
+    useAtomValue<NetworkMenuActivity>(
+      detailed ? networkMenu(selection) : networkMenuActivity(selection),
+    );
+  const run = useAtomSet(runNetworkMenuAction(selection), {
+    mode: 'promiseExit',
+  });
+  const check = useAtomSet(checkNetworkMenuOutcome(selection), {
+    mode: 'promiseExit',
+  });
+  const settle = (exit: Exit.Exit<GitNotice | undefined, unknown>) => {
+    if (!Exit.isSuccess(exit) || !exit.value) return;
+    if (exit.value.type === 'error') outcome.failed();
+    else outcome.succeeded(exit.value);
+  };
+  return {
+    ...network,
+    run: (action: NetworkAction) => {
+      void run(action).then(settle);
+    },
+    checkOutcome: () => {
+      void check().then(settle);
+    },
+  };
+}
 
 type Menu = {
   details: {
@@ -30,8 +69,6 @@ type Menu = {
   enableDetails: () => void;
   pull: GitMenuControls['pull'];
   notify: (notice: GitNotice) => void;
-  onProgress: (open: boolean) => void;
-  onResult: (notice: GitNotice) => void;
 };
 
 export function useGitMenu(
@@ -42,11 +79,8 @@ export function useGitMenu(
     onLooked: (status: GitActionStatus) => void;
   },
 ) {
-  const fetchAction = useGitAction(scope, 'fetch', context);
-  const pullAction = useGitAction(scope, 'pull', context);
-  const pushAction = useGitAction(scope, 'push', context);
   const restoreAction = useGitAction(scope, 'stash-apply', context);
-  const controls = {
+  const controls: GitMenuControls = {
     ...menu,
     details: {
       ...menu.details,
@@ -57,34 +91,10 @@ export function useGitMenu(
             new Cause.UnknownError(cause, gitErrorMessage(cause)),
         }),
     },
+    onProgress: () => undefined,
+    onResult: menu.notify,
   };
-  const runners = { fetch: fetchAction, pull: pullAction, push: pushAction };
-  const running = (['fetch', 'pull', 'push'] as const)
-    .map((name) => ({
-      name,
-      operation: runners[name].operation,
-      canStartNew: runners[name].canStartNew,
-      checking: runners[name].recovered.waiting,
-    }))
-    .find(
-      ({ operation, canStartNew }) =>
-        operation !== null && operation !== undefined && !canStartNew,
-    );
   return {
-    running,
-    checkOutcome: () => {
-      if (running)
-        Effect.runFork(
-          recoverNetworkAction(controls, runners[running.name], running.name),
-        );
-    },
-    runNetwork: (
-      next: NetworkAction,
-      displayedBranch: GitActionStatus['branch'],
-    ) =>
-      Effect.runFork(
-        runNetworkAction(controls, runners[next], next, displayedBranch),
-      ),
     restoreDiscarded: (item: DiscardedItem) =>
       Effect.runFork(restoreDiscardedItem(controls, restoreAction, item)),
     lookAgain: () =>

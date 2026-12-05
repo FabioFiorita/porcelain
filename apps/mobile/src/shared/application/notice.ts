@@ -11,6 +11,7 @@ const copyTitles = {
 const gitTitles = {
   fetch: 'Fetched',
   pull: 'Pulled',
+  push: 'Pushed',
 };
 
 const pullRequestTitles = {

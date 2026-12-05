@@ -18,13 +18,12 @@ import {
   createWorktreeConnection,
   type Transport,
 } from '@porcelain/client/transport';
+import { OperationStore, operationKey } from '@porcelain/client/git-actions';
 import {
   networkMenuAttemptNotice,
   networkMenuFeedback,
   type NetworkMenuAttempt,
-  OperationStore,
-  operationKey,
-} from '@porcelain/client/git-actions';
+} from '../queries/network-menu.ts';
 import {
   switchWorktreeBranch,
   recoverWorktreeBranchSwitch,

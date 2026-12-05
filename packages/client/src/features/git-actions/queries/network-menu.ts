@@ -4,13 +4,17 @@ import type { GitConnection } from '../ports/git-connection.ts';
 import type { Operation, OperationState } from '../ports/operation-store.ts';
 import type { GitScope } from '../rules/git-action.ts';
 import type { GitNotice } from '../rules/feedback.ts';
-import { networkNotice } from '../rules/network.ts';
+import {
+  isNetworkAction,
+  networkNotice,
+  type NetworkAction,
+} from '../rules/network.ts';
 import { isTerminal, operationKey } from '../store/operations.ts';
 
 type Selection = { connection: GitConnection; scope: GitScope };
 type MenuNotice = {
-  action: 'fetch' | 'pull';
-  notice: GitNotice;
+  action: NetworkAction;
+  notice: GitNotice | null;
   operation: Operation | undefined;
   unrecorded?: boolean;
 };
@@ -19,7 +23,7 @@ export const networkMenuNotice = Atom.family((_selection: Selection) =>
 );
 
 export type NetworkMenuAttempt = {
-  action: 'fetch' | 'pull';
+  action: NetworkAction;
   previous: Operation | undefined;
   request?: RunGitActionRequest;
 };
@@ -48,7 +52,7 @@ export function networkMenuFeedback(
   scope: GitScope,
   notice?: MenuNotice | null,
 ) {
-  const candidates = (['fetch', 'pull'] as const).flatMap((action) => {
+  const candidates = (['fetch', 'pull', 'push'] as const).flatMap((action) => {
     const operation = state.operations.get(operationKey(scope, action));
     return operation ? [{ action, operation }] : [];
   });
@@ -63,25 +67,29 @@ export function networkMenuFeedback(
   const receipt = selected?.operation.receipt;
   const running =
     selected && (!receipt || !isTerminal(receipt)) ? selected : undefined;
-  const fallback =
-    notice?.notice.type === 'error' &&
-    notice.operation?.requestId === selected?.operation.requestId
+  const current =
+    notice?.operation?.requestId === selected?.operation.requestId
       ? notice
       : undefined;
-  const result = fallback?.unrecorded
-    ? fallback.notice
-    : selected && receipt && !running
-      ? networkNotice(selected.action, receipt)
-      : (fallback?.notice ?? null);
+  const failure =
+    current?.notice?.type === 'error' ? current.notice : undefined;
+  const unrecorded = failure && current?.unrecorded ? failure : undefined;
+  const result =
+    unrecorded ??
+    (current && !current.notice && !running
+      ? null
+      : selected && receipt && !running
+        ? networkNotice(selected.action, receipt)
+        : (failure ?? null));
   return {
     selected,
     running,
     result,
     retryAction:
       result?.type === 'error'
-        ? fallback?.unrecorded
-          ? fallback.action
-          : (selected?.action ?? fallback?.action)
+        ? unrecorded
+          ? current?.action
+          : (selected?.action ?? current?.action)
         : undefined,
   };
 }
@@ -92,10 +100,10 @@ const succeeded = (receipt: Operation['receipt']) =>
 export function networkSuccesses(
   previous: OperationState,
   next: OperationState,
-): { action: 'fetch' | 'pull'; requestId: string }[] {
+): { action: NetworkAction; requestId: string }[] {
   return [...next.operations].flatMap(([key, now]) => {
     const action = now.request.input.action;
-    if (action !== 'fetch' && action !== 'pull') return [];
+    if (!isNetworkAction(action)) return [];
     const before = previous.operations.get(key);
     return succeeded(now.receipt) &&
       before?.requestId === now.requestId &&
@@ -116,7 +124,7 @@ type WatchedConnections = {
 
 export function watchNetworkSuccesses(
   connections: WatchedConnections,
-  announce: (action: 'fetch' | 'pull') => void,
+  announce: (action: NetworkAction) => void,
 ) {
   const announced = new Set<string>();
   const watched = new Map<WatchedOperations, () => void>();
