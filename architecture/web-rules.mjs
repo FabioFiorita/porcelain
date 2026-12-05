@@ -1427,6 +1427,32 @@ export const webRules = {
       };
     },
   },
+  'web-no-loading-placeholders': {
+    create(context) {
+      const path = webPath(context);
+      if (!path.startsWith(webSource) && !path.startsWith('apps/mobile/src/'))
+        return {};
+      const check = (node, text) => {
+        if (
+          typeof text === 'string' &&
+          /(?:^|[\s:'"`])animate-pulse\b/.test(text)
+        )
+          context.report({
+            node,
+            message:
+              'Leave the space quiet while it loads, or show one small delayed spinner on a page the person opened, instead of a pulsing skeleton or placeholder, because the UI review checklist keeps loading feedback quiet.',
+          });
+      };
+      return {
+        Literal(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.raw);
+        },
+      };
+    },
+  },
   'web-shadcn-wrapper': {
     create(context) {
       if (!inWeb(webPath(context))) return {};

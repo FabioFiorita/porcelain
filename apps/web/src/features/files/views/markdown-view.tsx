@@ -257,7 +257,7 @@ function MarkdownImage({
       <span
         aria-busy
         aria-label={alt || 'Loading image'}
-        className="inline-block h-6 w-24 animate-pulse rounded bg-muted align-middle"
+        className="inline-block h-6 w-24 align-middle"
       />
     );
   if (failed === source.url) return <Unavailable alt={alt} reason="failed" />;
@@ -313,9 +313,7 @@ function MarkdownMedia({
       />
     );
   if (direct && source.kind === 'loading')
-    return (
-      <span className="my-3 block aspect-video max-w-120 animate-pulse rounded-lg bg-muted" />
-    );
+    return <span aria-busy className="my-3 block aspect-video max-w-120" />;
   return createElement(
     element.tag,
     {
