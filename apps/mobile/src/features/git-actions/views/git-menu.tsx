@@ -27,11 +27,11 @@ export function GitMenu({
             icon: 'branch',
             choices: [
               ...(['fetch', 'pull'] as const).map((action) => {
-                const reason = menu.blocker(action);
+                const { blocker: reason, pending } = menu.actions[action];
                 const label = action === 'fetch' ? 'Fetch' : 'Pull';
                 return {
                   label: reason ? `${label} — ${reason}` : label,
-                  disabled: Boolean(reason) || blocked || menu.pending(action),
+                  disabled: Boolean(reason) || blocked || pending,
                   onPress: () => menu.run(action),
                 };
               }),
@@ -62,7 +62,7 @@ export function GitMenu({
               label="Check outcome"
               variant="tonal"
               onPress={menu.checkOutcome}
-              pending={menu.checking}
+              pending={menu.running.checking}
             />
           ) : null}
         </Box>
@@ -75,7 +75,7 @@ export function GitMenu({
           retry={{
             label: menu.running ? 'Check outcome' : 'Retry',
             onPress: menu.running ? menu.checkOutcome : menu.retry,
-            pending: Boolean(menu.running) && menu.checking,
+            pending: Boolean(menu.running?.checking),
             disabled: !menu.running && blocked,
           }}
         />
