@@ -14,6 +14,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { Button } from '@/components/ui/button';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { HistorySentinel } from '../adapters/history-sentinel';
+import { useVisibleRows } from '../adapters/visible-rows';
 import type { useHistory } from '../queries/history';
 import { CommitRow, type CommitRowLayout } from './commit-row';
 import { HistoryGraph } from './history-graph';
@@ -43,6 +44,7 @@ export function GraphRows({
   const rowHeight =
     layout === 'columns' ? HISTORY_GRAPH_ROW_HEIGHT : HISTORY_ROW_HEIGHT;
   const tip = history.snapshot?.tipOid;
+  const { list, start, end } = useVisibleRows(rows.length, rowHeight);
   const headRef =
     history.snapshot?.head.kind === 'attached'
       ? history.snapshot.head.ref
@@ -50,8 +52,13 @@ export function GraphRows({
   return (
     <div className="relative py-2 pr-3 pl-1.5">
       <ol
+        ref={list}
         aria-label={label}
         className="flex flex-col"
+        style={{
+          paddingTop: start * rowHeight,
+          paddingBottom: (rows.length - end) * rowHeight,
+        }}
         onKeyDown={(event) => {
           if (
             event.altKey ||
@@ -80,9 +87,13 @@ export function GraphRows({
           next.click();
         }}
       >
-        {rows.map(({ commit }) => (
-          <li key={commit.oid}>
-            <CommitRow
+        {rows.slice(start, end).map(({ commit }, index) => (
+          <li
+            key={commit.oid}
+            aria-setsize={rows.length}
+            aria-posinset={start + index + 1}
+          >
+            <HistoryRow
               commit={commit}
               selected={selected === commit.oid}
               height={rowHeight}
@@ -90,17 +101,16 @@ export function GraphRows({
               layout={layout}
               head={highlightHead && commit.oid === tip}
               headRef={headRef}
-              onSelect={(toSide) => onSelect(commit.oid, toSide)}
-              openToSide={{
-                label: sideLabel,
-                open: () => onSelect(commit.oid, true),
-              }}
+              onSelect={onSelect}
+              sideLabel={sideLabel}
             />
           </li>
         ))}
       </ol>
       <HistoryGraph
         rows={rows}
+        start={start}
+        end={end}
         width={width}
         rowHeight={rowHeight}
         gutter={gutter}
@@ -109,6 +119,45 @@ export function GraphRows({
         <HistoryEnd history={history} />
       </div>
     </div>
+  );
+}
+
+function HistoryRow({
+  commit,
+  selected,
+  height,
+  inset,
+  layout,
+  head,
+  headRef,
+  onSelect,
+  sideLabel,
+}: {
+  commit: History['commits'][number];
+  selected: boolean;
+  height: number;
+  inset: number;
+  layout: CommitRowLayout;
+  head: boolean;
+  headRef: string | undefined;
+  onSelect: (oid: string, toSide?: boolean) => void;
+  sideLabel: string;
+}) {
+  return (
+    <CommitRow
+      commit={commit}
+      selected={selected}
+      height={height}
+      inset={inset}
+      layout={layout}
+      head={head}
+      headRef={headRef}
+      onSelect={(toSide) => onSelect(commit.oid, toSide)}
+      openToSide={{
+        label: sideLabel,
+        open: () => onSelect(commit.oid, true),
+      }}
+    />
   );
 }
 
