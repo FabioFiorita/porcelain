@@ -1,25 +1,49 @@
 import { readFileSync } from 'node:fs';
+import { Schema } from 'effect';
 import { satisfies } from 'semver';
 import { expect, it } from 'vite-plus/test';
 import { parseAllDocuments } from 'yaml';
 
-type Engines = {
-  readonly engines?: { readonly node?: string };
-  readonly os?: readonly string[];
-};
+const enginesSchema = Schema.Struct({
+  engines: Schema.optionalKey(
+    Schema.Struct({ node: Schema.optionalKey(Schema.String) }),
+  ),
+  os: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+type Engines = typeof enginesSchema.Type;
+const lockfileSchema = Schema.Struct({
+  packages: Schema.optionalKey(Schema.Record(Schema.String, enginesSchema)),
+});
+const easSchema = Schema.Struct({
+  build: Schema.Record(Schema.String, Schema.Struct({ node: Schema.String })),
+});
 
 const easBuilderSystems = ['linux', 'darwin'];
 
-const eas: { readonly build: Record<string, { readonly node?: string }> } =
-  JSON.parse(readFileSync('apps/mobile/eas.json', 'utf8'));
-const locked: Record<string, Engines> = Object.assign(
-  {},
-  ...parseAllDocuments(readFileSync('pnpm-lock.yaml', 'utf8')).map(
-    (document) => document.toJS().packages,
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+const easNodes = [
+  ...new Set(
+    Object.values(
+      Schema.decodeUnknownSync(easSchema)(readJson('apps/mobile/eas.json'))
+        .build,
+    ).map(({ node }) => node),
+  ),
+];
+const locked = Object.fromEntries(
+  parseAllDocuments(readFileSync('pnpm-lock.yaml', 'utf8')).flatMap(
+    (document) =>
+      Object.entries(
+        Schema.decodeUnknownSync(lockfileSchema)(document.toJS()).packages ??
+          {},
+      ),
   ),
 );
-const easNodes = [...new Set(Object.values(eas.build).map(({ node }) => node))];
-const workspace: Engines = JSON.parse(readFileSync('package.json', 'utf8'));
+const workspace = Schema.decodeUnknownSync(enginesSchema)(
+  readJson('package.json'),
+);
 
 function unsupported(node: string, packages: Record<string, Engines>) {
   return Object.entries(packages).flatMap(([name, { engines, os }]) =>
@@ -37,10 +61,10 @@ it('builds every EAS profile with the Node version the repository pins', () => {
 });
 
 it('installs only packages that support the Node version EAS builds with on Linux and macOS', () => {
-  const [node] = easNodes;
-  expect(node).toBeTypeOf('string');
   expect(
-    unsupported(String(node), { porcelain: workspace, ...locked }),
+    easNodes.flatMap((node) =>
+      unsupported(node, { porcelain: workspace, ...locked }),
+    ),
   ).toEqual([]);
 });
 
