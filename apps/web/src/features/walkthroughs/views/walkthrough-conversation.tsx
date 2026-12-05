@@ -63,7 +63,6 @@ function AgentReply({
     if (!element) return;
     const measure = () =>
       setClipped(element.scrollHeight > element.clientHeight);
-    measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
