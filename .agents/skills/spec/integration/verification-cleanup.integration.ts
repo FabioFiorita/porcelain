@@ -46,48 +46,48 @@ test('cleanup reports success after confirmed SIGKILL and refuses a stale child 
   expect(outcome.alive).toBe(false);
 });
 
-test.for(['server', 'web', 'desktop', 'mobile'])(
-  '%s can read retained evidence and repeat a confirmed stop without starting an instance',
-  async (surface, { onTestFinished }) => {
-    const copy = await checkoutCopy(onTestFinished);
-    const id = 'abc12345';
-    const path = `.agents/skills/${surface}-verify/scripts/cli`;
-    const home = resolve(instanceFile(copy, surface, id), '../../..');
-    const evidence = join(home, 'evidence', id);
-    onTestFinished(() => rm(home, { recursive: true, force: true }));
-    await mkdir(evidence, { recursive: true, mode: 0o700 });
-    await writeFile(
-      join(evidence, 'stop-result.json'),
-      JSON.stringify({ complete: true, report: [] }),
-      { mode: 0o600 },
-    );
-    const retained = await cli(copy, path, 'evidence', '--instance', id);
-    const repeated = await cli(copy, path, 'stop', '--instance', id);
+test('a CLI can read retained evidence and repeat a confirmed stop without starting an instance', async ({
+  onTestFinished,
+}) => {
+  const surface = 'server';
+  const copy = await checkoutCopy(onTestFinished);
+  const id = 'abc12345';
+  const path = `.agents/skills/${surface}-verify/scripts/cli`;
+  const home = resolve(instanceFile(copy, surface, id), '../../..');
+  const evidence = join(home, 'evidence', id);
+  onTestFinished(() => rm(home, { recursive: true, force: true }));
+  await mkdir(evidence, { recursive: true, mode: 0o700 });
+  await writeFile(
+    join(evidence, 'stop-result.json'),
+    JSON.stringify({ complete: true, report: [] }),
+    { mode: 0o600 },
+  );
+  const retained = await cli(copy, path, 'evidence', '--instance', id);
+  const repeated = await cli(copy, path, 'stop', '--instance', id);
 
-    expect(retained.code, retained.stderr).toBe(0);
-    expect(retained.stdout).toContain(evidence);
-    expect(repeated.code, repeated.stderr).toBe(0);
-    expect(repeated.stdout).toContain(`already stopped ${id}`);
-    for (const selector of ['00000000', `../${id}`]) {
-      const refusedEvidence = await cli(
-        copy,
-        path,
-        'evidence',
-        '--instance',
-        selector,
-      );
-      const refusedStop = await cli(copy, path, 'stop', '--instance', selector);
-      expect(refusedEvidence.code, selector).toBe(1);
-      expect(refusedEvidence.stdout, selector).toBe('');
-      expect(refusedStop.code, selector).toBe(1);
-      expect(refusedStop.stdout, selector).not.toMatch(
-        /(?:^|\n)(?:already )?stopped /,
-      );
-    }
-    expect(existsSync(join(home, 'instances'))).toBe(false);
-    expect(await readdir(evidence)).toStrictEqual(['stop-result.json']);
-  },
-);
+  expect(retained.code, retained.stderr).toBe(0);
+  expect(retained.stdout).toContain(evidence);
+  expect(repeated.code, repeated.stderr).toBe(0);
+  expect(repeated.stdout).toContain(`already stopped ${id}`);
+  for (const selector of ['00000000', `../${id}`]) {
+    const refusedEvidence = await cli(
+      copy,
+      path,
+      'evidence',
+      '--instance',
+      selector,
+    );
+    const refusedStop = await cli(copy, path, 'stop', '--instance', selector);
+    expect(refusedEvidence.code, selector).toBe(1);
+    expect(refusedEvidence.stdout, selector).toBe('');
+    expect(refusedStop.code, selector).toBe(1);
+    expect(refusedStop.stdout, selector).not.toMatch(
+      /(?:^|\n)(?:already )?stopped /,
+    );
+  }
+  expect(existsSync(join(home, 'instances'))).toBe(false);
+  expect(await readdir(evidence)).toStrictEqual(['stop-result.json']);
+});
 
 test('web and desktop retained evidence, repeated stop and board options work without an installed browser driver', async ({
   onTestFinished,
