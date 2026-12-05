@@ -49,14 +49,14 @@ describe('remoteStatus', () => {
         kind: 'described' as const,
         environment: { ...environment, protocol: ENVIRONMENT_PROTOCOL - 1 },
       },
-      { kind: 'incompatible' },
+      { kind: 'incompatible', update: 'computer' },
     ],
     [
       {
         kind: 'described' as const,
         environment: { ...environment, protocol: ENVIRONMENT_PROTOCOL + 1 },
       },
-      { kind: 'incompatible' },
+      { kind: 'incompatible', update: 'app' },
     ],
   ])('turns the answer %j into %j', (answer, status) => {
     expect(remoteStatus(remote, answer)).toEqual(status);
@@ -71,14 +71,14 @@ describe('remoteWritesAvailable', () => {
     expect(
       (
         [
-          'checking',
-          'reconnecting',
-          'offline',
-          'needs-pairing',
-          'other-server',
-          'incompatible',
+          { kind: 'checking' },
+          { kind: 'reconnecting' },
+          { kind: 'offline' },
+          { kind: 'needs-pairing' },
+          { kind: 'other-server' },
+          { kind: 'incompatible', update: 'computer' },
         ] as const
-      ).filter((kind) => remoteWritesAvailable({ kind })),
+      ).filter(remoteWritesAvailable),
     ).toEqual([]);
   });
 });
@@ -91,14 +91,16 @@ describe('remoteStatusNote', () => {
           { kind: 'offline' },
           { kind: 'needs-pairing' },
           { kind: 'other-server' },
-          { kind: 'incompatible' },
+          { kind: 'incompatible', update: 'computer' },
+          { kind: 'incompatible', update: 'app' },
         ] as const
       ).map(remoteStatusNote),
     ).toEqual([
       'It did not answer. Check that it runs and that this device reaches its address.',
       'It no longer accepts this app. Run porcelain pair on it and add the new link.',
       'Another Porcelain answers at this address now, so this app stays away from it.',
-      'It runs a Porcelain this app cannot talk to. Update both to the same version.',
+      'It runs an older Porcelain than this app. Update Porcelain on that computer.',
+      'It runs a newer Porcelain than this app. Update this app.',
     ]);
   });
 
@@ -141,7 +143,9 @@ describe('readingConnectionNotice', () => {
       interrupted: false,
       repair: false,
     });
-    expect(readingConnectionNotice({ kind: 'incompatible' })).toEqual({
+    expect(
+      readingConnectionNotice({ kind: 'incompatible', update: 'computer' }),
+    ).toEqual({
       title: 'Update needed',
       interrupted: false,
       repair: false,

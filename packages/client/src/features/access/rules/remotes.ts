@@ -91,7 +91,7 @@ export type RemoteStatus =
   | { kind: 'offline' }
   | { kind: 'needs-pairing' }
   | { kind: 'other-server' }
-  | { kind: 'incompatible' };
+  | { kind: 'incompatible'; update: 'computer' | 'app' };
 
 export function remoteStatus(
   remote: Pick<Remote, 'environmentId'>,
@@ -106,7 +106,10 @@ export function remoteStatus(
   if (environment.environmentId !== remote.environmentId)
     return { kind: 'other-server' };
   if (environment.protocol !== ENVIRONMENT_PROTOCOL)
-    return { kind: 'incompatible' };
+    return {
+      kind: 'incompatible',
+      update: environment.protocol < ENVIRONMENT_PROTOCOL ? 'computer' : 'app',
+    };
   return {
     kind: 'online',
     name: environment.name,
@@ -237,10 +240,16 @@ export function remoteStatusNote(status: RemoteStatus): string | undefined {
     case 'other-server':
       return 'Another Porcelain answers at this address now, so this app stays away from it.';
     case 'incompatible':
-      return 'It runs a Porcelain this app cannot talk to. Update both to the same version.';
+      return incompatibleNote(status.update);
     default:
       return undefined;
   }
+}
+
+export function incompatibleNote(update: 'computer' | 'app') {
+  return update === 'computer'
+    ? 'It runs an older Porcelain than this app. Update Porcelain on that computer.'
+    : 'It runs a newer Porcelain than this app. Update this app.';
 }
 
 export function remoteWritesAvailable(status: RemoteStatus) {
