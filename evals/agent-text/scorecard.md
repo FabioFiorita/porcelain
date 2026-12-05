@@ -58,13 +58,13 @@ From fanotify logs of every file open during the runs:
 ## Deleted under the prune rules
 
 - From `AGENTS.md`: 10.1 KB of prose that restated lints and checks, the testing table, CI lanes, release details and the code map (rule 2).
-- `CONTRIBUTING.md`, `ui-review`, `server-verify/SKILL.md` and its two prose-only maps, `web-verify/SKILL.md` and its references, `verify-core/evidence.md`, and the prose of all 88 web feature maps, keeping their frontmatter and link index (addendum rule). The scripts these skills run stay.
+- `CONTRIBUTING.md`, `ui-review`, `server-verify/SKILL.md` and its two prose-only maps, `web-verify/SKILL.md` and its references, `verify-core/evidence.md`, and the prose of all 88 web feature maps, keeping their frontmatter, link index and the board-maps JSON block that `board-maps.ts` parses (addendum rule). The scripts these skills run stay.
 - Untested and kept: `release`, `desktop-verify`, `mobile-verify`, `bug-loop`. Their links into deleted files were removed.
 
 ## Recurring failure modes turned into checks
 
 - Logging a failure without its cause (the judge's most common task 1 finding, including every D run): new lint `log-keeps-cause` in server and package code. An `Effect.catch*`, `tapError` or `tapCause` handler that logs must use the caught value, and a branch on `.failure`, `.error` or `.cause` that logs must log that value.
-- Docs drifting from code: `pnpm agent-text:check` keeps `AGENTS.md` under 9,000 bytes and checks every link, repository path and `pnpm` script named in agent text, plus skill frontmatter. It caught every dangling link this deletion created.
+- Docs drifting from code: `pnpm agent-text:check` keeps `AGENTS.md` under 9,000 bytes and checks every link, repository path and `pnpm` script named in agent text, plus skill frontmatter. It caught the dangling links this deletion created; a fresh review caught the rest (a CLI help line naming a deleted reference, and kept maps that sent readers to deleted web map steps, now inlined).
 - Inventing a new notice instead of reusing one (task 1, C runs): too task-specific for a general lint. Left as a finding.
 
 ## Proposed, not built

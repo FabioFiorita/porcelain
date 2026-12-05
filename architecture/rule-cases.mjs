@@ -3878,10 +3878,15 @@ export const readSchema = Effect.succeed('project');`,
     rule: 'log-keeps-cause',
     path: 'apps/server/src/adapters/events/watch-host-client.ts',
     valid: `export const prune = remove().pipe(Effect.catch((error) => Effect.logWarning('Old backups stayed', error)));
-export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed').pipe(Effect.annotateLogs({ reason: result.failure })) : Effect.void));`,
+export const named = remove().pipe(Effect.catch(({ message }) => Effect.logWarning('Old backups stayed', message)));
+export const retried = remove().pipe(Effect.catch(() => retry().pipe(Effect.tapError((error) => Effect.logWarning('Retry failed', error)))));
+export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed').pipe(Effect.annotateLogs({ reason: result.failure })) : Effect.void));
+export const released = ask().pipe(Effect.flatMap((result) => result.failure === undefined ? Effect.logInfo('Watch released') : Effect.fail(result.failure)));`,
     invalid: `export const prune = remove().pipe(Effect.catch(() => Effect.logWarning('Old backups stayed')));
-export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed') : Effect.void));`,
-    errors: 2,
+export const named = remove().pipe(Effect.catch(({ message }) => Effect.logWarning('Old backups stayed')));
+export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed') : Effect.void));
+export const lost = ask().pipe(Effect.flatMap((result) => result.failure === undefined ? Effect.void : Effect.logWarning('Watch stayed')));`,
+    errors: 4,
   },
 
   {

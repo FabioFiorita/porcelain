@@ -53,20 +53,12 @@ export function agentTextFiles(root: string): string[] {
   ];
 }
 
-export function agentTextKind(file: string): string {
-  if (file === 'AGENTS.md') return 'root instructions';
-  if (rootFiles.includes(file)) return 'human guide';
-  if (featureFolder.test(file)) return 'feature map';
-  if (file.endsWith('/SKILL.md')) return 'skill';
-  return 'skill reference';
-}
-
-function pathProblems(root: string, file: string, code: readonly string[]) {
-  const scripts = Object.keys(
-    Schema.decodeUnknownSync(manifestSchema)(
-      JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')),
-    ).scripts,
-  );
+function pathProblems(
+  root: string,
+  file: string,
+  code: readonly string[],
+  scripts: readonly string[],
+) {
   return code.flatMap((value) => {
     const command = /^pnpm ([a-z][\w:-]*)/.exec(value)?.[1];
     if (
@@ -111,6 +103,11 @@ export function agentTextProblems(root: string): string[] {
   const files = agentTextFiles(root);
   const instructions = join(root, 'AGENTS.md');
   const size = existsSync(instructions) ? statSync(instructions).size : 0;
+  const scripts = Object.keys(
+    Schema.decodeUnknownSync(manifestSchema)(
+      JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')),
+    ).scripts,
+  );
   return [
     ...(size > rootInstructionBudget
       ? [
@@ -122,8 +119,10 @@ export function agentTextProblems(root: string): string[] {
       files.filter((file) => !featureFolder.test(file)),
     ),
     ...files
-      .filter((file) => agentTextKind(file) !== 'feature map')
-      .flatMap((file) => pathProblems(root, file, markdown(root, file).code)),
+      .filter((file) => !featureFolder.test(file))
+      .flatMap((file) =>
+        pathProblems(root, file, markdown(root, file).code, scripts),
+      ),
     ...files
       .filter((file) => file.endsWith('/SKILL.md'))
       .flatMap((file) => skillProblems(root, file)),
@@ -132,17 +131,10 @@ export function agentTextProblems(root: string): string[] {
 
 if (import.meta.main) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  if (process.argv.includes('--inventory')) {
-    for (const file of agentTextFiles(root))
-      process.stdout.write(
-        `${statSync(join(root, file)).size}\t${agentTextKind(file)}\t${file}\n`,
-      );
-  } else {
-    const problems = agentTextProblems(root);
-    for (const problem of problems) process.stderr.write(`${problem}\n`);
-    process.stdout.write(
-      `Agent text: ${problems.length} problems in ${agentTextFiles(root).length} files.\n`,
-    );
-    process.exitCode = problems.length > 0 ? 1 : 0;
-  }
+  const problems = agentTextProblems(root);
+  for (const problem of problems) process.stderr.write(`${problem}\n`);
+  process.stdout.write(
+    `Agent text: ${problems.length} problems in ${agentTextFiles(root).length} files.\n`,
+  );
+  process.exitCode = problems.length > 0 ? 1 : 0;
 }

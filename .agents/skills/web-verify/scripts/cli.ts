@@ -56,7 +56,7 @@ const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instanc
   remote start            start a second disposable computer
   remote pairing-link [--trusted]
                           mint a link for that computer; server accepts --remote
-Drive the browser with agent-browser in a session named web-<id>; see references/agent-browser.md.
+Drive the browser with agent-browser in a session named web-<id>.
 `;
 async function doctor(): Promise<string> {
   const sandbox = sandboxProblems();

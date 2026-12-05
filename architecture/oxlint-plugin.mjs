@@ -1566,74 +1566,104 @@ function someNode(node, context, predicate) {
   });
 }
 
-const logsSomething = (node, context) =>
-  someNode(node, context, (child) =>
-    effectCall(child, (name) => logMethods.has(name)),
-  );
+const functionTypes = new Set([
+  'ArrowFunctionExpression',
+  'FunctionExpression',
+  'FunctionDeclaration',
+]);
+
+function logsInOwnBody(node, context) {
+  if (!node || typeof node.type !== 'string') return false;
+  if (effectCall(node, (name) => logMethods.has(name))) return true;
+  return (context.sourceCode.visitorKeys[node.type] ?? []).some((key) => {
+    const child = node[key];
+    const own = (entry) =>
+      !functionTypes.has(entry?.type) && logsInOwnBody(entry, context);
+    return Array.isArray(child) ? child.some(own) : own(child);
+  });
+}
+
+function bindingNames(pattern, names = []) {
+  if (!pattern) return names;
+  if (pattern.type === 'Identifier') names.push(pattern.name);
+  else if (pattern.type === 'ObjectPattern')
+    for (const property of pattern.properties)
+      bindingNames(property.value ?? property.argument, names);
+  else if (pattern.type === 'ArrayPattern')
+    for (const element of pattern.elements) bindingNames(element, names);
+  else if (pattern.type === 'AssignmentPattern')
+    bindingNames(pattern.left, names);
+  else if (pattern.type === 'RestElement')
+    bindingNames(pattern.argument, names);
+  return names;
+}
+
+const isCause = (node) =>
+  node?.type === 'MemberExpression' &&
+  !node.computed &&
+  causeProperties.has(node.property.name);
+const isAbsent = (node) =>
+  (node?.type === 'Identifier' && node.name === 'undefined') ||
+  (node?.type === 'Literal' && node.value === null);
+
+function presentCause(test) {
+  if (isCause(test)) return { cause: test, present: true };
+  if (
+    test.type === 'UnaryExpression' &&
+    test.operator === '!' &&
+    isCause(test.argument)
+  )
+    return { cause: test.argument, present: false };
+  if (test.type !== 'BinaryExpression') return undefined;
+  const [cause, other] = isCause(test.left)
+    ? [test.left, test.right]
+    : [test.right, test.left];
+  if (!isCause(cause) || !isAbsent(other)) return undefined;
+  if (test.operator === '!==' || test.operator === '!=')
+    return { cause, present: true };
+  if (test.operator === '===' || test.operator === '==')
+    return { cause, present: false };
+  return undefined;
+}
 
 function logKeepsCause(context) {
   if (!serverSource.test(repositoryPath(context)) || isSpec(context)) return {};
-  const message = (cause) =>
-    `Pass ${cause} to the log call or annotate the log with it; this handler logs a failure without its cause, because a log line without the failure text cannot explain what went wrong.`;
-  const checkBranch = (test, branches) => {
-    const causes = [];
-    someNode(test, context, (child) => {
-      if (
-        child.type === 'MemberExpression' &&
-        !child.computed &&
-        causeProperties.has(child.property.name)
-      )
-        causes.push(context.sourceCode.getText(child));
-      return false;
+  const report = (node, cause) =>
+    context.report({
+      node,
+      message: `Pass ${cause} to the log call or annotate the log with it; this code logs a failure without its cause, because a log line without the failure text cannot explain what went wrong.`,
     });
-    if (causes.length === 0) return;
-    for (const branch of branches)
-      if (
-        branch &&
-        logsSomething(branch, context) &&
-        !causes.some((cause) =>
-          someNode(
-            branch,
-            context,
-            (child) =>
-              child.type === 'MemberExpression' &&
-              context.sourceCode.getText(child) === cause,
-          ),
-        )
-      )
-        context.report({ node: branch, message: message(causes[0]) });
+  const checkBranch = (node) => {
+    const found = presentCause(node.test);
+    if (!found) return;
+    const branch = found.present ? node.consequent : node.alternate;
+    if (!branch || !logsInOwnBody(branch, context)) return;
+    const cause = context.sourceCode.getText(found.cause);
+    const kept = someNode(
+      branch,
+      context,
+      (child) =>
+        child.type === 'MemberExpression' &&
+        context.sourceCode.getText(child) === cause,
+    );
+    if (!kept) report(branch, cause);
   };
   return {
     CallExpression(node) {
       if (!effectCall(node, (name) => causeHandlers.test(name))) return;
       const handler = node.arguments.at(-1);
-      if (
-        handler?.type !== 'ArrowFunctionExpression' &&
-        handler?.type !== 'FunctionExpression'
-      )
-        return;
-      if (!logsSomething(handler.body, context)) return;
-      const parameter = handler.params[0];
-      if (parameter?.type === 'Identifier') {
-        const used = someNode(
-          handler.body,
-          context,
-          (child) =>
-            child.type === 'Identifier' && child.name === parameter.name,
-        );
-        if (used) return;
-      } else if (parameter) return;
-      context.report({
-        node: handler,
-        message: message('the caught failure'),
-      });
+      if (!functionTypes.has(handler?.type)) return;
+      if (!logsInOwnBody(handler.body, context)) return;
+      const names = bindingNames(handler.params[0]);
+      const used = someNode(
+        handler.body,
+        context,
+        (child) => child.type === 'Identifier' && names.includes(child.name),
+      );
+      if (!used) report(handler, 'the caught failure');
     },
-    ConditionalExpression(node) {
-      checkBranch(node.test, [node.consequent]);
-    },
-    IfStatement(node) {
-      checkBranch(node.test, [node.consequent]);
-    },
+    ConditionalExpression: checkBranch,
+    IfStatement: checkBranch,
   };
 }
 

@@ -13,7 +13,7 @@ Desktop Markdown and PR descriptions display HTTPS images, including GitHub priv
 
 ## How to get to it
 
-Open a PR from its sidebar button and scroll to images in Description. Expand an evidence disclosure if present. Shared PR navigation is described in the web map `projects.pull-request-document.md`.
+Open a PR from its sidebar button and scroll to images in Description. Expand an evidence disclosure if present.
 
 ## Driving it with Electron
 

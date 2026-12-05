@@ -1,6 +1,6 @@
 # Desktop feature map
 
-Read [desktop verification](../SKILL.md) for lifecycle and raw Electron access. These maps cover the native shell; shared renderer behavior is in [the web index](../../web-verify/features/README.md).
+Read [desktop verification](../SKILL.md) for lifecycle and raw Electron access. These maps cover the native shell; shared renderer maps are listed in [the web index](../../web-verify/features/README.md).
 
 ## Baseline preconditions
 
