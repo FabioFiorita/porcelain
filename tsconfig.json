@@ -55,6 +55,8 @@
     "apps/mobile/spec/**/*.ts",
     "architecture/*.ts",
     "apps/server/src/adapters/files/node-opendir.d.ts",
-    "apps/mobile/app.config.ts"
-  ]
+    "apps/mobile/app.config.ts",
+    "apps/mobile/vitest.screens.config.ts"
+  ],
+  "exclude": ["apps/mobile/spec/native"]
 }
