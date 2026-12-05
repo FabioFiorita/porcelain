@@ -1487,6 +1487,24 @@ export const saveBoth = Atom.writable(
     errors: 1,
   },
   {
+    rule: 'mobile-tabs-are-the-anchor',
+    path: 'apps/mobile/src/app/+not-found.tsx',
+    valid:
+      "import { useFocusEffect, useRouter } from 'expo-router'; import { tabHref } from '../shared/rules/tab-href'; export default function NotFound() { const router = useRouter(); useFocusEffect(() => { router.dismissTo(tabHref('walkthrough')); }); return null; }",
+    invalid:
+      'import { Redirect } from \'expo-router\'; export default function NotFound() { return <Redirect href="/(tabs)/(walkthrough)/walkthrough" />; }',
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-the-anchor',
+    path: 'apps/mobile/src/features/workspace/views/probe.tsx',
+    valid:
+      "import { Redirect, useRouter } from 'expo-router'; export const Pair = () => <Redirect href='/pair-computer' />; export const usePair = () => { const router = useRouter(); return () => router.replace('/pair-computer'); };",
+    invalid:
+      "import { Redirect, useRouter } from 'expo-router'; import { tabHref } from '../../../shared/rules/tab-href'; export const Back = () => <Redirect href={tabHref('files')} />; export const useBack = () => { const router = useRouter(); return () => router.replace(`/(tabs)/(files)/files`); };",
+    errors: 2,
+  },
+  {
     rule: 'mobile-system-chrome',
     path: 'apps/mobile/src/features/files/views/file-screen.tsx',
     valid:

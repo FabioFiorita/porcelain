@@ -23,6 +23,7 @@ export default {
       'porcelain/notification-owner': 'error',
       'porcelain/mobile-native-ui': 'error',
       'porcelain/mobile-system-chrome': 'error',
+      'porcelain/mobile-tabs-are-the-anchor': 'error',
       'porcelain/client-platform-through-ports': 'error',
       'porcelain/hermes-array-methods': 'error',
       'porcelain/writable-reads-what-it-sets': 'error',

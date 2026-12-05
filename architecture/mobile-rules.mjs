@@ -27,6 +27,52 @@ const sheetMessage =
   'Present sheets as expo-router form-sheet routes built with components/ui/sheet, because a hand-made bottom sheet has no route or link, draws its own dismiss controls and sits around the tab bar instead of above it.';
 
 export const mobileRules = {
+  'mobile-tabs-are-the-anchor': {
+    create(context) {
+      const path = context.filename.replaceAll('\\', '/');
+      if (!path.includes('/apps/mobile/src/')) return {};
+      const message =
+        'Return to the tabs with router.dismissTo(tabHref(...)), because the root stack always keeps the tabs as its anchor: a Redirect or replace into /(tabs) stacks a second copy of them, and the iOS edge back swipe then pops to the hidden copy on another tab.';
+      const router = importedFrom(
+        context.sourceCode.ast,
+        (source) => source === 'expo-router',
+      );
+      const intoTabs = (node) =>
+        (node?.type === 'Literal' &&
+          typeof node.value === 'string' &&
+          node.value.startsWith('/(tabs)')) ||
+        (node?.type === 'TemplateLiteral' &&
+          node.quasis[0]?.value.cooked.startsWith('/(tabs)')) ||
+        (node?.type === 'CallExpression' &&
+          node.callee.type === 'Identifier' &&
+          node.callee.name === 'tabHref') ||
+        (node?.type === 'JSXExpressionContainer' && intoTabs(node.expression));
+      return {
+        JSXOpeningElement(node) {
+          if (
+            node.name.type !== 'JSXIdentifier' ||
+            router.locals.get(node.name.name) !== 'Redirect'
+          )
+            return;
+          const href = node.attributes.find(
+            (attribute) =>
+              attribute.type === 'JSXAttribute' &&
+              attribute.name.name === 'href',
+          );
+          if (intoTabs(href?.value)) context.report({ node, message });
+        },
+        CallExpression(node) {
+          if (
+            node.callee.type === 'MemberExpression' &&
+            node.callee.property.type === 'Identifier' &&
+            node.callee.property.name === 'replace' &&
+            intoTabs(node.arguments[0])
+          )
+            context.report({ node, message });
+        },
+      };
+    },
+  },
   'mobile-system-chrome': {
     create(context) {
       const path = context.filename.replaceAll('\\', '/');
