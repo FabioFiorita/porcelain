@@ -1,9 +1,10 @@
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { checkLog, readCheckLogAgain } from '@porcelain/client/projects';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import {
   checkCounts,
   checkLogHeading,
-  checkLogUnavailable,
   checkState,
   failedJobsRerunOffer,
   failedJobsRerunRequest,
@@ -34,7 +35,7 @@ import { StateIcon } from '../../../components/ui/state-icon';
 import { StepRow } from '../../../components/ui/step-row';
 import { Text } from '../../../components/ui/text';
 import { usePreviewLink } from '../../../shared/adapters/preview-link';
-import { useCheckLog, type PullRequestRef } from '../queries/pull-request';
+import type { PullRequestRef } from '../queries/pull-request';
 import { useCopyLog, useRerunChecks } from '../commands/pull-request';
 import {
   checkRowDetail,
@@ -60,7 +61,7 @@ export function PullRequestChecks({
   const toggle = (key: string) =>
     setOpen((current) => toggledKey(current, key));
   const request = (item: RerunRequest, confirm: boolean) => {
-    const start = () => void rerun.rerun(status, item);
+    const start = () => rerun.rerun(status, item);
     if (!confirm) {
       start();
       return;
@@ -388,12 +389,14 @@ function CheckLog({
 }) {
   const link = usePreviewLink();
   const copy = useCopyLog();
-  const { read, failed, retry } = useCheckLog({
+  const input = {
     ...target,
     jobId,
     from: step.startedAt,
     to: step.completedAt,
-  });
+  };
+  const log = useAtomValue(checkLog(input));
+  const retry = useAtomSet(readCheckLogAgain(input));
   const detailsUrl = check.detailsUrl;
   const fullLog = detailsUrl ? (
     <Button
@@ -403,24 +406,22 @@ function CheckLog({
       onPress={() => link.open(detailsUrl)}
     />
   ) : null;
-  if (read === undefined && !failed) return <Spinner inline />;
-  if (read === undefined || read.kind === 'unavailable')
+  if (log.kind === 'reading') return <Spinner inline />;
+  if (log.kind === 'unavailable')
     return (
       <Card>
         <Box padding={2} gap={2}>
           <Text variant="secondary" tone="muted">
-            {read === undefined
-              ? 'The log could not be read.'
-              : checkLogUnavailable(read.reason)}
+            {log.reason}
           </Text>
           {check.annotations.length > 0 ? <Annotations check={check} /> : null}
           <Box className="flex-row flex-wrap" gap={2}>
-            {read === undefined ? (
+            {log.retry ? (
               <Button
                 label="Read the log again"
                 variant="tonal"
                 size="sm"
-                onPress={retry}
+                onPress={() => retry()}
               />
             ) : null}
             {fullLog}
@@ -428,7 +429,7 @@ function CheckLog({
         </Box>
       </Card>
     );
-  const { excerpt } = read;
+  const { excerpt, text } = log;
   return (
     <Card>
       <Box
@@ -449,9 +450,7 @@ function CheckLog({
           label="Copy"
           variant="plain"
           size="sm"
-          onPress={() =>
-            void copy(excerpt.lines.map((line) => line.text).join('\n'))
-          }
+          onPress={() => void copy(text)}
         />
         {fullLog}
       </Box>
