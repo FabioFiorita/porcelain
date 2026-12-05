@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 import HistoryTabRoute from '../../src/app/(tabs)/(walkthrough,changes,files,history)/history';
 import { routerNavigations } from '../native/expo-router';
+import { reviewParams } from '../../src/features/workspace';
 import { demoWorkspace, usePhoneScreen } from '../kit/screen';
 
 describe('The History tab on a phone', () => {
@@ -39,6 +40,18 @@ describe('The History tab on a phone', () => {
           oid: '321b205b21462d3d19e0e1928afd29ec73a5ab98',
           workspace: demoWorkspace,
         },
+      },
+    ]);
+  });
+
+  it('opens the uncommitted changes', async () => {
+    await show(<HistoryTabRoute />);
+    await page.getByRole('button', { name: /^Uncommitted changes/ }).click();
+    expect(routerNavigations()).toEqual([
+      {
+        action: 'push',
+        pathname: '/review-changes',
+        params: reviewParams(demoWorkspace, { kind: 'worktree' }),
       },
     ]);
   });
