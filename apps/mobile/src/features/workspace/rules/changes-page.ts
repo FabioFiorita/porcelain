@@ -92,7 +92,7 @@ export function changesSummary(
     };
   return {
     subtitle: `Branch · ${refLabel(base.ref)}`,
-    description: `${head.branch ?? 'Detached HEAD'} compared with ${refLabel(base.ref)} · ${commits} commits · ${count}`,
+    description: `${head.branch ? refLabel(head.branch) : 'Detached HEAD'} compared with ${refLabel(base.ref)} · ${commits} commits · ${count}`,
   };
 }
 

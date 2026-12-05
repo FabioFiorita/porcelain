@@ -151,6 +151,19 @@ it('says how many uncommitted changes are shown when the computer left some out'
   );
 });
 
+it('names both sides of a branch comparison by their short names', () => {
+  const branch = branchSnapshot(true, 'refs/remotes/origin/trunk');
+  if (branch.kind !== 'branch') throw new Error('Expected a branch');
+  const answer = {
+    ...branch.answer,
+    head: { branch: 'refs/heads/topic', oid: 'tip' },
+  };
+  expect(changesSummary({ kind: 'branch', answer }, 1)).toEqual({
+    subtitle: 'Branch · origin/trunk',
+    description: 'topic compared with origin/trunk · 3 commits · 1 change',
+  });
+});
+
 it('walkthrough code includes the dirty step and the whole change after committed code, with the file comparison retained', () => {
   const branch = branchSnapshot(true);
   expect(
