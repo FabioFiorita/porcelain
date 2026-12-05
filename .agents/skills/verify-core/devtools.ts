@@ -134,3 +134,39 @@ export class PageSession {
     return this.devtools.on(method, listener, this.sessionId);
   }
 }
+
+const requestSchema = Schema.Struct({ requestId: Schema.String });
+const sentSchema = Schema.Struct({
+  requestId: Schema.String,
+  type: Schema.optional(Schema.String),
+});
+const awaitedTypes = new Set(['Document', 'Fetch', 'XHR']);
+
+export class DataRequests {
+  private readonly pending = new Set<string>();
+  private lastEnd = Date.now();
+
+  constructor(session: PageSession) {
+    session.on('Network.requestWillBeSent', (params) => {
+      const sent = Schema.decodeUnknownSync(sentSchema)(params);
+      if (sent.type !== undefined && awaitedTypes.has(sent.type))
+        this.pending.add(sent.requestId);
+    });
+    const ended = (params: unknown) => {
+      this.pending.delete(
+        Schema.decodeUnknownSync(requestSchema)(params).requestId,
+      );
+      this.lastEnd = Date.now();
+    };
+    session.on('Network.loadingFinished', ended);
+    session.on('Network.loadingFailed', ended);
+  }
+
+  get inFlight() {
+    return this.pending.size;
+  }
+
+  idleFor(ms: number) {
+    return this.pending.size === 0 && Date.now() - this.lastEnd >= ms;
+  }
+}

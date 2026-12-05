@@ -1,6 +1,6 @@
 import { createWriteStream } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { PageSession } from '../../verify-core/devtools.ts';
+import { DataRequests, type PageSession } from '../../verify-core/devtools.ts';
 import { Schema } from 'effect';
 
 const quietMs = 500;
@@ -117,34 +117,13 @@ const metricsSchema = Schema.Struct({
     Schema.Struct({ name: Schema.String, value: Schema.Number }),
   ),
 });
-const requestSchema = Schema.Struct({ requestId: Schema.String });
-const sentSchema = Schema.Struct({
-  requestId: Schema.String,
-  type: Schema.optional(Schema.String),
-});
-const awaitedTypes = new Set(['Document', 'Fetch', 'XHR']);
-
 export class MeasuredPage {
   private readonly session: PageSession;
-  private readonly inFlight = new Set<string>();
-  private lastNetwork = Date.now();
+  private readonly requests: DataRequests;
 
   constructor(session: PageSession) {
     this.session = session;
-    const started = (params: unknown) => {
-      const sent = Schema.decodeUnknownSync(sentSchema)(params);
-      if (sent.type !== undefined && awaitedTypes.has(sent.type))
-        this.inFlight.add(sent.requestId);
-    };
-    const ended = (params: unknown) => {
-      this.inFlight.delete(
-        Schema.decodeUnknownSync(requestSchema)(params).requestId,
-      );
-      this.lastNetwork = Date.now();
-    };
-    session.on('Network.requestWillBeSent', started);
-    session.on('Network.loadingFinished', ended);
-    session.on('Network.loadingFailed', ended);
+    this.requests = new DataRequests(session);
   }
 
   async prepare(conditions: Pick<Conditions, 'cpu' | 'network'>) {
@@ -196,9 +175,8 @@ export class MeasuredPage {
     const deadline = Date.now() + settleLimitMs;
     while (Date.now() < deadline) {
       const now = await this.observed();
-      const idle =
-        this.inFlight.size === 0 && Date.now() - this.lastNetwork >= quietMs;
-      if (idle && now.now - now.lastChange >= quietMs) return now;
+      if (this.requests.idleFor(quietMs) && now.now - now.lastChange >= quietMs)
+        return now;
       await sleep(quietPollMs);
     }
     return undefined;
@@ -211,7 +189,7 @@ export class MeasuredPage {
 
   async unsettled(): Promise<string> {
     const now = await this.observed();
-    return `${this.inFlight.size} requests in flight, last DOM change ${Math.round(now.now - now.lastChange)} ms ago`;
+    return `${this.requests.inFlight} requests in flight, last DOM change ${Math.round(now.now - now.lastChange)} ms ago`;
   }
 
   async beginLoad(): Promise<Omit<Region, 'journeyMs'>> {

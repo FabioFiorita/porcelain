@@ -33,6 +33,8 @@ export type BrowserElement = {
   };
   readonly matches: (selector: string) => boolean;
   readonly querySelectorAll: (selector: string) => Iterable<BrowserElement>;
+  readonly textContent: string | null;
+  readonly getAttribute: (name: string) => string | null;
 };
 
 export type BrowserHtmlElement = BrowserElement & {
