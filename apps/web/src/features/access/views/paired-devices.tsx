@@ -68,7 +68,7 @@ export function PairedDevices({
             <ItemMedia variant="icon">
               {deviceIcons[deviceKind(device.platform)]}
             </ItemMedia>
-            <ItemContent className="min-w-0 basis-56">
+            <ItemContent className="basis-56">
               <ItemTitle className="flex-wrap">
                 {device.label}
                 {device.current && (
@@ -140,7 +140,7 @@ export function PairedDevices({
             <ItemMedia variant="icon">
               <LinkIcon aria-hidden />
             </ItemMedia>
-            <ItemContent className="min-w-0">
+            <ItemContent>
               <ItemTitle>
                 {grant.label}
                 <Badge variant="outline">Pending link</Badge>

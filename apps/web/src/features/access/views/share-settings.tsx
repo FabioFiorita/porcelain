@@ -94,7 +94,7 @@ export function ComputerSettings({
       <SettingsSection id="overview" title="Overview">
         <SettingsGroup>
           <Item>
-            <ItemContent className="min-w-0">
+            <ItemContent>
               <span className="min-w-0 text-sm leading-5 font-medium wrap-anywhere">
                 {environment.name}
               </span>

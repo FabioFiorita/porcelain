@@ -200,9 +200,12 @@ function FileTreeItem({
   const item: ItemProps = {
     title: entryName(node.path),
     ...(availability === 'missing'
-      ? { detail: 'Pinned entry is missing' }
+      ? { description: 'Pinned entry is missing', descriptionNumberOfLines: 1 }
       : availability === 'unavailable'
-        ? { detail: 'Pinned entry is unavailable. Open as file.' }
+        ? {
+            description: 'Pinned entry is unavailable. Open as file.',
+            descriptionNumberOfLines: 1,
+          }
         : parent
           ? { detail: parent }
           : {}),
