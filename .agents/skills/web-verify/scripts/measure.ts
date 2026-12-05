@@ -1,5 +1,6 @@
-import type { CDPSession, Page } from 'playwright';
+import { createWriteStream } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
+import type { PageSession } from '../../verify-core/devtools.ts';
 import { Schema } from 'effect';
 
 const quietMs = 500;
@@ -72,7 +73,7 @@ export const metricNames = [
 ] as const satisfies readonly (keyof Sample)[];
 
 export const metricLabels: Record<keyof Sample, string> = {
-  settledMs: 'time until the page and network stop changing (ms)',
+  settledMs: 'time until the page and its data requests stop changing (ms)',
   journeyMs: 'journey script time (ms)',
   longTasks: 'long tasks (> 50 ms)',
   blockingMs: 'total blocking time (ms)',
@@ -85,7 +86,7 @@ export const metricLabels: Record<keyof Sample, string> = {
   domNodes: 'DOM nodes',
 };
 
-export const observerScript = `(() => {
+const observerScript = `(() => {
   const state = { lastChange: performance.now(), longTasks: [] };
   Object.defineProperty(window, '__porcelainProfile', { value: state });
   new PerformanceObserver((list) => {
@@ -99,87 +100,229 @@ export const observerScript = `(() => {
   else document.addEventListener('readystatechange', watch, { once: true });
 })()`;
 
+const evaluatedSchema = Schema.Struct({
+  result: Schema.Struct({ value: Schema.optional(Schema.Unknown) }),
+});
 const observedSchema = Schema.Struct({
   now: Schema.Number,
-  state: Schema.Struct({
-    lastChange: Schema.Number,
-    longTasks: Schema.Array(
-      Schema.Struct({ start: Schema.Number, duration: Schema.Number }),
-    ),
-  }),
+  lastChange: Schema.Number,
+  longTasks: Schema.Array(
+    Schema.Struct({ start: Schema.Number, duration: Schema.Number }),
+  ),
 });
-type Observed = {
-  now: number;
-  lastChange: number;
-  longTasks: readonly { start: number; duration: number }[];
-};
+type Observed = typeof observedSchema.Type;
 
 const metricsSchema = Schema.Struct({
   metrics: Schema.Array(
     Schema.Struct({ name: Schema.String, value: Schema.Number }),
   ),
 });
+const requestSchema = Schema.Struct({ requestId: Schema.String });
+const sentSchema = Schema.Struct({
+  requestId: Schema.String,
+  type: Schema.optional(Schema.String),
+});
+const awaitedTypes = new Set(['Document', 'Fetch', 'XHR']);
 
-async function observed(page: Page): Promise<Observed> {
-  const { now, state } = Schema.decodeUnknownSync(observedSchema)(
-    await page.evaluate((): { now: number; state: unknown } => {
-      const state: unknown = Reflect.get(globalThis, '__porcelainProfile');
-      return { now: performance.now(), state };
-    }),
-  );
-  return { now, ...state };
-}
+export class MeasuredPage {
+  private readonly session: PageSession;
+  private readonly inFlight = new Set<string>();
+  private lastNetwork = Date.now();
 
-async function counters(cdp: CDPSession): Promise<Map<string, number>> {
-  const { metrics } = Schema.decodeUnknownSync(metricsSchema)(
-    await cdp.send('Performance.getMetrics'),
-  );
-  return new Map(metrics.map(({ name, value }) => [name, value]));
-}
-
-type Traffic = { pending: number; lastEnd: number };
-const traffic = new WeakMap<Page, Traffic>();
-
-export function trackRequests(page: Page) {
-  const state: Traffic = { pending: 0, lastEnd: Date.now() };
-  traffic.set(page, state);
-  const done = () => {
-    state.pending = Math.max(0, state.pending - 1);
-    state.lastEnd = Date.now();
-  };
-  page.on('request', () => {
-    state.pending += 1;
-  });
-  page.on('requestfinished', done);
-  page.on('requestfailed', done);
-}
-
-async function quiet(page: Page): Promise<Observed | undefined> {
-  const deadline = Date.now() + settleLimitMs;
-  const network = traffic.get(page);
-  while (Date.now() < deadline) {
-    const now = await observed(page);
-    const idle =
-      network === undefined ||
-      (network.pending === 0 && Date.now() - network.lastEnd >= quietMs);
-    if (idle && now.now - now.lastChange >= quietMs) return now;
-    await sleep(quietPollMs);
+  constructor(session: PageSession) {
+    this.session = session;
+    const started = (params: unknown) => {
+      const sent = Schema.decodeUnknownSync(sentSchema)(params);
+      if (sent.type !== undefined && awaitedTypes.has(sent.type))
+        this.inFlight.add(sent.requestId);
+    };
+    const ended = (params: unknown) => {
+      this.inFlight.delete(
+        Schema.decodeUnknownSync(requestSchema)(params).requestId,
+      );
+      this.lastNetwork = Date.now();
+    };
+    session.on('Network.requestWillBeSent', started);
+    session.on('Network.loadingFinished', ended);
+    session.on('Network.loadingFailed', ended);
   }
-  return undefined;
-}
 
-export async function applyConditions(
-  cdp: CDPSession,
-  conditions: Pick<Conditions, 'cpu' | 'network'>,
-) {
-  await cdp.send('Performance.enable', { timeDomain: 'timeTicks' });
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: conditions.cpu });
-  const network = networkPresets[conditions.network];
-  if (network !== undefined) {
-    await cdp.send('Network.enable');
-    await cdp.send('Network.emulateNetworkConditions', {
-      offline: false,
-      ...network,
+  async prepare(conditions: Pick<Conditions, 'cpu' | 'network'>) {
+    await this.session.send('Network.enable');
+    await this.session.send('Runtime.enable');
+    await this.session.send('Page.enable');
+    await this.session.send('Performance.enable', { timeDomain: 'timeTicks' });
+    await this.session.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: observerScript,
+    });
+    await this.session.send('Emulation.setCPUThrottlingRate', {
+      rate: conditions.cpu,
+    });
+    const network = networkPresets[conditions.network];
+    if (network !== undefined)
+      await this.session.send('Network.emulateNetworkConditions', {
+        offline: false,
+        ...network,
+      });
+  }
+
+  private async inPage(read: () => unknown): Promise<unknown> {
+    return Schema.decodeUnknownSync(evaluatedSchema)(
+      await this.session.send('Runtime.evaluate', {
+        expression: `(${String(read)})()`,
+        returnByValue: true,
+        awaitPromise: true,
+      }),
+    ).result.value;
+  }
+
+  private async observed(): Promise<Observed> {
+    return Schema.decodeUnknownSync(observedSchema)(
+      await this.inPage(() => {
+        const state: unknown = Reflect.get(globalThis, '__porcelainProfile');
+        return { now: performance.now(), ...Object(state) };
+      }),
+    );
+  }
+
+  private async counters(): Promise<Map<string, number>> {
+    const { metrics } = Schema.decodeUnknownSync(metricsSchema)(
+      await this.session.send('Performance.getMetrics'),
+    );
+    return new Map(metrics.map(({ name, value }) => [name, value]));
+  }
+
+  private async quiet(): Promise<Observed | undefined> {
+    const deadline = Date.now() + settleLimitMs;
+    while (Date.now() < deadline) {
+      const now = await this.observed();
+      const idle =
+        this.inFlight.size === 0 && Date.now() - this.lastNetwork >= quietMs;
+      if (idle && now.now - now.lastChange >= quietMs) return now;
+      await sleep(quietPollMs);
+    }
+    return undefined;
+  }
+
+  async settle(): Promise<string | undefined> {
+    if ((await this.quiet()) !== undefined) return undefined;
+    return this.unsettled();
+  }
+
+  async unsettled(): Promise<string> {
+    const now = await this.observed();
+    return `${this.inFlight.size} requests in flight, last DOM change ${Math.round(now.now - now.lastChange)} ms ago`;
+  }
+
+  async beginLoad(): Promise<Omit<Region, 'journeyMs'>> {
+    return { before: await this.counters(), start: 0 };
+  }
+
+  async beginRegion(): Promise<Omit<Region, 'journeyMs'>> {
+    const before = await this.counters();
+    return { before, start: (await this.observed()).now };
+  }
+
+  async endRegion(region: Region): Promise<Sample | undefined> {
+    const settled = await this.quiet();
+    if (settled === undefined) return undefined;
+    await this.session.send('HeapProfiler.collectGarbage');
+    const after = await this.counters();
+    const delta = (name: string) =>
+      (after.get(name) ?? 0) - (region.before.get(name) ?? 0);
+    const end = Math.max(settled.lastChange, region.start);
+    const tasks = settled.longTasks.filter(
+      (task) => task.start >= region.start && task.start <= end,
+    );
+    return {
+      settledMs: round(end - region.start),
+      journeyMs: round(region.journeyMs),
+      longTasks: tasks.length,
+      blockingMs: round(
+        tasks.reduce(
+          (sum, task) => sum + Math.max(0, task.duration - blockingFloorMs),
+          0,
+        ),
+      ),
+      scriptMs: round(delta('ScriptDuration') * 1000),
+      layoutMs: round(delta('LayoutDuration') * 1000),
+      styleMs: round(delta('RecalcStyleDuration') * 1000),
+      layouts: delta('LayoutCount'),
+      styleRecalcs: delta('RecalcStyleCount'),
+      heapMb: round((after.get('JSHeapUsedSize') ?? 0) / 1024 ** 2),
+      domNodes: after.get('Nodes') ?? 0,
+    };
+  }
+
+  async startProfile() {
+    await this.session.send('Profiler.enable');
+    await this.session.send('Profiler.setSamplingInterval', { interval: 200 });
+    await this.session.send('Profiler.start');
+  }
+
+  async stopProfile(): Promise<unknown> {
+    return Schema.decodeUnknownSync(Schema.Struct({ profile: Schema.Unknown }))(
+      await this.session.send('Profiler.stop'),
+    ).profile;
+  }
+
+  async heapSnapshot(file: string) {
+    const stream = createWriteStream(file, { mode: 0o600 });
+    const stop = this.session.on(
+      'HeapProfiler.addHeapSnapshotChunk',
+      (params) =>
+        stream.write(
+          Schema.decodeUnknownSync(Schema.Struct({ chunk: Schema.String }))(
+            params,
+          ).chunk,
+        ),
+    );
+    await this.session.send('HeapProfiler.enable');
+    await this.session.send('HeapProfiler.takeHeapSnapshot', {
+      reportProgress: false,
+    });
+    stop();
+    await new Promise<void>((done, fail) =>
+      stream.end((error?: Error | null) => (error ? fail(error) : done())),
+    );
+  }
+
+  onProblem(record: (problem: string) => void) {
+    this.session.on('Runtime.exceptionThrown', (params) =>
+      record(
+        `page error: ${
+          Schema.decodeUnknownSync(
+            Schema.Struct({
+              exceptionDetails: Schema.Struct({
+                text: Schema.String,
+                exception: Schema.optional(
+                  Schema.Struct({
+                    description: Schema.optional(Schema.String),
+                  }),
+                ),
+              }),
+            }),
+          )(params).exceptionDetails.exception?.description?.split('\n')[0] ??
+          'uncaught exception'
+        }`,
+      ),
+    );
+    this.session.on('Runtime.consoleAPICalled', (params) => {
+      const call = Schema.decodeUnknownSync(
+        Schema.Struct({
+          type: Schema.String,
+          args: Schema.Array(
+            Schema.Struct({
+              value: Schema.optional(Schema.Unknown),
+              description: Schema.optional(Schema.String),
+            }),
+          ),
+        }),
+      )(params);
+      if (call.type === 'error')
+        record(
+          `console error: ${call.args.map((arg) => arg.description ?? String(arg.value)).join(' ')}`,
+        );
     });
   }
 }
@@ -189,54 +332,6 @@ export type Region = {
   before: Map<string, number>;
   journeyMs: number;
 };
-
-export async function beginRegion(page: Page, cdp: CDPSession) {
-  const before = await counters(cdp);
-  return { before, start: (await observed(page)).now };
-}
-
-export async function beginLoad(cdp: CDPSession) {
-  return { before: await counters(cdp), start: 0 };
-}
-
-export async function settle(page: Page) {
-  return (await quiet(page)) !== undefined;
-}
-
-export async function endRegion(
-  page: Page,
-  cdp: CDPSession,
-  region: Region,
-): Promise<Sample | undefined> {
-  const settled = await quiet(page);
-  if (settled === undefined) return undefined;
-  await cdp.send('HeapProfiler.collectGarbage');
-  const after = await counters(cdp);
-  const delta = (name: string) =>
-    (after.get(name) ?? 0) - (region.before.get(name) ?? 0);
-  const end = Math.max(settled.lastChange, region.start);
-  const tasks = settled.longTasks.filter(
-    (task) => task.start >= region.start && task.start <= end,
-  );
-  return {
-    settledMs: round(end - region.start),
-    journeyMs: round(region.journeyMs),
-    longTasks: tasks.length,
-    blockingMs: round(
-      tasks.reduce(
-        (sum, task) => sum + Math.max(0, task.duration - blockingFloorMs),
-        0,
-      ),
-    ),
-    scriptMs: round(delta('ScriptDuration') * 1000),
-    layoutMs: round(delta('LayoutDuration') * 1000),
-    styleMs: round(delta('RecalcStyleDuration') * 1000),
-    layouts: delta('LayoutCount'),
-    styleRecalcs: delta('RecalcStyleCount'),
-    heapMb: round((after.get('JSHeapUsedSize') ?? 0) / 1024 ** 2),
-    domNodes: after.get('Nodes') ?? 0,
-  };
-}
 
 function round(value: number) {
   return Math.round(value * 10) / 10;

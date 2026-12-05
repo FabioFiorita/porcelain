@@ -1,54 +1,45 @@
-import {
-  chromium,
-  type Browser,
-  type BrowserContext,
-  type Page,
-} from 'playwright';
 import { createHash } from 'node:crypto';
-import { createWriteStream, existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Schema } from 'effect';
+import type { Recorder } from '@porcelain/server/kit/isolated-server';
+import { pairingLink } from '@porcelain/contracts/access';
 import { Refusal, Usage } from '../../verify-core/cli.ts';
 import { buildIdentity } from '../../verify-core/connection.ts';
+import { DevTools } from '../../verify-core/devtools.ts';
+import { issuedLink } from '../../verify-core/fixtures.ts';
 import { repositoryRoot } from '../../verify-core/registry.ts';
+import { BrowserSession, journeySteps } from './agent-browser.ts';
 import { firstLine } from './attempts.ts';
-import { pair } from './browser.ts';
 import { registry, type WebInstance } from './instance.ts';
 import {
-  applyConditions,
-  beginLoad,
-  beginRegion,
   type Conditions,
-  endRegion,
+  conditionKeys,
   hotFunctions,
   type HotFunction,
+  isNetwork,
+  MeasuredPage,
   metricLabels,
   metricNames,
-  conditionKeys,
-  isNetwork,
   type Network,
   networkPresets,
-  observerScript,
+  type Region,
   type Sample,
-  settle,
   shift,
   type Shift,
-  trackRequests,
   summarize,
 } from './measure.ts';
 import { resolved } from './sweep.ts';
 
-type Journey = (context: { page: Page }) => Promise<void>;
-
 const heights: Record<number, number> = { 1440: 900, 1080: 810, 414: 896 };
 const cpuRates = [1, 2, 4, 6] as const;
 const maxRuns = 20;
+const pairedMs = 30_000;
 const withheld = 'A secret survived redaction, so this record was withheld.\n';
 
-export type ProfileOptions = {
+type ProfileOptions = {
   entry: string;
   journey: string | undefined;
   runs: number;
@@ -79,6 +70,7 @@ export function profileOptions(args: readonly string[]): ProfileOptions {
   const runs = Number(values.runs);
   const cpu = Number(values.cpu);
   const width = Number(values.width);
+  const network = values.network;
   if (values.route === undefined)
     throw new Usage(
       'profile needs --route <path or feature map>: the page a journey starts on, or the page whose load is measured.',
@@ -91,7 +83,6 @@ export function profileOptions(args: readonly string[]): ProfileOptions {
     throw new Usage(`--cpu takes ${cpuRates.join(', ')} (slowdown factor).`);
   if (heights[width] === undefined)
     throw new Usage('--width takes 1440, 1080 or 414, the sweep widths.');
-  const network = values.network;
   if (!isNetwork(network))
     throw new Usage(
       `--network takes ${Object.keys(networkPresets).join(' or ')}.`,
@@ -110,145 +101,157 @@ export function profileOptions(args: readonly string[]): ProfileOptions {
   };
 }
 
-function isJourney(value: unknown): value is Journey {
-  return typeof value === 'function';
-}
-
-async function loadJourney(file: string): Promise<Journey> {
-  const module: unknown = await import(pathToFileURL(file).href);
-  const journey =
-    typeof module === 'object' && module !== null && 'default' in module
-      ? module.default
-      : undefined;
-  if (!isJourney(journey))
-    throw new Usage(
-      `${file} must export default async function ({ page }) that performs the action and returns; profile waits for the page to stop changing.`,
-    );
-  return async (context) => {
-    await journey(context);
-  };
-}
-
 type Artifacts = {
-  cpuProfile?: string;
+  cpuProfile: string;
+  screenshot: string;
   heap?: string;
-  video?: boolean;
-  screenshot?: string;
+  video?: string;
 };
 type Run = { sample?: Sample; problems: string[]; hot?: HotFunction[] };
+type Setup = {
+  instance: WebInstance;
+  state: string;
+  url: URL;
+  conditions: Conditions;
+  steps: string[][] | undefined;
+  folder: string;
+};
 
 async function runOnce(
-  browser: Browser,
-  signed: Awaited<ReturnType<BrowserContext['storageState']>>,
-  url: URL,
-  conditions: Conditions,
-  journey: Journey | undefined,
-  folder: string,
+  setup: Setup,
+  name: string,
   artifacts?: Artifacts,
-): Promise<Run & { video?: string }> {
+): Promise<Run> {
+  const { conditions, steps, url, folder } = setup;
   const problems: string[] = [];
-  const context = await browser.newContext({
-    storageState: signed,
-    viewport: { width: conditions.width, height: conditions.height },
-    reducedMotion: 'reduce',
-    ...(artifacts?.video
-      ? {
-          recordVideo: {
-            dir: folder,
-            size: { width: conditions.width, height: conditions.height },
-          },
-        }
-      : {}),
-  });
+  const browser = new BrowserSession(name, ['--state', setup.state]);
+  let devtools: DevTools | undefined;
   try {
-    await context.addInitScript(observerScript);
-    const page = await context.newPage();
-    trackRequests(page);
-    page.on('pageerror', (error) =>
-      problems.push(`page error: ${firstLine(error)}`),
+    await browser.run(['open', 'about:blank']);
+    await browser.run([
+      'set',
+      'viewport',
+      String(conditions.width),
+      String(conditions.height),
+    ]);
+    devtools = await DevTools.connect(
+      (await browser.run(['get', 'cdp-url'])).trim(),
     );
-    page.on('console', (message) => {
-      if (message.type() === 'error')
-        problems.push(`console error: ${message.text()}`);
-    });
-    const cdp = await context.newCDPSession(page);
-    await applyConditions(cdp, conditions);
-    if (artifacts?.cpuProfile !== undefined) {
-      await cdp.send('Profiler.enable');
-      await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
-    }
-    const startProfile = async () => {
-      if (artifacts?.cpuProfile !== undefined) await cdp.send('Profiler.start');
-    };
-    let region;
-    if (journey === undefined) {
-      const began = await beginLoad(cdp);
-      await startProfile();
+    const page = new MeasuredPage(
+      await devtools.page(await browser.activeTarget()),
+    );
+    page.onProblem((problem) => problems.push(problem));
+    await page.prepare(conditions);
+    if (artifacts?.video !== undefined)
+      await browser.run(['record', 'start', artifacts.video]);
+    let region: Region;
+    if (steps === undefined) {
+      const began = await page.beginLoad();
+      if (artifacts !== undefined) await page.startProfile();
       const started = Date.now();
-      const response = await page.goto(url.href, { waitUntil: 'load' });
-      if (response !== null && !response.ok())
-        problems.push(`the page answered HTTP ${response.status()}`);
+      await browser.run(['open', url.href]);
       region = { ...began, journeyMs: Date.now() - started };
+      const landed = new URL((await browser.run(['get', 'url'])).trim());
+      if (landed.pathname !== url.pathname)
+        problems.push(`landed on ${landed.pathname} instead`);
     } else {
-      await page.goto(url.href, { waitUntil: 'load' });
-      if (!(await settle(page)))
-        problems.push('the starting page kept changing for 30 s');
-      const began = await beginRegion(page, cdp);
-      await startProfile();
-      const started = Date.now();
-      await journey({ page }).catch(async (error: unknown) => {
-        await page.screenshot({ path: join(folder, 'journey-failed.png') });
-        throw new Refusal(
-          `the journey failed: ${firstLine(error)}; its last screen is journey-failed.png`,
-          { cause: error },
+      await browser.run(['open', url.href]);
+      const unsettled = await page.settle();
+      if (unsettled !== undefined)
+        problems.push(
+          `the starting page kept changing for 30 s (${unsettled})`,
         );
-      });
+      const began = await page.beginRegion();
+      if (artifacts !== undefined) await page.startProfile();
+      const started = Date.now();
+      for (const step of steps)
+        await browser.run(step).catch(async (error: unknown) => {
+          await browser.run(['screenshot', join(folder, 'journey-failed.png')]);
+          throw new Refusal(
+            `the journey failed at "${step.join(' ')}": ${firstLine(error)}; its last screen is journey-failed.png`,
+            { cause: error },
+          );
+        });
       region = { ...began, journeyMs: Date.now() - started };
     }
-    const landed = new URL(page.url());
-    if (journey === undefined && landed.pathname !== url.pathname)
-      problems.push(`landed on ${landed.pathname} instead`);
-    const sample = await endRegion(page, cdp, region);
+    const sample = await page.endRegion(region);
     if (sample === undefined)
-      problems.push('the page kept changing for 30 s after the action');
+      problems.push(
+        `the page kept changing for 30 s after the action (${await page.unsettled()})`,
+      );
     let hot: HotFunction[] | undefined;
-    if (artifacts?.cpuProfile !== undefined) {
-      const { profile } = Schema.decodeUnknownSync(
-        Schema.Struct({ profile: Schema.Unknown }),
-      )(await cdp.send('Profiler.stop'));
+    if (artifacts !== undefined) {
+      const profile = await page.stopProfile();
       await writeFile(artifacts.cpuProfile, JSON.stringify(profile), {
         mode: 0o600,
       });
       hot = hotFunctions(profile);
+      if (artifacts.heap !== undefined) await page.heapSnapshot(artifacts.heap);
+      if (artifacts.video !== undefined) await browser.run(['record', 'stop']);
+      await browser.run(['screenshot', artifacts.screenshot]);
     }
-    if (artifacts?.heap !== undefined) await heapSnapshot(cdp, artifacts.heap);
-    if (artifacts?.screenshot !== undefined)
-      await page.screenshot({ path: artifacts.screenshot });
-    const video = page.video();
     return {
       ...(sample === undefined ? {} : { sample }),
       problems,
       ...(hot === undefined ? {} : { hot }),
-      ...(video === null ? {} : { video: await video.path() }),
     };
   } finally {
-    await context.close();
+    devtools?.close();
+    await browser.close();
   }
 }
 
-async function heapSnapshot(
-  cdp: Awaited<ReturnType<BrowserContext['newCDPSession']>>,
+export function portableRoute(
+  path: string,
+  {
+    projectId,
+    worktreeId,
+    environmentId,
+  }: { projectId: string; worktreeId: string; environmentId: string },
+): string {
+  return path
+    .split('/')
+    .map((segment) =>
+      segment === projectId
+        ? '$projectId'
+        : segment === worktreeId
+          ? '$worktreeId'
+          : segment === environmentId
+            ? '$environmentId'
+            : segment,
+    )
+    .join('/');
+}
+
+async function pairedState(
+  instance: WebInstance,
   file: string,
+  recorder: Recorder,
 ) {
-  const stream = createWriteStream(file, { mode: 0o600 });
-  const write = (event: { chunk: string }) => stream.write(event.chunk);
-  cdp.on('HeapProfiler.addHeapSnapshotChunk', write);
-  await cdp.send('HeapProfiler.enable');
-  await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
-  cdp.off('HeapProfiler.addHeapSnapshotChunk', write);
-  await new Promise<void>((done, fail) =>
-    stream.end((error?: Error | null) => (error ? fail(error) : done())),
+  const grant = await issuedLink(
+    instance.detail.manifest,
+    'Profile browser',
+    false,
+    recorder,
   );
+  recorder.secret(grant.code);
+  const browser = new BrowserSession(`profile-${instance.id}-pairing`);
+  try {
+    await browser.run([
+      'open',
+      `${instance.detail.web}${pairingLink({ addresses: [''], code: grant.code, environmentId: grant.environmentId })}`,
+    ]);
+    await browser.run([
+      'wait',
+      '--fn',
+      "location.pathname !== '/pair' && location.hash === ''",
+      '--timeout',
+      String(pairedMs),
+    ]);
+    await browser.run(['state', 'save', file]);
+  } finally {
+    await browser.close();
+  }
 }
 
 const sampleSchema = Schema.Struct({
@@ -355,20 +358,22 @@ export async function profile(
   const journey =
     options.journey === undefined
       ? undefined
-      : await loadJourney(options.journey);
+      : await readFile(options.journey, 'utf8');
+  const steps = journey === undefined ? undefined : journeySteps(journey);
+  if (steps !== undefined && steps.length === 0)
+    throw new Usage(
+      `${options.journey ?? 'The journey'} has no steps: write one agent-browser command per line.`,
+    );
   const conditions: Conditions = {
-    route: path,
+    route: portableRoute(path, instance.detail),
     journey:
       options.journey === undefined
         ? null
         : relative(repositoryRoot, options.journey),
     journeyHash:
-      options.journey === undefined
+      journey === undefined
         ? null
-        : createHash('sha256')
-            .update(await readFile(options.journey))
-            .digest('hex')
-            .slice(0, 12),
+        : createHash('sha256').update(journey).digest('hex').slice(0, 12),
     cpu: options.cpu,
     network: options.network,
     width: options.width,
@@ -380,27 +385,23 @@ export async function profile(
   const record = await registry.evidence(instance).claim('profile', 'json');
   const folder = record.replace(/\.json$/, '');
   await mkdir(folder, { recursive: true, mode: 0o700 });
-  const url = new URL(path, instance.detail.web);
+  const state = join(instance.folder, 'profile-state.json');
+  const setup: Setup = {
+    instance,
+    state,
+    url: new URL(path, instance.detail.web),
+    conditions,
+    steps,
+    folder,
+  };
   const samples: Sample[] = [];
   const problems: string[] = [];
   const files: Record<string, string> = {};
   let hot: HotFunction[] = [];
-  const browser = await chromium.launch();
   try {
-    const pairing = await browser.newContext();
-    const signed = await pair(await pairing.newPage(), instance, recorder).then(
-      () => pairing.storageState({ indexedDB: true }),
-    );
-    await pairing.close();
+    await pairedState(instance, state, recorder);
     for (let run = 1; run <= options.runs; run += 1) {
-      const result = await runOnce(
-        browser,
-        signed,
-        url,
-        conditions,
-        journey,
-        folder,
-      );
+      const result = await runOnce(setup, `profile-${instance.id}-${run}`);
       if (result.sample !== undefined) samples.push(result.sample);
       problems.push(...result.problems.map((line) => `run ${run}: ${line}`));
     }
@@ -410,15 +411,11 @@ export async function profile(
       ...(options.heap
         ? { heap: join(folder, 'evidence-run.heapsnapshot') }
         : {}),
-      ...(options.video ? { video: true } : {}),
+      ...(options.video ? { video: join(folder, 'evidence-run.webm') } : {}),
     };
     const evidence = await runOnce(
-      browser,
-      signed,
-      url,
-      conditions,
-      journey,
-      folder,
+      setup,
+      `profile-${instance.id}-evidence`,
       artifacts,
     );
     problems.push(...evidence.problems.map((line) => `evidence run: ${line}`));
@@ -427,19 +424,21 @@ export async function profile(
       ['CPU profile', artifacts.cpuProfile],
       ['final screen', artifacts.screenshot],
       ['heap snapshot', artifacts.heap],
-      ['video', evidence.video],
+      ['video', artifacts.video],
     ] as const)
       if (file !== undefined && existsSync(file))
         files[name] = relative(folder, file);
     if (options.video && files['video'] === undefined)
       problems.push(
-        'the video was not saved: Playwright needs its ffmpeg (pnpm exec playwright install ffmpeg)',
+        'the video was not saved: agent-browser records with ffmpeg on PATH (agent-browser doctor)',
       );
   } catch (error) {
     problems.push(`The profile stopped: ${firstLine(error)}`);
   } finally {
-    await browser.close();
+    await rm(state, { force: true });
   }
+  if (existsSync(join(folder, 'journey-failed.png')))
+    files['failed journey'] = 'journey-failed.png';
   const safe = (text: string) => {
     const clean = redactor.text(recorder.scrub(text));
     return recorder.leaks(clean) > 0 ? withheld : clean;
@@ -481,10 +480,14 @@ export async function profile(
 
 const significant = 0.05;
 
+function probability(p: number) {
+  return p < 0.001 ? '< 0.001' : String(p);
+}
+
 function verdict(change: Shift): string {
   if (change.direction === 'same' || change.p >= significant)
-    return `within noise (p ${change.p})`;
-  return `${change.direction === 'higher' ? 'worse' : 'better'} (p ${change.p})`;
+    return `within noise (p ${probability(change.p)})`;
+  return `${change.direction === 'higher' ? 'worse' : 'better'} (p ${probability(change.p)})`;
 }
 
 export function compareProfiles(
@@ -510,7 +513,7 @@ export function compareProfiles(
       : `${to >= from ? '+' : ''}${Math.round(((to - from) / from) * 100)}%`;
   const commit = (record: ProfileRecord) =>
     `${record.build.commit?.slice(0, 10) ?? 'unknown'}${record.build.dirty ? ' (dirty)' : ''}`;
-  return `Before ${commit(before)}, after ${commit(after)}; ${before.samples.length} and ${after.samples.length} runs. Lower is better for every metric; "better" or "worse" means a one-sided Mann-Whitney test puts the shift below p ${significant}; more runs separate smaller changes.
+  return `Before ${commit(before)}, after ${commit(after)}; ${before.samples.length} and ${after.samples.length} runs. Lower is better for every metric; "better" or "worse" means a one-sided Mann-Whitney test puts the shift below p ${significant}; more runs separate smaller changes. With eleven metrics, one may cross that line by chance: weigh the metric the change targets.
 
 | Metric | Before median (min–max) | After median (min–max) | Change | Verdict |
 | --- | ---: | ---: | ---: | --- |

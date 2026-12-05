@@ -2,7 +2,6 @@ import { pairingLink } from '@porcelain/contracts/access';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { REMOTE_COMPUTER_NAME } from '@porcelain/server/kit/remote-computer';
@@ -19,12 +18,10 @@ import {
   serverOptions,
   serverRead,
 } from '../../verify-core/fixtures.ts';
+import { agentBrowser } from './agent-browser.ts';
 import { registry, type WebInstance } from './instance.ts';
 import { start, serve, vp, remoteRequest, remoteFailed } from './start.ts';
 
-const agentBrowser = fileURLToPath(
-  new URL('../../node_modules/.bin/agent-browser', import.meta.url),
-);
 const remoteReadyMs = 90 * 1000;
 const remotePollMs = 200;
 const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instance <id>]
@@ -45,11 +42,13 @@ const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instanc
              [--board-directory <folder>]
                           compare mapped roles with approved HTML; write Markdown and JSON;
                           fail on style mismatches, missing roles or unavailable pages
-  profile --route <path|feature map> [--journey <file.ts>] [--runs 10] [--cpu 1|2|4|6]
+  profile --route <path|feature map> [--journey <steps.txt>] [--runs 10] [--cpu 1|2|4|6]
           [--network none|slow-4g] [--width 1440|1080|414] [--heap] [--video]
                           time loading the route, or a journey from it, over fresh paired
                           browsers; record the medians, long tasks, layout and heap, then
                           one evidence run with a CPU profile and its hottest functions
+  outage-script           write the page script that refuses or holds API requests and drops
+                          or holds live frames; print its path for agent-browser --init-script
   profile-compare <before.json> <after.json>
                           compare two profile records taken under the same conditions;
                           refuse when the conditions differ
@@ -244,6 +243,7 @@ async function command(args: readonly string[]): Promise<string> {
       'sweep',
       'board-diff',
       'profile',
+      'outage-script',
     ].includes(name)
   )
     throw new Usage(usage);
@@ -253,6 +253,12 @@ async function command(args: readonly string[]): Promise<string> {
       const { boardDiff } = await import('./board-diff.ts');
       return boardDiff(instance, args);
     });
+  if (name === 'outage-script') {
+    const { outageScript } = await import('./outage.ts');
+    const file = join(instance.folder, 'outage.js');
+    writeFileSync(file, outageScript(), { mode: 0o600 });
+    return `${file}\n`;
+  }
   if (name === 'profile')
     return registry.drive(instance, args, async () => {
       const { profile } = await import('./profile.ts');

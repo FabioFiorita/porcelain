@@ -1,8 +1,10 @@
 import { expect, it } from 'vite-plus/test';
 import { Refusal, Usage } from '../../verify-core/cli.ts';
+import { journeySteps } from './agent-browser.ts';
 import { hotFunctions, shift } from './measure.ts';
 import {
   compareProfiles,
+  portableRoute,
   profileOptions,
   type ProfileRecord,
 } from './profile.ts';
@@ -47,7 +49,7 @@ it('calls a fully separated slowdown worse and an unchanged metric within noise'
     record([1500, 1510, 1520, 1530, 1540]),
   );
   expect(table).toContain(
-    '| time until the page and network stop changing (ms) | 1020 (1000–1040) | 1520 (1500–1540) | +49% | worse (p 0.004) |',
+    '| time until the page and its data requests stop changing (ms) | 1020 (1000–1040) | 1520 (1500–1540) | +49% | worse (p 0.004) |',
   );
   expect(table).toContain(
     '| DOM nodes | 1548 (1548–1548) | 1548 (1548–1548) | +0% | within noise (p 1) |',
@@ -118,4 +120,29 @@ it('refuses a single run because one sample cannot separate a change from noise'
   expect(() =>
     profileOptions(['profile', '--route', '/', '--runs', '1']),
   ).toThrow(Usage);
+});
+
+it('reads one agent-browser command per journey line and keeps quoted words whole', () => {
+  expect(
+    journeySteps(
+      "find role treeitem click --name README.md\n\n  wait --fn \"document.title === 'Porcelain'\"\nfill @e3 ''\n",
+    ),
+  ).toEqual([
+    ['find', 'role', 'treeitem', 'click', '--name', 'README.md'],
+    ['wait', '--fn', "document.title === 'Porcelain'"],
+    ['fill', '@e3', ''],
+  ]);
+  expect(() => journeySteps('wait --text "open')).toThrow(
+    'The journey line wait --text "open leaves a quote open.',
+  );
+});
+
+it('records a route by its fixture names so two worktrees compare the same page', () => {
+  expect(
+    portableRoute('/2ae8eda6/0a57b44a', {
+      projectId: '2ae8eda6',
+      worktreeId: '0a57b44a',
+      environmentId: 'e1',
+    }),
+  ).toBe('/$projectId/$worktreeId');
 });
