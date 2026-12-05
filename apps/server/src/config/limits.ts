@@ -380,7 +380,7 @@ export const LIMITS: Limits = {
     files: 5,
     flushEvery: Duration.seconds(1),
     stallSampleEvery: Duration.seconds(10),
-    stallThresholdMs: SECOND_MS,
+    stallThresholdMs: 750,
   },
   liveUpdates: {
     maxConnections: 64,

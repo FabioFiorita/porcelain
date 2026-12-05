@@ -1,19 +1,23 @@
-import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
+import { performance } from 'node:perf_hooks';
 import { Effect, Layer } from 'effect';
 import { EventLoopSampler } from '../../ports/event-loop-sampler.ts';
 
-const RESOLUTION_MS = 20;
+const TICK_MS = 250;
 
 export const nodeEventLoopSamplerLayer = Layer.effect(
   EventLoopSampler,
   Effect.gen(function* () {
-    const histogram = yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        const created = monitorEventLoopDelay({ resolution: RESOLUTION_MS });
-        created.enable();
-        return created;
-      }),
-      (created) => Effect.sync(() => created.disable()),
+    let longestLateMs = 0;
+    let expected = performance.now() + TICK_MS;
+    yield* Effect.acquireRelease(
+      Effect.sync(() =>
+        setInterval(() => {
+          const now = performance.now();
+          longestLateMs = Math.max(longestLateMs, now - expected);
+          expected = now + TICK_MS;
+        }, TICK_MS).unref(),
+      ),
+      (timer) => Effect.sync(() => clearInterval(timer)),
     );
     let utilization = performance.eventLoopUtilization();
     let usage = process.cpuUsage();
@@ -26,11 +30,8 @@ export const nodeEventLoopSamplerLayer = Layer.effect(
         );
         const cpu = process.cpuUsage(usage);
         const memory = process.memoryUsage();
-        const longestDelayMs = Math.max(
-          0,
-          histogram.max / 1_000_000 - RESOLUTION_MS,
-        );
-        histogram.reset();
+        const longestDelayMs = longestLateMs;
+        longestLateMs = 0;
         utilization = nextUtilization;
         usage = process.cpuUsage();
         return {
