@@ -13,7 +13,7 @@ ab --session web-<instance> screenshot <evidence>/sidebar-closed.png
 
 `open` echoes the pairing link: keep it out of evidence and PR bodies. `snapshot -i` lists interactive elements with refs (`@e27`) taken from the accessibility tree; refs change after the page changes, so snapshot again before the next click. `eval` reaches `window.porcelainAgent` in development builds. `record start <file.webm>` and `record stop` capture a video of the journey, `console` and `errors` read the page's diagnostics, and `network requests --filter /api/` lists the API traffic.
 
-`network route` can abort a request or answer it with a JSON body. Holding a request, answering with a status, or refusing or holding WebSocket frames needs [failure injection](failure-injection.md), which attaches Playwright to this same browser.
+`network route` can abort a request or answer it with a JSON body. Holding a request, answering with a status, or dropping or holding the live connection needs [failure injection](failure-injection.md), a page script loaded with `--init-script`.
 
 Timing and profiling belong to `$C profile`, which drives Chrome DevTools directly with CPU and network slowdowns, repeated runs and a statistical comparison that agent-browser's `profiler` and `vitals` do not provide.
 
