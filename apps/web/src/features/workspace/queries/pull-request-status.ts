@@ -2,7 +2,6 @@ import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import {
-  readProjectCheckLog,
   watchProjectPullStatus,
   watchPullStatusView,
 } from '@porcelain/client/projects';
@@ -18,6 +17,13 @@ import { useBranchChanges } from '@/features/changes/index';
 import type { Connection } from '@/shared/workspace/connection';
 import { pageActivity } from '../adapters/page-activity';
 
+const inactiveWalkthrough = Atom.make(
+  AsyncResult.initial<Atom.Success<ReturnType<typeof readWalkthrough>>>(),
+);
+const inactiveReviewed = Atom.make(
+  AsyncResult.initial<Atom.Success<ReturnType<typeof readReviewedFiles>>>(),
+);
+
 export function usePullRequestStatus(
   connection: Connection,
   projectId: string,
@@ -29,28 +35,6 @@ export function usePullRequestStatus(
     refresh: useAtomRefresh(watchProjectPullStatus(input)),
   };
 }
-
-export function useCheckLog(input: {
-  connection: Connection;
-  projectId: string;
-  number: number;
-  jobId: number;
-  from: string | undefined;
-  to: string | undefined;
-}) {
-  const result = useAtomValue(readProjectCheckLog(input));
-  return {
-    read: Option.getOrUndefined(AsyncResult.value(result)),
-    failed: AsyncResult.isFailure(result),
-  };
-}
-
-const inactiveWalkthrough = Atom.make(
-  AsyncResult.initial<Atom.Success<ReturnType<typeof readWalkthrough>>>(),
-);
-const inactiveReviewed = Atom.make(
-  AsyncResult.initial<Atom.Success<ReturnType<typeof readReviewedFiles>>>(),
-);
 
 export function useBranchStanding(
   connection: Connection,

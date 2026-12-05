@@ -30,7 +30,6 @@ export const archivePullRequestDialog = createAlertDialogController<{
   number: number;
   options: ArchivePullRequestRequest['options'];
   requestId: string;
-  beforeLeave: () => void;
 }>();
 
 export const mergePullRequestDialog = createAlertDialogController<{
