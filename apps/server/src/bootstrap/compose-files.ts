@@ -31,6 +31,7 @@ import { ReadPreviewFileUseCase } from '../use-cases/files/read-preview-file.ts'
 import { filesRoutes } from '../http/routes/files/files-api.ts';
 import { CheckWorktreeUseCasePort } from '../ports/check-worktree-use-case-port.ts';
 import { InvalidateReviewedMarksUseCasePort } from '../ports/invalidate-reviewed-marks-use-case-port.ts';
+import { MoveFilePreferencesUseCasePort } from '../ports/move-file-preferences-use-case-port.ts';
 import { WorktreeAccess } from '../runtime/worktree-access.ts';
 import { EditFileUseCase } from '../use-cases/files/edit-file.ts';
 import { ListDirectoryUseCase } from '../use-cases/files/list-directory.ts';
@@ -45,6 +46,7 @@ type FilesDependencies = {
   shared: Shared;
   checkWorktree: CheckWorktreeUseCasePort;
   invalidateReviewedMarks: InvalidateReviewedMarksUseCasePort;
+  moveFilePreferences: MoveFilePreferencesUseCasePort;
 };
 
 export function composeFiles(
@@ -82,6 +84,10 @@ export function composeFiles(
     Layer.succeed(
       InvalidateReviewedMarksUseCasePort,
       dependencies.invalidateReviewedMarks,
+    ),
+    Layer.succeed(
+      MoveFilePreferencesUseCasePort,
+      dependencies.moveFilePreferences,
     ),
     Layer.succeed(EventPublisher, events),
     Layer.succeed(Logger, logger),

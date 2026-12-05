@@ -37,3 +37,4 @@ export {
 
 export * from './archive-branch.ts';
 export * from './pull-request-worktree.ts';
+export * from './move-file-preferences.ts';

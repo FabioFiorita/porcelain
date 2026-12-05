@@ -44,6 +44,7 @@ import {
   InspectProjectRepositoryService,
   ListExpiredWorktreesService,
   ListFilePreferencesService,
+  MoveFilePreferencesService,
   ListProjectWorktreesService,
   ReadRepositoryOriginService,
   RecordWorktreeCatalogService,
@@ -75,6 +76,7 @@ import { RegisterProjectUseCase } from '../use-cases/projects/register-project.t
 import { RemoveProjectUseCase } from '../use-cases/projects/remove-project.ts';
 import { RenameProjectUseCase } from '../use-cases/projects/rename-project.ts';
 import { SetFilePreferenceUseCase } from '../use-cases/projects/set-file-preference.ts';
+import { MoveFilePreferencesUseCase } from '../use-cases/projects/move-file-preferences.ts';
 import { type ComposeContext } from './compose-context.ts';
 import { type Shared } from './compose-shared.ts';
 import { type Stores } from './compose-stores.ts';
@@ -164,6 +166,7 @@ export function composeProjects(
     BrowseProjectFoldersService.layer,
     ListFilePreferencesService.layer,
     SetFilePreferenceService.layer,
+    MoveFilePreferencesService.layer,
     ListExpiredWorktreesService.layer,
     CollectAbsentWorktreesService.layer,
   ).pipe(Layer.provideMerge(ports));
@@ -174,6 +177,7 @@ export function composeProjects(
     BrowseProjectFoldersUseCase.layer,
     ListFilePreferencesUseCase.layer,
     SetFilePreferenceUseCase.layer,
+    MoveFilePreferencesUseCase.layer,
     CollectAbsentWorktreesUseCase.layer,
   ).pipe(Layer.provideMerge(services));
   const admission = Layer.mergeAll(InventoryScanCoordinator.layer).pipe(
@@ -220,6 +224,7 @@ export function composeProjects(
         browseProjectFolders: yield* BrowseProjectFoldersUseCase,
         listFilePreferences: yield* ListFilePreferencesUseCase,
         setFilePreference: yield* SetFilePreferenceUseCase,
+        moveFilePreferences: yield* MoveFilePreferencesUseCase,
         collectAbsentWorktrees: yield* CollectAbsentWorktreesUseCase,
       };
       return {

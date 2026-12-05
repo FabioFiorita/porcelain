@@ -9,6 +9,7 @@ export { ForgetProjectRecordsService } from './forget-project-records-service.ts
 export { InspectProjectRepositoryService } from './inspect-project-repository-service.ts';
 export { ListExpiredWorktreesService } from './list-expired-worktrees-service.ts';
 export { ListFilePreferencesService } from './list-file-preferences-service.ts';
+export { MoveFilePreferencesService } from './move-file-preferences-service.ts';
 export { ListKnownWorktreesService } from './list-known-worktrees-service.ts';
 export { ListProjectWorktreesService } from './list-project-worktrees-service.ts';
 export { ListRegisteredProjectsService } from './list-registered-projects-service.ts';

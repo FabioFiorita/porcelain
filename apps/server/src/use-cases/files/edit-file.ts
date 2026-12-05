@@ -11,6 +11,7 @@ import { Cause, Effect, Context, Layer } from 'effect';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 import { Logger } from '../../ports/logger.ts';
 import { InvalidateReviewedMarksUseCasePort } from '../../ports/invalidate-reviewed-marks-use-case-port.ts';
+import { MoveFilePreferencesUseCasePort } from '../../ports/move-file-preferences-use-case-port.ts';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { type WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 
@@ -32,8 +33,32 @@ export class EditFileUseCase extends Context.Service<
       const editFileCapability = yield* EditFileService;
       const invalidateReviewedMarksCapability =
         yield* InvalidateReviewedMarksUseCasePort;
+      const moveFilePreferencesCapability =
+        yield* MoveFilePreferencesUseCasePort;
       const eventsCapability = yield* EventPublisher;
       const loggerCapability = yield* Logger;
+      const operationMovePreferences = Effect.fn(
+        'EditFileUseCase.movePreferences',
+      )(function* (
+        projectId: string,
+        input: EditFileRequest,
+      ): Effect.fn.Return<void> {
+        if (input.kind !== 'move' && input.kind !== 'trash') return;
+        const moved = moveFilePreferencesCapability.execute({
+          projectId,
+          path: input.path,
+          destination: input.kind === 'move' ? input.destination : undefined,
+        });
+        yield* Effect.catchCause(moved, (cause) =>
+          Effect.sync(() =>
+            loggerCapability.failure({
+              kind: 'file-preferences',
+              projectId,
+              error: Cause.squash(cause),
+            }),
+          ),
+        );
+      });
       const operationAnnounce = Effect.fn('EditFileUseCase.announce')(
         function* (
           worktreeId: string,
@@ -69,14 +94,22 @@ export class EditFileUseCase extends Context.Service<
               : input.kind === 'copy'
                 ? [input.destination]
                 : [input.path];
+          let projectId: string | undefined;
           return yield* accessCapability.write(
             worktreeId,
-            (worktree) =>
-              editFileCapability.execute({
+            (worktree) => {
+              projectId = worktree.projectId;
+              return editFileCapability.execute({
                 worktreeId: worktree.id,
                 command: input,
+              });
+            },
+            () =>
+              Effect.gen(function* () {
+                yield* operationAnnounce(worktreeId, paths);
+                if (projectId !== undefined)
+                  yield* operationMovePreferences(projectId, input);
               }),
-            () => operationAnnounce(worktreeId, paths),
           );
         }),
       };

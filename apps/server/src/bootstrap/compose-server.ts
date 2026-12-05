@@ -357,6 +357,7 @@ function serverResources(
           shared,
           checkWorktree,
           invalidateReviewedMarks: reviews.invalidateReviewedMarks,
+          moveFilePreferences: projects.moveFilePreferences,
         });
         const plannerContext = yield* Layer.build(
           Layer.mergeAll(
