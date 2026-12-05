@@ -40,7 +40,6 @@ export type Conditions = {
 
 export const conditionKeys = [
   'route',
-  'journey',
   'journeyHash',
   'cpu',
   'network',
@@ -414,6 +413,6 @@ export function shift(
   const tail = counts.slice(extreme).reduce((sum, count) => sum + count, 0);
   return {
     direction: higher > lower ? 'higher' : 'lower',
-    p: Math.round((tail / total) * 1000) / 1000,
+    p: Math.round(Math.min(1, (2 * tail) / total) * 1000) / 1000,
   };
 }

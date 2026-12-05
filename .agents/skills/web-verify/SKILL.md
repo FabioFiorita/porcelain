@@ -83,7 +83,7 @@ $C profile-compare <before NNN-profile.json> <after NNN-profile.json>
   Each run launches a fresh agent-browser session with the paired state, attaches Chrome DevTools, opens the route and waits for the DOM and its data requests to go quiet, then times the steps until the page stops changing again. A failing step saves `journey-failed.png`.
 
 - Each of the runs (default 10) records settle time, long tasks, blocking time, script, layout and style time, layout and style counts, JS heap after GC and DOM nodes. One more evidence run, excluded from the numbers, saves a `.cpuprofile`, its hottest functions with source lines, and the final screen; `--heap` adds a heap snapshot and `--video` a recording. `--cpu 4` and `--network slow-4g` slow the browser the way a laptop on battery or a weak connection would.
-- For "before", start an instance from a worktree on the base commit and run the identical command there. `profile-compare` refuses records whose route, journey, CPU, network, size or web mode differ, and marks a metric better or worse only when a one-sided Mann-Whitney test gives p < 0.05. Put its table, the hottest functions and the commits in the PR body.
+- For "before", start an instance from a worktree on the base commit and run the identical command there. `profile-compare` refuses records whose route, journey, CPU, network, size or web mode differ, and marks a metric better or worse only when a two-sided Mann-Whitney test gives p < 0.05. Put its table, the hottest functions and the commits in the PR body.
 - These are Vite development numbers: compare a profile only with another profile.
 
 ## Inject browser failures

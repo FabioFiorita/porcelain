@@ -513,7 +513,7 @@ export function compareProfiles(
       : `${to >= from ? '+' : ''}${Math.round(((to - from) / from) * 100)}%`;
   const commit = (record: ProfileRecord) =>
     `${record.build.commit?.slice(0, 10) ?? 'unknown'}${record.build.dirty ? ' (dirty)' : ''}`;
-  return `Before ${commit(before)}, after ${commit(after)}; ${before.samples.length} and ${after.samples.length} runs. Lower is better for every metric; "better" or "worse" means a one-sided Mann-Whitney test puts the shift below p ${significant}; more runs separate smaller changes. With eleven metrics, one may cross that line by chance: weigh the metric the change targets.
+  return `Before ${commit(before)}, after ${commit(after)}; ${before.samples.length} and ${after.samples.length} runs. Lower is better for every metric; "better" or "worse" means a two-sided Mann-Whitney test puts the shift below p ${significant}; more runs separate smaller changes. With eleven metrics, one may cross that line by chance: weigh the metric the change targets.
 
 | Metric | Before median (min–max) | After median (min–max) | Change | Verdict |
 | --- | ---: | ---: | ---: | --- |
