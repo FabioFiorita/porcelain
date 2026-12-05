@@ -3221,10 +3221,10 @@ export function probeLoose(left: string, right: string): boolean {
   },
   {
     rule: 'mobile-tabs-are-peers',
-    validPath: 'apps/mobile/src/app/index.tsx',
+    validPath: 'apps/mobile/src/app/+not-found.tsx',
     path: 'apps/mobile/src/shell/app-key-commands.ts',
     valid:
-      'import { Redirect } from \'expo-router\'; export default function Index() { return <Redirect href="/(tabs)/(walkthrough)/walkthrough" />; }',
+      "import { tabHref } from '../shared/rules/tab-href'; export default function NotFound({ router }) { router.dismissTo(tabHref('walkthrough')); return null; }",
     invalid:
       'export const open = (router, root) => router.navigate(`/(tabs)/(${root})/${root}`);',
     errors: 1,
