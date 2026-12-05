@@ -193,7 +193,7 @@ function formatTraceSummary(
             ]),
         ]).map((row) => `  ${row}`)),
     '',
-    'Spans, most total time first (every request; other spans only when 50ms or slower, or failed)',
+    'Spans, most total time first (every request; other spans only when 50ms or slower)',
     ...table([
       ['span', 'count', 'total', 'p50', 'p90', 'max', 'failed', 'interrupted'],
       ...summary.spans
