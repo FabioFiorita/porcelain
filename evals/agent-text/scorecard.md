@@ -58,10 +58,10 @@ From fanotify logs of every file open during the runs:
 ## Deleted under the prune rules
 
 - From `AGENTS.md`: 10.1 KB of prose that restated lints and checks, the testing table, CI lanes, release details and the code map (rule 2).
-- `CONTRIBUTING.md` and `ui-review` (addendum rule).
-- Kept as untested, after review: `server-verify`, `web-verify` (skill, references and maps) and `verify-core/evidence.md`. Deviation 6 means the runs could not exercise them, so rule 1's own treatment of untestable text applies: reported untested, not deleted. They also hold privacy rules (pairing links, credentials and the person's own browser) that no check enforces yet.
+- `CONTRIBUTING.md` (addendum rule).
+- Kept as untested, after review: `server-verify`, `web-verify` (skill, references and maps), `verify-core/evidence.md` and `ui-review` (neither task changed visible UI). Deviation 6 means the runs could not exercise them, so rule 1's own treatment of untestable text applies: reported untested, not deleted. They also hold privacy rules (pairing links, credentials and the person's own browser) that no check enforces yet.
 - Untested and kept: `release`, `desktop-verify`, `mobile-verify`, `bug-loop`.
-- Added back to `AGENTS.md` after review, because no check enforces them: secrets stay out of output, screenshots and PR bodies; a one-way approval names a head commit and is asked again after any push.
+- Added back to `AGENTS.md` after review, because no check enforces them: secrets stay out of output, screenshots and PR bodies; a one-way approval names a head commit and is asked again after any push. Visible changes again need before-and-after screenshots.
 
 ## Recurring failure modes turned into checks
 
