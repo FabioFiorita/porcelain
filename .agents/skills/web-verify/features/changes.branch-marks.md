@@ -1,15 +1,15 @@
 ---
 route: /
 selectors:
-  - "Side panel"
-  - "Review"
-  - "Branch"
-  - "Mark reviewed"
-  - "Mark "
-  - " as reviewed"
-  - "Unmark "
-  - " as unreviewed"
-  - "Mark as reviewed"
+  - 'Side panel'
+  - 'Review'
+  - 'Branch'
+  - 'Mark reviewed'
+  - 'Mark '
+  - ' as reviewed'
+  - 'Unmark '
+  - ' as unreviewed'
+  - 'Mark as reviewed'
 tests:
   - apps/web/spec/integration/changes-branch-marks.test.tsx
 api:
@@ -19,51 +19,3 @@ api:
   - PUT /api/worktrees/:worktreeId/reviewed
   - PUT /api/worktrees/:worktreeId/reviewed-bulk
 ---
-
-# changes.branch-marks
-
-A file marked reviewed in the branch review is reviewed only for the checked-out branch: switching the worktree to another branch shows the file unreviewed there, and switching back shows the mark again, live and without a reload.
-
-## How to get to it (user POV)
-
-- Workspace → button "Side panel" → tab "Changes" → tab "Branch" → button "<file> · <status>" → the document bar's toggle button "Reviewed" (shortcut R; `aria-pressed` shows the state). It is the only reviewed control in a single-file view.
-- Right-click the file row in the Branch list → menuitem "Mark as reviewed" (it reads "Unmark as reviewed" once marked).
-- The Branch document ("All branch changes") toolbar has a bulk "Mark all … reviewed" button.
-
-## Driving it with browser
-
-Preconditions: [surface baseline](README.md).
-
-### Setup
-
-```sh
-git -C "$REPO" switch -c feature
-printf 'first line\n' > "$REPO/notes.md"
-git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
-```
-
-1. Navigate to `/`
-   Expect: title "Review — repository"; tab "Review" selected.
-2. Click button `Side panel`, then click tab `Changes`
-   Expect: tabs "Uncommitted" and "Branch".
-3. Click tab `Branch`
-   Expect: text "1 commit on feature since main"; buttons "README.md · modified" and "notes.md · added".
-4. Click button `notes.md · added`
-   Expect: the sheet closes; title "notes.md — repository"; toolbar "notes.md" over "notes.md · on the branch"; text "first line"; toggle button "Reviewed" with `aria-pressed="false"` and no separate "Mark reviewed" button.
-5. Click button `Reviewed`
-   Expect: `button "Reviewed" [pressed]`. `$C server reviewed-files refs/heads/feature` lists notes.md in `marks`; `$C server reviewed-files` (the uncommitted review) lists none.
-6. On disk, while the page stays open: `git -C "$REPO" switch -c copy`
-   Then Wait for button `Reviewed` with `aria-pressed="false"`; `$C server reviewed-files refs/heads/copy` lists no mark.
-7. On disk: `git -C "$REPO" switch feature`
-   Then Wait for button `Reviewed` with `aria-pressed="true"` again.
-
-### Observable proof
-
-Reload the current URL: Reviewed persists. `$C server reviewed-files <branch ref>` distinguishes feature/copy; mark PUT and branch-scoped GETs answer 200.
-
-Automated coverage: `changes-branch-marks.test.tsx`.
-
-## Gotchas
-
-- The single-file view has one reviewed control, the bar's "Reviewed" toggle; the Branch row context menu → Mark as reviewed is the other way in.
-- Wait for live branch selection. README’s initial change is also committed by add --all. Setup leaves feature/copy; reset before another map.

@@ -23,7 +23,7 @@ For the server, the route's contract in `packages/contracts/src` is the map. No 
 
 ## 2. Reproduce twice
 
-Start the surface's skill (`web-verify`, `desktop-verify`, `mobile-verify`, `server-verify`) on the base and follow the map to the reported path. Drive what a person does; state inspection may confirm the broken state, never cause it. Capture the final state that tells correct from broken: a screenshot, a recording, or for the server the HTTP transcript.
+Start the surface's verification (the `web-verify` or `server-verify` CLI, or the `desktop-verify` or `mobile-verify` skill) on the base and follow the map to the reported path. Drive what a person does; state inspection may confirm the broken state, never cause it. Capture the final state that tells correct from broken: a screenshot, a recording, or for the server the HTTP transcript.
 
 Record it with `$L repro <issue> --evidence <file>... --observed "<what the evidence shows>"`. Reset the fixture (restart the instance or undo the setup) and repeat the same path for the second attempt; evidence older than the previous attempt is refused. The CLI refuses attempts off the clean base.
 

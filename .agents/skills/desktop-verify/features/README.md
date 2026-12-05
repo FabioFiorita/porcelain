@@ -19,10 +19,6 @@ Read [desktop verification](../SKILL.md) for lifecycle and raw Electron access. 
 
 Each map has one short behavior paragraph, then three sections: How to get to it (user POV), Driving it with the surface harness, and Gotchas. Keep user paths, stable handles, required state, commands and observable proof. Frontmatter keeps the route/screen, selectors, tests, API and optional desktop shell tag for `pnpm features:check`; it is not evidence that a journey passed.
 
-## Evidence
-
-Use the [shared evidence reference](../../verify-core/evidence.md) for screenshots, readbacks, measurements and gaps.
-
 ## Features
 
 - [app.images](app.images.md) — HTTPS images in PR descriptions and Markdown.

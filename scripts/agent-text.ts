@@ -9,7 +9,6 @@ const skillsFolder = '.agents/skills';
 const featureFolder = /^\.agents\/skills\/[^/]+\/features\//;
 const rootFiles = [
   'AGENTS.md',
-  'CONTRIBUTING.md',
   'README.md',
   '.github/PULL_REQUEST_TEMPLATE.md',
 ];

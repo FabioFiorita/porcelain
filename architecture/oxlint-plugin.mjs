@@ -1532,6 +1532,111 @@ function primitiveValue(node) {
   return false;
 }
 
+const logMethods = new Set([
+  'log',
+  'logTrace',
+  'logDebug',
+  'logInfo',
+  'logWarning',
+  'logError',
+  'logFatal',
+]);
+const causeHandlers = /^(?:catch\w*|tapError\w*|tapCause\w*)$/;
+const causeProperties = new Set(['failure', 'error', 'cause']);
+
+function effectCall(node, names) {
+  return (
+    node?.type === 'CallExpression' &&
+    node.callee.type === 'MemberExpression' &&
+    node.callee.object.type === 'Identifier' &&
+    node.callee.object.name === 'Effect' &&
+    !node.callee.computed &&
+    names(node.callee.property.name)
+  );
+}
+
+function someNode(node, context, predicate) {
+  if (!node || typeof node.type !== 'string') return false;
+  if (predicate(node)) return true;
+  return (context.sourceCode.visitorKeys[node.type] ?? []).some((key) => {
+    const child = node[key];
+    return Array.isArray(child)
+      ? child.some((entry) => someNode(entry, context, predicate))
+      : someNode(child, context, predicate);
+  });
+}
+
+const logsSomething = (node, context) =>
+  someNode(node, context, (child) =>
+    effectCall(child, (name) => logMethods.has(name)),
+  );
+
+function logKeepsCause(context) {
+  if (!serverSource.test(repositoryPath(context)) || isSpec(context)) return {};
+  const message = (cause) =>
+    `Pass ${cause} to the log call or annotate the log with it; this handler logs a failure without its cause, because a log line without the failure text cannot explain what went wrong.`;
+  const checkBranch = (test, branches) => {
+    const causes = [];
+    someNode(test, context, (child) => {
+      if (
+        child.type === 'MemberExpression' &&
+        !child.computed &&
+        causeProperties.has(child.property.name)
+      )
+        causes.push(context.sourceCode.getText(child));
+      return false;
+    });
+    if (causes.length === 0) return;
+    for (const branch of branches)
+      if (
+        branch &&
+        logsSomething(branch, context) &&
+        !causes.some((cause) =>
+          someNode(
+            branch,
+            context,
+            (child) =>
+              child.type === 'MemberExpression' &&
+              context.sourceCode.getText(child) === cause,
+          ),
+        )
+      )
+        context.report({ node: branch, message: message(causes[0]) });
+  };
+  return {
+    CallExpression(node) {
+      if (!effectCall(node, (name) => causeHandlers.test(name))) return;
+      const handler = node.arguments.at(-1);
+      if (
+        handler?.type !== 'ArrowFunctionExpression' &&
+        handler?.type !== 'FunctionExpression'
+      )
+        return;
+      if (!logsSomething(handler.body, context)) return;
+      const parameter = handler.params[0];
+      if (parameter?.type === 'Identifier') {
+        const used = someNode(
+          handler.body,
+          context,
+          (child) =>
+            child.type === 'Identifier' && child.name === parameter.name,
+        );
+        if (used) return;
+      } else if (parameter) return;
+      context.report({
+        node: handler,
+        message: message('the caught failure'),
+      });
+    },
+    ConditionalExpression(node) {
+      checkBranch(node.test, [node.consequent]);
+    },
+    IfStatement(node) {
+      checkBranch(node.test, [node.consequent]);
+    },
+  };
+}
+
 export default {
   meta: { name: 'porcelain' },
   rules: {
@@ -2618,6 +2723,7 @@ export default {
         };
       },
     },
+    'log-keeps-cause': { create: logKeepsCause },
     'no-blocking-child-process': {
       create(context) {
         if (!serverSource.test(repositoryPath(context)) || isSpec(context))

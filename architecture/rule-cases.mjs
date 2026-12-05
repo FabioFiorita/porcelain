@@ -3875,6 +3875,16 @@ export const readSchema = Effect.succeed('project');`,
     errors: 2,
   },
   {
+    rule: 'log-keeps-cause',
+    path: 'apps/server/src/adapters/events/watch-host-client.ts',
+    valid: `export const prune = remove().pipe(Effect.catch((error) => Effect.logWarning('Old backups stayed', error)));
+export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed').pipe(Effect.annotateLogs({ reason: result.failure })) : Effect.void));`,
+    invalid: `export const prune = remove().pipe(Effect.catch(() => Effect.logWarning('Old backups stayed')));
+export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed') : Effect.void));`,
+    errors: 2,
+  },
+
+  {
     rule: 'no-blocking-child-process',
     path: 'apps/server/src/adapters/access/mac-network-command.ts',
     valid:

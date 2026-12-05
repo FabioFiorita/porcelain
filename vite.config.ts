@@ -47,6 +47,7 @@ export default {
       'porcelain/adapters-never-import-services': 'error',
       'porcelain/rules-are-pure': 'error',
       'porcelain/static-imports': 'error',
+      'porcelain/log-keeps-cause': 'error',
       'porcelain/no-blocking-child-process': 'error',
       'porcelain/one-clock': 'error',
       'porcelain/imports-by-path': 'error',

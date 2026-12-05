@@ -394,10 +394,7 @@ function surfaceProblems(
 }
 export function featureMapProblems(root: string): string[] {
   const routes = featureApiRoutes();
-  const files = [
-    ...surfaces.map((surface) => surface.features),
-    '.agents/skills/server-verify/features',
-  ]
+  const files = [...surfaces.map((surface) => surface.features)]
     .flatMap((folder) => filesUnder(root, folder))
     .filter((file) => file.endsWith('.md'));
   return [
