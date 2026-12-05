@@ -285,6 +285,11 @@ function caseBody(node) {
   return body && functionTypes.has(body.type) ? body : undefined;
 }
 
+function inApp(context) {
+  const path = webPath(context);
+  return path.startsWith(webSource) || path.startsWith('apps/mobile/src/');
+}
+
 function webPath(context) {
   const path = context.filename.replaceAll('\\', '/');
   return path.startsWith(repositoryRoot)
@@ -1429,9 +1434,7 @@ export const webRules = {
   },
   'web-no-loading-placeholders': {
     create(context) {
-      const path = webPath(context);
-      if (!path.startsWith(webSource) && !path.startsWith('apps/mobile/src/'))
-        return {};
+      if (!inApp(context)) return {};
       const check = (node, text) => {
         if (
           typeof text === 'string' &&
@@ -1455,9 +1458,7 @@ export const webRules = {
   },
   'web-selection-keeps-weight': {
     create(context) {
-      const path = webPath(context);
-      if (!path.startsWith(webSource) && !path.startsWith('apps/mobile/src/'))
-        return {};
+      if (!inApp(context)) return {};
       const message =
         'Selecting, pressing or opening an item keeps its font weight; show the state with the background, the text colour or a border that is always there, because a bolder label grows wider and moves everything beside it.';
       const weight =
@@ -1781,9 +1782,7 @@ export const webRules = {
   },
   'web-no-eyebrows': {
     create(context) {
-      const path = webPath(context);
-      if (!path.startsWith(webSource) && !path.startsWith('apps/mobile/src/'))
-        return {};
+      if (!inApp(context)) return {};
       const check = (node, text) => {
         if (typeof text !== 'string') return;
         const tokens = text
