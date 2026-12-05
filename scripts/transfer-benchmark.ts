@@ -153,7 +153,7 @@ async function run(path: string, rounds: number, out: string | undefined) {
 
 function printRun(routes: readonly RouteResult[]) {
   process.stdout.write(
-    '| Route | Bytes | Median ms | Range ms |\n|---|---:|---:|---:|\n',
+    '| Route | Decoded bytes | Median ms | Range ms |\n|---|---:|---:|---:|\n',
   );
   for (const entry of routes)
     process.stdout.write(
@@ -167,7 +167,7 @@ function compare(beforePath: string, afterPath: string) {
   const before = load(beforePath);
   const after = load(afterPath);
   process.stdout.write(
-    '| Route | Bytes before | Bytes after | Median ms before | Median ms after |\n|---|---:|---:|---:|---:|\n',
+    '| Route | Decoded bytes before | Decoded bytes after | Median ms before | Median ms after |\n|---|---:|---:|---:|---:|\n',
   );
   for (const entry of after.routes) {
     const old = before.routes.find((item) => item.route === entry.route);

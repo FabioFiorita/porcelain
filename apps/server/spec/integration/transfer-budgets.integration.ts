@@ -15,17 +15,23 @@ import { test } from '../kit/server-test.ts';
 import type { HttpRequest, Session } from '../kit/session.ts';
 
 const BUDGET_BYTES = {
-  historyPage: 28_500,
-  walkthrough: 21_000,
-  changes: 790_000,
+  historyPage: { wire: 2_700, json: 28_500 },
+  walkthrough: { wire: 2_000, json: 21_000 },
+  changes: { wire: 147_000, json: 790_000 },
 };
 const HISTORY_FIRST_PAGE = 50;
 
 async function transferred(session: Session, request: HttpRequest) {
-  const response = await session.read(request);
-  const length = Number(response.headers['content-length']);
-  expect(Number.isInteger(length) && length > 0).toBe(true);
-  return { bytes: length, body: response.body };
+  const response = await session.read({
+    ...request,
+    headers: { ...request.headers, 'accept-encoding': 'br, gzip' },
+  });
+  expect(response.headers['content-encoding']).toBe('br');
+  return {
+    wire: response.wireBytes ?? 0,
+    json: Buffer.byteLength(JSON.stringify(response.body)),
+    body: response.body,
+  };
 }
 
 test('a history page of a long, merged history stays within its byte budget', async ({
@@ -41,7 +47,8 @@ test('a history page of a long, merged history stays within its byte budget', as
   const body = Schema.decodeUnknownSync(listCommitsResponseSchema)(page.body);
   expect(body.commits).toHaveLength(HISTORY_FIRST_PAGE);
   expect(HISTORY_FIRST_PAGE).toBeLessThan(COMMITS_PER_PAGE);
-  expect(page.bytes).toBeLessThanOrEqual(BUDGET_BYTES.historyPage);
+  expect(page.wire).toBeLessThanOrEqual(BUDGET_BYTES.historyPage.wire);
+  expect(page.json).toBeLessThanOrEqual(BUDGET_BYTES.historyPage.json);
 });
 
 test('a ready walkthrough of a wide branch stays within its byte budget', async ({
@@ -71,7 +78,8 @@ test('a ready walkthrough of a wide branch stays within its byte budget', async 
     Schema.decodeUnknownSync(readWalkthroughResponseSchema)(walkthrough.body)
       .walkthrough?.state.status,
   ).toBe('ready');
-  expect(walkthrough.bytes).toBeLessThanOrEqual(BUDGET_BYTES.walkthrough);
+  expect(walkthrough.wire).toBeLessThanOrEqual(BUDGET_BYTES.walkthrough.wire);
+  expect(walkthrough.json).toBeLessThanOrEqual(BUDGET_BYTES.walkthrough.json);
 });
 
 test('the changes list of a worktree with more changes than it lists stays within its byte budget', async ({
@@ -92,5 +100,6 @@ test('the changes list of a worktree with more changes than it lists stays withi
   expect(
     LARGE_REPOSITORY.dirtyTracked + LARGE_REPOSITORY.dirtyUntracked,
   ).toBeGreaterThan(CHANGED_PATHS);
-  expect(changes.bytes).toBeLessThanOrEqual(BUDGET_BYTES.changes);
+  expect(changes.wire).toBeLessThanOrEqual(BUDGET_BYTES.changes.wire);
+  expect(changes.json).toBeLessThanOrEqual(BUDGET_BYTES.changes.json);
 });
