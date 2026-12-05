@@ -17,6 +17,7 @@ import { useAtomMount } from '@effect/atom-react';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Atom } from 'effect/reactivity';
 import { reservedDrawerEdge } from './drawer-edge';
+import { duration } from './motion';
 import { nativeTabSidebar } from './native-sidebar';
 import {
   drawerMode,
@@ -27,7 +28,6 @@ import {
 } from '../../shared/rules/side-drawer';
 
 const tablet = deviceType === DeviceType.TABLET;
-const SLIDE_MS = 220;
 
 const closeOnBack = Atom.family((close: () => void) =>
   Atom.make((get) => {
@@ -145,7 +145,7 @@ function SlidingDrawer({
   const [dragging, setDragging] = useState(false);
   const slide = (to: boolean) =>
     offset.set(
-      withTiming(to ? size : 0, { duration: SLIDE_MS }, (finished) => {
+      withTiming(to ? size : 0, { duration: duration.slow }, (finished) => {
         if (finished && !to) scheduleOnRN(setHidden, true);
       }),
     );

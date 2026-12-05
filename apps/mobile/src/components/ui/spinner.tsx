@@ -1,10 +1,11 @@
 import { ActivityIndicator } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { duration, pendingDelay } from './motion';
 
 const appear = {
   animationName: { from: { opacity: 0 }, to: { opacity: 1 } },
-  animationDuration: '150ms',
-  animationDelay: '400ms',
+  animationDuration: duration.base,
+  animationDelay: pendingDelay,
   animationFillMode: 'backwards',
 } as const;
 
