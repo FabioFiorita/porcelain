@@ -14,7 +14,7 @@ tests:
   - apps/web/spec/e2e/truncated-text.e2e.ts
   - apps/web/spec/e2e/projects-manage.e2e.ts
   - apps/web/spec/e2e/projects-retry.e2e.ts
-  - apps/web/spec/e2e/projects-quiet-status.e2e.ts
+  - packages/client/src/features/projects/queries/worktree-navigator.spec.ts
   - apps/web/spec/e2e/projects-recent-rows.e2e.ts
   - apps/web/spec/e2e/projects-label-containment.e2e.ts
   - apps/web/spec/integration/worktrees-menu.test.tsx
@@ -57,6 +57,6 @@ Automated coverage: projects-search.e2e.ts, projects-manage.e2e.ts, projects-ret
 
 ## Failed background reads
 
-A failed change-status, pull-request or inventory read adds nothing to the navigator: no toast, no sentence and no Read again. The row keeps the last value it showed. A worktree whose status was never read shows no trailing count; its context menu still offers Retry changes. When no inventory has ever loaded and nothing is listed, the navigator shows one line, Couldn’t reach Porcelain, with Try again. Write a file in a worktree, then fail its status reads (`failWorktreeStatusRead`) and write again: the count stays as it was and no dialog or status text appears; restore and write once more to see the new count. Run projects-quiet-status.e2e.ts; shared query specs cover keeping the last value.
+A failed change-status, pull-request or inventory read adds nothing to the navigator: no toast, no sentence and no Read again. The row keeps the last value it showed. A worktree whose status was never read shows no trailing count; its context menu still offers Retry changes. When no inventory has ever loaded and nothing is listed, the navigator shows one line, Couldn’t reach Porcelain, with Try again. Write a file in a worktree, then fail its status reads (`failWorktreeStatusRead`) and write again: the count stays as it was and no dialog or status text appears; restore and write once more to see the new count. worktree-navigator.spec.ts covers keeping the last count when a later status read fails.
 
 For title proof, seed a ready walkthrough and a known PR in the disposable database, read `/api/inventory` back, then search by each title and by its branch. Retain a sidebar screenshot. Matching and aria labels keep the branch identity.
