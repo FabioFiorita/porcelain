@@ -66,6 +66,19 @@ export function ShellStartup() {
         options={{ title: 'Merge', ...sheetOptions('half') }}
       />
       <Stack.Screen
+        name="pair-computer"
+        options={{ title: 'Pair a computer', ...sheetOptions('tall') }}
+      />
+      <Stack.Screen name="open/pair" options={{ animation: 'none' }} />
+      <Stack.Screen
+        name="scan-pairing-link"
+        options={{
+          title: 'Scan QR code',
+          presentation: 'fullScreenModal',
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
         name="keyboard-shortcuts"
         options={{ title: 'Keyboard Shortcuts', ...sheetOptions('tall') }}
       />
