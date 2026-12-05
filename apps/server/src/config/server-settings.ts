@@ -62,6 +62,7 @@ const serverSettingsSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_LISTEN_PORT)),
   ),
   webRoot: Schema.optional(absolutePathSchema),
+  serviceLogDirectory: Schema.optional(absolutePathSchema),
   allowedHosts: Schema.Array(listenHostSchema).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
   ),
