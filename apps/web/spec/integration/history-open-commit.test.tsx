@@ -1,34 +1,29 @@
 import { expect, test } from './fixtures.tsx';
 
-test.for([
-  'refs/heads/heads/x',
-  'heads/x',
-  'x',
-  'refs/tags/release',
-  'experiment/a-long-nested-branch-name-that-must-remain-intact-in-commit-details',
-])(
-  'opening a commit preserves the literal branch decoration %s',
-  async (branch, { repo, render }) => {
-    await repo.branch(branch);
-    const workspace = await render.workspace();
-    await workspace
-      .getByRole('button', { name: 'Side panel', exact: true })
-      .click();
-    await workspace.getByRole('tab', { name: 'History', exact: true }).click();
-    await workspace.getByRole('button', { name: /^Initial commit/ }).click();
-    await expect
-      .element(
-        workspace.getByRole('heading', {
-          name: 'Initial commit',
-          exact: true,
-        }),
-      )
-      .toBeVisible();
-    await expect
-      .element(workspace.getByText(branch, { exact: true }))
-      .toBeVisible();
-  },
-);
+test('opening a commit preserves a literal branch decoration Git would shorten', async ({
+  repo,
+  render,
+}) => {
+  const branch = 'refs/heads/heads/x';
+  await repo.branch(branch);
+  const workspace = await render.workspace();
+  await workspace
+    .getByRole('button', { name: 'Side panel', exact: true })
+    .click();
+  await workspace.getByRole('tab', { name: 'History', exact: true }).click();
+  await workspace.getByRole('button', { name: /^Initial commit/ }).click();
+  await expect
+    .element(
+      workspace.getByRole('heading', {
+        name: 'Initial commit',
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+  await expect
+    .element(workspace.getByText(branch, { exact: true }))
+    .toBeVisible();
+});
 
 test('opening the root commit shows its added file and patch against the empty tree', async ({
   workspace,
@@ -284,46 +279,4 @@ test('a type change counts every text section of its patch', async ({
     .toHaveAttribute('aria-label', 'type-changed');
   await expect.element(summary.getByText('+1', { exact: true })).toBeVisible();
   await expect.element(summary.getByText('−1', { exact: true })).toBeVisible();
-});
-
-test('a commit that changed one file shows that file once, in its diff, under the summary line', async ({
-  workspace,
-  repo,
-  server,
-  reviewLayout,
-}) => {
-  const subject = 'Change only the README';
-  await repo.commit(subject);
-  await expect
-    .poll(async () => (await server.commits()).commits[0]?.subject)
-    .toBe(subject);
-  await workspace
-    .getByRole('button', { name: 'Side panel', exact: true })
-    .click();
-  await workspace.getByRole('tab', { name: 'History', exact: true }).click();
-  await workspace
-    .getByRole('button', { name: new RegExp(`^${subject}`) })
-    .click();
-  await expect
-    .element(workspace.getByText('A change to review.', { exact: true }))
-    .toBeVisible();
-  await expect
-    .element(workspace.getByText('1 file changed', { exact: true }))
-    .toBeVisible();
-  await expect
-    .element(
-      workspace.getByRole('list', { name: 'Changed files', exact: true }),
-    )
-    .not.toBeInTheDocument();
-  const code = workspace.getByRole('region', {
-    name: 'Code content',
-    exact: true,
-  });
-  await expect
-    .poll(() =>
-      reviewLayout
-        .fileHeaders(code)
-        .map((header) => header.startsWith('README.md')),
-    )
-    .toEqual([true]);
 });

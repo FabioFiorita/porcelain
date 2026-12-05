@@ -13,7 +13,6 @@ selectors:
   - "Search"
 tests:
   - apps/web/spec/integration/files-find.test.tsx
-  - apps/web/spec/integration/reviews-sheet-focus.test.tsx
 api:
   - GET /api/worktrees/:worktreeId/text
 ---
@@ -64,7 +63,7 @@ awk 'BEGIN{for(i=0;i<4000;i++){if(i==20)print "an early NEEDLE"; if(i==3900)prin
 
 Verify navigation to far line 3902 in reader/editor. Only the text GET occurs; zero file-write POSTs.
 
-Automated coverage: `files-find.test.tsx`, `reviews-sheet-focus.test.tsx`.
+Automated coverage: `files-find.test.tsx`.
 
 ## Gotchas
 

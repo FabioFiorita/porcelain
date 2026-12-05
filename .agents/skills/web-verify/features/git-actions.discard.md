@@ -14,7 +14,6 @@ selectors:
   - 'Look at the diff again before discarding'
 tests:
   - apps/web/spec/integration/git-actions-discard.test.tsx
-  - apps/web/spec/integration/git-actions-discarded-menu.test.tsx
 api:
   - POST /api/worktrees/:worktreeId/git/actions
 ---
