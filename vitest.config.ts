@@ -28,6 +28,7 @@ function decides(name: string): boolean {
 
 const required = [
   '@porcelain/mobile',
+  '@porcelain/mobile-screens',
   '@porcelain/desktop',
   '@porcelain/server',
   '@porcelain/verification',
@@ -70,6 +71,7 @@ export default defineConfig({
     allowOnly: false,
     reporters: ['default', specDiscipline()],
     projects: [
+      'apps/mobile/vitest.screens.config.ts',
       {
         test: {
           name: '@porcelain/mobile',

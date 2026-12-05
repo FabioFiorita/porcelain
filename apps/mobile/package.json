@@ -10,7 +10,7 @@
     "dev": "expo start --dev-client",
     "build": "node spec/kit/production-bundle.ts",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm --dir ../.. test --project @porcelain/mobile"
+    "test": "pnpm --dir ../.. test --project @porcelain/mobile --project @porcelain/mobile-screens"
   },
   "dependencies": {
     "@effect/atom-react": "4.1.2",
@@ -57,10 +57,17 @@
   "devDependencies": {
     "@porcelain/kernel": "workspace:*",
     "@porcelain/server": "workspace:*",
+    "@rolldown/plugin-babel": "0.3.0",
     "@types/react": "19.3.0",
+    "@types/react-dom": "19.2.7",
     "@types/semver": "7.8.0",
+    "@vitejs/plugin-react": "6.2.1",
+    "@vitest/browser-playwright": "catalog:",
+    "babel-plugin-react-compiler": "1.0.0",
+    "react-dom": "19.3.0",
     "semver": "7.8.5",
     "tsx": "4.23.13",
+    "vite-plus": "catalog:",
     "yaml": "2.9.0"
   }
 }
