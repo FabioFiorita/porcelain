@@ -1,41 +1,12 @@
 import type { FileTreeEntry } from '@porcelain/client/files/rules';
+import {
+  DEEP_PATH,
+  LONG_BRANCH,
+  LONG_FILE_NAME,
+  LONG_PERSON,
+} from '@porcelain/client/development/rules';
 import type { FileTreeRow } from '../../../components/ui/file-tree';
 import type { HistoryEntry } from '../../../components/ui/commit-row';
-
-export const scenarios = [
-  'typical',
-  'messy',
-  'many',
-  'pending',
-  'empty',
-  'failed',
-  'offline',
-] as const;
-
-export type Scenario = (typeof scenarios)[number];
-
-export const scenarioLabels: Record<Scenario, string> = {
-  typical: 'Typical',
-  messy: 'Long names',
-  many: 'Many rows',
-  pending: 'Slow server',
-  empty: 'Empty',
-  failed: 'Failed',
-  offline: 'Offline',
-};
-
-export const longFileName =
-  'billing-reconciliation-scheduler.integration-with-legacy-ledger-adapter.test.tsx';
-
-export const deepPath = `packages/server/src/features/payments/adapters/stripe/webhooks/handlers/${longFileName}`;
-
-export const longBranch =
-  'feature/PORC-1182-reconcile-pending-ledger-entries-before-closing-billing-period';
-
-export const failureMessage =
-  'Request failed: 502 Bad Gateway from http://192.168.1.24:4738/api/environments/this-computer/worktrees/7f3c0a9e2b/history?after=4be1c2a — upstream closed the connection before sending a response.';
-
-export const offlineMessage = 'The computer is offline.';
 
 export const typicalNodes: readonly FileTreeEntry[] = [
   { path: 'src/', kind: 'directory' },
@@ -47,7 +18,7 @@ export const typicalNodes: readonly FileTreeEntry[] = [
 export const messyNodes: readonly FileTreeEntry[] = [
   { path: 'packages/', kind: 'directory' },
   { path: 'packages/server/', kind: 'directory' },
-  { path: `packages/server/${longFileName}`, kind: 'file' },
+  { path: `packages/server/${LONG_FILE_NAME}`, kind: 'file' },
   {
     path: 'packages/server/設定ファイル-日本語のドキュメント.md',
     kind: 'file',
@@ -72,7 +43,7 @@ export const messyExpanded = new Set(['packages', 'packages/server']);
 
 export const messyChanges = {
   files: new Map([
-    [`packages/server/${longFileName}`, 'modified'],
+    [`packages/server/${LONG_FILE_NAME}`, 'modified'],
     ['packages/server/🚀 launch checklist (final) v2.md', 'added'],
     ['README.md', 'deleted'],
   ] as const),
@@ -89,7 +60,7 @@ export const pinnedRows: readonly FileTreeRow[] = [
   },
   {
     key: 'pinned-unavailable',
-    entry: { path: deepPath, kind: 'file' },
+    entry: { path: DEEP_PATH, kind: 'file' },
     depth: 0,
     pinned: true,
     availability: 'unavailable',
@@ -130,13 +101,13 @@ export const messyCommits: readonly HistoryEntry[] = [
     id: 'messy-one',
     subject:
       'Merge pull request #1182 from acme/feature/PORC-1182-reconcile-pending-ledger-entries-before-closing-billing-period',
-    author: 'Maximilian Alexander Featherstonehaugh-Montgomery',
+    author: LONG_PERSON,
     time: '3 weeks ago',
     shortHash: '4be1c2a',
     refs: [
       { kind: 'head', name: 'HEAD' },
-      { kind: 'local-branch', name: longBranch },
-      { kind: 'remote-branch', name: `origin/${longBranch}` },
+      { kind: 'local-branch', name: LONG_BRANCH },
+      { kind: 'remote-branch', name: `origin/${LONG_BRANCH}` },
       { kind: 'tag', name: 'v0.90.1-rc.12+build.20261205' },
     ],
     graph: { merge: true, continues: true },
@@ -148,7 +119,7 @@ export const messyCommits: readonly HistoryEntry[] = [
     author: 'José Ñúñez',
     time: 'yesterday',
     shortHash: 'e91f0d3',
-    change: `Renamed from ${deepPath}`,
+    change: `Renamed from ${DEEP_PATH}`,
   },
   {
     id: 'messy-three',

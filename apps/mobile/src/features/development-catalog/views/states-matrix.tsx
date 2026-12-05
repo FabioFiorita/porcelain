@@ -18,17 +18,21 @@ import { StatusTile } from '../../../components/ui/status-tile';
 import { StepRow } from '../../../components/ui/step-row';
 import { Text } from '../../../components/ui/text';
 import {
-  deepPath,
-  failureMessage,
-  longBranch,
-  longFileName,
-  messyCommits,
-  offlineMessage,
+  answer,
+  commitLabel,
+  commitMessages,
+  DEEP_PATH,
+  FAILURE_MESSAGE,
+  fieldErrors,
+  LONG_BRANCH,
+  LONG_FILE_NAME,
+  OFFLINE_MESSAGE,
+  question,
   scenarioLabels,
   scenarios,
-  typicalCommits,
   type Scenario,
-} from './messy-data';
+} from '@porcelain/client/development/rules';
+import { messyCommits, typicalCommits } from './messy-data';
 
 export function ScenarioBar({
   scenario,
@@ -126,7 +130,7 @@ function itemTitles(scenario: Scenario) {
   if (scenario === 'many')
     return Array.from({ length: 40 }, (_, index) => `file-${index + 1}.ts`);
   if (scenario === 'messy')
-    return [longFileName, '設定ファイル-日本語のドキュメント.md'];
+    return [LONG_FILE_NAME, '設定ファイル-日本語のドキュメント.md'];
   return ['button.tsx', 'input.tsx'];
 }
 
@@ -140,41 +144,19 @@ const headerCounts: Record<Scenario, number> = {
   offline: 3,
 };
 
-const fieldErrors: Record<Scenario, string | undefined> = {
-  typical: undefined,
-  messy: undefined,
-  many: undefined,
-  pending: undefined,
-  empty: undefined,
-  failed: failureMessage,
-  offline: offlineMessage,
-};
-
-const typicalValue = 'Keep native navigation';
-
-const fieldValues: Record<Scenario, string> = {
-  typical: typicalValue,
-  messy: `Merge ${longBranch} into main and regenerate ${longFileName}`,
-  many: typicalValue,
-  pending: typicalValue,
-  empty: '',
-  failed: typicalValue,
-  offline: typicalValue,
-};
-
 function notice(scenario: Scenario) {
   if (scenario === 'pending') return <Spinner />;
   if (scenario === 'failed')
     return (
       <ErrorState
-        message={failureMessage}
+        message={FAILURE_MESSAGE}
         retry={{ label: 'Try again', onPress: noop }}
       />
     );
   if (scenario === 'offline')
     return (
       <ErrorState
-        message={offlineMessage}
+        message={OFFLINE_MESSAGE}
         retry={{ label: 'Try again', onPress: noop, pending: true }}
       />
     );
@@ -199,7 +181,7 @@ const sections: readonly (readonly [
               <Item
                 title={title}
                 description={
-                  scenario === 'messy' ? deepPath : 'src/components/ui'
+                  scenario === 'messy' ? DEEP_PATH : 'src/components/ui'
                 }
                 detail={scenario === 'messy' ? '+1204 −3388' : '+3 −1'}
                 titleNumberOfLines={1}
@@ -212,7 +194,7 @@ const sections: readonly (readonly [
           ))}
           <Separator inset="leading" />
           <Item
-            title={scenario === 'messy' ? longBranch : 'main'}
+            title={scenario === 'messy' ? LONG_BRANCH : 'main'}
             description="Pending action"
             leading={<StatusTile name="branch" tone="brand" />}
             pending
@@ -256,7 +238,7 @@ const sections: readonly (readonly [
             number={2}
             name={
               scenario === 'messy'
-                ? `Reading ${deepPath} and its callers across the workspace`
+                ? `Reading ${DEEP_PATH} and its callers across the workspace`
                 : 'Reading src/button.tsx'
             }
             state="running"
@@ -295,7 +277,7 @@ const sections: readonly (readonly [
           />
           <Box className="flex-row flex-wrap" gap={1}>
             <Badge
-              label={scenario === 'messy' ? longBranch : 'main'}
+              label={scenario === 'messy' ? LONG_BRANCH : 'main'}
               labelNumberOfLines={1}
               className="max-w-full"
               variant="secondary"
@@ -310,18 +292,14 @@ const sections: readonly (readonly [
     'Field and Input',
     (scenario) => (
       <Field
-        label={
-          scenario === 'messy'
-            ? 'Commit message for the reconciliation scheduler change'
-            : 'Commit message'
-        }
+        label={commitLabel[scenario === 'messy' ? 'messy' : 'typical']}
         description="Summarize the change in one line."
         error={fieldErrors[scenario]}
       >
         <Input
           accessibilityLabel="Commit message"
           placeholder="Describe the change"
-          value={fieldValues[scenario]}
+          value={commitMessages[scenario]}
           invalid={scenario === 'failed' || scenario === 'offline'}
           disabled={scenario === 'pending' || scenario === 'offline'}
         />
@@ -337,18 +315,10 @@ const sections: readonly (readonly [
       ) : (
         <Box gap={3}>
           <Message align="end">
-            <Text>
-              {scenario === 'messy'
-                ? `Why does ${deepPath} retry three times?`
-                : 'Why retry?'}
-            </Text>
+            <Text>{question[scenario === 'messy' ? 'messy' : 'typical']}</Text>
           </Message>
           <Message author="Porcelain">
-            <Text>
-              {scenario === 'messy'
-                ? `The adapter in ${deepPath} wraps the webhook call in an idempotent retry so a dropped connection from ${longBranch} never double-books a payment.`
-                : 'A dropped connection would double-book a payment.'}
-            </Text>
+            <Text>{answer[scenario === 'messy' ? 'messy' : 'typical']}</Text>
           </Message>
         </Box>
       )),

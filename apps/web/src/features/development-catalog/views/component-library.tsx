@@ -31,30 +31,23 @@ import {
 } from '@/shared/views/state-notice';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import {
-  deepPath,
-  failureMessage,
-  longBranch,
-  longFileName,
-  offlineMessage,
-  rows,
+  answer,
+  commitLabel,
+  commitMessages,
+  DEEP_PATH,
+  FAILURE_MESSAGE,
+  fieldErrors,
+  LONG_BRANCH,
+  LONG_FILE_NAME,
+  OFFLINE_MESSAGE,
+  question,
   scenarioLabels,
   scenarios,
   type Scenario,
-} from './messy-data';
+} from '@porcelain/client/development/rules';
+import { rows } from './messy-data';
 
 const noop = () => undefined;
-
-const typicalValue = 'Keep native navigation';
-
-const fieldValues: Record<Scenario, string> = {
-  typical: typicalValue,
-  messy: `Merge ${longBranch} into main and regenerate ${longFileName}`,
-  many: typicalValue,
-  pending: typicalValue,
-  empty: '',
-  failed: typicalValue,
-  offline: typicalValue,
-};
 
 export function ComponentLibrary() {
   const [scenario, setScenario] = useState<Scenario>('typical');
@@ -115,7 +108,7 @@ export function ComponentLibrary() {
 function notice(scenario: Scenario, label: string) {
   if (scenario === 'pending') return <StateSpinner label={label} />;
   if (scenario === 'failed')
-    return <StateFailure description={failureMessage} onRetry={noop} />;
+    return <StateFailure description={FAILURE_MESSAGE} onRetry={noop} />;
   return undefined;
 }
 
@@ -129,7 +122,7 @@ const sections: readonly (readonly [
       notice(scenario, 'Loading devices') ?? (
         <>
           {scenario === 'offline' && (
-            <RetryAlert message={offlineMessage} waiting onRetry={noop} />
+            <RetryAlert message={OFFLINE_MESSAGE} waiting onRetry={noop} />
           )}
           {scenario === 'empty' ? (
             <Empty>
@@ -177,10 +170,10 @@ const sections: readonly (readonly [
         <div className="flex min-w-0 items-center gap-2">
           <TruncatedText
             className="text-xs font-medium"
-            text={scenario === 'messy' ? longFileName : 'button.tsx'}
+            text={scenario === 'messy' ? LONG_FILE_NAME : 'button.tsx'}
           />
           <TruncatedText
-            text={scenario === 'messy' ? longBranch : 'main'}
+            text={scenario === 'messy' ? LONG_BRANCH : 'main'}
             renderTrigger={(label) => (
               <Badge
                 render={<button type="button" />}
@@ -209,13 +202,13 @@ const sections: readonly (readonly [
     (scenario) =>
       notice(scenario, 'Loading history') ??
       (scenario === 'offline' ? (
-        <RetryAlert message={offlineMessage} waiting={false} onRetry={noop} />
+        <RetryAlert message={OFFLINE_MESSAGE} waiting={false} onRetry={noop} />
       ) : (
         <StateNotice
           role="status"
           message={
             scenario === 'messy'
-              ? `No commits touch ${deepPath} on ${longBranch}`
+              ? `No commits touch ${DEEP_PATH} on ${LONG_BRANCH}`
               : 'No commits touch this file'
           }
         />
@@ -229,22 +222,18 @@ const sections: readonly (readonly [
         data-disabled={scenario === 'pending' || scenario === 'offline'}
       >
         <FieldLabel htmlFor="catalog-commit-message">
-          {scenario === 'messy'
-            ? 'Commit message for the reconciliation scheduler change'
-            : 'Commit message'}
+          {commitLabel[scenario === 'messy' ? 'messy' : 'typical']}
         </FieldLabel>
         <Input
           id="catalog-commit-message"
           readOnly
-          value={fieldValues[scenario]}
+          value={commitMessages[scenario]}
           placeholder="Describe the change"
           disabled={scenario === 'pending' || scenario === 'offline'}
           aria-invalid={scenario === 'failed' || scenario === 'offline'}
         />
-        {scenario === 'failed' || scenario === 'offline' ? (
-          <FieldError>
-            {scenario === 'failed' ? failureMessage : offlineMessage}
-          </FieldError>
+        {fieldErrors[scenario] ? (
+          <FieldError>{fieldErrors[scenario]}</FieldError>
         ) : (
           <FieldDescription>Summarize the change in one line.</FieldDescription>
         )}
@@ -263,9 +252,7 @@ const sections: readonly (readonly [
             <MessageContent>
               <Bubble align="end" variant="secondary">
                 <BubbleContent>
-                  {scenario === 'messy'
-                    ? `Why does ${deepPath} retry three times?`
-                    : 'Why retry?'}
+                  {question[scenario === 'messy' ? 'messy' : 'typical']}
                 </BubbleContent>
               </Bubble>
             </MessageContent>
@@ -274,9 +261,7 @@ const sections: readonly (readonly [
             <MessageContent>
               <Bubble variant="ghost" className="max-w-full">
                 <BubbleContent>
-                  {scenario === 'messy'
-                    ? `The adapter in ${deepPath} wraps the webhook call in an idempotent retry so a dropped connection from ${longBranch} never double-books a payment.`
-                    : 'A dropped connection would double-book a payment.'}
+                  {answer[scenario === 'messy' ? 'messy' : 'typical']}
                 </BubbleContent>
               </Bubble>
             </MessageContent>
@@ -304,7 +289,7 @@ const sections: readonly (readonly [
   [
     'Truncated path',
     (scenario) => {
-      const path = scenario === 'messy' ? deepPath : 'src/button.tsx';
+      const path = scenario === 'messy' ? DEEP_PATH : 'src/button.tsx';
       return (
         <div className="flex min-w-0 flex-col gap-1 text-xs">
           <TruncatedText text={path} cut="start" />

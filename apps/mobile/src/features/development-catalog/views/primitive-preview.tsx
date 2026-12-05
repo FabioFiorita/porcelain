@@ -16,7 +16,7 @@ import { HistoryList } from '../../../components/ui/history-list';
 import type { FileTreeEntry } from '@porcelain/client/files/rules';
 import { MatrixFrame, ScenarioBar, StatesMatrix } from './states-matrix';
 import { fileTreeScenario, historyScenario } from './list-scenarios';
-import type { Scenario } from './messy-data';
+import type { Scenario } from '@porcelain/client/development/rules';
 const NativePreview = __DEV__
   ? lazy(() => import('./native-preview'))
   : () => null;

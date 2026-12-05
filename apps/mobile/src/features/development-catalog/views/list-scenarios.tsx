@@ -13,7 +13,6 @@ import type { FileTreeRow } from '../../../components/ui/file-tree';
 import { GroupHeader } from '../../../components/ui/group-header';
 import { Spinner } from '../../../components/ui/spinner';
 import {
-  failureMessage,
   manyCommits,
   manyExpanded,
   manyNodes,
@@ -21,12 +20,15 @@ import {
   messyCommits,
   messyExpanded,
   messyNodes,
-  offlineMessage,
   pinnedRows,
   typicalCommits,
   typicalNodes,
-  type Scenario,
 } from './messy-data';
+import {
+  FAILURE_MESSAGE,
+  OFFLINE_MESSAGE,
+  type Scenario,
+} from '@porcelain/client/development/rules';
 
 const noop = () => undefined;
 
@@ -103,7 +105,7 @@ export function fileTreeScenario(scenario: Scenario): {
         expanded: new Set(),
         header: (
           <ErrorState
-            message={failureMessage}
+            message={FAILURE_MESSAGE}
             retry={{ label: 'Read folders again', onPress: noop }}
           />
         ),
@@ -116,7 +118,7 @@ export function fileTreeScenario(scenario: Scenario): {
         expanded: new Set(['src']),
         header: (
           <ErrorState
-            message={offlineMessage}
+            message={OFFLINE_MESSAGE}
             retry={{
               label: 'Read folders again',
               onPress: noop,
@@ -165,7 +167,7 @@ export function historyScenario(scenario: Scenario): {
         unavailable: true,
         footer: (
           <ErrorState
-            message={failureMessage}
+            message={FAILURE_MESSAGE}
             retry={{ label: 'Retry', onPress: noop }}
           />
         ),
@@ -176,7 +178,7 @@ export function historyScenario(scenario: Scenario): {
         hasMore: true,
         footer: (
           <ErrorState
-            message={offlineMessage}
+            message={OFFLINE_MESSAGE}
             retry={{ label: 'Retry', onPress: noop }}
           />
         ),
