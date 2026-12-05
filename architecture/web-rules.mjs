@@ -1554,7 +1554,7 @@ export const webRules = {
         arrow:
           'A label ends without an arrow, because the words already say where it goes and a screen reader reads the glyph aloud; delete it. An arrow between two values, such as old → new, is fine.',
       };
-      const dash = /—|\s[-–]\s/;
+      const dash = /—|[ \t\u00a0][-–][ \t\u00a0]/;
       const loneDash = /^\s*—\s*$/;
       const words =
         /\b(?:crucial|delv(?:e|es|ing)|enhanc(?:e|es|ed|ing|ement)|seamless(?:ly)?|showcas(?:e|es|ed|ing)|pivotal|vibrant|testament|elevat(?:e|es|ed|ing)|unlock(?:s|ed|ing)?|empower(?:s|ed|ing)?|leverag(?:e|es|ed|ing)|utiliz(?:e|es|ed|ing)|effortless(?:ly)?|streamlin(?:e|es|ed|ing)|supercharg(?:e|es|ed|ing)|revolutioniz(?:e|es|ed|ing)|game-changer|cutting-edge|paradigm|synergy)\b/i;
@@ -1576,9 +1576,27 @@ export const webRules = {
         'placeholder',
         'accessibilityLabel',
       ]);
+      const labelProperties = new Set([
+        ...labelAttributes,
+        'description',
+        'message',
+      ]);
+      const named = (key) =>
+        key?.type === 'Identifier' ? key.name : stringValue(key);
       const copyPosition = (node) => {
-        const parent = node.parent;
         if (node.type === 'JSXText') return true;
+        let child = node;
+        let parent = node.parent;
+        while (
+          parent &&
+          (parent.type === 'TemplateLiteral' ||
+            (parent.type === 'ConditionalExpression' &&
+              parent.test !== child) ||
+            parent.type === 'LogicalExpression')
+        ) {
+          child = parent;
+          parent = parent.parent;
+        }
         if (parent?.type === 'JSXAttribute')
           return (
             parent.name.type === 'JSXIdentifier' &&
@@ -1590,6 +1608,8 @@ export const webRules = {
             (parent.parent.name.type === 'JSXIdentifier' &&
               labelAttributes.has(parent.parent.name.name))
           );
+        if (parent?.type === 'Property' && parent.value === child)
+          return labelProperties.has(named(parent.key) ?? '');
         return false;
       };
       const check = (node, text) => {
@@ -1603,7 +1623,10 @@ export const webRules = {
           .replace(/(?:→|->|›|»|\.{3}|…|[.!:])\s*$/u, '')
           .trim()
           .toLowerCase();
-        if (dash.test(text) && !loneDash.test(text))
+        if (
+          dash.test(text) &&
+          (node.type === 'TemplateElement' || !loneDash.test(text))
+        )
           context.report({ node, message: messages.dash });
         else if (generic.has(label))
           context.report({ node, message: messages.generic });
@@ -1613,6 +1636,9 @@ export const webRules = {
       return {
         JSXText(node) {
           check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.cooked ?? node.value.raw);
         },
         Literal(node) {
           if (

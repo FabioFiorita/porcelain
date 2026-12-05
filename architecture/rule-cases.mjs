@@ -1620,6 +1620,15 @@ export const saveBoth = Atom.writable(
     errors: 1,
   },
   {
+    rule: 'web-interface-copy',
+    path: 'apps/mobile/src/features/git-actions/views/probe-menu.tsx',
+    valid:
+      "export const choices = (label, reason) => [{ id: 'a - b', label: reason ? `${label}: ${reason}` : label, description: 'Pull from origin.' }];",
+    invalid:
+      "export const choices = (label, reason) => [{ label: reason ? `${label} — ${reason}` : label }, { title: 'OK' }, { description: busy ? 'Open the file →' : 'Wait' }];",
+    errors: 3,
+  },
+  {
     rule: 'web-no-eyebrows',
     path: 'apps/web/src/app/probe-dialog.tsx',
     valid:
