@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { fileErrorMessage } from '@porcelain/client/files/rules';
+import {
+  createEntryErrorMessage,
+  fileErrorMessage,
+} from '@porcelain/client/files/rules';
 import { Field } from '../../../components/ui/field';
 import { Input } from '../../../components/ui/input';
 import { Button } from '../../../components/ui/button';
@@ -101,7 +104,15 @@ function ActionForm({
       </Field>
       {attempted && AsyncResult.isFailure(edit.result) ? (
         <ErrorState
-          message={fileErrorMessage(Cause.squash(edit.result.cause))}
+          message={
+            action.kind === 'create'
+              ? createEntryErrorMessage(
+                  action.folder,
+                  value,
+                  Cause.squash(edit.result.cause),
+                )
+              : fileErrorMessage(Cause.squash(edit.result.cause))
+          }
         />
       ) : null}
       <Button
