@@ -1165,6 +1165,7 @@ export class IsolatedServer extends ServerHandle {
 }
 
 function decoded(wire: Buffer, encoding: string | undefined) {
+  if (wire.byteLength === 0) return wire;
   if (encoding === 'br') return brotliDecompressSync(wire);
   if (encoding === 'gzip') return gunzipSync(wire);
   return wire;
