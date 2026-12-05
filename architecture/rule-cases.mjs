@@ -2706,6 +2706,15 @@ export const saveBoth = Atom.writable(
   },
   {
     rule: 'spec-no-mocking',
+    path: 'apps/mobile/spec/screens/sample.spec.tsx',
+    valid:
+      "import { expect, it } from 'vite-plus/test'; it('copies the path', async () => { await copy.click(); await expect.poll(clipboardText).toBe('/demo'); });",
+    invalid:
+      "import { expect, it, vi } from 'vite-plus/test'; it('copies the path', () => { const spy = vi.spyOn(Linking, 'openURL'); expect(spy).toHaveBeenCalled(); });",
+    errors: 3,
+  },
+  {
+    rule: 'spec-no-mocking',
     path: 'packages/client/src/rules/sample.spec.ts',
     valid: 'Object.defineProperty(local, "value", { value: 1 });',
     invalid:
