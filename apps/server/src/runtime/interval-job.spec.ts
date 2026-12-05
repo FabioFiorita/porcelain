@@ -3,6 +3,7 @@ import { Deferred, Duration, Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 import { makeIntervalJob } from './interval-job.ts';
 import { Observability } from './observability.ts';
+import { untracedObservability } from '../../spec/kit/observability.ts';
 
 function reporting() {
   const reports: unknown[] = [];
@@ -38,7 +39,7 @@ describe('IntervalJob', () => {
         work,
         { atStart: true },
         reporting().logger,
-        yield* Observability.pipe(Effect.provide(Observability.layer)),
+        yield* Observability.pipe(Effect.provide(untracedObservability)),
       );
       yield* job.start();
       yield* job.stop();
@@ -54,7 +55,7 @@ describe('IntervalJob', () => {
         work,
         { every: Duration.seconds(1) },
         reporting().logger,
-        yield* Observability.pipe(Effect.provide(Observability.layer)),
+        yield* Observability.pipe(Effect.provide(untracedObservability)),
       );
       yield* Effect.addFinalizer(() => job.stop());
       yield* job.start();
@@ -76,7 +77,7 @@ describe('IntervalJob', () => {
         work,
         { atStart: true, every: Duration.seconds(1) },
         reporting().logger,
-        yield* Observability.pipe(Effect.provide(Observability.layer)),
+        yield* Observability.pipe(Effect.provide(untracedObservability)),
       );
       yield* job.start();
       yield* TestClock.adjust(4000);
@@ -106,7 +107,7 @@ describe('IntervalJob', () => {
           work,
           { atStart: true },
           reporting().logger,
-          yield* Observability.pipe(Effect.provide(Observability.layer)),
+          yield* Observability.pipe(Effect.provide(untracedObservability)),
         );
         yield* job.start();
         let stopped = false;
@@ -138,7 +139,7 @@ describe('IntervalJob', () => {
         work,
         { atStart: true },
         logger,
-        yield* Observability.pipe(Effect.provide(Observability.layer)),
+        yield* Observability.pipe(Effect.provide(untracedObservability)),
       );
       yield* job.start();
       yield* job.stop();
@@ -156,7 +157,7 @@ describe('IntervalJob', () => {
         { execute: () => Effect.never },
         { atStart: true },
         logger,
-        yield* Observability.pipe(Effect.provide(Observability.layer)),
+        yield* Observability.pipe(Effect.provide(untracedObservability)),
       );
       yield* job.start();
       yield* job.stop();
@@ -172,7 +173,7 @@ describe('IntervalJob', () => {
         work,
         { atStop: true },
         reporting().logger,
-        yield* Observability.pipe(Effect.provide(Observability.layer)),
+        yield* Observability.pipe(Effect.provide(untracedObservability)),
       );
       yield* job.start();
       yield* job.stop();
@@ -187,7 +188,7 @@ describe('IntervalJob', () => {
         work,
         { atStart: true, atStop: true },
         reporting().logger,
-        yield* Observability.pipe(Effect.provide(Observability.layer)),
+        yield* Observability.pipe(Effect.provide(untracedObservability)),
       );
       yield* job.start();
       yield* job.start();

@@ -31,6 +31,7 @@ import {
   openServerResources,
 } from '../runtime/server-resources.ts';
 import { type Server } from 'node:http';
+import { join } from 'node:path';
 import {
   NetworkAddressReader,
   RouteListenerRunner,
@@ -66,6 +67,10 @@ import { filesystemProjectFolderReaderLayer } from '../adapters/projects/filesys
 import { inMemoryWorktreeCatalogStoreLayer } from '../adapters/projects/in-memory-worktree-catalog-store.ts';
 import { randomIdSourceLayer } from '../adapters/runtime/random-id-source.ts';
 import { StderrLogger } from '../adapters/runtime/stderr-logger.ts';
+import { traceFileLayer } from '../adapters/runtime/trace-file.ts';
+import { nodeEventLoopSamplerLayer } from '../adapters/runtime/node-event-loop-sampler.ts';
+import { stallWatchLayer } from '../runtime/stall-watch.ts';
+import { TRACE_DIRECTORY, TRACE_FILE } from '../runtime/trace-entry.ts';
 import { openServiceLogTrimmer } from '../adapters/runtime/service-log-trimmer.ts';
 import { filesystemWebRootReaderLayer } from '../adapters/web/filesystem-web-root-reader.ts';
 import { operationDeadline } from '../config/operation-deadline.ts';
@@ -156,8 +161,22 @@ function serverResources(
       }).pipe(Layer.provide(NodeServices.layer)),
     ),
   );
-  const logging = StderrLogger.layer.pipe(
+  const { limits, dataDirectory } = input.settings;
+  const traceFile = traceFileLayer({
+    path: join(dataDirectory, TRACE_DIRECTORY, TRACE_FILE),
+    maxBytes: limits.trace.fileBytes,
+    maxFiles: limits.trace.files,
+    flushEvery: limits.trace.flushEvery,
+  }).pipe(Layer.provide(NodeServices.layer));
+  const logging = Layer.mergeAll(
+    StderrLogger.layer,
+    stallWatchLayer({
+      sampleEvery: limits.trace.stallSampleEvery,
+      thresholdMs: limits.trace.stallThresholdMs,
+    }).pipe(Layer.provide(nodeEventLoopSamplerLayer)),
+  ).pipe(
     Layer.provideMerge(Observability.layer),
+    Layer.provideMerge(traceFile),
   );
   const foundation = Layer.mergeAll(
     metadata,
