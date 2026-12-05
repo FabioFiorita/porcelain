@@ -6794,11 +6794,11 @@ export const guardrailCases = [
         name: 'focused browser job runs the changed spec and pairing smoke independently',
         shard: '1',
         specs: [
-          'spec/e2e/projects-manual-selection.e2e.ts',
+          'spec/e2e/projects-open-folder.e2e.ts',
           'spec/e2e/access-pairing.e2e.ts',
         ],
         commands: [
-          'spec/e2e/projects-manual-selection.e2e.ts --workers=1',
+          'spec/e2e/projects-open-folder.e2e.ts --workers=1',
           'spec/e2e/access-pairing.e2e.ts --workers=1',
         ],
         status: 0,
@@ -6820,11 +6820,11 @@ export const guardrailCases = [
         name: 'a missing or failing changed spec fails the browser job before smoke',
         shard: '1',
         specs: [
-          'spec/e2e/projects-manual-selection.e2e.ts',
+          'spec/e2e/projects-open-folder.e2e.ts',
           'spec/e2e/access-pairing.e2e.ts',
         ],
-        reject: 'spec/e2e/projects-manual-selection.e2e.ts',
-        commands: ['spec/e2e/projects-manual-selection.e2e.ts --workers=1'],
+        reject: 'spec/e2e/projects-open-folder.e2e.ts',
+        commands: ['spec/e2e/projects-open-folder.e2e.ts --workers=1'],
         status: 1,
       },
     ],
