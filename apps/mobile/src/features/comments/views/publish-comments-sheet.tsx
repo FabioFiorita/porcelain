@@ -188,7 +188,7 @@ function Drafts({
               <Button
                 label="Preview review"
                 size="sm"
-                pending={review.waiting}
+                pending={review.pending}
                 onPress={() =>
                   void review.read().then((next) => {
                     if (next) onReview(next);
@@ -330,7 +330,7 @@ function ReviewStep({
       ) : null}
       <Button
         label="Post review"
-        pending={post.waiting}
+        pending={post.pending}
         disabled={!review.request || blocked}
         onPress={() => {
           if (!review.request) return;

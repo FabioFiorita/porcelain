@@ -1,16 +1,20 @@
-import { useAtom } from '@effect/atom-react';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
+import { Exit } from 'effect';
 import type { Atom } from 'effect/reactivity';
-import type { ReviewPreviewResponse } from '@porcelain/contracts/comments';
+import type {
+  PublishReviewRequest,
+  ReviewPreviewResponse,
+} from '@porcelain/contracts/comments';
 import { useState } from 'react';
 import {
   commandBinding,
   commentCommands,
-  postReviewFailure,
+  commentRemoval,
+  commentReview,
+  previewCommentReview,
+  removeComment,
 } from '@porcelain/client/comments';
-import {
-  commentFailureText as failureText,
-  reviewUnavailableText,
-} from '@porcelain/client/comments/rules';
+import { commentFailureText as failureText } from '@porcelain/client/comments/rules';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
 
 function useCommand<I, A, E>(atom: Atom.AtomResultFn<I, A, E>) {
@@ -22,9 +26,6 @@ export function useCommentCommands(owner: CommentOwner) {
   return {
     add: useCommand(commands.add),
     edit: useCommand(commands.edit),
-    remove: useCommand(commands.remove),
-    preview: useCommand(commands.preview),
-    publish: useCommand(commands.publish),
   };
 }
 
@@ -61,20 +62,19 @@ export function useReviewPreview(
   owner: CommentOwner,
   onReview: (preview: ReviewPreview) => void,
 ) {
-  const { preview } = useCommentCommands(owner);
-  const [unavailable, setUnavailable] = useState<string>();
+  const selection = ownerSelection(owner);
+  const read = useAtomSet(previewCommentReview(selection), {
+    mode: 'promiseExit',
+  });
+  const { pending, unavailable } = useAtomValue(
+    commentReview(selection),
+  ).preview;
   return {
     unavailable,
-    waiting: preview.waiting,
+    waiting: pending,
     read: async () => {
-      setUnavailable(undefined);
-      try {
-        const answer = await preview.run(undefined);
-        if (answer.kind === 'available') onReview(answer);
-        else setUnavailable(reviewUnavailableText(answer.reason));
-      } catch (error) {
-        setUnavailable(failureText(error, 'GitHub could not be read.'));
-      }
+      const exit = await read(undefined);
+      if (Exit.isSuccess(exit) && exit.value) onReview(exit.value);
     },
   };
 }
@@ -83,37 +83,24 @@ export function usePostReview(
   owner: CommentOwner,
   onPosted: (url: string) => void,
 ) {
-  const { publish } = useCommentCommands(owner);
-  const [failure, setFailure] =
-    useState<ReturnType<typeof postReviewFailure>>();
+  const selection = ownerSelection(owner);
+  const post = useAtomSet(commentCommands(selection).publish, {
+    mode: 'promiseExit',
+  });
+  const { pending, failure } = useAtomValue(commentReview(selection)).post;
   return {
     failure,
-    waiting: publish.waiting,
-    post: async (input: Parameters<typeof publish.run>[0]) => {
-      setFailure(undefined);
-      try {
-        const answer = await publish.run(input);
-        onPosted(answer.url);
-      } catch (error) {
-        setFailure(postReviewFailure(error));
-      }
+    waiting: pending,
+    post: async (input: PublishReviewRequest) => {
+      const exit = await post(input);
+      if (Exit.isSuccess(exit)) onPosted(exit.value.url);
     },
   };
 }
 
-export function useRemoveComment(owner: CommentOwner, id: string) {
-  const { remove } = useCommentCommands(owner);
-  const [failure, setFailure] = useState<string>();
-  return {
-    failure,
-    waiting: remove.waiting,
-    remove: async () => {
-      setFailure(undefined);
-      try {
-        await remove.run(id);
-      } catch (error) {
-        setFailure(failureText(error, 'The comment was not deleted.'));
-      }
-    },
-  };
+export function useRemoveComment(owner: CommentOwner, commentId: string) {
+  const target = { ...ownerSelection(owner), commentId };
+  const { pending, failure } = useAtomValue(commentRemoval(target));
+  const remove = useAtomSet(removeComment(target));
+  return { failure, waiting: pending, remove: () => remove(undefined) };
 }

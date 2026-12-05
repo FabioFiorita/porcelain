@@ -254,7 +254,7 @@ export function DraftCard({
               label="Delete comment"
               icon={Trash2Icon}
               disabled={Boolean(writeBlock) || waiting}
-              onClick={() => void remove()}
+              onClick={() => remove()}
             />
           </span>
         )}

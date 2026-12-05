@@ -108,7 +108,6 @@ export function CommentForm({
 }) {
   const [text, setText] = useState(comment?.text ?? '');
   const save = useSaveComment(workspace);
-  const remove = useRemoveComment(workspace);
   const blocked = useWritesBlocked(workspace.connection.environmentId);
   const trimmed = text.trim();
   const submit = () => {
@@ -120,7 +119,6 @@ export function CommentForm({
       if (view) onClose();
     });
   };
-  const failure = save.failure ?? remove.failure;
   return (
     <Box gap={3}>
       <Input
@@ -133,9 +131,9 @@ export function CommentForm({
         disabled={save.waiting}
         onChangeText={setText}
       />
-      {failure ? (
+      {save.failure ? (
         <Text variant="caption" tone="destructive" accessibilityRole="alert">
-          {failure}
+          {save.failure}
         </Text>
       ) : null}
       <Button
@@ -145,21 +143,50 @@ export function CommentForm({
         onPress={submit}
       />
       {comment ? (
-        <Button
-          label="Delete comment"
-          variant="destructivePlain"
-          pending={remove.waiting}
-          disabled={blocked}
-          onPress={() =>
-            void remove.run(comment.id).then((view) => {
-              if (view) onClose();
-            })
-          }
+        <DeleteComment
+          workspace={workspace}
+          commentId={comment.id}
+          blocked={blocked}
+          onDeleted={onClose}
         />
       ) : null}
       <Text variant="caption" tone="muted">
         Drafts stay on this computer until you publish them.
       </Text>
     </Box>
+  );
+}
+
+function DeleteComment({
+  workspace,
+  commentId,
+  blocked,
+  onDeleted,
+}: {
+  workspace: Workspace;
+  commentId: string;
+  blocked: boolean;
+  onDeleted: () => void;
+}) {
+  const remove = useRemoveComment(workspace, commentId);
+  return (
+    <>
+      {remove.failure ? (
+        <Text variant="caption" tone="destructive" accessibilityRole="alert">
+          {remove.failure}
+        </Text>
+      ) : null}
+      <Button
+        label="Delete comment"
+        variant="destructivePlain"
+        pending={remove.pending}
+        disabled={blocked}
+        onPress={() =>
+          void remove.remove().then((deleted) => {
+            if (deleted) onDeleted();
+          })
+        }
+      />
+    </>
   );
 }

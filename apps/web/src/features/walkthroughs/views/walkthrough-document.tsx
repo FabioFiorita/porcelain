@@ -579,7 +579,7 @@ export function ReviewDocument(props: DocumentProps) {
         <Failed
           run={startFailure.run}
           failure={startFailure.failure}
-          waiting={write.waiting}
+          waiting={write.pending}
           onRetry={write.start}
           writeBlock={writeBlock}
           document={props}
@@ -597,7 +597,7 @@ export function ReviewDocument(props: DocumentProps) {
             <WalkthroughStart
               document={props}
               writer={writer}
-              waiting={write.waiting}
+              waiting={write.pending}
               onWrite={write.start}
             />
             {everyFile}
@@ -614,7 +614,7 @@ export function ReviewDocument(props: DocumentProps) {
           <Failed
             run={phase.run}
             failure={phase.failure}
-            waiting={write.waiting}
+            waiting={write.pending}
             onRetry={write.start}
             writeBlock={writeBlock}
             document={props}
@@ -637,7 +637,7 @@ export function ReviewDocument(props: DocumentProps) {
             writer={writer}
             progressRun={phase.attempt ?? phase.run}
             activity={activity}
-            requesting={write.waiting}
+            requesting={write.pending}
             reused={
               write.accepted?.state.status === 'ready' &&
               write.accepted.id === phase.run.id

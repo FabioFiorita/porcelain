@@ -9,6 +9,7 @@ import {
   walkthroughWriterStatus,
   type WriterSettings,
 } from '../rules/walkthrough-writer.ts';
+import { nextWalkthroughWriter } from '../store/walkthrough-writer.ts';
 
 function walkthroughWriterCheck<E>(
   result: AsyncResult.AsyncResult<WriterSettings, E>,
@@ -18,24 +19,6 @@ function walkthroughWriterCheck<E>(
     status: settings && walkthroughWriterStatus(settings),
     failed: AsyncResult.isFailure(result),
     noWriters: settings?.models.length === 0,
-  };
-}
-
-export function walkthroughWriterChoice<E>(
-  result: AsyncResult.AsyncResult<WriterSettings, E>,
-  next: WriterSettings['writer'] | undefined,
-) {
-  const settings = AsyncResult.isSuccess(result) ? result.value : undefined;
-  const check = walkthroughWriterCheck(result);
-  return {
-    ...check,
-    status:
-      next && settings
-        ? walkthroughWriterChoiceStatus(next, settings.models)
-        : check.status,
-    settings,
-    writer: next ?? settings?.writer,
-    next,
   };
 }
 
@@ -84,5 +67,42 @@ export const recheckWalkthroughWriterSettings = Atom.family(
   (connection: RuntimeConnection) =>
     clientRuntime(connection).fn((_: void) =>
       refreshWalkthroughWriterCatalog(connection),
+    ),
+);
+
+export const walkthroughWriter = Atom.family(
+  ({
+    connection,
+    scope,
+  }: {
+    readonly connection: RuntimeConnection;
+    readonly scope: { readonly projectId: string; readonly worktreeId: string };
+  }) =>
+    Atom.writable(
+      (get) => {
+        const result = get(
+          readWalkthroughWriterSettings(connection, scope.projectId),
+        );
+        const next = get(nextWalkthroughWriter(connection, scope));
+        const settings = AsyncResult.isSuccess(result)
+          ? result.value
+          : undefined;
+        const check = walkthroughWriterCheck(result);
+        return {
+          ...check,
+          status:
+            next && settings
+              ? walkthroughWriterChoiceStatus(next, settings.models)
+              : check.status,
+          settings,
+          writer: next ?? settings?.writer,
+          next,
+          checking:
+            result.waiting ||
+            get(recheckWalkthroughWriterSettings(connection)).waiting,
+        };
+      },
+      (ctx, writer: WriterSettings['writer'] | undefined) =>
+        ctx.set(nextWalkthroughWriter(connection, scope), writer),
     ),
 );

@@ -1,17 +1,23 @@
 import { useState } from 'react';
-import { useAtom } from '@effect/atom-react';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
+import { Exit } from 'effect';
 import type { Atom } from 'effect/reactivity';
 import {
   commandBinding,
   commentCommands,
-  postReviewFailure,
+  commentRemoval,
+  commentReview,
+  previewCommentReview,
+  removeComment,
 } from '@porcelain/client/comments';
 import {
   commentFailureText,
-  reviewUnavailableText,
   type CommentAnchor,
 } from '@porcelain/client/comments/rules';
-import type { ReviewPreviewResponse } from '@porcelain/contracts/comments';
+import type {
+  PublishReviewRequest,
+  ReviewPreviewResponse,
+} from '@porcelain/contracts/comments';
 import { useCopyText } from '../../../shared/application/copy';
 import { useWriteAllowed } from '../../access';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
@@ -25,19 +31,14 @@ function useBound<I, A, E>(command: Atom.AtomResultFn<I, A, E>) {
   return commandBinding(useAtom(command, { mode: 'promiseExit' }));
 }
 
-function useCommand<
-  I,
-  A,
-  E,
-  Failure extends string | ReturnType<typeof postReviewFailure>,
->(
+function useCommand<I, A, E>(
   owner: CommentOwner,
   command: Atom.AtomResultFn<I, A, E>,
-  describeFailure: (error: unknown) => Failure,
+  describeFailure: (error: unknown) => string,
 ) {
   const bound = useBound(command);
   const allowed = useWriteAllowed(owner.connection.environmentId);
-  const [failure, setFailure] = useState<Failure>();
+  const [failure, setFailure] = useState<string>();
   return {
     failure,
     waiting: bound.waiting,
@@ -70,40 +71,47 @@ export function useSaveComment(owner: CommentOwner) {
   };
 }
 
-export function useRemoveComment(owner: CommentOwner) {
-  return useCommand(
-    owner,
-    commentCommands(ownerSelection(owner)).remove,
-    (error) => commentFailureText(error, 'The comment was not deleted.'),
-  );
+export function useRemoveComment(owner: CommentOwner, commentId: string) {
+  const target = { ...ownerSelection(owner), commentId };
+  const remove = useAtomSet(removeComment(target), { mode: 'promiseExit' });
+  const allowed = useWriteAllowed(owner.connection.environmentId);
+  return {
+    ...useAtomValue(commentRemoval(target)),
+    remove: async () => {
+      if (!allowed()) return false;
+      return Exit.isSuccess(await remove(undefined));
+    },
+  };
 }
 
 export function useReviewPreview(owner: CommentOwner) {
-  const preview = useBound(commentCommands(ownerSelection(owner)).preview);
-  const [unavailable, setUnavailable] = useState<string>();
+  const selection = ownerSelection(owner);
+  const read = useAtomSet(previewCommentReview(selection), {
+    mode: 'promiseExit',
+  });
   return {
-    unavailable,
-    waiting: preview.waiting,
+    ...useAtomValue(commentReview(selection)).preview,
     read: async (): Promise<ReviewPreview | undefined> => {
-      setUnavailable(undefined);
-      try {
-        const answer = await preview.run(undefined);
-        if (answer.kind === 'available') return answer;
-        setUnavailable(reviewUnavailableText(answer.reason));
-      } catch (error) {
-        setUnavailable(commentFailureText(error, 'GitHub could not be read.'));
-      }
-      return undefined;
+      const exit = await read(undefined);
+      return Exit.isSuccess(exit) ? exit.value : undefined;
     },
   };
 }
 
 export function usePostReview(owner: CommentOwner) {
-  return useCommand(
-    owner,
-    commentCommands(ownerSelection(owner)).publish,
-    postReviewFailure,
-  );
+  const selection = ownerSelection(owner);
+  const post = useAtomSet(commentCommands(selection).publish, {
+    mode: 'promiseExit',
+  });
+  const allowed = useWriteAllowed(owner.connection.environmentId);
+  return {
+    ...useAtomValue(commentReview(selection)).post,
+    run: async (input: PublishReviewRequest) => {
+      if (!allowed()) return undefined;
+      const exit = await post(input);
+      return Exit.isSuccess(exit) ? exit.value : undefined;
+    },
+  };
 }
 
 export function useCopyComments() {

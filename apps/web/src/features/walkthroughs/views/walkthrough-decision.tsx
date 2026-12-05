@@ -2,7 +2,6 @@ import { CheckIcon, CircleAlertIcon } from 'lucide-react';
 import {
   NEEDS_A_COMMIT,
   callChoices,
-  callDecision,
   callDeciding,
   callState,
   decidedOption,
@@ -14,10 +13,7 @@ import { Button } from '@/components/ui/button';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { useDecideCall } from '../commands/conversations';
 import { ComparisonTable } from './walkthrough-blocks';
-import {
-  useConversations,
-  type ConversationScope,
-} from '../queries/conversations';
+import type { ConversationScope } from '../queries/conversations';
 
 type Comparison = WalkthroughStop['callouts'][number]['comparison'];
 
@@ -32,11 +28,13 @@ export function CallDecision({
   index: number;
   comparison: Comparison;
 }) {
-  const { view, failed } = useConversations(owner);
-  const { decide, waiting, failure } = useDecideCall(owner);
+  const { decision, ready, pending, failure, decide } = useDecideCall(
+    owner,
+    step,
+    index,
+  );
   const writeBlock = useWorkspaceWriteBlock(owner.context);
-  const disabled = waiting || Boolean(writeBlock) || view === undefined;
-  const decision = callDecision(view?.decisions, step, index);
+  const disabled = pending || Boolean(writeBlock) || !ready;
   const choices = callChoices(comparison);
   const state = callState(comparison, decision);
   const byOption = new Map(choices.map((choice) => [choice.option, choice]));
@@ -59,7 +57,7 @@ export function CallDecision({
               .filter(Boolean)
               .join(' ') || undefined
           }
-          onClick={() => decide({ step, call: index, decided: true, option })}
+          onClick={() => decide(true, option)}
         >
           Choose
         </Button>
@@ -89,7 +87,7 @@ export function CallDecision({
           className="self-start"
           disabled={disabled}
           aria-description={writeBlock}
-          onClick={() => decide({ step, call: index, decided: true })}
+          onClick={() => decide(true)}
         >
           Mark decided
         </Button>
@@ -131,7 +129,7 @@ export function CallDecision({
             size="sm"
             disabled={disabled}
             aria-description={writeBlock}
-            onClick={() => decide({ step, call: index, decided: false })}
+            onClick={() => decide(false)}
           >
             Undo
           </Button>
@@ -142,9 +140,9 @@ export function CallDecision({
       {state === 'needs-commit' && (
         <p className="text-caption text-warn">{NEEDS_A_COMMIT}</p>
       )}
-      {(failure ?? (failed ? 'Decisions could not be read.' : undefined)) && (
+      {failure && (
         <p role="alert" className="text-caption text-destructive">
-          {failure ?? 'Decisions could not be read.'}
+          {failure}
         </p>
       )}
     </div>
