@@ -16,7 +16,7 @@ export const startLocalServer = Effect.fn('startLocalServer')(function* (
   ).toString('base64url');
   const log = yield* openServerLog(
     settings.logs,
-    settings.limits.desktop.serverLogBytes,
+    settings.limits.serverLogBytes,
   );
   const exited = yield* Deferred.make<number>();
   const ready = yield* Deferred.make<string, DesktopError>();

@@ -47,8 +47,8 @@ export type Limits = {
     minWidth: number;
     minHeight: number;
     windowStateSaveMs: number;
-    serverLogBytes: number;
   };
+  serverLogBytes: number;
   access: {
     environment: { protocol: number };
     pairingGrant: { lifetimeMs: number };
@@ -153,6 +153,7 @@ export type Limits = {
     collectAbsentWorktrees: Duration.Duration;
     flushDeviceActivity: Duration.Duration;
     openRemoteRoutes: Duration.Duration;
+    trimServiceLogs: Duration.Duration;
   };
   http: {
     bodyBytes: number;
@@ -212,8 +213,8 @@ export const LIMITS: Limits = {
     minWidth: 800,
     minHeight: 600,
     windowStateSaveMs: 500,
-    serverLogBytes: 5 * MEBIBYTE,
   },
+  serverLogBytes: 5 * MEBIBYTE,
   access: {
     environment: { protocol: ENVIRONMENT_PROTOCOL },
     pairingGrant: { lifetimeMs: 15 * MINUTE_MS },
@@ -382,6 +383,7 @@ export const LIMITS: Limits = {
     collectAbsentWorktrees: Duration.hours(1),
     flushDeviceActivity: Duration.minutes(1),
     openRemoteRoutes: Duration.seconds(5),
+    trimServiceLogs: Duration.minutes(1),
   },
   http: {
     bodyBytes: MEBIBYTE,
