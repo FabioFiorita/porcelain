@@ -47,6 +47,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [access.restore-outage](access.restore-outage.md) — Session restore failures and reconnection.
 - [access.service-update](access.service-update.md) — Version offers, progress, failures and recovery.
 - [access.share](access.share.md) (desktop) — Pairing links, devices and revocation.
+- [app.component-library](app.component-library.md) — Development primitives under messy, slow, empty, failed and offline data.
 - [app.not-found](app.not-found.md) — Unknown routes, invalid worktrees and recovery.
 - [app.settings-entry](app.settings-entry.md) — Default and unknown Settings sections.
 - [app.settings-page](app.settings-page.md) (desktop) — Settings sections, keyboard entry and return.
