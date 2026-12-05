@@ -16,7 +16,6 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
-  ItemGroup,
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item';
@@ -131,7 +130,10 @@ const sections: readonly (readonly [
               </EmptyHeader>
             </Empty>
           ) : (
-            <ItemGroup className="max-h-96 overflow-y-auto">
+            <div
+              role="list"
+              className="flex max-h-96 flex-col gap-2 overflow-y-auto"
+            >
               {rows(scenario).map((row) => (
                 <Item key={row.title} size="sm" role="listitem">
                   <ItemMedia variant="icon">
@@ -158,7 +160,7 @@ const sections: readonly (readonly [
                   </ItemActions>
                 </Item>
               ))}
-            </ItemGroup>
+            </div>
           )}
         </>
       ),
