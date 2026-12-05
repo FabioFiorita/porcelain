@@ -104,26 +104,45 @@ function rankMaps(
   limit = 6,
 ): { map: string; score: number }[] {
   const words = keywords(text).slice(0, 30);
-  return surfaces
-    .flatMap((surface) => {
-      const folder = join('.agents/skills', `${surface}-verify`, 'features');
-      let names: string[];
-      try {
-        names = readdirSync(join(root, folder)).filter(
-          (name) => name.endsWith('.md') && name !== 'README.md',
-        );
-      } catch {
-        return [];
-      }
-      return names.map((name) => {
-        const map = join(folder, name);
-        const content = readFileSync(join(root, map), 'utf8').toLowerCase();
-        const score = words.filter(
-          (word) => content.includes(word) || name.includes(word),
-        ).length;
-        return { map, score };
-      });
-    })
+  const maps = surfaces.flatMap((surface) => {
+    const folder = join('.agents/skills', `${surface}-verify`, 'features');
+    let names: string[];
+    try {
+      names = readdirSync(join(root, folder)).filter(
+        (name) => name.endsWith('.md') && name !== 'README.md',
+      );
+    } catch {
+      return [];
+    }
+    return names.map((name) => {
+      const map = join(folder, name);
+      const front = /^---\n([\s\S]*?)\n---/.exec(
+        readFileSync(join(root, map), 'utf8'),
+      )?.[1];
+      const content = `${name.replaceAll(/[.-]/g, ' ')} ${front ?? ''}`;
+      return { map, words: new Set(keywords(content)) };
+    });
+  });
+  const spread = (word: string) =>
+    maps.filter((entry) => entry.words.has(word)).length;
+  const weight = new Map(
+    words.map((word) => [
+      word,
+      Math.log((maps.length + 1) / (spread(word) + 1)),
+    ]),
+  );
+  return maps
+    .map(({ map, words: found }) => ({
+      map,
+      score:
+        Math.round(
+          words.reduce(
+            (total, word) =>
+              total + (found.has(word) ? (weight.get(word) ?? 0) : 0),
+            0,
+          ) * 10,
+        ) / 10,
+    }))
     .filter((entry) => entry.score > 0)
     .toSorted((a, b) => b.score - a.score || a.map.localeCompare(b.map))
     .slice(0, limit);
