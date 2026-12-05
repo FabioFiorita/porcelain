@@ -100,6 +100,9 @@ test.for(
       ['New file', 'named', 'typed.md', ['second.md', 'typed.md']],
       ['New folder', 'named', 'typed-folder', ['second.md', 'typed-folder']],
       ['New file', 'blur', 'blurred.md', ['blurred.md', 'second.md']],
+      ['New file', 'default', '', ['second.md', 'untitled']],
+      ['New folder', 'default', '', ['new-folder', 'second.md']],
+      ['New file', 'empty', '', ['second.md']],
       ['New file', 'cancel', '', ['second.md']],
     ] as const
   ).map(([command, outcome, name, entries]) => ({
@@ -109,7 +112,7 @@ test.for(
     entries,
   })),
 )(
-  '$command keeps the typed name through a lazy read: $outcome',
+  '$command keeps its name through a lazy read: $outcome',
   async (
     { command, outcome, name: value, entries },
     { render, repo, agent, server, fetchGate },
@@ -122,7 +125,9 @@ test.for(
     await repo.write('beta/second.md', 'Second folder\n');
     const held = fetchGate.holdNextDirectoryRead('beta');
     const create =
-      outcome === 'cancel' ? undefined : fetchGate.holdNextPost('/files');
+      outcome === 'cancel' || outcome === 'empty'
+        ? undefined
+        : fetchGate.holdNextPost('/files');
     const page = await render.workspace();
     await page.viewport(1280, 896);
     await userEvent.keyboard('{Alt>}1{/Alt}');
@@ -135,7 +140,7 @@ test.for(
       const name = page.getByRole('textbox', { name: /^Rename / });
       await expect.element(name).toBeVisible();
       await expect.poll(() => held.held()).toBe(true);
-      if (outcome !== 'cancel') {
+      if (outcome === 'named' || outcome === 'blur') {
         await expectInputFocus(name);
         await userEvent.keyboard(value);
         await expect.element(name).toHaveValue(value);
@@ -144,6 +149,7 @@ test.for(
       await expect.poll(() => held.responded()).toBe(true);
       await expectInputFocus(name);
       if (outcome === 'named') await expect.element(name).toHaveValue(value);
+      if (outcome === 'empty') await name.fill('');
       create?.arm();
       if (outcome === 'blur')
         await page
