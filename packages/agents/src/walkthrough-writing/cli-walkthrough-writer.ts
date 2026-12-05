@@ -28,15 +28,18 @@ import {
 
 const WRITING: AgentTurnWording = {
   timedOut: 'The walkthrough writer timed out after 20 minutes.',
+  idle: 'The walkthrough writer stopped responding: it showed no activity for 5 minutes.',
   stopped: 'The selected agent CLI stopped before finishing the walkthrough.',
   unusable: 'The writer returned an unusable response.',
 };
 const ANSWERING: AgentTurnWording = {
   timedOut: 'The agent took longer than 5 minutes to answer. Ask again.',
+  idle: 'The agent stopped responding. Ask again.',
   stopped: 'The selected agent CLI stopped before answering. Ask again.',
   unusable: 'The agent returned an unusable answer. Ask again.',
 };
 const ANSWER_DEADLINE_MS = 5 * 60 * 1000;
+const IDLE_LIMIT_MS = 5 * 60 * 1000;
 const MAX_ANSWER_LENGTH = 8000;
 const temporaryFolder = Effect.acquireRelease(
   Effect.tryPromise(() => mkdtemp(join(tmpdir(), 'porcelain-walkthrough-'))),
@@ -53,6 +56,7 @@ export const cliWalkthroughWriterLayer = (options: {
   command?: string;
   deadlineMs?: number;
   answerDeadlineMs?: number;
+  idleMs?: number;
 }) =>
   Layer.effect(
     WalkthroughWriter,
@@ -126,6 +130,8 @@ export const cliWalkthroughWriterLayer = (options: {
                 images,
                 prompt: pass === 0 ? prompts.first : prompts.second,
                 timeoutMs: options.deadlineMs ?? 20 * 60 * 1000,
+                idleMs: options.idleMs ?? IDLE_LIMIT_MS,
+                onActivity: input.reportActivity,
                 wording: WRITING,
               });
               sessionId = turn.sessionId;
@@ -198,6 +204,7 @@ export const cliWalkthroughWriterLayer = (options: {
                   images: [],
                   prompt,
                   timeoutMs,
+                  idleMs: options.idleMs ?? IDLE_LIMIT_MS,
                   wording: ANSWERING,
                 })
                 .pipe(

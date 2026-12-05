@@ -1,5 +1,6 @@
-import { Context, DateTime, Effect, Layer } from 'effect';
+import { Context, DateTime, Duration, Effect, Layer, Scope } from 'effect';
 import type {
+  WalkthroughActivity,
   WalkthroughJob,
   WalkthroughEvidence,
   WalkthroughProgress,
@@ -11,12 +12,13 @@ import { WalkthroughStore } from '../ports/walkthrough-store.ts';
 import { WalkthroughWriter } from '../ports/walkthrough-writer.ts';
 
 import { qualifyWalkthrough } from '../rules/qualify-walkthrough.ts';
+const ACTIVITY_INTERVAL = Duration.seconds(1);
 export class WriteWalkthroughService extends Context.Service<
   WriteWalkthroughService,
   {
     readonly execute: (
       job: WalkthroughJob,
-      changed: () => Effect.Effect<void>,
+      changed: (activity?: WalkthroughActivity) => Effect.Effect<void>,
     ) => Effect.Effect<void>;
   }
 >()('@porcelain/walkthroughs/WriteWalkthroughService') {
@@ -30,12 +32,34 @@ export class WriteWalkthroughService extends Context.Service<
       return {
         execute: Effect.fn('WriteWalkthroughService.execute')(function* (
           job: WalkthroughJob,
-          changed: () => Effect.Effect<void>,
+          changed: (activity?: WalkthroughActivity) => Effect.Effect<void>,
         ) {
+          const scope = yield* Scope.Scope;
           let run: WalkthroughRun = {
             ...job.run,
             state: { status: 'running' },
           };
+          let activity: WalkthroughActivity | undefined;
+          let announcing = false;
+          const reportActivity = Effect.fn(
+            'WriteWalkthroughService.reportActivity',
+          )(function* (message: string) {
+            const at = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
+            activity = { runId: run.id, at, message };
+            if (announcing) return;
+            announcing = true;
+            yield* Effect.forkIn(
+              Effect.sleep(ACTIVITY_INTERVAL).pipe(
+                Effect.andThen(
+                  Effect.suspend(() => {
+                    announcing = false;
+                    return changed(activity);
+                  }),
+                ),
+              ),
+              scope,
+            );
+          });
           const record = Effect.fn('WriteWalkthroughService.record')(function* (
             stage: WalkthroughProgress['stage'],
             message: string,
@@ -104,6 +128,7 @@ export class WriteWalkthroughService extends Context.Service<
                 run = { ...run, sessionId };
                 return store.save(run);
               },
+              reportActivity,
             });
             yield* record(
               'validating',
@@ -138,7 +163,7 @@ export class WriteWalkthroughService extends Context.Service<
               }),
             ),
           );
-        }),
+        }, Effect.scoped),
       };
     }),
   );

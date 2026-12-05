@@ -1121,6 +1121,51 @@ describe('walkthrough update status', () => {
     });
   });
 
+  it('shows what the writer is doing only while it is writing', () => {
+    const writing = {
+      ...accepted(),
+      state: { status: 'running' } as const,
+      progress: [
+        {
+          stage: 'writing' as const,
+          at: '2026-11-12T12:00:01Z',
+          message: 'Claude is writing.',
+        },
+      ],
+    };
+    const activity = { runId: writing.id, message: 'Reading notes.md' };
+    expect(walkthroughProgress(writing, false, false, activity).activity).toBe(
+      'Reading notes.md',
+    );
+    expect(
+      walkthroughProgress(writing, true, false, activity).activity,
+    ).toBeUndefined();
+    expect(
+      walkthroughProgress(writing, false, false, {
+        runId: 'an earlier run',
+        message: 'Reading notes.md',
+      }).activity,
+    ).toBeUndefined();
+    expect(
+      walkthroughProgress(
+        {
+          ...writing,
+          progress: [
+            ...writing.progress,
+            {
+              stage: 'validating' as const,
+              at: '2026-11-12T12:00:09Z',
+              message: 'Checking.',
+            },
+          ],
+        },
+        false,
+        false,
+        activity,
+      ).activity,
+    ).toBeUndefined();
+  });
+
   it('describes verified freshness and stays silent when it could not check', () => {
     expect(walkthroughFreshnessText('current')).toBe(
       'Up to date with the current work.',
