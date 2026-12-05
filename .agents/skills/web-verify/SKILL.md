@@ -1,6 +1,6 @@
 ---
 name: web-verify
-description: Prepare a disposable Porcelain server and Vite+, drive the web app with an independent browser tool following tool-neutral feature maps, and retain evidence. Use before calling a web change done, when checking a feature or web performance, or when correcting a map.
+description: Prepare a disposable Porcelain server and Vite+, drive the web app with an independent browser tool following tool-neutral feature maps, profile it before and after a change, and retain evidence. Use before calling a web change done, when checking a feature or web performance, or when correcting a map.
 ---
 
 # Web verification
@@ -23,7 +23,7 @@ A restarted instance reuses its worktree-derived web port while free. Open the n
 
 ## Drive and record
 
-Use an available browser driver with snapshots, interactions and screenshots. For request/WebSocket interception use Playwright context routing; the [CLI fallback](references/playwright-cli.md) uses the project's installed Playwright. Close the browser session after the journey.
+Drive the app with [agent-browser](references/agent-browser.md), in a session named after the instance, using snapshots, interactions and screenshots. For a held request, a failure status or a WebSocket outage, attach Playwright's context routing to that browser as [failure injection](references/failure-injection.md) shows. Close the browser session after the journey.
 
 Read [the index](features/README.md), then the selected map for its entry points, locator conventions and expected states. Phone-width journeys use 414 × 896. Run shell/Git setup in `connection.json`'s `fixtures.repositoryPath`; use the fixture CLI for publications, typed readbacks and pairing:
 
@@ -33,9 +33,9 @@ $C remote start --instance <id>
 $C remote pairing-link --instance <id>
 ```
 
-Development builds expose UI SDK's agent bridge as `window.porcelainAgent`, created before the app renders. Production builds leave it out. `snapshot()` lists the page's components with refs, labels, values and allowed actions; `query({ text, within, kind })` finds components and list items; `act({ steps: [{ ref, action, args }] })` runs component actions, such as setting a select or tabs value or pressing a dialog button, and reports what changed. Use it from the browser driver's evaluate to read state or reach a control quickly. A journey still drives what a person does through the page and asserts what the page shows.
+Development builds expose UI SDK's agent bridge as `window.porcelainAgent`, created before the app renders. Production builds leave it out. `snapshot()` lists the page's components with refs, labels, values and allowed actions; `query({ text, within, kind })` finds components and list items; `act({ steps: [{ ref, action, args }] })` runs component actions, such as setting a select or tabs value or pressing a dialog button, and reports what changed. Use it from agent-browser's `eval` to read state or reach a control quickly. A journey still drives what a person does through the page and asserts what the page shows.
 
-Follow the [shared evidence reference](../verify-core/evidence.md). Use trace/CDP tools for web timings and retain relevant console and HTTP diagnostics.
+Follow the [shared evidence reference](../verify-core/evidence.md). Measure web timings with `profile` (below) and retain relevant console and HTTP diagnostics.
 
 ## Sweep the standard states
 
@@ -62,6 +62,21 @@ The [board role maps](features/app.board-comparison.md) cover sidebar, Changes, 
 Each run retains `index.md`, JSON and board/app screenshots in a numbered `board-diff` evidence folder, including on failure, and prints the Markdown table. Exit 0 means every mapped property matched; exit 1 names mismatches or capture problems. The map documents routes and setup for each screen. Browsers close on success and failure.
 
 Use `board-diff` when the change alters an approved visual design. Include its element table in the PR body and fix mismatches introduced by the change. Record pre-existing or unrelated differences separately; they do not expand the requested work.
+
+## Measure performance
+
+Use `$C profile` before and after a change that should make the web faster, or that could make it slower:
+
+```sh
+$C profile --route "/$projectId/$worktreeId" --cpu 4 --instance <id>
+$C profile --route "/$projectId/$worktreeId" --journey /tmp/open-file.ts --cpu 4 --instance <id>
+$C profile-compare <before NNN-profile.json> <after NNN-profile.json>
+```
+
+- Without `--journey` it times loading the route. A journey is a TypeScript file outside the repository, so both commits run the same bytes: `export default async function ({ page }: { page: Page }) { ... }` performs the action with Playwright and awaits its visible outcome. The profile opens the route in a fresh paired browser, waits for the DOM and network to go quiet, then times the journey until the page stops changing again. A failing journey saves `journey-failed.png`.
+- Each of the runs (default 10) records settle time, long tasks, blocking time, script, layout and style time, layout and style counts, JS heap after GC and DOM nodes. One more evidence run, excluded from the numbers, saves a `.cpuprofile`, its hottest functions with source lines, and the final screen; `--heap` adds a heap snapshot and `--video` a recording. `--cpu 4` and `--network slow-4g` slow the browser the way a laptop on battery or a weak connection would.
+- For "before", start an instance from a worktree on the base commit and run the identical command there. `profile-compare` refuses records whose route, journey, CPU, network, size or web mode differ, and marks a metric better or worse only when a one-sided Mann-Whitney test gives p < 0.05. Put its table, the hottest functions and the commits in the PR body.
+- These are Vite development numbers: compare a profile only with another profile.
 
 ## Inject browser failures
 
