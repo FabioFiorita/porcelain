@@ -19,7 +19,7 @@ selectors:
   - 'Pin folder'
   - 'Unpin folder'
   - 'Pinned entry is unavailable'
-  - 'Pinned entry is missing'
+  - 'Missing'
   - 'Pin file'
   - 'Unpin file'
   - 'Hide folder'
