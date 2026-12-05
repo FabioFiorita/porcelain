@@ -1,6 +1,6 @@
 # Desktop feature map
 
-Read [desktop verification](../SKILL.md) for lifecycle and raw Electron access. These maps cover the native shell; shared renderer maps are listed in [the web index](../../web-verify/features/README.md).
+Read [desktop verification](../SKILL.md) for lifecycle and raw Electron access. These maps cover the native shell; shared renderer behavior is in [the web index](../../web-verify/features/README.md).
 
 ## Baseline preconditions
 
@@ -18,6 +18,10 @@ Read [desktop verification](../SKILL.md) for lifecycle and raw Electron access. 
 ## Feature entry contract
 
 Each map has one short behavior paragraph, then three sections: How to get to it (user POV), Driving it with the surface harness, and Gotchas. Keep user paths, stable handles, required state, commands and observable proof. Frontmatter keeps the route/screen, selectors, tests, API and optional desktop shell tag for `pnpm features:check`; it is not evidence that a journey passed.
+
+## Evidence
+
+Use the [shared evidence reference](../../verify-core/evidence.md) for screenshots, readbacks, measurements and gaps.
 
 ## Features
 

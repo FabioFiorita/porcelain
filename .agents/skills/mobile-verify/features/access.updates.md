@@ -29,7 +29,7 @@ Computer updates live in Settings → Computers: Check for updates rereads offer
 
 Preconditions: [surface baseline](README.md).
 
-Precondition: seed offers by writing a canonical service-update response to the disposable server's `state/service-update-fixture.json`; write the JSON string `"error"` for a failed read, and remove the file to restore the scripted updater before starting an update.
+Precondition: use the disposable `state/service-update-fixture.json` control in [service updates](../../web-verify/features/access.service-update.md) to seed offers.
 
 1. With an offer, open Settings: the `settings-computers` row shows the paired count and the number of updates ready. Open Computers: Check for updates and Update all (n) are rows of one grouped list above the computer rows; each computer's own Update to <version> and Needs trust are rows inside that computer's group, next to This computer and Manage connections.
 2. Inspect computer rows and current → offered version. Eligible rows have their own Update; untrusted rows have expandable Needs trust and the correct selectable connection ID; unmanaged computers show their explanation and count toward no update. With only untrusted offers, Update all counts zero and no updater is called.

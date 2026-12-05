@@ -152,7 +152,7 @@ const mobile: Surface = {
   sources: ['apps/mobile/src', 'packages/client/src'],
 };
 const surfaces: readonly Surface[] = [web, desktop, mobile];
-export function frontmatter(text: string): unknown {
+function frontmatter(text: string): unknown {
   const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
   if (match === null) return undefined;
   const document = parseDocument(match[1] ?? '');
@@ -185,7 +185,7 @@ function markdownNodes(
           : [];
   return [{ node, context }, ...nested];
 }
-export function markdown(root: string, file: string) {
+function markdown(root: string, file: string) {
   const source = readFileSync(resolve(root, file), 'utf8');
   const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
   const nodes = parseMarkdown(body, { allowHtml: true }).children.flatMap(
@@ -206,12 +206,9 @@ export function markdown(root: string, file: string) {
       node.type === 'heading' ? [slugger.slug(headingText(node))] : [],
     ),
   );
-  const code = nodes.flatMap(({ node }) =>
-    node.type === 'inlineCode' ? [node.value] : [],
-  );
-  return { links, headings, code };
+  return { links, headings };
 }
-export function markdownLinkProblems(
+function markdownLinkProblems(
   root: string,
   files: readonly string[],
 ): string[] {
@@ -244,11 +241,7 @@ export function markdownLinkProblems(
         );
         continue;
       }
-      if (
-        !existsSync(target) ||
-        (!statSync(target).isFile() &&
-          (anchor !== undefined || !statSync(target).isDirectory()))
-      ) {
+      if (!existsSync(target) || !statSync(target).isFile()) {
         problems.push(
           `${file}: link "${url}" targets a missing file; use an existing file because verification must reach its instructions`,
         );
@@ -394,7 +387,10 @@ function surfaceProblems(
 }
 export function featureMapProblems(root: string): string[] {
   const routes = featureApiRoutes();
-  const files = [...surfaces.map((surface) => surface.features)]
+  const files = [
+    ...surfaces.map((surface) => surface.features),
+    '.agents/skills/server-verify/features',
+  ]
     .flatMap((folder) => filesUnder(root, folder))
     .filter((file) => file.endsWith('.md'));
   return [

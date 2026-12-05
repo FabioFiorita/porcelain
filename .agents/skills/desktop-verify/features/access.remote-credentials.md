@@ -28,7 +28,7 @@ The Mac app saves paired computers securely, preserves unreadable credentials wi
 
 Preconditions: [surface baseline](README.md).
 
-1. Start two disposable app instances. Mint a fresh link with the second card’s exact pairing command. In the first, Settings → Computers → paste link → Add; confirm its row and open its workspace. Retry the consumed link: it is refused. Forget removes the saved row, leaving only This computer, and does not revoke the host's credential.
+1. Start two disposable app instances. Mint a fresh link with the second card’s exact pairing command. In the first, Settings → Computers → paste link → Add; confirm its row and open its workspace. Follow [web remote-computer steps](../../web-verify/features/access.remote-computers.md) for link refusal and Forget.
 2. Inspect `credentialFiles.remoteEncrypted`: no plaintext credential is present and file mode is 0600. Restart with the same disposable profile and confirm the saved computer reconnects.
 3. Using the named bridge fixture, make the encrypted store unreadable. Expect Settings to explain the failure; it must not overwrite unreadable ciphertext. Refuse encryption on write and confirm the prior ciphertext stays. Clear removes the saved store.
 4. In an in-process Electron journey, invoke credential/update IPC from an unowned window: every request is refused. Keep the owned window usable.

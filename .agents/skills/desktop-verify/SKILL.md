@@ -26,9 +26,9 @@ For a ready Walkthrough in desktop-mode web views, use the web verification CLI 
 
 The sample repository starts unregistered so the real folder-picker journey can prove registration. `fixtures.projectId` and `worktreeId` are empty until a project is opened; read `/api/inventory` through the app renderer for its IDs. The app's local server credential remains in the app host's memory. `credentialFiles.remoteEncrypted` names the disposable encrypted remote-store file, which may not exist yet.
 
-Use the published renderer CDP endpoint with a browser tool that supports attachment, or Computer Use on the exact development app identity. With agent-browser, attach with `pnpm --dir .agents/skills exec agent-browser --session desktop-<instance> connect <card.rendererCdpEndpoint>`, switch with `tab` to the page whose URL equals `card.rendererUrl`, and drive it with agent-browser's own commands. Run `close` after the journey; it detaches without quitting Porcelain Dev.
+Use the published renderer CDP endpoint with a browser tool that supports attachment, or Computer Use on the exact development app identity. With agent-browser, attach with `pnpm --dir .agents/skills exec agent-browser --session desktop-<instance> connect <card.rendererCdpEndpoint>`, switch with `tab` to the page whose URL equals `card.rendererUrl`, and drive it as the [web reference](../web-verify/references/agent-browser.md) shows. Run `close` after the journey; it detaches without quitting Porcelain Dev.
 
-Do not pair or navigate this renderer as an ordinary HTTP browser: it uses `porcelain://app` and the app's trusted bridge. Direct HTTP/WebSocket clients must pair against the disposable server and use the origins in the card.
+Do not pair or navigate this renderer as an ordinary HTTP browser: it uses `porcelain://app` and the app's trusted bridge. Direct HTTP/WebSocket clients must pair against the disposable server and use the origins in the card. For protocol/auth/content-type details, read `server-verify/SKILL.md`.
 
 ## Main process and bridge
 
@@ -55,7 +55,7 @@ The lifecycle owns its temporary workspace, including the staged app, profile an
 
 Read `features/README.md`, then the feature map. Use Computer Use for the actual macOS folder sheet. Picker regression tests substitute answers to prove bridge behavior; report them separately from observing a real sheet.
 
-`status --instance <id>` reads passive CDP targets and captured identity/staleness. Keep one instance per surface while iterating; stop/start after source changes. A map-only edit needs no restart.
+Follow the [shared evidence reference](../verify-core/evidence.md). `status --instance <id>` reads passive CDP targets and captured identity/staleness. Keep one instance per surface while iterating; stop/start after source changes. A map-only edit needs no restart.
 
 ## Linux and macOS boundaries
 
