@@ -4,7 +4,7 @@ Contributors on Linux or macOS can build and drive the native Android developmen
 
 # Porcelain mobile delivery
 
-The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/porcelain) uses the repository's `apps/mobile` base directory. After a successful tagged Porcelain release, the GitHub Actions **Mobile delivery** workflow delivers the released commit to iOS and Android production, each independently, so a failure on one does not hold back the other. Only the latest release is delivered; a re-run of an older tag skips. Preview is on demand: open **Actions → Mobile delivery → Run workflow**, pick `preview` and select any ref, for example to try a change before it is released. To retry production by hand, pick `production` and select the latest release tag; production refuses branches, so unreleased code from `main` never reaches TestFlight or Play.
+The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/porcelain) is built from `apps/mobile`. After a successful tagged Porcelain release, the GitHub Actions **Mobile delivery** workflow delivers the released commit to iOS and Android production, each independently, so a failure on one does not hold back the other. Only the latest release is delivered; a re-run of an older tag skips. Preview is on demand: open **Actions → Mobile delivery → Run workflow**, pick `preview` and select any ref, for example to try a change before it is released. To retry production by hand, pick `production` and select the latest release tag; production refuses branches, so unreleased code from `main` never reaches TestFlight or Play.
 
 | Profile       | Delivery                                                   | App               |
 | ------------- | ---------------------------------------------------------- | ----------------- |
@@ -14,7 +14,7 @@ The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/por
 
 Preview builds include the JavaScript bundle and connect directly to a paired Porcelain service; Metro is only needed for development. One iOS build supports iPhone and iPad. Preview delivery builds iOS only.
 
-Each delivery fingerprints its own variant and looks for a compatible build on its own channel, so a preview build never stands in for production: when a release changes the native runtime, production builds its own binary. If one exists, the workflow publishes an OTA update; if the native runtime changed, it creates a signed binary. Set **force_build** to create a new binary regardless, for example after changing the ad hoc provisioning profile. A matching in-progress build is awaited instead of starting another one.
+Each delivery fingerprints its own variant and looks for a compatible build on its own channel, so a preview build never stands in for production. If a compatible build exists, the workflow publishes an OTA update; if the native runtime changed, it creates a signed binary. Set **force_build** to create a new binary regardless, for example after changing the ad hoc provisioning profile. A matching in-progress build is awaited instead of starting another one.
 
 Production submits newly built iOS binaries to App Store Connect for TestFlight and Android app bundles to Google Play internal testing. An OTA-only run has no store submission. A production OTA reaches compatible installations on the production channel, including TestFlight and any future store installations. Public store review and release remain separate actions. Build numbers increment on EAS.
 
@@ -35,7 +35,7 @@ Paste the following into App Review Notes in App Store Connect.
 
 Set the GitHub Actions secret `EXPO_TOKEN` to an Expo access token with permission to build, submit and publish updates for the project. Fingerprinting and OTA bundling run on GitHub. Expo hosts the updates and builds the signed binaries.
 
-Connect `FabioFiorita/porcelain` in the project's GitHub settings and set its base directory to `apps/mobile`. Use an Expo account with access to the `fabiofiorita` project. The profile's committed `APP_VARIANT` selects the app identity; no product secrets or server address are required at build time.
+Use an Expo account with access to the `fabiofiorita` project. The profile's committed `APP_VARIANT` selects the app identity; no product secrets or server address are required at build time.
 
 Ad hoc preview requires Apple signing credentials for `com.fabiofiorita.porcelain.preview` and a provisioning profile that includes each physical iPhone/iPad. Register devices and configure the `preview` profile before the first delivery. Existing provisioning profiles do not automatically gain newly registered devices; regenerate the profile before building for additional devices.
 
@@ -57,7 +57,7 @@ The last command configures the production submission key through **App Store Co
 
 ```sh
 gh workflow run mobile-delivery.yml --ref main -f profile=preview
-gh workflow run mobile-delivery.yml --ref "v$version" -f profile=production
+gh workflow run mobile-delivery.yml --ref vX.Y.Z -f profile=production
 ```
 
 To submit a specific completed Android build:
@@ -66,4 +66,4 @@ To submit a specific completed Android build:
 APP_VARIANT=production eas submit --platform android --profile production --id <build-id>
 ```
 
-References: [workflow syntax](https://docs.expo.dev/eas/workflows/syntax/), [ad hoc distribution](https://docs.expo.dev/build/internal-distribution/), [iOS submission](https://docs.expo.dev/submit/ios/), [Android submission](https://docs.expo.dev/submit/android/).
+References: [ad hoc distribution](https://docs.expo.dev/build/internal-distribution/), [iOS submission](https://docs.expo.dev/submit/ios/), [Android submission](https://docs.expo.dev/submit/android/).
