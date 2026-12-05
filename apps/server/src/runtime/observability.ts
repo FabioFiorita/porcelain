@@ -22,6 +22,7 @@ type Operation =
 const REQUEST_ATTRIBUTE = 'porcelain.request';
 const OUTCOME_ATTRIBUTE = 'porcelain.outcome';
 const SLOW_SPAN_NANOS = 50_000_000n;
+const RECORDED_LOG_LEVELS = new Set(['WARN', 'ERROR', 'FATAL']);
 const SPAN_BOOKKEEPING = new Set([
   'kind',
   'name',
@@ -64,12 +65,7 @@ function spanEntry(
       ? 'interrupted'
       : 'failure';
   const request = span.attributes.has(REQUEST_ATTRIBUTE);
-  if (
-    !request &&
-    outcome !== 'failure' &&
-    endTime - startTime < SLOW_SPAN_NANOS
-  )
-    return undefined;
+  if (!request && endTime - startTime < SLOW_SPAN_NANOS) return undefined;
   const failure = Exit.isFailure(exit) ? Cause.squash(exit.cause) : undefined;
   const parentSpanId = Option.getOrUndefined(span.parent)?.spanId;
   const attributes = presentFields(
@@ -135,6 +131,7 @@ function messageText(message: unknown) {
 
 function recordingLogger(recorder: TraceRecorder) {
   return Logger.map(Logger.formatStructured, (entry) => {
+    if (!RECORDED_LOG_LEVELS.has(entry.level)) return;
     const annotations = presentFields(Object.entries(entry.annotations));
     recorder.record({
       type: 'log',

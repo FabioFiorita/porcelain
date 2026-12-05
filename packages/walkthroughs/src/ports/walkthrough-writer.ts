@@ -13,6 +13,7 @@ export interface WalkthroughWriter {
       readonly evidence: WalkthroughEvidence;
       readonly transcript: string;
       readonly recordSession: (id: string) => Effect.Effect<void>;
+      readonly reportActivity: (message: string) => Effect.Effect<void>;
     },
   ) => Effect.Effect<
     {

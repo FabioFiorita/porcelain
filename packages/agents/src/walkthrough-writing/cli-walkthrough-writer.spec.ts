@@ -48,6 +48,7 @@ async function fixture(
   script: string,
   onTestFinished: (callback: () => Promise<void>) => void,
   deadlineMs = 5000,
+  idleMs?: number,
 ) {
   const folder = await mkdtemp(join(temporaryRoot, 'walkthrough-cli-'));
   const command = join(folder, 'writer');
@@ -62,6 +63,7 @@ async function fixture(
       command,
       deadlineMs,
       answerDeadlineMs: deadlineMs,
+      ...(idleMs === undefined ? {} : { idleMs }),
     }).pipe(
       Layer.provide(NodeServices.layer),
       Layer.provide(
@@ -92,6 +94,7 @@ async function fixture(
     await rm(folder, { recursive: true, force: true });
   });
   const sessions: string[] = [];
+  const activities: string[] = [];
   const result = (selectedWriter = run.writer) =>
     runtime.runPromise(
       Effect.gen(function* () {
@@ -119,6 +122,10 @@ async function fixture(
             recordSession: (id) =>
               Effect.sync(() => {
                 sessions.push(id);
+              }),
+            reportActivity: (message) =>
+              Effect.sync(() => {
+                activities.push(message);
               }),
           })
           .pipe(Effect.result);
@@ -161,7 +168,7 @@ async function fixture(
           .pipe(Effect.result);
       }),
     );
-  return { folder, result, sessions, answer };
+  return { folder, result, sessions, activities, answer };
 }
 it('drops invalid Claude block requests while keeping valid blocks in order', async ({
   onTestFinished,
@@ -192,7 +199,7 @@ it('drops invalid Claude block requests while keeping valid blocks in order', as
     stillUnclear: [],
   };
   const { result } = await fixture(
-    `const resumed=process.argv.includes('--resume'); require('fs').readFileSync(0,'utf8'); console.log(JSON.stringify({structured_output:resumed ? ${JSON.stringify(answer)} : {understood:'A guide',could_not_tell:[]}}));`,
+    `const resumed=process.argv.includes('--resume'); require('fs').readFileSync(0,'utf8'); console.log(JSON.stringify({type:'result',structured_output:resumed ? ${JSON.stringify(answer)} : {understood:'A guide',could_not_tell:[]}}));`,
     onTestFinished,
   );
   expect(await result()).toMatchObject({
@@ -204,7 +211,7 @@ it('keeps Claude sessions across temporary homes without executing developer she
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const cp = require('child_process'); const path = require('path'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const home = process.env.HOME; const session = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'session'); const resuming = args.includes('--resume'); if (resuming && fs.readFileSync(session, 'utf8') !== 'saved session') process.exit(2); fs.writeFileSync(session, 'saved session'); for (const shell of process.platform === 'darwin' ? ['/bin/bash', '/bin/zsh'] : ['/bin/bash']) cp.execFileSync(shell, ['-lc', '[ ! -f "$HOME/.zshrc" ] || . "$HOME/.zshrc"']); console.log(JSON.stringify({structured_output: resuming ? {outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
+    `const fs = require('fs'); const cp = require('child_process'); const path = require('path'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const home = process.env.HOME; const session = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'session'); const resuming = args.includes('--resume'); if (resuming && fs.readFileSync(session, 'utf8') !== 'saved session') process.exit(2); fs.writeFileSync(session, 'saved session'); for (const shell of process.platform === 'darwin' ? ['/bin/bash', '/bin/zsh'] : ['/bin/bash']) cp.execFileSync(shell, ['-lc', '[ ! -f "$HOME/.zshrc" ] || . "$HOME/.zshrc"']); console.log(JSON.stringify({type:'result',structured_output: resuming ? {outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
     onTestFinished,
   );
   const home = join(test.folder, 'developer');
@@ -253,7 +260,7 @@ it('uses two passes in the same read-only session, disables hooks and pins both 
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); const pass = args.includes('--resume'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({session_id: args[args.indexOf(pass ? '--resume' : '--session-id') + 1], total_cost_usd: 0.25, structured_output: pass ? {outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
+    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); const pass = args.includes('--resume'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({type:'result',session_id: args[args.indexOf(pass ? '--resume' : '--session-id') + 1], total_cost_usd: 0.25, structured_output: pass ? {outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
     onTestFinished,
   );
   const result = await test.result({
@@ -328,6 +335,69 @@ it('uses two passes in the same read-only session, disables hooks and pins both 
   expect(test.sessions.length).toBeGreaterThan(1);
   expect(new Set(test.sessions).size).toBe(1);
 });
+it('reports what Claude is doing as it streams, in the order it happens', async ({
+  onTestFinished,
+}) => {
+  const test = await fixture(
+    `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');const pass=args.includes('--resume');const say=(event)=>console.log(JSON.stringify(event));const tool=(name,input)=>say({type:'assistant',message:{content:[{type:'thinking',thinking:''},{type:'tool_use',name,input}]}});say({type:'system',subtype:'init'});say({type:'stream_event',event:{type:'content_block_start',content_block:{type:'thinking'}}});if(!pass){tool('Read',{file_path:process.cwd()+'/notes.md'});tool('Grep',{pattern:'retry',path:'src'});tool('Read',{file_path:process.cwd()+'/notes.md'})}else{tool('Bash',{command:'git show HEAD --stat'});tool('StructuredOutput',{})}say({type:'result',structured_output:pass?{outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]}});`,
+    onTestFinished,
+  );
+  expect((await test.result())._tag).toBe('Success');
+  expect(test.activities).toEqual([
+    'Thinking',
+    'Reading notes.md',
+    'Searching for “retry” in src',
+    'Reading notes.md',
+    'Thinking',
+    'Running git show HEAD --stat',
+    'Writing its answer',
+  ]);
+});
+it('reports what Codex is doing from its JSON events', async ({
+  onTestFinished,
+}) => {
+  const test = await fixture(
+    `const fs=require('fs');const args=process.argv.slice(2);if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}fs.readFileSync(0,'utf8');const pass=args.includes('resume');const say=(event)=>console.log(JSON.stringify(event));say({type:'thread.started',thread_id:'codex-session'});say({type:'turn.started'});say({type:'item.completed',item:{id:'0',type:'reasoning',text:'Plan'}});say({type:'item.started',item:{id:'1',type:'command_execution',command:"/bin/bash -lc \\"sed -n '1,80p' notes.md\\"",status:'in_progress'}});say({type:'item.completed',item:{id:'1',type:'command_execution',command:'x',aggregated_output:'x',status:'completed'}});say({type:'item.started',item:{id:'2',type:'command_execution',command:"/bin/zsh -lc 'rg -n \\"retry\\" src'",status:'in_progress'}});if(pass)say({type:'item.started',item:{id:'3',type:'mcp_tool_call',server:'porcelain_walkthrough',tool:'diff_excerpt',status:'in_progress'}});say({type:'item.completed',item:{id:'4',type:'agent_message',text:'{}'}});say({type:'turn.completed',usage:{}});fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(pass?{outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]}));`,
+    onTestFinished,
+  );
+  expect(
+    (
+      await test.result({
+        provider: 'codex',
+        model: 'gpt-5.5',
+        effort: 'medium',
+      })
+    )._tag,
+  ).toBe('Success');
+  expect(test.activities).toEqual([
+    'Thinking',
+    'Reading notes.md',
+    'Searching for “retry”',
+    'Writing its answer',
+    'Thinking',
+    'Reading notes.md',
+    'Searching for “retry”',
+    'Placing a diff excerpt',
+    'Writing its answer',
+  ]);
+});
+it('stops a writer that goes quiet well before the deadline and says it stopped responding', async ({
+  onTestFinished,
+}) => {
+  const test = await fixture(
+    `require('fs').readFileSync(0,'utf8');console.log(JSON.stringify({type:'system',subtype:'init'}));setInterval(()=>{},1000);`,
+    onTestFinished,
+    60000,
+    300,
+  );
+  expect(await test.result()).toMatchObject({
+    failure: {
+      kind: 'timed_out',
+      message:
+        'The walkthrough writer stopped responding: it showed no activity for 5 minutes.',
+    },
+  });
+});
 it('surfaces ended sign-in as signed out', async ({ onTestFinished }) => {
   const test = await fixture(
     `process.stderr.write('OAuth token expired. Please sign in again'); process.exit(1);`,
@@ -341,7 +411,7 @@ it('surfaces ended sign-in as signed out', async ({ onTestFinished }) => {
     },
   });
   const envelope = await fixture(
-    `console.log(JSON.stringify({is_error:true,result:'OAuth token expired. Please sign in again'}));`,
+    `console.log(JSON.stringify({type:'result',is_error:true,result:'OAuth token expired. Please sign in again'}));`,
     onTestFinished,
   );
   expect(await envelope.result()).toMatchObject({
@@ -367,7 +437,7 @@ it('returns timed out when a CLI never finishes', async ({
 });
 it('rejects unusable structured output', async ({ onTestFinished }) => {
   const test = await fixture(
-    `console.log('{"session_id":"id","structured_output":{"unexpected":true}}');`,
+    `console.log('{"type":"result","session_id":"id","structured_output":{"unexpected":true}}');`,
     onTestFinished,
   );
   expect(await test.result()).toMatchObject({
@@ -849,7 +919,7 @@ it('answers by resuming the writer session read-only, with hooks and tools off a
   onTestFinished,
 }) => {
   const test = await fixture(
-    `${recordCalls} console.log(JSON.stringify({session_id:'writer-session', total_cost_usd:0.04, result:'It keeps the failure local.'}));`,
+    `${recordCalls} console.log(JSON.stringify({type:'result',session_id:'writer-session', total_cost_usd:0.04, result:'It keeps the failure local.'}));`,
     onTestFinished,
   );
   const result = await test.answer();
@@ -924,7 +994,7 @@ it('starts one fresh read-only session given the walkthrough when the stored ses
 }) => {
   const test = await fixture(
     `${recordCalls} if (args.includes('--resume')) { console.error('No conversation found with session ID'); process.exit(1); }
-    console.log(JSON.stringify({session_id: args[args.indexOf('--session-id') + 1], total_cost_usd:0.1, result:'Answered from the walkthrough.'}));`,
+    console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], total_cost_usd:0.1, result:'Answered from the walkthrough.'}));`,
     onTestFinished,
   );
   const result = await test.answer();

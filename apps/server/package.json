@@ -5,6 +5,7 @@
   "exports": {
     "./desktop": "./src/bootstrap/desktop.ts",
     "./desktop-settings": "./src/config/desktop-settings.ts",
+    "./capped-log": "./src/adapters/runtime/capped-log.ts",
     "./watch-host": "./src/bootstrap/watch-host.ts",
     "./kit/*": "./spec/kit/*.ts"
   },

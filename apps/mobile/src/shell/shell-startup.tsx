@@ -24,7 +24,7 @@ export function ShellStartup() {
     >
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="(settings)" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="index" options={{ animation: 'none' }} />
+      <Stack.Screen name="+not-found" options={{ animation: 'none' }} />
       <Stack.Screen
         name="archive-pull-request"
         options={{ title: 'Archive pull request', ...sheetOptions('tall') }}

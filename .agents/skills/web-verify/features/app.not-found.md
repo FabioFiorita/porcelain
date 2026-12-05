@@ -10,7 +10,6 @@ selectors:
   - 'Settings'
 tests:
   - apps/web/spec/e2e/app-routing.e2e.ts
-  - apps/web/spec/e2e/app-routing.e2e.ts
 api:
   - GET /api/inventory
 ---

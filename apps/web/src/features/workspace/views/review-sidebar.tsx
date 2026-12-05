@@ -107,7 +107,7 @@ function SidePanel({
       className={cn(
         'flex h-full min-h-0 flex-col overflow-hidden rounded-paper bg-card shadow-paper',
         layout === 'docked' &&
-          'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-1 duration-150',
+          'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-1 duration-base ease-out',
       )}
     >
       {layout === 'docked' ? (

@@ -1,9 +1,12 @@
 import type {
   BranchDetails,
   BranchDetailsRequest,
+  ChangeStatusObservation,
   ReadWorktreeStatusInput,
 } from '@porcelain/changes/models';
+import type { GitIoFailure } from '@porcelain/git/errors';
 import { Effect, Layer } from 'effect';
+import type { WorktreeRead } from '@porcelain/effects/worktree';
 import {
   readCheckoutStatus,
   readWorktreeSummary,
@@ -14,12 +17,17 @@ import { readGitEffect } from '../../runtime/git-io.ts';
 import { captureGitPlatform } from '@porcelain/git/discovery';
 import { fromGitChange } from './git-comparisons.ts';
 import type { OpenInspection } from './inspection-checkouts.ts';
+import { makeSharedReads } from '../../runtime/shared-reads.ts';
 
 export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
   Layer.effect(
     ChangeStatusReader,
     Effect.gen(function* () {
       const provideGit = yield* captureGitPlatform();
+      const statusReads = yield* makeSharedReads<
+        ChangeStatusObservation,
+        GitIoFailure
+      >();
       return {
         readSummary: Effect.fn('GitChangeStatusReader.readSummary')(
           (input: ReadWorktreeStatusInput) =>
@@ -31,8 +39,11 @@ export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
               }).pipe(provideGit),
             ),
         ),
-        readStatus: Effect.fn('GitChangeStatusReader.readStatus')(
-          (input: ReadWorktreeStatusInput) =>
+        readStatus: Effect.fn('GitChangeStatusReader.readStatus')(function* (
+          input: ReadWorktreeStatusInput,
+        ) {
+          const lease = yield* Effect.context<WorktreeRead>();
+          return yield* statusReads.run(input.worktreeId, () =>
             readGitEffect(
               input.worktreeId,
               Effect.gen(function* () {
@@ -53,8 +64,9 @@ export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
                   omittedChanges: status.omittedChanges,
                 };
               }).pipe(provideGit),
-            ),
-        ),
+            ).pipe(Effect.provideContext(lease)),
+          );
+        }),
         readBranchDetails: Effect.fn('GitChangeStatusReader.readBranchDetails')(
           (input: BranchDetailsRequest) =>
             readGitEffect(

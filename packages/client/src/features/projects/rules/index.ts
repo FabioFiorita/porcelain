@@ -35,7 +35,6 @@ export {
 export {
   archiveSettings,
   archiveOptions,
-  archiveDescription,
   archiveFailureMessage,
   worktreeCleanupOptions,
   worktreeCleanupFields,

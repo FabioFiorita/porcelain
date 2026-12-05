@@ -17,9 +17,15 @@ type RunCommandInput = {
   readonly maxBytes: number;
   readonly processGroup: ProcessGroupLimits;
   readonly onStderr?: ((chunk: Buffer) => void) | undefined;
+  readonly stdoutLines?:
+    | {
+        readonly onLine: (line: string) => Effect.Effect<void>;
+        readonly idleMs?: number | undefined;
+      }
+    | undefined;
 };
 
-type CommandStop = 'deadline' | 'output-limit' | 'lingering';
+type CommandStop = 'deadline' | 'idle' | 'output-limit' | 'lingering';
 type Collected = {
   readonly chunks: readonly Uint8Array[];
   readonly bytes: number;
@@ -61,6 +67,48 @@ export const runCommand = Effect.fn('Process.runCommand')(function* (
       ),
       { startImmediately: true },
     );
+  const lines = input.stdoutLines;
+  const lastOutput = yield* Ref.make(yield* Clock.currentTimeMillis);
+  const exited = yield* Ref.make(false);
+  if (lines?.idleMs !== undefined) {
+    const idleMs = lines.idleMs;
+    yield* Effect.forkScoped(
+      Effect.gen(function* () {
+        while (!(yield* Ref.get(exited))) {
+          const quietFor =
+            (yield* Clock.currentTimeMillis) - (yield* Ref.get(lastOutput));
+          if (quietFor >= idleMs)
+            return yield* Deferred.succeed(requested, 'idle');
+          yield* Effect.sleep(Duration.millis(idleMs - quietFor));
+        }
+      }),
+      { startImmediately: true },
+    );
+  }
+  const pendingLine = yield* Ref.make(Buffer.alloc(0));
+  const splitLines = Effect.fn('Process.splitLines')(function* (
+    chunk: Uint8Array,
+  ) {
+    if (lines === undefined) return;
+    yield* Ref.set(lastOutput, yield* Clock.currentTimeMillis);
+    let pending = Buffer.concat([yield* Ref.get(pendingLine), chunk]);
+    let end = pending.indexOf(10);
+    while (end !== -1) {
+      const line = pending.subarray(0, end).toString('utf8').trim();
+      if (line !== '') yield* lines.onLine(line);
+      pending = pending.subarray(end + 1);
+      end = pending.indexOf(10);
+    }
+    if (pending.length > input.maxBytes) {
+      pending = Buffer.alloc(0);
+      yield* Deferred.succeed(requested, 'output-limit');
+    }
+    yield* Ref.set(pendingLine, pending);
+  });
+  const finishLines = Effect.gen(function* () {
+    const rest = (yield* Ref.get(pendingLine)).toString('utf8').trim();
+    if (lines !== undefined && rest !== '') yield* lines.onLine(rest);
+  });
   const collect = (
     target: Ref.Ref<Collected>,
     overflow: boolean,
@@ -82,7 +130,11 @@ export const runCommand = Effect.fn('Process.runCommand')(function* (
     });
   const readers = yield* Effect.forEach(
     [
-      Stream.runForEach(child.stdout, collect(stdout, true)),
+      lines === undefined
+        ? Stream.runForEach(child.stdout, collect(stdout, true))
+        : Stream.runForEach(child.stdout, splitLines).pipe(
+            Effect.andThen(finishLines),
+          ),
       Stream.runForEach(child.stderr, collect(stderr, false, input.onStderr)),
     ],
     (read) => Effect.forkScoped(read, { startImmediately: true }),
@@ -99,6 +151,7 @@ export const runCommand = Effect.fn('Process.runCommand')(function* (
   const exitCode = yield* child.exitCode.pipe(
     Effect.orElseSucceed(() => undefined),
   );
+  yield* Ref.set(exited, true);
   if (
     !(yield* groupEnds(
       child.pid,

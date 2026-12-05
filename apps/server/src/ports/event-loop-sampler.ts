@@ -1,7 +1,6 @@
 import { Context, type Effect } from 'effect';
 
 export type EventLoopReading = {
-  readonly longestDelayMs: number;
   readonly activeMs: number;
   readonly utilization: number;
   readonly cpuMs: number;
@@ -10,6 +9,7 @@ export type EventLoopReading = {
 };
 
 export interface EventLoopSampler {
+  readonly elapsedMs: Effect.Effect<number>;
   readonly sample: Effect.Effect<EventLoopReading>;
 }
 

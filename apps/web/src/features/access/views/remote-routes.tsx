@@ -380,7 +380,7 @@ function TailnetSettings({
           </p>
           <div className="flex max-w-full items-center gap-1">
             <TruncatedText
-              className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
+              className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs"
               render={<code />}
               text={command}
             />

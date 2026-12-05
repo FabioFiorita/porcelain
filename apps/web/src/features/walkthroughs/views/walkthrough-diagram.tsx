@@ -238,10 +238,7 @@ export function WalkthroughDiagram({
                   return (
                     <g
                       key={placed.index}
-                      className={cn(
-                        'transition-opacity duration-100',
-                        dim && 'opacity-25',
-                      )}
+                      className={cn('transition-opacity', dim && 'opacity-25')}
                     >
                       <path
                         d={placed.path}
@@ -370,7 +367,7 @@ export function WalkthroughDiagram({
                     <li
                       key={node.id}
                       className={cn(
-                        'absolute transition-opacity duration-100',
+                        'absolute transition-opacity',
                         dim && 'opacity-35',
                       )}
                       style={{
@@ -431,7 +428,7 @@ export function WalkthroughDiagram({
                       strokeWidth={4}
                       strokeLinejoin="round"
                       className={cn(
-                        'stroke-card text-2xs transition-opacity duration-100',
+                        'stroke-card text-2xs transition-opacity',
                         near !== undefined && !lit && 'opacity-25',
                         tone === 'add' && 'fill-add-fg',
                         tone === 'del' && 'fill-del-fg',

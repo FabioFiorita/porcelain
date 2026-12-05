@@ -198,7 +198,7 @@ function Unavailable({ alt, reason }: { alt: string; reason: string }) {
     <span
       role="img"
       aria-label={alt || reason}
-      className="inline-flex max-w-full items-center gap-1 rounded border border-dashed px-2 py-0.5 align-middle text-caption text-muted-foreground"
+      className="inline-flex max-w-full items-center gap-1 rounded-xs border border-dashed px-2 py-0.5 align-middle text-caption text-muted-foreground"
     >
       <span className="wrap-anywhere">
         {alt ? `${alt} · ${reason}` : reason}
@@ -444,7 +444,7 @@ const READER: Record<string, string> = {
 const SHARED: Record<string, string> = {
   li: 'has-[>input[type=checkbox]]:list-none has-[>input[type=checkbox]]:-ml-5',
   code: 'rounded-sm bg-muted px-1 py-px font-mono text-[0.875em]',
-  kbd: 'rounded border border-b-2 bg-muted px-1.5 py-px font-mono text-[0.8em] text-foreground',
+  kbd: 'rounded-xs border border-b-2 bg-muted px-1.5 py-px font-mono text-[0.8em] text-foreground',
   blockquote:
     'my-4 border-l-3 pl-4 text-muted-foreground [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&>p]:my-2',
   hr: 'my-6 border-t',
