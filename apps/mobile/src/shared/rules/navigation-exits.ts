@@ -1,9 +1,13 @@
-type NavigationLevel = {
+export type NavigationLevel = {
   key?: string | undefined;
   type?: string | undefined;
   index?: number | undefined;
   routes?:
-    | readonly { name: string; state?: NavigationLevel | undefined }[]
+    | readonly {
+        key?: string | undefined;
+        name: string;
+        state?: NavigationLevel | undefined;
+      }[]
     | undefined;
 };
 
