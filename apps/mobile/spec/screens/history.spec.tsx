@@ -22,7 +22,7 @@ describe('The History tab on a phone', () => {
     await expect
       .element(
         page.getByRole('menu', { name: 'Git actions' }).getByRole('menuitem', {
-          name: 'Pull — No upstream branch to pull from.',
+          name: 'Pull: No upstream branch to pull from.',
         }),
       )
       .toBeDisabled();

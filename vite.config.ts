@@ -94,6 +94,8 @@ export default {
       'porcelain/web-truncated-text': 'error',
       'porcelain/development-imports': 'error',
       'porcelain/web-design-tokens': 'error',
+      'porcelain/web-interface-copy': 'error',
+      'porcelain/web-no-eyebrows': 'error',
       'porcelain/web-no-loading-placeholders': 'error',
       'porcelain/web-selection-keeps-weight': 'error',
       'porcelain/web-motion-tokens': 'error',

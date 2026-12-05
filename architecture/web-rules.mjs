@@ -285,6 +285,11 @@ function caseBody(node) {
   return body && functionTypes.has(body.type) ? body : undefined;
 }
 
+function inApp(context) {
+  const path = webPath(context);
+  return path.startsWith(webSource) || path.startsWith('apps/mobile/src/');
+}
+
 function webPath(context) {
   const path = context.filename.replaceAll('\\', '/');
   return path.startsWith(repositoryRoot)
@@ -1429,9 +1434,7 @@ export const webRules = {
   },
   'web-no-loading-placeholders': {
     create(context) {
-      const path = webPath(context);
-      if (!path.startsWith(webSource) && !path.startsWith('apps/mobile/src/'))
-        return {};
+      if (!inApp(context)) return {};
       const check = (node, text) => {
         if (
           typeof text === 'string' &&
@@ -1455,9 +1458,7 @@ export const webRules = {
   },
   'web-selection-keeps-weight': {
     create(context) {
-      const path = webPath(context);
-      if (!path.startsWith(webSource) && !path.startsWith('apps/mobile/src/'))
-        return {};
+      if (!inApp(context)) return {};
       const message =
         'Selecting, pressing or opening an item keeps its font weight; show the state with the background, the text colour or a border that is always there, because a bolder label grows wider and moves everything beside it.';
       const weight =
@@ -1658,6 +1659,155 @@ export const webRules = {
               numeric(node.arguments[0]))
           )
             context.report({ node, message: motion });
+        },
+      };
+    },
+  },
+  'web-interface-copy': {
+    create(context) {
+      const path = webPath(context);
+      if (
+        !path.startsWith(webSource) &&
+        !path.startsWith('apps/mobile/src/') &&
+        !path.startsWith('packages/client/src/')
+      )
+        return {};
+      const messages = {
+        dash: 'Interface copy has no em dash and no spaced hyphen or en dash used as a dash, because they read as machine-written; end the sentence or use a comma. A lone — for an empty value and an unspaced range such as 1–3 are fine.',
+        words:
+          'Interface copy uses plain words, because words like seamless, leverage, unlock or enhance read as machine-written and say nothing a person can check; use the plain word or say what the thing does.',
+        generic:
+          'A button or link names its result or destination, because Submit, OK, Go, Click here and Learn more make people read around them and a screen reader lists controls by name alone; write what happens, such as Save password or Open the pull request.',
+        arrow:
+          'A label ends without an arrow, because the words already say where it goes and a screen reader reads the glyph aloud; delete it. An arrow between two values, such as old → new, is fine.',
+      };
+      const dash = /—|[ \t\u00a0][-–][ \t\u00a0]/;
+      const loneDash = /^\s*—\s*$/;
+      const words =
+        /\b(?:crucial|delv(?:e|es|ing)|enhanc(?:e|es|ed|ing|ement)|seamless(?:ly)?|showcas(?:e|es|ed|ing)|pivotal|vibrant|testament|elevat(?:e|es|ed|ing)|unlock(?:s|ed|ing)?|empower(?:s|ed|ing)?|leverag(?:e|es|ed|ing)|utiliz(?:e|es|ed|ing)|effortless(?:ly)?|streamlin(?:e|es|ed|ing)|supercharg(?:e|es|ed|ing)|revolutioniz(?:e|es|ed|ing)|game-changer|cutting-edge|paradigm|synergy)\b/i;
+      const generic = new Set([
+        'click here',
+        'click',
+        'learn more',
+        'read more',
+        'more info',
+        'submit',
+        'ok',
+        'go',
+      ]);
+      const arrow = /(?:→|->|⟶|⇒)\s*$/;
+      const labelAttributes = new Set([
+        'aria-label',
+        'title',
+        'label',
+        'placeholder',
+        'accessibilityLabel',
+      ]);
+      const labelProperties = new Set([
+        ...labelAttributes,
+        'description',
+        'message',
+      ]);
+      const named = (key) =>
+        key?.type === 'Identifier' ? key.name : stringValue(key);
+      const copyPosition = (node) => {
+        if (node.type === 'JSXText') return true;
+        let child = node;
+        let parent = node.parent;
+        while (
+          parent &&
+          (parent.type === 'TemplateLiteral' ||
+            (parent.type === 'ConditionalExpression' &&
+              parent.test !== child) ||
+            parent.type === 'LogicalExpression')
+        ) {
+          child = parent;
+          parent = parent.parent;
+        }
+        if (parent?.type === 'JSXAttribute')
+          return (
+            parent.name.type === 'JSXIdentifier' &&
+            labelAttributes.has(parent.name.name)
+          );
+        if (parent?.type === 'JSXExpressionContainer')
+          return (
+            parent.parent?.type !== 'JSXAttribute' ||
+            (parent.parent.name.type === 'JSXIdentifier' &&
+              labelAttributes.has(parent.parent.name.name))
+          );
+        if (parent?.type === 'Property' && parent.value === child)
+          return labelProperties.has(named(parent.key) ?? '');
+        return false;
+      };
+      const check = (node, text) => {
+        if (typeof text !== 'string') return;
+        if (words.test(text)) {
+          context.report({ node, message: messages.words });
+          return;
+        }
+        if (!copyPosition(node)) return;
+        const label = text
+          .replace(/(?:→|->|›|»|\.{3}|…|[.!:])\s*$/u, '')
+          .trim()
+          .toLowerCase();
+        if (
+          dash.test(text) &&
+          (node.type === 'TemplateElement' || !loneDash.test(text))
+        )
+          context.report({ node, message: messages.dash });
+        else if (generic.has(label))
+          context.report({ node, message: messages.generic });
+        else if (arrow.test(text) && text.trim().length > 1)
+          context.report({ node, message: messages.arrow });
+      };
+      return {
+        JSXText(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.cooked ?? node.value.raw);
+        },
+        Literal(node) {
+          if (
+            node.parent?.type === 'ImportDeclaration' ||
+            node.parent?.type === 'ExportNamedDeclaration' ||
+            node.parent?.type === 'ExportAllDeclaration' ||
+            (node.parent?.type === 'Property' && node.parent.key === node)
+          )
+            return;
+          check(node, node.value);
+        },
+      };
+    },
+  },
+  'web-no-eyebrows': {
+    create(context) {
+      if (!inApp(context)) return {};
+      const check = (node, text) => {
+        if (typeof text !== 'string') return;
+        const tokens = text
+          .split(/[\s"'`{}]+/)
+          .map((token) => token.split(':').at(-1));
+        if (
+          tokens.includes('uppercase') &&
+          tokens.some((token) =>
+            /^tracking-(?:wide|wider|widest|\[(?!-)[^\]]+\])$/.test(
+              token ?? '',
+            ),
+          )
+        )
+          context.report({
+            node,
+            message:
+              'Product screens have no eyebrow labels, because small uppercase letter-spaced text above a heading repeats what the heading says and shouts over it; delete it, or make it the sentence-case heading.',
+          });
+      };
+      return {
+        Literal(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.raw);
         },
       };
     },

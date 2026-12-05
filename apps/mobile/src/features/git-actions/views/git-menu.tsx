@@ -30,7 +30,7 @@ export function GitMenu({
                 const { blocker: reason, pending } = menu.actions[action];
                 const label = action === 'fetch' ? 'Fetch' : 'Pull';
                 return {
-                  label: reason ? `${label} — ${reason}` : label,
+                  label: reason ? `${label}: ${reason}` : label,
                   disabled: Boolean(reason) || blocked || pending,
                   onPress: () => menu.run(action),
                 };
