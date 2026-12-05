@@ -64,7 +64,6 @@ export function CommitRow({
       className={cn(
         'flex min-w-0 items-center gap-1 text-ui leading-4.5 font-normal',
         layout === 'stacked' && 'font-medium',
-        (head || selected) && 'font-semibold',
       )}
     >
       {commit.parentOids.length > 1 && (
@@ -166,7 +165,7 @@ export function CommitRow({
             />
             <span
               aria-hidden="true"
-              className="shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+              className="w-16 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums"
             >
               {age}
             </span>

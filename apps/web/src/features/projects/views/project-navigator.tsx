@@ -582,11 +582,8 @@ export function ProjectNavigator({
                                           {clip(
                                             compact ? entry.projectName : title,
                                             cn(
-                                              'min-w-0',
+                                              'min-w-0 font-medium',
                                               !compact && 'flex-1',
-                                              active
-                                                ? 'font-semibold'
-                                                : 'font-medium',
                                             ),
                                             !compact &&
                                               entry.displayTitle === undefined

@@ -56,7 +56,7 @@ export function ShortcutsDialog({
               >
                 <h3
                   id={`shortcuts-${group.title}`}
-                  className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase"
+                  className="mb-1 text-xs font-medium text-muted-foreground"
                 >
                   {group.title}
                 </h3>
