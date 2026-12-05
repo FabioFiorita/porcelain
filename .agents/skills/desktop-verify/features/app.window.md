@@ -41,5 +41,5 @@ Automated coverage: `window.e2e.ts`.
 ## Gotchas
 
 - Full-screen transitions require an awake, unlocked macOS session. Wait for native events; renderer closure alone does not establish native window closure before Dock activation.
-- Capture `electron.process()` before closing if checking its exit code. Quit must finish pending window persistence and log writes before exiting; shutdown fallback is a failure.
+- Read `electron.process` (the app's child process) when checking its exit code. Quit must finish pending window persistence and log writes before exiting; shutdown fallback is a failure.
 - The development Quit item is “Quit Porcelain Dev”. Use the same owned profile for restart proof.

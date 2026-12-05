@@ -140,6 +140,7 @@ export async function startDesktop(input: {
         await closed;
       }
       if (
+        electron !== undefined &&
         child !== undefined &&
         (child.exitCode !== 0 || child.signalCode !== null)
       )
