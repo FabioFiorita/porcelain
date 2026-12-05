@@ -1,4 +1,5 @@
 import type { HttpRouter } from 'effect/http';
+import { compressReads } from '../hooks/compress-reads.ts';
 import type { RequestContext } from '../request-context.ts';
 import type { RequestBoundary } from '../server-factory.ts';
 import { Effect, Layer } from 'effect';
@@ -80,8 +81,12 @@ export function pairedScope(options: {
         ).combine(options.boundary).layer,
       ),
     ),
+    application.access.routes.session.pipe(
+      Layer.provide(
+        requestPolicy(authenticated).combine(options.boundary).layer,
+      ),
+    ),
     Layer.mergeAll(
-      application.access.routes.session,
       application.walkthroughs,
       application.gitActions,
       application.reviews,
@@ -89,6 +94,7 @@ export function pairedScope(options: {
       application.changes,
       application.projects,
     ).pipe(
+      Layer.provide(compressReads.layer),
       Layer.provide(
         requestPolicy(authenticated).combine(options.boundary).layer,
       ),

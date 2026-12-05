@@ -123,6 +123,7 @@ jobs:
           save-cache: true
           require-lockfile: true
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm check:unit --ci
       - name: Verify production mobile exports
         if: env.RELEASE_LANE == 'true'

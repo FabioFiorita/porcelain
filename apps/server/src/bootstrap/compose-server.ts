@@ -164,8 +164,7 @@ function serverResources(
   const { limits, dataDirectory } = input.settings;
   const traceFile = traceFileLayer({
     path: join(dataDirectory, TRACE_DIRECTORY, TRACE_FILE),
-    maxBytes: limits.trace.fileBytes,
-    maxFiles: limits.trace.files,
+    maxBytes: limits.serverLogBytes,
     flushEvery: limits.trace.flushEvery,
   }).pipe(Layer.provide(NodeServices.layer));
   const logging = Layer.mergeAll(

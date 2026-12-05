@@ -7,6 +7,7 @@ import {
 import type { ReactNode } from 'react';
 import { CheckIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import { TruncatedText } from '@/shared/views/truncated-text';
 import type { WriterAction } from './walkthrough-writer-notice';
 
 export function WalkthroughFailureLine({
@@ -24,6 +25,7 @@ export function WalkthroughFailureLine({
 
 export function WalkthroughStatus({
   run,
+  activity,
   requesting = false,
   first = false,
   reused = false,
@@ -36,7 +38,7 @@ export function WalkthroughStatus({
   writeBlock?: string | undefined;
   controls?: ((action: WriterAction) => ReactNode) | undefined;
 }) {
-  const progress = walkthroughProgress(run, requesting, first);
+  const progress = walkthroughProgress(run, requesting, first, activity);
   if (
     run.state.status === 'ready' &&
     !progress.active &&
@@ -100,6 +102,13 @@ export function WalkthroughStatus({
             onClick: onUpdate,
           })}
       </div>
+      {progress.activity && (
+        <TruncatedText
+          text={progress.activity}
+          className="-mt-2 text-caption text-muted-foreground"
+          render={<p />}
+        />
+      )}
       {run.state.status === 'ready' && (
         <p className="text-caption text-muted-foreground">
           Last written{' '}

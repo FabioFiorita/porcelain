@@ -104,7 +104,7 @@ function isPrivateMember(member) {
   );
 }
 
-const specSource = /\.spec\.ts$/;
+const specSource = /\.spec\.tsx?$/;
 const storeContractSource = /\/packages\/[^/]+\/spec\/contracts\/.+\.ts$/;
 
 const interactionMatchers = new Set([

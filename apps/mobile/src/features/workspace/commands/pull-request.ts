@@ -1,18 +1,16 @@
 import type { CommentOnPullRequestRequest } from '@porcelain/contracts/projects';
-import { useAtom, useAtomSet } from '@effect/atom-react';
-import { Cause, Exit } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { Exit } from 'effect';
 import {
-  commentOnPullRequest,
-  mergePullRequest,
-  rerunPullRequestChecks,
+  pullRequestActions,
+  rerunPullRequestJobs,
+  submitPullRequestComment,
+  submitPullRequestMerge,
 } from '@porcelain/client/projects';
-import {
-  mergeFailureMessage,
-  pullRequestActionFailure,
-  type PullRequestMergeMethod,
-  type PullStatus,
-  type RerunRequest,
+import type {
+  PullRequestMergeMethod,
+  PullStatus,
+  RerunRequest,
 } from '@porcelain/client/projects/rules';
 import { notify as notifyCommand } from '../../../shared/application/notify';
 import { copyToClipboard } from '../../../shared/adapters/clipboard';
@@ -20,44 +18,28 @@ import { useWriteAllowed } from '../../access';
 import type { PullRequestRef } from '../queries/pull-request';
 
 export function useRerunChecks(target: PullRequestRef) {
-  const [result, run] = useAtom(rerunPullRequestChecks(target), {
-    mode: 'promiseExit',
-  });
+  const run = useAtomSet(rerunPullRequestJobs(target));
   const allowed = useWriteAllowed(target.connection.environmentId);
   return {
-    pending: result.waiting,
-    failure: actionFailure(result),
-    rerun: async (status: PullStatus, request: RerunRequest) => {
-      if (!allowed()) return;
-      await run({
-        payload: { headSha: status.headSha, target: request.target },
-        reruns: request.keys.map((key) => ({
-          key,
-          jobId: status.checks.find((check) => check.key === key)?.jobId,
-        })),
-      });
+    ...useAtomValue(pullRequestActions(target)).rerun,
+    rerun: (status: PullStatus, request: RerunRequest) => {
+      if (allowed())
+        run({ status, target: request.target, keys: request.keys });
     },
   };
-}
-
-function actionFailure(result: AsyncResult.AsyncResult<unknown, unknown>) {
-  return AsyncResult.isFailure(result)
-    ? pullRequestActionFailure(Cause.squash(result.cause))
-    : undefined;
 }
 
 export function useCommentOnPullRequest(
   target: PullRequestRef,
   onPosted: () => void,
 ) {
-  const [result, run] = useAtom(commentOnPullRequest(target), {
+  const run = useAtomSet(submitPullRequestComment(target), {
     mode: 'promiseExit',
   });
   const notify = useAtomSet(notifyCommand);
   const allowed = useWriteAllowed(target.connection.environmentId);
   return {
-    pending: result.waiting,
-    failure: actionFailure(result),
+    ...useAtomValue(pullRequestActions(target)).comment,
     submit: async (
       repository: CommentOnPullRequestRequest['repository'],
       comment: string,
@@ -66,11 +48,7 @@ export function useCommentOnPullRequest(
       const exit = await run({ repository, comment });
       if (!Exit.isSuccess(exit)) return;
       onPosted();
-      notify({
-        kind: 'pull-request',
-        action: 'commented',
-        number: target.number,
-      });
+      notify({ kind: 'notice', title: exit.value.title });
     },
   };
 }
@@ -79,22 +57,19 @@ export function useMergePullRequest(
   target: PullRequestRef,
   onMerged: () => void,
 ) {
-  const [result, run] = useAtom(mergePullRequest(target), {
+  const run = useAtomSet(submitPullRequestMerge(target), {
     mode: 'promiseExit',
   });
   const notify = useAtomSet(notifyCommand);
   const allowed = useWriteAllowed(target.connection.environmentId);
   return {
-    pending: result.waiting,
-    failure: AsyncResult.isFailure(result)
-      ? mergeFailureMessage(Cause.squash(result.cause))
-      : undefined,
+    ...useAtomValue(pullRequestActions(target)).merge,
     submit: async (method: PullRequestMergeMethod, headSha: string) => {
       if (!allowed()) return;
       const exit = await run({ method, headSha });
       if (!Exit.isSuccess(exit)) return;
       onMerged();
-      notify({ kind: 'pull-request', action: 'merged', number: target.number });
+      notify({ kind: 'notice', title: exit.value.title });
     },
   };
 }
