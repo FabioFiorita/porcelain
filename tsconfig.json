@@ -51,6 +51,7 @@
     ".agents/skills/web-verify/scripts/**/*.ts",
     ".agents/skills/desktop-verify/scripts/**/*.ts",
     ".agents/skills/mobile-verify/scripts/**/*.ts",
+    ".agents/skills/bug-loop/scripts/**/*.ts",
     "apps/mobile/spec/**/*.ts",
     "architecture/*.ts",
     "apps/server/src/adapters/files/node-opendir.d.ts",
