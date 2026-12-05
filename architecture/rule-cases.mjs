@@ -1571,10 +1571,10 @@ export const saveBoth = Atom.writable(
     rule: 'web-selection-keeps-weight',
     path: 'apps/mobile/src/features/files/views/probe-row.tsx',
     valid:
-      "export const Row = ({ item }) => <Text className={item.current ? 'text-foreground' : 'text-muted-foreground'} />;",
+      "export const Row = ({ item, quiet, size }) => <Text className={item.current ? 'text-foreground' : 'text-muted-foreground'}><Text weight={quiet ? 'normal' : 'medium'} /><Text weight={size === 'sm' ? 'medium' : 'semibold'} /></Text>;",
     invalid:
-      "export const Row = ({ item, value, option }) => <Text className={item.current ? 'font-semibold text-foreground' : 'text-muted-foreground'}><Text className={value === option.value ? 'font-semibold' : undefined} /></Text>;",
-    errors: 2,
+      "export const Row = ({ item, value, option, selected }) => <Text className={item.current ? 'font-semibold text-foreground' : 'text-muted-foreground'}><Text className={value === option.value ? 'font-semibold' : undefined} /><Text weight={selected ? 'semibold' : 'medium'} /><Text className={cn({ 'font-bold': selected })} /></Text>;",
+    errors: 4,
   },
   {
     rule: 'web-no-loading-placeholders',

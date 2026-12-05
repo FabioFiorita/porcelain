@@ -1465,7 +1465,7 @@ export const webRules = {
       const stateWeight =
         /(?:^|\s)(?:[^\s:]+:)*(?:aria-|data-|group-|peer-|has-|hover|focus|active|checked|selected|open|current)[^\s:]*:(?:[^\s:]+:)*font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(?=\s|$)/;
       const stateName =
-        /^(?:is)?(?:selected|active|current|pressed|checked|chosen|highlighted|head|value)$/i;
+        /^(?:is)?(?:selected|active|current|pressed|checked|chosen|highlighted|open|value)$/i;
       const names = (node, found = []) => {
         if (!node || typeof node !== 'object') return found;
         if (node.type === 'Identifier') found.push(node.name);
@@ -1508,6 +1508,28 @@ export const webRules = {
           if (
             (weighs(node.consequent) || weighs(node.alternate)) &&
             bySelection(node.test)
+          )
+            context.report({ node, message });
+        },
+        Property(node) {
+          const key = stringValue(node.key);
+          if (
+            typeof key === 'string' &&
+            weight.test(key) &&
+            bySelection(node.value)
+          )
+            context.report({ node, message });
+        },
+        JSXAttribute(node) {
+          const value = node.value;
+          if (
+            node.name.type === 'JSXIdentifier' &&
+            ['weight', 'fontWeight'].includes(node.name.name) &&
+            value?.type === 'JSXExpressionContainer' &&
+            ['ConditionalExpression', 'LogicalExpression'].includes(
+              value.expression.type,
+            ) &&
+            bySelection(value.expression.test ?? value.expression.left)
           )
             context.report({ node, message });
         },
