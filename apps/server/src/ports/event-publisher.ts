@@ -1,5 +1,6 @@
 import { Context, type Effect } from 'effect';
 import { type GitActionReceiptView } from '@porcelain/git-actions/models';
+import type { WalkthroughActivity } from '@porcelain/walkthroughs/models';
 
 export type ProjectChangedNotice = {
   projectId: string;
@@ -14,6 +15,7 @@ export type WorktreeChangedNotice = {
     | 'comments'
     | 'walkthrough'
     | 'walkthrough-conversations';
+  activity?: WalkthroughActivity;
 };
 
 export type FilesChangedNotice = {
