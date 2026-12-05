@@ -206,13 +206,13 @@ const imagesLoadedScript =
   '[...document.images].every((image) => image.complete)';
 
 export async function captureSweepPage(
-  signed: SignedState,
+  signedIn: () => Promise<SignedState>,
   url: URL,
   shot: Shot,
   file: string,
 ): Promise<void> {
   const page = await AgentPage.open({
-    signed,
+    signed: await signedIn(),
     width: shot.width,
     height: heights[shot.width],
     theme: shot.theme,
@@ -464,7 +464,8 @@ async function captureAll(
   found: Found,
   capture: typeof captureSweepPage,
 ) {
-  const signed = await pairedState(instance, recorder);
+  let signed: Promise<SignedState> | undefined;
+  const signedIn = () => (signed ??= pairedState(instance, recorder));
   const session = await sessionOf(instance, recorder);
   const states = sweepStates(session);
   for (const state of states) {
@@ -494,7 +495,7 @@ async function captureAll(
           shot.path = path;
           await captureOnceMore(shot, () =>
             capture(
-              signed,
+              signedIn,
               new URL(path, instance.detail.web),
               shot,
               join(directory, `${theme}-${width}.png`),
