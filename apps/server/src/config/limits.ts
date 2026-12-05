@@ -142,6 +142,7 @@ export type Limits = {
     fileBytes: number;
     files: number;
     flushEvery: Duration.Duration;
+    stallTickEvery: Duration.Duration;
     stallSampleEvery: Duration.Duration;
     stallThresholdMs: number;
   };
@@ -379,8 +380,9 @@ export const LIMITS: Limits = {
     fileBytes: 10 * MEBIBYTE,
     files: 5,
     flushEvery: Duration.seconds(1),
+    stallTickEvery: Duration.millis(250),
     stallSampleEvery: Duration.seconds(10),
-    stallThresholdMs: SECOND_MS,
+    stallThresholdMs: 750,
   },
   liveUpdates: {
     maxConnections: 64,

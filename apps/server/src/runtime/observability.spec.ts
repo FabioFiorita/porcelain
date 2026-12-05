@@ -22,7 +22,7 @@ function tracing() {
 }
 
 it.effect(
-  'records every request with its slow and failed spans, and skips fast routine work',
+  'records every request and its slow spans, and skips fast or handled routine work',
   () =>
     Effect.gen(function* () {
       const { recorded, layer } = tracing();
@@ -72,12 +72,6 @@ it.effect(
           error: undefined,
         },
         {
-          name: 'Git.status',
-          outcome: 'failure',
-          durationMs: 0,
-          error: 'GitUnavailableError',
-        },
-        {
           name: 'request:/api/projects',
           outcome: 'success',
           durationMs: 60,
@@ -87,28 +81,46 @@ it.effect(
     }),
 );
 
-it.effect('marks a request answered with a server error as failed', () =>
-  Effect.gen(function* () {
-    const { recorded, layer } = tracing();
-    const observability = Context.get(yield* Layer.build(layer), Observability);
-    yield* observability.measure(
-      { kind: 'request', name: '/api/files', method: 'GET' },
-      Effect.succeed({ status: 500 }),
-      (answer) => (answer.status >= 500 ? 'failure' : 'success'),
-    );
-    expect(recorded).toMatchObject([
-      { type: 'span', name: 'request:/api/files', outcome: 'failure' },
-    ]);
-  }),
+it.effect(
+  'marks a request that answers a server error or fails as failed',
+  () =>
+    Effect.gen(function* () {
+      const { recorded, layer } = tracing();
+      const observability = Context.get(
+        yield* Layer.build(layer),
+        Observability,
+      );
+      yield* observability.measure(
+        { kind: 'request', name: '/api/files', method: 'GET' },
+        Effect.succeed({ status: 500 }),
+        (answer) => (answer.status >= 500 ? 'failure' : 'success'),
+      );
+      yield* observability
+        .measure(
+          { kind: 'request', name: '/api/status', method: 'GET' },
+          Effect.fail(new GitUnavailableError()),
+        )
+        .pipe(Effect.ignore);
+      expect(recorded).toMatchObject([
+        { type: 'span', name: 'request:/api/files', outcome: 'failure' },
+        {
+          type: 'span',
+          name: 'request:/api/status',
+          outcome: 'failure',
+          error: 'GitUnavailableError',
+        },
+      ]);
+    }),
 );
 
-it.effect('records warnings with credentials redacted', () =>
+it.effect('records warnings, not routine info, with credentials redacted', () =>
   Effect.gen(function* () {
     const { recorded, layer } = tracing();
     const observability = Context.get(yield* Layer.build(layer), Observability);
     yield* observability.measure(
       { kind: 'job', name: 'heartbeat' },
-      Effect.logWarning('Retiring live update connection').pipe(
+      Effect.logInfo('Repository availability changed').pipe(
+        Effect.andThen(Effect.logWarning('Retiring live update connection')),
         Effect.annotateLogs({
           reason: 'missed-pong',
           ticket: 'abc',
@@ -116,14 +128,16 @@ it.effect('records warnings with credentials redacted', () =>
         }),
       ),
     );
-    expect(recorded.find((entry) => entry.type === 'log')).toMatchObject({
-      level: 'WARN',
-      message: 'Retiring live update connection',
-      annotations: {
-        reason: 'missed-pong',
-        ticket: '<redacted>',
-        detail: 'sent <redacted>',
+    expect(recorded.filter((entry) => entry.type === 'log')).toMatchObject([
+      {
+        level: 'WARN',
+        message: 'Retiring live update connection',
+        annotations: {
+          reason: 'missed-pong',
+          ticket: '<redacted>',
+          detail: 'sent <redacted>',
+        },
       },
-    });
+    ]);
   }),
 );

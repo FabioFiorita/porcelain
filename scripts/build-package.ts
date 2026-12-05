@@ -292,7 +292,7 @@ user, never with sudo.
 
 ## When it is slow or disconnects
 
-The server keeps a trace of its requests, slow or failed work, warnings and
+The server keeps a trace of its requests, slow work, warnings, errors and
 event-loop stalls in \`<data directory>/logs/server.trace.ndjson\`, rotated at
 10 MB with four older files kept. Summarize it, even while the server is
 stopped:
