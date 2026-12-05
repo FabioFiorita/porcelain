@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, expect } from 'vite-plus/test';
+import { expect } from 'vite-plus/test';
 import { test as it } from '@porcelain/server/kit/server-test';
-import { chromium, type Browser } from 'playwright';
+import { AgentPage } from '../../web-verify/scripts/agent-page.ts';
 import {
   boards,
   type BoardRole,
@@ -11,7 +11,10 @@ import {
   measureRoles,
 } from '../../web-verify/scripts/board-styles.ts';
 import { unavailablePage } from '../../web-verify/scripts/browser.ts';
-import { revealBoardRoles } from '../../web-verify/scripts/board-diff.ts';
+import {
+  firstVisible,
+  revealBoardRoles,
+} from '../../web-verify/scripts/board-diff.ts';
 
 function mappedRoles(name: string) {
   const map = boards[name];
@@ -19,13 +22,7 @@ function mappedRoles(name: string) {
   return map.roles;
 }
 
-let browser: Browser;
-beforeAll(async () => {
-  browser = await chromium.launch();
-});
-afterAll(async () => {
-  await browser?.close();
-});
+const newPage = () => AgentPage.open({ width: 1280, height: 720 });
 
 const roles: BoardRole[] = [
   { role: 'row title', board: { selector: 'h2' }, app: { selector: 'h2' } },
@@ -34,8 +31,8 @@ const html = (text: string, extra = '') =>
   `<style>h2 {font:500 13px/17px sans-serif;letter-spacing:0;color:rgb(98,98,107);padding:4px 8px;border-radius:7px;display:flex;gap:6px;height:28px;box-sizing:border-box;${extra}}</style><h2>${text}<svg width="12" height="12"></svg></h2>`;
 
 it('measures the same role with different wording and detects a real style change', async () => {
-  const board = await browser.newPage();
-  const app = await browser.newPage();
+  const board = await newPage();
+  const app = await newPage();
   try {
     await board.setContent(html('Board words'));
     await app.setContent(html('Different fixture title'));
@@ -87,7 +84,7 @@ it.each([
 ])(
   'fails missing, ambiguous and hidden roles: %s',
   async (content, problem) => {
-    const page = await browser.newPage();
+    const page = await newPage();
     try {
       await page.setContent(content);
       const samples = await measureRoles(page, roles, 'app');
@@ -107,7 +104,7 @@ it.each([
   'Could not display the workspace',
   'Could not display',
 ])('rejects an HTTP-200 %s screen', async (title) => {
-  const page = await browser.newPage();
+  const page = await newPage();
   try {
     await page.setContent(
       `<section data-slot="state-notice"><h2>${title}</h2></section>`,
@@ -125,7 +122,7 @@ it.each([
     '<p>Could not display the workspace.</p><button>Try again</button>',
   ],
 ])('rejects an HTTP-200 one-line %s notice', async (title, content) => {
-  const page = await browser.newPage();
+  const page = await newPage();
   try {
     await page.setContent(
       `<section data-slot="state-notice" role="alert">${content}</section>`,
@@ -137,7 +134,7 @@ it.each([
 });
 
 it('ignores unavailable words in ordinary headings, prose, computer names and hidden notices', async () => {
-  const page = await browser.newPage();
+  const page = await newPage();
   try {
     await page.setContent(
       '<section data-slot="state-notice" hidden><h2>Page not found</h2></section><p>Computer unavailable</p><h1>Page not found</h1><nav><span data-slot="breadcrumb-page">Computer unavailable</span></nav>',
@@ -149,7 +146,7 @@ it('ignores unavailable words in ordinary headings, prose, computer names and hi
 });
 
 it('selects the visible responsive role when the desktop copy is hidden', async () => {
-  const page = await browser.newPage();
+  const page = await newPage();
   try {
     await page.setContent('<h2 hidden>desktop</h2><h2>phone</h2>');
     const samples = await measureRoles(page, roles, 'app');
@@ -161,7 +158,7 @@ it('selects the visible responsive role when the desktop copy is hidden', async 
 });
 
 it('rejects a removed computer notice beside the Settings breadcrumb', async () => {
-  const page = await browser.newPage();
+  const page = await newPage();
   try {
     await page.setContent(
       '<nav><span data-slot="breadcrumb-page">Computer unavailable</span></nav><h1>Computers</h1><div data-unavailable-page="Computer unavailable">This computer is no longer saved on this app.</div>',
@@ -179,8 +176,8 @@ it.each([
   ['<svg style="opacity:0" width="12" height="12"></svg>', 'transparent'],
   ['<svg style="display:none" width="12" height="12"></svg>', 'hidden'],
 ])('reports an absent icon when %s (%s)', async (icon) => {
-  const board = await browser.newPage();
-  const app = await browser.newPage();
+  const board = await newPage();
+  const app = await newPage();
   try {
     await board.setContent(html('A control'));
     await app.setContent(
@@ -206,8 +203,8 @@ it.each([
 });
 
 it('compares mapped text properties without treating different wrapping as a height defect', async () => {
-  const board = await browser.newPage();
-  const app = await browser.newPage();
+  const board = await newPage();
+  const app = await newPage();
   const textRoles: BoardRole[] = [
     {
       role: 'title',
@@ -292,8 +289,8 @@ it('compares mapped text properties without treating different wrapping as a hei
 });
 
 it('compares rendered rounded corners rather than oversized CSS radius values', async () => {
-  const board = await browser.newPage();
-  const app = await browser.newPage();
+  const board = await newPage();
+  const app = await newPage();
   try {
     await board.setContent(
       html('A control', 'width:80px;border-radius:999px;'),
@@ -308,7 +305,9 @@ it('compares rendered rounded corners rather than oversized CSS radius values', 
         (row) => row.match,
       ),
     ).toBe(true);
-    await app.addStyleTag({ content: 'h2 { border-radius:7px; }' });
+    await app.setContent(
+      `${html('A control', 'width:80px;border-radius:33554400px;')}<style>h2 { border-radius:7px; }</style>`,
+    );
     expect(
       compareRoles(expected, await measureRoles(app, roles, 'app')).filter(
         (row) => !row.match,
@@ -329,8 +328,8 @@ it('compares rendered rounded corners rather than oversized CSS radius values', 
 });
 
 it('does not compare a nowrap flex row gap that cannot separate children', async () => {
-  const board = await browser.newPage();
-  const app = await browser.newPage();
+  const board = await newPage();
+  const app = await newPage();
   try {
     await board.setContent(html('A control'));
     await app.setContent(html('A control', 'row-gap:22px;'));
@@ -340,7 +339,9 @@ it('does not compare a nowrap flex row gap that cannot separate children', async
         await measureRoles(app, roles, 'app'),
       ).every((row) => row.match),
     ).toBe(true);
-    await app.addStyleTag({ content: 'h2 { column-gap:12px; }' });
+    await app.setContent(
+      `${html('A control', 'row-gap:22px;')}<style>h2 { column-gap:12px; }</style>`,
+    );
     expect(
       compareRoles(
         await measureRoles(board, roles, 'board'),
@@ -362,7 +363,7 @@ it('does not compare a nowrap flex row gap that cannot separate children', async
 });
 
 it('limits explicitly desktop-only roles without suppressing a hidden applicable role', async () => {
-  const page = await browser.newPage();
+  const page = await newPage();
   const desktop: BoardRole[] = [
     {
       role: 'desktop label',
@@ -385,7 +386,7 @@ it('limits explicitly desktop-only roles without suppressing a hidden applicable
 });
 
 it('reveals a phone panel and its tab without toggling an already visible target closed', async () => {
-  const page = await browser.newPage();
+  const page = await newPage();
   const map: Pick<BoardMap, 'reveal'> = {
     reveal: [
       { target: '#panel', trigger: '#open' },
@@ -397,16 +398,16 @@ it('reveals a phone panel and its tab without toggling an already visible target
       '<button id="open" onclick="panel.hidden=!panel.hidden">Review</button><aside id="panel" hidden><button id="tab" onclick="historyContent.hidden=false">History</button><h2 id="historyContent" hidden><span id="history">History heading</span></h2></aside>',
     );
     await revealBoardRoles(page, map);
-    expect(await page.locator('#history').isVisible()).toBe(true);
+    expect(await page.evaluate(firstVisible, '#history')).toBe(true);
     await revealBoardRoles(page, map);
-    expect(await page.locator('#panel').isVisible()).toBe(true);
+    expect(await page.evaluate(firstVisible, '#panel')).toBe(true);
   } finally {
     await page.close();
   }
 });
 
 it('the commit title map measures the heading itself', async () => {
-  const page = await browser.newPage();
+  const page = await newPage();
   try {
     await page.setContent(
       '<section aria-label="Review content"><h1>Commit subject</h1></section>',
@@ -423,8 +424,8 @@ it('the commit title map measures the heading itself', async () => {
 });
 
 it('the History map compares the selected commit after the uncommitted row', async () => {
-  const board = await browser.newPage();
-  const app = await browser.newPage();
+  const board = await newPage();
+  const app = await newPage();
   try {
     await board.setContent(
       '<ol aria-label="Commits"><li style="height:32px"><a><span>Uncommitted changes</span></a></li><li style="height:44px"><a aria-current="true"><span style="font:600 13px/18px sans-serif">Selected commit</span></a></li></ol>',
@@ -457,8 +458,8 @@ it('the History map compares the selected commit after the uncommitted row', asy
 });
 
 it('the graph map compares row height only in the column layout', async () => {
-  const board = await browser.newPage();
-  const app = await browser.newPage();
+  const board = await newPage();
+  const app = await newPage();
   try {
     await board.setContent(
       '<ol aria-label="Commit graph"><li style="height:30px">Commit</li></ol>',
