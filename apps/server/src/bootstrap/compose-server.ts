@@ -171,6 +171,7 @@ function serverResources(
   const logging = Layer.mergeAll(
     StderrLogger.layer,
     stallWatchLayer({
+      tickEvery: limits.trace.stallTickEvery,
       sampleEvery: limits.trace.stallSampleEvery,
       thresholdMs: limits.trace.stallThresholdMs,
     }).pipe(Layer.provide(nodeEventLoopSamplerLayer)),

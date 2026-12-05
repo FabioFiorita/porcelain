@@ -1536,6 +1536,132 @@ export const webRules = {
       };
     },
   },
+  'web-motion-tokens': {
+    create(context) {
+      const path = webPath(context);
+      const mobile = path.startsWith('apps/mobile/src/');
+      if (
+        (!path.startsWith(webSource) && !mobile) ||
+        path === 'apps/mobile/src/components/ui/motion.ts'
+      )
+        return {};
+      const motion =
+        'Animate with the motion tokens: duration-fast, duration-base, duration-slow or duration-slower with ease-out or ease-in-out on the web (packages/theme/src/tokens.css), and duration and pendingDelay from components/ui/motion on the phone, because hand-set timings and curves give every screen its own feel.';
+      const radius =
+        'Round corners with the radius scale (rounded-xs to rounded-4xl, rounded-paper or rounded-full); a nested corner takes the step that matches its parent minus the padding between them, because hand-set radii break concentric corners.';
+      const rawMotion = [
+        /(?<![\w-])duration-(?:\d|\[)/,
+        /(?<![\w-])ease-(?:linear|in(?!-out)|\[)/,
+        /\[[^\]\s]*\d(?:ms|s)(?![\w-])/,
+        /cubic-bezier\(/,
+      ];
+      const rawRadius = /(?<![\w-])rounded(?:-[a-z]{1,2})?-\[(?!inherit\])/;
+      const check = (node, text) => {
+        if (typeof text !== 'string') return;
+        if (rawMotion.some((pattern) => pattern.test(text)))
+          context.report({ node, message: motion });
+        if (rawRadius.test(text)) context.report({ node, message: radius });
+      };
+      const timing =
+        /^(?:animation|transition)(?:Duration|Delay|TimingFunction)$/;
+      const shorthand = /^(?:animation|transition)$/;
+      const timed = /\d(?:ms|s)\b|cubic-bezier\(/;
+      const springing = new Set([
+        'duration',
+        'dampingRatio',
+        'damping',
+        'stiffness',
+        'mass',
+      ]);
+      const literal = (node) =>
+        node?.type === 'Literal' ||
+        (node?.type === 'TemplateLiteral' && node.expressions.length === 0);
+      const handSet = (node, seen = new Set()) => {
+        if (!node || seen.has(node)) return false;
+        seen.add(node);
+        if (literal(node)) return true;
+        if (node.type === 'Identifier')
+          return handSet(variableOf(context, node)?.defs[0]?.node?.init, seen);
+        if (['TSAsExpression', 'TSSatisfiesExpression'].includes(node.type))
+          return handSet(node.expression, seen);
+        return (
+          node.type === 'BinaryExpression' &&
+          handSet(node.left, seen) &&
+          handSet(node.right, seen)
+        );
+      };
+      const objectOf = (node, seen = new Set()) => {
+        if (!node || seen.has(node)) return undefined;
+        seen.add(node);
+        if (node.type === 'ObjectExpression') return node;
+        if (node.type === 'Identifier')
+          return objectOf(variableOf(context, node)?.defs[0]?.node?.init, seen);
+        if (['TSAsExpression', 'TSSatisfiesExpression'].includes(node.type))
+          return objectOf(node.expression, seen);
+        return undefined;
+      };
+      const numeric = (node, seen = new Set()) => {
+        if (!node || seen.has(node)) return false;
+        seen.add(node);
+        if (node.type === 'Literal') return typeof node.value === 'number';
+        if (node.type === 'Identifier')
+          return numeric(variableOf(context, node)?.defs[0]?.node?.init, seen);
+        return (
+          node.type === 'BinaryExpression' &&
+          numeric(node.left, seen) &&
+          numeric(node.right, seen)
+        );
+      };
+      const keyOf = (property) =>
+        property.type === 'Property'
+          ? (property.key.name ?? property.key.value ?? '')
+          : '';
+      return {
+        Literal(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.raw);
+        },
+        JSXAttribute(node) {
+          if (
+            !/^(?:style|[a-zA-Z]+Style)$/.test(
+              node.name.type === 'JSXIdentifier' ? node.name.name : '',
+            ) ||
+            node.value?.type !== 'JSXExpressionContainer'
+          )
+            return;
+          for (const object of styleObjects(context, node.value.expression))
+            for (const property of object.properties)
+              if (
+                (timing.test(keyOf(property)) && handSet(property.value)) ||
+                (shorthand.test(keyOf(property)) &&
+                  timed.test(stringValue(property.value) ?? ''))
+              )
+                context.report({ node: property, message: motion });
+        },
+        CallExpression(node) {
+          if (!mobile) return;
+          const callee = node.callee;
+          const name =
+            callee.type === 'Identifier' ? callee.name : methodName(callee);
+          if (['withTiming', 'withSpring', 'withDecay'].includes(name)) {
+            const config = objectOf(node.arguments[1]);
+            for (const property of config?.properties ?? [])
+              if (springing.has(keyOf(property)) && handSet(property.value))
+                context.report({ node: property, message: motion });
+          }
+          if (
+            (name === 'withDelay' && numeric(node.arguments[0])) ||
+            (callee.type === 'MemberExpression' &&
+              ['duration', 'delay'].includes(name) &&
+              numeric(node.arguments[0]))
+          )
+            context.report({ node, message: motion });
+        },
+      };
+    },
+  },
   'web-interface-copy': {
     create(context) {
       const path = webPath(context);

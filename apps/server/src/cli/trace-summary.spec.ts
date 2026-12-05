@@ -94,7 +94,7 @@ it.effect('summarizes spans, stalls and warnings across rotated files', () =>
         '  time                      stalled  busy   cpu    rss  heap',
         '  2026-12-05T10:02:30.000Z     3.2s   40%  3.1s  210MB  90MB',
         '',
-        'Spans, most total time first (every request; other spans only when 50ms or slower, or failed)',
+        'Spans, most total time first (every request; other spans only when 50ms or slower)',
         '  span                  count  total    p50   p90   max  failed  interrupted',
         '  request:/api/changes      2   2.5s  120ms  2.4s  2.4s       1            0',
         '  job:heartbeat             1    1ms    1ms   1ms   1ms       0            0',

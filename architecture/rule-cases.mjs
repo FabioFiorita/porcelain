@@ -1487,6 +1487,24 @@ export const saveBoth = Atom.writable(
     errors: 1,
   },
   {
+    rule: 'mobile-tabs-are-the-anchor',
+    path: 'apps/mobile/src/app/+not-found.tsx',
+    valid:
+      "import { useFocusEffect, useRouter } from 'expo-router'; import { tabHref } from '../shared/rules/tab-href'; export default function NotFound() { const router = useRouter(); useFocusEffect(() => { router.dismissTo(tabHref('walkthrough')); }); return null; }",
+    invalid:
+      'import { Redirect } from \'expo-router\'; export default function NotFound() { return <Redirect href="/(tabs)/(walkthrough)/walkthrough" />; }',
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-the-anchor',
+    path: 'apps/mobile/src/app/(settings)/open/probe.tsx',
+    valid:
+      "import { Redirect, useRouter } from 'expo-router'; export const Pair = () => <Redirect href='/pair-computer' />; export const usePair = () => { const router = useRouter(); return (path) => { router.replace('/pair-computer'); return path.replace('/(tabs)', ''); }; };",
+    invalid:
+      "import { Redirect, useRouter } from 'expo-router'; import { tabHref } from '../../../shared/rules/tab-href'; export const Back = () => <Redirect href={tabHref('files')} />; export const useBack = () => { const router = useRouter(); return () => router.replace({ pathname: `/(tabs)/(files)/files` }); };",
+    errors: 2,
+  },
+  {
     rule: 'mobile-system-chrome',
     path: 'apps/mobile/src/features/files/views/file-screen.tsx',
     valid:
@@ -1600,6 +1618,106 @@ export const saveBoth = Atom.writable(
     invalid:
       'export const view = <View className={`h-6 ${wide} animate-pulse`} />;',
     errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside title='ease-of-use' className='transition-opacity duration-base ease-out data-closed:duration-fast' />;",
+    invalid:
+      "export const panel = <aside className='transition-opacity duration-150' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside className='transition-[left,width] duration-slow ease-in-out' />;",
+    invalid:
+      "export const panel = <aside className='transition-[left,width] duration-slow ease-linear' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside className='[transition:transform_var(--transition-duration-slower)_var(--ease-out)]' />;",
+    invalid:
+      "export const panel = <aside className='[transition:transform_500ms]' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside className='transition-opacity ease-out' />;",
+    invalid:
+      "export const panel = <aside className='[transition-timing-function:cubic-bezier(0.22,1,0.36,1)]' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside className='rounded-xs before:rounded-[inherit]' />;",
+    invalid:
+      "export const panel = <aside className='rounded-[calc(var(--radius-sm)-2px)]' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside style={{ transition: 'opacity var(--transition-duration-fast) var(--ease-out)' }} />;",
+    invalid:
+      "export const panel = <aside style={{ transition: 'opacity 300ms ease' }} />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/mobile/src/components/ui/side-drawer.tsx',
+    valid:
+      "import { withTiming } from 'react-native-reanimated'; import { duration } from './motion'; export const slide = (to) => withTiming(to, { duration: duration.slow });",
+    invalid:
+      "import { withTiming } from 'react-native-reanimated'; const SLIDE_MS = 220; export const slide = (to) => withTiming(to, { duration: SLIDE_MS });",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/mobile/src/components/ui/side-drawer.tsx',
+    valid:
+      "import { withSpring } from 'react-native-reanimated'; import { settle } from './motion'; export const slide = (to) => withSpring(to, settle);",
+    invalid:
+      "import { withSpring } from 'react-native-reanimated'; export const slide = (to) => withSpring(to, { damping: 20, stiffness: 180 });",
+    errors: 2,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/mobile/src/components/ui/side-drawer.tsx',
+    valid:
+      "import { withDelay } from 'react-native-reanimated'; import { pendingDelay } from './motion'; export const later = (to) => withDelay(pendingDelay, to);",
+    invalid:
+      "import { withDelay } from 'react-native-reanimated'; export const later = (to) => withDelay(400, to);",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/mobile/src/components/ui/side-drawer.tsx',
+    valid:
+      "import { Effect, Schedule } from 'effect'; import { duration } from './motion'; export const wait = [Effect.delay('1 second'), Schedule.delay('2 seconds'), FadeIn.duration(duration.base)];",
+    invalid:
+      "import { FadeIn } from 'react-native-reanimated'; export const enter = FadeIn.duration(200).delay(50);",
+    errors: 2,
+  },
+  {
+    rule: 'web-motion-tokens',
+    validPath: 'apps/mobile/src/components/ui/motion.ts',
+    path: 'apps/mobile/src/components/ui/spinner.tsx',
+    valid:
+      "export const curve = 'cubic-bezier(0.22, 1, 0.36, 1)'; export const settle = { dampingRatio: 1, duration: 300 } as const;",
+    invalid:
+      "const appear = { animationDuration: '150ms', animationDelay: 400 } as const; export const view = <Animated.View style={appear} />;",
+    errors: 2,
   },
   {
     rule: 'web-interface-copy',

@@ -1,5 +1,5 @@
 ---
-screen: /
+screen: /walkthrough
 selectors:
   - 'Walkthrough'
   - 'Changes'
