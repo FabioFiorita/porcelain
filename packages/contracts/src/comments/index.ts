@@ -5,7 +5,6 @@ export {
   reviewPreviewResponseSchema,
 } from './comments.ts';
 export type {
-  AddCommentRequest,
   ChangeCommentInput,
   CommentsResponse,
   OwnerCommentsQuery,

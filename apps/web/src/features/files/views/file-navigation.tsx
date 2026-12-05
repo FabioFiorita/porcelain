@@ -67,10 +67,7 @@ import { useEditFile } from '../commands/edit-file';
 import { runFileTreeAction } from '../commands/tree-menu';
 import { useWorktreePaths } from '../queries/paths';
 import { useDirectories, useDirectory } from '../queries/directory';
-import {
-  fileErrorMessage,
-  surfaceErrorMessage,
-} from '@porcelain/client/files/rules';
+import { surfaceErrorMessage } from '@porcelain/client/files/rules';
 import {
   changeStatus,
   fileTreeAncestors,
@@ -134,9 +131,6 @@ function ScopedFileNavigation({
   const writeBlock = useWorkspaceWriteBlock(context);
   const root = useDirectory(connection, scope, '');
   const edit = useEditFile(connection, scope);
-  const editError = AsyncResult.isFailure(edit.result)
-    ? Cause.squash(edit.result.cause)
-    : undefined;
   const [creating, setCreating] = useState<{
     kind: 'file' | 'directory';
     folder: string;
@@ -183,12 +177,7 @@ function ScopedFileNavigation({
   );
 
   const directoriesRead = useDirectories(connection, scope, requestedPaths);
-  const directories = [
-    root,
-    ...directoriesRead.results.flatMap((result) =>
-      Option.toArray(AsyncResult.value(result)),
-    ),
-  ];
+  const directories = [root, ...directoriesRead.directories];
   const loadedEntries = withUnlistedSelection(
     mergeFileTreeEntries(directories),
     directories,
@@ -220,7 +209,6 @@ function ScopedFileNavigation({
   }
   const paths = searching ? searchPaths : entries.map((entry) => entry.path);
   const visiblePaths = visibleFileTreePaths(paths, hidden, showHidden);
-  const failed = directoriesRead.results.filter(AsyncResult.isFailure);
   const omittedNotes = searching
     ? []
     : directories.flatMap((directory) =>
@@ -264,7 +252,7 @@ function ScopedFileNavigation({
   useHotkey(
     SHORTCUTS.duplicateFile,
     () => {
-      if (!writeBlock && !edit.result.waiting) duplicate(selected);
+      if (!writeBlock && !edit.pending) duplicate(selected);
     },
     { enabled: hotkeysEnabled && openable.has(selected), ignoreInputs: true },
   );
@@ -307,7 +295,7 @@ function ScopedFileNavigation({
           close,
           rename,
           onStartCreate: (kind, parent) => {
-            if (edit.result.waiting) return;
+            if (edit.pending) return;
             edit.reset();
             setCreating({ kind, folder: parent, nonce: Date.now() });
           },
@@ -329,7 +317,7 @@ function ScopedFileNavigation({
             setDeleting(next);
           },
           onDuplicate: (next) => {
-            if (edit.result.waiting) return;
+            if (edit.pending) return;
             edit.reset();
             duplicate(next);
           },
@@ -435,7 +423,7 @@ function ScopedFileNavigation({
                           size="icon-sm"
                           variant="ghost"
                           aria-label="Create file or folder"
-                          disabled={edit.result.waiting || Boolean(writeBlock)}
+                          disabled={edit.pending || Boolean(writeBlock)}
                           aria-description={writeBlock}
                         />
                       }
@@ -598,7 +586,7 @@ function ScopedFileNavigation({
       <AlertDialog
         open={deleting !== null}
         onOpenChange={(open) => {
-          if (!open && !edit.result.waiting) setDeleting(null);
+          if (!open && !edit.pending) setDeleting(null);
         }}
       >
         <AlertDialogContent>
@@ -613,12 +601,12 @@ function ScopedFileNavigation({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={edit.result.waiting}>
+            <AlertDialogCancel disabled={edit.pending}>
               Cancel
             </AlertDialogCancel>
             <Button
               variant="destructive"
-              disabled={edit.result.waiting || Boolean(writeBlock)}
+              disabled={edit.pending || Boolean(writeBlock)}
               aria-description={writeBlock}
               onClick={() => {
                 if (deleting)
@@ -634,16 +622,16 @@ function ScopedFileNavigation({
               Move to trash
             </Button>
           </AlertDialogFooter>
-          {editError !== undefined && (
+          {edit.failure !== undefined && (
             <p role="alert" className="text-xs text-destructive">
-              {fileErrorMessage(editError)}
+              {edit.failure}
             </p>
           )}
         </AlertDialogContent>
       </AlertDialog>
-      {editError !== undefined && !deleting && (
+      {edit.failure !== undefined && !deleting && (
         <p role="alert" className="px-3 py-2 text-xs text-destructive">
-          {fileErrorMessage(editError)}
+          {edit.failure}
         </p>
       )}
       {AsyncResult.isFailure(setPinned.result) && (
@@ -656,11 +644,9 @@ function ScopedFileNavigation({
           {surfaceErrorMessage(Cause.squash(setHidden.result.cause))}
         </p>
       )}
-      {failed.length > 0 && (
+      {directoriesRead.failure !== undefined && (
         <div className="flex items-center gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
-          <span className="min-w-0 flex-1">
-            Some folders could not be loaded.
-          </span>
+          <span className="min-w-0 flex-1">{directoriesRead.failure}</span>
           <Button
             variant="outline"
             size="xs"

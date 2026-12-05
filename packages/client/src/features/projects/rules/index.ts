@@ -3,6 +3,7 @@ export {
   selectedWorktreeInProject,
   firstAvailableWorktree,
   projectPath,
+  removeProjectPrompt,
   projectUnavailableMessage,
   type Inventory,
   type Project,

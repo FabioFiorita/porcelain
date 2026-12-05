@@ -1,5 +1,5 @@
-import { useAtom, useAtomSet } from '@effect/atom-react';
-import { editFile } from '@porcelain/client/files';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { editFile, fileEditing } from '@porcelain/client/files';
 import { Cause, Exit } from 'effect';
 import { fileErrorMessage } from '@porcelain/client/files/rules';
 import type { EditFileRequest } from '@porcelain/contracts/files';
@@ -13,9 +13,10 @@ export type FileAction =
   | { kind: 'move'; path: string };
 
 export function useEditFile({ connection, scope, key }: Workspace) {
-  const [result, run] = useAtom(editFile({ connection, scope }), {
+  const run = useAtomSet(editFile({ connection, scope }), {
     mode: 'promiseExit',
   });
+  const editing = useAtomValue(fileEditing({ connection, scope }));
   const setNavigation = useAtomSet(fileNavigation(key));
   const allowed = useWriteAllowed(connection.environmentId);
   const submit = async (request: EditFileRequest) => {
@@ -28,7 +29,7 @@ export function useEditFile({ connection, scope, key }: Workspace) {
     return exit;
   };
   return {
-    result,
+    ...editing,
     trash: (path: string, onFailure: (message: string) => void) => {
       if (!allowed()) return;
       void submit({ kind: 'trash', path }).then((exit) => {

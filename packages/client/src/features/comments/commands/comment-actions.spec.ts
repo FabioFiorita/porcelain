@@ -9,8 +9,10 @@ import {
   commentRemoval,
   commentReviewPost,
   commentReviewPreview,
+  commentSaving,
   previewCommentReview,
   removeComment,
+  saveComment,
 } from './comment-actions.ts';
 import { commentCommands } from './comments.ts';
 
@@ -72,6 +74,82 @@ it('marks only the comment being deleted as pending, and explains why it stayed'
   } finally {
     stopFirst();
     stopSecond();
+  }
+});
+
+it('marks only the comment being saved as pending, and keeps the reason it was not saved beside it', async () => {
+  const answer = Effect.runSync(Deferred.make<Response>());
+  const sent: { method: string | undefined; path: string; body: unknown }[] =
+    [];
+  const { connection, registry } = create(async (target, init) => {
+    const path = new URL(target, 'http://porcelain.test').pathname;
+    if (init?.method === 'POST' || init?.method === 'PATCH') {
+      sent.push({
+        method: init.method,
+        path,
+        body: await new Response(init.body).json(),
+      });
+      if (init.method === 'POST')
+        return Effect.runPromise(Deferred.await(answer));
+    }
+    return Response.json(empty);
+  });
+  const step = { kind: 'step', title: 'Rename the reader' } as const;
+  const composer = { connection, scope, anchor: step };
+  const reply = { connection, scope, anchor: step, from: 'answer-1' };
+  const edit = { connection, scope, commentId: 'first' };
+  const stops = [composer, reply, edit].map((target) =>
+    registry.mount(commentSaving(target)),
+  );
+  try {
+    registry.set(saveComment(reply), 'Quoted answer');
+    await expect
+      .poll(() => registry.get(commentSaving(reply)).pending)
+      .toBe(true);
+    expect(registry.get(commentSaving(composer))).toEqual({
+      pending: false,
+      saved: false,
+      failure: undefined,
+    });
+    Effect.runSync(
+      Deferred.succeed(
+        answer,
+        Response.json(
+          {
+            statusCode: 409,
+            error: 'Conflict',
+            message: 'The walkthrough moved on. Read it again.',
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    await expect
+      .poll(() => registry.get(commentSaving(reply)))
+      .toEqual({
+        pending: false,
+        saved: false,
+        failure: 'The walkthrough moved on. Read it again.',
+      });
+    expect(registry.get(commentSaving(composer)).failure).toBeUndefined();
+    registry.set(saveComment(edit), 'Please rename this.');
+    await expect
+      .poll(() => registry.get(commentSaving(edit)))
+      .toEqual({ pending: false, saved: true, failure: undefined });
+    expect(sent).toEqual([
+      {
+        method: 'POST',
+        path: `/api/worktrees/${scope.worktreeId}/comments`,
+        body: { anchor: step, text: 'Quoted answer' },
+      },
+      {
+        method: 'PATCH',
+        path: `/api/worktrees/${scope.worktreeId}/comments/first`,
+        body: { text: 'Please rename this.' },
+      },
+    ]);
+  } finally {
+    for (const stop of stops) stop();
   }
 });
 

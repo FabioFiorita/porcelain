@@ -12,7 +12,7 @@ import {
   useHistoryStatus,
   type HistorySelection,
 } from '../queries/history';
-import { commitEntry, historyBoundary } from '@porcelain/client/history/rules';
+import { commitEntry, type HistoryEnd } from '@porcelain/client/history/rules';
 import { historyStatus } from '../rules/status';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { GitMenu } from '../../git-actions';
@@ -92,7 +92,7 @@ function HistoryNavigationContent({
           })) ?? []
         }
         loading={history.result.waiting || (!value && !failed)}
-        hasMore={Boolean(value?.nextAfter) && !failed}
+        hasMore={value?.end.kind === 'more'}
         onLoadMore={history.readMore}
         onSelect={(oid) => {
           cursor.claim();
@@ -154,26 +154,17 @@ function BranchStatus({
 
 export function HistoryFooter({
   history,
-  startLabel,
 }: {
-  startLabel?: string;
   history: {
     result: AsyncResult.AsyncResult<unknown, unknown>;
-    value:
-      | {
-          commits: readonly unknown[];
-          nextAfter: unknown;
-          boundary: 'shallow' | 'wide' | null;
-        }
-      | undefined;
+    value: { commits: readonly unknown[]; end: HistoryEnd } | undefined;
     retry: () => void;
     readMore: () => void;
   };
 }) {
   const value = history.value;
-  const failed = AsyncResult.isFailure(history.result);
   if (!value) {
-    if (failed)
+    if (AsyncResult.isFailure(history.result))
       return (
         <Box padding={4}>
           <ErrorState
@@ -184,17 +175,18 @@ export function HistoryFooter({
       );
     return <Spinner />;
   }
-  if (failed && value.nextAfter)
+  const end = value.end;
+  if (end.kind === 'failed')
     return (
       <Box padding={4}>
         <ErrorState
-          message="Couldn't load older commits"
+          message={end.message}
           retry={{ label: 'Retry', onPress: history.readMore }}
         />
       </Box>
     );
-  if (history.result.waiting) return <Spinner />;
-  if (value.nextAfter)
+  if (end.kind === 'reading') return <Spinner />;
+  if (end.kind === 'more')
     return (
       <Box padding={4}>
         <Button
@@ -208,9 +200,7 @@ export function HistoryFooter({
   return (
     <Box paddingY={4}>
       <Text variant="caption" tone="muted" className="text-center">
-        {value.boundary === null && startLabel
-          ? startLabel
-          : historyBoundary(value.boundary)}
+        {end.message}
       </Text>
     </Box>
   );

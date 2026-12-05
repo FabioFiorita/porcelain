@@ -4,7 +4,7 @@ import {
   commitEntry,
   commitPath,
   commitPaths,
-  historyBoundary,
+  historyEnd,
   historyHeading,
   refLabel,
   shortOid,
@@ -52,13 +52,48 @@ it('shows the actual branch state and history boundary', () => {
   expect(
     historyHeading({ tipOid: undefined, head: { kind: 'detached' } }),
   ).toBe('Detached HEAD');
-  expect(historyBoundary('shallow')).toBe(
-    'Shallow clone: older history is not available.',
-  );
-  expect(historyBoundary('wide')).toBe(
-    'Too many branches meet here to continue past this point.',
-  );
-  expect(historyBoundary(undefined)).toBe('Start of history.');
+});
+
+it('ends a history list with what stopped it, and offers older commits only when the server has more', () => {
+  const loaded = { waiting: false, failed: false };
+  const end = (nextAfter: string | null, boundary: 'shallow' | 'wide' | null) =>
+    historyEnd(
+      loaded,
+      { nextAfter, boundary },
+      'Start of this file’s history.',
+    );
+  expect(end(null, 'shallow')).toEqual({
+    kind: 'end',
+    message: 'Shallow clone: older history is not available.',
+  });
+  expect(end(null, 'wide')).toEqual({
+    kind: 'end',
+    message: 'Too many branches meet here to continue past this point.',
+  });
+  expect(end(null, null)).toEqual({
+    kind: 'end',
+    message: 'Start of this file’s history.',
+  });
+  expect(historyEnd(loaded, { nextAfter: null, boundary: null })).toEqual({
+    kind: 'end',
+    message: 'Start of history.',
+  });
+  expect(end('older', null)).toEqual({ kind: 'more' });
+  expect(
+    historyEnd(
+      { waiting: true, failed: false },
+      {
+        nextAfter: 'older',
+        boundary: null,
+      },
+    ),
+  ).toEqual({ kind: 'reading' });
+  expect(
+    historyEnd(
+      { waiting: false, failed: true },
+      { nextAfter: 'older', boundary: null },
+    ),
+  ).toEqual({ kind: 'failed', message: 'Older commits could not be loaded.' });
 });
 
 it('keeps short object IDs intact and limits full IDs to seven characters', () => {

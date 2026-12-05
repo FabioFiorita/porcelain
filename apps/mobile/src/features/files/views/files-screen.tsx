@@ -14,7 +14,6 @@ import {
   fileErrorMessage,
   mergeFileTreeEntries,
   type FileTreeEntry,
-  type PinnedDirectoryState,
   pinnedFileEntries,
   pinnedParentDirectories,
   visibleFileTreeRows,
@@ -173,24 +172,17 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
     scope: selected.scope,
     paths: requestPaths,
   });
-  const data = directories.results.flatMap((result) =>
-    Option.toArray(AsyncResult.value(result)),
-  );
+  const data = directories.directories;
   const confirmed = directories.results.flatMap((result) =>
     AsyncResult.isSuccess(result) && !result.waiting ? [result.value] : [],
   );
-  const failure = directories.results
-    .filter(AsyncResult.isFailure)
-    .find((result) => Option.isNone(AsyncResult.value(result)));
   const loading = directoryLoading(
     Array.zip(requestPaths, directories.results).map(([path, result]) => ({
       path,
       result,
     })),
   );
-  const pending = directories.results.some(
-    (result) => AsyncResult.isInitial(result) || result.waiting,
-  );
+  const pending = directories.pending;
   const refreshing = refreshRequested && pending;
   if (refreshRequested && !pending) setRefreshRequested(false);
   const refresh = () => {
@@ -368,9 +360,9 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
           </ButtonSurface>
         </Box>
       ) : null}
-      {failure ? (
+      {directories.failure ? (
         <ErrorState
-          message={fileErrorMessage(Cause.squash(failure.cause))}
+          message={directories.failure}
           retry={{
             label: 'Read folders again',
             onPress: refresh,
@@ -428,24 +420,7 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
   );
   const pins = pinnedFileEntries(
     preferenceEntries.pinnedPaths,
-    requestPaths.map((path, index): PinnedDirectoryState => {
-      const result = directories.results[index];
-      const value = result
-        ? Option.getOrUndefined(AsyncResult.value(result))
-        : undefined;
-      if (value)
-        return {
-          path,
-          status: 'loaded',
-          entries: value.entries,
-          omitted: value.omitted,
-        };
-      return {
-        path,
-        status:
-          result && AsyncResult.isFailure(result) ? 'unavailable' : 'loading',
-      };
-    }),
+    directories.states,
   );
   const rows: FileTreeRow[] = [];
   if (preferencesLoaded && searching)

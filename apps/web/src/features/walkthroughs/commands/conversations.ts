@@ -10,7 +10,6 @@ import {
   walkthroughDraft,
   walkthroughDraftBinding,
 } from '@porcelain/client/walkthroughs';
-import { useCommentCommands } from '@/features/comments/index';
 import {
   conversationSelection,
   type ConversationScope,
@@ -64,28 +63,5 @@ export function useDecideCall(
   return {
     ...useAtomValue(walkthroughCallDecision(target)),
     decide: (decided: boolean, option?: string) => decide({ decided, option }),
-  };
-}
-
-export function useAddToReview(owner: ConversationScope, stepTitle: string) {
-  const commands = useCommentCommands({
-    scope: owner.scope,
-    context: owner.context,
-  });
-  const [added, setAdded] = useState(false);
-  const [failure, setFailure] = useState<string>();
-  return {
-    added,
-    failure,
-    waiting: commands.add.waiting,
-    add: (text: string) => {
-      setFailure(undefined);
-      void commands.add
-        .run({ anchor: { kind: 'step', title: stepTitle }, text })
-        .then(
-          () => setAdded(true),
-          () => setFailure('The comment was not saved. Try again.'),
-        );
-    },
   };
 }

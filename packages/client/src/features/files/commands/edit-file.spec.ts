@@ -14,6 +14,7 @@ import {
 } from '@porcelain/client/files';
 import {
   editFile,
+  fileEditing,
   retainFileDraft,
   moveFileEntries,
   completeFileDraft,
@@ -194,6 +195,61 @@ describe('shared file edit coordination', () => {
       await subject.close();
     }
   });
+});
+
+it('moves a folder named with a trailing slash with its open draft, and explains a refused edit', async () => {
+  const sent: unknown[] = [];
+  const subject = setup('folder-move', async (_, init) => {
+    const body: unknown = await new Response(init?.body).json();
+    sent.push(body);
+    return typeof body === 'object' &&
+      body !== null &&
+      'kind' in body &&
+      body.kind === 'trash'
+      ? Response.json(
+          {
+            statusCode: 404,
+            error: 'Not Found',
+            message: 'destination/gone is no longer in the worktree.',
+          },
+          { status: 404 },
+        )
+      : Response.json({ path: 'destination' });
+  });
+  const draft = await subject.draft(
+    () => Effect.succeed('written'),
+    () => false,
+  );
+  const editing = fileEditing({ connection: subject.connection, scope });
+  const stop = subject.registry.mount(editing);
+  try {
+    await expect(
+      subject.execute({
+        kind: 'move',
+        path: 'source/',
+        destination: 'destination/',
+      }),
+    ).resolves.toEqual({ path: 'destination' });
+    expect(subject.entries().get(key('destination/file.txt'))).toBe(draft);
+    expect(subject.registry.get(editing)).toEqual({
+      pending: false,
+      failure: undefined,
+    });
+    await expect(
+      subject.execute({ kind: 'trash', path: 'destination/gone/' }),
+    ).rejects.toBeDefined();
+    expect(subject.registry.get(editing)).toEqual({
+      pending: false,
+      failure: 'destination/gone is no longer in the worktree.',
+    });
+    expect(sent).toEqual([
+      { kind: 'move', path: 'source', destination: 'destination' },
+      { kind: 'trash', path: 'destination/gone' },
+    ]);
+  } finally {
+    stop();
+    await subject.close();
+  }
 });
 
 it('cancels a disconnected move, releases its draft claims, and rejects a late confirmation', async () => {

@@ -1,7 +1,4 @@
 import { useState } from 'react';
-import { Cause } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
-import { fileErrorMessage } from '@porcelain/client/files/rules';
 import { Field } from '../../../components/ui/field';
 import { Input } from '../../../components/ui/input';
 import { Button } from '../../../components/ui/button';
@@ -77,7 +74,7 @@ function ActionForm({
   const [value, setValue] = useState(action.kind === 'move' ? action.path : '');
   const edit = useEditFile(selected);
   const [attempted, setAttempted] = useState(false);
-  const pending = attempted && edit.result.waiting;
+  const pending = attempted && edit.pending;
   const blocked = useWritesBlocked(selected.connection.environmentId);
   return (
     <>
@@ -99,11 +96,7 @@ function ActionForm({
           autoCorrect={false}
         />
       </Field>
-      {attempted && AsyncResult.isFailure(edit.result) ? (
-        <ErrorState
-          message={fileErrorMessage(Cause.squash(edit.result.cause))}
-        />
-      ) : null}
+      {attempted && edit.failure ? <ErrorState message={edit.failure} /> : null}
       <Button
         testID="file-action-submit"
         label={action.kind === 'move' ? 'Rename' : 'Create'}

@@ -3,14 +3,12 @@ import {
   HISTORY_GRAPH_ROW_HEIGHT,
   HISTORY_ROW_HEIGHT,
 } from '@/config/limits';
-import { historyBoundary } from '@porcelain/client/history/rules';
 import {
   FULL_GUTTER,
   PANEL_GUTTER,
   historyGraphWidth,
   layoutGraph,
 } from '../rules/graph';
-import { AsyncResult } from 'effect/reactivity';
 import { Button } from '@/components/ui/button';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { HistorySentinel } from '../adapters/history-sentinel';
@@ -117,12 +115,7 @@ function HistoryEnd({ history }: { history: History }) {
     <>
       <HistoryStatus history={history} />
       <HistorySentinel
-        enabled={
-          history.nextAfter !== null &&
-          history.nextAfter !== undefined &&
-          !history.result.waiting &&
-          !AsyncResult.isFailure(history.result)
-        }
+        enabled={history.end.kind === 'more'}
         onVisible={history.readMore}
       />
     </>
@@ -130,26 +123,25 @@ function HistoryEnd({ history }: { history: History }) {
 }
 
 function HistoryStatus({ history }: { history: History }) {
-  if (history.result.waiting)
+  const end = history.end;
+  if (end.kind === 'reading')
     return (
       <p className="px-2 py-3">
         <PendingSpinner label="Reading older commits" />
       </p>
     );
-  if (AsyncResult.isFailure(history.result))
+  if (end.kind === 'failed')
     return (
       <div className="flex items-center gap-2 px-2 py-2 text-2xs text-muted-foreground">
-        <span>Older commits could not be loaded.</span>
+        <span>{end.message}</span>
         <Button size="xs" variant="outline" onClick={history.readMore}>
           Try again
         </Button>
       </div>
     );
-  if (history.nextAfter === null || history.nextAfter === undefined)
+  if (end.kind === 'end')
     return (
-      <p className="px-2 py-3 text-2xs text-muted-foreground">
-        {historyBoundary(history.boundary)}
-      </p>
+      <p className="px-2 py-3 text-2xs text-muted-foreground">{end.message}</p>
     );
   return null;
 }

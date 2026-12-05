@@ -52,7 +52,7 @@ export const addCommentRequestSchema = Schema.Struct({
   anchor: commentAnchorRequestSchema,
   text: commentText,
 });
-export type AddCommentRequest = typeof addCommentRequestSchema.Type;
+type AddCommentRequest = typeof addCommentRequestSchema.Type;
 
 export const editCommentRequestSchema = Schema.Struct({ text: commentText });
 type EditCommentRequest = typeof editCommentRequestSchema.Type;

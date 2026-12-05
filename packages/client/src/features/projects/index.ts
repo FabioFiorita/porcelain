@@ -18,6 +18,7 @@ export {
   saveWalkthroughSettings,
   removeProject,
 } from './commands/projects.ts';
+export { projectRemoval, projectRename } from './commands/project-changes.ts';
 export { setFilePreference } from './commands/file-preferences.ts';
 export { readFilePreferences } from './queries/file-preferences.ts';
 

@@ -1,60 +1,42 @@
-import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
-import type { Atom } from 'effect/reactivity';
 import type {
   PublishReviewRequest,
   ReviewPreviewResponse,
 } from '@porcelain/contracts/comments';
-import { useState } from 'react';
 import {
-  commandBinding,
   commentCommands,
   commentRemoval,
   commentReviewPost,
   commentReviewPreview,
+  commentSaving,
   previewCommentReview,
   removeComment,
+  saveComment,
+  type CommentDraft,
 } from '@porcelain/client/comments';
-import { commentFailureText as failureText } from '@porcelain/client/comments/rules';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
-
-function useCommand<I, A, E>(atom: Atom.AtomResultFn<I, A, E>) {
-  return commandBinding(useAtom(atom, { mode: 'promiseExit' }));
-}
-
-export function useCommentCommands(owner: CommentOwner) {
-  const commands = commentCommands(ownerSelection(owner));
-  return {
-    add: useCommand(commands.add),
-    edit: useCommand(commands.edit),
-  };
-}
 
 export type ReviewPreview = Extract<
   ReviewPreviewResponse,
   { kind: 'available' }
 >;
 
-export function useCommentSubmission(
-  save: ((text: string) => Promise<unknown>) | undefined,
+export function useSaveComment(
+  owner: CommentOwner,
+  draft: CommentDraft,
   onSaved: () => void,
 ) {
-  const [waiting, setWaiting] = useState(false);
-  const [failure, setFailure] = useState<string>();
+  const target = { ...ownerSelection(owner), ...draft };
+  const save = useAtomSet(saveComment(target), { mode: 'promiseExit' });
+  const { pending, saved, failure } = useAtomValue(commentSaving(target));
   return {
-    waiting,
+    waiting: pending,
+    saved,
     failure,
     submit: async (text: string) => {
-      if (!save || waiting) return;
-      setWaiting(true);
-      setFailure(undefined);
-      try {
-        await save(text);
-        onSaved();
-      } catch (error) {
-        setFailure(failureText(error, 'The comment was not saved. Try again.'));
-      }
-      setWaiting(false);
+      if (pending) return;
+      if (Exit.isSuccess(await save(text))) onSaved();
     },
   };
 }

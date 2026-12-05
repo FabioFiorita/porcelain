@@ -56,12 +56,15 @@ function LinkButton({
 function AddToReview({
   owner,
   stepTitle,
+  from,
   text,
-}: Props & { stepTitle: string; text: string }) {
-  const save = useSaveComment(owner.workspace);
+}: Props & { stepTitle: string; from: string; text: string }) {
+  const save = useSaveComment(owner.workspace, {
+    anchor: { kind: 'step', title: stepTitle },
+    from,
+  });
   const blocked = useWritesBlocked(owner.workspace.connection.environmentId);
-  const [added, setAdded] = useState(false);
-  if (added)
+  if (save.saved)
     return (
       <Text variant="caption" tone="muted" accessibilityRole="alert">
         Added to the review
@@ -75,15 +78,9 @@ function AddToReview({
         size="sm"
         align="start"
         className="-ml-3.5 self-start"
-        pending={save.waiting}
+        pending={save.pending}
         disabled={blocked}
-        onPress={() =>
-          void save
-            .add({ kind: 'step', title: stepTitle }, text)
-            .then((view) => {
-              if (view) setAdded(true);
-            })
-        }
+        onPress={() => void save.save(text)}
       />
       {save.failure ? (
         <Text variant="caption" tone="destructive" accessibilityRole="alert">
@@ -140,6 +137,7 @@ function AgentReply({
         <AddToReview
           owner={owner}
           stepTitle={stepTitle}
+          from={message.id}
           text={quotedAnswer(question, state.text)}
         />
       ) : null}

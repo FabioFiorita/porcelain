@@ -1,7 +1,7 @@
 import { userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
 
-test('a saved file pin opens directly when its parent listing fails', async ({
+test('a saved file pin keeps opening when reading its parent again fails', async ({
   render,
   repo,
   fetchGate,
@@ -28,8 +28,11 @@ test('a saved file pin opens directly when its parent listing fails', async ({
     .toBeEnabled();
   failListing();
   await repo.write('wide/another.txt', 'Refresh the directory');
+  await expect
+    .element(app.getByRole('button', { name: 'Try again', exact: true }))
+    .toBeVisible();
   const open = pins.getByRole('button', {
-    name: 'Open wide/target.txt as file',
+    name: 'wide/target.txt',
     exact: true,
   });
   await expect.element(open).toBeEnabled();

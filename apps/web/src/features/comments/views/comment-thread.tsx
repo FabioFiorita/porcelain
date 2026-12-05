@@ -16,11 +16,8 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import {
-  useCommentCommands,
-  useCommentSubmission,
-  useRemoveComment,
-} from '../commands/comments';
+import { useRemoveComment, useSaveComment } from '../commands/comments';
+import type { CommentDraft } from '@porcelain/client/comments';
 import { useBranchChanges, useReviewOverview } from '@/features/changes/index';
 import { AsyncResult } from 'effect/reactivity';
 import type { LineAnchor, CommentOwner } from '../queries/comments';
@@ -29,19 +26,19 @@ const MAX_LENGTH = 8000;
 
 function CommentComposer({
   owner,
+  draft,
   initial = '',
   label,
   submitLabel = 'Comment',
   onSaved,
-  onSubmit,
   onClose,
 }: {
   owner: CommentOwner;
+  draft: CommentDraft;
   initial?: string;
   label: string;
   submitLabel?: string;
   onSaved?: () => void;
-  onSubmit: (text: string) => Promise<unknown>;
   onClose: () => void;
 }) {
   const [text, setText] = useState(initial);
@@ -49,7 +46,7 @@ function CommentComposer({
     waiting,
     failure,
     submit: save,
-  } = useCommentSubmission(onSubmit, onSaved ?? onClose);
+  } = useSaveComment(owner, draft, onSaved ?? onClose);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const trimmed = text.trim();
   const submit = () => {
@@ -187,7 +184,6 @@ export function DraftCard({
 }) {
   const [editing, setEditing] = useState(false);
   const { failure, waiting, remove } = useRemoveComment(owner, comment.id);
-  const commands = useCommentCommands(owner);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const published = comment.publication.status === 'published';
   const anchor = comment.anchor;
@@ -205,7 +201,7 @@ export function DraftCard({
         initial={comment.text}
         label="Edit comment"
         submitLabel="Save"
-        onSubmit={(text) => commands.edit.run({ commentId: comment.id, text })}
+        draft={{ commentId: comment.id }}
         onClose={() => setEditing(false)}
       />
     );
@@ -295,7 +291,6 @@ export function CommentThread({
   onClose: () => void;
   className?: string;
 }) {
-  const commands = useCommentCommands(owner);
   const [, showComments] = useCommentList(owner.scope.worktreeId);
   if (drafts.length === 0 && !composing) return null;
   return (
@@ -307,7 +302,7 @@ export function CommentThread({
         <CommentComposer
           owner={owner}
           label="New comment"
-          onSubmit={(text) => commands.add.run({ anchor, text })}
+          draft={{ anchor }}
           onClose={onClose}
           onSaved={() => {
             onClose();

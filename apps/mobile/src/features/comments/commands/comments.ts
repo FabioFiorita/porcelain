@@ -1,20 +1,16 @@
-import { useState } from 'react';
-import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
-import type { Atom } from 'effect/reactivity';
 import {
-  commandBinding,
   commentCommands,
   commentRemoval,
   commentReviewPost,
   commentReviewPreview,
+  commentSaving,
   previewCommentReview,
   removeComment,
+  saveComment,
+  type CommentDraft,
 } from '@porcelain/client/comments';
-import {
-  commentFailureText,
-  type CommentAnchor,
-} from '@porcelain/client/comments/rules';
 import type {
   PublishReviewRequest,
   ReviewPreviewResponse,
@@ -28,47 +24,16 @@ export type ReviewPreview = Extract<
   { kind: 'available' }
 >;
 
-function useBound<I, A, E>(command: Atom.AtomResultFn<I, A, E>) {
-  return commandBinding(useAtom(command, { mode: 'promiseExit' }));
-}
-
-function useCommand<I, A, E>(
-  owner: CommentOwner,
-  command: Atom.AtomResultFn<I, A, E>,
-  describeFailure: (error: unknown) => string,
-) {
-  const bound = useBound(command);
+export function useSaveComment(owner: CommentOwner, draft: CommentDraft) {
+  const target = { ...ownerSelection(owner), ...draft };
+  const save = useAtomSet(saveComment(target), { mode: 'promiseExit' });
   const allowed = useWriteAllowed(owner.connection.environmentId);
-  const [failure, setFailure] = useState<string>();
   return {
-    failure,
-    waiting: bound.waiting,
-    run: async (input: I): Promise<A | undefined> => {
-      if (!allowed()) return undefined;
-      setFailure(undefined);
-      try {
-        return await bound.run(input);
-      } catch (error) {
-        setFailure(describeFailure(error));
-        return undefined;
-      }
+    ...useAtomValue(commentSaving(target)),
+    save: async (text: string) => {
+      if (!allowed()) return false;
+      return Exit.isSuccess(await save(text));
     },
-  };
-}
-
-export function useSaveComment(owner: CommentOwner) {
-  const commands = commentCommands(ownerSelection(owner));
-  const add = useCommand(owner, commands.add, (error) =>
-    commentFailureText(error, 'The comment was not saved. Try again.'),
-  );
-  const edit = useCommand(owner, commands.edit, (error) =>
-    commentFailureText(error, 'The comment was not saved. Try again.'),
-  );
-  return {
-    failure: add.failure ?? edit.failure,
-    waiting: add.waiting || edit.waiting,
-    add: (anchor: CommentAnchor, text: string) => add.run({ anchor, text }),
-    edit: (commentId: string, text: string) => edit.run({ commentId, text }),
   };
 }
 

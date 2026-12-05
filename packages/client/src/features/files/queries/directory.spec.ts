@@ -14,7 +14,12 @@ const scope = {
 };
 const fixture = clientFixtures('environment');
 
-import { readDirectories, readDirectory } from './directory.ts';
+import {
+  directoryListing,
+  readDirectories,
+  readDirectory,
+  refreshDirectories,
+} from './directory.ts';
 const response = {
   worktreeId: scope.worktreeId,
   path: 'src',
@@ -99,5 +104,67 @@ it('reuses a confirmed folder when batching it with other folder paths', async (
     });
   } finally {
     unmount();
+  }
+});
+
+it('keeps a folder it already listed when reading it again fails, and says why', async () => {
+  let offline = false;
+  let refused = 0;
+  const subject = fixture((target) => {
+    const path = new URL(target, 'http://porcelain.test').searchParams.get(
+      'path',
+    );
+    if (offline && path === 'src') refused += 1;
+    if (offline || path === 'gone')
+      return Promise.resolve(
+        Response.json(
+          {
+            statusCode: 404,
+            error: 'Not Found',
+            message: 'This folder is no longer in the worktree.',
+          },
+          { status: 404 },
+        ),
+      );
+    return Promise.resolve(Response.json(response));
+  });
+  const selection = {
+    connection: subject.connection,
+    scope,
+    paths: ['src', 'gone'],
+  };
+  const stop = subject.registry.mount(directoryListing(selection));
+  try {
+    await expect
+      .poll(() => subject.registry.get(directoryListing(selection)).pending)
+      .toBe(false);
+    expect(subject.registry.get(directoryListing(selection))).toEqual({
+      directories: [response],
+      states: [
+        {
+          path: 'src',
+          status: 'loaded',
+          entries: response.entries,
+          omitted: undefined,
+        },
+        { path: 'gone', status: 'unavailable' },
+      ],
+      pending: false,
+      failure: 'This folder is no longer in the worktree.',
+    });
+    offline = true;
+    subject.registry.set(refreshDirectories(selection), undefined);
+    await expect
+      .poll(
+        () =>
+          refused > 0 &&
+          !subject.registry.get(directoryListing(selection)).pending,
+      )
+      .toBe(true);
+    expect(
+      subject.registry.get(directoryListing(selection)).states[0],
+    ).toMatchObject({ path: 'src', status: 'loaded' });
+  } finally {
+    stop();
   }
 });
