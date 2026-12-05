@@ -2,12 +2,15 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
+import { Schema } from 'effect';
 import { Refusal } from '../../verify-core/cli.ts';
 import type { Proof } from './case.ts';
 
@@ -131,6 +134,51 @@ export function splitChanges(
       'no fix found: every change since the base is a test file',
     );
   return { tests: [...tests], fixFiles };
+}
+
+const listedSchema = Schema.fromJsonString(
+  Schema.Array(
+    Schema.Struct({ file: Schema.String, projectName: Schema.String }),
+  ),
+);
+
+export function unitTestCommand(cwd: string, tests: readonly string[]): string {
+  const folder = mkdtempSync(join(tmpdir(), 'bug-loop-tests-'));
+  const listing = join(folder, 'tests.json');
+  try {
+    spawnSync(
+      'pnpm',
+      ['exec', 'vp', 'test', 'list', `--json=${listing}`, ...tests],
+      {
+        cwd,
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 ** 2,
+        env: { ...process.env, CI: '1' },
+      },
+    );
+    const listed = existsSync(listing)
+      ? Schema.decodeUnknownSync(listedSchema)(readFileSync(listing, 'utf8'))
+      : [];
+    const projects = tests.map((test) => ({
+      test,
+      names: new Set(
+        listed
+          .filter((entry) => entry.file === resolve(cwd, test))
+          .map((entry) => entry.projectName),
+      ),
+    }));
+    const outside = projects.filter((project) => project.names.size === 0);
+    if (outside.length > 0)
+      throw new Refusal(
+        `${outside.map((project) => project.test).join(', ')} is not in a unit test project; pass --command with the runner that runs it`,
+      );
+    const names = [
+      ...new Set(projects.flatMap((project) => [...project.names])),
+    ];
+    return `pnpm test ${names.map((name) => `--project ${name}`).join(' ')} ${tests.join(' ')}`;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 export function prove(

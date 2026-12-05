@@ -143,7 +143,7 @@ export function WalkthroughStatus({
               aria-current={current ? 'step' : undefined}
               className={cn(
                 'flex items-center gap-1',
-                current && 'font-medium text-foreground',
+                current && 'text-foreground',
                 current && run.state.status === 'failed' && 'text-destructive',
               )}
             >

@@ -112,7 +112,7 @@ function mapRoute(entry: string): string {
   return route;
 }
 
-function resolved(
+export function resolved(
   instance: WebInstance,
   entry: string,
 ): string | { skipped: string } {

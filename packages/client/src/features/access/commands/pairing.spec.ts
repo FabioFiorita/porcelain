@@ -190,12 +190,13 @@ describe('pairing an environment', () => {
     {
       environmentId: 'installation',
       protocol: ENVIRONMENT_PROTOCOL + 1,
-      message: 'version',
+      message: 'It runs a newer Porcelain than this app. Update this app.',
     },
     {
       environmentId: 'installation',
       protocol: ENVIRONMENT_PROTOCOL - 1,
-      message: 'version',
+      message:
+        'It runs an older Porcelain than this app. Update Porcelain on that computer.',
     },
   ])(
     'does not save an incompatible or different installation $environmentId/$protocol',

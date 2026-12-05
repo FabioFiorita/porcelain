@@ -1453,6 +1453,89 @@ export const webRules = {
       };
     },
   },
+  'web-selection-keeps-weight': {
+    create(context) {
+      const path = webPath(context);
+      if (!path.startsWith(webSource) && !path.startsWith('apps/mobile/src/'))
+        return {};
+      const message =
+        'Selecting, pressing or opening an item keeps its font weight; show the state with the background, the text colour or a border that is always there, because a bolder label grows wider and moves everything beside it.';
+      const weight =
+        /(?:^|\s)font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(?=\s|$)/;
+      const stateWeight =
+        /(?:^|\s)(?:[^\s:]+:)*(?:aria-|data-|group-|peer-|has-|hover|focus|active|checked|selected|open|current)[^\s:]*:(?:[^\s:]+:)*font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(?=\s|$)/;
+      const stateName =
+        /^(?:is)?(?:selected|active|current|pressed|checked|chosen|highlighted|open|value)$/i;
+      const names = (node, found = []) => {
+        if (!node || typeof node !== 'object') return found;
+        if (node.type === 'Identifier') found.push(node.name);
+        if (node.type === 'MemberExpression') {
+          if (!node.computed && node.property.type === 'Identifier')
+            found.push(node.property.name);
+          names(node.object, found);
+          return found;
+        }
+        for (const key of ['left', 'right', 'argument', 'expression'])
+          names(node[key], found);
+        return found;
+      };
+      const weighs = (node) => {
+        const text = stringValue(node);
+        return typeof text === 'string' && weight.test(text);
+      };
+      const bySelection = (test) =>
+        names(test).some((name) => stateName.test(name));
+      const check = (node, text) => {
+        if (typeof text === 'string' && stateWeight.test(text))
+          context.report({ node, message });
+      };
+      return {
+        Literal(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.raw);
+        },
+        LogicalExpression(node) {
+          if (
+            node.operator === '&&' &&
+            weighs(node.right) &&
+            bySelection(node.left)
+          )
+            context.report({ node, message });
+        },
+        ConditionalExpression(node) {
+          if (
+            (weighs(node.consequent) || weighs(node.alternate)) &&
+            bySelection(node.test)
+          )
+            context.report({ node, message });
+        },
+        Property(node) {
+          const key = stringValue(node.key);
+          if (
+            typeof key === 'string' &&
+            weight.test(key) &&
+            bySelection(node.value)
+          )
+            context.report({ node, message });
+        },
+        JSXAttribute(node) {
+          const value = node.value;
+          if (
+            node.name.type === 'JSXIdentifier' &&
+            ['weight', 'fontWeight'].includes(node.name.name) &&
+            value?.type === 'JSXExpressionContainer' &&
+            ['ConditionalExpression', 'LogicalExpression'].includes(
+              value.expression.type,
+            ) &&
+            bySelection(value.expression.test ?? value.expression.left)
+          )
+            context.report({ node, message });
+        },
+      };
+    },
+  },
   'web-shadcn-wrapper': {
     create(context) {
       if (!inWeb(webPath(context))) return {};

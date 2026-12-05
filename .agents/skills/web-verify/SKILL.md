@@ -1,6 +1,6 @@
 ---
 name: web-verify
-description: Prepare a disposable Porcelain server and Vite+, drive the web app with an independent browser tool following tool-neutral feature maps, and retain evidence. Use before calling a web change done, when checking a feature or web performance, or when correcting a map.
+description: Prepare a disposable Porcelain server and Vite+, drive the web app with an independent browser tool following tool-neutral feature maps, profile it before and after a change, and retain evidence. Use before calling a web change done, when checking a feature or web performance, or when correcting a map.
 ---
 
 # Web verification
@@ -11,9 +11,9 @@ From the repository root, `C=.agents/skills/web-verify/scripts/cli`. Run `$C` fo
 
 1. Run `$C doctor`, then `$C start --browser-fixture` for a paired journey. Use `$C start` for an unpaired journey.
 2. Read the card: instance ID, server/web/WebSocket URLs, private `connection.json`, pairing-link command, evidence directory and stop command. The connection file adds build identity, fixture IDs/paths, required origins, owner socket, credential-file paths, initial route, web mode and status/log/remote-start commands.
-3. Open the card's `browser fixture` URL in a fresh browser context. It pairs only with that disposable server and works once. Keep the URL private, including its fragment. For a new browser context, use the card's pairing-link command to mint a new URL. For an unpaired journey, open the web URL from plain startup.
+3. Open the card's `browser fixture` URL in a fresh agent-browser session. It pairs only with that disposable server and works once. Keep the URL private, including its fragment. For a new session, use the card's pairing-link command to mint a new URL. For an unpaired journey, open the web URL from plain startup.
 
-A new tab can share credentials with an existing tab. Use an isolated browser context/profile for disposable verification and preserve the browser driver's ownership controls. The caller selects its available driver; this skill keeps the same startup, pairing, fixture and evidence lifecycle.
+A new tab can share credentials with an existing tab, so give each journey its own `--session web-<id>`; never drive the person's own browser profile.
 
 A restarted instance reuses its worktree-derived web port while free. Open the new instance’s fixture URL to pair again.
 
@@ -23,7 +23,7 @@ A restarted instance reuses its worktree-derived web port while free. Open the n
 
 ## Drive and record
 
-Use an available browser driver with snapshots, interactions and screenshots. For request/WebSocket interception use Playwright context routing; the [CLI fallback](references/playwright-cli.md) uses the project's installed Playwright. Close the browser session after the journey.
+Drive the app with [agent-browser](references/agent-browser.md), in a session named after the instance, using snapshots, interactions and screenshots. For a refused or held request, or a dropped or held live connection, launch the session with the [failure injection](references/failure-injection.md) script. Close the browser session after the journey.
 
 Read [the index](features/README.md), then the selected map for its entry points, locator conventions and expected states. Phone-width journeys use 414 × 896. Run shell/Git setup in `connection.json`'s `fixtures.repositoryPath`; use the fixture CLI for publications, typed readbacks and pairing:
 
@@ -33,9 +33,9 @@ $C remote start --instance <id>
 $C remote pairing-link --instance <id>
 ```
 
-Development builds expose UI SDK's agent bridge as `window.porcelainAgent`, created before the app renders. Production builds leave it out. `snapshot()` lists the page's components with refs, labels, values and allowed actions; `query({ text, within, kind })` finds components and list items; `act({ steps: [{ ref, action, args }] })` runs component actions, such as setting a select or tabs value or pressing a dialog button, and reports what changed. Use it from the browser driver's evaluate to read state or reach a control quickly. A journey still drives what a person does through the page and asserts what the page shows.
+Development builds expose UI SDK's agent bridge as `window.porcelainAgent`, created before the app renders. Production builds leave it out. `snapshot()` lists the page's components with refs, labels, values and allowed actions; `query({ text, within, kind })` finds components and list items; `act({ steps: [{ ref, action, args }] })` runs component actions, such as setting a select or tabs value or pressing a dialog button, and reports what changed. Use it from agent-browser's `eval` to read state or reach a control quickly. A journey still drives what a person does through the page and asserts what the page shows.
 
-Follow the [shared evidence reference](../verify-core/evidence.md). Use trace/CDP tools for web timings and retain relevant console and HTTP diagnostics.
+Follow the [shared evidence reference](../verify-core/evidence.md). Measure web timings with `profile` (below) and retain relevant console and HTTP diagnostics.
 
 ## Sweep the standard states
 
@@ -63,9 +63,32 @@ Each run retains `index.md`, JSON and board/app screenshots in a numbered `board
 
 Use `board-diff` when the change alters an approved visual design. Include its element table in the PR body and fix mismatches introduced by the change. Record pre-existing or unrelated differences separately; they do not expand the requested work.
 
+## Measure performance
+
+Use `$C profile` before and after a change that should make the web faster, or that could make it slower:
+
+```sh
+$C profile --route "/$projectId/$worktreeId" --cpu 4 --instance <id>
+$C profile --route "/$projectId/$worktreeId" --journey /tmp/open-file.txt --cpu 4 --instance <id>
+$C profile-compare <before NNN-profile.json> <after NNN-profile.json>
+```
+
+- Without `--journey` it times loading the route. A journey is a text file outside the repository, so both commits run the same bytes, with one agent-browser command per line that performs the action and waits for its visible outcome:
+
+  ```text
+  find role treeitem click --name README.md
+  wait --fn "[...document.querySelectorAll('h1')].some((heading) => heading.textContent === 'Sample repository')"
+  ```
+
+  Each run launches a fresh agent-browser session with the paired state, attaches Chrome DevTools, opens the route and waits for the DOM and its data requests to go quiet, then times the steps until the page stops changing again. A failing step saves `journey-failed.png`.
+
+- Each of the runs (default 10) records settle time, long tasks, blocking time, script, layout and style time, layout and style counts, JS heap after GC and DOM nodes. One more evidence run, excluded from the numbers, saves a `.cpuprofile`, its hottest functions with source lines, and the final screen; `--heap` adds a heap snapshot and `--video` a recording. `--cpu 4` and `--network slow-4g` slow the browser the way a laptop on battery or a weak connection would.
+- For "before", start an instance from a worktree on the base commit and run the identical command there. `profile-compare` refuses records whose route, journey, CPU, network, size or web mode differ, and marks a metric better or worse only when a one-sided Mann-Whitney test gives p < 0.05. Put its table, the hottest functions and the commits in the PR body.
+- These are Vite development numbers: compare a profile only with another profile.
+
 ## Inject browser failures
 
-For maps requiring browser-context failures, follow [failure injection](references/failure-injection.md).
+For maps requiring injected failures, follow [failure injection](references/failure-injection.md).
 
 ## Restart and stop
 
