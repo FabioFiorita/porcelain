@@ -3,7 +3,6 @@ import {
   NEEDS_A_COMMIT,
   callChoices,
   callDeciding,
-  callDecision,
   callState,
   decidedOption,
   decidedWhen,
@@ -17,10 +16,7 @@ import { Text } from '../../../components/ui/text';
 import { useWritesBlocked } from '../../access';
 import { useDecideCall } from '../commands/conversations';
 import { ComparisonTable } from './walkthrough-blocks';
-import {
-  useConversations,
-  type ConversationOwner,
-} from '../queries/conversations';
+import type { ConversationOwner } from '../queries/conversations';
 
 export function CallDecision({
   owner,
@@ -33,15 +29,15 @@ export function CallDecision({
   index: number;
   comparison: WalkthroughComparison | undefined;
 }) {
-  const { view, failed } = useConversations(owner);
-  const { decide, waiting, failure } = useDecideCall(owner);
+  const { decision, ready, pending, failure, decide } = useDecideCall(
+    owner,
+    step,
+    index,
+  );
   const blocked = useWritesBlocked(owner.workspace.connection.environmentId);
-  const disabled = waiting || blocked || view === undefined;
-  const decision = callDecision(view?.decisions, step, index);
+  const disabled = pending || blocked || !ready;
   const choices = callChoices(comparison);
   const state = callState(comparison, decision);
-  const problem =
-    failure ?? (failed ? 'Decisions could not be read.' : undefined);
   return (
     <Box gap={2}>
       {comparison ? (
@@ -64,9 +60,7 @@ export function CallDecision({
                       size="sm"
                       className="self-start"
                       disabled={disabled}
-                      onPress={() =>
-                        decide({ step, call: index, decided: true, option })
-                      }
+                      onPress={() => decide(true, option)}
                     />
                     {implemented ? (
                       <Badge label="In this change" variant="outline" />
@@ -103,7 +97,7 @@ export function CallDecision({
             variant="plain"
             size="sm"
             disabled={disabled}
-            onPress={() => decide({ step, call: index, decided: false })}
+            onPress={() => decide(false)}
           />
         </Box>
       ) : (
@@ -114,7 +108,7 @@ export function CallDecision({
               variant="tonal"
               size="sm"
               disabled={disabled}
-              onPress={() => decide({ step, call: index, decided: true })}
+              onPress={() => decide(true)}
             />
           )}
           <Text variant="caption" tone="muted">
@@ -127,9 +121,9 @@ export function CallDecision({
           {NEEDS_A_COMMIT}
         </Text>
       ) : null}
-      {problem ? (
+      {failure ? (
         <Text variant="caption" tone="destructive" accessibilityRole="alert">
-          {problem}
+          {failure}
         </Text>
       ) : null}
     </Box>

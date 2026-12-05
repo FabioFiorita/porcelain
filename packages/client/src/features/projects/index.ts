@@ -55,9 +55,8 @@ export type {
 export {
   readWalkthroughWriterSettings,
   recheckWalkthroughWriterSettings,
-  walkthroughWriterChoice,
+  walkthroughWriter,
 } from './queries/walkthrough-writer.ts';
-export { nextWalkthroughWriter } from './store/walkthrough-writer.ts';
 export { saveDefaultWalkthroughWriter } from './commands/projects.ts';
 
 export {
@@ -79,7 +78,9 @@ export {
   openPullRequestWorktree,
 } from './commands/pull-requests.ts';
 export {
-  pullRequestActions,
+  pullRequestComment,
+  pullRequestMerge,
+  pullRequestRerun,
   pullRequestArchive,
   rerunPullRequestJobs,
   submitPullRequestComment,

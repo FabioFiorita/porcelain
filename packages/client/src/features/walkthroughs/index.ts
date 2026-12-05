@@ -1,7 +1,11 @@
 export {
-  startWalkthrough,
-  walkthroughStartBinding,
+  requestWalkthrough,
+  walkthroughStart,
 } from './commands/start-walkthrough.ts';
+export {
+  decideWalkthroughCall,
+  walkthroughCallDecision,
+} from './commands/call-decision.ts';
 export { walkthroughConversationCommands } from './commands/conversations.ts';
 export { commandBinding as walkthroughCommandBinding } from '../../shared/api/command-binding.ts';
 export {

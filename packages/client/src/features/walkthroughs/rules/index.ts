@@ -46,8 +46,6 @@ export {
 export { stepMarkdown } from './step-markdown.ts';
 export { worktreeOpening, type WorktreeOpening } from './opening.ts';
 export {
-  callDecision,
-  callDecisionRequest,
   decidedOption,
   decidedWhen,
   nothingCaptured,

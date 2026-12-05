@@ -7,6 +7,10 @@ import type {
   WorktreeCleanupPlan,
 } from '@porcelain/contracts/projects';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
+import {
+  commandView,
+  settledFailure,
+} from '../../../shared/api/command-view.ts';
 import type { PullStatus } from '../rules/pull-request-checks.ts';
 import {
   mergeFailureMessage,
@@ -40,40 +44,37 @@ export type PullRequestActionState = {
   readonly failure: string | undefined;
 };
 
-export type PullRequestActions = {
-  readonly merge: PullRequestActionState;
-  readonly comment: PullRequestActionState;
-  readonly rerun: PullRequestActionState;
-};
-
 const key = ({ connection, projectId, number }: Target): Target => ({
   connection,
   projectId,
   number,
 });
 
-const actionState = (
-  result: AsyncResult.AsyncResult<unknown, unknown>,
-  message: (error: unknown) => string,
-): PullRequestActionState => ({
-  pending: result.waiting,
-  failure: AsyncResult.isFailure(result)
-    ? message(Cause.squash(result.cause))
-    : undefined,
-});
+const actionState =
+  (message: (error: unknown) => string) =>
+  (
+    result: AsyncResult.AsyncResult<unknown, unknown>,
+  ): PullRequestActionState => ({
+    pending: result.waiting,
+    failure: settledFailure(result, message),
+  });
 
-export const pullRequestActions = Atom.family((target: Target) =>
-  Atom.readable((get): PullRequestActions => ({
-    merge: actionState(get(mergePullRequest(key(target))), mergeFailureMessage),
-    comment: actionState(
-      get(commentOnPullRequest(key(target))),
-      pullRequestActionFailure,
-    ),
-    rerun: actionState(
-      get(rerunPullRequestChecks(key(target))),
-      pullRequestActionFailure,
-    ),
-  })),
+export const pullRequestMerge = Atom.family((target: Target) =>
+  commandView(mergePullRequest(key(target)), actionState(mergeFailureMessage)),
+);
+
+export const pullRequestComment = Atom.family((target: Target) =>
+  commandView(
+    commentOnPullRequest(key(target)),
+    actionState(pullRequestActionFailure),
+  ),
+);
+
+export const pullRequestRerun = Atom.family((target: Target) =>
+  commandView(
+    rerunPullRequestChecks(key(target)),
+    actionState(pullRequestActionFailure),
+  ),
 );
 
 export const submitPullRequestMerge = Atom.family((target: Target) =>
@@ -126,13 +127,16 @@ export const rerunPullRequestJobs = Atom.family((target: Target) =>
           })),
         })
         .pipe(
-          Effect.match({
+          Effect.matchCause({
             onSuccess: (): PullRequestNotice | undefined => undefined,
-            onFailure: (error): PullRequestNotice | undefined => ({
-              title: 'Re-run refused',
-              description: pullRequestActionFailure(error),
-              type: 'error',
-            }),
+            onFailure: (cause): PullRequestNotice | undefined =>
+              Cause.hasInterruptsOnly(cause)
+                ? undefined
+                : {
+                    title: 'Re-run refused',
+                    description: pullRequestActionFailure(Cause.squash(cause)),
+                    type: 'error',
+                  },
           }),
         ),
   ),
@@ -147,8 +151,7 @@ export type PullRequestArchive = {
 };
 
 export const pullRequestArchive = Atom.family((target: Target) =>
-  Atom.readable((get): PullRequestArchive => {
-    const result = get(archivePullRequest(key(target)));
+  commandView(archivePullRequest(key(target)), (result): PullRequestArchive => {
     const answer = AsyncResult.isSuccess(result) ? result.value : undefined;
     const plan = answer && !answer.archived ? answer.plan : undefined;
     const failure = AsyncResult.isFailure(result)

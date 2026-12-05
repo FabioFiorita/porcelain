@@ -1,8 +1,12 @@
-import { Cause, Effect, Option } from 'effect';
+import { Effect, Option } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 import type { SaveReviewGitSettingsRequest } from '@porcelain/contracts/access';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
 import { porcelainClient } from '../../../shared/api/client.ts';
+import {
+  commandView,
+  settledFailure,
+} from '../../../shared/api/command-view.ts';
 import { readServiceUpdate } from '../../access/queries/share.ts';
 import {
   reviewGitSettingsImportKept,
@@ -67,11 +71,9 @@ export const refreshReviewGitSettings = Atom.family(
 
 export const reviewGitSettingsSaving = Atom.family(
   (connection: RuntimeConnection) =>
-    Atom.map(saveReviewGitSettings(connection), (result) => ({
+    commandView(saveReviewGitSettings(connection), (result) => ({
       saving: result.waiting,
       kept: AsyncResult.isSuccess(result) && result.value.kept,
-      failure: AsyncResult.isFailure(result)
-        ? reviewGitSettingsSaveMessage(Cause.squash(result.cause))
-        : undefined,
+      failure: settledFailure(result, reviewGitSettingsSaveMessage),
     })),
 );

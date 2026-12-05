@@ -1,7 +1,7 @@
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
 import {
-  pullRequestActions,
+  pullRequestMerge,
   submitPullRequestMerge,
 } from '@porcelain/client/projects';
 import type { MergePullRequestRequest } from '@porcelain/contracts/projects';
@@ -19,7 +19,7 @@ export function useMergePullRequest(
     mode: 'promiseExit',
   });
   return {
-    ...useAtomValue(pullRequestActions(target)).merge,
+    ...useAtomValue(pullRequestMerge(target)),
     submit: async (payload: MergePullRequestRequest) => {
       const exit = await run(payload);
       if (!Exit.isSuccess(exit)) return;

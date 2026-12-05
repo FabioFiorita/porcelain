@@ -7337,6 +7337,28 @@ export function useCompilerFixture(value: (() => string) | undefined) {
   },
   ...featureMapCases,
   {
+    rule: 'command-result-through-view',
+    files: {
+      'packages/client/tsconfig.json': JSON.stringify({
+        compilerOptions: { target: 'esnext', module: 'nodenext', noEmit: true },
+        include: ['src/**/*.ts'],
+      }),
+      'packages/client/src/shared/api/command-view.ts':
+        "import { AsyncResult, Atom } from 'effect/reactivity'; export const commandView = <I, A, E, V>(command: Atom.AtomResultFn<I, A, E>, view: (result: AsyncResult.AsyncResult<A, E>) => V) => Atom.readable((get) => view(get(command)));",
+      'packages/client/src/features/projects/commands/merge.ts':
+        "import { Effect } from 'effect'; import { Atom } from 'effect/reactivity'; export const merge = Atom.fn((_: void) => Effect.succeed(1));",
+    },
+    valid: {
+      'packages/client/src/features/projects/commands/merge-view.ts':
+        "import { AsyncResult, Atom } from 'effect/reactivity'; import { commandView } from '../../../shared/api/command-view.ts'; import { merge } from './merge.ts'; export const mergeView = commandView(merge, (result) => AsyncResult.isFailure(result)); export const mergePending = Atom.readable((get) => get(merge).waiting);",
+    },
+    invalid: {
+      'packages/client/src/features/projects/commands/merge-view.ts':
+        "import { AsyncResult, Atom } from 'effect/reactivity'; import { merge } from './merge.ts'; export const mergeView = Atom.readable((get) => AsyncResult.isFailure(get(merge)));",
+    },
+    errors: ['command-result-through-view'],
+  },
+  {
     rule: 'worktree-use-case-checks',
     files: {
       'packages/projects/src/services/check-worktree-service.ts':
