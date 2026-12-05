@@ -9,6 +9,7 @@ import {
   FolderPlusIcon,
   ListChevronsUpDownIcon,
   PlusIcon,
+  SearchIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -22,7 +23,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/components/ui/input-group';
 import {
   Tooltip,
   TooltipContent,
@@ -405,13 +410,17 @@ function ScopedFileNavigation({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-1 px-2 pt-2">
-        <Input
-          aria-label="Search files"
-          placeholder="Search..."
-          value={fileQuery}
-          onChange={(event) => setFileQuery(event.target.value)}
-          className="h-7 w-auto min-w-0 flex-1"
-        />
+        <InputGroup className="min-w-0 flex-1">
+          <InputGroupInput
+            aria-label="Search files"
+            placeholder="Search"
+            value={fileQuery}
+            onChange={(event) => setFileQuery(event.target.value)}
+          />
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+        </InputGroup>
       </div>
       {actionsTarget &&
         createPortal(
