@@ -4,6 +4,7 @@ type Measured = {
   tagName: string;
   textContent: string | null;
   closest(selector: string): unknown;
+  getAnimations(options: { subtree: boolean }): readonly unknown[];
 };
 
 export function overflowingContent(
@@ -14,7 +15,8 @@ export function overflowingContent(
       (element) =>
         element.clientWidth > 0 &&
         element.scrollWidth > element.clientWidth + 1 &&
-        element.closest('[data-truncated], input, textarea') === null,
+        element.closest('[data-truncated], input, textarea') === null &&
+        element.getAnimations({ subtree: true }).length === 0,
     )
     .map(
       (element) =>
