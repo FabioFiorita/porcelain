@@ -57,7 +57,10 @@ function treeRows(
   ];
 }
 
-export function fileTreeScenario(scenario: Scenario): {
+export function fileTreeScenario(
+  scenario: Scenario,
+  expanded: ReadonlySet<string>,
+): {
   loaded: boolean;
   nodes: readonly FileTreeEntry[];
   rows?: readonly FileTreeRow[];
@@ -67,7 +70,12 @@ export function fileTreeScenario(scenario: Scenario): {
 } {
   switch (scenario) {
     case 'typical':
-      return { loaded: true, nodes: typicalNodes, expanded: new Set(['src']) };
+      return {
+        loaded: true,
+        nodes: typicalNodes,
+        expanded,
+        rows: treeRows(typicalNodes, expanded, [], false),
+      };
     case 'messy':
       return {
         loaded: true,
@@ -119,11 +127,7 @@ export function fileTreeScenario(scenario: Scenario): {
         header: (
           <ErrorState
             message={OFFLINE_MESSAGE}
-            retry={{
-              label: 'Read folders again',
-              onPress: noop,
-              pending: true,
-            }}
+            retry={{ label: 'Read folders again', onPress: noop }}
           />
         ),
         rows: treeRows(typicalNodes, new Set(['src']), [], false),
@@ -166,10 +170,12 @@ export function historyScenario(scenario: Scenario): {
         entries: [],
         unavailable: true,
         footer: (
-          <ErrorState
-            message={FAILURE_MESSAGE}
-            retry={{ label: 'Retry', onPress: noop }}
-          />
+          <Box padding={4}>
+            <ErrorState
+              message={FAILURE_MESSAGE}
+              retry={{ label: 'Retry', onPress: noop }}
+            />
+          </Box>
         ),
       };
     case 'offline':
@@ -177,10 +183,12 @@ export function historyScenario(scenario: Scenario): {
         entries: typicalCommits,
         hasMore: true,
         footer: (
-          <ErrorState
-            message={OFFLINE_MESSAGE}
-            retry={{ label: 'Retry', onPress: noop }}
-          />
+          <Box padding={4}>
+            <ErrorState
+              message={OFFLINE_MESSAGE}
+              retry={{ label: 'Retry', onPress: noop }}
+            />
+          </Box>
         ),
       };
     default:

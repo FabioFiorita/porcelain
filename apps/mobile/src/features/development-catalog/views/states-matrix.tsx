@@ -102,7 +102,6 @@ export function StatesMatrix({
       contentInsetAdjustmentBehavior="automatic"
     >
       <Box gap={6} paddingX={6} paddingY={8}>
-        <Text variant="title">States</Text>
         <ScenarioBar
           scenario={scenario}
           narrow={narrow}
@@ -157,7 +156,7 @@ function notice(scenario: Scenario) {
     return (
       <ErrorState
         message={OFFLINE_MESSAGE}
-        retry={{ label: 'Try again', onPress: noop, pending: true }}
+        retry={{ label: 'Try again', onPress: noop }}
       />
     );
   return undefined;
@@ -180,10 +179,12 @@ const sections: readonly (readonly [
               {index > 0 ? <Separator inset="leading" /> : null}
               <Item
                 title={title}
-                description={
-                  scenario === 'messy' ? DEEP_PATH : 'src/components/ui'
+                description={scenario === 'messy' ? '+1204 −3388' : '+3 −1'}
+                detail={
+                  scenario === 'messy'
+                    ? DEEP_PATH.slice(0, DEEP_PATH.lastIndexOf('/'))
+                    : 'src/components/ui'
                 }
-                detail={scenario === 'messy' ? '+1204 −3388' : '+3 −1'}
                 titleNumberOfLines={1}
                 descriptionNumberOfLines={1}
                 leading={<StatusTile name="file" tone="muted" />}

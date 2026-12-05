@@ -1,4 +1,5 @@
 import { Box } from '../../../components/ui/box';
+import { Screen } from '../../../components/ui/screen';
 import { useState, lazy, Suspense } from 'react';
 import { ScrollView } from 'react-native';
 import { Text } from '../../../components/ui/text';
@@ -60,8 +61,7 @@ export function PrimitivePreview({ name }: { name: string }) {
       />
     );
   const controls = (
-    <Box gap={3} padding={6}>
-      <Text variant="title">{name}</Text>
+    <Box padding={6}>
       <ScenarioBar
         scenario={scenario}
         narrow={narrow}
@@ -71,10 +71,10 @@ export function PrimitivePreview({ name }: { name: string }) {
     </Box>
   );
   if (name === 'FileTree') {
-    const tree = fileTreeScenario(scenario);
-    const shown = scenario === 'typical' ? expanded : tree.expanded;
+    const tree = fileTreeScenario(scenario, expanded);
+    const shown = tree.expanded;
     return (
-      <Box className="flex-1" surface="background">
+      <Screen layout="fixed">
         {controls}
         <Box paddingX={6}>
           <Text variant="secondary">Selected: {selected || 'none'}</Text>
@@ -112,12 +112,12 @@ export function PrimitivePreview({ name }: { name: string }) {
             onToggle={toggle}
           />
         </MatrixFrame>
-      </Box>
+      </Screen>
     );
   }
   if (name === 'History')
     return (
-      <Box className="flex-1" surface="background">
+      <Screen layout="fixed">
         {controls}
         <MatrixFrame narrow={narrow}>
           <HistoryList
@@ -126,7 +126,7 @@ export function PrimitivePreview({ name }: { name: string }) {
             onSelect={setSelected}
           />
         </MatrixFrame>
-      </Box>
+      </Screen>
     );
   return (
     <ScrollView
@@ -137,7 +137,6 @@ export function PrimitivePreview({ name }: { name: string }) {
       contentInsetAdjustmentBehavior="automatic"
     >
       <Box gap={6} paddingX={6} paddingY={8}>
-        <Text variant="title">{name}</Text>
         {name === 'Badge' ? (
           <Box className="flex-row flex-wrap" gap={3}>
             {(
