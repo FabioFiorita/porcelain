@@ -47,12 +47,17 @@ test.for([1280, 414])(
   },
 );
 
-test('opening a new project from the phone sidebar closes the sidebar on its review', async ({
+test('opening a new project from the phone sidebar registers only that repository and closes the sidebar on its review', async ({
   render,
   projectHome,
   server,
 }) => {
   const path = await projectHome.repository('fresh-repo');
+  const sibling = await projectHome.repository('unselected');
+  const registered = async () =>
+    (await server.inventory()).projects.flatMap((project) =>
+      project.worktrees.map((worktree) => worktree.path),
+    );
   const app = await render.route('/');
   const page = app.page;
   await page
@@ -67,13 +72,8 @@ test('opening a new project from the phone sidebar closes the sidebar on its rev
   await dialog
     .getByRole('button', { name: 'Open repository', exact: true })
     .click();
-  await expect
-    .poll(async () =>
-      (await server.inventory()).projects.flatMap((project) =>
-        project.worktrees.map((worktree) => worktree.path),
-      ),
-    )
-    .toContain(path);
+  await expect.poll(registered).toContain(path);
+  await expect.poll(registered).not.toContain(sibling);
   await expect.element(dialog).not.toBeInTheDocument();
   await expect
     .element(page.getByRole('dialog', { name: 'Sidebar', exact: true }))

@@ -7,7 +7,7 @@ selectors:
   - 'Folder path'
   - 'Every worktree appears in the sidebar.'
 tests:
-  - apps/web/spec/e2e/projects-manual-selection.e2e.ts
+  - apps/web/spec/integration/projects-open-folder.test.tsx
 api:
   - GET /api/projects/folders
   - POST /api/projects
@@ -65,7 +65,7 @@ done
 
 Reload inventory: sample and selected are registered; unselected stays absent despite its disk repository.
 
-Automated coverage: `projects-manual-selection.e2e.ts`.
+Automated coverage: `projects-open-folder.test.tsx` opens one repository beside another and checks only the opened one is registered.
 
 ## Gotchas
 
