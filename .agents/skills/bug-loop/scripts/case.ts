@@ -31,11 +31,13 @@ const attemptSchema = Schema.Struct({
   ),
   observed: Schema.String,
   commit: Schema.String,
+  changed: Schema.Boolean,
   at: Schema.String,
 });
 const runSchema = Schema.Struct({
   exit: Schema.Finite,
   output: Schema.String,
+  matched: Schema.Boolean,
 });
 const caseSchema = Schema.Struct({
   issue: Schema.Finite,
@@ -67,6 +69,7 @@ const caseSchema = Schema.Struct({
   proof: Schema.optional(
     Schema.Struct({
       command: Schema.String,
+      failsWith: Schema.String,
       tests: Schema.Array(Schema.String),
       fixFiles: Schema.Array(Schema.String),
       red: Schema.optional(runSchema),
@@ -89,7 +92,7 @@ const nextStep: Record<Stage, string> = {
     'triage <issue> --verdict <bug|expected|duplicate|existing-fix|needs-decision|unclear> --reason <text>, and for a bug --surface, --map, --expected, --broken',
   reproduce:
     'drive the broken path with the surface skill, then repro <issue> --evidence <file>... --observed <text>; or stop <issue> --reason <text>',
-  fix: 'make the smallest fix and a test, then prove <issue> --test <file>... [--command <cmd>]; or stop <issue> --reason <text>',
+  fix: 'make the smallest fix and a test, then prove <issue> --test <file>... --fails-with <text> [--command <cmd>]; or stop <issue> --reason <text>',
   after:
     'drive the same path on the fix, then after <issue> --evidence <file>... --observed <text>',
   ready:
@@ -182,7 +185,7 @@ function fresh(record: Case, evidence: readonly Evidence[]) {
 }
 
 function attempt(
-  commit: string,
+  checkout: Checkout,
   evidence: readonly Evidence[],
   observed: string,
   at: string,
@@ -196,7 +199,13 @@ function attempt(
     throw new Refusal(
       `${command} needs --observed: the final state the evidence shows`,
     );
-  return { evidence, observed, commit, at };
+  return {
+    evidence,
+    observed,
+    commit: checkout.head,
+    changed: checkout.changed,
+    at,
+  };
 }
 
 export type Checkout = { head: string; clean: boolean; changed: boolean };
@@ -228,7 +237,7 @@ export function reproduce(
   fresh(record, evidence);
   const before = [
     ...record.before,
-    attempt(checkout.head, evidence, observed, at, 'repro'),
+    attempt(checkout, evidence, observed, at, 'repro'),
   ];
   return {
     ...record,
@@ -241,7 +250,7 @@ export function proved(record: Case, proof: Proof): Case {
   expect(record, 'fix', 'prove');
   if (proof.untestable !== undefined)
     return { ...record, proof, stage: 'after' };
-  if (proof.red === undefined || proof.red.exit === 0)
+  if (proof.red === undefined || proof.red.exit === 0 || !proof.red.matched)
     return { ...record, proof };
   if (proof.green === undefined || proof.green.exit !== 0)
     return { ...record, proof };
@@ -259,7 +268,7 @@ export function verifyAfter(
   fresh(record, evidence);
   const after = [
     ...record.after,
-    attempt(checkout.head, evidence, observed, at, 'after'),
+    attempt(checkout, evidence, observed, at, 'after'),
   ];
   return {
     ...record,

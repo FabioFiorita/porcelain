@@ -4,12 +4,13 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Refusal, runCli, Usage } from '../../verify-core/cli.ts';
-import { registryHome, repositoryRoot } from '../../verify-core/registry.ts';
+import { registryHome } from '../../verify-core/registry.ts';
 import {
   type Case,
   CaseStore,
@@ -38,8 +39,11 @@ const usage = `Usage: .agents/skills/bug-loop/scripts/cli <command> <issue> [opt
                  any verdict but bug stops the line
   repro <issue> --evidence <file>... --observed <text>
                  record one attempt on the unmodified base; two attempts move to fix
-  prove <issue> --test <file>... [--command <shell command>] | --untestable <reason>
-                 run the tests without the fix (must fail) and with it (must pass)
+  prove <issue> --test <file>... --fails-with <text> [--command <shell command>]
+                 run the tests without the fix (must fail, printing <text>, such as the
+                 failing assertion) and with it (must pass)
+  prove <issue> --untestable <reason>
+                 record why no automated test can state the promise
   after <issue> --evidence <file>... --observed <text>
                  record one attempt on the fix; two attempts make the case ready
   report <issue> write the draft pull request body and list the files to attach
@@ -49,7 +53,10 @@ const usage = `Usage: .agents/skills/bug-loop/scripts/cli <command> <issue> [opt
                  show one case or every case, with the next step
 `;
 
-const store = new CaseStore(join(registryHome('bug-loop'), 'cases'));
+const root = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+  encoding: 'utf8',
+}).trim();
+const store = new CaseStore(join(registryHome('bug-loop', root), 'cases'));
 const now = () => new Date().toISOString();
 
 function issueNumber(value: string | undefined): number {
@@ -59,7 +66,7 @@ function issueNumber(value: string | undefined): number {
 
 function originRepository(): string {
   const url = execFileSync('git', ['remote', 'get-url', 'origin'], {
-    cwd: repositoryRoot,
+    cwd: root,
     encoding: 'utf8',
   }).trim();
   const match = /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url);
@@ -118,6 +125,7 @@ async function main(args: readonly string[]): Promise<string> {
       test: { type: 'string', multiple: true },
       command: { type: 'string' },
       untestable: { type: 'string' },
+      'fails-with': { type: 'string' },
     },
   });
   const [command, issue] = positionals;
@@ -131,12 +139,12 @@ async function main(args: readonly string[]): Promise<string> {
             `a case for #${number} is open\n${describe(existing)}`,
           );
       }
-      if (!clean(repositoryRoot))
+      if (!clean(root))
         throw new Refusal(
           'the checkout has uncommitted changes; open a case on a clean checkout of the commit the report is about',
         );
       const repository = string(values.repo) ?? originRepository();
-      const context = readContext(repositoryRoot, repository, number);
+      const context = readContext(root, repository, number);
       if (context.issue.state !== 'open')
         throw new Refusal(
           `#${number} is ${context.issue.state}; the loop runs on open issues`,
@@ -146,7 +154,7 @@ async function main(args: readonly string[]): Promise<string> {
         repository,
         title: context.issue.title,
         url: context.issue.html_url,
-        base: head(repositoryRoot),
+        base: head(root),
         opened: now(),
         stage: 'triage',
         before: [],
@@ -156,11 +164,15 @@ async function main(args: readonly string[]): Promise<string> {
       const contextFile = join(store.folder(number), 'context.md');
       writeFileSync(contextFile, contextMarkdown(context), { mode: 0o600 });
       const open = context.linked.filter((pull) => pull.state !== 'closed');
+      const closed =
+        context.issue.state === 'open'
+          ? ''
+          : `#${number} is closed: reproduce on the commit the report is about, or on current main for a regression\n`;
       const warning =
         open.length > 0
           ? `pull requests already reference this issue: ${open.map((pull) => `#${pull.number} (${pull.state})`).join(', ')}. If one fixes it, triage as existing-fix and verify that pull request instead of writing a second fix\n`
           : '';
-      return `${saved(record)}context ${contextFile}\n${warning}`;
+      return `${saved(record)}context ${contextFile}\n${closed}${warning}`;
     }
     case 'triage': {
       const record = store.load(issueNumber(issue));
@@ -183,7 +195,7 @@ async function main(args: readonly string[]): Promise<string> {
           (map) =>
             surface !== undefined &&
             map.startsWith(`.agents/skills/${surface}-verify/features/`) &&
-            existsSync(join(repositoryRoot, map)),
+            existsSync(join(root, map)),
           now(),
         ),
       );
@@ -194,23 +206,20 @@ async function main(args: readonly string[]): Promise<string> {
       const label = command === 'repro' ? 'before' : 'after';
       const attempt =
         (command === 'repro' ? record.before : record.after).length + 1;
-      const checkout = {
-        head: head(repositoryRoot),
-        clean: clean(repositoryRoot),
-        changed: changedSince(repositoryRoot, record.base).length > 0,
+      const state = {
+        head: head(root),
+        clean: clean(root),
+        changed: changedSince(root, record.base).length > 0,
       };
-      if (command === 'repro') canReproduce(record, checkout);
-      else canVerifyAfter(record, checkout);
-      const evidence = intake(
-        strings(values.evidence),
-        store.folder(record.issue),
-        `${label}-${attempt}`,
-      );
+      if (command === 'repro') canReproduce(record, state);
+      else canVerifyAfter(record, state);
+      const taken = intake(strings(values.evidence), `${label}-${attempt}`);
       const observed = string(values.observed) ?? '';
       const updated =
         command === 'repro'
-          ? reproduce(record, checkout, evidence, observed, now())
-          : verifyAfter(record, checkout, evidence, observed, now());
+          ? reproduce(record, state, taken.evidence, observed, now())
+          : verifyAfter(record, state, taken.evidence, observed, now());
+      taken.keep(store.folder(record.issue));
       return saved(updated);
     }
     case 'prove': {
@@ -220,29 +229,36 @@ async function main(args: readonly string[]): Promise<string> {
         if (untestable.trim() === '') throw new Usage(usage);
         const split = {
           tests: [],
-          fixFiles: changedSince(repositoryRoot, record.base),
+          fixFiles: changedSince(root, record.base),
         };
-        return saved(proved(record, { command: '', ...split, untestable }));
+        return saved(
+          proved(record, { command: '', failsWith: '', ...split, untestable }),
+        );
       }
       const tests = strings(values.test);
-      if (tests.length === 0) throw new Usage(usage);
-      splitChanges(changedSince(repositoryRoot, record.base), tests);
+      const failsWith = string(values['fails-with']) ?? '';
+      if (tests.length === 0 || failsWith.trim() === '') throw new Usage(usage);
+      splitChanges(changedSince(root, record.base), tests);
       const proof = prove(
-        repositoryRoot,
+        root,
         record.base,
         tests,
         string(values.command) ?? `pnpm test ${tests.join(' ')}`,
+        failsWith,
       );
       const updated = proved(record, proof);
       store.save(updated);
       const runs = `without the fix: exit ${proof.red?.exit}\nwith the fix: exit ${proof.green?.exit}\n`;
       if (updated.stage === 'after') return `${runs}${describe(updated)}`;
       process.exitCode = 1;
+      const red = proof.red?.exit !== 0 && proof.red?.matched === true;
       const problem =
         proof.red?.exit === 0
           ? 'the tests pass without the fix, so they do not catch the bug; make them fail on the base'
-          : 'the tests fail with the fix; read the output below';
-      return `${runs}${problem}\n\n${proof.red?.exit === 0 ? proof.red.output : proof.green?.output}\n`;
+          : red
+            ? 'the tests fail with the fix; read the output below'
+            : `the tests fail without the fix, but their output never says "${failsWith}", so they may fail for another reason (a crash, a missing browser, a compile error); read the output below`;
+      return `${runs}${problem}\n\n${red ? proof.green?.output : proof.red?.output}\n`;
     }
     case 'report': {
       const record = store.load(issueNumber(issue));
@@ -256,9 +272,13 @@ async function main(args: readonly string[]): Promise<string> {
           join(store.folder(record.issue), file),
           join(folder, file),
         );
-      writeFileSync(join(folder, 'body.md'), pullRequestBody(record), {
-        mode: 0o600,
-      });
+      writeFileSync(
+        join(folder, 'body.md'),
+        pullRequestBody(record, (file) =>
+          readFileSync(join(store.folder(record.issue), file), 'utf8'),
+        ),
+        { mode: 0o600 },
+      );
       return `body ${join(folder, 'body.md')}\nrun from ${folder}: gh pr create --draft --body-file body.md ${files.map((file) => `--attach ${file}`).join(' ')}\nfill the body's placeholders before opening it\n`;
     }
     case 'stop': {

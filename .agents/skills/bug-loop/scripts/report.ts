@@ -1,18 +1,23 @@
 import { extname } from 'node:path';
 import type { Attempt, Case } from './case.ts';
-import { images } from './evidence.ts';
+import { images, isText } from './evidence.ts';
 
-function attempts(label: string, list: readonly Attempt[]): string {
+type Read = (file: string) => string;
+
+function attempts(label: string, list: readonly Attempt[], read: Read): string {
   return list
     .map((attempt, index) => {
       const shown = attempt.evidence
         .map((item) =>
-          images.has(extname(item.file))
-            ? `![${label} attempt ${index + 1}](./${item.file})`
-            : `\`${item.file}\` (attached)`,
+          isText(item.file)
+            ? fence(read(item.file).trim())
+            : images.has(extname(item.file))
+              ? `![${label} attempt ${index + 1}](./${item.file})`
+              : `[${label} attempt ${index + 1} recording](./${item.file})`,
         )
-        .join('\n');
-      return `**${label} ${index + 1}** at \`${attempt.commit.slice(0, 12)}\`: ${attempt.observed}\n\n${shown}\n`;
+        .join('\n\n');
+      const where = `\`${attempt.commit.slice(0, 12)}\`${attempt.changed ? ' with the fix' : ''}`;
+      return `**${label} ${index + 1}** on ${where}: ${attempt.observed}\n\n${shown}\n`;
     })
     .join('\n');
 }
@@ -21,7 +26,7 @@ function fence(text: string): string {
   return `\`\`\`\n${text.replaceAll('```', "'''")}\n\`\`\``;
 }
 
-export function pullRequestBody(record: Case): string {
+export function pullRequestBody(record: Case, read: Read): string {
   const { triage, proof } = record;
   const tested =
     proof === undefined
@@ -29,7 +34,7 @@ export function pullRequestBody(record: Case): string {
       : proof.untestable !== undefined
         ? `No automated test: ${proof.untestable}`
         : [
-            `\`${proof.command}\` fails without the fix and passes with it.`,
+            `\`${proof.command}\` fails without the fix, printing \`${proof.failsWith}\`, and passes with it.`,
             `Tests: ${proof.tests.map((test) => `\`${test}\``).join(', ')}. Fix: ${proof.fixFiles.map((file) => `\`${file}\``).join(', ')}.`,
             `<details>\n<summary>Without the fix (exit ${proof.red?.exit})</summary>\n\n${fence(proof.red?.output ?? '')}\n\n</details>`,
             `<details>\n<summary>With the fix (exit ${proof.green?.exit})</summary>\n\n${fence(proof.green?.output ?? '')}\n\n</details>`,
@@ -56,8 +61,8 @@ ${tested}
 <details>
 <summary>Before and after</summary>
 
-${attempts('Before', record.before)}
-${attempts('After', record.after)}
+${attempts('Before', record.before, read)}
+${attempts('After', record.after, read)}
 </details>
 
 ## Risks
@@ -70,6 +75,6 @@ Door: two-way
 
 export function attachments(record: Case): string[] {
   return [...record.before, ...record.after].flatMap((attempt) =>
-    attempt.evidence.map((item) => item.file),
+    attempt.evidence.map((item) => item.file).filter((file) => !isText(file)),
   );
 }

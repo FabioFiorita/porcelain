@@ -7,7 +7,7 @@ description: Take one reported Porcelain bug from triage to a draft pull request
 
 From the repository root, `L=.agents/skills/bug-loop/scripts/cli`. The CLI keeps a case per issue outside the checkout and refuses any step whose gate is not met; run `$L status <issue>` for the next step. A stop is a good outcome: it keeps unproven work out of the next stage.
 
-Work in your own clean worktree on the commit the report is about. If an open pull request already references the issue, the case is a verification of that pull request, not a second fix.
+Work in your own clean worktree on the commit the report is about; the CLI keeps one set of cases per worktree. If an open pull request already references the issue, the case is a verification of that pull request, not a second fix.
 
 ## 1. Triage
 
@@ -33,7 +33,7 @@ After a fair attempt with the reported steps, the reporter's platform and the ma
 
 Trace the broken state to the first place the system went wrong, then make the smallest fix that changes that outcome. Write the regression test at the cheapest layer that states the promise (AGENTS.md, Testing), new or changed with the fix.
 
-`$L prove <issue> --test <file>...` puts every non-test file back to the base, runs the tests (they must fail), restores the fix and runs them again (they must pass), and records both outputs. Pass `--command` when the test needs another runner, for example `"pnpm --dir apps/web exec vp test run --config vitest.config.ts spec/integration/<file>"`. When no automated test can state the promise, `--untestable "<why>"` records the reason for the reviewer instead.
+`$L prove <issue> --test <file>... --fails-with "<text>"` puts every non-test file back to the base, runs the tests (they must fail and print `<text>`), restores the fix and runs them again (they must pass), and records both outputs. Make `<text>` part of the failing assertion's message, such as `Received element with focus`, so a crash, a missing browser or a compile error cannot pass for the bug. Pass `--command` when the test needs another runner, for example `"pnpm --dir apps/web exec vp test run --config vitest.config.ts spec/integration/<file> -t '<test name>'"`. When no automated test can state the promise, `--untestable "<why>"` records the reason for the reviewer instead.
 
 If the fix grows past the bug, touches a contract other clients follow or needs a product choice, stop with the reason; that is a fixer's verdict, like triage's.
 

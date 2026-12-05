@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { Refusal } from '../../verify-core/cli.ts';
 import type { Proof } from './case.ts';
 
@@ -83,20 +84,33 @@ function withoutFix<T>(
   }
 }
 
-function tail(text: string): string {
-  return text.split('\n').slice(-outputLines).join('\n').trim();
+function excerpt(output: string, failsWith: string): string {
+  const lines = output.split('\n');
+  const found = lines.findIndex((line) => line.includes(failsWith));
+  const start =
+    found === -1
+      ? Math.max(0, lines.length - outputLines)
+      : Math.max(0, found - 5);
+  return lines
+    .slice(start, start + outputLines)
+    .join('\n')
+    .trim();
 }
 
-function runTests(cwd: string, command: string) {
+function runTests(cwd: string, command: string, failsWith: string) {
   const result = spawnSync('sh', ['-c', command], {
     cwd,
     encoding: 'utf8',
     maxBuffer: 256 * 1024 ** 2,
-    env: { ...process.env, CI: '1', FORCE_COLOR: '0' },
+    env: { ...process.env, CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' },
   });
+  const output = stripVTControlCharacters(
+    [result.stdout ?? '', result.stderr ?? ''].join('\n'),
+  );
   return {
     exit: result.status ?? 1,
-    output: tail(`${result.stdout ?? ''}\n${result.stderr ?? ''}`),
+    output: excerpt(output, failsWith),
+    matched: output.includes(failsWith),
   };
 }
 
@@ -124,11 +138,12 @@ export function prove(
   base: string,
   tests: readonly string[],
   command: string,
+  failsWith: string,
 ): Proof {
   const split = splitChanges(changedSince(cwd, base), tests);
   const red = withoutFix(cwd, base, split.fixFiles, () =>
-    runTests(cwd, command),
+    runTests(cwd, command, failsWith),
   );
-  const green = runTests(cwd, command);
-  return { command, ...split, red, green };
+  const green = runTests(cwd, command, failsWith);
+  return { command, failsWith, ...split, red, green };
 }

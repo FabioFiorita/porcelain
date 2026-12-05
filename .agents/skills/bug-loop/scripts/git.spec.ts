@@ -17,7 +17,8 @@ const git = (...args: string[]) =>
   execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
 const write = (path: string, text: string) =>
   writeFileSync(join(repository, path), text);
-const check = 'node -e "process.exit(require(\'./value.js\') === 2 ? 0 : 1)"';
+const check =
+  "node -e \"if (require('./value.js') !== 2) { console.log('value is not 2'); process.exit(1) }\"";
 
 beforeEach(() => {
   repository = mkdtempSync(join(tmpdir(), 'bug-loop-'));
@@ -35,9 +36,19 @@ afterEach(() => rmSync(repository, { recursive: true, force: true }));
 it('fails the test without an uncommitted fix, passes it with the fix and restores the checkout', () => {
   write('value.js', 'module.exports = 2;\n');
   write('value.spec.ts', 'expect 2\n');
-  const proof = prove(repository, base, ['value.spec.ts'], check);
+  const proof = prove(
+    repository,
+    base,
+    ['value.spec.ts'],
+    check,
+    'value is not 2',
+  );
   expect(proof.fixFiles).toEqual(['value.js']);
-  expect([proof.red?.exit, proof.green?.exit]).toEqual([1, 0]);
+  expect([proof.red?.exit, proof.red?.matched, proof.green?.exit]).toEqual([
+    1,
+    true,
+    0,
+  ]);
   expect(readFileSync(join(repository, 'value.js'), 'utf8')).toBe(
     'module.exports = 2;\n',
   );
@@ -49,9 +60,19 @@ it('reverts a committed fix and a new fix file for the red run, then restores bo
   write('value.spec.ts', 'expect 2\n');
   git('add', '.');
   git('commit', '-q', '-m', 'fix');
-  const proof = prove(repository, base, ['value.spec.ts'], check);
+  const proof = prove(
+    repository,
+    base,
+    ['value.spec.ts'],
+    check,
+    'value is not 2',
+  );
   expect(proof.fixFiles).toEqual(['helper.js', 'value.js']);
-  expect([proof.red?.exit, proof.green?.exit]).toEqual([1, 0]);
+  expect([proof.red?.exit, proof.red?.matched, proof.green?.exit]).toEqual([
+    1,
+    true,
+    0,
+  ]);
   expect(existsSync(join(repository, 'helper.js'))).toBe(true);
   expect(git('status', '--porcelain')).toBe('');
 });
@@ -59,13 +80,25 @@ it('reverts a committed fix and a new fix file for the red run, then restores bo
 it('records a red run that passes when the test does not depend on the fix', () => {
   write('value.js', 'module.exports = 2;\n');
   write('value.spec.ts', 'expect anything\n');
-  const proof = prove(repository, base, ['value.spec.ts'], 'true');
-  expect([proof.red?.exit, proof.green?.exit]).toEqual([0, 0]);
+  const proof = prove(
+    repository,
+    base,
+    ['value.spec.ts'],
+    'true',
+    'value is not 2',
+  );
+  expect([proof.red?.exit, proof.red?.matched, proof.green?.exit]).toEqual([
+    0,
+    false,
+    0,
+  ]);
 });
 
 it('refuses a test that did not change since the base', () => {
   write('value.js', 'module.exports = 2;\n');
-  expect(() => prove(repository, base, ['value.spec.ts'], check)).toThrow(
+  expect(() =>
+    prove(repository, base, ['value.spec.ts'], check, 'value is not 2'),
+  ).toThrow(
     'value.spec.ts did not change since the base; the proving test must be new or changed with the fix, so it fails on the base',
   );
 });

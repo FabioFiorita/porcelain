@@ -160,6 +160,7 @@ describe('repro', () => {
 describe('prove', () => {
   const proof = {
     command: 'pnpm test a.spec.ts',
+    failsWith: 'expected disabled',
     tests: ['a.spec.ts'],
     fixFiles: ['a.ts'],
   };
@@ -167,8 +168,8 @@ describe('prove', () => {
   it('stays at fix when the test passes without the fix', () => {
     const record = proved(reproduced(), {
       ...proof,
-      red: { exit: 0, output: 'passed' },
-      green: { exit: 0, output: 'passed' },
+      red: { exit: 0, output: 'passed', matched: false },
+      green: { exit: 0, output: 'passed', matched: false },
     });
     expect(record.stage).toBe('fix');
   });
@@ -176,8 +177,17 @@ describe('prove', () => {
   it('stays at fix when the test fails with the fix', () => {
     const record = proved(reproduced(), {
       ...proof,
-      red: { exit: 1, output: 'failed' },
-      green: { exit: 1, output: 'failed' },
+      red: { exit: 1, output: 'expected disabled', matched: true },
+      green: { exit: 1, output: 'expected disabled', matched: true },
+    });
+    expect(record.stage).toBe('fix');
+  });
+
+  it('stays at fix when the test fails without the fix for another reason', () => {
+    const record = proved(reproduced(), {
+      ...proof,
+      red: { exit: 1, output: 'browserType.launch failed', matched: false },
+      green: { exit: 0, output: 'passed', matched: false },
     });
     expect(record.stage).toBe('fix');
   });
@@ -185,8 +195,8 @@ describe('prove', () => {
   it('moves to after when the test fails without the fix and passes with it', () => {
     const record = proved(reproduced(), {
       ...proof,
-      red: { exit: 1, output: 'failed' },
-      green: { exit: 0, output: 'passed' },
+      red: { exit: 1, output: 'expected disabled', matched: true },
+      green: { exit: 0, output: 'passed', matched: false },
     });
     expect(record.stage).toBe('after');
   });
@@ -204,6 +214,7 @@ describe('prove', () => {
 describe('after', () => {
   const fixing = proved(reproduced(), {
     command: '',
+    failsWith: '',
     tests: [],
     fixFiles: ['a.ts'],
     untestable: 'only a native gesture shows it',

@@ -43,28 +43,42 @@ function checkEvidence(file: string, bytes: Buffer): void {
     );
 }
 
-export function intake(
-  files: readonly string[],
-  folder: string,
-  label: string,
-): Evidence[] {
+export type Intake = { evidence: Evidence[]; keep: (folder: string) => void };
+
+export function intake(files: readonly string[], label: string): Intake {
   const redactor = new Redactor([]);
-  return files.map((source, index) => {
+  const read = files.map((source, index) => {
     if (!existsSync(source) || !statSync(source).isFile())
       throw new Refusal(`${source} does not exist`);
     const bytes = readFileSync(source);
     checkEvidence(source, bytes);
-    const file = `${label}-${index + 1}${extname(source).toLowerCase()}`;
-    const target = join(folder, file);
-    if (textual.has(extname(source).toLowerCase()))
-      writeFileSync(target, redactor.text(bytes.toString('utf8')), {
-        mode: 0o600,
-      });
-    else copyFileSync(source, target);
+    const extension = extname(source).toLowerCase();
     return {
-      file,
-      sha256: createHash('sha256').update(bytes).digest('hex'),
-      captured: statSync(source).mtime.toISOString(),
+      source,
+      bytes,
+      text: textual.has(extension),
+      item: {
+        file: `${label}-${index + 1}${extension}`,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+        captured: statSync(source).mtime.toISOString(),
+      },
     };
   });
+  return {
+    evidence: read.map(({ item }) => item),
+    keep: (folder) => {
+      for (const { source, bytes, text, item } of read) {
+        const target = join(folder, item.file);
+        if (text)
+          writeFileSync(target, redactor.text(bytes.toString('utf8')), {
+            mode: 0o600,
+          });
+        else copyFileSync(source, target);
+      }
+    },
+  };
+}
+
+export function isText(file: string): boolean {
+  return textual.has(extname(file).toLowerCase());
 }
