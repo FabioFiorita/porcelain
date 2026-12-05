@@ -10,12 +10,13 @@ import { Item } from '../../../components/ui/item';
 import { Separator } from '../../../components/ui/separator';
 import { Card } from '../../../components/ui/card';
 import { StatusTile } from '../../../components/ui/status-tile';
-import { Empty } from '../../../components/ui/empty';
 import { Spinner } from '../../../components/ui/spinner';
-import { ErrorState } from '../../../components/ui/error-state';
 import { FileTree } from '../../../components/ui/file-tree';
 import { HistoryList } from '../../../components/ui/history-list';
 import type { FileTreeEntry } from '@porcelain/client/files/rules';
+import { MatrixFrame, ScenarioBar, StatesMatrix } from './states-matrix';
+import { fileTreeScenario, historyScenario } from './list-scenarios';
+import type { Scenario } from './messy-data';
 const NativePreview = __DEV__
   ? lazy(() => import('./native-preview'))
   : () => null;
@@ -25,6 +26,16 @@ export function PrimitivePreview({ name }: { name: string }) {
   const [value, setValue] = useState('');
   const [expanded, setExpanded] = useState(new Set(['src']));
   const [selected, setSelected] = useState('');
+  const [scenario, setScenario] = useState<Scenario>('typical');
+  const [narrow, setNarrow] = useState(false);
+  const toggle = (id: string) =>
+    setExpanded((current) => {
+      const path = id.replace(/\/$/, '');
+      const next = new Set(current);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
   if (
     [
       'CodeView',
@@ -39,91 +50,82 @@ export function PrimitivePreview({ name }: { name: string }) {
         <NativePreview name={name} />
       </Suspense>
     );
-  if (name === 'FileTree')
+  if (name === 'States')
+    return (
+      <StatesMatrix
+        scenario={scenario}
+        narrow={narrow}
+        onScenario={setScenario}
+        onNarrow={setNarrow}
+      />
+    );
+  const controls = (
+    <Box gap={3} padding={6}>
+      <Text variant="title">{name}</Text>
+      <ScenarioBar
+        scenario={scenario}
+        narrow={narrow}
+        onScenario={setScenario}
+        onNarrow={setNarrow}
+      />
+    </Box>
+  );
+  if (name === 'FileTree') {
+    const tree = fileTreeScenario(scenario);
+    const shown = scenario === 'typical' ? expanded : tree.expanded;
     return (
       <Box className="flex-1" surface="background">
-        <Box padding={6}>
-          <Text variant="title">FileTree</Text>
-        </Box>
+        {controls}
         <Box paddingX={6}>
           <Text variant="secondary">Selected: {selected || 'none'}</Text>
           <Text variant="caption">Menu action: {value || 'none'}</Text>
         </Box>
-        <FileTree
-          loaded
-          nodes={[
-            { path: 'src/', kind: 'directory' },
-            { path: 'src/button.tsx', kind: 'file' },
-            { path: 'src/input.tsx', kind: 'file', ignored: true },
-            { path: 'README.md', kind: 'file' },
-          ]}
-          expanded={expanded}
-          selected={selected}
-          onSelect={setSelected}
-          contextMenu={(node) => [
-            {
-              id: 'open',
-              label: openActionLabel(node, expanded),
-              onPress: () => {
-                if (node.kind === 'directory') {
-                  setExpanded((current) => {
-                    const next = new Set(current);
-                    if (next.has(node.path.replace(/\/$/, '')))
-                      next.delete(node.path.replace(/\/$/, ''));
-                    else next.add(node.path.replace(/\/$/, ''));
-                    return next;
-                  });
-                } else setSelected(node.path.replace(/\/$/, ''));
-                setValue(`Open ${node.path}`);
+        <MatrixFrame narrow={narrow}>
+          <FileTree
+            loaded={tree.loaded}
+            nodes={tree.nodes}
+            {...(tree.rows ? { rows: tree.rows } : {})}
+            header={tree.header}
+            changes={tree.changes}
+            expanded={shown}
+            selected={selected}
+            onSelect={setSelected}
+            contextMenu={(node) => [
+              {
+                id: 'open',
+                label: openActionLabel(node, shown),
+                onPress: () => {
+                  if (node.kind === 'directory') toggle(node.path);
+                  else setSelected(node.path.replace(/\/$/, ''));
+                  setValue(`Open ${node.path}`);
+                },
               },
-            },
-            {
-              id: 'details',
-              label: 'Show details',
-              onPress: () =>
-                setValue(
-                  `${node.path} · ${node.ignored ? 'Ignored' : 'Unchanged'}`,
-                ),
-            },
-          ]}
-          onToggle={(id) =>
-            setExpanded((current) => {
-              const next = new Set(current);
-              if (next.has(id)) next.delete(id);
-              else next.add(id);
-              return next;
-            })
-          }
-        />
+              {
+                id: 'details',
+                label: 'Show details',
+                onPress: () =>
+                  setValue(
+                    `${node.path} · ${node.ignored ? 'Ignored' : 'Unchanged'}`,
+                  ),
+              },
+            ]}
+            onToggle={toggle}
+          />
+        </MatrixFrame>
       </Box>
     );
+  }
   if (name === 'History')
     return (
       <Box className="flex-1" surface="background">
-        <Box padding={6}>
-          <Text variant="title">History</Text>
-        </Box>
-        <HistoryList
-          entries={[
-            {
-              id: 'one',
-              subject: 'Add mobile primitives',
-              author: 'Developer',
-              time: '2 minutes ago',
-              shortHash: 'a050966',
-              refs: [{ kind: 'local-branch', name: 'main' }],
-            },
-            {
-              id: 'two',
-              subject: 'Keep native navigation',
-              author: 'Developer',
-              time: '1 hour ago',
-              shortHash: '9be243a',
-            },
-          ]}
-          selected={selected}
-          onSelect={setSelected}
-        />
+        {controls}
+        <MatrixFrame narrow={narrow}>
+          <HistoryList
+            {...historyScenario(scenario)}
+            selected={selected}
+            onSelect={setSelected}
+          />
+        </MatrixFrame>
       </Box>
     );
   return (
@@ -184,26 +186,6 @@ export function PrimitivePreview({ name }: { name: string }) {
               />
             </Card>
             <Item title="Compact item" size="compact" />
-          </>
-        ) : null}
-        {name === 'States' ? (
-          <>
-            <Spinner />
-            <ErrorState
-              message="The environment could not be reached."
-              retry={{
-                label: 'Retry example',
-                onPress: () => setActions(actions + 1),
-              }}
-            />
-            <Text variant="secondary">Retries: {actions}</Text>
-            <Empty
-              title="No changed files"
-              action={{
-                label: 'Refresh example',
-                onPress: () => setActions(actions + 1),
-              }}
-            />
           </>
         ) : null}
         {name === 'IconButton' ? (
