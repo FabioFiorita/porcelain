@@ -17,7 +17,6 @@ tests:
   - packages/client/src/features/projects/queries/worktree-navigator.spec.ts
   - apps/web/spec/e2e/projects-recent-rows.e2e.ts
   - apps/web/spec/e2e/projects-label-containment.e2e.ts
-  - apps/web/spec/integration/worktrees-menu.test.tsx
   - apps/web/spec/e2e/review-archive.e2e.ts
   - apps/web/spec/e2e/projects-pr-state.e2e.ts
   - packages/client/src/features/projects/rules/worktree-actions.spec.ts
@@ -53,7 +52,7 @@ Preconditions: [surface baseline](README.md). Run at 1440 and 414 in light and d
 
 Open a linked PR document: Archive appears after its readable merged/closed state and uses the existing archive dialog, settings confirmation and server protections. The worktree context menu has no Archive item. Cancel deletes nothing. Preserve ignored-file deletion disclosure, explicit dirty/unpushed acknowledgement, main-checkout protection, lock failure explanation and archive selection cleanup. After successful archive, the deleted checkout is absent.
 
-Automated coverage: projects-search.e2e.ts, projects-manage.e2e.ts, projects-retry.e2e.ts, projects-pr-state.e2e.ts, review-archive.e2e.ts and worktrees-menu.test.tsx. Old status groups, a separate flat checkout submenu and fixed row-pixel expectations have been replaced.
+Automated coverage: projects-search.e2e.ts, projects-manage.e2e.ts, projects-retry.e2e.ts, projects-pr-state.e2e.ts, and review-archive.e2e.ts. Old status groups, a separate flat checkout submenu and fixed row-pixel expectations have been replaced.
 
 ## Failed background reads
 

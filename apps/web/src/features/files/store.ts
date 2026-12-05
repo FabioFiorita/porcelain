@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import { Atom, AtomRef } from 'effect/reactivity';
+import { Atom } from 'effect/reactivity';
 import { Option } from 'effect';
 import type { ReactNode } from 'react';
 import type { ContextMenuItem, GitStatusEntry } from '@pierre/trees';
@@ -45,13 +45,11 @@ export const readFileDraft = Atom.family(
     ),
 );
 
-const quickOpenQuery = AtomRef.make('');
+const quickOpenQuery = Atom.make('').pipe(Atom.keepAlive);
 export function useQuickOpenQuery() {
   return {
-    query: useAtomRef(quickOpenQuery),
-    setQuery: (query: string) => {
-      quickOpenQuery.set(query);
-    },
+    query: useAtomValue(quickOpenQuery),
+    setQuery: useAtomSet(quickOpenQuery),
   };
 }
 export function useFileDraftState(draft: FileDraftHandle) {
