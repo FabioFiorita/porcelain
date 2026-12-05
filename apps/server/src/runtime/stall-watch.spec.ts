@@ -17,12 +17,15 @@ const quiet: EventLoopReading = {
   heapUsedBytes: 40 * 1024 * 1024,
 };
 
-function watching(readings: readonly EventLoopReading[]) {
+function watching(
+  readings: readonly EventLoopReading[],
+  tickEvery = Duration.millis(250),
+) {
   const recorded: TraceEntry[] = [];
   const queue = [...readings];
   const loop = { blockedMs: 0 };
   const layer = stallWatchLayer({
-    tickEvery: Duration.millis(250),
+    tickEvery,
     sampleEvery: Duration.seconds(10),
     thresholdMs: 750,
   }).pipe(
@@ -76,6 +79,33 @@ it.effect(
           time: '1970-01-01T00:00:40.000Z',
           durationMs: 2500,
           utilization: 0.27,
+          cpuMs: 150,
+          rssMb: 100,
+          heapUsedMb: 40,
+        },
+      ]);
+    }),
+);
+
+it.effect(
+  'records a block that ends after the last tick but before the check',
+  () =>
+    Effect.gen(function* () {
+      const busy = { ...quiet, activeMs: 1000, utilization: 0.1 };
+      const { recorded, layer, block } = watching(
+        [quiet, busy, busy],
+        Duration.millis(300),
+      );
+      yield* Layer.build(layer);
+      yield* TestClock.adjust(Duration.millis(19_950));
+      yield* block(1000);
+      yield* TestClock.adjust(Duration.seconds(15));
+      expect(recorded).toEqual([
+        {
+          type: 'stall',
+          time: '1970-01-01T00:00:20.000Z',
+          durationMs: 900,
+          utilization: 0.1,
           cpuMs: 150,
           rssMb: 100,
           heapUsedMb: 40,
