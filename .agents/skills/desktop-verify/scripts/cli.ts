@@ -27,7 +27,7 @@ const usage = `Usage: .agents/skills/desktop-verify/scripts/cli <command> [--ins
   evidence                print the retained evidence folder (after stop, requires --instance)
   stop                    stop only this instance's captured processes; keep evidence
 Drive the renderer through the published CDP endpoint or Computer Use.
-For main/bridge journeys import startDesktop from start.ts; it returns the raw ElectronApplication and card.
+For main/bridge journeys import startDesktop from start.ts; it returns the Electron app (main-process evaluate, renderer windows) and card.
 `;
 const targetSchema = Schema.Array(
   Schema.Struct({
@@ -59,7 +59,7 @@ async function serve(folder: string) {
       own: life.own,
       onStop: life.onStop,
     });
-    opened.electron.on('close', () => {
+    opened.electron.process.once('close', () => {
       if (!life.stopping()) life.stop('Porcelain Dev exited');
     });
     return opened.card;
@@ -87,7 +87,7 @@ async function main(args: readonly string[]): Promise<string> {
   if (command === 'doctor') {
     const problems = desktopProblems();
     if (problems.length > 0) process.exitCode = 1;
-    return `Startup dependencies:\n${problems.length > 0 ? problems.map((problem) => `FAIL ${problem}`).join('\n') : `ready: Node ${process.versions.node}, Electron, Git, ps, pnpm and display`}\nOptional drivers:\nrenderer: CDP browser tools or Computer Use\nmain/bridge: in-process Playwright Electron\nmacOS only: Keychain, menus/sheets, window transitions\n${registry.doctorInstances()}\n`;
+    return `Startup dependencies:\n${problems.length > 0 ? problems.map((problem) => `FAIL ${problem}`).join('\n') : `ready: Node ${process.versions.node}, Electron, Git, ps, pnpm and display`}\nOptional drivers:\nrenderer: CDP browser tools or Computer Use\nmain/bridge: in-process startDesktop (main-process inspector)\nmacOS only: Keychain, menus/sheets, window transitions\n${registry.doctorInstances()}\n`;
   }
   if (command === 'stop')
     return stopOutput(await registry.stopById(values.instance));

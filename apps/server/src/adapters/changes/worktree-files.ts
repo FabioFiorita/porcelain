@@ -1,4 +1,4 @@
-import { Effect, type Scope } from 'effect';
+import { Effect, Queue, type Scope } from 'effect';
 import { createHash } from 'node:crypto';
 import type { BigIntStats } from 'node:fs';
 import { constants } from 'node:fs';
@@ -27,14 +27,21 @@ export const readWorktreeFiles = Effect.fn('readWorktreeFiles')(function* (
   maxDigestBytes: number,
   options: WorktreeReadOptions,
 ) {
+  const unique = [...new Set(paths)];
+  const buffers = yield* Queue.unbounded<Buffer>();
+  for (
+    let index = 0;
+    index < Math.min(options.concurrency, unique.length);
+    index++
+  )
+    Queue.offerUnsafe(buffers, Buffer.alloc(options.chunkBytes));
   const entries = yield* Effect.forEach(
-    [...new Set(paths)],
+    unique,
     (path) =>
-      readEntry(
-        root,
-        path,
-        maxDigestBytes,
-        Buffer.alloc(options.chunkBytes),
+      Effect.acquireUseRelease(
+        Queue.take(buffers),
+        (buffer) => readEntry(root, path, maxDigestBytes, buffer),
+        (buffer) => Queue.offer(buffers, buffer),
       ).pipe(
         Effect.map((entry) => [path, entry] as const),
         Effect.catch((error) =>

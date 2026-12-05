@@ -98,13 +98,13 @@ test('web and desktop retained evidence, repeated stop and board options work wi
     const packages = await readdir(dependencies);
     await rm(dependencies);
     await mkdir(dependencies);
-    for (const name of packages.filter((name) => name !== 'playwright'))
+    for (const name of packages.filter((name) => name !== 'agent-browser'))
       await symlink(join(repositoryRoot, path, name), join(dependencies, name));
   }
-  expect(existsSync(join(copy, 'node_modules/playwright'))).toBe(false);
-  expect(existsSync(join(copy, '.agents/skills/node_modules/playwright'))).toBe(
-    false,
-  );
+  expect(existsSync(join(copy, 'node_modules/agent-browser'))).toBe(false);
+  expect(
+    existsSync(join(copy, '.agents/skills/node_modules/agent-browser')),
+  ).toBe(false);
   const probe = '.agents/skills/web-verify/scripts/board-options-probe.ts';
   await writeFile(
     join(copy, probe),

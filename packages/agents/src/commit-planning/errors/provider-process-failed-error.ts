@@ -4,7 +4,7 @@ export class ProviderProcessFailedError extends Schema.TaggedError<ProviderProce
   'ProviderProcessFailedError',
   {
     cause: Schema.optional(Schema.Unknown),
-    reason: Schema.optional(Schema.Literals(['deadline', 'exit'])),
+    reason: Schema.optional(Schema.Literals(['deadline', 'idle', 'exit'])),
     detail: Schema.optional(Schema.String),
   },
 ) {

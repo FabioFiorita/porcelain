@@ -1,9 +1,7 @@
 import { PendingButton } from '@/shared/views/pending-button';
 import { PendingSpinner } from '@/shared/views/state-notice';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { archivePullRequestDialog } from '../overlays';
-import { AsyncResult } from 'effect/reactivity';
-import { Cause } from 'effect';
 import {
   useWorkspaceWriteBlock,
   type ConnectionContext,
@@ -12,11 +10,7 @@ import {
   confirmedReviewGitSettings,
   reviewGitSettingsBlock,
 } from '@porcelain/client/preferences/rules';
-import {
-  archiveDescription,
-  archiveFailureMessage,
-  archiveOptions,
-} from '@porcelain/client/projects/rules';
+import { archiveOptions } from '@porcelain/client/projects/rules';
 import { useReviewGitSettings } from '@/features/preferences';
 import {
   Tooltip,
@@ -40,12 +34,10 @@ export function ArchivePullRequest({
   context,
   projectId,
   number,
-  beforeLeave = () => {},
 }: {
   context: ConnectionContext;
   projectId: string;
   number: number;
-  beforeLeave?: () => void;
 }) {
   const { connection } = context;
   const writeBlock = useWorkspaceWriteBlock(context);
@@ -65,7 +57,6 @@ export function ArchivePullRequest({
         number,
         options,
         requestId: crypto.randomUUID(),
-        beforeLeave,
       },
     });
     void submit({ options });
@@ -108,47 +99,39 @@ function ArchivePullRequestContent({
   projectId,
   number,
   options,
-  beforeLeave,
 }: {
   context: ConnectionContext;
   projectId: string;
   number: number;
   options: ReturnType<typeof archiveOptions>;
-  beforeLeave: () => void;
 }) {
   const writeBlock = useWorkspaceWriteBlock(context);
-  const { result, submit } = useArchivePullRequest(
+  const { archive, submit } = useArchivePullRequest(
     context.connection,
     projectId,
     number,
     () => archivePullRequestDialog.close(),
-    beforeLeave,
   );
   const [discardChanges, setDiscardChanges] = useState(false);
-  const answer = AsyncResult.isSuccess(result) ? result.value : undefined;
-  const plan = answer?.plan;
+  const { plan } = archive;
   const [confirmed, setConfirmed] = useState(false);
-  const archiving = result.waiting && confirmed;
-  let description: ReactNode = (
-    <PendingSpinner label="Checking the worktree and branches" />
-  );
-  if (AsyncResult.isFailure(result))
-    description = 'Archiving could not be completed.';
-  if (plan) description = archiveDescription(plan);
+  const archiving = archive.pending && confirmed;
   return (
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>Archive pull request?</AlertDialogTitle>
         <AlertDialogDescription className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-          {description}
+          {archive.description ?? (
+            <PendingSpinner label="Checking the worktree and branches" />
+          )}
         </AlertDialogDescription>
       </AlertDialogHeader>
-      {AsyncResult.isFailure(result) ? (
+      {archive.failure ? (
         <p role="alert" className="text-ui text-destructive">
-          {archiveFailureMessage(Cause.squash(result.cause))}
+          {archive.failure}
         </p>
       ) : null}
-      {plan && (plan.dirty || plan.unpushed) ? (
+      {archive.risky ? (
         <Field orientation="horizontal">
           <Switch
             checked={discardChanges}
@@ -167,9 +150,9 @@ function ArchivePullRequestContent({
           variant="destructive"
           disabled={
             Boolean(writeBlock) ||
-            result.waiting ||
+            archive.pending ||
             !plan ||
-            ((plan.dirty || plan.unpushed) && !discardChanges)
+            (archive.risky && !discardChanges)
           }
           aria-description={writeBlock}
           onClick={() => {

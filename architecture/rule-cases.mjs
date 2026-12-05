@@ -1487,6 +1487,24 @@ export const saveBoth = Atom.writable(
     errors: 1,
   },
   {
+    rule: 'mobile-tabs-are-the-anchor',
+    path: 'apps/mobile/src/app/+not-found.tsx',
+    valid:
+      "import { useFocusEffect, useRouter } from 'expo-router'; import { tabHref } from '../shared/rules/tab-href'; export default function NotFound() { const router = useRouter(); useFocusEffect(() => { router.dismissTo(tabHref('walkthrough')); }); return null; }",
+    invalid:
+      'import { Redirect } from \'expo-router\'; export default function NotFound() { return <Redirect href="/(tabs)/(walkthrough)/walkthrough" />; }',
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-the-anchor',
+    path: 'apps/mobile/src/app/(settings)/open/probe.tsx',
+    valid:
+      "import { Redirect, useRouter } from 'expo-router'; export const Pair = () => <Redirect href='/pair-computer' />; export const usePair = () => { const router = useRouter(); return (path) => { router.replace('/pair-computer'); return path.replace('/(tabs)', ''); }; };",
+    invalid:
+      "import { Redirect, useRouter } from 'expo-router'; import { tabHref } from '../../../shared/rules/tab-href'; export const Back = () => <Redirect href={tabHref('files')} />; export const useBack = () => { const router = useRouter(); return () => router.replace({ pathname: `/(tabs)/(files)/files` }); };",
+    errors: 2,
+  },
+  {
     rule: 'mobile-system-chrome',
     path: 'apps/mobile/src/features/files/views/file-screen.tsx',
     valid:
@@ -2685,6 +2703,15 @@ export const saveBoth = Atom.writable(
     invalid:
       'Reflect.defineProperty(console, "warn", { value: () => {} }); Reflect["defineProperty"](globalThis, "fetch", { value: () => {} }); Object.assign(window, { fetch: () => {} }); Object["assign"](console, { warn: () => {} });',
     errors: 4,
+  },
+  {
+    rule: 'spec-no-mocking',
+    path: 'apps/mobile/spec/screens/sample.spec.tsx',
+    valid:
+      "import { expect, it } from 'vite-plus/test'; it('copies the path', async () => { await copy.click(); await expect.poll(clipboardText).toBe('/demo'); });",
+    invalid:
+      "import { expect, it, vi } from 'vite-plus/test'; it('copies the path', () => { const spy = vi.spyOn(Linking, 'openURL'); expect(spy).toHaveBeenCalled(); });",
+    errors: 3,
   },
   {
     rule: 'spec-no-mocking',

@@ -186,7 +186,7 @@ if (fs.existsSync(${JSON.stringify(options.failurePath)})) { console.error('The 
 const first = prompt.startsWith('You did not build');
 const second = prompt.startsWith('Second and final');
 const output = first ? {understood:'A fixture change.',could_not_tell:[]} : second ? JSON.parse(fs.readFileSync(${JSON.stringify(contentPath)},'utf8')) : undefined;
-console.log(JSON.stringify({ session_id: first ? args[args.indexOf('--session-id')+1] : args[args.indexOf('--resume')+1] ?? 'fresh', total_cost_usd:${options.costUsd}, ...(output === undefined ? {result:JSON.parse(fs.readFileSync(${JSON.stringify(answerPath)},'utf8'))} : {structured_output:output}) }));
+console.log(JSON.stringify({ type: 'result', session_id: first ? args[args.indexOf('--session-id')+1] : args[args.indexOf('--resume')+1] ?? 'fresh', total_cost_usd:${options.costUsd}, ...(output === undefined ? {result:JSON.parse(fs.readFileSync(${JSON.stringify(answerPath)},'utf8'))} : {structured_output:output}) }));
 `,
     { mode: 0o755 },
   );

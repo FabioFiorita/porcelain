@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import type { Page } from 'playwright';
+import type { AgentPage } from './agent-page.ts';
 import { styleProperties, type BoardRole } from './board-maps.ts';
 import type {
   BrowserComputedStyle,
@@ -30,7 +30,7 @@ export type StyleRow = {
 };
 
 export async function measureRoles(
-  page: Page,
+  page: AgentPage,
   roles: readonly BoardRole[],
   side: 'board' | 'app',
   width = 1440,
