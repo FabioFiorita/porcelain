@@ -7,7 +7,7 @@ Results of the [pre-registered ablation](preregistration.md) and its [skills add
 | Rule                                    | Comparison     | Result                                                                         |
 | --------------------------------------- | -------------- | ------------------------------------------------------------------------------ |
 | 2. Root prose (A vs B)                  | A 16.5, B 16.5 | A does not beat B by 2. The prose deleted from `AGENTS.md` stays deleted.      |
-| Addendum. Skills and docs (B vs D)      | B 16.5, D 16.5 | B does not beat D by 2. The skill and doc set fails and is deleted.            |
+| Addendum. Skills and docs (B vs D)      | B 16.5, D 16.5 | B does not beat D by 2. Deleted where the tasks could use it; see below.       |
 | 1. Skills and docs (B vs C), superseded | B 16.5, C 12.0 | Passed, but B and C also differ in the root text. D shows the gap is the root. |
 | 3. Harm (smaller set beats larger by 2) | none           | No text measured as harmful.                                                   |
 
@@ -58,13 +58,15 @@ From fanotify logs of every file open during the runs:
 ## Deleted under the prune rules
 
 - From `AGENTS.md`: 10.1 KB of prose that restated lints and checks, the testing table, CI lanes, release details and the code map (rule 2).
-- `CONTRIBUTING.md`, `ui-review`, `server-verify/SKILL.md` and its two prose-only maps, `web-verify/SKILL.md` and its references, `verify-core/evidence.md`, and the prose of all 88 web feature maps, keeping their frontmatter, link index and the board-maps JSON block that `board-maps.ts` parses (addendum rule). The scripts these skills run stay.
-- Untested and kept: `release`, `desktop-verify`, `mobile-verify`, `bug-loop`. Their links into deleted files were removed.
+- `CONTRIBUTING.md` and `ui-review` (addendum rule).
+- Kept as untested, after review: `server-verify`, `web-verify` (skill, references and maps) and `verify-core/evidence.md`. Deviation 6 means the runs could not exercise them, so rule 1's own treatment of untestable text applies: reported untested, not deleted. They also hold privacy rules (pairing links, credentials and the person's own browser) that no check enforces yet.
+- Untested and kept: `release`, `desktop-verify`, `mobile-verify`, `bug-loop`.
+- Added back to `AGENTS.md` after review, because no check enforces them: secrets stay out of output, screenshots and PR bodies; a one-way approval names a head commit and is asked again after any push.
 
 ## Recurring failure modes turned into checks
 
 - Logging a failure without its cause (the judge's most common task 1 finding, including every D run): new lint `log-keeps-cause` in server and package code. An `Effect.catch*`, `tapError` or `tapCause` handler that logs must use the caught value, and a branch on `.failure`, `.error` or `.cause` that logs must log that value.
-- Docs drifting from code: `pnpm agent-text:check` keeps `AGENTS.md` under 9,000 bytes and checks every link, repository path and `pnpm` script named in agent text, plus skill frontmatter. It caught the dangling links this deletion created; a fresh review caught the rest (a CLI help line naming a deleted reference, and kept maps that sent readers to deleted web map steps, now inlined).
+- Docs drifting from code: `pnpm agent-text:check` keeps `AGENTS.md` under 9,000 bytes and checks every link, repository path and `pnpm` script named in agent text, plus skill frontmatter. It caught the dangling links the first round of deletions created.
 - Inventing a new notice instead of reusing one (task 1, C runs): too task-specific for a general lint. Left as a finding.
 
 ## Proposed, not built

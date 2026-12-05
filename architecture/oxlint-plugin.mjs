@@ -1572,15 +1572,26 @@ const functionTypes = new Set([
   'FunctionDeclaration',
 ]);
 
+const effectBodies = new Set(['gen', 'fn', 'fnUntraced']);
+
 function logsInOwnBody(node, context) {
   if (!node || typeof node.type !== 'string') return false;
   if (effectCall(node, (name) => logMethods.has(name))) return true;
+  const generator = effectCall(node, (name) => effectBodies.has(name));
   return (context.sourceCode.visitorKeys[node.type] ?? []).some((key) => {
     const child = node[key];
     const own = (entry) =>
-      !functionTypes.has(entry?.type) && logsInOwnBody(entry, context);
+      (generator || !functionTypes.has(entry?.type)) &&
+      logsInOwnBody(entry, context);
     return Array.isArray(child) ? child.some(own) : own(child);
   });
+}
+
+function handlerFunction(node) {
+  if (functionTypes.has(node?.type)) return node;
+  if (effectCall(node, (name) => effectBodies.has(name)))
+    return node.arguments.find((argument) => functionTypes.has(argument.type));
+  return undefined;
 }
 
 function bindingNames(pattern, names = []) {
@@ -1651,9 +1662,8 @@ function logKeepsCause(context) {
   return {
     CallExpression(node) {
       if (!effectCall(node, (name) => causeHandlers.test(name))) return;
-      const handler = node.arguments.at(-1);
-      if (!functionTypes.has(handler?.type)) return;
-      if (!logsInOwnBody(handler.body, context)) return;
+      const handler = handlerFunction(node.arguments.at(-1));
+      if (!handler || !logsInOwnBody(handler.body, context)) return;
       const names = bindingNames(handler.params[0]);
       const used = someNode(
         handler.body,

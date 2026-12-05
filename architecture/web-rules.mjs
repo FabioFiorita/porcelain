@@ -1478,7 +1478,7 @@ export const webRules = {
           context.report({
             node,
             message:
-              'Leave the space quiet while it loads, or show one small delayed spinner on a page the person opened, instead of a pulsing skeleton or placeholder, because the UI review checklist keeps loading feedback quiet.',
+              'Leave the space quiet while it loads, or show one small delayed spinner on a page the person opened, instead of a pulsing skeleton or placeholder, because a pulsing placeholder draws the eye to nothing while the real content loads.',
           });
       };
       return {
