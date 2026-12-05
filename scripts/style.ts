@@ -20,11 +20,6 @@ import {
   toolingDuplicateScope,
 } from '../architecture/duplicate-policy.ts';
 
-const payloadCastDialogs = new Set([
-  'apps/web/src/components/ui/alert-dialog.tsx',
-  'apps/web/src/components/ui/dialog.tsx',
-]);
-
 export async function checkStyle(
   mode: string | undefined,
   target: string | undefined,
@@ -551,8 +546,7 @@ export async function checkStyle(
           path !== generatedRouteTree &&
           path !== mobileGeneratedTypes &&
           path !== mobileMetroFile &&
-          path !== mobileBabelFile &&
-          !payloadCastDialogs.has(path),
+          path !== mobileBabelFile,
       );
     const result = spawnSync(
       join('node_modules', '.bin', 'vp'),
