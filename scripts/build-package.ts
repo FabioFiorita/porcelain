@@ -285,6 +285,21 @@ service, the runtime and the \`porcelain\` command while retaining data,
 configuration, logs and database backups. Run service commands as the regular
 user, never with sudo.
 
+## When it is slow or disconnects
+
+The server keeps a trace of its requests, slow or failed work, warnings and
+event-loop stalls in \`<data directory>/logs/server.trace.ndjson\`, rotated at
+10 MB with four older files kept. Summarize it, even while the server is
+stopped:
+
+\`\`\`sh
+porcelain trace summary --since 30m
+\`\`\`
+
+The file stays on this machine; it records route templates and timings, never
+request bodies, file contents or credentials. Attach it to a bug report when
+asked.
+
 ## Repository development
 
 \`\`\`sh

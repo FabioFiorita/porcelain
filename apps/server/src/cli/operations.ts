@@ -19,6 +19,7 @@ import { cliPackageRoot } from './package-version.ts';
 import { shareRemoteAccess } from './share-command.ts';
 import { reportStatus } from './status.ts';
 import { printComments } from './comments-command.ts';
+import { printTraceSummary } from './trace-summary.ts';
 import type {
   ServiceSettings,
   ShareAction,
@@ -71,6 +72,12 @@ export class CliOperations extends Context.Service<
       settings: StatusSettings & { readonly action: ShareAction },
     ) => Effect.Effect<number, OwnerRequestError>;
     readonly service: (settings: ServiceSettings) => Effect.Effect<void>;
+    readonly traceSummary: (
+      settings: StatusSettings & {
+        readonly windowMs: number | undefined;
+        readonly limit: number;
+      },
+    ) => Effect.Effect<number>;
     readonly comments: (
       settings: StatusSettings & { readonly json: boolean },
     ) => Effect.Effect<void, OwnerRequestError>;
@@ -179,6 +186,21 @@ export class CliOperations extends Context.Service<
             stdout,
             limits,
           );
+        }),
+        traceSummary: Effect.fn('Cli.traceSummary')(function* (settings) {
+          const now = yield* clock.currentTimeMillis;
+          return yield* printTraceSummary(
+            {
+              dataDirectory: settings.dataDirectory,
+              sinceMs:
+                settings.windowMs === undefined
+                  ? undefined
+                  : now - settings.windowMs,
+              limit: settings.limit,
+            },
+            output,
+            limits.trace.files,
+          ).pipe(Effect.provideService(FileSystem.FileSystem, fs));
         }),
         service: Effect.fn('Cli.service')((settings) =>
           runServiceCommand(settings, {

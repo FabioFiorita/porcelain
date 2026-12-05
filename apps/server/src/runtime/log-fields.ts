@@ -37,17 +37,24 @@ export function redactedLogValue(
     try {
       return Array.isArray(value)
         ? value.map((field) => redactedLogValue(field, ancestors))
-        : Object.fromEntries(
-            Object.entries(value).map(([key, field]) => [
-              key,
-              sensitiveField.test(key) && field !== undefined && field !== null
-                ? '<redacted>'
-                : redactedLogValue(field, ancestors),
-            ]),
-          );
+        : redactedFields(value, ancestors);
     } finally {
       ancestors.delete(value);
     }
   }
   return value;
+}
+
+export function redactedFields(
+  fields: object,
+  ancestors: WeakSet<object> = new WeakSet(),
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(fields).map(([key, field]) => [
+      key,
+      sensitiveField.test(key) && field !== undefined && field !== null
+        ? '<redacted>'
+        : redactedLogValue(field, ancestors),
+    ]),
+  );
 }
