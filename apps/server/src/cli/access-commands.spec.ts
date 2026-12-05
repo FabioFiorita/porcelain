@@ -38,6 +38,7 @@ function limits() {
               port: undefined,
               projectHome: undefined,
               webRoot: undefined,
+              serviceLogDirectory: undefined,
               allowedHosts: [],
             }),
           }),
