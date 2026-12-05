@@ -1,5 +1,4 @@
 import { formatForDisplay } from '@tanstack/react-hotkeys';
-import { Keyboard } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -9,7 +8,6 @@ import {
 } from '@/components/ui/dialog';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { DialogIcon } from '@/app/dialog-icon';
 import { SHORTCUT_GROUPS } from '@/shared/workspace/shortcuts';
 
 function Keys({ keys }: { keys: string }) {
@@ -37,14 +35,11 @@ export function ShortcutsDialog({
         initialFocus="[data-dialog-close]"
         className="max-h-[85svh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden sm:max-w-xl"
       >
-        <DialogHeader className="flex-row items-center text-left">
-          <DialogIcon icon={Keyboard} />
-          <div className="flex flex-col gap-0.5">
-            <DialogTitle>Keyboard shortcuts</DialogTitle>
-            <DialogDescription>
-              None of them fire while you are typing.
-            </DialogDescription>
-          </div>
+        <DialogHeader>
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <DialogDescription>
+            None of them fire while you are typing.
+          </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="-mr-3 min-h-0">

@@ -181,13 +181,13 @@ export function TextPreview() {
           <Text variant="headline" tone="muted">
             Type scale
           </Text>
-          <Text variant="largeTitle">Large title — Reviews</Text>
-          <Text variant="title">Title — Review changes</Text>
-          <Text variant="headline">Headline — Changed files</Text>
-          <Text>Body — Select a worktree to continue.</Text>
-          <Text variant="secondary">Secondary — Mark file as reviewed</Text>
-          <Text variant="caption">Caption — Updated a minute ago</Text>
-          <Text variant="code">Code — const ready = true;</Text>
+          <Text variant="largeTitle">Large title: Reviews</Text>
+          <Text variant="title">Title: Review changes</Text>
+          <Text variant="headline">Headline: Changed files</Text>
+          <Text>Body: Select a worktree to continue.</Text>
+          <Text variant="secondary">Secondary: Mark file as reviewed</Text>
+          <Text variant="caption">Caption: Updated a minute ago</Text>
+          <Text variant="code">Code: const ready = true;</Text>
         </Card>
         <Card gap={3} padding={4}>
           <Text variant="headline" tone="muted">
