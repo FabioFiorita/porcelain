@@ -38,6 +38,7 @@
     "spec/integration/git-actions-commit-branch-moved.test.tsx": 5365,
     "spec/integration/git-actions-commit-draft.test.tsx": 11232,
     "spec/integration/git-actions-discard.test.tsx": 13078,
+    "spec/integration/git-actions-discarded-menu.test.tsx": 5000,
     "spec/integration/git-actions-dismiss-interrupted.test.tsx": 7314,
     "spec/integration/git-actions-draft-commit.test.tsx": 34722,
     "spec/integration/git-actions-follow-receipt.test.tsx": 13167,

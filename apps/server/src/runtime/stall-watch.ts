@@ -17,24 +17,26 @@ export const stallWatchLayer = (options: StallWatchOptions) =>
       const recorder = yield* TraceRecorder;
       const tickMs = Duration.toMillis(options.tickEvery);
       let longestLateMs = 0;
-      const ticks = Effect.gen(function* () {
-        let expected = (yield* sampler.elapsedMs) + tickMs;
-        return yield* Effect.forever(
-          Effect.gen(function* () {
-            yield* Effect.sleep(options.tickEvery);
-            const now = yield* sampler.elapsedMs;
-            longestLateMs = Math.max(longestLateMs, now - expected);
-            expected = now + tickMs;
-          }),
-        );
+      let expected = (yield* sampler.elapsedMs) + tickMs;
+      const observeLateness = Effect.gen(function* () {
+        const now = yield* sampler.elapsedMs;
+        longestLateMs = Math.max(longestLateMs, now - expected);
+        return now;
       });
-      const takeLongest = Effect.sync(() => {
+      const ticks = Effect.forever(
+        Effect.gen(function* () {
+          yield* Effect.sleep(options.tickEvery);
+          expected = (yield* observeLateness) + tickMs;
+        }),
+      );
+      const takeLongestLateness = Effect.gen(function* () {
+        expected = Math.max(expected, yield* observeLateness);
         const longest = Math.round(longestLateMs);
         longestLateMs = 0;
         return longest;
       });
       const check = Effect.gen(function* () {
-        const durationMs = yield* takeLongest;
+        const durationMs = yield* takeLongestLateness;
         const reading = yield* sampler.sample;
         if (durationMs < options.thresholdMs || reading.activeMs < durationMs)
           return;
@@ -53,7 +55,7 @@ export const stallWatchLayer = (options: StallWatchOptions) =>
       });
       yield* ticks.pipe(Effect.withTracerEnabled(false), Effect.forkScoped);
       yield* Effect.sleep(options.sampleEvery).pipe(
-        Effect.andThen(takeLongest),
+        Effect.andThen(takeLongestLateness),
         Effect.andThen(sampler.sample),
         Effect.andThen(
           Effect.forever(

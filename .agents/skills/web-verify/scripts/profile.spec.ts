@@ -49,7 +49,7 @@ it('calls a fully separated slowdown worse and an unchanged metric within noise'
     record([1500, 1510, 1520, 1530, 1540]),
   );
   expect(table).toContain(
-    '| time until the page and its data requests stop changing (ms) | 1020 (1000–1040) | 1520 (1500–1540) | +49% | worse (p 0.004) |',
+    '| time until the page and its data requests stop changing (ms) | 1020 (1000–1040) | 1520 (1500–1540) | +49% | worse (p 0.008) |',
   );
   expect(table).toContain(
     '| DOM nodes | 1548 (1548–1548) | 1548 (1548–1548) | +0% | within noise (p 1) |',
@@ -59,10 +59,10 @@ it('calls a fully separated slowdown worse and an unchanged metric within noise'
 it('keeps interleaved samples within noise and reports a speed-up as better', () => {
   expect(
     shift([1000, 1300, 1100, 1400, 1200], [1050, 1350, 1150, 1250, 1450]),
-  ).toEqual({ direction: 'higher', p: 0.345 });
+  ).toEqual({ direction: 'higher', p: 0.69 });
   expect(shift([900, 910, 920], [500, 510, 520])).toEqual({
     direction: 'lower',
-    p: 0.05,
+    p: 0.1,
   });
 });
 
@@ -70,7 +70,11 @@ it('refuses to compare profiles taken with a different journey or CPU rate', () 
   expect(() =>
     compareProfiles(
       record([1000, 1000, 1000]),
-      record([1000, 1000, 1000], { journeyHash: 'bbbbbbbbbbbb', cpu: 1 }),
+      record([1000, 1000, 1000], {
+        journey: '../../other-worktree/open-readme.ts',
+        journeyHash: 'bbbbbbbbbbbb',
+        cpu: 1,
+      }),
     ),
   ).toThrow(
     new Refusal(

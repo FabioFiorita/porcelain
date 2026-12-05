@@ -1,6 +1,9 @@
-import { useAtom } from '@effect/atom-react';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
-import { mergePullRequest } from '@porcelain/client/projects';
+import {
+  pullRequestActions,
+  submitPullRequestMerge,
+} from '@porcelain/client/projects';
 import type { MergePullRequestRequest } from '@porcelain/contracts/projects';
 import type { Connection as RuntimeConnection } from '@/shared/workspace/connection';
 import { notify } from '@/shared/views/notify';
@@ -11,17 +14,17 @@ export function useMergePullRequest(
   number: number,
   onMerged: () => void,
 ) {
-  const [result, run] = useAtom(
-    mergePullRequest({ connection, projectId, number }),
-    { mode: 'promiseExit' },
-  );
+  const target = { connection, projectId, number };
+  const run = useAtomSet(submitPullRequestMerge(target), {
+    mode: 'promiseExit',
+  });
   return {
-    result,
+    ...useAtomValue(pullRequestActions(target)).merge,
     submit: async (payload: MergePullRequestRequest) => {
       const exit = await run(payload);
       if (!Exit.isSuccess(exit)) return;
       onMerged();
-      notify({ title: `Merged #${number}`, type: 'success' });
+      notify(exit.value);
     },
   };
 }

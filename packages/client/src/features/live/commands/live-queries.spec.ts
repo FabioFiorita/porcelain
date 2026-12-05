@@ -5,6 +5,7 @@ import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 import { AtomRegistry, Reactivity } from 'effect/reactivity';
 import { readFilePreferences, readInventory } from '@porcelain/client/projects';
 import { readDirectory, readTextFile } from '@porcelain/client/files';
+import { walkthroughActivity } from '@porcelain/client/walkthroughs';
 import { Equal, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
@@ -288,6 +289,45 @@ it('a file notice invalidates only the connected environment', async () => {
     unregister();
     stopCurrent();
     stopOther();
+    await subject.cleanup();
+  }
+});
+
+it('a writer activity notice shows the step without rereading the walkthrough', async () => {
+  const subject = await setup();
+  const scope = { projectId, worktreeId: '00000000000000000000000000000001' };
+  const reactivity = subject.connection.runtime.runSync(Reactivity.Reactivity);
+  let walkthroughReads = 0;
+  const stop = reactivity.registerUnsafe(
+    [queryKeys.reviewSurface(environmentId, scope, ['walkthrough'])],
+    () => {
+      walkthroughReads += 1;
+    },
+  );
+  const activity = walkthroughActivity({
+    environmentId,
+    worktreeId: scope.worktreeId,
+  });
+  try {
+    const step = {
+      runId: 'run',
+      at: '2026-12-05T12:00:00Z',
+      message: 'Reading notes.md',
+    };
+    subject.live()?.onNotice({
+      type: 'walkthrough',
+      change: 'run',
+      ...scope,
+      activity: step,
+    });
+    await Promise.resolve();
+    expect(subject.registry.get(activity)).toEqual(step);
+    expect(walkthroughReads).toBe(0);
+    subject.live()?.onNotice({ type: 'walkthrough', change: 'run', ...scope });
+    await Promise.resolve();
+    expect(walkthroughReads).toBe(1);
+  } finally {
+    stop();
     await subject.cleanup();
   }
 });

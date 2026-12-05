@@ -6,6 +6,7 @@ import { readBranchChanges, readChanges } from '@porcelain/client/changes';
 import {
   readWalkthrough,
   readWalkthroughAsset,
+  walkthroughActivity,
 } from '@porcelain/client/walkthroughs';
 import {
   reviewCodeSections,
@@ -40,6 +41,15 @@ export function useWalkthrough(workspace: Selection) {
     phase: read ? walkthroughPhase(read) : undefined,
     refresh: useAtomRefresh(atom),
   };
+}
+
+export function useWalkthroughActivity(workspace: Selection) {
+  return useAtomValue(
+    walkthroughActivity({
+      environmentId: workspace.connection.environmentId,
+      worktreeId: workspace.scope.worktreeId,
+    }),
+  );
 }
 
 export function useReadyWalkthrough(workspace: Selection) {

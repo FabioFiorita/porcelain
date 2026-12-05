@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { DateTime, Effect, FileSystem, Option, Schema } from 'effect';
-import { rotatedTracePaths } from '../adapters/runtime/trace-file.ts';
+import { cappedLogFiles } from '../adapters/runtime/capped-log.ts';
 import {
   TRACE_DIRECTORY,
   TRACE_FILE,
@@ -234,12 +234,12 @@ function formatTraceSummary(
 export const printTraceSummary = Effect.fn('printTraceSummary')(function* (
   settings: TraceSummarySettings,
   output: { stdout: (message: string) => void; stderr: (m: string) => void },
-  files: number,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = join(settings.dataDirectory, TRACE_DIRECTORY, TRACE_FILE);
+  const files = cappedLogFiles(path);
   const contents = yield* Effect.forEach(
-    rotatedTracePaths(path, files).toReversed(),
+    [files.previous, files.current],
     (file) => fs.readFileString(file).pipe(Effect.option),
   );
   const texts = contents.flatMap((content) => Option.toArray(content));
