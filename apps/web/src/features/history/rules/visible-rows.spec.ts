@@ -1,5 +1,5 @@
 import { expect, it } from 'vite-plus/test';
-import { visibleRows } from './visible-rows.ts';
+import { mountedRows, visibleRows } from './visible-rows.ts';
 
 const rows = { count: 1000, rowHeight: 30, overscan: 10 };
 
@@ -54,4 +54,18 @@ it('renders nothing when the list is far below the viewport', () => {
     start: 0,
     end: 0,
   });
+});
+
+it('keeps the selected row and its neighbours mounted after they scroll out of view', () => {
+  expect(mountedRows({ start: 90, end: 94 }, 20, 1000)).toEqual([
+    19, 20, 21, 90, 91, 92, 93,
+  ]);
+});
+
+it('mounts only the visible rows when nothing is selected', () => {
+  expect(mountedRows({ start: 0, end: 3 }, -1, 1000)).toEqual([0, 1, 2]);
+});
+
+it('does not mount neighbours past either end of the list', () => {
+  expect(mountedRows({ start: 5, end: 6 }, 0, 1)).toEqual([0, 5]);
 });
