@@ -17,6 +17,7 @@
     "playwright": "1.64.1"
   },
   "devDependencies": {
-    "@porcelain/kernel": "workspace:*"
+    "@porcelain/kernel": "workspace:*",
+    "agent-browser": "0.45.0"
   }
 }
