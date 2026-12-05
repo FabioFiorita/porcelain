@@ -95,6 +95,7 @@ export default {
       'porcelain/web-design-tokens': 'error',
       'porcelain/web-no-loading-placeholders': 'error',
       'porcelain/web-selection-keeps-weight': 'error',
+      'porcelain/web-motion-tokens': 'error',
       'porcelain/web-journey-imports': 'error',
       'porcelain/web-journey-asserts': 'error',
       'porcelain/web-journey-retrying-assertions': 'error',

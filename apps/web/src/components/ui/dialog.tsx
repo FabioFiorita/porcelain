@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { XIcon } from 'lucide-react';
 
 const modalBackdropClassName =
-  'fixed inset-0 isolate bg-scrim transition-opacity duration-150 ease-out data-closed:pointer-events-none data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none supports-backdrop-filter:backdrop-blur-xs';
+  'fixed inset-0 isolate bg-scrim transition-opacity duration-base data-ending-style:duration-fast data-closed:pointer-events-none data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none supports-backdrop-filter:backdrop-blur-xs';
 
 function focusMarkedField(event: React.FocusEvent<HTMLElement>) {
   const content = event.currentTarget;
@@ -103,7 +103,7 @@ function DialogContent({
         }}
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 m-0 data-closed:pointer-events-none grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-xs/relaxed text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none backdrop:bg-transparent sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+          'fixed top-1/2 left-1/2 m-0 data-closed:pointer-events-none grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-xs/relaxed text-popover-foreground ring-1 ring-foreground/10 duration-base ease-out data-closed:duration-fast outline-none backdrop:bg-transparent sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-97',
           className,
         )}
         {...props}
