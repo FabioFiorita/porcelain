@@ -6,7 +6,6 @@ import {
   SelectGroupLabel,
   SelectItem as SelectItemPrimitive,
   SelectItemIndicator,
-  SelectSeparator as SelectSeparatorPrimitive,
   SelectTrigger as SelectTriggerPrimitive,
   SelectValue as SelectValuePrimitive,
 } from '@ui-sdk/react/select';
@@ -174,29 +173,12 @@ function SelectItem<T = string>({
   );
 }
 
-function SelectSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectSeparatorPrimitive>) {
-  return (
-    <SelectSeparatorPrimitive
-      data-slot="select-separator"
-      className={cn(
-        'pointer-events-none -mx-1 my-1 h-px bg-border/50',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 export {
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
   SelectLabel,
-  SelectSeparator,
   SelectTrigger,
   SelectValue,
 };

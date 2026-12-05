@@ -71,6 +71,7 @@ import { traceFileLayer } from '../adapters/runtime/trace-file.ts';
 import { nodeEventLoopSamplerLayer } from '../adapters/runtime/node-event-loop-sampler.ts';
 import { stallWatchLayer } from '../runtime/stall-watch.ts';
 import { TRACE_DIRECTORY, TRACE_FILE } from '../runtime/trace-entry.ts';
+import { openServiceLogTrimmer } from '../adapters/runtime/service-log-trimmer.ts';
 import { filesystemWebRootReaderLayer } from '../adapters/web/filesystem-web-root-reader.ts';
 import { operationDeadline } from '../config/operation-deadline.ts';
 import { type Limits } from '../config/limits.ts';
@@ -461,6 +462,16 @@ function serverResources(
             'ping-live-clients',
             { execute: liveConnections.ping },
             { every: limits.liveUpdates.ping },
+            logger,
+            observability,
+          ),
+          yield* makeIntervalJob(
+            'trim-service-logs',
+            yield* openServiceLogTrimmer(
+              settings.serviceLogDirectory,
+              limits.serverLogBytes,
+            ),
+            { atStart: true, every: limits.jobs.trimServiceLogs },
             logger,
             observability,
           ),

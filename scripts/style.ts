@@ -20,7 +20,10 @@ import {
   toolingDuplicateScope,
 } from '../architecture/duplicate-policy.ts';
 
-const uiFolder = 'apps/web/src/components/ui';
+const payloadCastDialogs = new Set([
+  'apps/web/src/components/ui/alert-dialog.tsx',
+  'apps/web/src/components/ui/dialog.tsx',
+]);
 
 export async function checkStyle(
   mode: string | undefined,
@@ -549,7 +552,7 @@ export async function checkStyle(
           path !== mobileGeneratedTypes &&
           path !== mobileMetroFile &&
           path !== mobileBabelFile &&
-          !path.startsWith(`${uiFolder}/`),
+          !payloadCastDialogs.has(path),
       );
     const result = spawnSync(
       join('node_modules', '.bin', 'vp'),
