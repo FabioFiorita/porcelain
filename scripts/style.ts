@@ -47,6 +47,7 @@ export async function checkStyle(
     'apps/mobile/src',
     'apps/mobile/spec',
     'apps/mobile/app.config.ts',
+    'apps/mobile/vitest.screens.config.ts',
     mobileMetroFile,
     mobileBabelFile,
     'apps/desktop/src',

@@ -1,4 +1,3 @@
-import { chromium, type Browser, type BrowserContext } from 'playwright';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
@@ -15,7 +14,8 @@ import {
 } from '@porcelain/server/kit/stress-sample';
 import { Refusal, Usage } from '../../verify-core/cli.ts';
 import { captureOnceMore, firstLine } from './attempts.ts';
-import { pair, settledText, unavailablePage } from './browser.ts';
+import { AgentPage, type SignedState } from './agent-page.ts';
+import { pairedState, settledText, unavailablePage } from './browser.ts';
 import { registry, type WebInstance } from './instance.ts';
 
 const sweepWidths = [1440, 1080, 414] as const;
@@ -205,44 +205,32 @@ const hiddenHeightScript = `Math.max(0, ...[...document.body.querySelectorAll('*
 const imagesLoadedScript =
   '[...document.images].every((image) => image.complete)';
 
-type Signed = Awaited<ReturnType<BrowserContext['storageState']>>;
-
 export async function captureSweepPage(
-  signed: Signed,
+  signedIn: () => Promise<SignedState>,
   url: URL,
   shot: Shot,
   file: string,
 ): Promise<void> {
-  const browser = await chromium.launch();
+  const page = await AgentPage.open({
+    signed: await signedIn(),
+    width: shot.width,
+    height: heights[shot.width],
+    theme: shot.theme,
+    reducedMotion: true,
+  });
   try {
-    const context = await browser.newContext({
-      storageState: signed,
-      viewport: { width: shot.width, height: heights[shot.width] },
-      colorScheme: shot.theme,
-      reducedMotion: 'reduce',
-    });
-    const page = await context.newPage();
     const record = (problem: string) => shot.problems.push(problem);
-    const onPageError = (error: Error) =>
-      record(`page error: ${firstLine(error)}`);
-    const onConsole = (message: { type(): string; text(): string }) => {
-      if (message.type() === 'error')
-        record(`console error: ${message.text()}`);
-    };
-    page.on('pageerror', onPageError);
-    page.on('console', onConsole);
-    const response = await page.goto(url.href, { waitUntil: 'load' });
-    if (response !== null && !response.ok())
-      record(`the page answered HTTP ${response.status()}`);
-    await page
-      .waitForLoadState('networkidle', { timeout: networkIdleMs })
-      .catch(() => record('the network did not go idle within 20 s'));
+    const status = await page.goto(url.href);
+    if (status !== undefined && (status < 200 || status > 299))
+      record(`the page answered HTTP ${status}`);
+    if (!(await page.waitForNetworkIdle(networkIdleMs)))
+      record('the network did not go idle within 20 s');
     const text = await settledText(page);
     if (text === undefined) record('the content kept changing for 15 s');
     else if (text.trim() === '') record('the page rendered no text');
     const unavailable = await unavailablePage(page);
     if (unavailable !== undefined) record(`unavailable page: ${unavailable}`);
-    const landed = new URL(page.url());
+    const landed = new URL(await page.url());
     if (`${landed.pathname}${landed.search}` !== `${url.pathname}${url.search}`)
       record(`landed on ${landed.pathname}${landed.search} instead`);
     const layout = Schema.decodeUnknownSync(layoutSchema)(
@@ -264,16 +252,17 @@ export async function captureSweepPage(
       await page.evaluate(hiddenHeightScript),
     );
     if (hidden > 0) {
-      await page.setViewportSize({
-        width: shot.width,
-        height: Math.min(heights[shot.width] + hidden, tallestCapture),
-      });
+      await page.setViewport(
+        shot.width,
+        Math.min(heights[shot.width] + hidden, tallestCapture),
+      );
       await settledText(page);
     }
-    await page.screenshot({ path: file, fullPage: true });
+    await page.screenshot(file);
+    for (const problem of page.problems) record(problem);
     shot.file = file;
   } finally {
-    await browser.close();
+    await page.close();
   }
 }
 
@@ -285,7 +274,6 @@ function escaped(text: string) {
 }
 
 async function composite(
-  browser: Browser,
   capture: string,
   board: string,
   caption: string,
@@ -293,9 +281,7 @@ async function composite(
 ) {
   const image = async (path: string) =>
     `data:image/png;base64,${(await readFile(path)).toString('base64')}`;
-  const page = await browser.newPage({
-    viewport: { width: 2400, height: 800 },
-  });
+  const page = await AgentPage.open({ width: 2400, height: 800 });
   try {
     await page.setContent(
       `<!doctype html><body style="margin:0;padding:24px;display:flex;gap:24px;align-items:flex-start;background:#f4f4f5;font:16px system-ui;color:#18181b">${[
@@ -308,8 +294,8 @@ async function composite(
         )
         .join('')}</body>`,
     );
-    await page.waitForFunction(imagesLoadedScript);
-    await page.screenshot({ path: file, fullPage: true });
+    await page.browser.run(['wait', '--fn', imagesLoadedScript]);
+    await page.screenshot(file);
   } finally {
     await page.close();
   }
@@ -422,7 +408,6 @@ export function indexMarkdown(
 }
 
 async function compareBoards(
-  browser: Browser,
   targets: readonly Target[],
   folder: string,
   found: Found,
@@ -454,7 +439,6 @@ async function compareBoards(
         `board-${theme}-1440.png`,
       );
       await composite(
-        browser,
         shot.file,
         board,
         `${shot.path ?? target.entry} · ${shot.state} · ${theme} · 1440`,
@@ -474,18 +458,14 @@ export function sweepStates(session: Pick<Session, 'projectHome'>): State[] {
 
 async function captureAll(
   instance: WebInstance,
-  browser: Browser,
   recorder: Recorder,
   targets: readonly Target[],
   folder: string,
   found: Found,
   capture: typeof captureSweepPage,
 ) {
-  const pairing = await browser.newContext();
-  const signed = await pair(await pairing.newPage(), instance, recorder).then(
-    () => pairing.storageState(),
-  );
-  await pairing.close();
+  let signed: Promise<SignedState> | undefined;
+  const signedIn = () => (signed ??= pairedState(instance, recorder));
   const session = await sessionOf(instance, recorder);
   const states = sweepStates(session);
   for (const state of states) {
@@ -515,7 +495,7 @@ async function captureAll(
           shot.path = path;
           await captureOnceMore(shot, () =>
             capture(
-              signed,
+              signedIn,
               new URL(path, instance.detail.web),
               shot,
               join(directory, `${theme}-${width}.png`),
@@ -544,22 +524,11 @@ export async function sweep(
     seeds: [],
     notes: [],
   };
-  const browser = await chromium.launch();
   try {
-    await captureAll(
-      instance,
-      browser,
-      recorder,
-      targets,
-      folder,
-      found,
-      capture,
-    );
-    await compareBoards(browser, targets, folder, found);
+    await captureAll(instance, recorder, targets, folder, found, capture);
+    await compareBoards(targets, folder, found);
   } catch (error) {
     found.notes.push(`The sweep stopped: ${firstLine(error)}`);
-  } finally {
-    await browser.close();
   }
   const safe = (text: string) => {
     const clean = redactor.text(recorder.scrub(text));

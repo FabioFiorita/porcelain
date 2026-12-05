@@ -33,21 +33,24 @@ export function readGitEffect<A, R>(
   worktreeId: string,
   work: Effect.Effect<A, GitIoFailure | GitPlatformFailure, R>,
 ): Effect.Effect<A, GitIoFailure, R | WorktreeRead> {
-  return admittedRead(
-    worktreeId,
-    work.pipe(
-      Effect.catchTag(
-        [
-          'GitCommandError',
-          'GitOutputLimitError',
-          'GitFilesystemError',
-          'RepositoryIdentityMismatchError',
-          'UnsupportedFilesystemIdentityError',
-          'UnsupportedRepositoryError',
-          'PlatformError',
-        ],
-        failedGit,
-      ),
+  return admittedRead(worktreeId, settleGitFailures(work));
+}
+
+export function settleGitFailures<A, R>(
+  work: Effect.Effect<A, GitIoFailure | GitPlatformFailure, R>,
+): Effect.Effect<A, GitIoFailure, R> {
+  return work.pipe(
+    Effect.catchTag(
+      [
+        'GitCommandError',
+        'GitOutputLimitError',
+        'GitFilesystemError',
+        'RepositoryIdentityMismatchError',
+        'UnsupportedFilesystemIdentityError',
+        'UnsupportedRepositoryError',
+        'PlatformError',
+      ],
+      failedGit,
     ),
   );
 }

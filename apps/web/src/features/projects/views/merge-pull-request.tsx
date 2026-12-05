@@ -1,9 +1,6 @@
 import { useId, useState } from 'react';
-import { Cause } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
 import {
   mergeButtonReason,
-  mergeFailureMessage,
   pullRequestMergeBlock,
   pullRequestMergeMethods,
   type PullRequestMergeMethod,
@@ -146,7 +143,7 @@ function MergeContent({
   const writeBlock = useWorkspaceWriteBlock(context);
   const options = pullRequestMergeMethods({ mergeMethods: methods });
   const [method, setMethod] = useState(options[0]?.method);
-  const { result, submit } = useMergePullRequest(
+  const { pending, failure, submit } = useMergePullRequest(
     context.connection,
     projectId,
     number,
@@ -167,7 +164,7 @@ function MergeContent({
           <Label htmlFor="merge-method">Method</Label>
           <Select
             value={method ?? null}
-            disabled={result.waiting}
+            disabled={pending}
             onValueChange={setMethod}
           >
             <SelectTrigger
@@ -187,16 +184,16 @@ function MergeContent({
           </Select>
         </div>
       )}
-      {AsyncResult.isFailure(result) && (
+      {failure && (
         <p role="alert" className="text-ui text-destructive">
-          {mergeFailureMessage(Cause.squash(result.cause))}
+          {failure}
         </p>
       )}
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={result.waiting}>Cancel</AlertDialogCancel>
+        <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
         <PendingButton
-          pending={result.waiting}
-          disabled={Boolean(writeBlock) || result.waiting || !chosen}
+          pending={pending}
+          disabled={Boolean(writeBlock) || pending || !chosen}
           aria-description={writeBlock}
           onClick={() => {
             if (chosen && !writeBlock)

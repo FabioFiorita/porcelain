@@ -1,8 +1,5 @@
 import { useAtomValue } from '@effect/atom-react';
-import { Option } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
-import { readProjectPullRequests } from '@porcelain/client/projects';
-import { pullRequestBase } from '@porcelain/client/projects/rules';
+import { pullRequestBaseOf } from '@porcelain/client/projects';
 import type { RuntimeConnection } from '@porcelain/client/transport';
 import type { Workspace } from '../../projects/index';
 
@@ -11,18 +8,11 @@ export function usePullRequestBase(
     connection: RuntimeConnection;
   },
 ) {
-  const pulls = Option.getOrUndefined(
-    AsyncResult.value(
-      useAtomValue(
-        readProjectPullRequests({
-          connection: workspace.connection,
-          projectId: workspace.scope.projectId,
-        }),
-      ),
-    ),
-  );
-  return pullRequestBase(
-    pulls?.kind === 'available' ? pulls.pullRequests : undefined,
-    workspace.worktree.branch ?? undefined,
+  return useAtomValue(
+    pullRequestBaseOf({
+      connection: workspace.connection,
+      projectId: workspace.scope.projectId,
+      branch: workspace.worktree.branch ?? undefined,
+    }),
   );
 }
