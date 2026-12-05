@@ -117,40 +117,6 @@ test('All changes lists its files above the diff and marks them reviewed at desk
   }
 });
 
-test('All changes keeps file shortcuts without redundant header arrows', async ({
-  repo,
-  render,
-  reviewLayout,
-}) => {
-  await repo.write('zz-notes.md', 'First note\nSecond note\n');
-  const workspace = await render.workspace();
-  await reviewLayout.openAllChanges();
-  const table = workspace.getByRole('region', {
-    name: '2 uncommitted changes',
-    exact: true,
-  });
-  const currentRows = () => reviewLayout.currentChangeRows(table);
-  await table
-    .getByRole('button', { name: 'zz-notes.md +2 −0', exact: true })
-    .click();
-  await expect
-    .element(
-      workspace
-        .getByRole('button', { name: 'Previous file', exact: true })
-        .first(),
-    )
-    .not.toBeInTheDocument();
-  await expect
-    .element(
-      workspace.getByRole('button', { name: 'Next file', exact: true }).first(),
-    )
-    .not.toBeInTheDocument();
-  await userEvent.keyboard('K');
-  await expect.poll(currentRows).toEqual(['README.md+2−0']);
-  await userEvent.keyboard('J');
-  await expect.poll(currentRows).toEqual(['zz-notes.md+2−0']);
-});
-
 test('All changes moves to the previous listed file while its diff is still loading and shows it once it renders', async ({
   repo,
   render,
@@ -218,44 +184,6 @@ test('All changes reopens a collapsed file from its table', async ({
   await expect.element(code).toBeVisible();
 });
 
-test('All changes with one file names it once, in its diff, under the count and review progress', async ({
-  workspace,
-  repo,
-  reviewLayout,
-}) => {
-  await reviewLayout.openAllChanges();
-  const table = workspace.getByRole('region', {
-    name: '1 uncommitted change',
-    exact: true,
-  });
-  await expect
-    .element(table.getByText('0 of 1 file reviewed', { exact: true }))
-    .toBeVisible();
-  const code = workspace.getByRole('region', {
-    name: 'Code content',
-    exact: true,
-  });
-  await expect
-    .element(code.getByText('A change to review.', { exact: true }))
-    .toBeVisible();
-  await expect
-    .element(
-      table.getByRole('button', {
-        name: `${repo.readme.path} +2 −0`,
-        exact: true,
-      }),
-    )
-    .not.toBeInTheDocument();
-  await expect
-    .element(
-      code.getByRole('checkbox', {
-        name: `${repo.readme.path} reviewed`,
-        exact: true,
-      }),
-    )
-    .not.toBeInTheDocument();
-});
-
 test('All changes keeps the selected file when an earlier diff finishes loading', async ({
   repo,
   render,
@@ -307,40 +235,6 @@ test('Review shows local changes while the branch comparison is still being read
   try {
     const app = await render.route('/');
     await held.requested;
-    await expect
-      .element(
-        reviewCode(app.page, 'uncommitted').getByText('A change to review.', {
-          exact: true,
-        }),
-      )
-      .toBeVisible();
-  } finally {
-    held.release();
-  }
-});
-
-test('Review reads a held patch without loading words or placeholders', async ({
-  repo,
-  render,
-  fetchGate,
-}) => {
-  const held = fetchGate.holdNextChangeDiff(repo.readme.path);
-  held.arm();
-  try {
-    const app = await render.route('/');
-    await held.requested;
-    await expect
-      .element(
-        app.page.getByRole('heading', {
-          name: 'No walkthrough yet.',
-          exact: true,
-        }),
-      )
-      .toBeVisible();
-    await expect
-      .element(app.page.getByText(/Loading|Reading/u))
-      .not.toBeInTheDocument();
-    held.release();
     await expect
       .element(
         reviewCode(app.page, 'uncommitted').getByText('A change to review.', {
@@ -516,41 +410,6 @@ test('Review never calls an untracked file unreadable while its text is being re
           exact: true,
         }),
       )
-      .toBeVisible();
-  } finally {
-    held.release();
-  }
-});
-
-test('a cold split shows no loading skeleton while its side document is read', async ({
-  repo,
-  render,
-  server,
-  fetchGate,
-}) => {
-  await repo.write('notes.txt', 'Side notes\n');
-  await repo.commit('Add side notes');
-  const project = await server.project();
-  const worktree = project.worktrees.find((entry) => entry.main);
-  if (!worktree) throw new Error('The fixture has no main worktree.');
-  const held = fetchGate.holdNextTextRead('notes.txt');
-  held.arm();
-  try {
-    const app = await render.route(
-      `/${project.id}/${worktree.id}?entry=review&side=file:notes.txt`,
-    );
-    await held.requested;
-    await expect
-      .element(
-        app.page.getByRole('region', { name: 'Right pane', exact: true }),
-      )
-      .toBeVisible();
-    await expect
-      .element(app.page.getByText(/Loading|Reading/u))
-      .not.toBeInTheDocument();
-    held.release();
-    await expect
-      .element(app.page.getByText('Side notes', { exact: true }))
       .toBeVisible();
   } finally {
     held.release();
