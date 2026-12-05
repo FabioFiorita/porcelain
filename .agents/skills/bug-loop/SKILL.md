@@ -19,7 +19,7 @@ Decide one verdict with `$L triage <issue> --verdict ... --reason ...`:
 - `expected`, `duplicate`, `existing-fix`, `unclear`: stop, and say why on the issue.
 - `needs-decision`: the fix changes product behaviour the report leaves open (the issue says "decide", or two reasonable behaviours conflict). Stop and bring the question to the owner with a recommendation.
 
-No feature map covers the feature: stop as `unclear` rather than inventing a path.
+For the server, the route's contract in `packages/contracts/src` is the map. No map covers the feature: stop as `unclear` rather than inventing a path.
 
 ## 2. Reproduce twice
 

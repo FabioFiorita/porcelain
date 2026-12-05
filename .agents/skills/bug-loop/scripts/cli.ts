@@ -194,7 +194,9 @@ async function main(args: readonly string[]): Promise<string> {
           },
           (map) =>
             surface !== undefined &&
-            map.startsWith(`.agents/skills/${surface}-verify/features/`) &&
+            (map.startsWith(`.agents/skills/${surface}-verify/features/`) ||
+              (surface === 'server' &&
+                map.startsWith('packages/contracts/src/'))) &&
             existsSync(join(root, map)),
           now(),
         ),

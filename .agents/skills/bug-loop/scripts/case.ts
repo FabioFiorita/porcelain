@@ -162,7 +162,7 @@ export function triage(
     );
   if (input.map === undefined || !mapExists(input.map))
     throw new Refusal(
-      `feature map ${input.map} does not exist; pick one under .agents/skills/${input.surface}-verify/features, or stop the case if no map covers the feature`,
+      `feature map ${input.map} does not exist; pick one under .agents/skills/${input.surface}-verify/features${input.surface === 'server' ? ' or the route contract under packages/contracts/src' : ''}, or stop the case if no map covers the feature`,
     );
   return { ...record, stage: 'reproduce', triage: input };
 }
