@@ -69,7 +69,7 @@ function SettingItem({
 }) {
   return (
     <Item>
-      <ItemContent className="min-w-0">
+      <ItemContent>
         <ItemTitle>{label}</ItemTitle>
         {description && <ItemDescription>{description}</ItemDescription>}
       </ItemContent>

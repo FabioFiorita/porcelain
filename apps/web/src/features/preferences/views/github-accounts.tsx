@@ -112,8 +112,8 @@ function ProjectAccount({
   const resetLabel = `Use the detected account for ${project.name}`;
   return (
     <Item>
-      <ItemContent className="min-w-0">
-        <ItemTitle className="max-w-full min-w-0">
+      <ItemContent>
+        <ItemTitle>
           <TruncatedText text={project.name} />
         </ItemTitle>
         {account?.repository && (
