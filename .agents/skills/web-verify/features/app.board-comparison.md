@@ -697,13 +697,7 @@ Names without `.html` are also accepted for the first mapped screen using that H
           "selector": "[aria-label=\"Commits\"] [aria-pressed=\"true\"] [data-slot=\"tooltip-trigger\"]",
           "index": 0
         },
-        "properties": [
-          "fontSize",
-          "lineHeight",
-          "fontWeight",
-          "letterSpacing",
-          "colour"
-        ]
+        "properties": ["fontSize", "lineHeight", "letterSpacing", "colour"]
       }
     ],
     "reveal": [
