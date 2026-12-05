@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   mkdtempSync,
   readFileSync,
@@ -7,9 +7,9 @@ import {
   existsSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vite-plus/test';
-import { prove } from './git.ts';
+import { prove, unitTestCommand } from './git.ts';
 
 let repository: string;
 let base: string;
@@ -100,5 +100,31 @@ it('refuses a test that did not change since the base', () => {
     prove(repository, base, ['value.spec.ts'], check, 'value is not 2'),
   ).toThrow(
     'value.spec.ts did not change since the base; the proving test must be new or changed with the fix, so it fails on the base',
+  );
+});
+
+const checkout = resolve(import.meta.dirname, '../../../..');
+
+it('runs a passing unit spec with an exit code of 0 by default', () => {
+  const command = unitTestCommand(checkout, [
+    '.agents/skills/bug-loop/scripts/case.spec.ts',
+  ]);
+  const run = spawnSync('sh', ['-c', command], {
+    cwd: checkout,
+    encoding: 'utf8',
+    env: { ...process.env, CI: '1' },
+  });
+  expect({ command, exit: run.status }).toEqual({
+    command:
+      'pnpm test --project @porcelain/verification .agents/skills/bug-loop/scripts/case.spec.ts',
+    exit: 0,
+  });
+});
+
+it('asks for a runner when a test is outside the unit projects', () => {
+  expect(() =>
+    unitTestCommand(checkout, ['apps/web/spec/e2e/access-disconnect.e2e.ts']),
+  ).toThrow(
+    'apps/web/spec/e2e/access-disconnect.e2e.ts is not in a unit test project; pass --command with the runner that runs it',
   );
 });

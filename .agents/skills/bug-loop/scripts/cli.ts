@@ -26,7 +26,14 @@ import {
   verifyAfter,
 } from './case.ts';
 import { intake } from './evidence.ts';
-import { changedSince, clean, head, prove, splitChanges } from './git.ts';
+import {
+  changedSince,
+  clean,
+  head,
+  prove,
+  splitChanges,
+  unitTestCommand,
+} from './git.ts';
 import { contextMarkdown, readContext } from './github.ts';
 import { attachments, pullRequestBody } from './report.ts';
 
@@ -245,7 +252,7 @@ async function main(args: readonly string[]): Promise<string> {
         root,
         record.base,
         tests,
-        string(values.command) ?? `pnpm test ${tests.join(' ')}`,
+        string(values.command) ?? unitTestCommand(root, tests),
         failsWith,
       );
       const updated = proved(record, proof);
@@ -281,7 +288,15 @@ async function main(args: readonly string[]): Promise<string> {
         ),
         { mode: 0o600 },
       );
-      return `body ${join(folder, 'body.md')}\nrun from ${folder}: gh pr create --draft --body-file body.md ${files.map((file) => `--attach ${file}`).join(' ')}\nfill the body's placeholders before opening it\n`;
+      const branch = execFileSync('git', ['branch', '--show-current'], {
+        cwd: root,
+        encoding: 'utf8',
+      }).trim();
+      if (branch === '')
+        throw new Refusal(
+          'the checkout is not on a branch; commit the fix on a branch and push it before opening the pull request',
+        );
+      return `body ${join(folder, 'body.md')}\nrun from ${folder}: gh pr create --draft --repo ${record.repository} --head ${branch} --title '<what the fix does, one imperative sentence>' --body-file body.md ${files.map((file) => `--attach ${file}`).join(' ')}\nfill the title and the body's placeholders before opening it\n`;
     }
     case 'stop': {
       const record = store.load(issueNumber(issue));
