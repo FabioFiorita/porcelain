@@ -29,19 +29,6 @@ function Message({
   );
 }
 
-function MessageAvatar({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="message-avatar"
-      className={cn(
-        'flex w-fit min-w-8 shrink-0 items-center justify-center self-end overflow-hidden rounded-full bg-muted group-has-data-[slot=message-footer]/message:-translate-y-8',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 function MessageContent({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -68,24 +55,4 @@ function MessageHeader({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-function MessageFooter({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="message-footer"
-      className={cn(
-        'flex max-w-full min-w-0 items-center px-2.5 text-[0.625rem] font-medium text-muted-foreground group-has-data-[variant=ghost]/message:px-0 group-data-[align=end]/message:justify-end',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export {
-  MessageGroup,
-  Message,
-  MessageAvatar,
-  MessageContent,
-  MessageFooter,
-  MessageHeader,
-};
+export { MessageGroup, Message, MessageContent, MessageHeader };

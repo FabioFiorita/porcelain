@@ -7,7 +7,6 @@ import {
   CommandInput as CommandInputPrimitive,
   CommandItem as CommandItemPrimitive,
   CommandList as CommandListPrimitive,
-  CommandSeparator as CommandSeparatorPrimitive,
 } from '@ui-sdk/react/command';
 import {
   Dialog,
@@ -196,19 +195,6 @@ function CommandGroup({
   );
 }
 
-function CommandSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandSeparatorPrimitive>) {
-  return (
-    <CommandSeparatorPrimitive
-      data-slot="command-separator"
-      className={cn('-mx-1 my-1 h-px bg-border/50', className)}
-      {...props}
-    />
-  );
-}
-
 function CommandItem({
   className,
   children,
@@ -231,22 +217,6 @@ function CommandItem({
   );
 }
 
-function CommandShortcut({
-  className,
-  ...props
-}: React.ComponentProps<'span'>) {
-  return (
-    <span
-      data-slot="command-shortcut"
-      className={cn(
-        'ml-auto text-[0.625rem] tracking-widest text-muted-foreground group-data-highlighted/command-item:text-foreground',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 export {
   Command,
   CommandDialog,
@@ -255,7 +225,5 @@ export {
   CommandEmpty,
   CommandGroup,
   CommandItem,
-  CommandShortcut,
-  CommandSeparator,
   commandItemValue,
 };

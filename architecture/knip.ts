@@ -149,7 +149,7 @@ export default {
       ],
       project: ['src/**/*.{ts,tsx,css}', 'spec/**/*.{ts,tsx}'],
       ignoreIssues: {
-        'src/components/ui/**': ['exports', 'types', 'nsExports', 'nsTypes'],
+        'src/components/ui/**': [],
       },
     },
     'apps/mobile': {

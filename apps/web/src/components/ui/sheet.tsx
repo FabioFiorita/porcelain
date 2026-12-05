@@ -6,7 +6,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-  DialogTrigger,
 } from '@ui-sdk/react/dialog';
 import { cn } from '@/shared/lib/utils';
 import { pageRoot } from '@/components/ui/page-root';
@@ -20,14 +19,6 @@ import { XIcon } from 'lucide-react';
 
 function Sheet(props: React.ComponentProps<typeof SheetRoot>) {
   return <SheetRoot data-slot="sheet" container={pageRoot()} {...props} />;
-}
-
-function SheetTrigger(props: React.ComponentProps<typeof DialogTrigger>) {
-  return <DialogTrigger data-slot="sheet-trigger" {...props} />;
-}
-
-function SheetClose(props: React.ComponentProps<typeof DialogClose>) {
-  return <DialogClose data-slot="sheet-close" {...props} />;
 }
 
 function SheetOverlay({
@@ -102,16 +93,6 @@ function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-function SheetFooter({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="sheet-footer"
-      className={cn('mt-auto flex flex-col gap-2 p-6', className)}
-      {...props}
-    />
-  );
-}
-
 function SheetTitle({
   className,
   ...props
@@ -141,13 +122,4 @@ function SheetDescription({
   );
 }
 
-export {
-  Sheet,
-  SheetTrigger,
-  SheetClose,
-  SheetContent,
-  SheetHeader,
-  SheetFooter,
-  SheetTitle,
-  SheetDescription,
-};
+export { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription };
