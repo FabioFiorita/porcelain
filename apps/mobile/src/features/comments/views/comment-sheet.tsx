@@ -10,6 +10,7 @@ import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Empty } from '../../../components/ui/empty';
 import { Input } from '../../../components/ui/input';
+import { useAskBeforeDiscarding } from '../../../components/ui/leave-guard';
 import { Sheet } from '../../../components/ui/sheet';
 import { Spinner } from '../../../components/ui/spinner';
 import { Text } from '../../../components/ui/text';
@@ -110,13 +111,20 @@ export function CommentForm({
   const save = useSaveComment(workspace);
   const blocked = useWritesBlocked(workspace.connection.environmentId);
   const trimmed = text.trim();
+  const release = useAskBeforeDiscarding(
+    trimmed !== (comment?.text ?? '').trim(),
+  );
+  const done = () => {
+    release();
+    onClose();
+  };
   const submit = () => {
     if (!trimmed || save.waiting || blocked) return;
     Keyboard.dismiss();
     void (
       comment ? save.edit(comment.id, trimmed) : save.add(anchor, trimmed)
     ).then((view) => {
-      if (view) onClose();
+      if (view) done();
     });
   };
   return (
@@ -147,7 +155,7 @@ export function CommentForm({
           workspace={workspace}
           commentId={comment.id}
           blocked={blocked}
-          onDeleted={onClose}
+          onDeleted={done}
         />
       ) : null}
       <Text variant="caption" tone="muted">
