@@ -1,8 +1,8 @@
-import { useRouter, useSegments } from 'expo-router';
+import { useSegments } from 'expo-router';
 import type { IconName } from '../components/ui/icon';
 import { Rail, RailItem } from '../components/ui/rail';
 import { useWorktreeDrawer } from '../features/projects';
-import { tabHref } from '../shared/rules/tab-href';
+import { useOpenTab } from '../shared/application/open-tab';
 import type { TabIconName } from '../shared/icons/icon';
 import { appTabs, type WorktreeTab } from './app-tab-list';
 
@@ -26,11 +26,11 @@ function useSection(): WorktreeTab | undefined {
 }
 
 function useOpenSection() {
-  const router = useRouter();
+  const openTab = useOpenTab();
   const drawer = useWorktreeDrawer();
   return (root: WorktreeTab) => {
     drawer.close();
-    router.navigate(tabHref(root));
+    openTab(root);
   };
 }
 

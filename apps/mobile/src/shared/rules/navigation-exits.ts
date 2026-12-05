@@ -11,8 +11,6 @@ export type NavigationLevel = {
     | undefined;
 };
 
-const NESTED_SHEETS = new Set(['pair-computer', 'scan-pairing-link']);
-
 export function navigationExits(root: NavigationLevel | undefined): {
   back: boolean;
   close: string | undefined;
@@ -27,7 +25,7 @@ export function navigationExits(root: NavigationLevel | undefined): {
     const presented =
       routes.some((route) => route.name === '(tabs)') &&
       current?.name !== '(tabs)';
-    if (presented || NESTED_SHEETS.has(current?.name ?? '')) close = level.key;
+    if (presented) close = level.key;
     level = current?.state;
   }
   return { back, close };
