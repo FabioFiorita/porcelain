@@ -236,9 +236,6 @@ importers:
       effect:
         specifier: 4.1.2
         version: 4.1.2
-      playwright:
-        specifier: 1.64.1
-        version: 1.64.1
     devDependencies:
       '@porcelain/kernel':
         specifier: workspace:*
