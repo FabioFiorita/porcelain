@@ -73,10 +73,4 @@ function ScrollStripViewport({
   );
 }
 
-export {
-  ScrollArea,
-  ScrollAreaRoot,
-  ScrollAreaViewport,
-  ScrollBar,
-  ScrollStripViewport,
-};
+export { ScrollArea, ScrollAreaRoot, ScrollBar, ScrollStripViewport };

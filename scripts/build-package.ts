@@ -278,6 +278,11 @@ If LAN starts listening after startup, systemd writes the warning to
 to see the sharing status and warning in your terminal. Sharing is kept in the
 data directory, so it survives restarts and updates.
 
+The service writes its output to \`stdout.log\` and \`stderr.log\` in
+\`~/.local/share/porcelain/service/logs\`. Each stays under 5 MiB: when one
+fills up, its most recent lines move to a \`.1\` file beside it and it starts
+over.
+
 Updates stop the service and back up SQLite before the new runtime can migrate
 it. An older CLI refuses to replace a newer runtime unless
 \`service update --allow-downgrade\` is explicit. Uninstall removes the

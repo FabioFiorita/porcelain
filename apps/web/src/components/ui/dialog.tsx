@@ -6,7 +6,6 @@ import {
   DialogContent as DialogContentPrimitive,
   DialogDescription as DialogDescriptionPrimitive,
   DialogTitle as DialogTitlePrimitive,
-  DialogTrigger as DialogTriggerPrimitive,
   createDialogController,
   type DialogController,
 } from '@ui-sdk/react/dialog';
@@ -63,12 +62,6 @@ function Dialog<Payload = unknown>({
       {typeof children === 'function' ? children(payload) : children}
     </DialogRoot>
   );
-}
-
-function DialogTrigger(
-  props: React.ComponentProps<typeof DialogTriggerPrimitive>,
-) {
-  return <DialogTriggerPrimitive data-slot="dialog-trigger" {...props} />;
 }
 
 function DialogClose(props: React.ComponentProps<typeof DialogClosePrimitive>) {
@@ -214,7 +207,5 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
   DialogTitle,
-  DialogTrigger,
 };

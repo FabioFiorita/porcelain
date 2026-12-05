@@ -1577,6 +1577,31 @@ export const saveBoth = Atom.writable(
     errors: 2,
   },
   {
+    rule: 'web-no-loading-placeholders',
+    path: 'apps/web/src/features/files/views/probe-view.tsx',
+    valid:
+      'export const view = <span aria-busy className="my-3 block aspect-video max-w-120" />;',
+    invalid:
+      'export const view = <span aria-busy className="my-3 block aspect-video max-w-120 animate-pulse rounded-lg bg-muted" />;',
+    errors: 1,
+  },
+  {
+    rule: 'web-no-loading-placeholders',
+    path: 'apps/web/src/components/ui/skeleton.tsx',
+    valid: "export const className = 'rounded-md bg-muted';",
+    invalid:
+      "export const className = cn('animate-pulse rounded-md bg-muted', extra);",
+    errors: 1,
+  },
+  {
+    rule: 'web-no-loading-placeholders',
+    path: 'apps/mobile/src/features/files/views/file-screen.tsx',
+    valid: 'export const view = <View className="h-6 w-24" />;',
+    invalid:
+      'export const view = <View className={`h-6 ${wide} animate-pulse`} />;',
+    errors: 1,
+  },
+  {
     rule: 'web-views-no-iife',
     path: 'apps/web/src/features/files/views/probe-view.tsx',
     valid:

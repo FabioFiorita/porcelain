@@ -58,6 +58,9 @@
     "@porcelain/kernel": "workspace:*",
     "@porcelain/server": "workspace:*",
     "@types/react": "19.3.0",
-    "tsx": "4.23.13"
+    "@types/semver": "7.8.0",
+    "semver": "7.8.5",
+    "tsx": "4.23.13",
+    "yaml": "2.9.0"
   }
 }

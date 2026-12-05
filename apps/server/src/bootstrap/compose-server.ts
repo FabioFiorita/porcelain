@@ -66,6 +66,7 @@ import { filesystemProjectFolderReaderLayer } from '../adapters/projects/filesys
 import { inMemoryWorktreeCatalogStoreLayer } from '../adapters/projects/in-memory-worktree-catalog-store.ts';
 import { randomIdSourceLayer } from '../adapters/runtime/random-id-source.ts';
 import { StderrLogger } from '../adapters/runtime/stderr-logger.ts';
+import { openServiceLogTrimmer } from '../adapters/runtime/service-log-trimmer.ts';
 import { filesystemWebRootReaderLayer } from '../adapters/web/filesystem-web-root-reader.ts';
 import { operationDeadline } from '../config/operation-deadline.ts';
 import { type Limits } from '../config/limits.ts';
@@ -442,6 +443,16 @@ function serverResources(
             'ping-live-clients',
             { execute: liveConnections.ping },
             { every: limits.liveUpdates.ping },
+            logger,
+            observability,
+          ),
+          yield* makeIntervalJob(
+            'trim-service-logs',
+            yield* openServiceLogTrimmer(
+              settings.serviceLogDirectory,
+              limits.serverLogBytes,
+            ),
+            { atStart: true, every: limits.jobs.trimServiceLogs },
             logger,
             observability,
           ),
