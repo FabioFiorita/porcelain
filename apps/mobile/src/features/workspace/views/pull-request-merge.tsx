@@ -114,7 +114,7 @@ export function PullRequestMergeArea({
                 label="Open Walkthrough"
                 variant="plain"
                 size="sm"
-                onPress={() => openTab('walkthrough')}
+                onPress={() => openTab('walkthrough', 'tab-root')}
               />
             ) : undefined
           }

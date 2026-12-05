@@ -1,36 +1,47 @@
 import type { NavigationLevel } from './navigation-exits';
 import type { TabRoot } from './tab-href';
 
-export type TabSwitchAction = {
-  type: 'POP_TO' | 'JUMP_TO';
-  payload: { name: string };
+type TabSwitchAction = {
+  type: 'JUMP_TO' | 'POP_TO_TOP';
+  payload?: { name: string };
   target: string;
 };
+
+export type TabSwitch =
+  | { kind: 'switch'; actions: TabSwitchAction[] }
+  | { kind: 'covered' }
+  | { kind: 'unmounted' };
 
 export function tabSwitch(
   root: NavigationLevel | undefined,
   tab: TabRoot,
-): TabSwitchAction[] {
+  landing: 'where-it-was' | 'tab-root',
+): TabSwitch {
   for (let level = root; level;) {
     const routes = level.routes ?? [];
     const index = level.index ?? routes.length - 1;
     const tabs = routes.find((route) => route.name === '(tabs)');
     if (tabs) {
       const tabsKey = tabs.state?.key;
-      if (!tabsKey || !level.key) return [];
-      const jump: TabSwitchAction = {
-        type: 'JUMP_TO',
-        payload: { name: `(${tab})` },
-        target: tabsKey,
+      if (!tabsKey) return { kind: 'unmounted' };
+      if (routes[index]?.name !== '(tabs)') return { kind: 'covered' };
+      const name = `(${tab})`;
+      const stack = tabs.state?.routes?.find(
+        (route) => route.name === name,
+      )?.state;
+      const deeper =
+        landing === 'tab-root' && stack?.key && (stack.index ?? 0) > 0
+          ? [{ type: 'POP_TO_TOP' as const, target: stack.key }]
+          : [];
+      return {
+        kind: 'switch',
+        actions: [
+          { type: 'JUMP_TO', payload: { name }, target: tabsKey },
+          ...deeper,
+        ],
       };
-      return routes[index]?.name === '(tabs)'
-        ? [jump]
-        : [
-            { type: 'POP_TO', payload: { name: '(tabs)' }, target: level.key },
-            jump,
-          ];
     }
     level = routes[index]?.state;
   }
-  return [];
+  return { kind: 'unmounted' };
 }
