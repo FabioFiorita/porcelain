@@ -1497,11 +1497,11 @@ export const saveBoth = Atom.writable(
   },
   {
     rule: 'mobile-tabs-are-the-anchor',
-    path: 'apps/mobile/src/features/workspace/views/probe.tsx',
+    path: 'apps/mobile/src/app/(settings)/open/probe.tsx',
     valid:
-      "import { Redirect, useRouter } from 'expo-router'; export const Pair = () => <Redirect href='/pair-computer' />; export const usePair = () => { const router = useRouter(); return () => router.replace('/pair-computer'); };",
+      "import { Redirect, useRouter } from 'expo-router'; export const Pair = () => <Redirect href='/pair-computer' />; export const usePair = () => { const router = useRouter(); return (path) => { router.replace('/pair-computer'); return path.replace('/(tabs)', ''); }; };",
     invalid:
-      "import { Redirect, useRouter } from 'expo-router'; import { tabHref } from '../../../shared/rules/tab-href'; export const Back = () => <Redirect href={tabHref('files')} />; export const useBack = () => { const router = useRouter(); return () => router.replace(`/(tabs)/(files)/files`); };",
+      "import { Redirect, useRouter } from 'expo-router'; import { tabHref } from '../../../shared/rules/tab-href'; export const Back = () => <Redirect href={tabHref('files')} />; export const useBack = () => { const router = useRouter(); return () => router.replace({ pathname: `/(tabs)/(files)/files` }); };",
     errors: 2,
   },
   {

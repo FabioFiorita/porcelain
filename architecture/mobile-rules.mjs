@@ -30,9 +30,9 @@ export const mobileRules = {
   'mobile-tabs-are-the-anchor': {
     create(context) {
       const path = context.filename.replaceAll('\\', '/');
-      if (!path.includes('/apps/mobile/src/')) return {};
+      if (!path.includes('/apps/mobile/src/app/')) return {};
       const message =
-        'Return to the tabs with router.dismissTo(tabHref(...)), because the root stack always keeps the tabs as its anchor: a Redirect or replace into /(tabs) stacks a second copy of them, and the iOS edge back swipe then pops to the hidden copy on another tab.';
+        'Leave a route file for the tabs with router.dismissTo(tabHref(...)), because the root stack always keeps the tabs as its anchor: a Redirect or router.replace into /(tabs) stacks a second copy of them, and the iOS edge back swipe then pops to the hidden copy on another tab.';
       const router = importedFrom(
         context.sourceCode.ast,
         (source) => source === 'expo-router',
@@ -46,6 +46,13 @@ export const mobileRules = {
         (node?.type === 'CallExpression' &&
           node.callee.type === 'Identifier' &&
           node.callee.name === 'tabHref') ||
+        (node?.type === 'ObjectExpression' &&
+          node.properties.some(
+            (property) =>
+              property.type === 'Property' &&
+              (property.key.name ?? property.key.value) === 'pathname' &&
+              intoTabs(property.value),
+          )) ||
         (node?.type === 'JSXExpressionContainer' && intoTabs(node.expression));
       return {
         JSXOpeningElement(node) {
@@ -64,6 +71,8 @@ export const mobileRules = {
         CallExpression(node) {
           if (
             node.callee.type === 'MemberExpression' &&
+            node.callee.object.type === 'Identifier' &&
+            node.callee.object.name === 'router' &&
             node.callee.property.type === 'Identifier' &&
             node.callee.property.name === 'replace' &&
             intoTabs(node.arguments[0])

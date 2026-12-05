@@ -21,7 +21,7 @@ Open the development scheme at `/worktrees` or an old `/open/reviews/<id>` link.
 
 ## Driving it with agent-device
 
-Open both warm and cold links. The old destination returns to Worktrees without crashing. After a cold launch and after each unknown link, switch to Files and swipe right from the very left edge: the worktree drawer opens, and the screen never slides away to reveal another tab. Open Settings and return. Pairing links retain their own form and validation; follow [pairing link](access.pairing-link.md).
+Open both warm and cold links. The old destination returns to the tabs on Walkthrough without crashing. After a cold launch and after each unknown link, switch to Files and swipe right from the very left edge: the worktree drawer opens, and the screen never slides away to reveal another tab. Open Settings and return. Pairing links retain their own form and validation; follow [pairing link](access.pairing-link.md).
 
 ## Gotchas
 
