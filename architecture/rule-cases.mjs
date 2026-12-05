@@ -1602,6 +1602,41 @@ export const saveBoth = Atom.writable(
     errors: 1,
   },
   {
+    rule: 'web-interface-copy',
+    path: 'apps/web/src/features/files/views/probe-view.tsx',
+    valid:
+      'export const View = ({ from, to }) => <form><p>Saved. Pick a file, then open it.</p><span>{from} → {to}</span><span>—</span><span>Lines 1–3</span><Button type="submit" aria-label="Save password">Save password</Button></form>;',
+    invalid:
+      'export const View = () => <form><p>Saved — pick a file.</p><Button>Submit</Button><a aria-label="Learn more">Read the docs →</a><p>{\'A seamless review\'}</p></form>;',
+    errors: 5,
+  },
+  {
+    rule: 'web-interface-copy',
+    path: 'packages/client/src/features/files/rules/probe.ts',
+    valid:
+      "export const title = (name) => `${name} · Porcelain`; export const separator = ' - ';",
+    invalid:
+      "export const failure = 'Porcelain could not leverage the cache.';",
+    errors: 1,
+  },
+  {
+    rule: 'web-no-eyebrows',
+    path: 'apps/web/src/app/probe-dialog.tsx',
+    valid:
+      'export const Heading = () => <h3 className="mb-1 text-xs font-medium text-muted-foreground" />; export const kbd = \'uppercase font-mono\';',
+    invalid:
+      'export const Heading = () => <h3 className="text-xs tracking-wide uppercase" />; export const label = `md:uppercase md:tracking-widest`;',
+    errors: 2,
+  },
+  {
+    rule: 'web-no-eyebrows',
+    path: 'apps/mobile/src/features/files/views/probe-screen.tsx',
+    valid: 'export const Label = () => <Text className="text-caption" />;',
+    invalid:
+      'export const Label = () => <Text className="text-caption uppercase tracking-[0.2em]" />;',
+    errors: 1,
+  },
+  {
     rule: 'web-views-no-iife',
     path: 'apps/web/src/features/files/views/probe-view.tsx',
     valid:
