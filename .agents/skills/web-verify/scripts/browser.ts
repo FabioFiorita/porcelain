@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -26,6 +27,23 @@ export async function pairedState(
   recorder: Recorder,
   label = 'Sweep browser',
 ): Promise<SignedState> {
+  const file = join(instance.folder, `paired-${randomUUID().slice(0, 8)}.json`);
+  try {
+    await savePairedState(instance, recorder, label, file);
+    return Schema.decodeUnknownSync(signedSchema)(
+      JSON.parse(await readFile(file, 'utf8')),
+    );
+  } finally {
+    await rm(file, { force: true });
+  }
+}
+
+export async function savePairedState(
+  instance: WebInstance,
+  recorder: Recorder,
+  label: string,
+  file: string,
+): Promise<void> {
   const grant = await issuedLink(
     instance.detail.manifest,
     label,
@@ -33,8 +51,9 @@ export async function pairedState(
     recorder,
   );
   recorder.secret(grant.code);
-  const file = join(instance.folder, `paired-${grant.code.slice(-8)}.json`);
-  const browser = new BrowserSession(`pair-${instance.id}`);
+  const browser = new BrowserSession(
+    `pair-${instance.id}-${label.toLowerCase().replaceAll(' ', '-')}`,
+  );
   try {
     await browser.run([
       'open',
@@ -48,12 +67,8 @@ export async function pairedState(
       String(pairedMs),
     ]);
     await browser.run(['state', 'save', file]);
-    return Schema.decodeUnknownSync(signedSchema)(
-      JSON.parse(await readFile(file, 'utf8')),
-    );
   } finally {
     await browser.close();
-    await rm(file, { force: true });
   }
 }
 

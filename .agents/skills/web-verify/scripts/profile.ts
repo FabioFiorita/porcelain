@@ -4,15 +4,13 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Schema } from 'effect';
-import type { Recorder } from '@porcelain/server/kit/isolated-server';
-import { pairingLink } from '@porcelain/contracts/access';
 import { Refusal, Usage } from '../../verify-core/cli.ts';
 import { buildIdentity } from '../../verify-core/connection.ts';
 import { DevTools } from '../../verify-core/devtools.ts';
-import { issuedLink } from '../../verify-core/fixtures.ts';
 import { repositoryRoot } from '../../verify-core/registry.ts';
 import { BrowserSession, journeySteps } from './agent-browser.ts';
 import { firstLine } from './attempts.ts';
+import { savePairedState } from './browser.ts';
 import { registry, type WebInstance } from './instance.ts';
 import {
   type Conditions,
@@ -36,7 +34,6 @@ import { resolved } from './sweep.ts';
 const heights: Record<number, number> = { 1440: 900, 1080: 810, 414: 896 };
 const cpuRates = [1, 2, 4, 6] as const;
 const maxRuns = 20;
-const pairedMs = 30_000;
 const withheld = 'A secret survived redaction, so this record was withheld.\n';
 
 type ProfileOptions = {
@@ -223,37 +220,6 @@ export function portableRoute(
     .join('/');
 }
 
-async function pairedState(
-  instance: WebInstance,
-  file: string,
-  recorder: Recorder,
-) {
-  const grant = await issuedLink(
-    instance.detail.manifest,
-    'Profile browser',
-    false,
-    recorder,
-  );
-  recorder.secret(grant.code);
-  const browser = new BrowserSession(`profile-${instance.id}-pairing`);
-  try {
-    await browser.run([
-      'open',
-      `${instance.detail.web}${pairingLink({ addresses: [''], code: grant.code, environmentId: grant.environmentId })}`,
-    ]);
-    await browser.run([
-      'wait',
-      '--fn',
-      "location.pathname !== '/pair' && location.hash === ''",
-      '--timeout',
-      String(pairedMs),
-    ]);
-    await browser.run(['state', 'save', file]);
-  } finally {
-    await browser.close();
-  }
-}
-
 const sampleSchema = Schema.Struct({
   settledMs: Schema.Number,
   journeyMs: Schema.Number,
@@ -399,7 +365,7 @@ export async function profile(
   const files: Record<string, string> = {};
   let hot: HotFunction[] = [];
   try {
-    await pairedState(instance, state, recorder);
+    await savePairedState(instance, recorder, 'Profile browser', state);
     for (let run = 1; run <= options.runs; run += 1) {
       const result = await runOnce(setup, `profile-${instance.id}-${run}`);
       if (result.sample !== undefined) samples.push(result.sample);
