@@ -8,7 +8,7 @@ import {
   pairFromElsewhere,
   watching,
 } from '../kit/reads.ts';
-import { read } from '../kit/requests.ts';
+import { owner, read } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
 import { record, type HttpRequest, type Session } from '../kit/session.ts';
 
@@ -88,12 +88,14 @@ test('renaming keeps the icon and changing the icon keeps the name', async ({
   });
 });
 
-test('clearing the icon leaves the environment without one', async ({
+test('the owner clears the icon from its socket and the environment has none', async ({
   session,
 }) => {
   await read(session, setIcon('server'));
 
-  const response = await session.send(setIcon(null));
+  const response = await session.send(
+    owner({ method: 'PUT', path: '/environment/icon', body: { icon: null } }),
+  );
 
   expect(response.status).toBe(200);
   expect(record(response.body)).not.toHaveProperty('icon');

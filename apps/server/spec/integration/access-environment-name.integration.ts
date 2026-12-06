@@ -8,6 +8,7 @@ import {
   pairFromElsewhere,
   watching,
 } from '../kit/reads.ts';
+import { owner, read } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
 import { record, type HttpRequest, type Session } from '../kit/session.ts';
 
@@ -53,10 +54,14 @@ test('the owner names the environment with the spaces trimmed and live viewers h
   });
 });
 
-test('clearing the environment name goes back to the host name', async ({
+test('the owner clears the name from its socket and it goes back to the host name', async ({
   session,
 }) => {
-  const response = await session.send(rename(null));
+  await read(session, rename('Workstation'));
+
+  const response = await session.send(
+    owner({ method: 'PUT', path: '/environment/name', body: { name: null } }),
+  );
 
   expect(response.status).toBe(200);
   expect(response.body).toMatchObject({ custom: false });
