@@ -86,7 +86,7 @@ The list draws only the rows near the view, so browser find-in-page misses most 
 
 1. With at least two commits and an uncommitted file, type part of one subject. Expect only that row, no "Uncommitted changes".
 2. Type a 7-character id in capitals. Expect only that commit.
-3. Type text no commit has. In a short history expect the line "No commits match."; with older pages left expect "No matches in the latest 100 commits." and button "Search older commits", which reads up to ten more pages and stops at the first new match or the start of history.
+3. Type text no commit has. In a short history expect the line "No commits match."; with older pages left expect "No matches in the latest N commits." (N is what is loaded) and button "Search older commits", which reads up to ten more pages and stops at the first new match or the start of history.
 4. Press Escape (or the searchbox's clear button). Expect the full graph, "Uncommitted changes" and the saved reading position back.
 
 Automated coverage: `history-search.test.tsx`, `search.spec.ts`, `search-older-commits.spec.ts`. Open graph shows the whole graph without the search.

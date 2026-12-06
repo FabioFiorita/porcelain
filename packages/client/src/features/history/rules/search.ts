@@ -1,4 +1,3 @@
-import { counted } from '../../changes/rules/counted.ts';
 import type { HistoryEnd } from './presentation.ts';
 
 type SearchableCommit = {
@@ -33,6 +32,6 @@ export function historySearch<Commit extends SearchableCommit>(
         ? undefined
         : window.end.kind === 'end'
           ? 'No commits match.'
-          : `No matches in the latest ${counted(window.commits.length, 'commit')}.`,
+          : `No matches in the latest ${window.commits.length} ${window.commits.length === 1 ? 'commit' : 'commits'}.`,
   };
 }

@@ -54,7 +54,10 @@ const searched = Effect.fn(function* (
     subject.registry,
     readHistoryWindow(selection),
   );
-  return { subjects: window.commits.map((entry) => entry.subject), end: window.end };
+  return {
+    subjects: window.commits.map((entry) => entry.subject),
+    end: window.end,
+  };
 });
 
 it.effect('reads older pages until a commit matches, then stops', () =>

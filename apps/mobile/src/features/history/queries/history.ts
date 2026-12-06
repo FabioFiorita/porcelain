@@ -48,7 +48,10 @@ export function useHistorySearch<
   return {
     query,
     setQuery,
-    ...historySearch(window ?? { commits: [], end: { kind: 'reading' } }, query),
+    ...historySearch(
+      window ?? { commits: [], end: { kind: 'reading' } },
+      query,
+    ),
     pending: searching.waiting,
     searchOlder: () => searchOlder(undefined),
   };

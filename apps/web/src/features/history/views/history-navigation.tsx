@@ -70,6 +70,8 @@ export function HistoryNavigation({
               type="search"
               aria-label="Search commits"
               placeholder="Search"
+              spellCheck={false}
+              autoComplete="off"
               value={search.query}
               onChange={(event) => search.setQuery(event.target.value)}
               onKeyDown={(event) => {

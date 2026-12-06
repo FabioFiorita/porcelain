@@ -1,9 +1,6 @@
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import {
-  branchTracking,
-  historySearch,
-} from '@porcelain/client/history/rules';
+import { branchTracking, historySearch } from '@porcelain/client/history/rules';
 import { useReviewOverview } from '@/features/changes/index';
 import {
   historyPlace,

@@ -36,20 +36,24 @@ test('History finds a commit by subject or short id and Escape brings the whole 
     await expect
       .element(list.getByRole('button', { name: /^Plant the garden beds / }))
       .toBeVisible();
-    await expect.poll(() => list.getByRole('listitem').elements().length).toBe(1);
+    await expect
+      .element(list.getByRole('listitem').first())
+      .toHaveAttribute('aria-setsize', '1');
     await expect.element(uncommitted).not.toBeInTheDocument();
 
     await search.fill(` ${shortId?.toUpperCase()} `);
     await expect
       .element(list.getByRole('button', { name: /^Water the seedlings / }))
       .toBeVisible();
-    await expect.poll(() => list.getByRole('listitem').elements().length).toBe(1);
+    await expect
+      .element(list.getByRole('listitem').first())
+      .toHaveAttribute('aria-setsize', '1');
 
     await search.fill('harvest');
     await expect
       .element(sidebar.getByText('No commits match.', { exact: true }))
       .toBeVisible();
-    await expect.poll(() => list.getByRole('listitem').elements().length).toBe(0);
+    await expect.element(list.getByRole('listitem')).not.toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');
     await expect.element(search).toHaveValue('');
@@ -57,7 +61,9 @@ test('History finds a commit by subject or short id and Escape brings the whole 
     await expect
       .element(list.getByRole('button', { name: /^Initial commit / }))
       .toBeVisible();
-    await expect.poll(() => list.getByRole('listitem').elements().length).toBe(3);
+    await expect
+      .element(list.getByRole('listitem').first())
+      .toHaveAttribute('aria-setsize', '3');
   } finally {
     await page.viewport(414, 896);
   }

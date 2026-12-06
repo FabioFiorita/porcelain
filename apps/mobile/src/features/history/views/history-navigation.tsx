@@ -131,12 +131,10 @@ function HistoryNavigationContent({
               onScrollOffset: (scrollOffset: number) =>
                 setPlace((current) => ({ ...current, scrollOffset })),
             })}
-        entries={
-          commits.map((commit) => ({
-            ...commitEntry(commit),
-            time: relativeTime(commit.author.timestamp, Date.now()),
-          }))
-        }
+        entries={commits.map((commit) => ({
+          ...commitEntry(commit),
+          time: relativeTime(commit.author.timestamp, Date.now()),
+        }))}
         loading={
           !search.searching && (history.result.waiting || (!value && !failed))
         }
@@ -213,34 +211,30 @@ function SearchFooter({
   history: ReturnType<typeof useHistory>;
   search: ReturnType<typeof useHistorySearch>;
 }) {
-  const end = history.value?.end;
-  if (end?.kind === 'failed')
-    return (
-      <Box padding={4}>
-        <ErrorState
-          message={end.message}
-          retry={{ label: 'Retry', onPress: history.readMore }}
-        />
-      </Box>
-    );
-  if (search.pending || end?.kind === 'reading' || end?.kind === 'more')
+  const value = history.value;
+  if (
+    value &&
+    (search.pending ||
+      value.end.kind === 'reading' ||
+      value.end.kind === 'more')
+  )
     return (
       <Box padding={4}>
         <Button
           label="Search older commits"
           variant="tonal"
-          pending={search.pending || end?.kind === 'reading'}
+          pending={search.pending || value.end.kind === 'reading'}
           onPress={search.searchOlder}
         />
       </Box>
     );
-  if (search.commits.length === 0 || end === undefined) return null;
   return (
-    <Box paddingY={4}>
-      <Text variant="caption" tone="muted" className="text-center">
-        {end.message}
-      </Text>
-    </Box>
+    <HistoryFooter
+      history={{
+        ...history,
+        value: value && { ...value, commits: search.commits },
+      }}
+    />
   );
 }
 

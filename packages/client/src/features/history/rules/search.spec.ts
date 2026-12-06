@@ -34,7 +34,10 @@ test('an empty query keeps every loaded commit and is not a search', () => {
 
 test('a search keeps only matching commits', () => {
   expect(
-    historySearch({ commits: [welcome, seed], end: { kind: 'more' } }, 'hopper'),
+    historySearch(
+      { commits: [welcome, seed], end: { kind: 'more' } },
+      'hopper',
+    ),
   ).toEqual({ searching: true, commits: [seed], empty: undefined });
 });
 
