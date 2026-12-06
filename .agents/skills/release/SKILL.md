@@ -5,7 +5,7 @@ description: Release a new Porcelain version (the npm package and the notarized 
 
 # Release
 
-The version in the root `package.json` is the one version for the npm package `@fabiofiorita/porcelain`, the Mac app and its server. Pushing a tag `v<version>` runs `.github/workflows/release.yml`: it builds the notarized Mac disk image and the update files, creates the GitHub release with them and generated notes, then checks the packed npm package and publishes it. A final, separate job installs the published package from npm. The releasing agent then rewrites those notes for users (step 7). The owner approves every release.
+The version in the root `package.json` is the one version for the npm package `@fabiofiorita/porcelain`, the Mac app and its server, and the iOS and Android app. Version 1.0.0 is already live on the App Store and Google Play, so a release that delivers a new mobile store binary must be 1.0.1 or later. Pushing a tag `v<version>` runs `.github/workflows/release.yml`: it builds the notarized Mac disk image and the update files, creates the GitHub release with them and generated notes, then checks the packed npm package and publishes it. A final, separate job installs the published package from npm. The releasing agent then rewrites those notes for users (step 7). The owner approves every release.
 
 1. **Bump.** Set `version` in the root `package.json` (minor for features, patch for fixes). Open a pull request `Release <version>`. It is a one-way door: merge it once the owner approves and CI is green.
 2. **Promote.** Before opening a PR, look up CI for the current `main` commit on GitHub.

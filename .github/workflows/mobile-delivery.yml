@@ -6,11 +6,6 @@ on:
     types: [completed]
   workflow_dispatch:
     inputs:
-      profile:
-        type: choice
-        options: [preview, production]
-        default: preview
-        description: Preview delivers any ref; production delivers only the latest release tag
       force_build:
         type: boolean
         default: false
@@ -30,14 +25,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.profile) || '["production"]') }}
         platform: [ios, android]
-        exclude:
-          - profile: preview
-            platform: android
-    name: ${{ matrix.profile }} ${{ matrix.platform }}
+    name: production ${{ matrix.platform }}
     concurrency:
-      group: porcelain-mobile-${{ matrix.profile }}-${{ matrix.platform }}
+      group: porcelain-mobile-production-${{ matrix.platform }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -55,13 +46,12 @@ jobs:
         run: |
           npm install --global --prefix "$RUNNER_TEMP/eas-cli" eas-cli@24.12.0
           echo "$RUNNER_TEMP/eas-cli/bin" >> "$GITHUB_PATH"
-      - name: Deliver ${{ matrix.profile }} ${{ matrix.platform }}
+      - name: Deliver production ${{ matrix.platform }}
         working-directory: apps/mobile
         env:
-          PROFILE: ${{ matrix.profile }}
           PLATFORM: ${{ matrix.platform }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.workflow_run.head_branch || (matrix.profile == 'production' && github.ref_type == 'tag' && github.ref_name) || '' }}
+          RELEASE_TAG: ${{ github.event.workflow_run.head_branch || (github.ref_type == 'tag' && github.ref_name) || '' }}
           FORCE_BUILD: ${{ inputs.force_build || false }}
         run: bash ../../scripts/deliver-mobile.sh
