@@ -243,7 +243,11 @@ function indexedEntries(
       );
     for (const [feature, entry] of Object.entries(page)) {
       const at = `${surface.features}/${feature}.md`;
-      if (!files.includes(`${feature}.md`))
+      if (found.some((other) => other.file === at))
+        problems.push(
+          `${webFeatureIndex}: feature ${feature} is also named under route ${route}; keep it under the one route it lives on, because verification starts each feature from a single page`,
+        );
+      else if (!files.includes(`${feature}.md`))
         problems.push(
           `${webFeatureIndex}: feature ${feature} has no map file ${at}; write it or remove the entry, because verification reads the map to drive the feature`,
         );

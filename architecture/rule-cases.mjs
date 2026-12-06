@@ -6012,6 +6012,18 @@ const featureMapCases = [
     ['app.extra.md: no route in apps/web/features.ts names this feature'],
   ),
   featureMapCase(
+    'web-index-duplicate-feature',
+    {
+      'apps/web/features.ts': webIndex({
+        '/': { 'app.fixture': webFeature },
+        '/pair': { 'app.fixture': webFeature },
+      }),
+    },
+    [
+      'apps/web/features.ts: feature app.fixture is also named under route /pair',
+    ],
+  ),
+  featureMapCase(
     'web-index-empty-route',
     {
       'apps/web/features.ts': webIndex({

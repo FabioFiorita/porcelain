@@ -8,7 +8,7 @@ Read [web verification](../SKILL.md) for lifecycle, pairing and failure injectio
 - Open the card’s `browser fixture` URL in a fresh browser context. For a map that starts unpaired, use plain `$C start` and open the web URL. Reloads keep the browser session.
 - The default recipe viewport is phone width, 414 × 896; use 1280 × 800 for desktop proof unless the map specifies another size. At phone width: `Toggle Sidebar` opens the navigator; `Review` or `Alt+Shift+R` opens the `Worktree review` sheet. Opening a document closes that sheet; reopen it for the next tree action. Actions that open no document leave it open, so do not click the covered Review button.
 - At 1280px and wider the rail (navigation "Side panel" of toggle buttons) switches the docked panel; clicking its pressed button hides the panel, so choose a different view or use the keys. Files is the default view without a `surface` selection. Choose Changes/Review before using its controls. `Alt+1`, `Alt+2`, `Alt+3` open Files, Changes/Review and History (and the sheet at phone width). Explicit surface/document URL selections survive this default.
-- A `shell: desktop` map needs `$C start --desktop` for desktop-mode views. Native bridge, menu and sheet proof requires desktop verification. Drafting maps need `$C start --coding-tool`.
+- A map tagged (desktop) below, `shell: desktop` in `$C features`, needs `$C start --desktop` for desktop-mode views. Native bridge, menu and sheet proof requires desktop verification. Drafting maps need `$C start --coding-tool`.
 
 ## Driving conventions
 
