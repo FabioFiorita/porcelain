@@ -72,6 +72,19 @@ describe('gitRead', () => {
     expect(error).not.toHaveProperty('stderr', '');
   });
 
+  it('reports a Git command killed by a signal as one that ran without an exit code', async () => {
+    const error = await failure(
+      gitRead(repository, ['crash'], gitLimits, {
+        config: ['alias.crash=!kill -KILL $PPID'],
+      }),
+    );
+    expect(error).toMatchObject({
+      _tag: 'GitCommandError',
+      started: true,
+      exitCode: undefined,
+    });
+  });
+
   it('fails with an output limit when Git prints more than the byte limit', async () => {
     const error = await failure(
       gitRead(repository, ['--version'], gitLimits, { maxBytes: 4 }),

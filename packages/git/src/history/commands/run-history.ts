@@ -51,7 +51,7 @@ function historyFailure(
 ) {
   if (cause._tag === 'GitOutputLimitError')
     return new ReadLimitExceededError({ cause });
-  if (cause._tag === 'GitCommandError' && cause.exitCode !== undefined)
+  if (cause._tag === 'GitCommandError' && cause.started)
     return new HistorySnapshotUnavailableError({ cause });
   return cause;
 }

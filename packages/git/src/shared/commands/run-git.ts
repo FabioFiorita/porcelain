@@ -69,6 +69,7 @@ export const gitRead = Effect.fn('Git.read')(function* (
   return yield* new GitCommandError({
     checkout,
     args,
+    started: true,
     exitCode: output.exitCode,
     stderr: output.stderr.toString('utf8'),
   });
@@ -153,6 +154,7 @@ function notStarted(
   return new GitCommandError({
     checkout,
     args,
+    started: false,
     exitCode: undefined,
     stderr: '',
     cause,

@@ -93,26 +93,35 @@ export class ReadChangeDiffsUseCase extends Context.Service<
                   fingerprints: observed,
                   previousStamp: undefined,
                 });
-                const diffs = yield* readChangeDiffsCapability.execute({
-                  worktreeId,
-                  comparisons: selected.comparisons,
-                });
-                const after = yield* readWorktreeStatusCapability.execute({
-                  worktreeId,
-                });
-                const reobserved =
-                  yield* readChangeFingerprintsCapability.execute({
+                const confirmUnchanged = Effect.gen(function* () {
+                  const after = yield* readWorktreeStatusCapability.execute({
                     worktreeId,
-                    comparisons: after.changes,
-                    paths: selected.paths,
                   });
-                yield* confirmDiffObservationCapability.execute({
-                  expectedStatusToken,
-                  expectedFiles,
-                  statusToken: after.statusToken,
-                  fingerprints: reobserved,
-                  previousStamp: observed.stamp,
+                  const reobserved =
+                    yield* readChangeFingerprintsCapability.execute({
+                      worktreeId,
+                      comparisons: after.changes,
+                      paths: selected.paths,
+                    });
+                  yield* confirmDiffObservationCapability.execute({
+                    expectedStatusToken,
+                    expectedFiles,
+                    statusToken: after.statusToken,
+                    fingerprints: reobserved,
+                    previousStamp: observed.stamp,
+                  });
                 });
+                const diffs = yield* readChangeDiffsCapability
+                  .execute({
+                    worktreeId,
+                    comparisons: selected.comparisons,
+                  })
+                  .pipe(
+                    Effect.catch((failure) =>
+                      Effect.andThen(confirmUnchanged, Effect.fail(failure)),
+                    ),
+                  );
+                yield* confirmUnchanged;
                 return {
                   environmentId: (yield* readEnvironmentCapability.execute())
                     .environmentId,
