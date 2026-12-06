@@ -229,6 +229,7 @@ describe.each([
         );
         yield* Effect.yieldNow;
       }
+      expect(order).toEqual([]);
       yield* Deferred.succeed(release, undefined);
       yield* Fiber.joinAll([...holding, ...waiting]);
       expect(order).toEqual(['read', 'write']);
