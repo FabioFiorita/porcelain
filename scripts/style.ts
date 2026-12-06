@@ -78,6 +78,7 @@ export async function checkStyle(
     'apps/web/dev-pair.ts',
     'apps/web/vitest.config.ts',
     'apps/web/playwright.config.ts',
+    'apps/marketing/src',
     'apps/marketing/astro.config.ts',
   ];
   const allRoots = [...serverRoots, ...webRoots];

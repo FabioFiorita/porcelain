@@ -1,6 +1,7 @@
 ---
 import Site from '../layouts/site.astro';
 import GithubMark from '../components/github-mark.astro';
+import { expoUpdateDisclosure } from '../privacy';
 
 const description =
   'Your repositories stay on your computer. Read how Porcelain pairs your devices, uses your Claude or Codex account, and delivers mobile updates through Expo.';
@@ -49,8 +50,7 @@ const answers = [
   },
   {
     question: 'Analytics? Crash reports? One tiny pixel?',
-    answer:
-      'This site has no analytics or tracking pixels. The mobile app uses Expo Update to deliver updates. Expo receives a random installation identifier, the device’s IP address, build and update information, and launch-failure diagnostics. It uses request records to count installations and failed updates and manage update delivery. This is update infrastructure, not advertising or tracking across apps.',
+    answer: `This site has no analytics or tracking pixels. ${expoUpdateDisclosure} This is update infrastructure, not advertising or tracking across apps.`,
   },
   {
     question: 'What else talks to the internet?',
