@@ -9,6 +9,17 @@ import {
   preferencesSchema,
 } from './saved-preferences.ts';
 
+it('uses the device default until a choice is saved', () => {
+  const phone = { ...defaultPreferences, lineOverflow: 'wrap' as const };
+  expect(readPreferences(null, phone).lineOverflow).toBe('wrap');
+  expect(
+    readPreferences(
+      JSON.stringify({ ...defaultPreferences, lineOverflow: 'scroll' }),
+      phone,
+    ).lineOverflow,
+  ).toBe('scroll');
+});
+
 it.each([null, '{}', 'not-json', 'null', '[]', '42', '"text"'])(
   'recovers unreadable or empty saved preferences: %s',
   (saved) => {
