@@ -77,7 +77,7 @@ function specDiscipline(): Reporter {
 export default defineConfig({
   test: {
     root,
-    maxWorkers: process.env.CI ? 2 : 1,
+    maxWorkers: process.env.CI ? 4 : 1,
     passWithNoTests: false,
     allowOnly: false,
     reporters: ['default', specDiscipline()],
