@@ -289,7 +289,7 @@ it.each([
     error: 'Bad Request',
     message: 'Invalid request',
     expected:
-      'Porcelain did not send this review to GitHub because the request was not valid. Go back and preview the review again.',
+      'Porcelain did not send this review to GitHub because the request was not valid. The summary and each comment can be up to 8,000 characters.',
     showPullRequest: false,
   },
   {

@@ -1,6 +1,9 @@
 import { Effect } from 'effect';
 import { Atom, Reactivity } from 'effect/reactivity';
-import type { PublishReviewRequest } from '@porcelain/contracts/comments';
+import {
+  MAX_COMMENT_LENGTH,
+  type PublishReviewRequest,
+} from '@porcelain/contracts/comments';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
@@ -20,7 +23,7 @@ const NOT_SENT = 'Porcelain did not send this review to GitHub';
 function refusedBeforeSending(error: RequestError): string | undefined {
   switch (error.status) {
     case 400:
-      return `${NOT_SENT} because the request was not valid. Go back and preview the review again.`;
+      return `${NOT_SENT} because the request was not valid. The summary and each comment can be up to ${MAX_COMMENT_LENGTH.toLocaleString('en-US')} characters.`;
     case 403:
       return `${NOT_SENT}. ${/[.!?]$/.test(error.message) ? error.message : `${error.message}.`}`;
     case 404:
