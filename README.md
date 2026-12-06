@@ -4,7 +4,7 @@ Your agent built it. A fresh one explains it.
 
 Porcelain hands a change to an agent that has never seen it. That agent reads the work and writes a **Walkthrough**: one page with what changed, how the system grew, and the few calls only you can make. Ask it anything. The agent that built the feature keeps working.
 
-[Website](https://porcelain.fabiofiorita.com) · [Download](https://github.com/FabioFiorita/porcelain/releases) · [npm](https://www.npmjs.com/package/@fabiofiorita/porcelain)
+[Website](https://porcelain.fabiofiorita.com) · [Mac app](https://github.com/FabioFiorita/porcelain/releases) · [App Store](https://apps.apple.com/app/id6796720233) · [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain) · [npm](https://www.npmjs.com/package/@fabiofiorita/porcelain)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/src/assets/walkthrough-top-dark.webp">
@@ -47,7 +47,7 @@ On Linux, keep it running as a user service:
 npx @fabiofiorita/porcelain@latest service install
 ```
 
-**iPhone and iPad.** Coming soon.
+**iPhone, iPad and Android.** Get it on the [App Store](https://apps.apple.com/app/id6796720233) or [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain), then pair it from **Devices** in Porcelain’s Settings on your computer.
 
 `npx @fabiofiorita/porcelain@latest --help` lists every command, and the [npm readme](https://www.npmjs.com/package/@fabiofiorita/porcelain?activeTab=readme) covers sharing on your network, updates and recovery.
 

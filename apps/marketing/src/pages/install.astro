@@ -1,10 +1,10 @@
 ---
 import Site from '../layouts/site.astro';
 import Command from '../components/command.astro';
-import ComingSoon from '../components/coming-soon.astro';
+import StoreLinks from '../components/store-links.astro';
 
 const description =
-  'The Mac app, or a server on Linux or Mac, on the machine that holds your repositories.';
+  'The Mac app, or a server on Linux or Mac, on the machine that holds your repositories. Then the app for iPhone, iPad and Android.';
 ---
 
 <Site title="Install — Porcelain" description={description}>
@@ -12,13 +12,9 @@ const description =
     <h1 class="max-w-[14ch] text-[clamp(2.6rem,4.6vw,4.4rem)] leading-[0.96] font-medium tracking-[-0.045em]">
       Start where the repository is.
     </h1>
-    <div class="mt-5 flex max-w-xl flex-col items-start gap-2 text-lg leading-snug text-muted-foreground">
-      <p>The Mac app, or a server on Linux or Mac.</p>
-      <p class="flex items-center gap-2 text-base">
-        <span>Mobile app</span>
-        <ComingSoon />
-      </p>
-    </div>
+    <p class="mt-5 max-w-xl text-lg leading-snug text-muted-foreground">
+      The Mac app, or a server on Linux or Mac. Then your phone or tablet.
+    </p>
 
     <div class="mt-14 grid gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-2 lg:grid-rows-[auto_1fr_auto]">
       <section class="grid min-w-0 grid-rows-[auto_1fr_auto] bg-background p-8 lg:row-span-3 lg:grid-rows-subgrid lg:p-10">
@@ -49,6 +45,13 @@ const description =
           </svg>
           Download for Mac
         </a>
+      </section>
+      <section class="min-w-0 bg-background p-8 lg:col-span-2 lg:p-10">
+        <h2 class="text-2xl font-medium tracking-[-0.03em]">iPhone, iPad and Android</h2>
+        <p class="mt-3 max-w-md text-muted-foreground">
+          Install it, then pair it from Devices in Porcelain’s Settings on your computer.
+        </p>
+        <StoreLinks class="mt-8" />
       </section>
     </div>
     <p class="mt-8 max-w-xl text-muted-foreground">
