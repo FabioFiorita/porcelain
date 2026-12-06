@@ -1,4 +1,8 @@
-import { makeLaneAdmission, withLaneAdmission } from './lane-admission.ts';
+import {
+  type LaneMode,
+  makeLaneAdmission,
+  withLaneAdmission,
+} from './lane-admission.ts';
 import { LaneOptions } from '../ports/lane-options.ts';
 import {
   type Cause,
@@ -28,7 +32,6 @@ type OperationEvent = {
   failed?: boolean;
 };
 
-type LaneMode = 'read' | 'write';
 type LaneOwners = string | readonly [string, ...string[]];
 type LaneCompletionOptions<A, E> = {
   deadlineMs?: number;
