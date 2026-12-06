@@ -109,8 +109,10 @@ test('stopping one instance leaves another instance in the same checkout usable'
   onTestFinished,
 }) => {
   const copy = await checkoutCopy(onTestFinished);
-  const first = await started(onTestFinished, { root: copy });
-  const second = await started(onTestFinished, { root: copy });
+  const [first, second] = await Promise.all([
+    started(onTestFinished, { root: copy }),
+    started(onTestFinished, { root: copy }),
+  ]);
   const ambiguousStop = await cli(copy, SERVER_CLI, 'stop');
   const ambiguousEvidence = await cli(copy, SERVER_CLI, 'evidence');
 
