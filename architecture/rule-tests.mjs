@@ -1,14 +1,13 @@
 import { fileURLToPath } from 'node:url';
+import { inspect } from 'node:util';
 import { deepStrictEqual, throws, ok } from 'node:assert/strict';
 import { RuleTester } from 'vite-plus/lint/plugins-dev';
 import { parseSync } from 'oxc-parser';
 import plugin from './oxlint-plugin.mjs';
-import { runGuardrailCases } from './guardrail-tests.mjs';
-
 import ruleCases from './rule-cases.mjs';
-import { runBoundaryCases } from './boundary-tests.mjs';
+import { captureOutput } from './capture-output.mjs';
 const root = new URL('../', import.meta.url);
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, fork, spawn } from 'node:child_process';
 import {
   cpSync,
   mkdirSync,
@@ -17,7 +16,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { domainPackages } from './policy.ts';
 import boundaryCases from './boundary-cases.mjs';
@@ -32,7 +31,27 @@ const repositoryGitVariables = execFileSync(
   .split('\n');
 for (const name of repositoryGitVariables) delete process.env[name];
 
-function diagnosticFixture(entry) {
+function run(command, args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      ...options,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const output = { stdout: '', stderr: '' };
+    child.stdout.setEncoding('utf8').on('data', (text) => {
+      output.stdout += text;
+    });
+    child.stderr.setEncoding('utf8').on('data', (text) => {
+      output.stderr += text;
+    });
+    child.on('error', reject);
+    child.on('close', (status, signal) =>
+      resolve({ ...output, status, signal }),
+    );
+  });
+}
+
+async function diagnosticFixture(entry) {
   const directory = mkdtempSync(join(tmpdir(), 'porcelain-diagnostic-'));
   const write = (file, source) => {
     mkdirSync(dirname(join(directory, file)), { recursive: true });
@@ -140,16 +159,15 @@ registerHooks({ load(url, context, next) {
       ),
       executable,
     );
-    const result = spawnSync(
+    const result = await run(
       process.execPath,
       [
         ...imports,
         executable,
         ...(entry.lint ? ['lint', 'server'] : ['check', '--all']),
       ],
-      { cwd: directory, encoding: 'utf8' },
+      { cwd: directory },
     );
-    if (result.error) throw result.error;
     const output = result.stdout + result.stderr;
     deepStrictEqual(
       result.status,
@@ -168,7 +186,7 @@ registerHooks({ load(url, context, next) {
       ...(entry.absent ?? []),
     ])
       ok(!output.includes(absent), `${entry.name}: ${output}`);
-    process.stdout.write(`PASS diagnostic ${entry.name}: ${output}`);
+    return `PASS diagnostic ${entry.name}: ${output}`;
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -271,18 +289,6 @@ const diagnosticCases = [
     absent: ['Dependency scan omitted source files:', '0 violations;'],
   },
 ];
-for (const entry of diagnosticCases) diagnosticFixture(entry);
-if (process.argv.includes('--diagnostics')) {
-  await runGuardrailCases(
-    guardrailCases
-      .filter((entry) => entry.rule.startsWith('feature-map-'))
-      .map((entry) => entry.rule),
-  );
-  process.exit(0);
-}
-
-await runBoundaryCases();
-if (process.argv.includes('--boundaries')) process.exit(0);
 import { readFileSync } from 'node:fs';
 function requireReason(message) {
   ok(
@@ -314,24 +320,26 @@ function checkMessageSource(node) {
       checkMessageSource(value);
   }
 }
-for (const path of [
-  'architecture/oxlint-plugin.mjs',
-  'architecture/native-http-rules.mjs',
-  'architecture/web-rules.mjs',
-  'architecture/mobile-rules.mjs',
-  'architecture/hollow-tests.mjs',
-  'scripts/style.ts',
-]) {
-  const source = readFileSync(new URL(path, root), 'utf8');
-  checkMessageSource(parseSync(path, source).program);
+function checkLintMessages() {
+  for (const path of [
+    'architecture/oxlint-plugin.mjs',
+    'architecture/native-http-rules.mjs',
+    'architecture/web-rules.mjs',
+    'architecture/mobile-rules.mjs',
+    'architecture/hollow-tests.mjs',
+    'scripts/style.ts',
+  ]) {
+    const source = readFileSync(new URL(path, root), 'utf8');
+    checkMessageSource(parseSync(path, source).program);
+  }
+  throws(
+    () => requireReason('A feature route registers one endpoint.'),
+    /explains why/,
+  );
+  requireReason(
+    'A route registers one endpoint, because every endpoint needs its own contract.',
+  );
 }
-throws(
-  () => requireReason('A feature route registers one endpoint.'),
-  /explains why/,
-);
-requireReason(
-  'A route registers one endpoint, because every endpoint needs its own contract.',
-);
 
 const filename = fileURLToPath(
   new URL('apps/web/src/features/files/views/rule-fixture.tsx', root),
@@ -405,46 +413,215 @@ const cases = [
       'export const save = (command: () => void) => { try { command(); } catch {} };',
   },
 ];
-const started = performance.now();
-await runGuardrailCases();
-
-for (const entry of cases)
-  tester.run(entry.rule, checkedRule(plugin.rules[entry.rule]), {
-    valid: [{ filename, code: entry.valid }],
-    invalid: [{ filename, code: entry.invalid, errors: 1 }],
-  });
-for (const entry of ruleCases) {
-  const at = fileURLToPath(new URL(entry.path, root));
-  try {
-    const goodPath = entry.validPath ?? entry.path;
-    const goodFile = fileURLToPath(new URL(goodPath, root));
-    tester.run(entry.rule, checkedRule(plugin.rules[entry.rule]), {
-      valid: [{ filename: goodFile, code: fixtureCode(goodPath, entry.valid) }],
-      invalid: [
-        {
-          filename: at,
-          code: fixtureCode(entry.path, entry.invalid),
-          errors: entry.errors,
-        },
-      ],
-    });
-  } catch (error) {
-    throw new Error(`${entry.rule} fixture at ${entry.path}`, {
-      cause: error,
-    });
+function checkRuleFixtures() {
+  const checked = performance.now();
+  checkLintMessages();
+  for (const entry of cases)
+    try {
+      tester.run(entry.rule, checkedRule(plugin.rules[entry.rule]), {
+        valid: [{ filename, code: entry.valid }],
+        invalid: [{ filename, code: entry.invalid, errors: 1 }],
+      });
+    } catch (error) {
+      throw new Error(`${entry.rule} fixture in architecture/rule-tests.mjs`, {
+        cause: error,
+      });
+    }
+  for (const entry of ruleCases) {
+    const at = fileURLToPath(new URL(entry.path, root));
+    try {
+      const goodPath = entry.validPath ?? entry.path;
+      const goodFile = fileURLToPath(new URL(goodPath, root));
+      tester.run(entry.rule, checkedRule(plugin.rules[entry.rule]), {
+        valid: [
+          { filename: goodFile, code: fixtureCode(goodPath, entry.valid) },
+        ],
+        invalid: [
+          {
+            filename: at,
+            code: fixtureCode(entry.path, entry.invalid),
+            errors: entry.errors,
+          },
+        ],
+      });
+    } catch (error) {
+      throw new Error(`${entry.rule} fixture at ${entry.path}`, {
+        cause: error,
+      });
+    }
   }
-}
-const fixtured = new Set([
-  ...cases.map((entry) => entry.rule),
-  ...ruleCases.map((entry) => entry.rule),
-]);
-const unfixtured = Object.keys(plugin.rules).filter(
-  (rule) => !fixtured.has(rule),
-);
-if (unfixtured.length > 0)
-  throw new Error(
-    `Every porcelain rule has a fixture its rule rejects in architecture/rule-cases.mjs; these have none: ${unfixtured.join(', ')}`,
+  const fixtured = new Set([
+    ...cases.map((entry) => entry.rule),
+    ...ruleCases.map((entry) => entry.rule),
+  ]);
+  const unfixtured = Object.keys(plugin.rules).filter(
+    (rule) => !fixtured.has(rule),
   );
-process.stdout.write(
-  `PASS ${fixtured.size} rules, ${cases.length + ruleCases.length} fixtures (${Math.round(performance.now() - started)} ms)\n`,
+  if (unfixtured.length > 0)
+    throw new Error(
+      `Every porcelain rule has a fixture its rule rejects in architecture/rule-cases.mjs; these have none: ${unfixtured.join(', ')}`,
+    );
+  return `PASS ${fixtured.size} rules, ${cases.length + ruleCases.length} fixtures (${Math.round(performance.now() - checked)} ms)\n`;
+}
+
+const mode = ['--diagnostics', '--boundaries'].find((flag) =>
+  process.argv.includes(flag),
 );
+const guardrailRules =
+  mode === '--diagnostics'
+    ? guardrailCases
+        .filter((entry) => entry.rule.startsWith('feature-map-'))
+        .map((entry) => entry.rule)
+    : [];
+
+async function serveUnits() {
+  const { guardrailUnits, runGuardrailUnit } =
+    await import('./guardrail-tests.mjs');
+  const { boundaryFixtures, runBoundaryFixture } =
+    await import('./boundary-tests.mjs');
+  const guardrails = guardrailUnits(guardrailRules);
+  const work = {
+    rule: checkRuleFixtures,
+    guardrail: (index) => runGuardrailUnit(guardrails[index]),
+    boundary: (index) => runBoundaryFixture(boundaryFixtures[index]),
+    diagnostic: (index) => diagnosticFixture(diagnosticCases[index]),
+  };
+  process.on('message', ({ kind, index }) => {
+    process.channel.unref();
+    captureOutput(() => work[kind](index)).then(
+      ({ stdout, stderr, value, error }) => {
+        process.channel.ref();
+        const output = stdout + (typeof value === 'string' ? value : '');
+        process.send(
+          error === undefined
+            ? { kind, index, output, stderr }
+            : { kind, index, failure: `${output}${stderr}${inspect(error)}` },
+        );
+      },
+      (failure) => process.send({ kind, index, failure: inspect(failure) }),
+    );
+  });
+  process.send({ ready: true });
+}
+
+function key({ kind, index }) {
+  return `${kind} ${index}`;
+}
+
+function runWorker(queue, results) {
+  return new Promise((resolve) => {
+    const worker = fork(fileURLToPath(import.meta.url), [
+      '--worker',
+      ...process.argv.slice(2),
+    ]);
+    let current;
+    worker.on('message', (message) => {
+      if (!message.ready) results.set(key(message), message);
+      queue.then(
+        (pending) => {
+          current = pending.shift();
+          if (current) worker.send(current);
+          else worker.disconnect();
+        },
+        () => worker.disconnect(),
+      );
+    });
+    worker.on('exit', (status, signal) => {
+      resolve(
+        status === 0 && !(current && !results.has(key(current)))
+          ? undefined
+          : `FAIL a rule test worker exited with ${status ?? signal}${current ? ` while running ${current.kind} ${current.label}` : ''}`,
+      );
+    });
+  });
+}
+
+async function planUnits() {
+  const { guardrailUnits, checkClientDuplicateScope } =
+    await import('./guardrail-tests.mjs');
+  const { boundaryFixtures, checkBoundaryCoverage } =
+    await import('./boundary-tests.mjs');
+  checkClientDuplicateScope();
+  checkBoundaryCoverage();
+  const guardrails =
+    mode === '--boundaries' ? [] : guardrailUnits(guardrailRules);
+  const boundaries = mode === '--diagnostics' ? [] : boundaryFixtures;
+  const units = (kind, labels) =>
+    labels.map((label, index) => ({ kind, index, label }));
+  return {
+    guardrails,
+    boundaries,
+    units: [
+      ...units('rule', mode === undefined ? ['oxlint rule fixtures'] : []),
+      ...units(
+        'guardrail',
+        guardrails.map(({ entry, fixtures }) =>
+          [entry.rule, ...(fixtures ?? []).map(({ name }) => name)].join(': '),
+        ),
+      ),
+      ...units(
+        'diagnostic',
+        diagnosticCases.map(({ name }) => name),
+      ),
+      ...units(
+        'boundary',
+        boundaries.map(({ rule }) => rule),
+      ),
+    ],
+  };
+}
+
+const workerMemory = 1024 ** 3;
+
+async function runUnits() {
+  const started = performance.now();
+  const workers = Math.max(
+    2,
+    Math.min(
+      availableParallelism(),
+      8,
+      Math.floor(process.availableMemory() / workerMemory),
+    ),
+  );
+  const plan = planUnits();
+  const queue = plan.then(
+    ({ units }) => [...units],
+    () => [],
+  );
+  const results = new Map();
+  const running = Array.from({ length: workers }, () =>
+    runWorker(queue, results),
+  );
+  const problems = [];
+  const planned = await plan.catch((failure) => {
+    problems.push(inspect(failure));
+    return { guardrails: [], boundaries: [], units: [] };
+  });
+  problems.push(...(await Promise.all(running)).filter(Boolean));
+  const unrun = [];
+  for (const unit of planned.units) {
+    const result = results.get(key(unit));
+    if (result?.output !== undefined) {
+      process.stdout.write(result.output);
+      process.stderr.write(result.stderr);
+    } else if (result?.failure !== undefined)
+      problems.push(`FAIL ${unit.kind} ${unit.label}\n${result.failure}`);
+    else unrun.push(`${unit.kind} ${unit.label}`);
+  }
+  if (unrun.length > 0)
+    problems.push(
+      `FAIL ${unrun.length} units reported no result, because their worker stopped first: ${unrun.slice(0, 5).join('; ')}`,
+    );
+  for (const problem of problems) process.stderr.write(`${problem}\n`);
+  if (problems.length > 0) {
+    process.exitCode = 1;
+    return;
+  }
+  const { guardrails, boundaries } = planned;
+  process.stdout.write(
+    `PASS ${new Set(guardrails.map(({ entry }) => entry)).size} guardrail fixtures in ${guardrails.length} units, ${boundaries.length} boundary fixture pairs, ${diagnosticCases.length} diagnostics with ${workers} workers (${Math.round(performance.now() - started)} ms)\n`,
+  );
+}
+
+if (process.argv.includes('--worker')) await serveUnits();
+else await runUnits();
