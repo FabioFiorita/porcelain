@@ -1,13 +1,18 @@
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { branchTracking } from '@porcelain/client/history/rules';
+import {
+  branchTracking,
+  historySearch,
+} from '@porcelain/client/history/rules';
 import { useReviewOverview } from '@/features/changes/index';
 import {
   historyPlace,
+  historyQuery,
   readHistory,
   readHistoryWindow,
+  searchOlderCommits,
 } from '@porcelain/client/history';
-import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { useConfirmedRead } from '@/shared/query/confirmed-read';
 import type { HistoryScope } from '@porcelain/client/history/rules';
 import type { Connection } from '@/shared/workspace/connection';
@@ -43,5 +48,22 @@ export function useHistoryOverview(
     overview,
     overviewPending: AsyncResult.isInitial(overviewResult),
     tracking: branchTracking(overview?.branch, history.snapshot),
+  };
+}
+
+export function useHistorySearch(
+  connection: Connection,
+  scope: HistoryScope,
+  history: ReturnType<typeof useHistory>,
+) {
+  const selection = { connection, scope };
+  const [query, setQuery] = useAtom(historyQuery(selection));
+  const [searching, searchOlder] = useAtom(searchOlderCommits(selection));
+  return {
+    query,
+    setQuery,
+    ...historySearch(history, query),
+    pending: searching.waiting,
+    searchOlder: () => searchOlder(undefined),
   };
 }

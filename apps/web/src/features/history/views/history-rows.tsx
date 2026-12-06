@@ -11,14 +11,16 @@ import {
 } from '../rules/graph';
 import { Button } from '@/components/ui/button';
 import { PendingSpinner } from '@/shared/views/state-notice';
+import { PendingButton } from '@/shared/views/pending-button';
 import { HistorySentinel } from '../adapters/history-sentinel';
 import { useVisibleRows } from '../adapters/visible-rows';
 import { mountedRows } from '../rules/visible-rows';
-import type { useHistory } from '../queries/history';
+import type { useHistory, useHistorySearch } from '../queries/history';
 import { CommitRow, type CommitRowLayout } from './commit-row';
 import { HistoryGraph } from './history-graph';
 
 type History = ReturnType<typeof useHistory>;
+type Search = ReturnType<typeof useHistorySearch>;
 
 export function GraphRows({
   label,
@@ -28,8 +30,10 @@ export function GraphRows({
   onSelect,
   sideLabel,
   highlightHead = false,
+  search,
 }: {
   highlightHead?: boolean;
+  search?: Search | undefined;
   label: string;
   layout: CommitRowLayout;
   history: History;
@@ -37,9 +41,16 @@ export function GraphRows({
   onSelect: (oid: string, toSide?: boolean) => void;
   sideLabel: string;
 }) {
-  const rows = layoutGraph(history.commits);
+  const rows = search
+    ? search.commits.map((commit) => ({
+        commit,
+        lane: 0,
+        outgoing: [],
+        lanesAfter: [],
+      }))
+    : layoutGraph(history.commits);
   const gutter = layout === 'stacked' ? PANEL_GUTTER : FULL_GUTTER;
-  const width = historyGraphWidth(rows, gutter);
+  const width = search ? 0 : historyGraphWidth(rows, gutter);
   const rowHeight =
     layout === 'columns' ? HISTORY_GRAPH_ROW_HEIGHT : HISTORY_ROW_HEIGHT;
   const tip = history.snapshot?.tipOid;
@@ -114,17 +125,23 @@ export function GraphRows({
           ];
         })}
       </ol>
-      <HistoryGraph
-        rows={rows}
-        start={start}
-        end={end}
-        width={width}
-        rowHeight={rowHeight}
-        gutter={gutter}
-      />
-      <div style={{ paddingLeft: width }}>
-        <HistoryEnd history={history} />
-      </div>
+      {search ? (
+        <SearchEnd history={history} search={search} />
+      ) : (
+        <>
+          <HistoryGraph
+            rows={rows}
+            start={start}
+            end={end}
+            width={width}
+            rowHeight={rowHeight}
+            gutter={gutter}
+          />
+          <div style={{ paddingLeft: width }}>
+            <HistoryEnd history={history} />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -177,6 +194,30 @@ function HistoryEnd({ history }: { history: History }) {
         onVisible={history.readMore}
       />
     </>
+  );
+}
+
+function SearchEnd({ history, search }: { history: History; search: Search }) {
+  const end = history.end;
+  if (end.kind === 'failed') return <HistoryStatus history={history} />;
+  const more = search.pending || end.kind === 'reading' || end.kind === 'more';
+  return (
+    <div className="flex flex-col items-start gap-2 px-2 py-3 text-2xs text-muted-foreground">
+      {search.empty !== undefined && <p role="status">{search.empty}</p>}
+      {more && (
+        <PendingButton
+          size="xs"
+          variant="outline"
+          pending={search.pending || end.kind === 'reading'}
+          onClick={search.searchOlder}
+        >
+          Search older commits
+        </PendingButton>
+      )}
+      {!more && search.empty === undefined && end.kind === 'end' && (
+        <p>{end.message}</p>
+      )}
+    </div>
   );
 }
 

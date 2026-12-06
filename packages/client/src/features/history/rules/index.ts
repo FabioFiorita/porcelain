@@ -20,3 +20,4 @@ export {
 } from './presentation.ts';
 export { type HistoryScope } from './connection.ts';
 export { absoluteTime, clockTime, relativeTime } from './relative-time.ts';
+export { commitMatches, historySearch } from './search.ts';

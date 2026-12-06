@@ -8,8 +8,14 @@ selectors:
   - 'Commit graph'
   - 'Open graph'
   - 'Start of history.'
+  - 'Search commits'
+  - 'Search older commits'
+  - 'No commits match.'
 tests:
   - apps/web/spec/integration/history-list.test.tsx
+  - apps/web/spec/integration/history-search.test.tsx
+  - packages/client/src/features/history/rules/search.spec.ts
+  - packages/client/src/features/history/commands/search-older-commits.spec.ts
   - apps/web/spec/integration/history-keyboard.test.tsx
   - apps/web/spec/integration/history-return.test.tsx
 api:
@@ -73,6 +79,17 @@ Automated coverage: `history-list.test.tsx`.
 ### Older pages and return
 
 Load more than one page, select an older commit, switch to Files and back to History. The same loaded depth, selected OID and reading offset remain. A refresh rereads current data to the remembered depth rather than retaining hidden live reads. Compare the complete loaded OID order with Git and verify the graph prefix keeps its row and lane identity as older pages append. A rewritten continuation explicitly resets the list; shallow and wide boundaries remain distinct from the real start.
+
+### Search commits
+
+The list draws only the rows near the view, so browser find-in-page misses most commits; the searchbox "Search commits" above the list is the way to find one. It matches the subject or author name anywhere and the commit id from its start, ignoring case and surrounding spaces, across the loaded commits. While it has text, the list is flat (no graph lines), "Uncommitted changes" is hidden and scrolling no longer loads older pages.
+
+1. With at least two commits and an uncommitted file, type part of one subject. Expect only that row, no "Uncommitted changes".
+2. Type a 7-character id in capitals. Expect only that commit.
+3. Type text no commit has. In a short history expect the line "No commits match."; with older pages left expect "No matches in the latest 100 commits." and button "Search older commits", which reads up to ten more pages and stops at the first new match or the start of history.
+4. Press Escape (or the searchbox's clear button). Expect the full graph, "Uncommitted changes" and the saved reading position back.
+
+Automated coverage: `history-search.test.tsx`, `search.spec.ts`, `search-older-commits.spec.ts`. Open graph shows the whole graph without the search.
 
 ## Gotchas
 

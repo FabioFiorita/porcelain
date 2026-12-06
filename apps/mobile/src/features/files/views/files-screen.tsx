@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useFileNavigation } from '../store';
 import { Stack, useRouter } from 'expo-router';
 import { useShownUnderSheets } from '../../../shared/application/screen-shown';
-import type { SearchBarCommands } from 'react-native-screens';
+import { restoringSearchBar } from '../../../shared/application/search-bar';
 import { Alert, type TextInput } from 'react-native';
 import type { ComponentRef } from 'react';
 import { Array, Cause, Option } from 'effect';
@@ -80,19 +80,6 @@ export function FilesScreen({
       )}
     </WorkspaceGate>
   );
-}
-
-function restoringSearchBar(query: string) {
-  let bar: SearchBarCommands | null = null;
-  return {
-    get current() {
-      return bar;
-    },
-    set current(next: SearchBarCommands | null) {
-      bar = next;
-      if (query) next?.setText(query);
-    },
-  };
 }
 
 type FilesNavigationProps = {

@@ -47,6 +47,7 @@ function HistoryLayout({
     <HistoryNavigation
       selection={current}
       workspace={current.key}
+      search={mode === 'beside' ? 'content' : 'top-bar'}
       {...(mode === 'beside' && opened ? { selected: opened } : {})}
       onOpenUncommitted={() =>
         router.push({

@@ -44,6 +44,39 @@ describe('The History tab on a phone', () => {
     ]);
   });
 
+  it('finds a commit by subject or short id and clears the search', async () => {
+    await show(<HistoryTabRoute />);
+    const commits = page.getByRole('button', { name: / · Garden team · / });
+    const uncommitted = page.getByRole('button', {
+      name: /^Uncommitted changes/,
+    });
+    const search = page.getByRole('searchbox', { name: 'Search commits' });
+    await expect.element(commits.first()).toBeVisible();
+
+    await search.fill('SEED');
+    await expect
+      .poll(() => commits.elements().map((commit) => commit.ariaLabel))
+      .toEqual([
+        'Plant the first seed · 321b205 · Garden team · 11mo ago · Branch main',
+      ]);
+    await expect.element(uncommitted).not.toBeInTheDocument();
+
+    await search.fill(' e22435d ');
+    await expect
+      .poll(() => commits.elements().map((commit) => commit.ariaLabel))
+      .toEqual([
+        'Add a welcome message · e22435d · Garden team · 11mo ago · HEAD, Branch feat/welcome-message',
+      ]);
+
+    await search.fill('harvest');
+    await expect.element(page.getByText('No commits match.')).toBeVisible();
+    await expect.poll(() => commits.elements().length).toBe(0);
+
+    await search.fill('');
+    await expect.poll(() => commits.elements().length).toBe(2);
+    await expect.element(uncommitted).toBeVisible();
+  });
+
   it('opens the uncommitted changes', async () => {
     await show(<HistoryTabRoute />);
     await page.getByRole('button', { name: /^Uncommitted changes/ }).click();
