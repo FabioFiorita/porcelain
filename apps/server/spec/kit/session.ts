@@ -22,6 +22,7 @@ export type HttpResponse = {
   status: number;
   headers: Record<string, string>;
   body: unknown;
+  wireBytes?: number;
 };
 
 export type LiveConnection = {
