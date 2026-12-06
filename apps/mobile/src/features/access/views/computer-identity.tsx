@@ -93,7 +93,7 @@ function IdentityEditor({
           </Field>
           <Button
             variant="tonal"
-            label="Save name"
+            label="Save"
             pending={renaming.waiting}
             disabled={unchanged || blocked}
             onPress={save}
