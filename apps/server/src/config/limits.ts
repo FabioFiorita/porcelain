@@ -177,7 +177,6 @@ export type Limits = {
   agents: {
     processGroup: ProcessGroupLimits;
     processDeadlineMs: number;
-    writerStopGrace: Duration.Duration;
     claudeOutputBytes: number;
     codexOutputBytes: number;
     codexCacheBytes: number;
@@ -408,7 +407,6 @@ export const LIMITS: Limits = {
   agents: {
     processGroup: PROCESS_GROUP,
     processDeadlineMs: 2 * MINUTE_MS,
-    writerStopGrace: Duration.seconds(15),
     claudeOutputBytes: MEBIBYTE,
     codexOutputBytes: 4 * MEBIBYTE,
     codexCacheBytes: MEBIBYTE,
