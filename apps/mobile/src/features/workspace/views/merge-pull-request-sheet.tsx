@@ -17,6 +17,7 @@ import { Separator } from '../../../components/ui/separator';
 import { Sheet } from '../../../components/ui/sheet';
 import { StateIcon } from '../../../components/ui/state-icon';
 import { Text } from '../../../components/ui/text';
+import { useStayWhileSending } from '../../../components/ui/leave-guard';
 import {
   pullRequestTargetSchema,
   type PullRequestTarget,
@@ -109,6 +110,7 @@ function MergeConfirmation({
     options[0]?.method,
   );
   const command = useMergePullRequest(target, () => setDone(true));
+  useStayWhileSending(command.pending);
   const chosen = options.find((option) => option.method === method);
   const confirmation = mergeConfirmation({ ...merge.pull, headSha: pinned });
   if (done || merge.pull.state === 'merged')
@@ -119,6 +121,7 @@ function MergeConfirmation({
           <Text className="flex-1">{`Merged #${pull.number} into ${pull.baseBranch}.`}</Text>
         </Box>
         <PullRequestArchive
+          opening="replace"
           projectId={target.projectId}
           number={target.number}
           connection={target.connection}

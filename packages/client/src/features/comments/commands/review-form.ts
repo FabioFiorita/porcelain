@@ -1,5 +1,6 @@
 import type { ReviewPreviewResponse } from '@porcelain/contracts/comments';
 import {
+  reviewFormEdited,
   reviewRequest,
   withReviewBody,
   type ReviewForm,
@@ -22,5 +23,6 @@ export function reviewFormBinding(
     edit: (id: string) => (text: string) =>
       update((current) => withReviewBody(current, id, text)),
     request: reviewRequest(form, preview),
+    edited: reviewFormEdited(form, preview),
   };
 }

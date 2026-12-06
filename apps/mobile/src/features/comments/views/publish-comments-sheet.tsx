@@ -21,6 +21,10 @@ import { Separator } from '../../../components/ui/separator';
 import { Sheet } from '../../../components/ui/sheet';
 import { Spinner } from '../../../components/ui/spinner';
 import { Text } from '../../../components/ui/text';
+import {
+  useAskBeforeDiscarding,
+  useStayWhileSending,
+} from '../../../components/ui/leave-guard';
 import { usePreviewLink } from '../../../shared/adapters/preview-link';
 import { useWritesBlocked } from '../../access';
 import { WorkspaceGate, type Workspace } from '../../projects/index';
@@ -260,6 +264,8 @@ function ReviewStep({
     useState(() => reviewForm(preview)),
     preview,
   );
+  const release = useAskBeforeDiscarding(review.edited && !post.pending);
+  useStayWhileSending(post.pending);
   return (
     <>
       <Text weight="semibold" accessibilityRole="header">
@@ -336,7 +342,9 @@ function ReviewStep({
           if (!review.request) return;
           Keyboard.dismiss();
           void post.run(review.request).then((answer) => {
-            if (answer) onPosted(answer.url);
+            if (!answer) return;
+            release();
+            onPosted(answer.url);
           });
         }}
       />

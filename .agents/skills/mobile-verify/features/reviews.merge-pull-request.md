@@ -37,4 +37,6 @@ Verify an Android phone and tablet, portrait and landscape; report iOS separatel
 
 ## Gotchas
 
+- While the merge request is in flight, swipe-down, Close and Back are held until it finishes. After a merge, Archive replaces the Merge sheet with the Archive sheet, so closing it returns to the pull request rather than the finished merge.
+
 - The head is pinned once the status read answers; the merge request carries that head, so GitHub refuses a head the person did not see.

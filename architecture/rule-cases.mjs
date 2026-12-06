@@ -3210,6 +3210,35 @@ export function probeLoose(left: string, right: string): boolean {
     errors: 1,
   },
   {
+    rule: 'mobile-tabs-are-peers',
+    path: 'apps/mobile/src/features/workspace/views/pull-request-merge.tsx',
+    valid:
+      "export const open = (router, openTab) => { router.push({ pathname: '/walkthrough-step', params: { step: '1' } }); openTab('walkthrough'); };",
+    invalid:
+      "export const open = (router) => router.navigate({ pathname: '/(tabs)/(walkthrough)/walkthrough-step', params: { step: '1' } });",
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-peers',
+    validPath: 'apps/mobile/src/shared/application/open-tab.ts',
+    path: 'apps/mobile/src/shell/sidebar-sections.tsx',
+    valid:
+      "import { tabHref } from '../rules/tab-href'; export const fallback = (router) => router.navigate(tabHref('files'));",
+    invalid:
+      "import { tabHref } from '../shared/rules/tab-href'; export const open = (router) => router.navigate(tabHref('files'));",
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-peers',
+    validPath: 'apps/mobile/src/app/+not-found.tsx',
+    path: 'apps/mobile/src/shell/app-key-commands.ts',
+    valid:
+      "import { tabHref } from '../shared/rules/tab-href'; export default function NotFound({ router }) { router.dismissTo(tabHref('walkthrough')); return null; }",
+    invalid:
+      'export const open = (router, root) => router.navigate(`/(tabs)/(${root})/${root}`);',
+    errors: 1,
+  },
+  {
     rule: 'client-platform-through-ports',
     path: 'packages/client/src/shared/api/transport.ts',
     valid: 'export function address(value: string) { return new URL(value); }',

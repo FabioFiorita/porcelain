@@ -4,11 +4,12 @@ import {
   useRouter,
 } from 'expo-router';
 import { useKeyCommands } from '../shared/application/key-commands';
+import { useOpenTab } from '../shared/application/open-tab';
 import { navigationExits } from '../shared/rules/navigation-exits';
-import { tabHref } from '../shared/rules/tab-href';
 
 export function useAppKeyCommands() {
   const router = useRouter();
+  const openTab = useOpenTab();
   const navigation = useNavigationContainerRef();
   const root = useRootNavigationState();
   const exits = navigationExits(root);
@@ -28,13 +29,10 @@ export function useAppKeyCommands() {
         ];
   useKeyCommands('app', [
     { binding: 'settings', run: () => router.navigate('/settings') },
-    {
-      binding: 'walkthrough',
-      run: () => router.navigate(tabHref('walkthrough')),
-    },
-    { binding: 'changes', run: () => router.navigate(tabHref('changes')) },
-    { binding: 'files', run: () => router.navigate(tabHref('files')) },
-    { binding: 'history', run: () => router.navigate(tabHref('history')) },
+    { binding: 'walkthrough', run: () => openTab('walkthrough') },
+    { binding: 'changes', run: () => openTab('changes') },
+    { binding: 'files', run: () => openTab('files') },
+    { binding: 'history', run: () => openTab('history') },
     { binding: 'shortcuts', run: () => router.navigate('/keyboard-shortcuts') },
     ...(exits.back
       ? [

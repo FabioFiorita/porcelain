@@ -148,6 +148,21 @@ describe('review preview', () => {
     });
   });
 
+  it('counts the review as edited once a summary is typed or a body changes', () => {
+    let form = reviewForm(preview);
+    const update = (change: (current: typeof form) => typeof form) => {
+      form = change(form);
+    };
+    expect(reviewFormBinding([form, update], preview).edited).toBe(false);
+    reviewFormBinding([form, update], preview).setSummary('  ');
+    expect(reviewFormBinding([form, update], preview).edited).toBe(false);
+    reviewFormBinding([form, update], preview).edit('two')('Second, again');
+    expect(reviewFormBinding([form, update], preview).edited).toBe(true);
+    reviewFormBinding([form, update], preview).edit('two')('Second');
+    reviewFormBinding([form, update], preview).setSummary('Ship it');
+    expect(reviewFormBinding([form, update], preview).edited).toBe(true);
+  });
+
   it('refuses to post while any previewed comment is emptied', () => {
     let form = reviewForm(preview);
     reviewFormBinding(
