@@ -95,8 +95,11 @@ function ActionForm({
           value={value}
           onChangeText={setValue}
           disabled={pending}
+          autoFocus
           autoCapitalize="none"
           autoCorrect={false}
+          autoComplete="off"
+          spellCheck={false}
         />
       </Field>
       {attempted && AsyncResult.isFailure(edit.result) ? (
