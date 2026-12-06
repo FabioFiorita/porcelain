@@ -1487,6 +1487,24 @@ export const saveBoth = Atom.writable(
     errors: 1,
   },
   {
+    rule: 'mobile-tabs-are-the-anchor',
+    path: 'apps/mobile/src/app/+not-found.tsx',
+    valid:
+      "import { useFocusEffect, useRouter } from 'expo-router'; import { tabHref } from '../shared/rules/tab-href'; export default function NotFound() { const router = useRouter(); useFocusEffect(() => { router.dismissTo(tabHref('walkthrough')); }); return null; }",
+    invalid:
+      'import { Redirect } from \'expo-router\'; export default function NotFound() { return <Redirect href="/(tabs)/(walkthrough)/walkthrough" />; }',
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-the-anchor',
+    path: 'apps/mobile/src/app/(settings)/open/probe.tsx',
+    valid:
+      "import { Redirect, useRouter } from 'expo-router'; export const Pair = () => <Redirect href='/pair-computer' />; export const usePair = () => { const router = useRouter(); return (path) => { router.replace('/pair-computer'); return path.replace('/(tabs)', ''); }; };",
+    invalid:
+      "import { Redirect, useRouter } from 'expo-router'; import { tabHref } from '../../../shared/rules/tab-href'; export const Back = () => <Redirect href={tabHref('files')} />; export const useBack = () => { const router = useRouter(); return () => router.replace({ pathname: `/(tabs)/(files)/files` }); };",
+    errors: 2,
+  },
+  {
     rule: 'mobile-system-chrome',
     path: 'apps/mobile/src/features/files/views/file-screen.tsx',
     valid:
@@ -1548,6 +1566,211 @@ export const saveBoth = Atom.writable(
     invalid:
       'const PAD = 16; const WIDE = PAD * 2; export const view = <View style={{ padding: PAD, width: WIDE, height: 10 * 2, margin: -(4 + 4) }} />;',
     errors: 4,
+  },
+  {
+    rule: 'web-readable-times',
+    path: 'apps/mobile/src/features/history/views/probe-time.tsx',
+    valid:
+      "export const At = ({ at, lines }) => <Text>{absoluteTime(at)} {lines.toLocaleString()} {new Date(at).toLocaleString(undefined, { dateStyle: 'medium' })}</Text>;",
+    invalid:
+      "export const At = ({ at }) => <Text>{new Date(at).toLocaleString()} {new Date(at).toLocaleTimeString()} {new Date(at).toLocaleDateString('en-US')}</Text>;",
+    errors: 3,
+  },
+  {
+    rule: 'web-selection-keeps-weight',
+    path: 'apps/web/src/features/history/views/probe-row.tsx',
+    valid:
+      "export const Row = ({ selected, title }) => <span className={cn('font-medium', selected && 'bg-selection text-foreground', title ? 'font-semibold' : 'font-normal')} />;",
+    invalid:
+      "export const Row = ({ selected, active, head }) => <span className={cn('font-normal aria-pressed:font-medium', selected && 'font-semibold', active ? 'bg-selection font-medium' : 'text-muted-foreground', (head || selected) && 'font-bold')} />;",
+    errors: 4,
+  },
+  {
+    rule: 'web-selection-keeps-weight',
+    path: 'apps/web/src/components/ui/probe-menu.tsx',
+    valid:
+      "export const item = 'flex file:font-medium md:font-semibold data-active:bg-accent';",
+    invalid:
+      "export const item = 'flex data-active:font-medium group-data-[state=open]/menu:font-semibold';",
+    errors: 1,
+  },
+  {
+    rule: 'web-selection-keeps-weight',
+    path: 'apps/mobile/src/features/files/views/probe-row.tsx',
+    valid:
+      "export const Row = ({ item, quiet, size }) => <Text className={item.current ? 'text-foreground' : 'text-muted-foreground'}><Text weight={quiet ? 'normal' : 'medium'} /><Text weight={size === 'sm' ? 'medium' : 'semibold'} /></Text>;",
+    invalid:
+      "export const Row = ({ item, value, option, selected }) => <Text className={item.current ? 'font-semibold text-foreground' : 'text-muted-foreground'}><Text className={value === option.value ? 'font-semibold' : undefined} /><Text weight={selected ? 'semibold' : 'medium'} /><Text className={cn({ 'font-bold': selected })} /></Text>;",
+    errors: 4,
+  },
+  {
+    rule: 'web-no-loading-placeholders',
+    path: 'apps/web/src/features/files/views/probe-view.tsx',
+    valid:
+      'export const view = <span aria-busy className="my-3 block aspect-video max-w-120" />;',
+    invalid:
+      'export const view = <span aria-busy className="my-3 block aspect-video max-w-120 animate-pulse rounded-lg bg-muted" />;',
+    errors: 1,
+  },
+  {
+    rule: 'web-no-loading-placeholders',
+    path: 'apps/web/src/components/ui/skeleton.tsx',
+    valid: "export const className = 'rounded-md bg-muted';",
+    invalid:
+      "export const className = cn('animate-pulse rounded-md bg-muted', extra);",
+    errors: 1,
+  },
+  {
+    rule: 'web-no-loading-placeholders',
+    path: 'apps/mobile/src/features/files/views/file-screen.tsx',
+    valid: 'export const view = <View className="h-6 w-24" />;',
+    invalid:
+      'export const view = <View className={`h-6 ${wide} animate-pulse`} />;',
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside title='ease-of-use' className='transition-opacity duration-base ease-out data-closed:duration-fast' />;",
+    invalid:
+      "export const panel = <aside className='transition-opacity duration-150' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside className='transition-[left,width] duration-slow ease-in-out' />;",
+    invalid:
+      "export const panel = <aside className='transition-[left,width] duration-slow ease-linear' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside className='[transition:transform_var(--transition-duration-slower)_var(--ease-out)]' />;",
+    invalid:
+      "export const panel = <aside className='[transition:transform_500ms]' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside className='transition-opacity ease-out' />;",
+    invalid:
+      "export const panel = <aside className='[transition-timing-function:cubic-bezier(0.22,1,0.36,1)]' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside className='rounded-xs before:rounded-[inherit]' />;",
+    invalid:
+      "export const panel = <aside className='rounded-[calc(var(--radius-sm)-2px)]' />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/web/src/features/workspace/views/review-sidebar.tsx',
+    valid:
+      "export const panel = <aside style={{ transition: 'opacity var(--transition-duration-fast) var(--ease-out)' }} />;",
+    invalid:
+      "export const panel = <aside style={{ transition: 'opacity 300ms ease' }} />;",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/mobile/src/components/ui/side-drawer.tsx',
+    valid:
+      "import { withTiming } from 'react-native-reanimated'; import { duration } from './motion'; export const slide = (to) => withTiming(to, { duration: duration.slow });",
+    invalid:
+      "import { withTiming } from 'react-native-reanimated'; const SLIDE_MS = 220; export const slide = (to) => withTiming(to, { duration: SLIDE_MS });",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/mobile/src/components/ui/side-drawer.tsx',
+    valid:
+      "import { withSpring } from 'react-native-reanimated'; import { settle } from './motion'; export const slide = (to) => withSpring(to, settle);",
+    invalid:
+      "import { withSpring } from 'react-native-reanimated'; export const slide = (to) => withSpring(to, { damping: 20, stiffness: 180 });",
+    errors: 2,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/mobile/src/components/ui/side-drawer.tsx',
+    valid:
+      "import { withDelay } from 'react-native-reanimated'; import { pendingDelay } from './motion'; export const later = (to) => withDelay(pendingDelay, to);",
+    invalid:
+      "import { withDelay } from 'react-native-reanimated'; export const later = (to) => withDelay(400, to);",
+    errors: 1,
+  },
+  {
+    rule: 'web-motion-tokens',
+    path: 'apps/mobile/src/components/ui/side-drawer.tsx',
+    valid:
+      "import { Effect, Schedule } from 'effect'; import { duration } from './motion'; export const wait = [Effect.delay('1 second'), Schedule.delay('2 seconds'), FadeIn.duration(duration.base)];",
+    invalid:
+      "import { FadeIn } from 'react-native-reanimated'; export const enter = FadeIn.duration(200).delay(50);",
+    errors: 2,
+  },
+  {
+    rule: 'web-motion-tokens',
+    validPath: 'apps/mobile/src/components/ui/motion.ts',
+    path: 'apps/mobile/src/components/ui/spinner.tsx',
+    valid:
+      "export const curve = 'cubic-bezier(0.22, 1, 0.36, 1)'; export const settle = { dampingRatio: 1, duration: 300 } as const;",
+    invalid:
+      "const appear = { animationDuration: '150ms', animationDelay: 400 } as const; export const view = <Animated.View style={appear} />;",
+    errors: 2,
+  },
+  {
+    rule: 'web-interface-copy',
+    path: 'apps/web/src/features/files/views/probe-view.tsx',
+    valid:
+      'export const View = ({ from, to }) => <form><p>Saved. Pick a file, then open it.</p><span>{from} → {to}</span><span>—</span><span>Lines 1–3</span><Button type="submit" aria-label="Save password">Save password</Button></form>;',
+    invalid:
+      'export const View = () => <form><p>Saved — pick a file.</p><Button>Submit</Button><a aria-label="Learn more">Read the docs →</a><p>{\'A seamless review\'}</p></form>;',
+    errors: 5,
+  },
+  {
+    rule: 'web-interface-copy',
+    path: 'packages/client/src/features/files/rules/probe.ts',
+    valid:
+      "export const title = (name) => `${name} · Porcelain`; export const separator = ' - ';",
+    invalid:
+      "export const failure = 'Porcelain could not leverage the cache.';",
+    errors: 1,
+  },
+  {
+    rule: 'web-interface-copy',
+    path: 'apps/mobile/src/features/git-actions/views/probe-menu.tsx',
+    valid:
+      "export const choices = (label, reason) => [{ id: 'a - b', label: reason ? `${label}: ${reason}` : label, description: 'Pull from origin.' }];",
+    invalid:
+      "export const choices = (label, reason) => [{ label: reason ? `${label} — ${reason}` : label }, { title: 'OK' }, { description: busy ? 'Open the file →' : 'Wait' }];",
+    errors: 3,
+  },
+  {
+    rule: 'web-no-eyebrows',
+    path: 'apps/web/src/app/probe-dialog.tsx',
+    valid:
+      'export const Heading = () => <h3 className="mb-1 text-xs font-medium text-muted-foreground" />; export const kbd = \'uppercase font-mono\';',
+    invalid:
+      'export const Heading = () => <h3 className="text-xs tracking-wide uppercase" />; export const label = `md:uppercase md:tracking-widest`;',
+    errors: 2,
+  },
+  {
+    rule: 'web-no-eyebrows',
+    path: 'apps/mobile/src/features/files/views/probe-screen.tsx',
+    valid: 'export const Label = () => <Text className="text-caption" />;',
+    invalid:
+      'export const Label = () => <Text className="text-caption uppercase tracking-[0.2em]" />;',
+    errors: 1,
   },
   {
     rule: 'web-views-no-iife',
@@ -2536,6 +2759,15 @@ export const saveBoth = Atom.writable(
   },
   {
     rule: 'spec-no-mocking',
+    path: 'apps/mobile/spec/screens/sample.spec.tsx',
+    valid:
+      "import { expect, it } from 'vite-plus/test'; it('copies the path', async () => { await copy.click(); await expect.poll(clipboardText).toBe('/demo'); });",
+    invalid:
+      "import { expect, it, vi } from 'vite-plus/test'; it('copies the path', () => { const spy = vi.spyOn(Linking, 'openURL'); expect(spy).toHaveBeenCalled(); });",
+    errors: 3,
+  },
+  {
+    rule: 'spec-no-mocking',
     path: 'packages/client/src/rules/sample.spec.ts',
     valid: 'Object.defineProperty(local, "value", { value: 1 });',
     invalid:
@@ -2975,6 +3207,35 @@ export function probeLoose(left: string, right: string): boolean {
     valid:
       "import { NativeTabs } from 'expo-router/native-tabs'; export const Phone = () => <NativeTabs />;",
     invalid: "export { Platform } from 'react-native';",
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-peers',
+    path: 'apps/mobile/src/features/workspace/views/pull-request-merge.tsx',
+    valid:
+      "export const open = (router, openTab) => { router.push({ pathname: '/walkthrough-step', params: { step: '1' } }); openTab('walkthrough'); };",
+    invalid:
+      "export const open = (router) => router.navigate({ pathname: '/(tabs)/(walkthrough)/walkthrough-step', params: { step: '1' } });",
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-peers',
+    validPath: 'apps/mobile/src/shared/application/open-tab.ts',
+    path: 'apps/mobile/src/shell/sidebar-sections.tsx',
+    valid:
+      "import { tabHref } from '../rules/tab-href'; export const fallback = (router) => router.navigate(tabHref('files'));",
+    invalid:
+      "import { tabHref } from '../shared/rules/tab-href'; export const open = (router) => router.navigate(tabHref('files'));",
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-peers',
+    validPath: 'apps/mobile/src/app/+not-found.tsx',
+    path: 'apps/mobile/src/shell/app-key-commands.ts',
+    valid:
+      "import { tabHref } from '../shared/rules/tab-href'; export default function NotFound({ router }) { router.dismissTo(tabHref('walkthrough')); return null; }",
+    invalid:
+      'export const open = (router, root) => router.navigate(`/(tabs)/(${root})/${root}`);',
     errors: 1,
   },
   {
@@ -3704,6 +3965,24 @@ export const readSchema = Effect.succeed('project');`,
     invalid: `import { Schema } from 'effect'; const resultSchema = process.read(); export const projectSchema = Schema.Struct({ name: resultSchema });`,
     errors: 2,
   },
+  {
+    rule: 'log-keeps-cause',
+    path: 'apps/server/src/adapters/events/watch-host-client.ts',
+    valid: `export const prune = remove().pipe(Effect.catch((error) => Effect.logWarning('Old backups stayed', error)));
+export const named = remove().pipe(Effect.catch(({ message }) => Effect.logWarning('Old backups stayed', message)));
+export const generated = remove().pipe(Effect.catch((error) => Effect.gen(function* () { yield* Effect.logWarning('Old backups stayed', error); })));
+export const retried = remove().pipe(Effect.catch(() => retry().pipe(Effect.tapError((error) => Effect.logWarning('Retry failed', error)))));
+export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed').pipe(Effect.annotateLogs({ reason: result.failure })) : Effect.void));
+export const released = ask().pipe(Effect.flatMap((result) => result.failure === undefined ? Effect.logInfo('Watch released') : Effect.fail(result.failure)));`,
+    invalid: `export const prune = remove().pipe(Effect.catch(() => Effect.logWarning('Old backups stayed')));
+export const named = remove().pipe(Effect.catch(({ message }) => Effect.logWarning('Old backups stayed')));
+export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed') : Effect.void));
+export const lost = ask().pipe(Effect.flatMap((result) => result.failure === undefined ? Effect.void : Effect.logWarning('Watch stayed')));
+export const generated = remove().pipe(Effect.catch(() => Effect.gen(function* () { yield* Effect.logWarning('Old backups stayed'); })));
+export const untraced = remove().pipe(Effect.catch(Effect.fnUntraced(function* () { yield* Effect.logWarning('Old backups stayed'); })));`,
+    errors: 6,
+  },
+
   {
     rule: 'no-blocking-child-process',
     path: 'apps/server/src/adapters/access/mac-network-command.ts',
@@ -5103,6 +5382,35 @@ export const probeController = createDialogController();
     errors: 1,
   },
   {
+    rule: 'render-library-owner',
+    path: 'apps/web/src/features/files/views/probe-view.tsx',
+    valid: "import { FileDiff } from '@pierre/diffs/react';",
+    invalid: "import Markdown from 'react-markdown';",
+    errors: 1,
+  },
+  {
+    rule: 'render-library-owner',
+    path: 'apps/desktop/src/renderer/probe-view.tsx',
+    valid: "import { parseMarkdown } from '@tanstack/markdown/parser';",
+    invalid: "export { Prism } from 'react-syntax-highlighter';",
+    errors: 1,
+  },
+  {
+    rule: 'render-library-owner',
+    path: 'apps/mobile/src/features/documents/views/probe-view.tsx',
+    valid:
+      "import { getFiletypeFromFileName } from '@pierre/diffs/utils/getFiletypeFromFileName';",
+    invalid: "import { FileTree } from '@pierre/trees';",
+    errors: 1,
+  },
+  {
+    rule: 'render-library-owner',
+    path: 'apps/mobile/src/shared/rules/probe.ts',
+    valid: "import { createHighlighterCore } from 'shiki/core';",
+    invalid: "export const load = () => import('highlight.js');",
+    errors: 1,
+  },
+  {
     rule: 'web-ui-library-owner',
     path: 'apps/web/src/features/files/views/probe-view.tsx',
     valid: "import { Dialog } from '@/components/ui/dialog';",
@@ -5382,15 +5690,21 @@ ${changes}
 Free-form instructions with no required headings.
 `;
 }
+const webMap = 'Free-form instructions with no required headings.\n';
+const webFeature = {
+  tests: ['spec/feature.test.ts'],
+  api: ['GET /api/session'],
+};
+function webIndex(pages = { '/': { 'app.fixture': webFeature } }) {
+  return `export const features = ${JSON.stringify(pages)} as const;\n`;
+}
 const featureMapFiles = {
-  'apps/web/src/routes/__root.tsx': 'export default Layout;',
-  'apps/web/src/routes/-ignored.tsx': 'export default Ignored;',
-  'apps/web/src/routes/index.tsx': '<Button>Review</Button>',
+  'apps/web/features.ts': webIndex(),
   'apps/mobile/src/app/(tabs)/_layout.tsx': 'export default Layout;',
   'apps/mobile/src/app/(tabs)/index.tsx': '<Button>Review</Button>',
   'apps/desktop/src/window.ts': 'export const title = "Review";',
   'spec/feature.test.ts': 'export {};',
-  [`${featureFolders.web}/app.fixture.md`]: featureMap('route: /'),
+  [`${featureFolders.web}/app.fixture.md`]: webMap,
   [`${featureFolders.desktop}/app.fixture.md`]: featureMap('shell: desktop'),
   [`${featureFolders.mobile}/app.fixture.md`]: featureMap('screen: /'),
   ...Object.fromEntries(
@@ -5410,6 +5724,66 @@ function featureMapCase(rule, invalid, errors, options = {}) {
     ...options,
   };
 }
+const agentTextFiles = {
+  'package.json': JSON.stringify({ scripts: { 'check:local': 'true' } }),
+  'apps/server/src/cli/command-tree.ts': 'export {};',
+  'AGENTS.md': '# Fixture\n\nRun `pnpm check:local`.\n',
+  '.agents/skills/web-verify/SKILL.md':
+    '---\nname: web-verify\ndescription: Drive the web app.\n---\n\n# Web\n',
+};
+function agentTextCase(rule, invalid, errors) {
+  return {
+    rule: `agent-text-${rule}`,
+    files: agentTextFiles,
+    valid: {},
+    invalid,
+    errors,
+  };
+}
+const agentTextCases = [
+  agentTextCase(
+    'root-budget',
+    { 'AGENTS.md': `# Fixture\n\n${'Judgment. '.repeat(1000)}\n` },
+    ['over the 9000-byte budget'],
+  ),
+  agentTextCase(
+    'missing-script',
+    { 'AGENTS.md': '# Fixture\n\nRun `pnpm check:everything`.\n' },
+    ['names no root package.json script'],
+  ),
+  agentTextCase(
+    'moved-path',
+    {
+      'AGENTS.md':
+        '# Fixture\n\nDeclare commands in `apps/server/src/cli/commands.ts`.\n',
+    },
+    ['names a repository path that does not exist'],
+  ),
+  agentTextCase(
+    'dead-link',
+    {
+      '.agents/skills/web-verify/SKILL.md':
+        '---\nname: web-verify\ndescription: Drive the web app.\n---\n\n[Map](features/README.md)\n',
+    },
+    ['targets a missing file'],
+  ),
+  agentTextCase(
+    'skill-name',
+    {
+      '.agents/skills/web-verify/SKILL.md':
+        '---\nname: browser-verify\ndescription: Drive the web app.\n---\n\n# Web\n',
+    },
+    ['but its folder is "web-verify"'],
+  ),
+  agentTextCase(
+    'skill-description',
+    {
+      '.agents/skills/web-verify/SKILL.md':
+        '---\nname: web-verify\n---\n\n# Web\n',
+    },
+    ['holding name and a description'],
+  ),
+];
 const featureMapCases = [
   ...[
     [
@@ -5505,7 +5879,7 @@ const featureMapCases = [
   ].map(([name, valid, invalid, error]) => {
     const file = `${featureFolders.web}/${name.startsWith('index-') ? 'README.md' : 'app.fixture.md'}`;
     const instructions = (links) =>
-      `${featureMap('route: /')}\n# Hello, World!\n\n## Hello, World!\n\n${links}\n`;
+      `${webMap}\n# Hello, World!\n\n## Hello, World!\n\n${links}\n`;
     return featureMapCase(
       `markdown-${name}`,
       {
@@ -5556,9 +5930,13 @@ const featureMapCases = [
     {
       files: {
         ...featureMapFiles,
-        [`${featureFolders.web}/app.native.md`]: featureMap(
-          'route: /\nshell: desktop',
-        ),
+        'apps/web/features.ts': webIndex({
+          '/': {
+            'app.fixture': webFeature,
+            'app.native': { ...webFeature, shell: 'desktop' },
+          },
+        }),
+        [`${featureFolders.web}/app.native.md`]: webMap,
       },
       valid: {
         [`${featureFolders.web}/README.md`]:
@@ -5569,15 +5947,13 @@ const featureMapCases = [
   featureMapCase(
     'mobile-on-demand',
     {
-      [`${featureFolders.web}/app.fixture.md`]: featureMap('route: /').replace(
-        'tests: [spec/feature.test.ts]',
-        'tests: []',
-      ),
+      [`${featureFolders.desktop}/app.fixture.md`]: featureMap(
+        'shell: desktop',
+      ).replace('tests: [spec/feature.test.ts]', 'tests: []'),
     },
     [
       'its frontmatter holds at least one test, because web and desktop features have automated journeys.',
-      'the web feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
-      'which no web map file names',
+      'the desktop feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
     ],
     {
       valid: {
@@ -5590,48 +5966,89 @@ const featureMapCases = [
 
   ...[
     ['missing', 'Instructions without frontmatter.'],
-    ['yaml', '---\nroute: [\n---\nInstructions.'],
-    ['field', featureMap('route: /', 'extra: value')],
+    ['yaml', '---\nscreen: [\n---\nInstructions.'],
+    ['field', featureMap('screen: /', 'extra: value')],
     [
       'shell',
-      featureMap('route: /').replace('route: /', 'route: /\nshell: web'),
+      featureMap('screen: /').replace('screen: /', 'screen: /\nshell: web'),
     ],
     ['route', featureMap('route: home')],
     ['screen', featureMap('screen: home')],
     [
       'selectors',
-      featureMap('route: /').replace('selectors: [Review]', 'selectors: []'),
-    ],
-    [
-      'tests',
-      featureMap('route: /').replace(
-        'tests: [spec/feature.test.ts]',
-        'tests: []',
-      ),
+      featureMap('screen: /').replace('selectors: [Review]', 'selectors: []'),
     ],
     [
       'api',
-      featureMap('route: /').replace('GET /api/session', 'get /api/session'),
+      featureMap('screen: /').replace('GET /api/session', 'get /api/session'),
     ],
   ].map(([name, content]) =>
     featureMapCase(
       `frontmatter-${name}`,
       {
-        [`${featureFolders.web}/app.fixture.md`]: content,
+        [`${featureFolders.mobile}/app.fixture.md`]: content,
       },
       [
-        name === 'tests'
-          ? 'its frontmatter holds at least one test, because web and desktop features have automated journeys.'
-          : 'its frontmatter holds route or screen, optional shell, selectors, tests and api; correct the metadata because verification reads these fields to reach and exercise the feature:',
-        'the web feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
-        'which no web map file names',
+        'its frontmatter holds route or screen, optional shell, selectors, tests and api; correct the metadata because verification reads these fields to reach and exercise the feature:',
+        'the mobile feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
+        'which no mobile map file names',
       ],
     ),
   ),
   featureMapCase(
+    'web-index-missing-map',
+    {
+      'apps/web/features.ts': webIndex({
+        '/': { 'app.fixture': webFeature, 'app.other': webFeature },
+      }),
+    },
+    [
+      'apps/web/features.ts: feature app.other has no map file .agents/skills/web-verify/features/app.other.md',
+    ],
+  ),
+  featureMapCase(
+    'web-index-unnamed-map',
+    { [`${featureFolders.web}/app.extra.md`]: webMap },
+    ['app.extra.md: no route in apps/web/features.ts names this feature'],
+  ),
+  featureMapCase(
+    'web-index-duplicate-feature',
+    {
+      'apps/web/features.ts': webIndex({
+        '/': { 'app.fixture': webFeature },
+        '/pair': { 'app.fixture': webFeature },
+      }),
+    },
+    [
+      'apps/web/features.ts: feature app.fixture is also named under route /pair',
+    ],
+  ),
+  featureMapCase(
+    'web-index-empty-route',
+    {
+      'apps/web/features.ts': webIndex({
+        '/': { 'app.fixture': webFeature },
+        '/pair': {},
+      }),
+    },
+    ['apps/web/features.ts: route /pair names no feature'],
+  ),
+  featureMapCase(
+    'web-index-shape',
+    {
+      'apps/web/features.ts': webIndex({
+        '/': { 'app.fixture': { ...webFeature, tests: [] } },
+      }),
+    },
+    [
+      'apps/web/features.ts: it exports features, each route naming its features with optional shell, tests and api',
+      'the web feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
+    ],
+  ),
+  featureMapCase(
     'file-name',
     {
-      [`${featureFolders.web}/misc.md`]: featureMap('route: /'),
+      [`${featureFolders.web}/misc.md`]: webMap,
     },
     [
       'misc.md: a map file is <domain>.<capability>.md with <domain> one of access, projects, changes, files, git-actions, history, reviews, preferences, live, app, because the filename identifies the feature owner for verification',
@@ -5668,9 +6085,9 @@ const featureMapCases = [
       remove: [`${featureFolders.desktop}/app.fixture.md`],
     },
   ),
-  ...['web', 'mobile'].flatMap((surface) => {
-    const page = surface === 'web' ? 'route' : 'screen';
-    const wrong = surface === 'web' ? 'screen' : 'route';
+  ...['mobile'].flatMap((surface) => {
+    const page = 'screen';
+    const wrong = 'route';
     const path = `${featureFolders[surface]}/app.fixture.md`;
     return [
       featureMapCase(
@@ -5706,9 +6123,7 @@ const featureMapCases = [
       featureMapCase(
         `${page}-coverage`,
         {
-          [surface === 'web'
-            ? 'apps/web/src/routes/new.tsx'
-            : 'apps/mobile/src/app/new.ios.tsx']: 'export default NewPage;',
+          'apps/mobile/src/app/new.ios.tsx': 'export default NewPage;',
         },
         [
           `page at /new, which no ${surface} map file names as its ${page}; write the map file of a feature on that page, because every rendered page needs a verification entry point.`,
@@ -5717,7 +6132,6 @@ const featureMapCases = [
     ];
   }),
   ...[
-    ['web', 'route: /', 'routes-folder'],
     ['mobile', 'screen: /', 'screen-folder'],
     ['desktop', 'shell: desktop', 'desktop-folder'],
   ].map(([surface, page, name]) =>
@@ -5742,8 +6156,8 @@ const featureMapCases = [
       files: {
         ...featureMapFiles,
         'packages/client/src/label.ts': 'export const label = "Shared";',
-        [`${featureFolders.web}/app.fixture.md`]: featureMap(
-          'route: /',
+        [`${featureFolders.mobile}/app.fixture.md`]: featureMap(
+          'screen: /',
         ).replace('selectors: [Review]', 'selectors: [Shared]'),
       },
     },
@@ -5751,10 +6165,11 @@ const featureMapCases = [
   featureMapCase(
     'test-exists',
     {
-      [`${featureFolders.web}/app.fixture.md`]: featureMap('route: /').replace(
-        'spec/feature.test.ts',
-        'spec/missing.test.ts',
-      ),
+      'apps/web/features.ts': webIndex({
+        '/': {
+          'app.fixture': { ...webFeature, tests: ['spec/missing.test.ts'] },
+        },
+      }),
     },
     [
       'test spec/missing.test.ts does not exist; name an existing test because verification must point to runnable evidence',
@@ -5768,23 +6183,31 @@ const featureMapCases = [
     featureMapCase(
       'api-endpoint',
       {
-        [`${featureFolders.web}/app.fixture.md`]: featureMap(
-          'route: /',
-        ).replace('GET /api/session', api),
+        'apps/web/features.ts': webIndex({
+          '/': { 'app.fixture': { ...webFeature, api: [api] } },
+        }),
       },
       [
         `api ${api} is no endpoint declared in packages/contracts; use its exact method and parameter names because the server contract owns the callable API`,
       ],
       {
         valid: {
-          [`${featureFolders.web}/app.fixture.md`]: featureMap(
-            'route: /',
-          ).replace(
-            'api: [GET /api/session]',
-            'api: [GET /api/health, GET /api/session, GET /api/worktrees/:worktreeId/changes, GET /api/worktrees/:worktreeId/text, GET /api/worktrees/:worktreeId/git/status, PATCH /api/projects/:projectId, POST /api/worktrees/:worktreeId/walkthrough]',
-          ),
-          'apps/web/src/client.ts':
-            'const endpoint = client[dynamicName]; export { endpoint };',
+          'apps/web/features.ts': webIndex({
+            '/': {
+              'app.fixture': {
+                ...webFeature,
+                api: [
+                  'GET /api/health',
+                  'GET /api/session',
+                  'GET /api/worktrees/:worktreeId/changes',
+                  'GET /api/worktrees/:worktreeId/text',
+                  'GET /api/worktrees/:worktreeId/git/status',
+                  'PATCH /api/projects/:projectId',
+                  'POST /api/worktrees/:worktreeId/walkthrough',
+                ],
+              },
+            },
+          }),
         },
       },
     ),
@@ -5820,26 +6243,6 @@ const featureMapCases = [
           'spec/feature.test.ts',
           'apps/desktop/spec/e2e/window.e2e.ts',
         ),
-      },
-    },
-  ),
-  featureMapCase(
-    'route-layout',
-    {
-      'apps/web/src/routes/_connected.projects.$projectId.files.lazy.tsx':
-        'export default Files;',
-    },
-    ['page at /projects/$projectId/files, which no web map file names'],
-    {
-      valid: {
-        'apps/web/src/routes/_connected.tsx': 'export default Layout;',
-        'apps/web/src/routes/_connected.projects.$projectId.files.lazy.tsx':
-          'export default Files;',
-        [`${featureFolders.web}/files.fixture.md`]: featureMap(
-          'route: /projects/$projectId/files',
-        ),
-        [`${featureFolders.web}/README.md`]:
-          '[Home](app.fixture.md) [Files](files.fixture.md)',
       },
     },
   ),
@@ -6794,11 +7197,11 @@ export const guardrailCases = [
         name: 'focused browser job runs the changed spec and pairing smoke independently',
         shard: '1',
         specs: [
-          'spec/e2e/projects-manual-selection.e2e.ts',
+          'spec/e2e/projects-open-folder.e2e.ts',
           'spec/e2e/access-pairing.e2e.ts',
         ],
         commands: [
-          'spec/e2e/projects-manual-selection.e2e.ts --workers=1',
+          'spec/e2e/projects-open-folder.e2e.ts --workers=1',
           'spec/e2e/access-pairing.e2e.ts --workers=1',
         ],
         status: 0,
@@ -6820,11 +7223,11 @@ export const guardrailCases = [
         name: 'a missing or failing changed spec fails the browser job before smoke',
         shard: '1',
         specs: [
-          'spec/e2e/projects-manual-selection.e2e.ts',
+          'spec/e2e/projects-open-folder.e2e.ts',
           'spec/e2e/access-pairing.e2e.ts',
         ],
-        reject: 'spec/e2e/projects-manual-selection.e2e.ts',
-        commands: ['spec/e2e/projects-manual-selection.e2e.ts --workers=1'],
+        reject: 'spec/e2e/projects-open-folder.e2e.ts',
+        commands: ['spec/e2e/projects-open-folder.e2e.ts --workers=1'],
         status: 1,
       },
     ],
@@ -7113,6 +7516,31 @@ export function useCompilerFixture(value: (() => string) | undefined) {
     expected: "export const unstable_settings = { anchor: 'settings' };",
   },
   ...featureMapCases,
+  ...agentTextCases,
+  ...[
+    'export const mergeView = Atom.readable((get) => AsyncResult.isFailure(get(merge)));',
+    'export const mergeView = Atom.map(merge, (result) => AsyncResult.isFailure(result));',
+  ].map((view) => ({
+    rule: 'command-result-through-view',
+    files: {
+      'packages/client/tsconfig.json': JSON.stringify({
+        compilerOptions: { target: 'esnext', module: 'nodenext', noEmit: true },
+        include: ['src/**/*.ts'],
+      }),
+      'packages/client/src/shared/api/command-view.ts':
+        "import { AsyncResult, Atom } from 'effect/reactivity'; export const commandView = <I, A, E, V>(command: Atom.AtomResultFn<I, A, E>, view: (result: AsyncResult.AsyncResult<A, E>) => V) => Atom.readable((get) => view(get(command)));",
+      'packages/client/src/features/projects/commands/merge.ts':
+        "import { Effect } from 'effect'; import { Atom } from 'effect/reactivity'; export const merge = Atom.fn((_: void) => Effect.succeed(1));",
+    },
+    valid: {
+      'packages/client/src/features/projects/commands/merge-view.ts':
+        "import { AsyncResult, Atom } from 'effect/reactivity'; import { commandView } from '../../../shared/api/command-view.ts'; import { merge } from './merge.ts'; export const mergeView = commandView(merge, (result) => AsyncResult.isFailure(result)); export const mergePending = Atom.readable((get) => get(merge).waiting);",
+    },
+    invalid: {
+      'packages/client/src/features/projects/commands/merge-view.ts': `import { AsyncResult, Atom } from 'effect/reactivity'; import { merge } from './merge.ts'; ${view}`,
+    },
+    errors: ['command-result-through-view'],
+  })),
   {
     rule: 'worktree-use-case-checks',
     files: {

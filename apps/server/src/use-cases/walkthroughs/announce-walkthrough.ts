@@ -1,4 +1,5 @@
 import { Context, Effect, Layer } from 'effect';
+import type { WalkthroughActivity } from '@porcelain/walkthroughs/models';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 export class AnnounceWalkthroughUseCase extends Context.Service<
   AnnounceWalkthroughUseCase,
@@ -6,6 +7,7 @@ export class AnnounceWalkthroughUseCase extends Context.Service<
     readonly execute: (input: {
       worktreeId: string;
       change?: 'walkthrough-conversations';
+      activity?: WalkthroughActivity;
     }) => Effect.Effect<void>;
   }
 >()('@porcelain/server/AnnounceWalkthroughUseCase') {
@@ -15,18 +17,24 @@ export class AnnounceWalkthroughUseCase extends Context.Service<
       const events = yield* EventPublisher;
       return {
         execute: Effect.fn('AnnounceWalkthroughUseCase.execute')((input) =>
-          events
-            .worktreeChanged({
-              worktreeId: input.worktreeId,
-              change: input.change ?? 'walkthrough',
-            })
-            .pipe(
-              Effect.andThen(
-                input.change === undefined
-                  ? events.inventoryChanged()
-                  : Effect.void,
-              ),
-            ),
+          input.activity === undefined
+            ? events
+                .worktreeChanged({
+                  worktreeId: input.worktreeId,
+                  change: input.change ?? 'walkthrough',
+                })
+                .pipe(
+                  Effect.andThen(
+                    input.change === undefined
+                      ? events.inventoryChanged()
+                      : Effect.void,
+                  ),
+                )
+            : events.worktreeChanged({
+                worktreeId: input.worktreeId,
+                change: 'walkthrough',
+                activity: input.activity,
+              }),
         ),
       };
     }),

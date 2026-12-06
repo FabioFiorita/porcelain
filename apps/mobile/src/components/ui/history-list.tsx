@@ -20,11 +20,14 @@ export function HistoryList({
   footer,
   header,
   uncommitted,
+  onOpenUncommitted,
   unavailable = false,
   empty,
   scrollOffset = 0,
   onScrollOffset,
+  flat = false,
 }: {
+  flat?: boolean;
   entries: readonly HistoryEntry[];
   selected?: string;
   highlighted?: string | undefined;
@@ -35,6 +38,7 @@ export function HistoryList({
   footer?: ReactNode;
   header?: ReactNode;
   uncommitted?: string;
+  onOpenUncommitted?: (() => void) | undefined;
   unavailable?: boolean;
   empty?: ReactNode;
   scrollOffset?: number;
@@ -79,6 +83,7 @@ export function HistoryList({
               <View className="min-w-0 flex-1 border-b border-border">
                 <Item
                   title="Uncommitted changes"
+                  {...(onOpenUncommitted ? { onPress: onOpenUncommitted } : {})}
                   trailing={
                     <Text variant="caption" tone="muted">
                       {uncommitted}
@@ -97,8 +102,8 @@ export function HistoryList({
           entry={item}
           selected={selected === item.id}
           highlighted={highlighted === item.id}
-          connected={index > 0 || Boolean(uncommitted)}
-          last={index === entries.length - 1 && !hasMore}
+          connected={!flat && (index > 0 || Boolean(uncommitted))}
+          last={flat || (index === entries.length - 1 && !hasMore)}
           onPress={() => onSelect(item.id)}
         />
       )}

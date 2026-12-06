@@ -12,7 +12,7 @@ import { PairingPlatform } from '../ports/pairing-platform.ts';
 import type { Transport } from '../../../shared/api/transport.ts';
 import { AccessStore } from '../store.ts';
 import { remoteLink, type PairingCode } from '../rules/pairing-link.ts';
-import { remoteStatus } from '../rules/remotes.ts';
+import { incompatibleNote, remoteStatus } from '../rules/remotes.ts';
 import { readRemoteEnvironment } from '../queries/environments.ts';
 import { BootstrapClient } from '../../../shared/api/bootstrap-client.ts';
 
@@ -112,7 +112,7 @@ function pairRemote(
             status.kind === 'other-server'
               ? 'Another Porcelain answered at that address than the one that made the link.'
               : status.kind === 'incompatible'
-                ? 'That Porcelain runs a version this app cannot talk to. Update both to the same version.'
+                ? incompatibleNote(status.update)
                 : 'The remote paired but did not answer afterwards. Try again.',
         }),
       );

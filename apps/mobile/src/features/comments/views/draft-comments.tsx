@@ -20,7 +20,7 @@ function DraftCard({
   location?: string | undefined;
   onEdit: (() => void) | undefined;
 }) {
-  const remove = useRemoveComment(workspace);
+  const remove = useRemoveComment(workspace, comment.id);
   const blocked = useWritesBlocked(workspace.connection.environmentId);
   const published = comment.publication.status === 'published';
   return (
@@ -61,8 +61,8 @@ function DraftCard({
             size="sm"
             accessibilityLabel="Delete comment"
             disabled={blocked}
-            pending={remove.waiting}
-            onPress={() => void remove.run(comment.id)}
+            pending={remove.pending}
+            onPress={() => void remove.remove()}
           />
         ) : null}
       </Box>

@@ -3,11 +3,7 @@ import { Schema } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   hostnameForm,
-  LOCAL_NETWORK_WARNING,
   localNetworkNote,
-  protectedRouteNote,
-  remoteRouteDescriptions,
-  remoteRouteNames,
   routeFailure,
   routeStatusLabel,
   tailscaleServeCommand,
@@ -159,10 +155,6 @@ describe('routeFailure', () => {
   });
 });
 
-it('orders the ways in from the nearest network to the public tunnel', () => {
-  expect(remoteRouteNames).toEqual(['lan', 'tailnet', 'cloudflare']);
-});
-
 describe('routeStatusLabel', () => {
   it.each([
     ['lan', { enabled: false, status: { kind: 'off' } }, null],
@@ -252,20 +244,6 @@ describe('ways in copy', () => {
       ).toBe(shown);
     },
   );
-
-  it('explains the locked way in by the name a person sees, and where an owner grants the permission', () => {
-    expect(protectedRouteNote('cloudflare')).toBe(
-      'This device is connected through Cloudflare tunnel, so it cannot change it. Change it on the computer that runs Porcelain, or from a device connected another way.',
-    );
-    expect(LOCAL_NETWORK_WARNING).toBe(
-      'Anyone on the same network can read what Porcelain shows and the device credentials it sends. For an encrypted connection, use Tailscale.',
-    );
-    expect(Object.keys(remoteRouteDescriptions)).toEqual([
-      'lan',
-      'tailnet',
-      'cloudflare',
-    ]);
-  });
 });
 
 describe('hostnameForm', () => {

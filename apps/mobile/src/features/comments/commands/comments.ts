@@ -1,17 +1,20 @@
-import { useState } from 'react';
-import { useAtom } from '@effect/atom-react';
-import type { Atom } from 'effect/reactivity';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { Exit } from 'effect';
 import {
-  commandBinding,
   commentCommands,
-  postReviewFailure,
+  commentRemoval,
+  commentReviewPost,
+  commentReviewPreview,
+  commentSaving,
+  previewCommentReview,
+  removeComment,
+  saveComment,
+  type CommentDraft,
 } from '@porcelain/client/comments';
-import {
-  commentFailureText,
-  reviewUnavailableText,
-  type CommentAnchor,
-} from '@porcelain/client/comments/rules';
-import type { ReviewPreviewResponse } from '@porcelain/contracts/comments';
+import type {
+  PublishReviewRequest,
+  ReviewPreviewResponse,
+} from '@porcelain/contracts/comments';
 import { useCopyText } from '../../../shared/application/copy';
 import { useWriteAllowed } from '../../access';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
@@ -21,89 +24,60 @@ export type ReviewPreview = Extract<
   { kind: 'available' }
 >;
 
-function useBound<I, A, E>(command: Atom.AtomResultFn<I, A, E>) {
-  return commandBinding(useAtom(command, { mode: 'promiseExit' }));
-}
-
-function useCommand<
-  I,
-  A,
-  E,
-  Failure extends string | ReturnType<typeof postReviewFailure>,
->(
-  owner: CommentOwner,
-  command: Atom.AtomResultFn<I, A, E>,
-  describeFailure: (error: unknown) => Failure,
-) {
-  const bound = useBound(command);
+export function useSaveComment(owner: CommentOwner, draft: CommentDraft) {
+  const target = { ...ownerSelection(owner), ...draft };
+  const save = useAtomSet(saveComment(target), { mode: 'promiseExit' });
   const allowed = useWriteAllowed(owner.connection.environmentId);
-  const [failure, setFailure] = useState<Failure>();
   return {
-    failure,
-    waiting: bound.waiting,
-    run: async (input: I): Promise<A | undefined> => {
-      if (!allowed()) return undefined;
-      setFailure(undefined);
-      try {
-        return await bound.run(input);
-      } catch (error) {
-        setFailure(describeFailure(error));
-        return undefined;
-      }
+    ...useAtomValue(commentSaving(target)),
+    save: async (text: string) => {
+      if (!allowed()) return false;
+      return Exit.isSuccess(await save(text));
     },
   };
 }
 
-export function useSaveComment(owner: CommentOwner) {
-  const commands = commentCommands(ownerSelection(owner));
-  const add = useCommand(owner, commands.add, (error) =>
-    commentFailureText(error, 'The comment was not saved. Try again.'),
-  );
-  const edit = useCommand(owner, commands.edit, (error) =>
-    commentFailureText(error, 'The comment was not saved. Try again.'),
-  );
+export function useRemoveComment(owner: CommentOwner, commentId: string) {
+  const target = { ...ownerSelection(owner), commentId };
+  const remove = useAtomSet(removeComment(target), { mode: 'promiseExit' });
+  const allowed = useWriteAllowed(owner.connection.environmentId);
   return {
-    failure: add.failure ?? edit.failure,
-    waiting: add.waiting || edit.waiting,
-    add: (anchor: CommentAnchor, text: string) => add.run({ anchor, text }),
-    edit: (commentId: string, text: string) => edit.run({ commentId, text }),
+    ...useAtomValue(commentRemoval(target)),
+    remove: async () => {
+      if (!allowed()) return false;
+      return Exit.isSuccess(await remove(undefined));
+    },
   };
 }
 
-export function useRemoveComment(owner: CommentOwner) {
-  return useCommand(
-    owner,
-    commentCommands(ownerSelection(owner)).remove,
-    (error) => commentFailureText(error, 'The comment was not deleted.'),
-  );
-}
-
 export function useReviewPreview(owner: CommentOwner) {
-  const preview = useBound(commentCommands(ownerSelection(owner)).preview);
-  const [unavailable, setUnavailable] = useState<string>();
+  const selection = ownerSelection(owner);
+  const read = useAtomSet(previewCommentReview(selection), {
+    mode: 'promiseExit',
+  });
   return {
-    unavailable,
-    waiting: preview.waiting,
+    ...useAtomValue(commentReviewPreview(selection)),
     read: async (): Promise<ReviewPreview | undefined> => {
-      setUnavailable(undefined);
-      try {
-        const answer = await preview.run(undefined);
-        if (answer.kind === 'available') return answer;
-        setUnavailable(reviewUnavailableText(answer.reason));
-      } catch (error) {
-        setUnavailable(commentFailureText(error, 'GitHub could not be read.'));
-      }
-      return undefined;
+      const exit = await read(undefined);
+      return Exit.isSuccess(exit) ? exit.value : undefined;
     },
   };
 }
 
 export function usePostReview(owner: CommentOwner) {
-  return useCommand(
-    owner,
-    commentCommands(ownerSelection(owner)).publish,
-    postReviewFailure,
-  );
+  const selection = ownerSelection(owner);
+  const post = useAtomSet(commentCommands(selection).publish, {
+    mode: 'promiseExit',
+  });
+  const allowed = useWriteAllowed(owner.connection.environmentId);
+  return {
+    ...useAtomValue(commentReviewPost(selection)),
+    run: async (input: PublishReviewRequest) => {
+      if (!allowed()) return undefined;
+      const exit = await post(input);
+      return Exit.isSuccess(exit) ? exit.value : undefined;
+    },
+  };
 }
 
 export function useCopyComments() {

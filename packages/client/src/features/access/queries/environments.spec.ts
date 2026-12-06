@@ -69,26 +69,26 @@ describe('environment status', () => {
     [
       'another environment',
       { ...environment, environmentId: 'another-environment' },
-      'other-server',
+      { kind: 'other-server' },
     ],
     [
       'a newer protocol',
       { ...environment, protocol: ENVIRONMENT_PROTOCOL + 1 },
-      'incompatible',
+      { kind: 'incompatible', update: 'app' },
     ],
     [
       'an older protocol',
       { ...environment, protocol: ENVIRONMENT_PROTOCOL - 1 },
-      'incompatible',
+      { kind: 'incompatible', update: 'computer' },
     ],
     [
       'the protocol 3 boolean-walkthrough server',
       { ...environment, protocol: 3 },
-      'incompatible',
+      { kind: 'incompatible', update: 'computer' },
     ],
   ])(
     'returns the descriptor of %s without an authenticated read',
-    async (_, descriptor, kind) => {
+    async (_, descriptor, expected) => {
       const paths: string[] = [];
       const answer = await status((path) => {
         paths.push(path);
@@ -101,7 +101,7 @@ describe('environment status', () => {
       expect(answer).toEqual({ kind: 'described', environment: descriptor });
       expect(
         remoteStatusResult(environment, AsyncResult.success(answer)),
-      ).toEqual({ kind });
+      ).toEqual(expected);
       expect(paths).toEqual(['/api/environment']);
     },
   );

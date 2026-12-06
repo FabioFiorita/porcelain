@@ -14,7 +14,7 @@ export interface WalkthroughHeadReader {
   readonly read: (input: {
     worktreeId: string;
   }) => Effect.Effect<
-    { branch: string | undefined; headOid: string | undefined },
+    { branch: string | undefined },
     GitIoFailure,
     WorktreeRead
   >;

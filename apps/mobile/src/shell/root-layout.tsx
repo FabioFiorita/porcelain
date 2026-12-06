@@ -1,4 +1,5 @@
 import '../app.css';
+import type { ReactNode } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { StatusBar, type ColorValue } from 'react-native';
 import { useCSSVariable, useUniwind } from 'uniwind';
@@ -20,15 +21,15 @@ function themeColor(
   return typeof value === 'string' ? value : fallback;
 }
 
-export function RootLayout() {
+export function RootLayout({ children }: { children?: ReactNode }) {
   return (
     <RegistryProvider>
-      <ThemedShell />
+      <ThemedShell>{children}</ThemedShell>
     </RegistryProvider>
   );
 }
 
-function ThemedShell() {
+function ThemedShell({ children }: { children: ReactNode }) {
   useAtomMount(preferenceTheme);
   const notice = useAtomValue(notificationNotice);
   const keyboard = useAtomValue(keyboardTop);
@@ -56,6 +57,7 @@ function ThemedShell() {
         barStyle={theme === 'dark' ? 'light-content' : 'dark-content'}
       />
       <ShellStartup />
+      {children}
       <NotificationViewport title={notice ?? undefined} keyboard={keyboard} />
     </ThemeProvider>
   );

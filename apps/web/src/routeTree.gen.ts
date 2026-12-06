@@ -4,6 +4,7 @@
 
 import { Route as rootRouteImport } from './routes/__root';
 import { Route as PairedRouteImport } from './routes/_paired';
+import { Route as ComponentLibraryRouteImport } from './routes/component-library';
 import { Route as PairRouteImport } from './routes/pair';
 import { Route as PairedIndexRouteImport } from './routes/_paired/index';
 import { Route as PairedSplatRouteImport } from './routes/_paired/$';
@@ -16,6 +17,11 @@ import { Route as PairedRemotesEnvironmentIdProjectIdWorktreeIdRouteImport } fro
 
 const PairedRoute = PairedRouteImport.update({
   id: '/_paired',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ComponentLibraryRoute = ComponentLibraryRouteImport.update({
+  id: '/component-library',
+  path: '/component-library',
   getParentRoute: () => rootRouteImport,
 } as any);
 const PairRoute = PairRouteImport.update({
@@ -70,6 +76,7 @@ const PairedRemotesEnvironmentIdProjectIdWorktreeIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof PairedIndexRoute;
+  '/component-library': typeof ComponentLibraryRoute;
   '/pair': typeof PairRoute;
   '/$': typeof PairedSplatRoute;
   '/$projectId/$worktreeId': typeof PairedProjectIdWorktreeIdRoute;
@@ -80,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/remotes/$environmentId/$projectId/$worktreeId': typeof PairedRemotesEnvironmentIdProjectIdWorktreeIdRoute;
 }
 export interface FileRoutesByTo {
+  '/component-library': typeof ComponentLibraryRoute;
   '/pair': typeof PairRoute;
   '/$': typeof PairedSplatRoute;
   '/': typeof PairedIndexRoute;
@@ -92,6 +100,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/_paired': typeof PairedRouteWithChildren;
+  '/component-library': typeof ComponentLibraryRoute;
   '/pair': typeof PairRoute;
   '/_paired/$': typeof PairedSplatRoute;
   '/_paired/': typeof PairedIndexRoute;
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | '/'
+    | '/component-library'
     | '/pair'
     | '/$'
     | '/$projectId/$worktreeId'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/remotes/$environmentId/$projectId/$worktreeId';
   fileRoutesByTo: FileRoutesByTo;
   to:
+    | '/component-library'
     | '/pair'
     | '/$'
     | '/'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_paired'
+    | '/component-library'
     | '/pair'
     | '/_paired/$'
     | '/_paired/'
@@ -140,6 +152,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   PairedRoute: typeof PairedRouteWithChildren;
+  ComponentLibraryRoute: typeof ComponentLibraryRoute;
   PairRoute: typeof PairRoute;
 }
 
@@ -150,6 +163,13 @@ declare module '@tanstack/react-router' {
       path: '';
       fullPath: '/';
       preLoaderRoute: typeof PairedRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/component-library': {
+      id: '/component-library';
+      path: '/component-library';
+      fullPath: '/component-library';
+      preLoaderRoute: typeof ComponentLibraryRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     '/pair': {
@@ -258,6 +278,7 @@ const PairedRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   PairedRoute: PairedRouteWithChildren,
+  ComponentLibraryRoute: ComponentLibraryRoute,
   PairRoute: PairRoute,
 };
 export const routeTree = rootRouteImport

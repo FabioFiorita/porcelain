@@ -1,10 +1,7 @@
 import { ComputerConnectionNotice, useWritesBlocked } from '../../access';
 import { useState } from 'react';
-import { useAtomRef, useAtomValue, useAtomSet } from '@effect/atom-react';
-import {
-  readWorktreeNavigator,
-  refreshWorktreeNavigator,
-} from '@porcelain/client/projects';
+import { useAtomRef, useAtomValue } from '@effect/atom-react';
+import { readWorktreeNavigator } from '@porcelain/client/projects';
 import { Cause, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { readBranchBases } from '@porcelain/client/changes';
@@ -37,14 +34,13 @@ import { Item } from '../../../components/ui/item';
 import { Icon } from '../../../components/ui/icon';
 import { useReviewGitSettings } from '../../preferences';
 import { useInventory } from '../queries/inventory';
-import { useCopyPath } from '../commands/clipboard';
 import { useComputerConnection } from '../store';
 import {
   useDeleteWorktree,
   useSwitchWorktreeBranch,
 } from '../commands/worktree-actions';
 
-export type WorktreeActionKind = 'menu' | 'delete' | 'switch';
+export type WorktreeActionKind = 'delete' | 'switch';
 
 type WorktreeActionRequest = {
   kind: WorktreeActionKind;
@@ -54,19 +50,23 @@ type WorktreeActionRequest = {
 };
 
 const titles = {
-  menu: 'Worktree',
   switch: 'Switch branch',
   delete: 'Delete worktree',
 } satisfies Record<WorktreeActionKind, string>;
 
-function sheetTitle(kind: WorktreeActionKind, name: string) {
-  if (kind === 'menu') return name;
-  if (kind === 'delete') return `Delete ${name}?`;
+function sheetTitle(
+  kind: WorktreeActionKind | undefined,
+  name: string | undefined,
+) {
+  if (kind === undefined) return 'Worktree';
+  if (kind === 'delete' && name) return `Delete ${name}?`;
   return titles[kind];
 }
 
-export function worktreeActionKind(value: string | undefined) {
-  return value === 'delete' || value === 'switch' ? value : 'menu';
+export function worktreeActionKind(
+  value: string | undefined,
+): WorktreeActionKind | undefined {
+  return value === 'delete' || value === 'switch' ? value : undefined;
 }
 
 export function WorktreeActionsSheet({
@@ -74,13 +74,11 @@ export function WorktreeActionsSheet({
   worktreeId,
   kind,
   onClose,
-  onAction,
 }: {
   environmentId: string | undefined;
   worktreeId: string | undefined;
-  kind: WorktreeActionKind;
+  kind: WorktreeActionKind | undefined;
   onClose: () => void;
-  onAction: (kind: 'delete' | 'switch') => void;
 }) {
   const remotes = useAtomRef(remoteConnectionState);
   const connection = useComputerConnection(environmentId);
@@ -98,13 +96,11 @@ export function WorktreeActionsSheet({
   if (found && found !== kept) setKept(found);
   const entry = found ?? kept;
   return (
-    <Sheet title={entry ? sheetTitle(kind, entry.name) : titles[kind]}>
-      {entry && connection && worktreeId ? (
+    <Sheet title={sheetTitle(kind, entry?.name)}>
+      {kind && entry && connection && worktreeId ? (
         <WorktreeActionContent
-          key={kind}
           request={{ kind, entry, worktreeId, connection }}
           onClose={onClose}
-          onAction={onAction}
         />
       ) : (
         <Empty title="Worktree unavailable" />
@@ -117,17 +113,11 @@ export function WorktreeActionsSheet({
 function WorktreeActionContent({
   request,
   onClose,
-  onAction,
 }: {
   request: WorktreeActionRequest;
   onClose: () => void;
-  onAction: (kind: 'delete' | 'switch') => void;
 }) {
   switch (request.kind) {
-    case 'menu':
-      return (
-        <WorktreeMenu request={request} onClose={onClose} onAction={onAction} />
-      );
     case 'delete':
       return <DeleteWorktreeContent request={request} onClose={onClose} />;
     case 'switch':
@@ -135,67 +125,6 @@ function WorktreeActionContent({
         <SwitchWorktreeBranchContent request={request} onClose={onClose} />
       );
   }
-}
-
-function WorktreeMenu({
-  request,
-  onClose,
-  onAction,
-}: {
-  request: WorktreeActionRequest;
-  onClose: () => void;
-  onAction: (kind: 'delete' | 'switch') => void;
-}) {
-  const retry = useAtomSet(refreshWorktreeNavigator([request.connection]));
-  const clipboard = useCopyPath();
-  const context = `${request.entry.name}, ${request.entry.projectName}, ${request.entry.environmentName}`;
-  return (
-    <Box gap={2}>
-      {request.entry.available &&
-        request.entry.kind === 'worktree' &&
-        request.entry.changes.state === 'unavailable' && (
-          <Item
-            title="Retry changes"
-            onPress={() => {
-              retry({ environmentId: request.connection.environmentId });
-              onClose();
-            }}
-          />
-        )}
-      {request.entry.path && (
-        <Item
-          title="Copy worktree path"
-          leading={<Icon name="copy" />}
-          accessibilityLabel={`Copy worktree path, ${context}`}
-          disabled={clipboard.result.waiting}
-          onPress={() => {
-            if (request.entry.path) clipboard.copy(request.entry.path, onClose);
-          }}
-        />
-      )}
-      <Item
-        title="Switch branch"
-        leading={<Icon name="review" />}
-        accessibilityLabel={`Switch branch, ${context}`}
-        disabled={!request.entry.available || clipboard.result.waiting}
-        onPress={() => onAction('switch')}
-      />
-      {!request.entry.main && (
-        <Item
-          title="Delete"
-          leading={<Icon name="trash" tone="destructive" />}
-          accessibilityLabel={`Delete worktree, ${context}`}
-          disabled={clipboard.result.waiting}
-          onPress={() => onAction('delete')}
-        />
-      )}
-      {AsyncResult.isFailure(clipboard.result) && (
-        <Text tone="destructive" accessibilityRole="alert">
-          {connectionErrorMessage(Cause.squash(clipboard.result.cause))}
-        </Text>
-      )}
-    </Box>
-  );
 }
 
 function DeleteWorktreeContent({

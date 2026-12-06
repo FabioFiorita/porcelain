@@ -8,6 +8,7 @@ import { CommitPane } from './commit-screen';
 import { HistoryNavigation } from './history-navigation';
 import { besideCommit } from '../store';
 import { useHistory } from '../queries/history';
+import { reviewParams } from '../../workspace/index';
 
 export function HistoryScreen({
   workspace,
@@ -46,7 +47,14 @@ function HistoryLayout({
     <HistoryNavigation
       selection={current}
       workspace={current.key}
+      search={mode === 'beside' ? 'content' : 'top-bar'}
       {...(mode === 'beside' && opened ? { selected: opened } : {})}
+      onOpenUncommitted={() =>
+        router.push({
+          pathname: '/review-changes',
+          params: reviewParams(current.key, { kind: 'worktree' }),
+        })
+      }
       onOpen={(oid, workspace) =>
         mode === 'beside'
           ? setOpened(oid)

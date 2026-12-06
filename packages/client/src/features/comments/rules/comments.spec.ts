@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { reviewFormBinding } from '../commands/review-form.ts';
 import {
-  anchorLabel,
   commentFailureText,
   commentSpread,
-  draftCountLabel,
-  generalReviewNote,
   inlineReviewLocation,
   nodeCommentCounts,
   quotedAnswer,
@@ -50,31 +47,6 @@ describe('comment summary', () => {
         comment({ kind: 'node', title: 'Keep it', node: 'view' }),
       ]),
     ).toBe('1 on the Walkthrough');
-  });
-
-  it('counts draft comments in words', () => {
-    expect(draftCountLabel(1)).toBe('1 draft comment');
-    expect(draftCountLabel(3)).toBe('3 draft comments');
-  });
-
-  it('labels every anchor kind for the sheet title', () => {
-    expect(
-      anchorLabel({
-        kind: 'lines',
-        path: 'src/a.ts',
-        side: 'deletions',
-        start: 4,
-        end: 6,
-        text: 'x',
-      }),
-    ).toBe('src/a.ts · removed lines 4–6');
-    expect(anchorLabel({ kind: 'file', path: 'src/a.ts' })).toBe('src/a.ts');
-    expect(anchorLabel({ kind: 'step', title: 'Keep it' })).toBe(
-      'Step · Keep it',
-    );
-    expect(anchorLabel({ kind: 'node', title: 'Keep it', node: 'view' })).toBe(
-      'view · Keep it',
-    );
   });
 });
 
@@ -123,14 +95,6 @@ describe('review preview', () => {
     ]);
   });
 
-  it('explains why a comment moved into the review body', () => {
-    expect(generalReviewNote('not-in-pull-request')).toBe(
-      'not in the pull request diff',
-    );
-    expect(generalReviewNote('file')).toBe('whole file');
-    expect(generalReviewNote('step')).toBeUndefined();
-  });
-
   it('starts from every previewed body and confirms the previewed destination and head with trimmed bodies', () => {
     let form = reviewForm(preview);
     const update = (change: (current: typeof form) => typeof form) => {
@@ -146,6 +110,21 @@ describe('review preview', () => {
       summary: 'Looks good',
       bodies: { one: 'First!', two: 'Second', three: 'Third' },
     });
+  });
+
+  it('counts the review as edited once a summary is typed or a body changes', () => {
+    let form = reviewForm(preview);
+    const update = (change: (current: typeof form) => typeof form) => {
+      form = change(form);
+    };
+    expect(reviewFormBinding([form, update], preview).edited).toBe(false);
+    reviewFormBinding([form, update], preview).setSummary('  ');
+    expect(reviewFormBinding([form, update], preview).edited).toBe(false);
+    reviewFormBinding([form, update], preview).edit('two')('Second, again');
+    expect(reviewFormBinding([form, update], preview).edited).toBe(true);
+    reviewFormBinding([form, update], preview).edit('two')('Second');
+    reviewFormBinding([form, update], preview).setSummary('Ship it');
+    expect(reviewFormBinding([form, update], preview).edited).toBe(true);
   });
 
   it('refuses to post while any previewed comment is emptied', () => {

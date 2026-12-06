@@ -1,22 +1,3 @@
----
-route: /
-selectors:
-  - 'Review'
-  - 'Files'
-  - 'All files'
-  - 'Search files'
-  - 'No files match your search.'
-  - 'more not shown; search to find them.'
-tests:
-  - packages/client/src/features/files/rules/file-icons.spec.ts
-  - apps/web/spec/integration/files-tree-expansion.test.tsx
-  - packages/client/src/features/files/rules/file-tree.spec.ts
-  - apps/web/spec/e2e/files-search.desktop.e2e.ts
-api:
-  - GET /api/worktrees/:worktreeId/directory
-  - GET /api/worktrees/:worktreeId/paths
----
-
 # files.tree-expansion
 
 Opening a folder loads its children lazily. A folder with more than 2,000 entries lists its first 2,000 and says how many more are not shown; search still finds the rest. A single-child folder chain becomes one row and opens with one click. A close while a read is pending keeps the resulting flattened row closed and does not load the next directory.
@@ -57,7 +38,7 @@ printf 'Stay closed\n' > "$REPO/closed/b/x/closed.txt"
 mkdir -p "$REPO/bulk" && for i in $(seq -w 0 4999); do printf 'line %s\n' "$i" > "$REPO/bulk/file-$i.txt"; done
 ```
 
-1. Open "bulk". It lists its first 2,000 entries (folders first) and the panel shows "bulk: 3,000 more not shown; search to find them." `GET .../directory?path=bulk` answers 200 with `omitted: 3000`; "Some folders could not be loaded." never appears.
+1. Open "bulk". It lists its first 2,000 entries (folders first) and the panel shows "bulk: 3,000 more not shown; search to find them." `GET .../directory?path=bulk` answers 200 with `omitted: 3000`; no folder-read failure appears below the tree.
 2. Search `file-4999`, open it, then clear the search: the file stays open and stays in the tree under "bulk".
 
 ### Observable proof

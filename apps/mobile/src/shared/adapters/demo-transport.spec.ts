@@ -7,6 +7,7 @@ import {
   type Transport,
 } from '@porcelain/client/transport';
 import { scheduledRegistry } from '../../../spec/kit/atom-registry';
+import { apiErrorSchema } from '@porcelain/contracts/shared';
 import { readServiceUpdateResponseSchema } from '@porcelain/contracts/access';
 import {
   listPullRequestsResponseSchema,
@@ -183,10 +184,14 @@ test('questions get explicitly simulated replies and no unsupported action prete
   ).toBe(404);
   const unsupported = await send(`${worktree}/git/push`, request('POST', {}));
   expect(unsupported.status).toBe(422);
-  const failure = Schema.decodeUnknownSync(
-    Schema.Struct({ message: Schema.String }),
-  )(await unsupported.json());
-  expect(failure.message).toContain('demo');
+  expect(
+    Schema.decodeUnknownSync(apiErrorSchema)(await unsupported.json()),
+  ).toEqual({
+    statusCode: 422,
+    error: 'Unprocessable Entity',
+    message:
+      'This action needs a connected computer and is unavailable in the demo.',
+  });
 });
 
 test('the sample file timeline opens a diff for that file', async () => {

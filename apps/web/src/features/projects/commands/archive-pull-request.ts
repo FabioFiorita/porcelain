@@ -1,28 +1,28 @@
-import { useAtom } from '@effect/atom-react';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { useNavigate } from '@tanstack/react-router';
-import { archivePullRequest } from '@porcelain/client/projects';
-import { refreshInventory } from '@porcelain/client/projects';
+import {
+  archivePullRequest,
+  pullRequestArchive,
+  refreshInventory,
+} from '@porcelain/client/projects';
 import type { Connection as RuntimeConnection } from '@/shared/workspace/connection';
 import type { ArchivePullRequestRequest } from '@porcelain/contracts/projects';
+
 export function useArchivePullRequest(
   connection: RuntimeConnection,
   projectId: string,
   number: number,
   onArchived?: () => void,
-  beforeLeave?: () => void,
 ) {
-  const [result, run] = useAtom(
-    archivePullRequest({ connection, projectId, number }),
-    { mode: 'promise' },
-  );
-  const [, refresh] = useAtom(refreshInventory(connection), {
+  const target = { connection, projectId, number };
+  const run = useAtomSet(archivePullRequest(target), { mode: 'promise' });
+  const refresh = useAtomSet(refreshInventory(connection), {
     mode: 'promise',
   });
   const navigate = useNavigate();
   return {
-    result,
+    archive: useAtomValue(pullRequestArchive(target)),
     submit: async (payload: ArchivePullRequestRequest) => {
-      if (payload.confirmation && beforeLeave) beforeLeave();
       let answer;
       try {
         answer = await run(payload);

@@ -381,9 +381,9 @@ module.exports = {
     {
       name: 'mobile-nothing-imports-routes',
       comment:
-        'Native routes own navigation composition so reusable code cannot depend on route entry points.',
+        'Native routes own navigation composition so reusable code cannot depend on route entry points; only phone screen specs render them.',
       severity: 'error',
-      from: { pathNot: '^apps/mobile/src/app/' },
+      from: { pathNot: '^apps/mobile/(?:src/app/|spec/screens/)' },
       to: { path: '^apps/mobile/src/app/' },
     },
   ],

@@ -1,5 +1,4 @@
 import { Stack } from 'expo-router';
-import { sheetOptions } from '../../components/ui/sheet';
 
 export const unstable_settings = { anchor: 'settings' };
 
@@ -20,19 +19,6 @@ function SettingsLayout() {
       <Stack.Screen name="reviews-git" options={{ title: 'Changes & Git' }} />
       <Stack.Screen name="computers" options={{ title: 'Computers' }} />
       <Stack.Screen name="computer" options={{ title: 'Computer' }} />
-      <Stack.Screen
-        name="pair-computer"
-        options={{ title: 'Pair a computer', ...sheetOptions('tall') }}
-      />
-      <Stack.Screen name="open/pair" options={{ animation: 'none' }} />
-      <Stack.Screen
-        name="scan-pairing-link"
-        options={{
-          title: 'Scan QR code',
-          presentation: 'fullScreenModal',
-          headerShown: false,
-        }}
-      />
       <Stack.Protected guard={__DEV__}>
         <Stack.Screen
           name="component-library"

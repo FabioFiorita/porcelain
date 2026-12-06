@@ -3,7 +3,13 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip';
-import { useId, useState, type ReactNode } from 'react';
+import {
+  useId,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import { flushSync } from 'react-dom';
 import {
   CheckIcon,
@@ -68,6 +74,7 @@ export function SidebarActionMenu({
   children: (menu: ReactNode) => ReactNode;
 }) {
   const descriptionId = useId();
+  const [awake, setAwake] = useState(false);
   const [openingSide, setOpeningSide] = useState(false);
   const blocked = (id: ReviewSidebarAction['id']) =>
     id === 'review' || id === 'discard' ? writeBlock : undefined;
@@ -88,32 +95,87 @@ export function SidebarActionMenu({
   const reset = (open: boolean) => {
     if (open) setOpeningSide(false);
   };
+  const wake = (event: SyntheticEvent<HTMLDivElement>) => {
+    const area = event.currentTarget;
+    const parent = area.parentElement;
+    const place = Array.prototype.indexOf.call(parent?.children ?? [], area);
+    const nodes = area.getElementsByTagName('*');
+    const focused = Array.prototype.indexOf.call(nodes, document.activeElement);
+    const target = Array.prototype.indexOf.call(nodes, event.target);
+    flushSync(() => setAwake(true));
+    const next = parent?.children[place];
+    const inside = next?.getElementsByTagName('*');
+    const focus = inside?.[focused];
+    if (focus instanceof HTMLElement) focus.focus();
+    return inside?.[target] ?? next;
+  };
+  const replay = (event: MouseEvent<HTMLDivElement>, next?: Element) => {
+    const { type, nativeEvent } = event;
+    next?.dispatchEvent(new PointerEvent(type, nativeEvent));
+  };
+  const replayMenu = (event: MouseEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    replay(event, wake(event));
+  };
+  const replayClick = (event: MouseEvent<HTMLDivElement>) => {
+    const pressed =
+      event.target instanceof Element &&
+      event.target.closest('[aria-haspopup="menu"]');
+    const next = wake(event);
+    if (pressed) replay(event, next);
+  };
+  const button = {
+    variant: 'ghost',
+    size: 'icon-xs',
+    className: 'shrink-0',
+    'aria-label': label,
+    'aria-describedby': description ? descriptionId : undefined,
+  } as const;
+  const describe = description && (
+    <span id={descriptionId} className="sr-only">
+      {description}
+    </span>
+  );
+  if (!awake)
+    return (
+      <div
+        className="select-none min-w-0"
+        data-slot="menu-context-trigger"
+        data-closed=""
+        onPointerEnter={(event) => {
+          if (event.buttons === 0 || event.pointerType === 'touch') wake(event);
+        }}
+        onFocus={(event) => {
+          if (event.target.matches(':focus-visible')) wake(event);
+        }}
+        onClick={replayClick}
+        onContextMenu={replayMenu}
+      >
+        {children(
+          <>
+            {describe}
+            <Button
+              {...button}
+              aria-haspopup="menu"
+              aria-expanded={false}
+              data-closed=""
+            >
+              <EllipsisIcon />
+            </Button>
+          </>,
+        )}
+      </div>
+    );
   return (
     <ContextMenu onOpenChange={reset}>
       <ContextMenuTrigger render={<div className="min-w-0" />}>
         {children(
           <DropdownMenu onOpenChange={reset}>
-            {description && (
-              <span id={descriptionId} className="sr-only">
-                {description}
-              </span>
-            )}
+            {describe}
             <Tooltip>
               <TooltipTrigger
                 render={
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        className="shrink-0"
-                        aria-label={label}
-                        aria-describedby={
-                          description ? descriptionId : undefined
-                        }
-                      />
-                    }
-                  >
+                  <DropdownMenuTrigger render={<Button {...button} />}>
                     <EllipsisIcon />
                   </DropdownMenuTrigger>
                 }

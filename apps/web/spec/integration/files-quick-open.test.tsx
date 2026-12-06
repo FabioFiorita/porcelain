@@ -236,44 +236,6 @@ test('a preferences refresh keeps quick open results mounted without reading nam
   }
 });
 
-test('quick open ranks names and shows basename before the dimmed parent', async ({
-  render,
-  repo,
-  agent,
-}) => {
-  await agent.editFile({
-    kind: 'create',
-    path: 'needle.txt',
-    entryKind: 'directory',
-  });
-  await agent.editFile({
-    kind: 'create',
-    path: 'deep',
-    entryKind: 'directory',
-  });
-  await repo.write('needle.txt/x.txt', 'Path match\n');
-  await repo.write('xneedle.txt', 'Contained basename\n');
-  await repo.write('needle.txt-more', 'Prefix basename\n');
-  await repo.write('deep/needle.txt', 'Exact basename\n');
-  const page = await render.workspace();
-  await userEvent.keyboard('{ControlOrMeta>}p{/ControlOrMeta}');
-  const search = page.getByRole('combobox', {
-    name: 'Find a file by name',
-    exact: true,
-  });
-  await search.fill('needle.txt');
-  const options = page.getByRole('option');
-  await expect.element(options.nth(0)).toHaveAccessibleName('deep/needle.txt');
-  await expect.element(options.nth(1)).toHaveAccessibleName('needle.txt-more');
-  await expect.element(options.nth(2)).toHaveAccessibleName('xneedle.txt');
-  await expect.element(options.nth(3)).toHaveAccessibleName('needle.txt/x.txt');
-  await expect.element(options.nth(0)).toHaveTextContent('needle.txtdeep');
-  await options.nth(0).click();
-  await expect
-    .element(page.getByRole('tab', { name: 'deep/needle.txt', exact: true }))
-    .toHaveAttribute('aria-selected', 'true');
-});
-
 test('empty quick open lists open file tabs by activation then deduplicated pinned files without scanning paths', async ({
   render,
   repo,

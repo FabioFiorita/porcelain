@@ -1,5 +1,12 @@
-import { useAtomRefresh, useAtomSet, useAtomValue } from '@effect/atom-react';
 import {
+  useAtom,
+  useAtomRefresh,
+  useAtomSet,
+  useAtomValue,
+} from '@effect/atom-react';
+import {
+  historyQuery,
+  searchOlderCommits,
   readCommit,
   readHistory,
   readHistoryWindow,
@@ -7,7 +14,11 @@ import {
   readFileTimelineWindow,
 } from '@porcelain/client/history';
 import { readCommitDiffs, readGitStatus } from '@porcelain/client/changes';
-import type { HistoryScope } from '@porcelain/client/history/rules';
+import {
+  historySearch,
+  type HistoryEnd,
+  type HistoryScope,
+} from '@porcelain/client/history/rules';
 import type { EnvironmentConnection } from '@porcelain/client/access';
 import { Option } from 'effect';
 import { AsyncResult, type Atom } from 'effect/reactivity';
@@ -24,6 +35,26 @@ export function useHistoryStatus(selection: HistorySelection) {
 
 export function useHistory(selection: HistorySelection) {
   return usePagedHistory(readHistory(selection), readHistoryWindow(selection));
+}
+
+export function useHistorySearch<
+  Commit extends Parameters<typeof historySearch>[0]['commits'][number],
+>(
+  selection: HistorySelection,
+  window: { commits: readonly Commit[]; end: HistoryEnd } | undefined,
+) {
+  const [query, setQuery] = useAtom(historyQuery(selection));
+  const [searching, searchOlder] = useAtom(searchOlderCommits(selection));
+  return {
+    query,
+    setQuery,
+    ...historySearch(
+      window ?? { commits: [], end: { kind: 'reading' } },
+      query,
+    ),
+    pending: searching.waiting,
+    searchOlder: () => searchOlder(undefined),
+  };
 }
 
 export function useFileTimeline(selection: HistorySelection, path: string) {

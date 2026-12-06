@@ -1,11 +1,11 @@
 export { CommentsApi, OwnerCommentsApi } from './api.ts';
 export {
   addCommentRequestSchema,
+  MAX_COMMENT_LENGTH,
   publishReviewRequestSchema,
   reviewPreviewResponseSchema,
 } from './comments.ts';
 export type {
-  AddCommentRequest,
   ChangeCommentInput,
   CommentsResponse,
   OwnerCommentsQuery,

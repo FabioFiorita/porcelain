@@ -14,7 +14,6 @@ export default function WorktreeActionsRoute() {
       worktreeId={params.worktreeId}
       kind={worktreeActionKind(params.kind)}
       onClose={() => router.back()}
-      onAction={(kind) => router.setParams({ kind })}
     />
   );
 }

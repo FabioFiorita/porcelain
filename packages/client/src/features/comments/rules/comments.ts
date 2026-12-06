@@ -169,6 +169,17 @@ export function reviewForm(preview: ReviewPreview): ReviewForm {
   return { summary: '', bodies: reviewBodies(preview) };
 }
 
+export function reviewFormEdited(
+  form: ReviewForm,
+  preview: ReviewPreview,
+): boolean {
+  const original = reviewBodies(preview);
+  return (
+    form.summary.trim() !== '' ||
+    Object.entries(form.bodies).some(([id, text]) => original[id] !== text)
+  );
+}
+
 export function withReviewBody(
   form: ReviewForm,
   id: string,

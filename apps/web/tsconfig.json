@@ -10,6 +10,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "spec/integration"],
+  "include": ["features.ts", "src", "spec/integration"],
   "exclude": ["spec/integration/host.ts"]
 }

@@ -7,7 +7,7 @@ export function RichText({ text }: { text: string }) {
         part.kind === 'code' ? (
           <code
             key={index}
-            className="rounded bg-muted px-1 py-px font-mono text-[0.86em]"
+            className="rounded-xs bg-muted px-1 py-px font-mono text-[0.86em]"
           >
             {part.text}
           </code>

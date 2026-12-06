@@ -1,20 +1,3 @@
----
-route: /
-selectors:
-  - "Commit"
-  - "Pull"
-  - "Apply stash"
-  - "Git actions"
-  - "Stash changes"
-  - "Git controls"
-tests:
-  - apps/web/spec/integration/git-actions-suggested-step.test.tsx
-  - packages/client/src/features/preferences/rules/review-git-settings.spec.ts
-api:
-  - GET /api/worktrees/:worktreeId/git/status
-  - POST /api/worktrees/:worktreeId/git/actions
----
-
 # git-actions.suggested-step
 
 The Git button (group "Git controls", left of Git actions) suggests the next step: Commit while anything changed, then Pull, then Push, and, once nothing is left to commit, pull or push, Apply stash for a waiting stash; following it brings the stashed changes back and keeps the stash.

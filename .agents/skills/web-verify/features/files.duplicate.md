@@ -1,18 +1,3 @@
----
-route: /
-selectors:
-  - "Side panel"
-  - "Review"
-  - "Worktree review"
-  - "Files"
-  - "Duplicate"
-tests:
-  - apps/web/spec/integration/files-duplicate.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/directory
-  - POST /api/worktrees/:worktreeId/files
----
-
 # files.duplicate
 
 Duplicating a file writes a copy beside it, named `<stem> copy<extension>` (then `<stem> copy 2<extension>` and so on), and opens the copy. It runs from the file's menu, or with Mod+D on the open file while the Files panel is open. The keyboard shortcuts dialog states this requirement.

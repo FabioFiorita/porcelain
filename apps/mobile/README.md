@@ -4,21 +4,20 @@ Contributors on Linux or macOS can build and drive the native Android developmen
 
 # Porcelain mobile delivery
 
-The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/porcelain) uses the repository's `apps/mobile` base directory. After a successful tagged Porcelain release, GitHub Actions delivers an iOS preview from the released commit. For an on-demand preview, open **Actions → iOS preview → Run workflow** and select the ref. For production, open **Workflows → Run a workflow** in Expo, choose `main` and select **Production delivery**.
+The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/porcelain) is built from `apps/mobile`. After a successful tagged Porcelain release, the GitHub Actions **Mobile delivery** workflow delivers the released commit to iOS and Android production, each independently, so a failure on one does not hold back the other. Only the latest release is delivered; a re-run of an older tag skips. To retry by hand, open **Actions → Mobile delivery → Run workflow** and select the latest release tag; the workflow refuses branches, so unreleased code from `main` never reaches TestFlight or Play. To try a change before it is released, build the development client locally.
 
-| Profile       | Delivery                                                   | App               |
-| ------------- | ---------------------------------------------------------- | ----------------- |
-| `development` | Simulator development client, loaded from Metro            | Porcelain Dev     |
-| `preview`     | Standalone, ad hoc iOS install link                        | Porcelain Preview |
-| `production`  | iOS to TestFlight; Android to Google Play internal testing | Porcelain         |
+| Profile       | Delivery                                                   | App           |
+| ------------- | ---------------------------------------------------------- | ------------- |
+| `development` | Local development client, loaded from Metro                | Porcelain Dev |
+| `production`  | iOS to TestFlight; Android to Google Play internal testing | Porcelain     |
 
-Preview builds include the JavaScript bundle and connect directly to a paired Porcelain service; Metro is only needed for development. One iOS build supports iPhone and iPad. Preview delivery builds iOS only. Production delivery handles iOS and Android independently.
+The app version is the `version` in the root `package.json`, shared with the npm package and the Mac app, so each release bumps it. Version 1.0.0 is already live on the App Store and Google Play, so a release that delivers a new store binary must be 1.0.1 or later. One iOS build supports iPhone and iPad.
 
-Each delivery fingerprints the selected variant and looks for a compatible build on its own channel. If one exists, the workflow publishes an OTA update; if the native runtime changed, it creates a signed binary. Set **force_build** to create a new binary regardless, for example after changing the ad hoc provisioning profile. A matching in-progress build is awaited instead of starting another one.
+Each delivery fingerprints the production variant and looks for a compatible build on the production channel. The fingerprint ignores the version, so a release that changes no native code publishes an OTA update to the existing binary; if the native runtime changed, it creates a signed binary. Set **force_build** to create a new binary regardless. A matching in-progress build is awaited instead of starting another one.
 
 Production submits newly built iOS binaries to App Store Connect for TestFlight and Android app bundles to Google Play internal testing. An OTA-only run has no store submission. A production OTA reaches compatible installations on the production channel, including TestFlight and any future store installations. Public store review and release remain separate actions. Build numbers increment on EAS.
 
-Expo Updates checks for compatible updates at launch without delaying startup for the network. Downloaded updates take effect on a later cold launch; the bundled code remains available offline and Expo's default error-recovery protections remain enabled. Preview and production use separate native identities and channels. Expo Observe and behavioral analytics are not included; the privacy-page OTA disclosure is tracked separately.
+Expo Updates checks for compatible updates at launch without delaying startup for the network. Downloaded updates take effect on a later cold launch; the bundled code remains available offline and Expo's default error-recovery protections remain enabled. Expo Observe and behavioral analytics are not included; the privacy-page OTA disclosure is tracked separately.
 
 ## App Review notes for iPhone and iPad
 
@@ -33,11 +32,9 @@ Paste the following into App Review Notes in App Store Connect.
 
 ## One-time Expo setup
 
-Set the GitHub Actions secret `EXPO_TOKEN` to an Expo access token with permission to build and publish updates for the project. Preview fingerprinting and OTA bundling run on GitHub. Expo hosts the updates and builds the signed binaries.
+Set the GitHub Actions secret `EXPO_TOKEN` to an Expo access token with permission to build, submit and publish updates for the project. Fingerprinting and OTA bundling run on GitHub. Expo hosts the updates and builds the signed binaries.
 
-Connect `FabioFiorita/porcelain` in the project's GitHub settings and set its base directory to `apps/mobile`. Use an Expo account with access to the `fabiofiorita` project. The profile's committed `APP_VARIANT` selects the app identity; no product secrets or server address are required at build time.
-
-Ad hoc preview requires Apple signing credentials for `com.fabiofiorita.porcelain.preview` and a provisioning profile that includes each physical iPhone/iPad. Register devices and configure the `preview` profile before running it from GitHub Actions. Existing provisioning profiles do not automatically gain newly registered devices; regenerate the profile before building for additional devices.
+Use an Expo account with access to the `fabiofiorita` project. The profile's committed `APP_VARIANT` selects the app identity; no product secrets or server address are required at build time.
 
 Production uses the existing Porcelain App Store Connect app (`6796720233`, bundle `com.fabiofiorita.porcelain`). Configure its store signing credentials and an EAS-managed App Store Connect submission key before the first production run. For Android, create the Google Play app for `com.fabiofiorita.porcelain` and assign a Google Service Account key for Play Store submissions in EAS Android credentials. Signing and submission credentials belong in EAS, not in Git.
 
@@ -48,17 +45,13 @@ Android builds allow HTTP connections to user-paired servers, including the loca
 From a local terminal signed into the personal Expo account, run these commands in `apps/mobile` as needed:
 
 ```sh
-eas device:create
-eas credentials:configure-build --platform ios --profile preview
 eas credentials --platform ios
 ```
 
-The last command configures the production submission key through **App Store Connect → Manage your API Key**. Local login is unnecessary when starting an already configured workflow from Expo's dashboard. For a manual CLI run from this directory:
+This configures the production submission key through **App Store Connect → Manage your API Key**. For a manual run from a terminal:
 
 ```sh
-gh workflow run mobile-preview.yml --ref main
-# Only when intentionally preparing TestFlight and Google Play internal testing:
-eas workflow:run .eas/workflows/production.yml --ref main
+gh workflow run mobile-delivery.yml --ref vX.Y.Z
 ```
 
 To submit a specific completed Android build:
@@ -67,4 +60,4 @@ To submit a specific completed Android build:
 APP_VARIANT=production eas submit --platform android --profile production --id <build-id>
 ```
 
-References: [workflow syntax](https://docs.expo.dev/eas/workflows/syntax/), [ad hoc distribution](https://docs.expo.dev/build/internal-distribution/), [iOS submission](https://docs.expo.dev/submit/ios/), [Android submission](https://docs.expo.dev/submit/android/).
+References: [iOS submission](https://docs.expo.dev/submit/ios/), [Android submission](https://docs.expo.dev/submit/android/).

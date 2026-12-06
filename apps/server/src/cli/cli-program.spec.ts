@@ -33,6 +33,7 @@ function agentCli(
     share: (input) => record('share', input).pipe(Effect.as(0)),
     service: (input) => record('service', input),
     comments: (input) => record('comments', input),
+    traceSummary: (input) => record('traceSummary', input).pipe(Effect.as(0)),
   });
   const console: Console.Console = {
     ...globalThis.console,
@@ -378,6 +379,37 @@ it.effect('reads status from the configured data directory', () =>
     expect(result.calls).toEqual([
       { operation: 'status', input: { dataDirectory: '/tmp/agent-data' } },
     ]);
+  }),
+);
+
+it.effect('turns the trace summary window into milliseconds', () =>
+  Effect.gen(function* () {
+    const result = yield* agentCli(
+      ['trace', 'summary', '--since', '2h', '--limit', '5'],
+      { PORCELAIN_DATA_DIRECTORY: '/tmp/agent-data' },
+    );
+    expect(result.code).toBe(0);
+    expect(result.calls).toEqual([
+      {
+        operation: 'traceSummary',
+        input: {
+          dataDirectory: '/tmp/agent-data',
+          windowMs: 7_200_000,
+          limit: 5,
+        },
+      },
+    ]);
+  }),
+);
+
+it.effect('rejects a trace window without a unit before dispatch', () =>
+  Effect.gen(function* () {
+    const result = yield* agentCli(['trace', 'summary', '--since', '30']);
+    expect(result.code).toBe(1);
+    expect(result.stderr.join('\n')).toContain(
+      'Window must be a number and a unit, such as 30m, 2h or 1d',
+    );
+    expect(result.calls).toEqual([]);
   }),
 );
 

@@ -48,6 +48,7 @@ export function walkthroughProgress(
   run: WalkthroughRun,
   requesting: boolean,
   first = false,
+  activity?: WalkthroughActivity,
 ) {
   const entries = run.progress ?? [];
   const last = entries.at(-1);
@@ -80,6 +81,13 @@ export function walkthroughProgress(
     completed: requesting ? 0 : completed,
     total: STAGES.length - 1,
     entries,
+    activity:
+      !requesting &&
+      run.state.status === 'running' &&
+      stage === 'writing' &&
+      activity?.runId === run.id
+        ? activity.message
+        : undefined,
     steps: STAGES.map((item) => LABELS[item]),
     active:
       requesting ||
@@ -117,8 +125,11 @@ export function acknowledgedWalkthroughPhase(
   );
 }
 
+export type WalkthroughActivity = { runId: string; message: string };
+
 export type WalkthroughStatusInput = {
   run: WalkthroughRun;
+  activity?: WalkthroughActivity | undefined;
   requesting?: boolean;
   first?: boolean;
   reused?: boolean;

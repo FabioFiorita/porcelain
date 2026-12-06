@@ -12,7 +12,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, dirname, join } from 'node:path';
-import { chromium } from 'playwright';
 import { beforeAll, afterAll, expect, type TestContext } from 'vite-plus/test';
 import { test } from '@porcelain/server/kit/server-test';
 import { repositoryRoot } from '../../verify-core/registry.ts';
@@ -20,6 +19,7 @@ import {
   desktopConnectionSchema,
   startDesktop,
 } from '../../desktop-verify/scripts/start.ts';
+import { BrowserSession } from '../../web-verify/scripts/agent-browser.ts';
 
 const launcher = join(
   repositoryRoot,
@@ -52,7 +52,7 @@ beforeAll(async () => {
 import assert from 'node:assert/strict';
 import { cp } from 'node:fs/promises';
 const args = process.argv.slice(2);
-assert.deepEqual(args.slice(0, 7), ['--filter', '@porcelain/web', 'exec', 'vite', 'build', '--mode', 'desktop']);
+assert.deepEqual(args.slice(0, 7), ['--filter', '@porcelain/web', 'exec', 'vp', 'build', '--mode', 'desktop']);
 const at = args.indexOf('--outDir');
 assert.ok(at >= 0 && args[at + 1]);
 await cp(${JSON.stringify(join(artifact, 'web'))}, args[at + 1], { recursive: true });
@@ -128,27 +128,28 @@ test.runIf(CAN_LAUNCH)(
         profile: app.getPath('userData'),
       })),
     ).toEqual({ packaged: false, profile: card.app.profilePath });
-    const renderer = await opened.electron.firstWindow();
-    expect(
-      await renderer.evaluate(() => {
-        const bridge: unknown = Reflect.get(globalThis, 'porcelainDesktop');
-        return (
-          typeof bridge === 'object' &&
-          bridge !== null &&
-          typeof Reflect.get(bridge, 'pickProjectFolder') === 'function'
-        );
-      }),
-    ).toBe(true);
-    const browser = await chromium.connectOverCDP(card.rendererCdpEndpoint);
+    const renderer = await opened.electron.window(
+      (url) => url.href === card.rendererUrl,
+    );
     try {
-      const pages = browser.contexts().flatMap((context) => context.pages());
-      expect(pages.map((page) => page.url())).toContain('porcelain://app/');
-      const page = pages.find((page) => page.url() === card.rendererUrl);
-      expect(page).toBeDefined();
-      await page
-        ?.getByTestId('document')
-        .getByRole('button', { name: 'Open project', exact: true })
-        .waitFor();
+      expect(
+        await renderer.evaluate(() => {
+          const bridge: unknown = Reflect.get(globalThis, 'porcelainDesktop');
+          return (
+            typeof bridge === 'object' &&
+            bridge !== null &&
+            typeof Reflect.get(bridge, 'pickProjectFolder') === 'function'
+          );
+        }),
+      ).toBe(true);
+    } finally {
+      renderer.close();
+    }
+    const browser = new BrowserSession(`desktop-${card.instanceId}`);
+    try {
+      await browser.run(['connect', card.rendererCdpEndpoint]);
+      expect(await browser.run(['tab', 'list'])).toContain(card.rendererUrl);
+      await browser.run(['wait', '--text', 'Open project']);
     } finally {
       await browser.close();
     }

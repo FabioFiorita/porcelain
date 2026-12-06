@@ -56,12 +56,22 @@ export function CommitRow({
           accessibilityLabel={`${entry.graph?.merge ? 'Merge commit · ' : ''}${entry.subject} · ${entry.shortHash} · ${entry.author} · ${entry.time}${entry.change ? ` · ${entry.change}` : ''}${entry.refs?.length ? ` · ${entry.refs.map(commitRefLabel).join(', ')}` : ''}`}
           trailing={<Icon name="chevron" size="small" tone="muted" />}
         >
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            <Text variant="code" tone="muted">
-              {entry.shortHash}
-            </Text>{' '}
-            · {entry.author} · {entry.time}
-          </Text>
+          <View className="min-w-0 flex-row items-center gap-2">
+            <Text
+              variant="caption"
+              tone="muted"
+              numberOfLines={1}
+              className="w-0 min-w-0 flex-1"
+            >
+              <Text variant="code" tone="muted">
+                {entry.shortHash}
+              </Text>{' '}
+              · {entry.author}
+            </Text>
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {entry.time}
+            </Text>
+          </View>
           {entry.refs?.length ? (
             <View className="flex-row flex-wrap gap-1">
               {entry.refs.map((ref) => (

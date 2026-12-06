@@ -110,6 +110,12 @@ async function startServer(
   return server;
 }
 
+export const inventoryListingTimeoutTest = test
+  .extend('server', { scope: 'file' }, ({ routeLog }, { onCleanup }) =>
+    startServer('inventory-listing-timeout', routeLog, onCleanup),
+  )
+  .extend('ids', { scope: 'file' }, ({ server }) => server.sampleIds());
+
 export const gitInterruptionTest = test
   .extend('server', { scope: 'file' }, ({ routeLog }, { onCleanup }) =>
     startServer('git-interruption', routeLog, onCleanup),

@@ -14,6 +14,11 @@ import {
 } from '@/components/ui/tooltip';
 import { RenderInto } from '@/components/ui/render-part';
 import { cn } from '@/shared/lib/utils';
+import {
+  cancelMeasure,
+  measureSoon,
+  measureWhenFontsLoad,
+} from '@/shared/lib/measure-soon';
 
 const owners = [
   'a[href]',
@@ -88,16 +93,8 @@ function fitMiddleHead(head: HTMLElement) {
   head.style.maxWidth = `${Math.ceil(width(low) + dots)}px`;
 }
 
-function isClipped(element: HTMLElement, lines: 1 | 3) {
-  if (lines === 1) return element.scrollWidth > element.clientWidth;
-  const height = element.clientHeight;
-  const clamp = element.style.webkitLineClamp;
-  try {
-    element.style.webkitLineClamp = 'unset';
-    return element.clientHeight > height;
-  } finally {
-    element.style.webkitLineClamp = clamp;
-  }
+function isClipped(element: HTMLElement) {
+  return element.scrollWidth > element.clientWidth;
 }
 
 export function TruncatedText({
@@ -107,7 +104,6 @@ export function TruncatedText({
   render,
   renderTrigger,
   propagateEscape = false,
-  lines = 1,
   disclose = 'clipped',
   cut = 'end',
 }: {
@@ -116,7 +112,6 @@ export function TruncatedText({
   className?: string;
   render?: ReactElement<HTMLAttributes<HTMLElement>>;
   propagateEscape?: boolean;
-  lines?: 1 | 3;
   disclose?: 'clipped' | 'always';
   cut?: Cut;
   renderTrigger?: (
@@ -149,7 +144,7 @@ export function TruncatedText({
     let frame = 0;
     const measure = () => {
       if (!active) return;
-      setClipped(pieces().some((piece) => isClipped(piece, lines)));
+      setClipped(pieces().some(isClipped));
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         for (const head of element.querySelectorAll<HTMLElement>(
@@ -173,26 +168,27 @@ export function TruncatedText({
       setSelfOpen(false);
       if (!propagateEscape) event.stopPropagation();
     };
+    const schedule = () => measureSoon(measure);
     setOwned(owner !== null);
-    measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(schedule);
     for (const piece of pieces()) observer.observe(piece);
     for (const head of element.querySelectorAll<HTMLElement>(
       '[data-middle-head]',
     ))
       for (const frame of ancestors(head, 4)) observer.observe(frame);
-    const content = new MutationObserver(measure);
+    const content = new MutationObserver(schedule);
     content.observe(element, {
       characterData: true,
       childList: true,
       subtree: true,
     });
-    void document.fonts.ready.then(measure);
+    measureWhenFontsLoad(measure);
     owner?.addEventListener('focus', show);
     owner?.addEventListener('blur', hide);
     owner?.addEventListener('keydown', dismiss);
     return () => {
       active = false;
+      cancelMeasure(measure);
       cancelAnimationFrame(frame);
       observer.disconnect();
       content.disconnect();
@@ -245,8 +241,7 @@ export function TruncatedText({
       className: cn(
         'relative min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         typeof cut === 'object' && 'flex',
-        typeof cut !== 'object' &&
-          (lines === 3 ? 'line-clamp-3 whitespace-normal' : 'truncate'),
+        typeof cut !== 'object' && 'truncate',
         cut === 'start' && 'text-left',
         render?.props.className,
         className,

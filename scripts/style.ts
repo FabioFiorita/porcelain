@@ -20,8 +20,6 @@ import {
   toolingDuplicateScope,
 } from '../architecture/duplicate-policy.ts';
 
-const uiFolder = 'apps/web/src/components/ui';
-
 export async function checkStyle(
   mode: string | undefined,
   target: string | undefined,
@@ -49,6 +47,7 @@ export async function checkStyle(
     'apps/mobile/src',
     'apps/mobile/spec',
     'apps/mobile/app.config.ts',
+    'apps/mobile/vitest.screens.config.ts',
     mobileMetroFile,
     mobileBabelFile,
     'apps/desktop/src',
@@ -74,10 +73,12 @@ export async function checkStyle(
   const webRoots = [
     'apps/web/src',
     'apps/web/spec',
+    'apps/web/features.ts',
     'apps/web/vite.config.ts',
     'apps/web/dev-pair.ts',
     'apps/web/vitest.config.ts',
     'apps/web/playwright.config.ts',
+    'apps/marketing/src',
     'apps/marketing/astro.config.ts',
   ];
   const allRoots = [...serverRoots, ...webRoots];
@@ -548,8 +549,7 @@ export async function checkStyle(
           path !== generatedRouteTree &&
           path !== mobileGeneratedTypes &&
           path !== mobileMetroFile &&
-          path !== mobileBabelFile &&
-          !path.startsWith(`${uiFolder}/`),
+          path !== mobileBabelFile,
       );
     const result = spawnSync(
       join('node_modules', '.bin', 'vp'),

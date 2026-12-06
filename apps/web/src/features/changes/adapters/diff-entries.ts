@@ -13,6 +13,33 @@ import {
 } from '@porcelain/client/changes/rules';
 
 type OrdinaryChange = Extract<Change, { kind: string }>;
+
+type PatchContent = Extract<DiffContent, { patch: string }>;
+
+const patchVersions = new WeakMap<PatchContent, number>();
+const parsedPatches = new WeakMap<
+  PatchContent,
+  { key: string; files: FileDiffMetadata[] }
+>();
+
+function patchVersion(content: PatchContent) {
+  const known = patchVersions.get(content);
+  if (known !== undefined) return known;
+  const version = contentVersion(content.patch);
+  patchVersions.set(content, version);
+  return version;
+}
+
+function patchFiles(content: PatchContent, key: string) {
+  const parsed = parsedPatches.get(content);
+  if (parsed?.key === key) return parsed.files;
+  const files = parsePatchFiles(content.patch, {
+    cacheKeyPrefix: key,
+  }).flatMap((group) => group.files);
+  parsedPatches.set(content, { key, files });
+  return files;
+}
+
 type DiffEntry = {
   id: string;
   kind: 'diff';
@@ -27,10 +54,8 @@ export function diffEntry(
   content: DiffContent,
 ): DiffEntry | null {
   if (!showsWorktreeDiff(content)) return null;
-  const version = contentVersion(content.patch);
-  const files = parsePatchFiles(content.patch, {
-    cacheKeyPrefix: `${changeId(change)}:${version}`,
-  }).flatMap((group) => group.files);
+  const version = patchVersion(content);
+  const files = patchFiles(content, `${changeId(change)}:${version}`);
   const fileDiff = files.length === 1 ? files[0] : undefined;
   if (!fileDiff) return null;
   return {
@@ -54,10 +79,8 @@ export function commitEntry(
 ): CommitDiffEntry | null {
   const path = commitDiffPath(file, content);
   if (!path || content?.kind !== 'text') return null;
-  const patchVersion = contentVersion(content.patch);
-  const files = parsePatchFiles(content.patch, {
-    cacheKeyPrefix: `${oid}:${path}:${patchVersion}`,
-  }).flatMap((group) => group.files);
+  const version = patchVersion(content);
+  const files = patchFiles(content, `${oid}:${path}:${version}`);
   const fileDiff = files[0];
   if (!fileDiff) return null;
   return {
@@ -74,7 +97,7 @@ export function commitEntry(
         }),
         { added: 0, removed: 0 },
       ),
-    version: patchVersion,
+    version,
     note: file.status,
   };
 }

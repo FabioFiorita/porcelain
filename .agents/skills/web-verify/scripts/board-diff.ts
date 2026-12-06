@@ -1,9 +1,3 @@
-import {
-  chromium,
-  type Browser,
-  type BrowserContext,
-  type Page,
-} from 'playwright';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,7 +7,8 @@ import type { BoardMap } from './board-maps.ts';
 import { boardDiffOptions, type Theme } from './board-options.ts';
 import { Refusal } from '../../verify-core/cli.ts';
 import { firstLine } from './attempts.ts';
-import { pair, settledText, unavailablePage } from './browser.ts';
+import { AgentPage, type SignedState } from './agent-page.ts';
+import { pairedState, settledText, unavailablePage } from './browser.ts';
 import {
   compareRoles,
   measureRoles,
@@ -34,21 +29,17 @@ type Capture = {
 };
 
 async function boardPage(
-  browser: Browser,
   map: BoardMap,
   directory: string,
   theme: Theme,
-): Promise<Page> {
+): Promise<AgentPage> {
   const stem = map.html.replace(/\.html$/, '');
   const nativeDark = [map.dark, `${stem}-D.html`, `${stem}-dark.html`].find(
     (file) => file !== undefined && existsSync(join(directory, file)),
   );
   const file =
     theme === 'dark' && nativeDark !== undefined ? nativeDark : map.html;
-  const page = await browser.newPage({
-    viewport: { width: 1440, height: 900 },
-    colorScheme: theme,
-  });
+  const page = await AgentPage.open({ width: 1440, height: 900, theme });
   try {
     await page.goto(pathToFileURL(join(directory, file)).href);
     if (theme === 'dark' && nativeDark === undefined) {
@@ -57,7 +48,7 @@ async function boardPage(
         throw new Refusal(
           'No dark sibling or Narrative-desktop-dark.html palette exists for this board.',
         );
-      const source = await browser.newPage();
+      const source = await AgentPage.open({ width: 1440, height: 900 });
       try {
         await source.goto(pathToFileURL(palette).href);
         const tokens = Schema.decodeUnknownSync(
@@ -76,11 +67,11 @@ async function boardPage(
         );
         if (Object.keys(tokens).length === 0)
           throw new Refusal('The dark board palette contains no tokens.');
-        await page.evaluate((tokens) => {
+        await page.evaluate((palette: Record<string, string>) => {
           const root = document.body.firstElementChild;
           if (!(root instanceof HTMLElement))
             throw new Error('The board has no HTML root.');
-          for (const [name, value] of Object.entries(tokens))
+          for (const [name, value] of Object.entries(palette))
             root.style.setProperty(name, value);
           root.style.colorScheme = 'dark';
         }, tokens);
@@ -99,8 +90,7 @@ async function boardPage(
 }
 
 async function capture(
-  browser: Browser,
-  signed: Awaited<ReturnType<BrowserContext['storageState']>>,
+  signed: SignedState,
   instance: WebInstance,
   options: ReturnType<typeof boardDiffOptions>,
   width: number,
@@ -108,84 +98,78 @@ async function capture(
   folder: string,
 ): Promise<Capture> {
   const found: Capture = { width, theme, rows: [], problems: [] };
-  const context = await browser.newContext({
-    storageState: signed,
-    viewport: { width, height: width < 768 ? 896 : 900 },
-    colorScheme: theme,
-    reducedMotion: 'reduce',
-  });
+  let page: AgentPage | undefined;
   try {
-    const page = await context.newPage();
-    page.on('pageerror', (error) =>
-      found.problems.push(`page error: ${firstLine(error)}`),
-    );
-    page.on('console', (message) => {
-      if (message.type() === 'error')
-        found.problems.push(`console error: ${message.text()}`);
+    page = await AgentPage.open({
+      signed,
+      width,
+      height: width < 768 ? 896 : 900,
+      theme,
+      reducedMotion: true,
     });
     const url = new URL(options.route, instance.detail.web);
-    const response = await page.goto(url.href);
-    if (response === null || !response.ok())
-      found.problems.push(
-        `document HTTP ${response?.status() ?? 'no response'}`,
-      );
-    await page
-      .waitForLoadState('networkidle', { timeout: 20_000 })
-      .catch(() => found.problems.push('network did not go idle within 20 s'));
+    const status = await page.goto(url.href);
+    if (status === undefined || status < 200 || status > 299)
+      found.problems.push(`document HTTP ${status ?? 'no response'}`);
+    if (!(await page.waitForNetworkIdle(20_000)))
+      found.problems.push('network did not go idle within 20 s');
     const text = await settledText(page);
     if (!text?.trim())
       found.problems.push('page text is empty or did not settle');
-    if (page.url() !== url.href)
+    if ((await page.url()) !== url.href)
       found.problems.push(`route changed from ${url.pathname}${url.search}`);
     const unavailable = await unavailablePage(page);
     if (unavailable !== undefined)
       found.problems.push(`unavailable page: ${unavailable}`);
-    const dark =
-      (await page.locator('html').getAttribute('class'))
-        ?.split(' ')
-        .includes('dark') ?? false;
+    const dark = await page.evaluate(
+      () => [...document.querySelectorAll('html.dark')].length > 0,
+    );
     if (dark !== (theme === 'dark'))
       found.problems.push(`${theme} theme did not apply`);
     await revealBoardRoles(page, options.board);
-    const board = await boardPage(
-      browser,
-      options.board,
-      options.directory,
-      theme,
-    );
+    const board = await boardPage(options.board, options.directory, theme);
     try {
       found.rows = compareRoles(
         await measureRoles(board, options.board.roles, 'board', width),
         await measureRoles(page, options.board.roles, 'app', width),
       );
-      await board.screenshot({
-        path: join(folder, `board-${theme}-${width}.png`),
-        fullPage: true,
-      });
-      await page.screenshot({
-        path: join(folder, `app-${theme}-${width}.png`),
-        fullPage: true,
-      });
+      await board.screenshot(join(folder, `board-${theme}-${width}.png`));
+      await page.screenshot(join(folder, `app-${theme}-${width}.png`));
     } finally {
       await board.close();
     }
+    found.problems.push(...page.problems);
   } catch (error) {
     found.problems.push(firstLine(error));
   } finally {
-    await context.close();
+    await page?.close();
   }
   return found;
 }
 
+export function firstVisible(selector: string): boolean {
+  const element = [...document.querySelectorAll(selector)][0];
+  if (element === undefined) return false;
+  const box = element.getBoundingClientRect();
+  return (
+    box.width > 0 &&
+    box.height > 0 &&
+    element.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true })
+  );
+}
+
 export async function revealBoardRoles(
-  page: Page,
+  page: AgentPage,
   map: Pick<BoardMap, 'reveal'>,
 ): Promise<void> {
   for (const action of map.reveal ?? []) {
-    const target = page.locator(action.target).first();
-    if (await target.isVisible()) continue;
-    await page.locator(action.trigger).first().click();
-    await target.waitFor({ state: 'visible' });
+    if ((await page.evaluate(firstVisible, action.target)) === true) continue;
+    await page.browser.run(['find', 'first', action.trigger, 'click']);
+    await page.browser.run([
+      'wait',
+      '--fn',
+      `(${String(firstVisible)})(${JSON.stringify(action.target)})`,
+    ]);
   }
 }
 
@@ -201,34 +185,15 @@ export async function boardDiff(
   await mkdir(folder, { recursive: true, mode: 0o700 });
   const captures: Capture[] = [];
   const problems: string[] = [];
-  let browser: Browser | undefined;
   try {
-    browser = await chromium.launch();
-    const pairing = await browser.newContext();
-    let signed;
-    try {
-      await pair(await pairing.newPage(), instance, recorder);
-      signed = await pairing.storageState();
-    } finally {
-      await pairing.close();
-    }
+    const signed = await pairedState(instance, recorder, 'Board browser');
     for (const width of options.widths)
       for (const theme of options.themes)
         captures.push(
-          await capture(
-            browser,
-            signed,
-            instance,
-            options,
-            width,
-            theme,
-            folder,
-          ),
+          await capture(signed, instance, options, width, theme, folder),
         );
   } catch (error) {
     problems.push(firstLine(error));
-  } finally {
-    await browser?.close();
   }
   const mismatches = captures.flatMap((item) =>
     item.rows.filter((row) => !row.match),

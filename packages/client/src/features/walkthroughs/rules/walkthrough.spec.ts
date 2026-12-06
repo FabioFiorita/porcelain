@@ -9,7 +9,6 @@ import {
   reviewCodeIn,
   eagerSections,
   groupFilesByStep,
-  plainText,
   richParts,
   stopPaths,
   walkthroughFailureCopy,
@@ -30,7 +29,6 @@ import type { WalkthroughStop } from './blocks.ts';
 import { worktreeOpening } from './opening.ts';
 import { readingOf } from '../queries/reading.ts';
 import {
-  attentionLabel,
   callChoices,
   callDeciding,
   callsNeedingCommit,
@@ -43,7 +41,6 @@ import {
   failureCopy,
   foldedGrowth,
   foldedNotSaid,
-  growthSign,
   readyUpdate,
   initialWriteFailure,
   walkthroughMeta,
@@ -501,12 +498,6 @@ describe('richParts', () => {
   });
 });
 
-describe('plainText', () => {
-  it('drops the backticks for labels and tab titles', () => {
-    expect(plainText('`/labs` asks him')).toBe('/labs asks him');
-  });
-});
-
 it.each([
   { status: 'running' },
   { status: 'failed', failure: { kind: 'other', message: 'Writer failed' } },
@@ -651,15 +642,6 @@ describe('walkthrough page rules', () => {
   const growth = (what: string) =>
     ({ change: 'added', what, note: 'Note.' }) as const;
 
-  it('names each kind of call and each kind of growth', () => {
-    expect(attentionLabel({ ...attention, kind: 'risk' })).toBe(
-      'Risk to accept',
-    );
-    expect(growthSign({ change: 'removed', what: 'Old', note: 'Gone.' })).toBe(
-      '−',
-    );
-  });
-
   it('folds growth after four items and unexplained points after three', () => {
     const many = content({
       growth: ['A', 'B', 'C', 'D', 'E', 'F'].map(growth),
@@ -762,7 +744,7 @@ describe('walkthrough page rules', () => {
       if (current.kind !== 'ready') throw new Error('Expected a ready page.');
       return current;
     };
-    const idle = { waiting: false, failure: undefined };
+    const idle = { pending: false, failure: undefined };
     expect(readyUpdate(phase(run({ status: 'running' })), idle)).toEqual({
       updating: true,
       failure: undefined,
@@ -774,7 +756,7 @@ describe('walkthrough page rules', () => {
       ),
     ).toEqual({ updating: false, failure: { failure, writer: codex } });
     expect(
-      readyUpdate(phase(undefined), { waiting: false, failure }).failure,
+      readyUpdate(phase(undefined), { pending: false, failure }).failure,
     ).toEqual({ failure, writer: ready.writer });
     expect(failureCopy(failure, undefined).title).toBe(
       "The walkthrough didn't finish.",
@@ -1119,6 +1101,51 @@ describe('walkthrough update status', () => {
       completed: 0,
       active: true,
     });
+  });
+
+  it('shows what the writer is doing only while it is writing', () => {
+    const writing = {
+      ...accepted(),
+      state: { status: 'running' } as const,
+      progress: [
+        {
+          stage: 'writing' as const,
+          at: '2026-11-12T12:00:01Z',
+          message: 'Claude is writing.',
+        },
+      ],
+    };
+    const activity = { runId: writing.id, message: 'Reading notes.md' };
+    expect(walkthroughProgress(writing, false, false, activity).activity).toBe(
+      'Reading notes.md',
+    );
+    expect(
+      walkthroughProgress(writing, true, false, activity).activity,
+    ).toBeUndefined();
+    expect(
+      walkthroughProgress(writing, false, false, {
+        runId: 'an earlier run',
+        message: 'Reading notes.md',
+      }).activity,
+    ).toBeUndefined();
+    expect(
+      walkthroughProgress(
+        {
+          ...writing,
+          progress: [
+            ...writing.progress,
+            {
+              stage: 'validating' as const,
+              at: '2026-11-12T12:00:09Z',
+              message: 'Checking.',
+            },
+          ],
+        },
+        false,
+        false,
+        activity,
+      ).activity,
+    ).toBeUndefined();
   });
 
   it('describes verified freshness and stays silent when it could not check', () => {

@@ -15,6 +15,7 @@ import {
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from 'effect/reactivity';
 import { Option } from 'effect';
 import { readInventory } from '../../projects/queries/inventory.ts';
+import { walkthroughActivity } from '../../walkthroughs/store/activity.ts';
 import { inventoryRuntime } from '../../projects/store/inventory.ts';
 import {
   LIVE_PATHS_PER_WORKTREE,
@@ -96,6 +97,14 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
   ) {
     if (notice.type === 'git-action')
       return yield* refresh.refresh(notice.receipt);
+    if (notice.type === 'walkthrough' && notice.activity !== undefined)
+      return registry.set(
+        walkthroughActivity({
+          environmentId: connection.environmentId,
+          worktreeId: notice.worktreeId,
+        }),
+        notice.activity,
+      );
     if (notice.type === 'ready')
       return yield* reactivity.invalidate([
         queryKeys.environment(connection.environmentId),

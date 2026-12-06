@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { Cause } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
 import type { RuntimeConnection } from '@porcelain/client/transport';
 import type { Project } from '@porcelain/client/projects/rules';
-import { connectionErrorMessage } from '@porcelain/client/access/rules';
 import { Button } from '../../../components/ui/button';
 import { Field } from '../../../components/ui/field';
 import { Input } from '../../../components/ui/input';
@@ -50,10 +47,7 @@ function RenameProjectForm({
   const [name, setName] = useState(project.name);
   const commands = useRenameProject(connection, project.id);
   const blocked = useWritesBlocked(connection.environmentId);
-  const result = commands.result;
-  const failure = AsyncResult.isFailure<unknown, unknown>(result)
-    ? connectionErrorMessage(Cause.squash(result.cause))
-    : undefined;
+  const failure = commands.failure;
   return (
     <>
       <Field label="Name">
@@ -61,7 +55,7 @@ function RenameProjectForm({
           accessibilityLabel="Name"
           value={name}
           onChangeText={setName}
-          disabled={result.waiting}
+          disabled={commands.pending}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="done"
@@ -77,7 +71,7 @@ function RenameProjectForm({
       )}
       <Button
         label="Rename"
-        pending={result.waiting}
+        pending={commands.pending}
         disabled={!name.trim() || blocked}
         onPress={() => commands.rename(name.trim(), onClose)}
       />

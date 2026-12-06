@@ -72,8 +72,11 @@ export class WalkthroughWorkflow extends Context.Service<
                     if (!(yield* begin.execute(id))) return;
                     yield* events.execute({ worktreeId: job.run.worktreeId });
                     yield* writer
-                      .execute(job, () =>
-                        events.execute({ worktreeId: job.run.worktreeId }),
+                      .execute(job, (activity) =>
+                        events.execute({
+                          worktreeId: job.run.worktreeId,
+                          ...(activity === undefined ? {} : { activity }),
+                        }),
                       )
                       .pipe(
                         Effect.ensuring(

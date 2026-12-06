@@ -88,8 +88,8 @@ function RemoteDetails({
       <SettingsSection id="overview" title="Overview">
         <SettingsGroup>
           <Item>
-            <ItemContent className="min-w-0">
-              <ItemTitle className="min-w-0 flex-wrap">
+            <ItemContent>
+              <ItemTitle className="flex-wrap">
                 <span className="min-w-0 text-sm">{name}</span>{' '}
                 <Badge variant={remoteStatusVariant(status)}>
                   {remoteStatusText(status)}
@@ -170,7 +170,7 @@ function RemoteDetails({
       <SettingsSection id="danger-zone" title="Danger zone">
         <SettingsGroup className="border-destructive/30">
           <Item>
-            <ItemContent className="min-w-0">
+            <ItemContent>
               <ItemTitle>Forget {name}</ItemTitle>
               <p className="text-xs/relaxed text-muted-foreground">
                 Removes this computer from this app. Other devices keep their

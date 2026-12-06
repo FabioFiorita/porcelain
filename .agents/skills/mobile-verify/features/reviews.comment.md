@@ -43,5 +43,7 @@ Preconditions: [reviews.walkthrough-page](reviews.walkthrough-page.md) after `$C
 
 ## Gotchas
 
+- With typed text that is not saved (a new comment, or an edit that differs from the saved draft), swipe-down, Close and Back ask Discard your draft? with Keep editing and Discard. Saving, deleting or an unchanged field closes without asking.
+
 - The anchor title for steps is the plain step title, the same text the web uses, so drafts match across clients.
 - A malformed link shows "This comment link is invalid." rather than opening an empty composer.

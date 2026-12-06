@@ -1,21 +1,3 @@
----
-route: /$projectId/$worktreeId
-selectors:
-  - "Side panel"
-  - "Review"
-  - "Files"
-  - "Open file"
-  - "Edit"
-  - "Done"
-  - "Not saving: changed on disk"
-  - "Copy draft"
-  - "Reload"
-tests:
-  - apps/web/spec/integration/files-edit-conflict.test.tsx
-api:
-  - POST /api/worktrees/:worktreeId/files
----
-
 # files.edit-conflict
 
 Saving an edit to a file that changed on disk since the editor opened is refused by the server (409 `content_changed`): the editor says so, keeps the draft, disables Done, and the disk keeps the other writer's text.

@@ -1,27 +1,17 @@
-import { useAtom, useAtomValue } from '@effect/atom-react';
+import { useAtom, useAtomSet } from '@effect/atom-react';
 import {
-  nextWalkthroughWriter,
-  readWalkthroughWriterSettings,
   recheckWalkthroughWriterSettings,
-  walkthroughWriterChoice,
+  walkthroughWriter,
 } from '@porcelain/client/projects';
 import type { Workspace } from '../../projects/index';
 
-export function useWalkthroughWriter(
-  workspace: Pick<Workspace, 'connection' | 'scope'>,
-) {
-  const { connection, scope } = workspace;
-  const result = useAtomValue(
-    readWalkthroughWriterSettings(connection, scope.projectId),
-  );
-  const [recheck, run] = useAtom(recheckWalkthroughWriterSettings(connection));
-  const [next, choose] = useAtom(nextWalkthroughWriter(connection, scope));
-  return {
-    ...walkthroughWriterChoice(result, next),
-    choose,
-    checking: result.waiting || recheck.waiting,
-    refresh: () => run(undefined),
-  };
+export function useWalkthroughWriter({
+  connection,
+  scope,
+}: Pick<Workspace, 'connection' | 'scope'>) {
+  const [writer, choose] = useAtom(walkthroughWriter({ connection, scope }));
+  const recheck = useAtomSet(recheckWalkthroughWriterSettings(connection));
+  return { ...writer, choose, refresh: () => recheck(undefined) };
 }
 
 export type WalkthroughWriter = ReturnType<typeof useWalkthroughWriter>;

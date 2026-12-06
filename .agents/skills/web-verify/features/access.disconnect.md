@@ -1,30 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Files'
-  - 'Open file'
-  - 'Edit'
-  - 'Not saving: changed on disk'
-  - 'Toggle Sidebar'
-  - 'Settings'
-  - 'Computers'
-  - 'Open This computer:'
-  - 'Disconnect this browser'
-  - 'Save or discard unsaved file drafts before disconnecting.'
-  - 'Close'
-  - 'Resume edit'
-  - 'Reload'
-  - 'This browser is not paired'
-tests:
-  - apps/web/spec/e2e/access-disconnect.e2e.ts
-api:
-  - DELETE /api/session
-  - GET /api/session
-  - GET /api/inventory
----
-
 # access.disconnect
 
 Settings → Computers → This computer → "Disconnect this browser" ends this browser's session and shows how to pair it again, while the device stays on the server's paired list. It is refused, with the file on disk left alone, while a file draft cannot be saved.

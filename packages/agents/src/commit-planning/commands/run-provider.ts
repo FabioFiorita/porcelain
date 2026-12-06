@@ -11,6 +11,7 @@ type ProviderCommand = {
   readonly maxBytes: number;
   readonly timeoutMs: number;
   readonly processGroup: ProcessGroupLimits;
+  readonly stdoutLines?: Parameters<typeof runCommand>[0]['stdoutLines'];
 };
 
 export const runProvider = Effect.fn('Provider.run')(function* (
@@ -25,6 +26,7 @@ export const runProvider = Effect.fn('Provider.run')(function* (
     timeoutMs: input.timeoutMs,
     maxBytes: input.maxBytes,
     processGroup: input.processGroup,
+    stdoutLines: input.stdoutLines,
   }).pipe(
     Effect.mapError((cause) => new ProviderProcessFailedError({ cause })),
   );
@@ -36,7 +38,10 @@ export const runProvider = Effect.fn('Provider.run')(function* (
     return output.stdout.toString('utf8');
   return yield* Effect.fail(
     new ProviderProcessFailedError({
-      reason: output.stopped === 'deadline' ? 'deadline' : 'exit',
+      reason:
+        output.stopped === 'deadline' || output.stopped === 'idle'
+          ? output.stopped
+          : 'exit',
       detail: output.stderr.toString('utf8') + output.stdout.toString('utf8'),
     }),
   );

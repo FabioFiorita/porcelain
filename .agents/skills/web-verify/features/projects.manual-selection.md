@@ -1,18 +1,3 @@
----
-route: /
-selectors:
-  - 'Toggle Sidebar'
-  - 'Open project'
-  - 'Browse for a folder'
-  - 'Folder path'
-  - 'Every worktree appears in the sidebar.'
-tests:
-  - apps/web/spec/e2e/projects-manual-selection.e2e.ts
-api:
-  - GET /api/projects/folders
-  - POST /api/projects
----
-
 # projects.manual-selection
 
 A repository is registered only when the owner browses to it and opens it; opening the app never discovers or registers other repositories, and the Open project dialog offers no "found on this machine" list.
@@ -65,7 +50,7 @@ done
 
 Reload inventory: sample and selected are registered; unselected stays absent despite its disk repository.
 
-Automated coverage: `projects-manual-selection.e2e.ts`.
+Automated coverage: `projects-open-folder.test.tsx` opens one repository beside another and checks only the opened one is registered.
 
 ## Gotchas
 

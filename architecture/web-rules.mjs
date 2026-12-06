@@ -15,6 +15,10 @@ const zustandModule = /^zustand(?:\/|$)/;
 const replacedUiModule =
   /^(?:cmdk(?:\/|$)|@base-ui-components\/|@base-ui\/react(?:$|\/))/;
 const uiSdkModule = /^@ui-sdk\//;
+const replacedRendererModule =
+  /^(?:react-markdown|marked|markdown-it|micromark|unified|remark(?:-[\w-]+)?|rehype(?:-[\w-]+)?|react-syntax-highlighter|prismjs|prism-react-renderer|highlight\.js|lowlight|react-diff-viewer(?:-continued)?|react-diff-view|diff2html|react-arborist|rc-tree|react-complex-tree)(?:\/|$)/;
+const pierreBrowserRenderer =
+  /^(?:@pierre\/trees(?:\/|$)|@pierre\/diffs(?:\/react)?$|@tanstack\/markdown(?:\/react)?$)/;
 const routerDataHooks = new Set([
   'getRouteApi',
   'useLoaderData',
@@ -283,6 +287,11 @@ function caseBody(node) {
   if (!caseFunctions.has(root ?? '')) return undefined;
   const body = node.arguments.at(-1);
   return body && functionTypes.has(body.type) ? body : undefined;
+}
+
+function inApp(context) {
+  const path = webPath(context);
+  return path.startsWith(webSource) || path.startsWith('apps/mobile/src/');
 }
 
 function webPath(context) {
@@ -1030,6 +1039,40 @@ export const webRules = {
       };
     },
   },
+  'render-library-owner': {
+    create(context) {
+      const path = webPath(context);
+      const mobile = path.startsWith('apps/mobile/');
+      if (
+        !mobile &&
+        !path.startsWith('apps/web/') &&
+        !path.startsWith('apps/desktop/')
+      )
+        return {};
+      const check = (node, source = sourceOf(node) ?? '') => {
+        if (replacedRendererModule.test(source))
+          context.report({
+            node,
+            message: mobile
+              ? `${source} is a second renderer; mobile draws its own code, diff, tree and Markdown views and highlights with Shiki, because one renderer per job keeps highlighting, themes and selection consistent.`
+              : `${source} is a second renderer; web and desktop render code and diffs with @pierre/diffs, file trees with @pierre/trees and Markdown with @tanstack/markdown, because one renderer per job keeps highlighting, themes, virtualization and selection consistent.`,
+          });
+        else if (mobile && pierreBrowserRenderer.test(source))
+          context.report({
+            node,
+            message: `${source} renders into a browser page; draw the view with mobile's own components and import only Pierre's utilities or themes, because React Native has no browser page for Pierre's renderers.`,
+          });
+      };
+      return {
+        ImportDeclaration: check,
+        ImportExpression: check,
+        ExportAllDeclaration: check,
+        ExportNamedDeclaration(node) {
+          if (node.source) check(node);
+        },
+      };
+    },
+  },
   'web-api-owns-request': {
     create(context) {
       const path = webPath(context);
@@ -1418,6 +1461,415 @@ export const webRules = {
           )
             style(node.value.expression);
         },
+        Literal(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.raw);
+        },
+      };
+    },
+  },
+  'web-no-loading-placeholders': {
+    create(context) {
+      if (!inApp(context)) return {};
+      const check = (node, text) => {
+        if (
+          typeof text === 'string' &&
+          /(?:^|[\s:'"`])animate-pulse\b/.test(text)
+        )
+          context.report({
+            node,
+            message:
+              'Leave the space quiet while it loads, or show one small delayed spinner on a page the person opened, instead of a pulsing skeleton or placeholder, because a pulsing placeholder draws the eye to nothing while the real content loads.',
+          });
+      };
+      return {
+        Literal(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.raw);
+        },
+      };
+    },
+  },
+  'web-readable-times': {
+    create(context) {
+      if (
+        !inApp(context) &&
+        !webPath(context).startsWith('packages/client/src/')
+      )
+        return {};
+      return {
+        CallExpression(node) {
+          const callee = node.callee;
+          if (
+            callee.type !== 'MemberExpression' ||
+            callee.property.type !== 'Identifier' ||
+            !/^toLocale(?:Date|Time)?String$/.test(callee.property.name) ||
+            callee.object.type !== 'NewExpression' ||
+            callee.object.callee.type !== 'Identifier' ||
+            callee.object.callee.name !== 'Date' ||
+            node.arguments.length > 1
+          )
+            return;
+          context.report({
+            node,
+            message:
+              'Show a time with absoluteTime or clockTime from @porcelain/client/history/rules (or relativeTime), because a bare toLocaleString prints seconds and a different shape on every screen.',
+          });
+        },
+      };
+    },
+  },
+  'web-selection-keeps-weight': {
+    create(context) {
+      if (!inApp(context)) return {};
+      const message =
+        'Selecting, pressing or opening an item keeps its font weight; show the state with the background, the text colour or a border that is always there, because a bolder label grows wider and moves everything beside it.';
+      const weight =
+        /(?:^|\s)font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(?=\s|$)/;
+      const stateWeight =
+        /(?:^|\s)(?:[^\s:]+:)*(?:aria-|data-|group-|peer-|has-|hover|focus|active|checked|selected|open|current)[^\s:]*:(?:[^\s:]+:)*font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(?=\s|$)/;
+      const stateName =
+        /^(?:is)?(?:selected|active|current|pressed|checked|chosen|highlighted|open|value)$/i;
+      const names = (node, found = []) => {
+        if (!node || typeof node !== 'object') return found;
+        if (node.type === 'Identifier') found.push(node.name);
+        if (node.type === 'MemberExpression') {
+          if (!node.computed && node.property.type === 'Identifier')
+            found.push(node.property.name);
+          names(node.object, found);
+          return found;
+        }
+        for (const key of ['left', 'right', 'argument', 'expression'])
+          names(node[key], found);
+        return found;
+      };
+      const weighs = (node) => {
+        const text = stringValue(node);
+        return typeof text === 'string' && weight.test(text);
+      };
+      const bySelection = (test) =>
+        names(test).some((name) => stateName.test(name));
+      const check = (node, text) => {
+        if (typeof text === 'string' && stateWeight.test(text))
+          context.report({ node, message });
+      };
+      return {
+        Literal(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.raw);
+        },
+        LogicalExpression(node) {
+          if (
+            node.operator === '&&' &&
+            weighs(node.right) &&
+            bySelection(node.left)
+          )
+            context.report({ node, message });
+        },
+        ConditionalExpression(node) {
+          if (
+            (weighs(node.consequent) || weighs(node.alternate)) &&
+            bySelection(node.test)
+          )
+            context.report({ node, message });
+        },
+        Property(node) {
+          const key = stringValue(node.key);
+          if (
+            typeof key === 'string' &&
+            weight.test(key) &&
+            bySelection(node.value)
+          )
+            context.report({ node, message });
+        },
+        JSXAttribute(node) {
+          const value = node.value;
+          if (
+            node.name.type === 'JSXIdentifier' &&
+            ['weight', 'fontWeight'].includes(node.name.name) &&
+            value?.type === 'JSXExpressionContainer' &&
+            ['ConditionalExpression', 'LogicalExpression'].includes(
+              value.expression.type,
+            ) &&
+            bySelection(value.expression.test ?? value.expression.left)
+          )
+            context.report({ node, message });
+        },
+      };
+    },
+  },
+  'web-motion-tokens': {
+    create(context) {
+      const path = webPath(context);
+      const mobile = path.startsWith('apps/mobile/src/');
+      if (
+        (!path.startsWith(webSource) && !mobile) ||
+        path === 'apps/mobile/src/components/ui/motion.ts'
+      )
+        return {};
+      const motion =
+        'Animate with the motion tokens: duration-fast, duration-base, duration-slow or duration-slower with ease-out or ease-in-out on the web (packages/theme/src/tokens.css), and duration and pendingDelay from components/ui/motion on the phone, because hand-set timings and curves give every screen its own feel.';
+      const radius =
+        'Round corners with the radius scale (rounded-xs to rounded-4xl, rounded-paper or rounded-full); a nested corner takes the step that matches its parent minus the padding between them, because hand-set radii break concentric corners.';
+      const rawMotion = [
+        /(?<![\w-])duration-(?:\d|\[)/,
+        /(?<![\w-])ease-(?:linear|in(?!-out)|\[)/,
+        /\[[^\]\s]*\d(?:ms|s)(?![\w-])/,
+        /cubic-bezier\(/,
+      ];
+      const rawRadius = /(?<![\w-])rounded(?:-[a-z]{1,2})?-\[(?!inherit\])/;
+      const check = (node, text) => {
+        if (typeof text !== 'string') return;
+        if (rawMotion.some((pattern) => pattern.test(text)))
+          context.report({ node, message: motion });
+        if (rawRadius.test(text)) context.report({ node, message: radius });
+      };
+      const timing =
+        /^(?:animation|transition)(?:Duration|Delay|TimingFunction)$/;
+      const shorthand = /^(?:animation|transition)$/;
+      const timed = /\d(?:ms|s)\b|cubic-bezier\(/;
+      const springing = new Set([
+        'duration',
+        'dampingRatio',
+        'damping',
+        'stiffness',
+        'mass',
+      ]);
+      const literal = (node) =>
+        node?.type === 'Literal' ||
+        (node?.type === 'TemplateLiteral' && node.expressions.length === 0);
+      const handSet = (node, seen = new Set()) => {
+        if (!node || seen.has(node)) return false;
+        seen.add(node);
+        if (literal(node)) return true;
+        if (node.type === 'Identifier')
+          return handSet(variableOf(context, node)?.defs[0]?.node?.init, seen);
+        if (['TSAsExpression', 'TSSatisfiesExpression'].includes(node.type))
+          return handSet(node.expression, seen);
+        return (
+          node.type === 'BinaryExpression' &&
+          handSet(node.left, seen) &&
+          handSet(node.right, seen)
+        );
+      };
+      const objectOf = (node, seen = new Set()) => {
+        if (!node || seen.has(node)) return undefined;
+        seen.add(node);
+        if (node.type === 'ObjectExpression') return node;
+        if (node.type === 'Identifier')
+          return objectOf(variableOf(context, node)?.defs[0]?.node?.init, seen);
+        if (['TSAsExpression', 'TSSatisfiesExpression'].includes(node.type))
+          return objectOf(node.expression, seen);
+        return undefined;
+      };
+      const numeric = (node, seen = new Set()) => {
+        if (!node || seen.has(node)) return false;
+        seen.add(node);
+        if (node.type === 'Literal') return typeof node.value === 'number';
+        if (node.type === 'Identifier')
+          return numeric(variableOf(context, node)?.defs[0]?.node?.init, seen);
+        return (
+          node.type === 'BinaryExpression' &&
+          numeric(node.left, seen) &&
+          numeric(node.right, seen)
+        );
+      };
+      const keyOf = (property) =>
+        property.type === 'Property'
+          ? (property.key.name ?? property.key.value ?? '')
+          : '';
+      return {
+        Literal(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.raw);
+        },
+        JSXAttribute(node) {
+          if (
+            !/^(?:style|[a-zA-Z]+Style)$/.test(
+              node.name.type === 'JSXIdentifier' ? node.name.name : '',
+            ) ||
+            node.value?.type !== 'JSXExpressionContainer'
+          )
+            return;
+          for (const object of styleObjects(context, node.value.expression))
+            for (const property of object.properties)
+              if (
+                (timing.test(keyOf(property)) && handSet(property.value)) ||
+                (shorthand.test(keyOf(property)) &&
+                  timed.test(stringValue(property.value) ?? ''))
+              )
+                context.report({ node: property, message: motion });
+        },
+        CallExpression(node) {
+          if (!mobile) return;
+          const callee = node.callee;
+          const name =
+            callee.type === 'Identifier' ? callee.name : methodName(callee);
+          if (['withTiming', 'withSpring', 'withDecay'].includes(name)) {
+            const config = objectOf(node.arguments[1]);
+            for (const property of config?.properties ?? [])
+              if (springing.has(keyOf(property)) && handSet(property.value))
+                context.report({ node: property, message: motion });
+          }
+          if (
+            (name === 'withDelay' && numeric(node.arguments[0])) ||
+            (callee.type === 'MemberExpression' &&
+              ['duration', 'delay'].includes(name) &&
+              numeric(node.arguments[0]))
+          )
+            context.report({ node, message: motion });
+        },
+      };
+    },
+  },
+  'web-interface-copy': {
+    create(context) {
+      const path = webPath(context);
+      if (
+        !path.startsWith(webSource) &&
+        !path.startsWith('apps/mobile/src/') &&
+        !path.startsWith('packages/client/src/')
+      )
+        return {};
+      const messages = {
+        dash: 'Interface copy has no em dash and no spaced hyphen or en dash used as a dash, because they read as machine-written; end the sentence or use a comma. A lone — for an empty value and an unspaced range such as 1–3 are fine.',
+        words:
+          'Interface copy uses plain words, because words like seamless, leverage, unlock or enhance read as machine-written and say nothing a person can check; use the plain word or say what the thing does.',
+        generic:
+          'A button or link names its result or destination, because Submit, OK, Go, Click here and Learn more make people read around them and a screen reader lists controls by name alone; write what happens, such as Save password or Open the pull request.',
+        arrow:
+          'A label ends without an arrow, because the words already say where it goes and a screen reader reads the glyph aloud; delete it. An arrow between two values, such as old → new, is fine.',
+      };
+      const dash = /—|[ \t\u00a0][-–][ \t\u00a0]/;
+      const loneDash = /^\s*—\s*$/;
+      const words =
+        /\b(?:crucial|delv(?:e|es|ing)|enhanc(?:e|es|ed|ing|ement)|seamless(?:ly)?|showcas(?:e|es|ed|ing)|pivotal|vibrant|testament|elevat(?:e|es|ed|ing)|unlock(?:s|ed|ing)?|empower(?:s|ed|ing)?|leverag(?:e|es|ed|ing)|utiliz(?:e|es|ed|ing)|effortless(?:ly)?|streamlin(?:e|es|ed|ing)|supercharg(?:e|es|ed|ing)|revolutioniz(?:e|es|ed|ing)|game-changer|cutting-edge|paradigm|synergy)\b/i;
+      const generic = new Set([
+        'click here',
+        'click',
+        'learn more',
+        'read more',
+        'more info',
+        'submit',
+        'ok',
+        'go',
+      ]);
+      const arrow = /(?:→|->|⟶|⇒)\s*$/;
+      const labelAttributes = new Set([
+        'aria-label',
+        'title',
+        'label',
+        'placeholder',
+        'accessibilityLabel',
+      ]);
+      const labelProperties = new Set([
+        ...labelAttributes,
+        'description',
+        'message',
+      ]);
+      const named = (key) =>
+        key?.type === 'Identifier' ? key.name : stringValue(key);
+      const copyPosition = (node) => {
+        if (node.type === 'JSXText') return true;
+        let child = node;
+        let parent = node.parent;
+        while (
+          parent &&
+          (parent.type === 'TemplateLiteral' ||
+            (parent.type === 'ConditionalExpression' &&
+              parent.test !== child) ||
+            parent.type === 'LogicalExpression')
+        ) {
+          child = parent;
+          parent = parent.parent;
+        }
+        if (parent?.type === 'JSXAttribute')
+          return (
+            parent.name.type === 'JSXIdentifier' &&
+            labelAttributes.has(parent.name.name)
+          );
+        if (parent?.type === 'JSXExpressionContainer')
+          return (
+            parent.parent?.type !== 'JSXAttribute' ||
+            (parent.parent.name.type === 'JSXIdentifier' &&
+              labelAttributes.has(parent.parent.name.name))
+          );
+        if (parent?.type === 'Property' && parent.value === child)
+          return labelProperties.has(named(parent.key) ?? '');
+        return false;
+      };
+      const check = (node, text) => {
+        if (typeof text !== 'string') return;
+        if (words.test(text)) {
+          context.report({ node, message: messages.words });
+          return;
+        }
+        if (!copyPosition(node)) return;
+        const label = text
+          .replace(/(?:→|->|›|»|\.{3}|…|[.!:])\s*$/u, '')
+          .trim()
+          .toLowerCase();
+        if (
+          dash.test(text) &&
+          (node.type === 'TemplateElement' || !loneDash.test(text))
+        )
+          context.report({ node, message: messages.dash });
+        else if (generic.has(label))
+          context.report({ node, message: messages.generic });
+        else if (arrow.test(text) && text.trim().length > 1)
+          context.report({ node, message: messages.arrow });
+      };
+      return {
+        JSXText(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.cooked ?? node.value.raw);
+        },
+        Literal(node) {
+          if (
+            node.parent?.type === 'ImportDeclaration' ||
+            node.parent?.type === 'ExportNamedDeclaration' ||
+            node.parent?.type === 'ExportAllDeclaration' ||
+            (node.parent?.type === 'Property' && node.parent.key === node)
+          )
+            return;
+          check(node, node.value);
+        },
+      };
+    },
+  },
+  'web-no-eyebrows': {
+    create(context) {
+      if (!inApp(context)) return {};
+      const check = (node, text) => {
+        if (typeof text !== 'string') return;
+        const tokens = text
+          .split(/[\s"'`{}]+/)
+          .map((token) => token.split(':').at(-1));
+        if (
+          tokens.includes('uppercase') &&
+          tokens.some((token) =>
+            /^tracking-(?:wide|wider|widest|\[(?!-)[^\]]+\])$/.test(
+              token ?? '',
+            ),
+          )
+        )
+          context.report({
+            node,
+            message:
+              'Product screens have no eyebrow labels, because small uppercase letter-spaced text above a heading repeats what the heading says and shouts over it; delete it, or make it the sentence-case heading.',
+          });
+      };
+      return {
         Literal(node) {
           check(node, node.value);
         },

@@ -21,6 +21,10 @@ import { Separator } from '../../../components/ui/separator';
 import { Sheet } from '../../../components/ui/sheet';
 import { Spinner } from '../../../components/ui/spinner';
 import { Text } from '../../../components/ui/text';
+import {
+  useAskBeforeDiscarding,
+  useStayWhileSending,
+} from '../../../components/ui/leave-guard';
 import { usePreviewLink } from '../../../shared/adapters/preview-link';
 import { useWritesBlocked } from '../../access';
 import { WorkspaceGate, type Workspace } from '../../projects/index';
@@ -188,7 +192,7 @@ function Drafts({
               <Button
                 label="Preview review"
                 size="sm"
-                pending={review.waiting}
+                pending={review.pending}
                 onPress={() =>
                   void review.read().then((next) => {
                     if (next) onReview(next);
@@ -260,6 +264,8 @@ function ReviewStep({
     useState(() => reviewForm(preview)),
     preview,
   );
+  const release = useAskBeforeDiscarding(review.edited && !post.pending);
+  useStayWhileSending(post.pending);
   return (
     <>
       <Text weight="semibold" accessibilityRole="header">
@@ -330,13 +336,15 @@ function ReviewStep({
       ) : null}
       <Button
         label="Post review"
-        pending={post.waiting}
+        pending={post.pending}
         disabled={!review.request || blocked}
         onPress={() => {
           if (!review.request) return;
           Keyboard.dismiss();
           void post.run(review.request).then((answer) => {
-            if (answer) onPosted(answer.url);
+            if (!answer) return;
+            release();
+            onPosted(answer.url);
           });
         }}
       />

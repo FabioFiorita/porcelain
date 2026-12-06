@@ -6,12 +6,14 @@ import {
   walkthroughFailureCopy,
   type WalkthroughStatusInput,
 } from '@porcelain/client/walkthroughs/rules';
+import { absoluteTime } from '@porcelain/client/history/rules';
 import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Text } from '../../../components/ui/text';
 
 export function WalkthroughStatus({
   run,
+  activity,
   requesting = false,
   reused = false,
   freshness,
@@ -26,7 +28,7 @@ export function WalkthroughStatus({
   updateDisabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const progress = walkthroughProgress(run, requesting);
+  const progress = walkthroughProgress(run, requesting, false, activity);
   const log = (
     <>
       <Button
@@ -39,7 +41,7 @@ export function WalkthroughStatus({
         <Box gap={2} className="w-full">
           {progress.entries.map((entry, index) => (
             <Text key={`${entry.at}:${index}`} variant="secondary" tone="muted">
-              {new Date(entry.at).toLocaleString()} · {entry.message}
+              {absoluteTime(entry.at)} · {entry.message}
             </Text>
           ))}
           {progress.entries.length === 0 && (
@@ -62,7 +64,7 @@ export function WalkthroughStatus({
       <Box gap={1}>
         <Text variant="secondary" tone="muted" accessibilityLiveRegion="polite">
           {[
-            `Saved ${new Date(run.state.writtenAt).toLocaleString()}`,
+            `Saved ${absoluteTime(run.state.writtenAt)}`,
             freshness ? walkthroughFreshnessText(freshness) : undefined,
           ]
             .filter(Boolean)
@@ -88,9 +90,14 @@ export function WalkthroughStatus({
       <Text weight="medium" accessibilityLiveRegion="polite">
         {progress.label}
       </Text>
+      {progress.activity && (
+        <Text variant="secondary" tone="muted" numberOfLines={1}>
+          {progress.activity}
+        </Text>
+      )}
       {run.state.status === 'ready' && (
         <Text variant="secondary" tone="muted">
-          Last written {new Date(run.state.writtenAt).toLocaleString()}
+          Last written {absoluteTime(run.state.writtenAt)}
         </Text>
       )}
       {reused && !requesting && (

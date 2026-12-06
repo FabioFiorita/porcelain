@@ -1,6 +1,6 @@
 {
   "name": "porcelain",
-  "version": "0.90.1",
+  "version": "1.1.0",
   "description": "A fresh, read-only agent explains what your coding agent changed. Read it from a browser, Mac or phone.",
   "license": "MIT",
   "repository": {
@@ -31,6 +31,7 @@
     "check": "vp run check:static && vp run check:unit",
     "test:rules": "node architecture/rule-tests.mjs",
     "features:check": "node scripts/feature-maps.ts",
+    "agent-text:check": "node scripts/agent-text.ts",
     "desktop:build": "node scripts/build-desktop.ts",
     "dev:mobile": "pnpm --filter @porcelain/mobile dev",
     "check:static": "node ci/check-plan.ts static",

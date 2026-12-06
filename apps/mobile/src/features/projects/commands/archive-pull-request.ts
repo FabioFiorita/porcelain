@@ -1,8 +1,11 @@
-import { useAtom } from '@effect/atom-react';
+import { useAtom, useAtomValue } from '@effect/atom-react';
 import { Effect } from 'effect';
 import { Atom } from 'effect/reactivity';
-import { archivePullRequest } from '@porcelain/client/projects';
-import { ProjectSelectionCommands } from '@porcelain/client/projects';
+import {
+  archivePullRequest,
+  ProjectSelectionCommands,
+  pullRequestArchive,
+} from '@porcelain/client/projects';
 import type { ArchivePullRequestRequest } from '@porcelain/contracts/projects';
 import type { RuntimeConnection } from '@porcelain/client/transport';
 import { clientRuntime } from '../../../shared/application/store';
@@ -25,7 +28,14 @@ const command = Atom.family(
             worktreeId: input.mainWorktreeId,
           });
         }
-        return yield* get.setResult(archivePullRequest(input), payload);
+        return yield* get.setResult(
+          archivePullRequest({
+            connection: input.connection,
+            projectId: input.projectId,
+            number: input.number,
+          }),
+          payload,
+        );
       }),
     ),
 );
@@ -53,6 +63,7 @@ export function useArchivePullRequest(input: {
   };
   return {
     result,
+    archive: useAtomValue(pullRequestArchive(input)),
     submit,
     prepare: (
       options: ArchivePullRequestRequest['options'],

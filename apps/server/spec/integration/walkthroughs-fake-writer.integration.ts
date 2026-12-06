@@ -9,6 +9,7 @@ import {
 import { test } from '../kit/server-test.ts';
 import { read } from '../kit/requests.ts';
 import { text } from '../kit/session.ts';
+import { watching } from '../kit/reads.ts';
 
 test('the verification fake answers the displayed ready walkthrough after a later writing attempt fails', async ({
   session,
@@ -165,6 +166,7 @@ test('edits during writing do not change the captured files or excerpt validatio
   await session.writeFile('notes.md', 'captured for this run\nsecond line\n');
   await session.writeFile('.git/porcelain-fake-walkthrough', 'hold');
   const path = `/api/worktrees/${session.worktreeId}/walkthrough`;
+  const viewer = await watching(session);
   const accepted = await read(session, {
     method: 'POST',
     path,
@@ -184,6 +186,16 @@ test('edits during writing do not change the captured files or excerpt validatio
       },
     )
     .toBe('running');
+  expect(
+    await viewer.next(
+      (notice) => notice.type === 'walkthrough' && 'activity' in notice,
+    ),
+  ).toMatchObject({
+    type: 'walkthrough',
+    change: 'run',
+    worktreeId: session.worktreeId,
+    activity: { runId: accepted.id, message: 'Reading notes.md' },
+  });
   await session.writeFile('notes.md', 'changed while writing\n');
   await session.writeFile('later.md', 'not captured\n');
   await session.writeFile('.git/porcelain-fake-walkthrough', 'ready');

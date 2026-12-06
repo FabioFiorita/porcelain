@@ -11,11 +11,7 @@ const copyTitles = {
 const gitTitles = {
   fetch: 'Fetched',
   pull: 'Pulled',
-};
-
-const pullRequestTitles = {
-  merged: (number: number) => `Merged #${number}`,
-  commented: (number: number) => `Commented on #${number}`,
+  push: 'Pushed',
 };
 
 export type CopyTarget = keyof typeof copyTitles;
@@ -23,16 +19,11 @@ export type CopyTarget = keyof typeof copyTitles;
 export type NotifyEvent =
   | { kind: 'copy'; target: CopyTarget }
   | { kind: 'git'; action: keyof typeof gitTitles }
-  | {
-      kind: 'pull-request';
-      action: keyof typeof pullRequestTitles;
-      number: number;
-    };
+  | { kind: 'notice'; title: string };
 
 function notificationTitle(event: NotifyEvent, platformShowsCopy: boolean) {
   if (event.kind === 'git') return gitTitles[event.action];
-  if (event.kind === 'pull-request')
-    return pullRequestTitles[event.action](event.number);
+  if (event.kind === 'notice') return event.title;
   return platformShowsCopy ? undefined : copyTitles[event.target];
 }
 

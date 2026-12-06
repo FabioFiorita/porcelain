@@ -1,16 +1,28 @@
 import 'tsx/cjs';
+import { readFileSync } from 'node:fs';
 import { type ExpoConfig } from 'expo/config';
 
 import { buildIdentity } from './src/shared/rules/build-identity.ts';
 
 const identity = buildIdentity(process.env.APP_VARIANT);
 const projectId = 'e14cdaa2-be46-4c7e-8554-432e5f386871';
+const rootPackage: unknown = JSON.parse(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+);
+if (
+  typeof rootPackage !== 'object' ||
+  rootPackage === null ||
+  !('version' in rootPackage) ||
+  typeof rootPackage.version !== 'string'
+)
+  throw new Error('The root package.json must name the release version.');
+const { version } = rootPackage;
 
 const config: ExpoConfig = {
   name: identity.name,
   slug: 'porcelain',
   owner: 'fabiofiorita',
-  version: '1.0.0',
+  version,
   scheme: identity.scheme,
   platforms: ['ios', 'android'],
   userInterfaceStyle: 'automatic',

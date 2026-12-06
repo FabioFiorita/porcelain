@@ -1,20 +1,3 @@
----
-route: /$projectId/$worktreeId
-selectors:
-  - 'Worktree navigator and document panes'
-  - 'Open documents'
-  - 'Open document list'
-  - 'Compare'
-  - 'Uncommitted'
-  - 'Branch'
-tests:
-  - apps/web/spec/e2e/workspace-shell.e2e.ts
-  - apps/web/spec/e2e/reviews-tab-keyboard.e2e.ts
-api:
-  - GET /api/inventory
-  - GET /api/worktrees/:worktreeId/text
----
-
 # reviews.workspace-shell
 
 The navigator keeps the user's chosen pixel width when the window changes size. A temporary width constraint does not replace that preference. Document tabs have a separate document menu and a divider before trailing controls; every open document remains reachable at narrow widths. Compact comparison icons retain selected-tab semantics and disclose their names and current selection on hover or keyboard focus.

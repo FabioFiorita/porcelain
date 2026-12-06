@@ -1,0 +1,17 @@
+export {
+  answer,
+  commitLabel,
+  commitMessages,
+  DEEP_PATH,
+  FAILURE_MESSAGE,
+  fieldErrors,
+  LONG_BRANCH,
+  LONG_FILE_NAME,
+  LONG_PERSON,
+  OFFLINE_MESSAGE,
+  question,
+  scenarioLabels,
+  scenarios,
+  UNICODE_NAME,
+  type Scenario,
+} from './messy-data.ts';

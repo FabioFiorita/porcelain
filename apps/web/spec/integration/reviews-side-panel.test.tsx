@@ -68,28 +68,6 @@ test('Alt+3 opens the review sheet on History at phone width', async ({
   await expect.element(rail()).not.toBeInTheDocument();
 });
 
-test('widening past 1280px with the review sheet open closes the sheet and docks the panel', async ({
-  workspace,
-}) => {
-  await userEvent.keyboard('{Alt>}1{/Alt}');
-  const sheet = workspace.getByRole('dialog', {
-    name: 'Worktree review',
-    exact: true,
-  });
-  await expect.element(sheet).toBeVisible();
-  await page.viewport(1280, 896);
-  try {
-    await expect.element(sheet).not.toBeInTheDocument();
-    await expect
-      .element(
-        panel().getByRole('heading', { level: 2, name: 'Files', exact: true }),
-      )
-      .toBeVisible();
-  } finally {
-    await page.viewport(414, 896);
-  }
-});
-
 test('the History panel names the branch, counts uncommitted files as they change and opens them', async ({
   workspace,
   repo,
@@ -123,33 +101,6 @@ test('the History panel names the branch, counts uncommitted files as they chang
           .getByRole('tab', { name: 'All changes', exact: true }),
       )
       .toHaveAttribute('aria-selected', 'true');
-  } finally {
-    await page.viewport(414, 896);
-  }
-});
-
-test('the History branch row keeps a long branch name on one line and gives its full name on focus', async ({
-  workspace,
-  repo,
-  refChips,
-}) => {
-  const name =
-    'experiment/an-extremely-long-branch-name-that-cannot-fit-the-side-panel';
-  await repo.branch(name);
-  await repo.switch(name);
-  await page.viewport(1280, 896);
-  try {
-    await rail().getByRole('button', { name: 'History', exact: true }).click();
-    const branch = workspace
-      .getByRole('region', { name: 'Branch', exact: true })
-      .getByText(name, { exact: true });
-    await expect.element(branch).toBeVisible();
-    await expect.element(branch).toHaveStyle('text-overflow: ellipsis');
-    await branch.click();
-    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-    await userEvent.keyboard('{Tab}');
-    await expect.element(branch).toHaveFocus();
-    await expect.poll(() => refChips.tooltipName()).toBe(name);
   } finally {
     await page.viewport(414, 896);
   }

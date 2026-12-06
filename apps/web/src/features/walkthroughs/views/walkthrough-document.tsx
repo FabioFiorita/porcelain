@@ -18,6 +18,7 @@ import {
   acknowledgedWalkthrough,
   walkthroughPhase,
   type ReviewCode as ReviewCodeFiles,
+  type WalkthroughActivity,
   type WalkthroughContent,
   type WalkthroughFailure,
   type WalkthroughRun,
@@ -34,7 +35,7 @@ import { cn } from '@/shared/lib/utils';
 import { StateFailure, StateSpinner } from '@/shared/views/state-notice';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import { useStartWalkthrough } from '../commands/start-walkthrough';
-import { useWalkthrough } from '../queries/walkthrough';
+import { useWalkthrough, useWalkthroughActivity } from '../queries/walkthrough';
 import { useWalkthroughPull } from '../queries/pull';
 import { RichText } from './rich-text';
 import {
@@ -218,11 +219,13 @@ function Written({
   writer,
   updateFailure,
   progressRun,
+  activity,
   requesting,
   reused,
   code,
 }: {
   code: Code;
+  activity: WalkthroughActivity | undefined;
   run: WalkthroughRun;
   content: WalkthroughContent;
   freshness: Parameters<typeof WalkthroughStatus>[0]['freshness'];
@@ -270,6 +273,7 @@ function Written({
   const status = (
     <WalkthroughStatus
       run={progressRun}
+      activity={activity}
       requesting={requesting}
       reused={reused}
       freshness={freshness}
@@ -398,16 +402,18 @@ function Written({
 
 function Writing({
   run,
+  activity,
   children,
 }: {
   run: WalkthroughRun;
+  activity: WalkthroughActivity | undefined;
   children: ReactNode;
 }) {
   return (
     <Column>
       <header className="flex flex-col gap-3">
         <Meta run={run} />
-        <WalkthroughStatus run={run} first />
+        <WalkthroughStatus run={run} activity={activity} first />
       </header>
       {children}
     </Column>
@@ -524,6 +530,7 @@ export function ReviewDocument(props: DocumentProps) {
     read,
     refresh,
   } = useWalkthrough(props.scope, props.context);
+  const activity = useWalkthroughActivity(props.scope, props.context);
   const write = useStartWalkthrough(
     props.scope,
     props.context,
@@ -572,7 +579,7 @@ export function ReviewDocument(props: DocumentProps) {
         <Failed
           run={startFailure.run}
           failure={startFailure.failure}
-          waiting={write.waiting}
+          waiting={write.pending}
           onRetry={write.start}
           writeBlock={writeBlock}
           document={props}
@@ -590,20 +597,24 @@ export function ReviewDocument(props: DocumentProps) {
             <WalkthroughStart
               document={props}
               writer={writer}
-              waiting={write.waiting}
+              waiting={write.pending}
               onWrite={write.start}
             />
             {everyFile}
           </Column>
         );
       case 'writing':
-        return <Writing run={phase.run}>{everyFile}</Writing>;
+        return (
+          <Writing run={phase.run} activity={activity}>
+            {everyFile}
+          </Writing>
+        );
       case 'failed':
         return (
           <Failed
             run={phase.run}
             failure={phase.failure}
-            waiting={write.waiting}
+            waiting={write.pending}
             onRetry={write.start}
             writeBlock={writeBlock}
             document={props}
@@ -625,7 +636,8 @@ export function ReviewDocument(props: DocumentProps) {
             writeBlock={writeBlock}
             writer={writer}
             progressRun={phase.attempt ?? phase.run}
-            requesting={write.waiting}
+            activity={activity}
+            requesting={write.pending}
             reused={
               write.accepted?.state.status === 'ready' &&
               write.accepted.id === phase.run.id

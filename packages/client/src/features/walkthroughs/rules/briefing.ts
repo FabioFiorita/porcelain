@@ -1,3 +1,4 @@
+import type { DecideWalkthroughCallRequest } from '@porcelain/contracts/walkthroughs';
 import type { StepBlock } from './blocks.ts';
 import { screenshotClaim } from './page.ts';
 import type { WalkthroughContent, WalkthroughRun } from './walkthrough.ts';
@@ -81,28 +82,16 @@ export function callDecision<D extends Decision>(
   return decisions?.find((entry) => entry.step === step && entry.call === call);
 }
 
-export function decidedWhen(at: string): string {
-  return new Date(at).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
-
 export function callDecisionRequest(input: {
-  readonly step: number;
-  readonly call: number;
   readonly decided: boolean;
   readonly option?: string | undefined;
-}) {
-  const { step, call } = input;
+}): DecideWalkthroughCallRequest {
   return input.decided
     ? {
-        step,
-        call,
-        decided: true as const,
+        decided: true,
         ...(input.option === undefined ? {} : { option: input.option }),
       }
-    : { step, call, decided: false as const };
+    : { decided: false };
 }
 
 export function decidedOption(decision: {

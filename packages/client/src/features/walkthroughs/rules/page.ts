@@ -265,7 +265,7 @@ export type UpdateFailure = {
 
 export function readyUpdate(
   phase: ReadyPhase,
-  start: { waiting: boolean; failure: WalkthroughFailure | undefined },
+  start: { pending: boolean; failure: WalkthroughFailure | undefined },
 ): { updating: boolean; failure: UpdateFailure | undefined } {
   const attempt = phase.attempt;
   const status = attempt?.state.status;
@@ -274,7 +274,7 @@ export function readyUpdate(
       ? { failure: attempt.state.failure, writer: attempt.writer }
       : undefined;
   return {
-    updating: start.waiting || status === 'queued' || status === 'running',
+    updating: start.pending || status === 'queued' || status === 'running',
     failure: start.failure
       ? {
           failure: start.failure,

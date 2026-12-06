@@ -1,8 +1,24 @@
 diff --git a/dist/components/CodeView.d.ts b/dist/components/CodeView.d.ts
-index 234ec4baa4a9364088917b24a64a6377d16583f8..5ebe87df36fb7c02d751247523dc4a3ffd98a9fc 100644
+index 234ec4baa4a9364088917b24a64a6377d16583f8..313b9cd19254bb904c778f3c370e8aae59beb13a 100644
 --- a/dist/components/CodeView.d.ts
 +++ b/dist/components/CodeView.d.ts
-@@ -208,6 +208,7 @@ declare class CodeView<LAnnotation = undefined, Caret = undefined> {
+@@ -111,6 +111,7 @@ interface CodeViewOptions<LAnnotation, Caret> extends CodeViewPassThroughOptions
+   hunkSeparators?: Exclude<HunkSeparators, 'custom'>;
+   itemMetrics?: Partial<VirtualFileMetrics>;
+   pointerEventsOnScroll?: boolean;
++  scrollWithAncestor?: boolean;
+   smoothScrollSettings?: SmoothScrollSettings;
+   stickyHeaders?: boolean;
+   controlledSelection?: boolean;
+@@ -194,6 +195,7 @@ declare class CodeView<LAnnotation = undefined, Caret = undefined> {
+   private containerHeight;
+   private scrollTop;
+   private scrollPageOffset;
++  private scrollParent;
+   private readonly scrollRebaseConfig;
+   private scrollDirty;
+   private scrollInteractionFixTimer;
+@@ -208,6 +210,7 @@ declare class CodeView<LAnnotation = undefined, Caret = undefined> {
    private readonly diffOptionsPrototype;
    private pendingScrollTarget;
    private pendingLayoutAnchor;
@@ -11,10 +27,18 @@ index 234ec4baa4a9364088917b24a64a6377d16583f8..5ebe87df36fb7c02d751247523dc4a3f
    private scrollAnimation;
    private root;
 diff --git a/dist/components/CodeView.js b/dist/components/CodeView.js
-index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d9e013da241149a7d3adb78cb2fb1eed0f627230 100644
+index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d0aeab4db6f84980cfe4f2f39f5575ba9451b4ad 100644
 --- a/dist/components/CodeView.js
 +++ b/dist/components/CodeView.js
-@@ -187,6 +187,7 @@ var CodeView = class CodeView {
+@@ -163,6 +163,7 @@ var CodeView = class CodeView {
+ 	containerHeight = -1;
+ 	scrollTop = 0;
+ 	scrollPageOffset = 0;
++	scrollParent;
+ 	scrollRebaseConfig = isFirefox() ? FIREFOX_SCROLL_REBASE : DEFAULT_SCROLL_REBASE;
+ 	scrollDirty = true;
+ 	scrollInteractionFixTimer;
+@@ -187,6 +188,7 @@ var CodeView = class CodeView {
  	diffOptionsPrototype;
  	pendingScrollTarget;
  	pendingLayoutAnchor;
@@ -22,7 +46,27 @@ index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d9e013da241149a7d3adb78cb2fb1eed
  	shouldFixContainerFocus = false;
  	scrollAnimation;
  	root;
-@@ -458,6 +459,7 @@ var CodeView = class CodeView {
+@@ -378,6 +380,7 @@ var CodeView = class CodeView {
+ 		if (this.root != null) throw new Error("CodeView.setup: already setup");
+ 		this.workerManager?.subscribeToThemeChanges(this);
+ 		this.root = root;
++		this.scrollParent = this.options.scrollWithAncestor === true ? findScrollParent(root) : void 0;
+ 		this.root.style.overflowAnchor = "none";
+ 		if (!this.root.hasAttribute("tabindex")) this.root.tabIndex = -1;
+ 		this.container ??= document.createElement("div");
+@@ -396,6 +399,11 @@ var CodeView = class CodeView {
+ 		this.root.addEventListener("pointerdown", this.clearPendingScroll, { passive: true });
+ 		this.root.addEventListener("keydown", this.clearPendingScroll, { passive: true });
+ 		this.resizeObserver.observe(this.root);
++		if (this.scrollParent != null) {
++			this.scrollParent.addEventListener("scroll", this.handleScroll, { passive: true });
++			this.resizeObserver.observe(this.scrollParent);
++			for (const child of this.scrollParent.children) this.resizeObserver.observe(child);
++		}
+ 		this.render(true);
+ 		window.__INSTANCE = this;
+ 		window.__TOGGLE = () => {
+@@ -458,6 +466,7 @@ var CodeView = class CodeView {
  			bottom: 0
  		};
  		this.pendingLayoutAnchor = void 0;
@@ -30,7 +74,25 @@ index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d9e013da241149a7d3adb78cb2fb1eed
  		this.shouldFixContainerFocus = false;
  		this.height = 0;
  		this.scrollTop = 0;
-@@ -1610,6 +1612,7 @@ var CodeView = class CodeView {
+@@ -484,6 +493,8 @@ var CodeView = class CodeView {
+ 		this.resizeObserver?.disconnect();
+ 		this.resizeObserver = void 0;
+ 		this.root?.removeEventListener("scroll", this.handleScroll);
++		this.scrollParent?.removeEventListener("scroll", this.handleScroll);
++		this.scrollParent = void 0;
+ 		this.root?.removeEventListener("wheel", this.clearPendingScroll);
+ 		this.root?.removeEventListener("touchstart", this.clearPendingScroll);
+ 		this.root?.removeEventListener("pointerdown", this.clearPendingScroll);
+@@ -1344,7 +1355,7 @@ var CodeView = class CodeView {
+ 		return this.getMaxScrollTopForHeight(this.getScrollHeight());
+ 	}
+ 	shouldRebaseScroll() {
+-		return this.getMaxScrollTop() > this.scrollRebaseConfig.threshold;
++		return this.scrollParent == null && this.getMaxScrollTop() > this.scrollRebaseConfig.threshold;
+ 	}
+ 	getPagedScrollHeight() {
+ 		return this.shouldRebaseScroll() ? Math.min(this.getScrollHeight(), this.scrollRebaseConfig.containerHeight) : this.getScrollHeight();
+@@ -1610,6 +1621,7 @@ var CodeView = class CodeView {
  		if (!this.isReady()) return;
  		const viewportHeight = this.getHeight();
  		const initialScrollTop = this.getScrollTop();
@@ -38,7 +100,7 @@ index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d9e013da241149a7d3adb78cb2fb1eed
  		let scrollTopAfterLayout = initialScrollTop;
  		let computeScrollCorrection = this.pendingLayoutAnchor != null;
  		let scrollAnchor = this.getScrollAnchor(scrollTopAfterLayout);
-@@ -1712,6 +1715,10 @@ var CodeView = class CodeView {
+@@ -1712,6 +1724,10 @@ var CodeView = class CodeView {
  		}
  		this.renderState.scrollTop = roundToDevicePixel(syncedScrollTop);
  		this.updateStickyPositioning();
@@ -49,7 +111,7 @@ index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d9e013da241149a7d3adb78cb2fb1eed
  		this.validateStickyContainerHeight();
  		this.fixContainerFocus();
  		if (fitPerfectly || this.scrollAnimation != null) this.render();
-@@ -1809,6 +1816,7 @@ var CodeView = class CodeView {
+@@ -1809,6 +1825,7 @@ var CodeView = class CodeView {
  		this.render();
  	};
  	clearPendingScroll = () => {
@@ -57,7 +119,7 @@ index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d9e013da241149a7d3adb78cb2fb1eed
  		this.pendingScrollTarget = void 0;
  		this.pendingLayoutAnchor = void 0;
  		this.scrollAnimation = void 0;
-@@ -1875,14 +1883,21 @@ var CodeView = class CodeView {
+@@ -1875,14 +1892,21 @@ var CodeView = class CodeView {
  	* words, the first file or first line who's top is fully in the viewport).
  	*/
  	getScrollAnchor(scrollTop, availableItems = this.idToItem) {
@@ -81,7 +143,7 @@ index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d9e013da241149a7d3adb78cb2fb1eed
  		const { firstIndex, lastIndex, stickyTop, stickyBottom } = this.renderState;
  		if (firstIndex === -1 || lastIndex === -1) return;
  		const viewportHeight = this.getHeight();
-@@ -1897,32 +1912,33 @@ var CodeView = class CodeView {
+@@ -1897,32 +1921,33 @@ var CodeView = class CodeView {
  				skippedItem ??= item;
  				continue;
  			}
@@ -121,6 +183,53 @@ index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d9e013da241149a7d3adb78cb2fb1eed
  	}
  	/**
  	* Given a scroll anchor, attempt to resolve a newly updated (and clamped)
+@@ -1963,7 +1988,11 @@ var CodeView = class CodeView {
+ 			this.scrollPageOffset = scrollPageOffset;
+ 			this.syncPagedScrollScaffolding(windowSpecs);
+ 		}
+-		if (targetPagedScrollTop !== syncedPagedScrollTop) this.root.scrollTo({
++		if (targetPagedScrollTop !== syncedPagedScrollTop) if (this.scrollParent != null) this.scrollParent.scrollBy({
++			top: targetPagedScrollTop - (this.pendingScrollTarget != null ? this.getAncestorOffset() : syncedPagedScrollTop),
++			behavior: "instant"
++		});
++		else this.root.scrollTo({
+ 			top: targetPagedScrollTop,
+ 			behavior: "instant"
+ 		});
+@@ -1983,14 +2012,18 @@ var CodeView = class CodeView {
+ 	getScrollTop() {
+ 		if (!this.scrollDirty) return this.scrollTop;
+ 		this.scrollDirty = false;
+-		const rootScrollTop = this.root?.scrollTop ?? 0;
++		const rootScrollTop = this.scrollParent != null ? this.getAncestorOffset() : this.root?.scrollTop ?? 0;
+ 		this.scrollTop = this.clampScrollTop(rootScrollTop + this.scrollPageOffset);
+ 		return this.scrollTop;
+ 	}
++	getAncestorOffset() {
++		if (this.scrollParent == null || this.root == null) return 0;
++		return this.scrollParent.getBoundingClientRect().top + this.scrollParent.clientTop - this.root.getBoundingClientRect().top;
++	}
+ 	getHeight() {
+ 		if (!this.heightDirty) return this.height;
+ 		this.heightDirty = false;
+-		this.height = this.root?.getBoundingClientRect().height ?? 0;
++		this.height = this.scrollParent != null ? this.scrollParent.clientHeight : this.root?.getBoundingClientRect().height ?? 0;
+ 		return this.height;
+ 	}
+ 	getScrollHeight() {
+@@ -2091,6 +2124,12 @@ var CodeView = class CodeView {
+ 		return this.getLayout().gap + this.itemMetricsCache.diffHeaderHeight;
+ 	}
+ };
++function findScrollParent(element) {
++	for (let node = element.parentElement; node != null; node = node.parentElement) {
++		const { overflowY } = getComputedStyle(node);
++		if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") return node;
++	}
++}
+ function prepareItemInstance(item) {
+ 	item.instance.cleanUp(true);
+ 	if (item.type === "diff") return item.instance.updateCodeViewLayout(item.item.fileDiff, item.top, void 0, item.item.annotations ?? []);
 diff --git a/dist/highlighter/highlights-editor.js b/dist/highlighter/highlights-editor.js
 index 1c28b317c963657aedd4487c889b65c8609a5b74..a5fd2ffdc93a0ad7ee9aff2f9a3d42671daa24a0 100644
 --- a/dist/highlighter/highlights-editor.js

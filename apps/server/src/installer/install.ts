@@ -77,7 +77,7 @@ export const install = Effect.fn('Installer.install')(function* (
       staging,
       context.packageVersion,
     );
-    yield* fs.makeDirectory(context.pathApi.dirname(paths.stdoutLog), {
+    yield* fs.makeDirectory(paths.logs, {
       recursive: true,
       mode: 0o700,
     });

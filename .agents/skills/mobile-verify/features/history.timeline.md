@@ -5,7 +5,7 @@ selectors:
   - 'Commits that changed this file'
   - 'No commits touch this file'
   - 'Load older commits'
-  - "Couldn't load older commits"
+  - 'Older commits could not be loaded.'
 tests:
   - packages/client/src/features/history/queries/history.spec.ts
   - packages/client/src/features/history/commands/focus-commit-file.spec.ts

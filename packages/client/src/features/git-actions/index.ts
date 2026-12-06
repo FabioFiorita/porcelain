@@ -26,17 +26,19 @@ export {
   type Discarding,
 } from './commands/discard.ts';
 export {
-  runNetworkAction,
-  recoverNetworkAction,
   restoreDiscardedItem,
   type DiscardedItem,
   type GitMenuControls,
 } from './commands/git-menu.ts';
-export { lookAgainGitAction, refreshGitLook } from './commands/action-form.ts';
 export {
-  networkMenuFeedback,
-  watchNetworkSuccesses,
-  networkMenuAttemptNotice,
-  type NetworkMenuAttempt,
-  networkMenuNotice,
-} from './queries/network-menu.ts';
+  networkMenu,
+  networkMenuActivity,
+  runNetworkMenuAction,
+  retryNetworkMenuAction,
+  checkNetworkMenuOutcome,
+  refreshNetworkMenuStatus,
+  type NetworkMenu,
+  type NetworkMenuActivity,
+} from './commands/network-menu.ts';
+export { lookAgainGitAction, refreshGitLook } from './commands/action-form.ts';
+export { watchNetworkSuccesses } from './queries/network-menu.ts';

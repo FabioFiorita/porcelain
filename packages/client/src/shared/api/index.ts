@@ -8,3 +8,4 @@ export { createWorktreeConnection } from './worktree-connection.ts';
 export { queryKeys } from './query-keys.ts';
 export { retryWorktreeReads } from './read-recovery.ts';
 export { retainRead } from './worktree-read.ts';
+export { commandLifetime } from './command-view.ts';

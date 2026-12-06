@@ -12,7 +12,8 @@ import {
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { Effect, FileSystem, Result, Schema } from 'effect';
+import { Effect, FileSystem, Option, Schema } from 'effect';
+import { claudeActivity, codexActivity } from './agent-activity.ts';
 import { Toml } from 'effect/encoding';
 import { ChildProcessSpawner } from 'effect/process';
 import type { WalkthroughWriterChoice } from '@porcelain/walkthroughs/models';
@@ -21,6 +22,7 @@ import { runProvider } from '../commit-planning/commands/run-provider.ts';
 import { readBoundedText } from '../commit-planning/commands/read-bounded-text.ts';
 
 const envelopeSchema = Schema.Struct({
+  type: Schema.Literal('result'),
   structured_output: Schema.optional(Schema.Unknown),
   session_id: Schema.optional(Schema.String),
   total_cost_usd: Schema.optional(Schema.Number),
@@ -35,22 +37,11 @@ const eventSchema = Schema.Struct({
     Schema.Struct({ message: Schema.optional(Schema.String) }),
   ),
 });
-const codexErrorDetail = (output: string) => {
-  let lastError: string | undefined;
-  for (const line of output.split('\n')) {
-    const decoded = Schema.decodeUnknownResult(
-      Schema.fromJsonString(eventSchema),
-    )(line);
-    if (Result.isSuccess(decoded)) {
-      const event = decoded.success;
-      if (event.type === 'error' || event.type === 'turn.failed') {
-        const detail = event.error?.message ?? event.message;
-        if (detail) lastError = detail;
-      }
-    }
-  }
-  return lastError ?? output;
-};
+const decodeLine = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Unknown),
+);
+const decodeEnvelope = Schema.decodeUnknownOption(envelopeSchema);
+const decodeEvent = Schema.decodeUnknownOption(eventSchema);
 const CODEX_ISOLATION = [
   '-c',
   'notify=[]',
@@ -105,6 +96,7 @@ const mcpServersSchema = Schema.fromJsonString(
 
 export type AgentTurnWording = {
   readonly timedOut: string;
+  readonly idle: string;
   readonly stopped: string;
   readonly unusable: string;
 };
@@ -124,6 +116,8 @@ export type AgentTurn = {
   readonly images: readonly string[];
   readonly prompt: string;
   readonly timeoutMs: number;
+  readonly idleMs?: number | undefined;
+  readonly onActivity?: ((message: string) => Effect.Effect<void>) | undefined;
   readonly walkthroughMcp?:
     | { readonly url: string; readonly token: string }
     | undefined;
@@ -284,7 +278,9 @@ export const agentTurns = (options: {
           '--effort',
           turn.effort,
           '--output-format',
-          'json',
+          'stream-json',
+          '--verbose',
+          '--include-partial-messages',
         );
         if (turn.schema !== undefined)
           args.push(
@@ -345,9 +341,49 @@ export const agentTurns = (options: {
         model: turn.model,
         stopped: turn.wording.stopped,
       };
+      let envelope: typeof envelopeSchema.Type | undefined;
+      let sessionId = turn.session.id;
+      let lastError: string | undefined;
+      let ending: 'completed' | 'failed' | undefined;
+      let lastActivity: string | undefined;
+      const readActivity =
+        turn.provider === 'claude' ? claudeActivity : codexActivity;
+      const onLine = Effect.fn('AgentTurns.line')(function* (line: string) {
+        const decoded = decodeLine(line);
+        if (Option.isNone(decoded)) return;
+        const event = decoded.value;
+        if (turn.provider === 'claude') {
+          const result = decodeEnvelope(event);
+          if (Option.isSome(result)) envelope = result.value;
+        } else {
+          const codex = decodeEvent(event);
+          if (Option.isSome(codex)) {
+            const { type } = codex.value;
+            if (type === 'turn.failed' || type === 'error') {
+              const detail = codex.value.error?.message ?? codex.value.message;
+              if (detail) lastError = detail;
+            }
+            if (type === 'turn.failed') ending = 'failed';
+            if (type === 'turn.completed') ending = 'completed';
+            if (type === 'thread.started' && codex.value.thread_id)
+              sessionId = codex.value.thread_id;
+          }
+        }
+        const activity = readActivity(turn.worktreePath, event);
+        if (
+          activity !== undefined &&
+          activity !== lastActivity &&
+          turn.onActivity
+        ) {
+          lastActivity = activity;
+          yield* turn.onActivity(activity);
+        }
+      });
       const failureDetail = (detail = '') =>
-        turn.provider === 'codex' ? codexErrorDetail(detail) : detail;
-      const output = yield* runProvider({
+        turn.provider === 'codex'
+          ? (lastError ?? detail)
+          : [detail, envelope?.result ?? ''].join('\n').trim();
+      yield* runProvider({
         command,
         args,
         cwd: turn.worktreePath,
@@ -356,6 +392,7 @@ export const agentTurns = (options: {
         maxBytes: 4 * 1024 * 1024,
         timeoutMs: turn.timeoutMs,
         processGroup: options.processGroup,
+        stdoutLines: { onLine, idleMs: turn.idleMs },
       }).pipe(
         provideSpawner,
         Effect.catch((error) => {
@@ -363,29 +400,26 @@ export const agentTurns = (options: {
           const classified =
             error.reason === 'deadline'
               ? failure('timed_out', turn.wording.timedOut)
-              : classifyProviderFailure(
-                  failureTurn,
-                  detail,
-                  error.cause === undefined
-                    ? undefined
-                    : failure(
-                        'agent_not_installed',
-                        'The selected agent CLI could not be started. Check that it is installed.',
-                      ),
-                );
+              : error.reason === 'idle'
+                ? failure('timed_out', turn.wording.idle)
+                : classifyProviderFailure(
+                    failureTurn,
+                    detail,
+                    error.cause === undefined
+                      ? undefined
+                      : failure(
+                          'agent_not_installed',
+                          'The selected agent CLI could not be started. Check that it is installed.',
+                        ),
+                  );
           return logProviderFailure(classified, detail).pipe(
             Effect.andThen(Effect.fail(classified)),
           );
         }),
       );
       if (turn.provider === 'claude') {
-        const envelope = yield* Schema.decodeUnknownEffect(
-          Schema.fromJsonString(envelopeSchema),
-        )(output).pipe(
-          Effect.mapError(() =>
-            failure('unusable_output', turn.wording.unusable),
-          ),
-        );
+        if (envelope === undefined)
+          return yield* failure('unusable_output', turn.wording.unusable);
         if (envelope.is_error) {
           const error = classifyProviderFailure(
             failureTurn,
@@ -403,26 +437,6 @@ export const agentTurns = (options: {
               ? (envelope.result ?? '')
               : envelope.structured_output,
         } satisfies AgentTurnResult;
-      }
-      let sessionId = turn.session.id;
-      let lastError: string | undefined;
-      let ending: 'completed' | 'failed' | undefined;
-      for (const line of output.split('\n').filter(Boolean)) {
-        const event = yield* Schema.decodeUnknownEffect(
-          Schema.fromJsonString(eventSchema),
-        )(line).pipe(
-          Effect.mapError(() =>
-            failure('unusable_output', turn.wording.unusable),
-          ),
-        );
-        if (event.type === 'turn.failed' || event.type === 'error') {
-          const detail = event.error?.message ?? event.message;
-          if (detail) lastError = detail;
-        }
-        if (event.type === 'turn.failed') ending = 'failed';
-        if (event.type === 'turn.completed') ending = 'completed';
-        if (event.type === 'thread.started' && event.thread_id)
-          sessionId = event.thread_id;
       }
       const schema = turn.schema;
       const answer = yield* readBoundedText(answerPath, 4 * 1024 * 1024).pipe(

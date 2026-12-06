@@ -3,6 +3,7 @@ export {
   selectedWorktreeInProject,
   firstAvailableWorktree,
   projectPath,
+  removeProjectPrompt,
   projectUnavailableMessage,
   type Inventory,
   type Project,
@@ -35,7 +36,6 @@ export {
 export {
   archiveSettings,
   archiveOptions,
-  archiveDescription,
   archiveFailureMessage,
   worktreeCleanupOptions,
   worktreeCleanupFields,

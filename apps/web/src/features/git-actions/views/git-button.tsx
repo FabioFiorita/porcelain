@@ -51,9 +51,13 @@ import {
   reviewGitPullStrategy,
   reviewGitSettingsBlock,
 } from '@porcelain/client/preferences/rules';
-import { useGitMenu } from '../commands/git-menu';
-import type { GitNotice } from '@porcelain/client/git-actions/rules';
-import type { GitAction, GitScope } from '@porcelain/client/git-actions/rules';
+import { useGitMenu, useNetworkMenu } from '../commands/git-menu';
+import type {
+  GitAction,
+  GitNotice,
+  GitScope,
+  NetworkAction,
+} from '@porcelain/client/git-actions/rules';
 import {
   gitActionGroups,
   gitActions,
@@ -116,8 +120,7 @@ export function GitButton({
   const pullStrategy = reviewGitPullStrategy(settings);
   const pullBlock = pullStrategy ? undefined : reviewGitSettingsBlock(settings);
   const [busy, setBusy] = useState(false);
-  const [progressOpen, setProgressOpen] = useState(false);
-  const [result, setResult] = useState<GitNotice | null>(null);
+  const [shown, setShown] = useState(false);
   const [action, setAction] = useState<GitAction | null>(null);
   const menuTrigger = useElement<HTMLButtonElement>();
   const [opener, setOpener] = useState<HTMLElement | null>(null);
@@ -146,17 +149,17 @@ export function GitButton({
             'Changes & Git settings for this computer are unavailable.',
         },
     notify: showNotice,
-    onProgress: (open) => {
-      if (open) setResult(null);
-      setProgressOpen(open);
-    },
-    onResult: (notice) => {
-      setResult(notice.type === 'error' ? notice : null);
-      if (notice.type !== 'error') showNotice(notice);
-    },
     refreshLook,
     onLooked: setOpenedStatus,
   });
+  const network = useNetworkMenu({ connection, scope }, detailsLive, {
+    failed: () => setShown(true),
+    succeeded: showNotice,
+  });
+  const startNetwork = (action: NetworkAction) => {
+    setShown(true);
+    network.run(action);
+  };
   if (overview === null || overview === undefined)
     return (
       <span aria-hidden="true" className="invisible flex shrink-0">
@@ -193,14 +196,16 @@ export function GitButton({
     (primaryBlocked && pullBlock ? pullBlock : primaryTooltip(primary, status));
   const count = suggestedCount(primary, status);
   const branch = branchStatus(status);
-  const running = menu.running;
+  const running = network.running;
+  const result = network.result?.type === 'error' ? network.result : null;
+  const progressShown = shown && (Boolean(running) || Boolean(result));
   const reading = detailsLive && AsyncResult.isInitial(details.result);
   const shownGroups = reading ? gitActionGroups.slice(0, 1) : gitActionGroups;
 
   const choose = (next: GitAction) => {
     if (writeBlock) return;
     if (isNetworkAction(next)) {
-      menu.runNetwork(next, status.branch);
+      startNetwork(next);
       return;
     }
     setOpener(
@@ -216,16 +221,7 @@ export function GitButton({
     <>
       <ButtonGroup aria-label="Git controls" className="shrink-0">
         <Tooltip>
-          <Popover
-            open={
-              (running !== null && running !== undefined && progressOpen) ||
-              (result !== null && result !== undefined)
-            }
-            onOpenChange={(open) => {
-              if (!open) setResult(null);
-              if (running) setProgressOpen(open);
-            }}
-          >
+          <Popover open={progressShown} onOpenChange={setShown}>
             <TooltipTrigger
               render={
                 <PopoverTrigger
@@ -235,7 +231,7 @@ export function GitButton({
                       size={compact ? 'icon' : 'default'}
                       aria-label={
                         running
-                          ? `${networkLabel(running.name)} in progress: show progress`
+                          ? `${networkLabel(running.action)} in progress: show progress`
                           : primary.label
                       }
                       disabled={
@@ -249,12 +245,12 @@ export function GitButton({
                       focusableWhenDisabled
                       className="aria-disabled:cursor-default"
                       onClick={() => {
-                        if (running || result || writeBlock) return;
+                        if (running || progressShown || writeBlock) return;
                         if (primary.kind === 'commit') choose('commit');
                         else if (primary.kind === 'stash')
                           choose('stash-apply');
                         else if (primary.kind === 'run')
-                          menu.runNetwork(primary.action, status.branch);
+                          startNetwork(primary.action);
                       }}
                     />
                   }
@@ -272,7 +268,7 @@ export function GitButton({
                 aria-hidden="true"
                 className="hidden @min-lg/pane:inline"
               >
-                {running ? `${networkLabel(running.name)}…` : primary.label}
+                {running ? `${networkLabel(running.action)}…` : primary.label}
                 {!running &&
                   count !== null &&
                   count !== undefined &&
@@ -290,7 +286,9 @@ export function GitButton({
               ) : (
                 <div className="flex flex-col gap-2.5">
                   <PopoverTitle>
-                    {running ? `${networkLabel(running.name)}…` : 'Git action…'}
+                    {running
+                      ? `${networkLabel(running.action)}…`
+                      : 'Git action…'}
                   </PopoverTitle>
                   <ol className="flex flex-col gap-0.5 font-mono text-2xs leading-4">
                     {running?.operation?.receipt?.progress.length ? (
@@ -317,7 +315,7 @@ export function GitButton({
                       variant="outline"
                       className="self-start"
                       pending={running.checking}
-                      onClick={menu.checkOutcome}
+                      onClick={network.checkOutcome}
                     >
                       Check outcome
                     </PendingButton>
@@ -328,7 +326,7 @@ export function GitButton({
           </Popover>
           <TooltipContent role="tooltip" className="break-all">
             {running
-              ? `${networkLabel(running.name)} in progress: show progress`
+              ? `${networkLabel(running.action)} in progress: show progress`
               : primaryTip}
           </TooltipContent>
         </Tooltip>
@@ -390,9 +388,13 @@ export function GitButton({
                       candidate.id.startsWith('stash-') &&
                       pending &&
                       (!pending.receipt || !isTerminal(pending.receipt));
-                    const blocker = recoveringStash
+                    const shared = isNetworkAction(candidate.id)
+                      ? network.actions?.[candidate.id]
+                      : undefined;
+                    const local = recoveringStash
                       ? null
                       : networkActionBlocker(candidate.id, status, pullBlock);
+                    const blocker = shared ? shared.blocker : local;
                     const reason =
                       writeBlock ??
                       (blocker
@@ -406,6 +408,7 @@ export function GitButton({
                               className="data-disabled:pointer-events-auto"
                               disabled={
                                 Boolean(writeBlock) ||
+                                Boolean(shared?.pending) ||
                                 (blocker !== null && blocker !== undefined)
                               }
                               aria-description={writeBlock}

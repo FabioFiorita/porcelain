@@ -14,15 +14,6 @@
       "ios": { "simulator": true },
       "env": { "APP_VARIANT": "development" }
     },
-    "preview": {
-      "node": "26.13.0",
-      "pnpm": "12.3.4",
-      "distribution": "internal",
-      "environment": "preview",
-      "channel": "preview",
-      "autoIncrement": true,
-      "env": { "APP_VARIANT": "preview" }
-    },
     "production": {
       "node": "26.13.0",
       "pnpm": "12.3.4",

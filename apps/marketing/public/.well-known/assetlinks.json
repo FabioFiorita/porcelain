@@ -3,19 +3,9 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.fabiofiorita.porcelain.preview",
-      "sha256_cert_fingerprints": [
-        "REPLACE_WITH_ANDROID_PREVIEW_SHA256_CERT_FINGERPRINT"
-      ]
-    }
-  },
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
       "package_name": "com.fabiofiorita.porcelain",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_ANDROID_PRODUCTION_SHA256_CERT_FINGERPRINT"
+        "2E:2B:8A:F0:3B:82:FA:95:BD:9D:55:B6:8C:B5:64:9C:CD:54:24:AF:F9:E8:BF:3F:86:3C:21:05:D9:F2:CA:A2"
       ]
     }
   }

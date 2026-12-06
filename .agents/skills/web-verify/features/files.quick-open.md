@@ -1,19 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Worktree review'
-  - 'Files'
-  - 'Find a file by name'
-  - 'No file matches that name.'
-tests:
-  - apps/web/spec/integration/files-quick-open.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/paths
-  - GET /api/worktrees/:worktreeId/text
----
-
 # files.quick-open
 
 Quick open searches eligible worktree file names and opens the chosen file document. Ignore rules keep files out of name results. Entering an explicit relative path, such as `config/.env`, offers `Open path config/.env` without scanning ignored folders; the existing server path guards still decide whether it can be read. Project-hidden paths stay out until Files → Show is enabled.

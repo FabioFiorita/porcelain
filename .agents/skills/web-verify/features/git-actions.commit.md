@@ -1,18 +1,3 @@
----
-route: /
-selectors:
-  - "Commit"
-  - "Git controls"
-  - "Commit changes"
-  - "Message"
-  - "Commit selected files"
-  - "succeeded"
-tests:
-  - apps/web/spec/integration/git-actions-commit-draft.test.tsx
-api:
-  - POST /api/worktrees/:worktreeId/git/actions
----
-
 # git-actions.commit
 
 The Commit dialog commits the selected changed files with a typed message, and that commit becomes the newest commit of the real repository.

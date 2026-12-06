@@ -1,8 +1,8 @@
 import { Effect } from 'effect';
 import { Atom, Reactivity } from 'effect/reactivity';
-import type {
-  AddCommentRequest,
-  PublishReviewRequest,
+import {
+  MAX_COMMENT_LENGTH,
+  type PublishReviewRequest,
 } from '@porcelain/contracts/comments';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
@@ -10,12 +10,31 @@ import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import {
   isUnauthorizedRequest,
+  RequestError,
   SAVED_CONNECTION_REJECTED,
 } from '../../../shared/api/request-error.ts';
+import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import { commentFailureText } from '../rules/comments.ts';
 
 const REVIEW_MAY_HAVE_POSTED =
   'GitHub may have received this review. Check the pull request before posting again.';
+
+const NOT_SENT = 'Porcelain did not send this review to GitHub';
+
+function refusedBeforeSending(error: RequestError): string | undefined {
+  switch (error.status) {
+    case 400:
+      return `${NOT_SENT} because the request was not valid. The summary and each comment can be up to ${MAX_COMMENT_LENGTH.toLocaleString('en-US')} characters.`;
+    case 403:
+      return `${NOT_SENT}. ${/[.!?]$/.test(error.message) ? error.message : `${error.message}.`}`;
+    case 404:
+      return `${NOT_SENT} because this computer does not offer review posting. Update Porcelain there and try again.`;
+    case 413:
+      return `${NOT_SENT} because the review is too large. Shorten some comments and try again.`;
+    default:
+      return undefined;
+  }
+}
 
 const DEFINITE_POST_FAILURES: ReadonlySet<string> = new Set([
   'ReviewChangedError',
@@ -27,7 +46,21 @@ export function postReviewFailure(error: unknown): {
   showPullRequest: boolean;
 } {
   if (isUnauthorizedRequest(error))
-    return { message: SAVED_CONNECTION_REJECTED, showPullRequest: false };
+    return {
+      message: error.refusedConnection
+        ? error.message
+        : SAVED_CONNECTION_REJECTED,
+      showPullRequest: false,
+    };
+  const refused =
+    error instanceof RequestError ? refusedBeforeSending(error) : undefined;
+  if (refused !== undefined)
+    return { message: refused, showPullRequest: false };
+  if (error instanceof ConnectionError && error.sent === false)
+    return {
+      message: `${NOT_SENT} because none of this computer’s saved connections could be reached and authorized. Try again.`,
+      showPullRequest: false,
+    };
   const definite =
     typeof error === 'object' &&
     error !== null &&
@@ -51,41 +84,7 @@ export const commentCommands = Atom.family(
       scope,
       ['comments'],
     );
-    const invalidate = Reactivity.invalidate([commentsKey]);
     return {
-      add: runtime.fn(
-        Effect.fn('Comments.add')(function* (payload: AddCommentRequest) {
-          const view = yield* requestApi(connection, (api) =>
-            api.comments.addComment({ params: { worktreeId }, payload }),
-          );
-          yield* invalidate;
-          return view;
-        }),
-      ),
-      edit: runtime.fn(
-        Effect.fn('Comments.edit')(function* (input: {
-          commentId: string;
-          text: string;
-        }) {
-          const view = yield* requestApi(connection, (api) =>
-            api.comments.editComment({
-              params: { worktreeId, commentId: input.commentId },
-              payload: { text: input.text },
-            }),
-          );
-          yield* invalidate;
-          return view;
-        }),
-      ),
-      remove: runtime.fn(
-        Effect.fn('Comments.remove')(function* (commentId: string) {
-          const view = yield* requestApi(connection, (api) =>
-            api.comments.deleteComment({ params: { worktreeId, commentId } }),
-          );
-          yield* invalidate;
-          return view;
-        }),
-      ),
       preview: runtime.fn(
         Effect.fn('Comments.preview')(function* () {
           return yield* requestApi(connection, (api) =>

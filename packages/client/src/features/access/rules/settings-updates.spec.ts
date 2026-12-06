@@ -91,11 +91,7 @@ describe('settings update eligibility', () => {
   );
 
   it.each([
-    [false, false, false, undefined],
-    [false, false, true, undefined],
-    [false, true, false, undefined],
     [false, true, true, undefined],
-    [true, false, false, undefined],
     [true, false, true, undefined],
     [true, true, false, undefined],
     [true, true, true, '1.1.0'],

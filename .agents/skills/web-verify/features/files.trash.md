@@ -1,19 +1,3 @@
----
-route: /
-selectors:
-  - "Side panel"
-  - "Review"
-  - "Worktree review"
-  - "Files"
-  - "Move to trash"
-  - "Cancel"
-tests:
-  - apps/web/spec/integration/files-trash.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/directory
-  - POST /api/worktrees/:worktreeId/files
----
-
 # files.trash
 
 Moving a file to the trash from the tree, after a confirmation, moves it to the system trash and removes it from the tree. A tab open on the file, or on a file inside a trashed folder, closes, and its neighbour is shown. Trashing a file another writer already removed is refused, and the dialog says "Path not found".

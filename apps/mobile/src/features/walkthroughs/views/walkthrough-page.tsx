@@ -41,7 +41,10 @@ import {
 } from '../queries/conversations';
 import type { WalkthroughPull } from '@porcelain/client/walkthroughs';
 import { useWalkthroughPull } from '../queries/pull';
-import { useWalkthroughScope } from '../queries/walkthrough';
+import {
+  useWalkthroughActivity,
+  useWalkthroughScope,
+} from '../queries/walkthrough';
 import {
   useWalkthroughWriter,
   type WalkthroughWriter,
@@ -431,6 +434,7 @@ function Written({
   const router = useRouter();
   const owner = { workspace, run };
   const pull = useWalkthroughPull(workspace, run);
+  const activity = useWalkthroughActivity(workspace);
   const scope = useWalkthroughScope(workspace, content);
   const seeChange = () =>
     router.push({
@@ -453,6 +457,7 @@ function Written({
       <RichText text={content.summary} />
       <WalkthroughStatus
         run={progressRun}
+        activity={activity}
         requesting={requesting}
         reused={reused}
         freshness={freshness}
@@ -579,12 +584,13 @@ function Writing({
   workspace: Workspace;
   run: WalkthroughRun;
 }) {
+  const activity = useWalkthroughActivity(workspace);
   return (
     <Column workspace={workspace}>
       {() => (
         <Box gap={3}>
           <Meta run={run} />
-          <WalkthroughStatus run={run} />
+          <WalkthroughStatus run={run} activity={activity} />
         </Box>
       )}
     </Column>
@@ -661,7 +667,7 @@ export function WalkthroughPage({
         workspace={workspace}
         run={startFailure.run}
         failure={startFailure.failure}
-        waiting={write.waiting}
+        waiting={write.pending}
         onRetry={write.start}
         writer={writer}
         blocked={blocked}
@@ -672,7 +678,7 @@ export function WalkthroughPage({
       return (
         <Unwritten
           workspace={workspace}
-          waiting={write.waiting}
+          waiting={write.pending}
           onWrite={write.start}
           writer={writer}
           blocked={blocked}
@@ -686,7 +692,7 @@ export function WalkthroughPage({
           workspace={workspace}
           run={phase.run}
           failure={phase.failure}
-          waiting={write.waiting}
+          waiting={write.pending}
           onRetry={write.start}
           writer={writer}
           blocked={blocked}
@@ -702,7 +708,7 @@ export function WalkthroughPage({
           content={phase.content}
           freshness={phase.freshness}
           progressRun={phase.attempt ?? phase.run}
-          requesting={write.waiting}
+          requesting={write.pending}
           reused={
             write.accepted?.state.status === 'ready' &&
             write.accepted.id === phase.run.id

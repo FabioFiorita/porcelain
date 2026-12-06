@@ -1,55 +1,10 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { Option, Schema } from 'effect';
-import { liveSubscriptionSchema } from '@porcelain/contracts/access';
 import {
   browserNetwork,
   type RoutedRequest,
 } from '@porcelain/server/kit/browser-network';
 
 const pathOf = (request: RoutedRequest) => new URL(request.url()).pathname;
-
-const requestId = Schema.Union([Schema.String, Schema.Number]);
-const followFrame = Schema.decodeUnknownOption(
-  Schema.fromJsonString(
-    Schema.Union([
-      Schema.Struct({
-        _tag: Schema.Literal('Request'),
-        tag: Schema.Literal('follow'),
-        id: requestId,
-        payload: liveSubscriptionSchema,
-      }),
-      Schema.Struct({
-        _tag: Schema.Literal('Exit'),
-        requestId,
-        exit: Schema.Struct({ _tag: Schema.Literal('Success') }),
-      }),
-    ]),
-  ),
-);
-
-function observeFollowedWorktrees(page: Page) {
-  const followed = new Set<string>();
-  page.on('websocket', (socket) => {
-    if (new URL(socket.url()).pathname !== '/api/live') return;
-    const pending = new Map<string, readonly string[]>();
-    socket.on('framesent', ({ payload }) => {
-      const frame = Option.getOrUndefined(followFrame(String(payload)));
-      if (frame?._tag === 'Request')
-        pending.set(
-          String(frame.id),
-          frame.payload.worktrees.map((worktree) => worktree.worktreeId),
-        );
-    });
-    socket.on('framereceived', ({ payload }) => {
-      const frame = Option.getOrUndefined(followFrame(String(payload)));
-      if (frame?._tag !== 'Exit') return;
-      const id = String(frame.requestId);
-      for (const worktree of pending.get(id) ?? []) followed.add(worktree);
-      pending.delete(id);
-    });
-  });
-  return (worktreeId: string) => followed.has(worktreeId);
-}
 
 export async function capturePreviewRequests(context: BrowserContext) {
   const requests: { navigation: boolean; marker: boolean }[] = [];
@@ -84,7 +39,6 @@ export async function liveRouter(context: BrowserContext) {
   const network = browserNetwork(context);
   await network.live.route();
   return {
-    observeFollowedWorktrees,
     hold: network.live.hold,
     drop: network.live.drop,
     restore: network.live.restore,
@@ -99,21 +53,6 @@ export async function liveRouter(context: BrowserContext) {
       ),
     holdChangesRead: () => network.hold(isChangesRead),
     failChangesRead: () => network.fail(isChangesRead, 503),
-    failWorktreeStatusRead: (worktreeId: string) =>
-      network.fail(
-        (request) =>
-          request.method() === 'GET' &&
-          pathOf(request) === `/api/worktrees/${worktreeId}/git/status`,
-        503,
-      ),
-    worktreeStatusFailed: (worktreeId: string) =>
-      context.waitForEvent('response', (response) => {
-        const path = new URL(response.url()).pathname;
-        return (
-          path === `/api/worktrees/${worktreeId}/git/status` &&
-          response.status() === 503
-        );
-      }),
     releaseHeld: network.live.release,
   };
 }

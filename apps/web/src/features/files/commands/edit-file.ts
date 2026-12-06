@@ -1,9 +1,10 @@
-import { useAtom, useAtomSet } from '@effect/atom-react';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Atom } from 'effect/reactivity';
 import { usePendingRead } from '@/shared/query/confirmed-read';
 import { Effect, Exit, Cause } from 'effect';
 import {
   editFile,
+  fileEditing,
   completeFileDraft,
   type FileDraftHandle,
 } from '@porcelain/client/files';
@@ -13,29 +14,24 @@ import { copyText } from '@/shared/workspace/copy';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import type { RuntimeConnection } from '@porcelain/client/transport';
 
-const withoutTrailingSlash = (path: string) => path.replace(/\/$/, '');
-
 export function useEditFile(connection: RuntimeConnection, scope: FilesScope) {
   const command = editFile({ connection, scope });
-  const [result, submit] = useAtom(command, { mode: 'promiseExit' });
+  const submit = useAtomSet(command, { mode: 'promiseExit' });
   const set = useAtomSet(command);
+  const editing = useAtomValue(fileEditing({ connection, scope }));
   return {
-    result,
+    ...editing,
     reset: () => {
-      if (!result.waiting) set(Atom.Reset);
+      if (!editing.pending) set(Atom.Reset);
     },
     create: (
       path: string,
       entryKind: 'file' | 'directory',
       onCreated: (path: string) => void,
     ) => {
-      return submit({
-        kind: 'create',
-        path: withoutTrailingSlash(path),
-        entryKind,
-      }).then((completed) => {
+      return submit({ kind: 'create', path, entryKind }).then((completed) => {
         if (Exit.isFailure(completed)) throw Cause.squash(completed.cause);
-        if (entryKind === 'file') onCreated(path);
+        if (entryKind === 'file') onCreated(completed.value.path);
       });
     },
     move: (
@@ -43,11 +39,7 @@ export function useEditFile(connection: RuntimeConnection, scope: FilesScope) {
       destination: string,
       onMoved: (path: string, destination: string) => void,
     ) => {
-      return submit({
-        kind: 'move',
-        path: withoutTrailingSlash(path),
-        destination: withoutTrailingSlash(destination),
-      }).then((completed) => {
+      return submit({ kind: 'move', path, destination }).then((completed) => {
         if (Exit.isFailure(completed)) throw Cause.squash(completed.cause);
         onMoved(path, destination);
       });
@@ -62,11 +54,9 @@ export function useEditFile(connection: RuntimeConnection, scope: FilesScope) {
       });
     },
     trash: (path: string, onTrashed: () => void) => {
-      void submit({ kind: 'trash', path: withoutTrailingSlash(path) }).then(
-        (completed) => {
-          if (Exit.isSuccess(completed)) onTrashed();
-        },
-      );
+      void submit({ kind: 'trash', path }).then((completed) => {
+        if (Exit.isSuccess(completed)) onTrashed();
+      });
     },
   };
 }

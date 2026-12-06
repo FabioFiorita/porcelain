@@ -1,22 +1,3 @@
----
-route: /
-selectors:
-  - 'All files'
-  - 'Review'
-  - 'Worktree review'
-  - 'Files'
-  - 'Create file or folder'
-  - 'New file'
-  - 'New folder'
-  - 'Rename'
-tests:
-  - apps/web/spec/integration/files-create.test.tsx
-  - apps/web/spec/integration/files-context-menu.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/directory
-  - POST /api/worktrees/:worktreeId/files
----
-
 # files.create
 
 New file and New folder create an entry through an inline tree field; a created file opens immediately, while a folder leaves the tree open.

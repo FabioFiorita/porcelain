@@ -58,8 +58,11 @@ export const openPullRequestWorktree = Atom.family(
       Effect.fn('Projects.openPullRequestWorktree')(function* (pull: {
         number: number;
         baseBranch: string;
+        worktreeId: string | undefined;
         automatic: boolean;
       }) {
+        if (pull.worktreeId)
+          return { worktreeId: pull.worktreeId, created: false };
         const answer = yield* requestApi(input.connection, (api) =>
           api.pullRequests.openPullRequestWorktree({
             params: { projectId: input.projectId, number: pull.number },

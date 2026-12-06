@@ -1,29 +1,3 @@
----
-route: /
-selectors:
-  - 'Commit'
-  - 'Commit changes'
-  - 'Commit model'
-  - 'Generate with AI'
-  - 'Message'
-  - 'Commit selected files'
-  - 'succeeded'
-  - 'Use groups'
-  - 'Proposing commits'
-  - 'Message for commit'
-  - 'Commit groups in order'
-  - ' · committed'
-  - 'Look again'
-  - 'Edit'
-  - 'Excluded'
-tests:
-  - apps/web/spec/integration/git-actions-draft-commit.test.tsx
-api:
-  - GET /api/git/commit-models
-  - POST /api/worktrees/:worktreeId/git/actions
-  - POST /api/worktrees/:worktreeId/git/commit-draft
----
-
 # git-actions.draft-commit
 
 With a coding CLI on the server, the Commit dialog drafts the message (Generate with AI) or a sequence of commits (Use groups) with the chosen model and commits what was drafted; the server refuses a commit the worktree moved past since the draft, and refuses a draft that leaves a selected file out. With no saved model choice, Codex defaults to an available Luna model and Claude defaults to Haiku. An available explicit choice is preserved.

@@ -6,12 +6,6 @@ export function buildIdentity(variant: string | undefined) {
         bundleIdentifier: 'com.fabiofiorita.porcelain',
         scheme: 'porcelain',
       };
-    case 'preview':
-      return {
-        name: 'Porcelain Preview',
-        bundleIdentifier: 'com.fabiofiorita.porcelain.preview',
-        scheme: 'porcelain.preview',
-      };
     case 'development':
       return {
         name: 'Porcelain Dev',

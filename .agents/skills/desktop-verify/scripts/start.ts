@@ -11,8 +11,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verificationEnvironment } from '../../verify-core/environment.ts';
 import { buildFingerprint } from '../../verify-core/fingerprint.ts';
-import type { ElectronApplication } from 'playwright';
 import { freePort, onPath } from '../../verify-core/cli.ts';
+import { ElectronApp } from './electron-app.ts';
 import {
   buildIdentity,
   connectionSchema,
@@ -91,8 +91,8 @@ export async function startDesktop(input: {
   const workspace = await realpath(await mkdtemp('/tmp/porcelain-desktop-'));
   const stagedPath = join(workspace, 'app');
   const profilePath = join(workspace, 'profile');
-  let electron: ElectronApplication | undefined;
-  let child: ReturnType<NonNullable<typeof electron>['process']> | undefined;
+  let electron: ElectronApp | undefined;
+  let child: ElectronApp['process'] | undefined;
   let awake: ReturnType<typeof spawn> | undefined;
   let stopped: Promise<void> | undefined;
   let keychain: ReturnType<typeof disposableMacKeychain> | undefined;
@@ -116,18 +116,31 @@ export async function startDesktop(input: {
             .catch((error: unknown) => {
               if (
                 !(error instanceof Error) ||
-                (!error.message.includes('closed') &&
-                  !error.message.includes('Execution context was destroyed'))
+                !error.message.includes('closed')
               )
                 throw error;
             });
+          running.close();
           await exited;
-          await running.close();
         } finally {
           clearTimeout(deadline);
         }
       }
+      const orphan = child;
       if (
+        electron === undefined &&
+        orphan !== undefined &&
+        orphan.exitCode === null &&
+        orphan.signalCode === null
+      ) {
+        const closed = new Promise<void>((done) =>
+          orphan.once('close', () => done()),
+        );
+        orphan.kill('SIGKILL');
+        await closed;
+      }
+      if (
+        electron !== undefined &&
         child !== undefined &&
         (child.exitCode !== 0 || child.signalCode !== null)
       )
@@ -190,24 +203,32 @@ export async function startDesktop(input: {
       `${JSON.stringify(options, null, 2)}\n`,
       { mode: 0o600 },
     );
-    const { _electron } = await import('playwright');
-    electron = await _electron.launch(options);
-    child = electron.process();
-    if (child.pid === undefined)
-      throw new Error('Electron returned no app PID');
-    input.own?.(child.pid);
-    child.stderr?.on('data', (chunk: Buffer) => {
-      appendFileSync(join(input.evidenceDirectory, 'electron.log'), chunk);
+    electron = await ElectronApp.launch(options, port, (started) => {
+      child = started;
+      if (started.pid !== undefined) input.own?.(started.pid);
+      started.stderr?.on('data', (chunk: Buffer) => {
+        appendFileSync(join(input.evidenceDirectory, 'electron.log'), chunk);
+      });
     });
-    const page = await electron.firstWindow();
-    await page.waitForURL(
+    const app = electron.process;
+    if (app.pid === undefined) throw new Error('Electron returned no app PID');
+    const page = await electron.window(
       (url) => url.protocol === 'porcelain:' && url.pathname !== '/pair',
     );
-    const identity = await electron.evaluate(({ app }) => ({
-      productName: app.getName(),
-      packaged: app.isPackaged,
-      profilePath: app.getPath('userData'),
-    }));
+    page.close();
+    const identity = Schema.decodeUnknownSync(
+      Schema.Struct({
+        productName: Schema.String,
+        packaged: Schema.Boolean,
+        profilePath: Schema.String,
+      }),
+    )(
+      await electron.evaluate(({ app }) => ({
+        productName: app.getName(),
+        packaged: app.isPackaged,
+        profilePath: app.getPath('userData'),
+      })),
+    );
     if (
       identity.packaged ||
       identity.productName !== 'Porcelain Dev' ||
@@ -284,12 +305,12 @@ export async function startDesktop(input: {
           process.platform === 'darwin'
             ? join(electronExecutable(), '../../..')
             : null,
-        pid: child.pid,
+        pid: app.pid,
         serverPid: server.pid,
         profilePath,
         stagedPath,
       },
-      rendererUrl: page.url(),
+      rendererUrl: page.url,
       rendererCdpEndpoint: `http://127.0.0.1:${port}`,
       electron: {
         launchOptionsFile,

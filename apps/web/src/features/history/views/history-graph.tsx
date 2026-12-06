@@ -24,11 +24,15 @@ const laneClass = (lane: number) =>
 
 export function HistoryGraph({
   rows,
+  start,
+  end,
   width,
   rowHeight,
   gutter,
 }: {
   rows: readonly GraphRow[];
+  start: number;
+  end: number;
   width: number;
   rowHeight: number;
   gutter: GraphGutter;
@@ -42,7 +46,8 @@ export function HistoryGraph({
       width={width}
       height={rows.length * rowHeight}
     >
-      {rows.map((row, index) => {
+      {rows.slice(start, end).map((row, offset) => {
+        const index = start + offset;
         const y = index * rowHeight + rowHeight * 0.5;
         const next = rows[index + 1];
         const segments = row.lanesAfter.flatMap((waitingFor, lane) => {

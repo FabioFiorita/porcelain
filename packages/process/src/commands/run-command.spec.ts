@@ -171,6 +171,70 @@ describe('runCommand', () => {
   );
 
   it.effect(
+    'hands each printed line over as it arrives, however the output is chunked, without a total cap',
+    () =>
+      Effect.gen(function* () {
+        const lines: string[] = [];
+        const output = yield* runCommand({
+          command: node,
+          args: [
+            '-e',
+            "process.stdout.write('first\\nsec'); setTimeout(() => { process.stdout.write('ond\\n\\n' + 'x'.repeat(12) + '\\n'.repeat(3) + 'last') }, 50)",
+          ],
+          maxBytes: 16,
+          processGroup,
+          stdoutLines: {
+            onLine: (line) => Effect.sync(() => lines.push(line)),
+          },
+        }).pipe(Effect.provide(NodeServices.layer));
+        expect([lines, output.stopped, output.exitCode]).toEqual([
+          ['first', 'second', 'x'.repeat(12), 'last'],
+          undefined,
+          0,
+        ]);
+      }).pipe(TestClock.withLive),
+  );
+
+  it.effect(
+    'stops a command whose single unfinished line passes the byte cap',
+    () =>
+      Effect.gen(function* () {
+        const output = yield* runCommand({
+          command: node,
+          args: ['-e', `process.stdout.write('x'.repeat(4096)); ${forever}`],
+          maxBytes: 16,
+          processGroup,
+          stdoutLines: { onLine: () => Effect.void },
+        }).pipe(Effect.provide(NodeServices.layer));
+        expect(output.stopped).toBe('output-limit');
+      }).pipe(TestClock.withLive),
+  );
+
+  it.effect(
+    'stops a command that goes quiet for longer than the idle limit, but not one that keeps printing',
+    () =>
+      Effect.gen(function* () {
+        const run = (script: string) =>
+          runCommand({
+            command: node,
+            args: ['-e', script],
+            maxBytes: 1024,
+            processGroup,
+            stdoutLines: { onLine: () => Effect.void, idleMs: 300 },
+          }).pipe(Effect.provide(NodeServices.layer));
+        const quiet = yield* run(`console.log('started'); ${forever}`);
+        const chatty = yield* run(
+          "let left = 8; const tick = setInterval(() => { console.log('working'); if (--left === 0) clearInterval(tick) }, 100)",
+        );
+        expect([quiet.stopped, chatty.stopped, chatty.exitCode]).toEqual([
+          'idle',
+          undefined,
+          0,
+        ]);
+      }).pipe(TestClock.withLive),
+  );
+
+  it.effect(
     'reports a missing executable through the native platform error channel',
     () =>
       Effect.gen(function* () {

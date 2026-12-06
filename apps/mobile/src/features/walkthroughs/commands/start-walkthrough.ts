@@ -1,8 +1,7 @@
-import { useAtom, useAtomValue } from '@effect/atom-react';
-import { readProjectPullRequests } from '@porcelain/client/projects';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import {
-  startWalkthrough,
-  walkthroughStartBinding,
+  requestWalkthrough,
+  walkthroughStart,
 } from '@porcelain/client/walkthroughs';
 import type { WalkthroughRun } from '@porcelain/client/walkthroughs/rules';
 import type { StartWalkthroughRequest } from '@porcelain/contracts/walkthroughs';
@@ -15,27 +14,16 @@ export function useStartWalkthrough(
   displayedRun: WalkthroughRun | undefined,
   writer: StartWalkthroughRequest['writer'] | undefined,
 ) {
-  const [result, start] = useAtom(
-    startWalkthrough(walkthroughSelection(workspace)),
-    { mode: 'promiseExit' },
-  );
-  const pulls = useAtomValue(
-    readProjectPullRequests({
-      connection: workspace.connection,
-      projectId: workspace.scope.projectId,
-    }),
-  );
-  const allowed = useWriteAllowed(workspace.connection.environmentId);
-  const binding = walkthroughStartBinding([result, start], {
-    pulls,
+  const target = {
+    ...walkthroughSelection(workspace),
     branch: workspace.worktree.branch ?? undefined,
-    displayedRun,
-    ...(writer === undefined ? {} : { writer }),
-  });
+  };
+  const start = useAtomSet(requestWalkthrough(target));
+  const allowed = useWriteAllowed(workspace.connection.environmentId);
   return {
-    ...binding,
+    ...useAtomValue(walkthroughStart(target)),
     start: () => {
-      if (allowed()) binding.start();
+      if (allowed()) start({ displayedRun, writer });
     },
   };
 }

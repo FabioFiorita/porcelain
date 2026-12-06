@@ -1,11 +1,8 @@
 import {
+  pullRequestBaseOf,
   readProjectPullRequest,
-  readProjectPullRequests,
 } from '@porcelain/client/projects';
-import {
-  pullRequestBase,
-  pullRequestCheckout,
-} from '@porcelain/client/projects/rules';
+import { pullRequestCheckout } from '@porcelain/client/projects/rules';
 import type { ChangesScope } from '@porcelain/client/changes/rules';
 import { useReviewOverview } from '@/features/changes/index';
 import { useInventory } from '@/features/projects/index';
@@ -39,15 +36,11 @@ export function usePullRequestBase(
   const branch = Option.getOrUndefined(
     AsyncResult.value(useReviewOverview(scope, connection)),
   )?.branch?.name;
-  const pulls = Option.getOrUndefined(
-    AsyncResult.value(
-      useAtomValue(
-        readProjectPullRequests({ connection, projectId: scope.projectId }),
-      ),
-    ),
-  );
-  return pullRequestBase(
-    pulls?.kind === 'available' ? pulls.pullRequests : undefined,
-    branch ?? undefined,
+  return useAtomValue(
+    pullRequestBaseOf({
+      connection,
+      projectId: scope.projectId,
+      branch: branch ?? undefined,
+    }),
   );
 }

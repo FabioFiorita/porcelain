@@ -13,6 +13,7 @@ export type PorcelainEnvironment = {
   PORCELAIN_PROJECT_HOME?: string | undefined;
   PORCELAIN_WEB_ROOT?: string | undefined;
   PORCELAIN_ALLOWED_HOSTS?: string | undefined;
+  PORCELAIN_SERVICE_LOG_DIRECTORY?: string | undefined;
 };
 
 const optional = <A>(
@@ -30,6 +31,10 @@ const configuration = Config.all({
   port: optional(listenPortSchema, 'PORCELAIN_PORT'),
   projectHome: optional(absolutePathSchema, 'PORCELAIN_PROJECT_HOME'),
   webRoot: optional(absolutePathSchema, 'PORCELAIN_WEB_ROOT'),
+  serviceLogDirectory: optional(
+    absolutePathSchema,
+    'PORCELAIN_SERVICE_LOG_DIRECTORY',
+  ),
   allowedHosts: Config.String('PORCELAIN_ALLOWED_HOSTS').pipe(
     Config.option,
     Config.map((hosts) =>
@@ -44,6 +49,7 @@ type Settings = {
   readonly port: number | undefined;
   readonly projectHome: string | undefined;
   readonly webRoot: string | undefined;
+  readonly serviceLogDirectory: string | undefined;
   readonly allowedHosts: readonly string[];
 };
 

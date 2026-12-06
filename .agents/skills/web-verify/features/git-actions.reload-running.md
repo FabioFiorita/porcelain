@@ -1,19 +1,3 @@
----
-route: /
-selectors:
-  - "Commit"
-  - "Message"
-  - "Commit selected files"
-  - "Committing…"
-  - "Outcome not yet confirmed"
-  - "A Git action was interrupted:"
-tests:
-  - apps/web/spec/e2e/git-actions-reload-running.e2e.ts
-api:
-  - GET /api/worktrees/:worktreeId/git/receipts/:requestId
-  - POST /api/worktrees/:worktreeId/git/actions
----
-
 # git-actions.reload-running
 
 A Git action still running when the page reloads is still followed after the reload: the app keeps its request in session storage, the commit form shows "Outcome not yet confirmed" and refuses another commit, then shows how the action ended once the app reads its receipt.

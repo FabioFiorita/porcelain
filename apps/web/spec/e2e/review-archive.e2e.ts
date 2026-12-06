@@ -1,61 +1,62 @@
 import { expect, test } from './fixtures.ts';
 import { archiveFixture } from '../kit/archive-fixture.ts';
 
-for (const width of [1440, 414]) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`PR document discloses ignored-file deletion at ${width}px in ${colorScheme}`, async ({
-      pairedPage,
-      server,
-      app,
-    }) => {
-      const project = await server.project();
-      const main = project.worktrees.find((row) => row.main)?.path;
-      if (!main) throw new Error('Missing main checkout');
-      const fixture = await archiveFixture(main);
-      await pairedPage.setViewportSize({ width, height: 896 });
-      await pairedPage.emulateMedia({ colorScheme });
-      await app.reload();
-      if (width === 414)
-        await pairedPage
-          .getByRole('button', { name: 'Toggle Sidebar', exact: true })
-          .click();
-      const search = pairedPage.getByRole('searchbox', {
-        name: 'Search worktrees',
-        exact: true,
-      });
-      await search.fill('archive-fixture');
-      await expect(
-        pairedPage.getByText('No matching worktrees', { exact: true }),
-      ).not.toBeAttached();
-      const row = pairedPage.getByRole('listitem').filter({
-        has: pairedPage.getByRole('button', { name: /(^|, )archive-fixture,/ }),
-      });
-      await expect(row).toBeVisible();
-      await expect(
-        pairedPage.getByRole('button', { name: /^No review/ }),
-      ).not.toBeAttached();
-      await expect(
-        pairedPage.getByText('No matching worktrees', { exact: true }),
-      ).not.toBeAttached();
-      await search.fill('');
-      const dialog = pairedPage.getByRole('alertdialog', {
-        name: 'Archive pull request?',
-        exact: true,
-      });
-      await row.getByRole('button', { name: /^Open PR #423/ }).click();
+for (const [width, colorScheme] of [
+  [1440, 'light'],
+  [414, 'dark'],
+] as const) {
+  test(`PR document discloses ignored-file deletion at ${width}px in ${colorScheme}`, async ({
+    pairedPage,
+    server,
+    app,
+  }) => {
+    const project = await server.project();
+    const main = project.worktrees.find((row) => row.main)?.path;
+    if (!main) throw new Error('Missing main checkout');
+    const fixture = await archiveFixture(main);
+    await pairedPage.setViewportSize({ width, height: 896 });
+    await pairedPage.emulateMedia({ colorScheme });
+    await app.reload();
+    if (width === 414)
       await pairedPage
-        .getByRole('button', { name: 'Archive', exact: true })
+        .getByRole('button', { name: 'Toggle Sidebar', exact: true })
         .click();
-      await expect(dialog).toContainText(
-        'The entire worktree folder will be permanently deleted, including ignored files such as .env and local build output.',
-      );
-      await expect(dialog.getByRole('switch')).toHaveCount(0);
-      await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-      await expect
-        .poll(() => fixture.ignoredFile())
-        .toBe('LOCAL_ONLY=archive-fixture\n');
+    const search = pairedPage.getByRole('searchbox', {
+      name: 'Search worktrees',
+      exact: true,
     });
-  }
+    await search.fill('archive-fixture');
+    await expect(
+      pairedPage.getByText('No matching worktrees', { exact: true }),
+    ).not.toBeAttached();
+    const row = pairedPage.getByRole('listitem').filter({
+      has: pairedPage.getByRole('button', { name: /(^|, )archive-fixture,/ }),
+    });
+    await expect(row).toBeVisible();
+    await expect(
+      pairedPage.getByRole('button', { name: /^No review/ }),
+    ).not.toBeAttached();
+    await expect(
+      pairedPage.getByText('No matching worktrees', { exact: true }),
+    ).not.toBeAttached();
+    await search.fill('');
+    const dialog = pairedPage.getByRole('alertdialog', {
+      name: 'Archive pull request?',
+      exact: true,
+    });
+    await row.getByRole('button', { name: /^Open PR #423/ }).click();
+    await pairedPage
+      .getByRole('button', { name: 'Archive', exact: true })
+      .click();
+    await expect(dialog).toContainText(
+      'The entire worktree folder will be permanently deleted, including ignored files such as .env and local build output.',
+    );
+    await expect(dialog.getByRole('switch')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect
+      .poll(() => fixture.ignoredFile())
+      .toBe('LOCAL_ONLY=archive-fixture\n');
+  });
 }
 
 test('the PR document keeps Archive, ignores dependencies, and explains worktree removal failures without a stale checking state', async ({

@@ -18,6 +18,7 @@ export {
   saveWalkthroughSettings,
   removeProject,
 } from './commands/projects.ts';
+export { projectRemoval, projectRename } from './commands/project-changes.ts';
 export { setFilePreference } from './commands/file-preferences.ts';
 export { readFilePreferences } from './queries/file-preferences.ts';
 
@@ -55,16 +56,17 @@ export type {
 export {
   readWalkthroughWriterSettings,
   recheckWalkthroughWriterSettings,
-  walkthroughWriterChoice,
+  walkthroughWriter,
 } from './queries/walkthrough-writer.ts';
-export { nextWalkthroughWriter } from './store/walkthrough-writer.ts';
 export { saveDefaultWalkthroughWriter } from './commands/projects.ts';
 
 export {
   readProjectPullRequest,
   readProjectPullRequests,
   readProjectGitHubAccount,
-  readProjectCheckLog,
+  checkLog,
+  readCheckLogAgain,
+  pullRequestBaseOf,
 } from './queries/pull-requests.ts';
 export {
   watchProjectPullStatus,
@@ -75,7 +77,13 @@ export { setProjectGitHubAccount } from './commands/github-account.ts';
 export {
   archivePullRequest,
   openPullRequestWorktree,
-  mergePullRequest,
-  rerunPullRequestChecks,
-  commentOnPullRequest,
 } from './commands/pull-requests.ts';
+export {
+  pullRequestComment,
+  pullRequestMerge,
+  pullRequestRerun,
+  pullRequestArchive,
+  rerunPullRequestJobs,
+  submitPullRequestComment,
+  submitPullRequestMerge,
+} from './commands/pull-request-actions.ts';

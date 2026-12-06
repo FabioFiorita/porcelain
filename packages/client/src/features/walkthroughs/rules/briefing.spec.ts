@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   callDecision,
   callDecisionRequest,
-  decidedOption,
-  nothingCaptured,
   walkthroughPullRequest,
   walkthroughVerified,
 } from './briefing.ts';
@@ -139,19 +137,6 @@ describe('walkthroughVerified', () => {
   });
 });
 
-it('names the commit nothing was captured for', () => {
-  expect(nothingCaptured({ headOid: 'abcdef1234567' })).toBe(
-    'No checks or screenshots were captured for abcdef1.',
-  );
-});
-
-it('names the option a call was decided with', () => {
-  expect(decidedOption({ option: 'Show all notes' })).toBe(
-    'Decided: Show all notes',
-  );
-  expect(decidedOption({ option: undefined })).toBe('Decided');
-});
-
 describe('call decisions', () => {
   const decided = {
     step: 1,
@@ -168,16 +153,13 @@ describe('call decisions', () => {
   });
 
   it('sends the chosen option with a decision and nothing else with an undo', () => {
-    expect(
-      callDecisionRequest({ step: 2, call: 1, decided: true, option: 'Keep' }),
-    ).toEqual({ step: 2, call: 1, decided: true, option: 'Keep' });
-    expect(callDecisionRequest({ step: 2, call: 1, decided: true })).toEqual({
-      step: 2,
-      call: 1,
+    expect(callDecisionRequest({ decided: true, option: 'Keep' })).toEqual({
       decided: true,
+      option: 'Keep',
     });
-    expect(
-      callDecisionRequest({ step: 2, call: 1, decided: false, option: 'Keep' }),
-    ).toEqual({ step: 2, call: 1, decided: false });
+    expect(callDecisionRequest({ decided: true })).toEqual({ decided: true });
+    expect(callDecisionRequest({ decided: false, option: 'Keep' })).toEqual({
+      decided: false,
+    });
   });
 });

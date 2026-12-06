@@ -299,7 +299,7 @@ test('with Spec files on, specs outside the walkthrough get their own list', asy
   await sidebar.getByRole('tab', { name: 'Uncommitted', exact: true }).click();
   await sidebar.getByText(/^Other changed files \(/).click();
   const specRow = sidebar.getByText(/local-note\.spec\.ts/).first();
-  await expect.element(specRow).not.toBeVisible();
+  await expect.element(specRow).not.toBeInTheDocument();
   await sidebar.getByText('Specs (1)', { exact: true }).click();
   await expect.element(specRow).toBeVisible();
   await expect
@@ -1133,6 +1133,78 @@ test('a newly visible distant step keeps its diff collapsed until opened', async
     await expect
       .element(distantStep.getByText('Wide 26 line', { exact: true }))
       .toBeVisible();
+  } finally {
+    await browserPage.viewport(414, 896);
+  }
+});
+
+test('Review draws the changed files in view, the rest as the developer scrolls, and keeps unsent comment text', async ({
+  repo,
+  render,
+  reviewLayout,
+}) => {
+  await browserPage.viewport(1280, 896);
+  try {
+    await repo.branch('long-base');
+    await repo.branch('long-feature');
+    await repo.switch('long-feature');
+    for (let file = 1; file <= 20; file += 1) {
+      const name = String(file).padStart(2, '0');
+      await repo.write(
+        `long-${name}.md`,
+        Array.from(
+          { length: 60 },
+          (_, line) => `Long ${name} line ${line + 1}`,
+        ).join('\n'),
+      );
+    }
+    await repo.commit('Add many long files');
+    const page = (await render.route('/?base=refs%2Fheads%2Flong-base')).page;
+    const branch = page.getByRole('region', {
+      name: 'Every changed file: branch',
+      exact: true,
+    });
+    await expect
+      .element(branch.getByText('Long 01 line 1', { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(branch.getByText('Long 20 line 60', { exact: true }))
+      .not.toBeInTheDocument();
+    await branch.getByText('Long 01 line 3', { exact: true }).hover();
+    await reviewLayout.pressGutterUtility();
+    const composer = page.getByRole('textbox', {
+      name: 'New comment',
+      exact: true,
+    });
+    await composer.fill('Keep this note while reading on');
+    reviewLayout.scrollReview(branch, 'end');
+    await expect
+      .element(branch.getByText('Long 20 line 60', { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(branch.getByText('Long 01 line 1', { exact: true }))
+      .not.toBeInTheDocument();
+    reviewLayout.scrollReview(branch, 'start');
+    await expect
+      .element(composer)
+      .toHaveValue('Keep this note while reading on');
+    await page.getByRole('button', { name: 'Comment', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Edit comment', exact: true })
+      .click();
+    const editor = page.getByRole('textbox', {
+      name: 'Edit comment',
+      exact: true,
+    });
+    await editor.fill('Keep this edit while reading on');
+    reviewLayout.scrollReview(branch, 'end');
+    await expect
+      .element(branch.getByText('Long 01 line 1', { exact: true }))
+      .not.toBeInTheDocument();
+    await branch.getByText('Long 20 line 60', { exact: true }).click();
+    reviewLayout.scrollReview(branch, 'start');
+    await expect.element(editor).toHaveValue('Keep this edit while reading on');
+    await expect.element(editor).not.toHaveFocus();
   } finally {
     await browserPage.viewport(414, 896);
   }

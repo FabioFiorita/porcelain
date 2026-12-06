@@ -1,3 +1,5 @@
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { checkLog, readCheckLogAgain } from '@porcelain/client/projects';
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   ArrowUpRightIcon,
@@ -16,7 +18,6 @@ import {
   checkCounts,
   checkDurationLabel,
   checkLogHeading,
-  checkLogUnavailable,
   checkNameInGroup,
   checkProgress,
   checkState,
@@ -60,7 +61,6 @@ import { cn } from '@/shared/lib/utils';
 import type { Connection } from '@/shared/workspace/connection';
 import { rerunChecksDialog } from '../overlays';
 import { copyLog } from '../commands/pull-request-actions';
-import { useCheckLog } from '../queries/pull-request-status';
 import { useSecondsClock } from '../store';
 
 const stateIcons: Record<
@@ -731,23 +731,19 @@ function CheckLog({
   jobId: number;
   step: PullCheckStep;
 }) {
-  const { read, failed } = useCheckLog({
+  const input = {
     connection,
     projectId,
     number,
     jobId,
     from: step.startedAt,
     to: step.completedAt,
-  });
+  };
+  const log = useAtomValue(checkLog(input));
+  const retry = useAtomSet(readCheckLogAgain(input));
   const shell =
     'mt-1 mb-2 ml-7 min-w-0 overflow-hidden rounded-md border bg-muted/40';
-  if (read === undefined && failed)
-    return (
-      <div className={shell}>
-        <LogFallback check={check} reason="The log could not be read." />
-      </div>
-    );
-  if (read === undefined)
+  if (log.kind === 'reading')
     return (
       <div
         className={cn(shell, 'flex h-8 items-center gap-2 px-2.5')}
@@ -760,14 +756,17 @@ function CheckLog({
         <span className="sr-only">Reading the log</span>
       </div>
     );
-  if (read.kind === 'unavailable')
+  if (log.kind === 'unavailable')
     return (
       <div className={shell}>
-        <LogFallback check={check} reason={checkLogUnavailable(read.reason)} />
+        <LogFallback
+          check={check}
+          reason={log.reason}
+          onRetry={log.retry ? () => retry() : undefined}
+        />
       </div>
     );
-  const { excerpt } = read;
-  const text = excerpt.lines.map((line) => line.text).join('\n');
+  const { excerpt, text } = log;
   return (
     <div className={shell}>
       <div className="flex h-7 min-w-0 items-center gap-2 border-b px-2.5 text-xs text-muted-foreground">
@@ -822,11 +821,24 @@ function showEnd(node: HTMLPreElement | null) {
   if (node) node.scrollTop = node.scrollHeight;
 }
 
-function LogFallback({ check, reason }: { check: PullCheck; reason: string }) {
+function LogFallback({
+  check,
+  reason,
+  onRetry,
+}: {
+  check: PullCheck;
+  reason: string;
+  onRetry: (() => void) | undefined;
+}) {
   return (
     <div className="min-w-0 px-2.5 py-2 text-ui">
       <p className="text-muted-foreground">{reason}</p>
       {check.annotations.length > 0 && <Annotations check={check} />}
+      {onRetry && (
+        <Button variant="link" size="flush" className="mt-1" onClick={onRetry}>
+          Read the log again
+        </Button>
+      )}
       {check.detailsUrl && (
         <Button
           variant="link"

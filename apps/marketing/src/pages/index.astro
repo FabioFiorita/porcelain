@@ -2,7 +2,7 @@
 import type { ImageMetadata } from 'astro';
 import Site from '../layouts/site.astro';
 import Command from '../components/command.astro';
-import ComingSoon from '../components/coming-soon.astro';
+import StoreLinks from '../components/store-links.astro';
 import GithubMark from '../components/github-mark.astro';
 import topLight from '../assets/walkthrough-top-light.webp';
 import topDark from '../assets/walkthrough-top-dark.webp';
@@ -24,7 +24,7 @@ const application = {
   description,
   url: Astro.site?.href,
   applicationCategory: 'DeveloperApplication',
-  operatingSystem: 'macOS, Linux',
+  operatingSystem: 'macOS, Linux, iOS, iPadOS, Android',
   downloadUrl: `${github}/releases`,
   license: `${github}/blob/main/LICENSE`,
   sameAs: [github],
@@ -244,7 +244,7 @@ const treeRows = [
               <span class="text-border" aria-hidden="true">/</span>
               <span>Browser</span>
               <span class="text-border" aria-hidden="true">/</span>
-              <span class="inline-flex items-center gap-2">Mobile app <ComingSoon /></span>
+              <span>iPhone, iPad and Android</span>
             </p>
           </div>
         </div>
@@ -752,14 +752,12 @@ const treeRows = [
 
         <!-- Mobile -->
         <article data-reveal class="relative overflow-hidden rounded-3xl border border-border bg-card p-8 lg:p-10">
-          <div class="flex items-center gap-3">
-            <h3 class="text-2xl font-semibold tracking-[-0.035em]">iPhone and iPad.</h3>
-            <ComingSoon />
-          </div>
+          <h3 class="text-2xl font-semibold tracking-[-0.035em]">iPhone, iPad and Android.</h3>
           <p class="mt-3 leading-relaxed text-muted-foreground">
             Read a walkthrough and answer its calls away from the desk. The mobile app reaches the same machines, with
             native navigation and the Porcelain you know.
           </p>
+          <StoreLinks class="mt-6" />
           <div class="mt-8 flex items-end gap-4" aria-hidden="true">
             <div class="h-28 w-16 rounded-[14px] border-2 border-border bg-background p-1.5">
               <div data-shimmer class="h-full rounded-[9px] bg-[linear-gradient(110deg,var(--muted)_35%,var(--accent)_50%,var(--muted)_65%)] bg-[length:250%_100%]"></div>

@@ -148,7 +148,7 @@ test('the web CLI prints the second computer’s pairing link and keeps it and t
   await web('stop');
   const evidence = await evidenceOf(instance.evidence);
 
-  expect(remote.code).toBe(0);
+  expect(remote.code, remote.stderr).toBe(0);
   expect(evidence.numbered).toContain('003-remote-pairing-link.json');
   expect(code, 'the link is printed for the next step').toMatch(/^pcp_/);
   expect(added, 'the second computer’s credentials').toHaveLength(2);

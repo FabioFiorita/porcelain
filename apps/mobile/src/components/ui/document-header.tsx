@@ -70,7 +70,7 @@ export function PageHeader({
             variant="caption"
             tone="muted"
             numberOfLines={1}
-            ellipsizeMode="head"
+            ellipsizeMode="middle"
           >
             {subtitle}
           </Text>

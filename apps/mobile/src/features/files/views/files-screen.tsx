@@ -3,10 +3,13 @@ import { WorkspaceGate, type Workspace } from '../../projects/index';
 import { useFileReview } from '../../workspace/index';
 import { useState } from 'react';
 import { useFileNavigation } from '../store';
-import { Stack, useIsFocused, useRouter } from 'expo-router';
-import type { SearchBarCommands } from 'react-native-screens';
-import { Alert, type TextInput } from 'react-native';
-import type { ComponentRef } from 'react';
+import { useRouter } from 'expo-router';
+import { useShownUnderSheets } from '../../../shared/application/screen-shown';
+import {
+  useListSearch,
+  type ListSearchPlacement,
+} from '../../../shared/application/list-search';
+import { Alert } from 'react-native';
 import { Array, Cause, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
@@ -14,7 +17,6 @@ import {
   fileErrorMessage,
   mergeFileTreeEntries,
   type FileTreeEntry,
-  type PinnedDirectoryState,
   pinnedFileEntries,
   pinnedParentDirectories,
   visibleFileTreeRows,
@@ -28,7 +30,6 @@ import {
   fileTreeCursorRows,
   type FileTreeRow,
 } from '../../../components/ui/file-tree';
-import { Input } from '../../../components/ui/input';
 import { Spinner } from '../../../components/ui/spinner';
 import { ErrorState } from '../../../components/ui/error-state';
 import { Text } from '../../../components/ui/text';
@@ -61,7 +62,7 @@ export function FilesScreen({
 }: {
   mode: ListDetailMode;
   workspace?: string | undefined;
-  search?: 'content' | 'top-bar';
+  search?: ListSearchPlacement;
   nested?: boolean;
 }) {
   return (
@@ -82,28 +83,14 @@ export function FilesScreen({
   );
 }
 
-function restoringSearchBar(query: string) {
-  let bar: SearchBarCommands | null = null;
-  return {
-    get current() {
-      return bar;
-    },
-    set current(next: SearchBarCommands | null) {
-      bar = next;
-      if (query) next?.setText(query);
-    },
-  };
-}
-
 type FilesNavigationProps = {
   selected: Workspace;
   mode: ListDetailMode;
-  search: 'content' | 'top-bar';
+  search: ListSearchPlacement;
 };
 
 function FilesNavigation(props: FilesNavigationProps) {
-  const focused = useIsFocused();
-  return focused ? (
+  return useShownUnderSheets() ? (
     <FilesNavigationView key={props.selected.key} {...props} />
   ) : null;
 }
@@ -155,10 +142,6 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
       ],
     );
   const [refreshRequested, setRefreshRequested] = useState(false);
-  const [searchBar] = useState(() => restoringSearchBar(query));
-  const [searchInput] = useState(() => ({
-    current: null as ComponentRef<typeof TextInput> | null,
-  }));
   const preferenceData = Option.getOrUndefined(
     AsyncResult.value(preferences.read.result),
   );
@@ -173,24 +156,17 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
     scope: selected.scope,
     paths: requestPaths,
   });
-  const data = directories.results.flatMap((result) =>
-    Option.toArray(AsyncResult.value(result)),
-  );
+  const data = directories.directories;
   const confirmed = directories.results.flatMap((result) =>
     AsyncResult.isSuccess(result) && !result.waiting ? [result.value] : [],
   );
-  const failure = directories.results
-    .filter(AsyncResult.isFailure)
-    .find((result) => Option.isNone(AsyncResult.value(result)));
   const loading = directoryLoading(
     Array.zip(requestPaths, directories.results).map(([path, result]) => ({
       path,
       result,
     })),
   );
-  const pending = directories.results.some(
-    (result) => AsyncResult.isInitial(result) || result.waiting,
-  );
+  const pending = directories.pending;
   const refreshing = refreshRequested && pending;
   if (refreshRequested && !pending) setRefreshRequested(false);
   const refresh = () => {
@@ -247,6 +223,15 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
     (showHidden || hiddenPathFor(candidate, preferenceEntries.hidden) === null)
       ? candidate
       : null;
+  const searchField = useListSearch({
+    placement: search,
+    label: 'Search files',
+    query,
+    onQuery: setQuery,
+    onSubmit: () => {
+      if (knownPath) open(knownPath);
+    },
+  });
   const visibleEntries = searching
     ? preferenceEntries.matches
     : preferenceEntries.nodes;
@@ -311,8 +296,7 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
         searching ? 'Clear search and collapse all' : 'Collapse all'
       }
       onPress={() => {
-        setQuery('');
-        searchBar.current?.setText('');
+        searchField.clear();
         setExpanded(new Set());
       }}
     />
@@ -321,20 +305,7 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
     <Box gap={2} {...(search === 'content' ? { paddingY: 2 } : {})}>
       {search === 'content' ? (
         <Box className="flex-row items-center" gap={2}>
-          <Box className="min-w-0 flex-1">
-            <Input
-              ref={searchInput}
-              accessibilityLabel="Search files"
-              placeholder="Search files"
-              value={query}
-              onChangeText={setQuery}
-              onSubmitEditing={() => {
-                if (knownPath) open(knownPath);
-              }}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </Box>
+          <Box className="min-w-0 flex-1">{searchField.field}</Box>
           {collapseAll('default')}
         </Box>
       ) : null}
@@ -368,9 +339,9 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
           </ButtonSurface>
         </Box>
       ) : null}
-      {failure ? (
+      {directories.failure ? (
         <ErrorState
-          message={fileErrorMessage(Cause.squash(failure.cause))}
+          message={directories.failure}
           retry={{
             label: 'Read folders again',
             onPress: refresh,
@@ -396,7 +367,10 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
           retry={{ label: 'Search again', onPress: paths.refresh }}
         />
       ) : null}
-      {loading.initialRoot || (searching && !pathData) ? <Spinner /> : null}
+      {(loading.initialRoot && !preferencesLoaded) ||
+      (searching && !pathData) ? (
+        <Spinner />
+      ) : null}
       {!preferenceData && AsyncResult.isFailure(preferences.read.result) ? (
         <ErrorState
           message={fileErrorMessage(
@@ -425,24 +399,7 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
   );
   const pins = pinnedFileEntries(
     preferenceEntries.pinnedPaths,
-    requestPaths.map((path, index): PinnedDirectoryState => {
-      const result = directories.results[index];
-      const value = result
-        ? Option.getOrUndefined(AsyncResult.value(result))
-        : undefined;
-      if (value)
-        return {
-          path,
-          status: 'loaded',
-          entries: value.entries,
-          omitted: value.omitted,
-        };
-      return {
-        path,
-        status:
-          result && AsyncResult.isFailure(result) ? 'unavailable' : 'loading',
-      };
-    }),
+    directories.states,
   );
   const rows: FileTreeRow[] = [];
   if (preferencesLoaded && searching)
@@ -470,6 +427,9 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
             />
           ),
         },
+        ...(loading.initialRoot
+          ? [{ key: 'loading', header: <Spinner /> }]
+          : []),
         ...(loading.rootLoaded && preferenceEntries.nodes.length === 0
           ? [
               {
@@ -516,10 +476,7 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
       const row = rowPath(key);
       if (row?.directory) toggle(row.path);
     },
-    onSearch: () =>
-      search === 'top-bar'
-        ? searchBar.current?.focus()
-        : searchInput.current?.focus(),
+    onSearch: searchField.focus,
   });
   const tree = (createInTopBar: boolean) => (
     <Box
@@ -530,19 +487,7 @@ function FilesNavigationView({ selected, mode, search }: FilesNavigationProps) {
         if (view) reconcileDirectories(confirmed);
       }}
     >
-      {search === 'top-bar' ? (
-        <Stack.SearchBar
-          ref={searchBar}
-          placeholder="Search files"
-          autoCapitalize="none"
-          hideWhenScrolling={false}
-          onChangeText={(event) => setQuery(event.nativeEvent.text)}
-          onCancelButtonPress={() => setQuery('')}
-          onSearchButtonPress={() => {
-            if (knownPath) open(knownPath);
-          }}
-        />
-      ) : null}
+      {searchField.topBar}
       {createInTopBar ? (
         <TopBarActions owner="files-create" actions={[create]} />
       ) : null}

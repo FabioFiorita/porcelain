@@ -167,8 +167,10 @@ export const refreshInventory = Atom.family((connection: RuntimeConnection) =>
 export const refreshInventories = Atom.family(
   (connections: readonly RuntimeConnection[]) =>
     Atom.writable(
-      (get) =>
-        connections.map((connection) => get(refreshInventory(connection))),
+      (get) => {
+        for (const connection of connections)
+          get.mount(refreshInventory(connection));
+      },
       (context, _input: void) => {
         for (const connection of connections)
           context.set(refreshInventory(connection), undefined);

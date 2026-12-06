@@ -8,6 +8,7 @@ import {
 import { gitActionReceiptSchema } from '../shared/git-action-receipt.ts';
 import { relativePathSchema } from '../shared/relative-path.ts';
 import { worktreeIdSchema } from '../shared/schema.ts';
+import { walkthroughActivitySchema } from '@porcelain/walkthroughs/models';
 import type { DeviceRoute } from './pairing.ts';
 import type { Principal } from './principal.ts';
 
@@ -36,6 +37,7 @@ export const liveNoticeSchema = Schema.Union([
     change: Schema.Literals(['run', 'conversations']),
     projectId: Schema.String,
     worktreeId: worktreeIdSchema,
+    activity: Schema.optional(walkthroughActivitySchema),
   }),
   Schema.Struct({
     type: Schema.Literal('git-action'),

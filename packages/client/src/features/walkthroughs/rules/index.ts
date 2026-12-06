@@ -34,10 +34,8 @@ export {
   answerTo,
   conversationFailure,
   earlierConversations,
-  canRetryAnswer,
   conversationsAt,
   developerTurns,
-  isAnswering,
   stopConversations,
   type AgentMessage,
   type Conversation,
@@ -46,10 +44,7 @@ export {
 export { stepMarkdown } from './step-markdown.ts';
 export { worktreeOpening, type WorktreeOpening } from './opening.ts';
 export {
-  callDecision,
-  callDecisionRequest,
   decidedOption,
-  decidedWhen,
   nothingCaptured,
   walkthroughVerified,
 } from './briefing.ts';
@@ -79,6 +74,7 @@ export {
 export {
   acknowledgedWalkthrough,
   acknowledgedWalkthroughPhase,
+  type WalkthroughActivity,
   type WalkthroughStatusInput,
   walkthroughProgress,
   walkthroughFreshnessText,

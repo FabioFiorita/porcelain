@@ -1,7 +1,11 @@
 export {
-  startWalkthrough,
-  walkthroughStartBinding,
+  requestWalkthrough,
+  walkthroughStart,
 } from './commands/start-walkthrough.ts';
+export {
+  decideWalkthroughCall,
+  walkthroughCallDecision,
+} from './commands/call-decision.ts';
 export { walkthroughConversationCommands } from './commands/conversations.ts';
 export { commandBinding as walkthroughCommandBinding } from '../../shared/api/command-binding.ts';
 export {
@@ -16,3 +20,4 @@ export { readingOf } from './queries/reading.ts';
 export { readWalkthroughPull, type WalkthroughPull } from './queries/pull.ts';
 export { walkthroughDraftBinding } from './commands/draft-binding.ts';
 export { walkthroughDraft } from './store/draft.ts';
+export { walkthroughActivity } from './store/activity.ts';

@@ -38,7 +38,6 @@ import {
   ItemTitle,
 } from '@/components/ui/item';
 import { useState, type ReactNode } from 'react';
-import { CheckIcon } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -70,7 +69,7 @@ function SettingItem({
 }) {
   return (
     <Item>
-      <ItemContent className="min-w-0">
+      <ItemContent>
         <ItemTitle>{label}</ItemTitle>
         {description && <ItemDescription>{description}</ItemDescription>}
       </ItemContent>
@@ -112,18 +111,7 @@ function ChoiceItem<V extends string>({
               value={option.value}
               disabled={disabled}
             >
-              <span className="inline-flex items-center gap-1">
-                {value === option.value && (
-                  <CheckIcon aria-hidden className="size-3.5" />
-                )}
-                <span
-                  className={
-                    value === option.value ? 'font-semibold' : undefined
-                  }
-                >
-                  {option.label}
-                </span>
-              </span>
+              {option.label}
             </TabsTrigger>
           ))}
         </TabsList>

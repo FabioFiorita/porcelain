@@ -30,13 +30,7 @@ export function useReviewPullRequest(input: {
   return {
     result,
     pending: result.waiting,
-    submit: (pull: {
-      number: number;
-      baseBranch: string;
-      worktreeId: string | undefined;
-      automatic: boolean;
-    }) => {
-      if (pull.worktreeId) return go(pull.worktreeId);
+    submit: (pull: Parameters<typeof run>[0]) => {
       void run(pull).then(
         (opened) => go(opened.worktreeId),
         () => undefined,

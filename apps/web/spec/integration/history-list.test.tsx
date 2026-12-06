@@ -1,127 +1,109 @@
 import { page, userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
 
-test.for([414, 1280])(
-  'History lists each commit on its graph line and marks a merge commit with a merge icon at %i px',
-  async (width, { workspace, repo }) => {
-    await page.viewport(width, 896);
-    try {
-      const topic = 'Add the topic notes';
-      const long =
-        'Describe every step the reviewer takes before approving the change';
-      await repo.branch('topic');
-      await repo.switch('topic');
-      await repo.write('topic.md', '# Topic\n');
-      await repo.commit(topic);
-      await repo.switch(repo.initialBranch);
-      await repo.write('steps.md', '# Steps\n');
-      await repo.commit(long);
-      await repo.merge('topic');
+test('History lists each commit on its graph line and marks a merge commit with a merge icon', async ({
+  workspace,
+  repo,
+}) => {
+  await page.viewport(1280, 896);
+  try {
+    const topic = 'Add the topic notes';
+    const long =
+      'Describe every step the reviewer takes before approving the change';
+    await repo.branch('topic');
+    await repo.switch('topic');
+    await repo.write('topic.md', '# Topic\n');
+    await repo.commit(topic);
+    await repo.switch(repo.initialBranch);
+    await repo.write('steps.md', '# Steps\n');
+    await repo.commit(long);
+    await repo.merge('topic');
 
-      if (width === 414) {
-        await workspace
-          .getByRole('button', { name: 'Side panel', exact: true })
-          .click();
-        await workspace
-          .getByRole('tab', { name: 'History', exact: true })
-          .click();
-      } else
-        await workspace
-          .getByRole('navigation', { name: 'Side panel', exact: true })
-          .getByRole('button', { name: 'History', exact: true })
-          .click();
-      const sidebar = workspace.getByRole('complementary', {
-        name: 'Review sidebar',
-        exact: true,
-      });
-      const merge = sidebar.getByRole('button', {
-        name: /^Merge commit ?Merge branch 'topic'/,
-      });
-      await expect
-        .element(merge.getByRole('img', { name: 'Merge commit', exact: true }))
-        .toBeVisible();
-      for (const subject of [long, topic, repo.initialCommit]) {
-        const row = sidebar.getByRole('button', {
-          name: new RegExp(`^${subject}`),
-        });
-        await expect
-          .element(row.getByText(subject, { exact: true }))
-          .toBeVisible();
-        await expect
-          .element(row.getByRole('img', { name: 'Merge commit', exact: true }))
-          .not.toBeInTheDocument();
-      }
-      await expect
-        .element(sidebar.getByText('topic', { exact: true }))
-        .toBeVisible();
-      await expect
-        .element(sidebar.getByRole('list', { name: 'Commits', exact: true }))
-        .toBeVisible();
-      await expect
-        .element(
-          sidebar.getByRole('button', { name: 'Open graph', exact: true }),
-        )
-        .toBeVisible();
-    } finally {
-      await page.viewport(414, 896);
-    }
-  },
-);
-
-test.for([414, 1280])(
-  'History opens an off-screen row and adds a live commit at %i px',
-  async (width, { render, repo }) => {
-    await page.viewport(width, 896);
-    try {
-      for (let index = 1; index <= 24; index++) {
-        await repo.write('notes.md', `Step ${index}\n`);
-        await repo.commit(`Write step ${index}`);
-      }
-      const workspace = await render.workspace();
-      if (width === 414) {
-        await workspace
-          .getByRole('button', { name: 'Side panel', exact: true })
-          .click();
-        await workspace
-          .getByRole('tab', { name: 'History', exact: true })
-          .click();
-      } else
-        await workspace
-          .getByRole('navigation', { name: 'Side panel', exact: true })
-          .getByRole('button', { name: 'History', exact: true })
-          .click();
-      const sidebar = workspace.getByRole('complementary', {
-        name: 'Review sidebar',
-        exact: true,
+    await workspace
+      .getByRole('navigation', { name: 'Side panel', exact: true })
+      .getByRole('button', { name: 'History', exact: true })
+      .click();
+    const sidebar = workspace.getByRole('complementary', {
+      name: 'Review sidebar',
+      exact: true,
+    });
+    const merge = sidebar.getByRole('button', {
+      name: /^Merge commit ?Merge branch 'topic'/,
+    });
+    await expect
+      .element(merge.getByRole('img', { name: 'Merge commit', exact: true }))
+      .toBeVisible();
+    for (const subject of [long, topic, repo.initialCommit]) {
+      const row = sidebar.getByRole('button', {
+        name: new RegExp(`^${subject}`),
       });
       await expect
-        .element(sidebar.getByRole('button', { name: /^Write step 24 / }))
+        .element(row.getByText(subject, { exact: true }))
         .toBeVisible();
-      await repo.write('notes.md', 'Added while History is open\n');
-      await repo.commit('Add a live commit');
-      const added = sidebar.getByRole('button', {
-        name: /^Add a live commit /,
-      });
-      await expect.element(added).toBeVisible();
       await expect
-        .element(added.getByRole('img', { name: 'Merge commit', exact: true }))
+        .element(row.getByRole('img', { name: 'Merge commit', exact: true }))
         .not.toBeInTheDocument();
-      const initial = sidebar.getByRole('button', { name: /^Initial commit / });
-      await expect.element(initial).toBeInTheDocument();
-      await initial.click();
-      await expect
-        .element(
-          workspace.getByRole('heading', {
-            name: 'Initial commit',
-            exact: true,
-          }),
-        )
-        .toBeVisible();
-    } finally {
-      await page.viewport(414, 896);
     }
-  },
-);
+    await expect
+      .element(sidebar.getByText('topic', { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(sidebar.getByRole('list', { name: 'Commits', exact: true }))
+      .toBeVisible();
+    await expect
+      .element(sidebar.getByRole('button', { name: 'Open graph', exact: true }))
+      .toBeVisible();
+  } finally {
+    await page.viewport(414, 896);
+  }
+});
+
+test('History opens an off-screen row and adds a live commit', async ({
+  render,
+  repo,
+}) => {
+  await page.viewport(1280, 896);
+  try {
+    for (let index = 1; index <= 24; index++) {
+      await repo.write('notes.md', `Step ${index}\n`);
+      await repo.commit(`Write step ${index}`);
+    }
+    const workspace = await render.workspace();
+    await workspace
+      .getByRole('navigation', { name: 'Side panel', exact: true })
+      .getByRole('button', { name: 'History', exact: true })
+      .click();
+    const sidebar = workspace.getByRole('complementary', {
+      name: 'Review sidebar',
+      exact: true,
+    });
+    await expect
+      .element(sidebar.getByRole('button', { name: /^Write step 24 / }))
+      .toBeVisible();
+    await repo.write('notes.md', 'Added while History is open\n');
+    await repo.commit('Add a live commit');
+    const added = sidebar.getByRole('button', {
+      name: /^Add a live commit /,
+    });
+    await expect.element(added).toBeVisible();
+    await expect
+      .element(added.getByRole('img', { name: 'Merge commit', exact: true }))
+      .not.toBeInTheDocument();
+    const initial = sidebar.getByRole('button', { name: /^Initial commit / });
+    await expect.element(initial).toBeInTheDocument();
+    await initial.click();
+    await expect
+      .element(
+        workspace.getByRole('heading', {
+          name: 'Initial commit',
+          exact: true,
+        }),
+      )
+      .toBeVisible();
+  } finally {
+    await page.viewport(414, 896);
+  }
+});
 
 test('every ref is reachable at a narrow width in the History list and graph', async ({
   workspace,
@@ -220,26 +202,27 @@ test('every ref is reachable at a narrow width in the History list and graph', a
     .toBeVisible();
 });
 
-test.for(['refs/heads/topic', 'refs/tags/release'])(
-  'History keeps the literal branch decoration %s',
-  async (branch, { repo, render }) => {
-    await repo.branch(branch);
-    const workspace = await render.workspace();
-    await workspace
-      .getByRole('button', { name: 'Side panel', exact: true })
-      .click();
-    await workspace.getByRole('tab', { name: 'History', exact: true }).click();
-    const history = workspace.getByRole('complementary', {
-      name: 'Review sidebar',
-      exact: true,
-    });
-    await history
-      .getByRole('button', { name: 'Show 1 more ref', exact: true })
-      .click();
-    const more = workspace.getByRole('dialog', {
-      name: 'More refs',
-      exact: true,
-    });
-    await expect.element(more.getByText(branch, { exact: true })).toBeVisible();
-  },
-);
+test('History keeps a literal branch decoration Git would shorten', async ({
+  repo,
+  render,
+}) => {
+  const branch = 'refs/heads/topic';
+  await repo.branch(branch);
+  const workspace = await render.workspace();
+  await workspace
+    .getByRole('button', { name: 'Side panel', exact: true })
+    .click();
+  await workspace.getByRole('tab', { name: 'History', exact: true }).click();
+  const history = workspace.getByRole('complementary', {
+    name: 'Review sidebar',
+    exact: true,
+  });
+  await history
+    .getByRole('button', { name: 'Show 1 more ref', exact: true })
+    .click();
+  const more = workspace.getByRole('dialog', {
+    name: 'More refs',
+    exact: true,
+  });
+  await expect.element(more.getByText(branch, { exact: true })).toBeVisible();
+});

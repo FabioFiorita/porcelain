@@ -185,6 +185,19 @@ export default [
     ];
   }),
   pair(
+    'mobile-nothing-imports-routes',
+    edge(
+      'apps/mobile/spec/screens/home.spec.tsx',
+      'apps/mobile/src/app/home.tsx',
+      '../../src/app/home.tsx',
+    ),
+    edge(
+      'apps/mobile/spec/kit/screen.tsx',
+      'apps/mobile/src/app/home.tsx',
+      '../../src/app/home.tsx',
+    ),
+  ),
+  pair(
     'server-http-imports-use-cases',
     edge(
       'apps/server/src/http/read.ts',

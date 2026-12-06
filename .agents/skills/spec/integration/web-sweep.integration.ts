@@ -224,7 +224,7 @@ test.for([
       problems: [] as string[],
     };
     await captureSweepPage(
-      { cookies: [], origins: [] },
+      async () => ({ cookies: [], origins: [] }),
       new URL(`http://127.0.0.1:${address.port}/${entry}`),
       shot,
       file,

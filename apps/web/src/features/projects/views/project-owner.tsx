@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
-import { Cause } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
 import type { RemoteConnection } from '@porcelain/client/access';
 import {
-  connectionErrorMessage,
   remoteStatusNote,
   remoteStatusText,
 } from '@porcelain/client/access/rules';
@@ -47,16 +44,12 @@ function RemoteOwner({ entry, children }: Owned & { entry: RemoteConnection }) {
 
 export function ProjectCommandProblem({
   unavailable,
-  result,
+  failure,
 }: {
   unavailable: string | undefined;
-  result: AsyncResult.AsyncResult<unknown, unknown>;
+  failure: string | undefined;
 }) {
-  const problem =
-    unavailable ??
-    (AsyncResult.isFailure(result)
-      ? connectionErrorMessage(Cause.squash(result.cause))
-      : undefined);
+  const problem = unavailable ?? failure;
   return (
     problem && (
       <Alert variant="destructive">

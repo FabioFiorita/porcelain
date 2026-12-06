@@ -8,8 +8,13 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { SearchField } from '@/shared/views/search-field';
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
-import { useHistoryOverview, type useHistory } from '../queries/history';
+import {
+  useHistoryOverview,
+  useHistorySearch,
+  type useHistory,
+} from '../queries/history';
 import type { HistoryScope } from '@porcelain/client/history/rules';
 import { historyHeading } from '@porcelain/client/history/rules';
 import { BranchTracking } from './branch-tracking';
@@ -39,7 +44,8 @@ export function HistoryNavigation({
     connection,
     scope,
   );
-  const uncommitted = overview?.changes.length ?? 0;
+  const search = useHistorySearch(connection, scope, history);
+  const uncommitted = search.searching ? 0 : (overview?.changes.length ?? 0);
   const scroll = useHistoryScroll(
     historyPlace({ connection, scope, kind: 'commits' }),
   );
@@ -52,12 +58,22 @@ export function HistoryNavigation({
       >
         <BranchTracking tracking={tracking} />
       </section>
+      {(history.commits.length > 0 || search.searching) && (
+        <div className="flex shrink-0 px-2 pt-2">
+          <SearchField
+            label="Search commits"
+            value={search.query}
+            onValueChange={search.setQuery}
+          />
+        </div>
+      )}
       <HistoryRestarted history={history} />
       <ScrollArea
+        key={search.searching ? 'search' : 'history'}
         className="min-h-0 flex-initial"
         role="region"
         aria-label="History reading area"
-        {...scroll}
+        {...(search.searching ? {} : scroll)}
       >
         {uncommitted > 0 && (
           <div className="pt-2 pr-3 pl-1.5">
@@ -86,6 +102,7 @@ export function HistoryNavigation({
               onSelect(oid, toSide);
             }}
             sideLabel={sideLabel}
+            search={search.searching ? search : undefined}
           />
         )}
       </ScrollArea>

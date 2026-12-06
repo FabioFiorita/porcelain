@@ -1,35 +1,5 @@
-import { page, userEvent } from 'vite-plus/test/browser';
+import { userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
-
-test('the active file chip stays inside the narrow tab strip after its controls arrive', async ({
-  render,
-  repo,
-  reviewLayout,
-}) => {
-  await page.viewport(414, 896);
-  const workspace = await render.workspace();
-  await workspace
-    .getByRole('button', { name: 'Side panel', exact: true })
-    .click();
-  await workspace.getByRole('tab', { name: 'Files', exact: true }).click();
-  await workspace
-    .getByRole('treeitem', { name: repo.readme.path, exact: true })
-    .click({ button: 'right' });
-  await workspace
-    .getByRole('menuitem', { name: 'Open file', exact: true })
-    .click();
-  const controls = workspace.getByRole('toolbar', {
-    name: 'Document controls',
-    exact: true,
-  });
-  await expect
-    .element(controls.getByRole('button', { name: 'Timeline', exact: true }))
-    .toBeVisible();
-  const selected = workspace
-    .getByRole('tablist', { name: 'Open documents', exact: true })
-    .getByRole('tab', { name: repo.readme.path, exact: true });
-  await expect.poll(() => reviewLayout.tabInsideStrip(selected)).toBe(true);
-});
 
 test('a split has controls in each pane, one Git button, and closes with its last side tab', async ({
   workspace,

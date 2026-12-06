@@ -1,23 +1,3 @@
----
-route: /
-selectors:
-  - 'Projects and worktrees'
-  - 'Copy worktree path'
-  - 'Switch branch'
-  - 'Find a branch'
-  - 'Delete'
-  - 'Delete local worktree'
-  - 'Delete local branch'
-  - 'Delete remote branch'
-tests:
-  - apps/web/spec/e2e/projects-worktree-actions.e2e.ts
-api:
-  - GET /api/worktrees/:worktreeId/branch-bases
-  - GET /api/review-git-settings
-  - POST /api/worktrees/:worktreeId/git/actions
-  - POST /api/worktrees/:worktreeId/delete
----
-
 # projects.worktree-actions
 
 A worktree's right-click menu has icon-labelled Copy worktree path, Switch branch and Delete actions. Main has Copy and Switch, with no Delete. The menu has no header, ellipsis or manual refresh action. Project management stays in the project header's ellipsis menu.

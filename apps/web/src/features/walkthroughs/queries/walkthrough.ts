@@ -5,6 +5,7 @@ import {
   readingOf,
   readWalkthrough,
   readWalkthroughAsset,
+  walkthroughActivity,
 } from '@porcelain/client/walkthroughs';
 import {
   walkthroughPhase,
@@ -41,6 +42,18 @@ export function useWalkthrough(scope: ReviewScope, context: ConnectionContext) {
     phase: read ? walkthroughPhase(read) : undefined,
     refresh: useAtomRefresh(atom),
   };
+}
+
+export function useWalkthroughActivity(
+  scope: ReviewScope,
+  context: ConnectionContext,
+) {
+  return useAtomValue(
+    walkthroughActivity({
+      environmentId: context.connection.environmentId,
+      worktreeId: scope.worktreeId,
+    }),
+  );
 }
 
 export function useWalkthroughContent(

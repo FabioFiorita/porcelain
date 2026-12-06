@@ -1,24 +1,3 @@
----
-route: /
-selectors:
-  - 'Project actions: '
-  - 'Review a pull request…'
-  - 'Review a pull request'
-  - 'Find a pull request'
-  - 'Open pull requests'
-  - 'Create worktree'
-  - 'Open worktree'
-tests:
-  - apps/server/spec/integration/projects-pull-request-worktree.integration.ts
-  - packages/git/src/actions/commands/add-pull-request-worktree.spec.ts
-  - packages/projects/src/services/open-pull-request-worktree-service.spec.ts
-  - packages/client/src/features/projects/rules/pull-request.spec.ts
-api:
-  - GET /api/projects/:projectId/pull-requests
-  - POST /api/projects/:projectId/pull-requests/:number/worktree
-  - POST /api/worktrees/:worktreeId/walkthrough
----
-
 # projects.review-pull-request
 
 A project's three-dot menu → Review a pull request… lists its open pull requests. Choosing one and pressing Create worktree fetches the PR branch and its target from `origin`, checks the branch out at `<repository>-worktrees/<branch with / as ->` beside the main checkout, tracking `origin/<branch>`, and opens that worktree's review, compared against the PR's target branch. A PR that already has a checkout reads "Checked out" and its button is Open worktree, which only navigates. A PR from a fork reads "From a fork" and cannot be chosen. When the project's Walkthrough mode is Automatic, the dialog says a Walkthrough starts once the worktree is ready, and creating the worktree starts one against the PR's target.

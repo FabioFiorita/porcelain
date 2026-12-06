@@ -4,7 +4,6 @@ import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { RuntimeConnection } from '@porcelain/client/transport';
 import {
-  archiveDescription,
   archiveFailureMessage,
   archiveOptions,
 } from '@porcelain/client/projects/rules';
@@ -32,7 +31,12 @@ type ArchiveTarget = {
   mainWorktreeId: string;
 };
 
-function ArchivePullRequest(props: ArchiveTarget) {
+type SheetOpening = 'navigate' | 'replace';
+
+function ArchivePullRequest({
+  opening,
+  ...props
+}: ArchiveTarget & { opening: SheetOpening }) {
   const router = useRouter();
   const view = useReviewGitSettings(props.connection);
   const settings = confirmedReviewGitSettings(view);
@@ -49,7 +53,7 @@ function ArchivePullRequest(props: ArchiveTarget) {
         onPress={() => {
           if (settings)
             prepare(archiveOptions(settings), () =>
-              router.navigate({
+              router[opening]({
                 pathname: '/archive-pull-request',
                 params: {
                   environmentId: props.connection.environmentId,
@@ -113,22 +117,19 @@ function ArchiveConfirmation({
   const settings = confirmedReviewGitSettings(
     useReviewGitSettings(target.connection),
   );
-  const { result, submit } = useArchivePullRequest(target);
+  const { result, archive, submit } = useArchivePullRequest(target);
   const blocked = useWritesBlocked(target.connection.environmentId);
   const [acknowledged, setAcknowledged] = useState(false);
-  const plan =
-    AsyncResult.isSuccess(result) && !result.value.archived
-      ? result.value.plan
-      : undefined;
-  const failure = AsyncResult.isFailure(result)
-    ? archiveFailureMessage(Cause.squash(result.cause))
-    : undefined;
-  const risky = Boolean(plan && (plan.dirty || plan.unpushed));
+  const { plan, risky } = archive;
+  const failure =
+    archive.failure ??
+    (AsyncResult.isFailure(result)
+      ? archiveFailureMessage(Cause.squash(result.cause))
+      : undefined);
   if (AsyncResult.isInitial(result) && !result.waiting)
     return <ArchiveUnavailable />;
-  let description: string | undefined;
-  if (failure) description = 'Archiving could not be completed.';
-  if (plan) description = archiveDescription(plan);
+  const description =
+    archive.description ?? (failure && 'Archiving could not be completed.');
   return (
     <>
       {description ? <Text>{description}</Text> : <Spinner />}
@@ -173,10 +174,12 @@ export function PullRequestArchive({
   projectId,
   number,
   connection,
+  opening = 'navigate',
 }: {
   projectId: string;
   number: number;
   connection: RuntimeConnection;
+  opening?: SheetOpening;
 }) {
   const inventory = useInventory(connection);
   if (!AsyncResult.isSuccess(inventory.result)) return null;
@@ -188,6 +191,7 @@ export function PullRequestArchive({
   );
   return main ? (
     <ArchivePullRequest
+      opening={opening}
       connection={connection}
       number={number}
       projectId={projectId}

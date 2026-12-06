@@ -69,6 +69,10 @@ Use Git and the filesystem directly in `fixtures.repositoryPath`.
 
 `ids` prints fixture IDs/paths. `server project`, `server reviewed-files`, `server devices`, and `server receipt <id>` read retained typed state. All accept `--instance <id>`. Publishing and MCP commands have been removed.
 
+## Measure transfer size
+
+`apps/server/spec/integration/transfer-budgets.integration.ts` caps the bytes of the changes list, the first History page and a ready walkthrough on a large seeded repository; run it, and raise a budget in the same change only when the payload grows on purpose. For a before-and-after on a change to those routes, start web-verify with `--coding-tool` on each commit and run `node scripts/transfer-benchmark.ts seed <connection.json>`, then `run <connection.json> --out <file>` on each, and `compare <before> <after>`.
+
 ## Evidence and cleanup
 
 The CLI records numbered, redacted fixture operations plus server and supervisor logs. Save your own sanitized HTTP status/content-type/body readbacks and WebSocket frames in `evidenceDirectory`. Direct driver calls do not automatically produce CLI records. Follow the [shared evidence reference](../verify-core/evidence.md) for readbacks, timings and gaps.

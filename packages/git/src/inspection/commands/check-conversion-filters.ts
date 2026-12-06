@@ -37,16 +37,17 @@ export const checkConversionFilters = Effect.fn('Git.checkConversionFilters')(
         runInspection(checkout, ['config', '--null', '--list'], limits, {
           maxBytes: limits.inspection.filterConfigBytes,
         }),
-        runInspection(checkout, VALUED_FILTER_PATHS, limits, {
-          maxBytes: limits.inspection.filterPathsBytes,
-        }),
+        includeUntracked
+          ? Effect.succeed(undefined)
+          : runInspection(checkout, VALUED_FILTER_PATHS, limits, {
+              maxBytes: limits.inspection.filterPathsBytes,
+            }),
       ],
       { concurrency: 'unbounded' },
     );
     const drivers = filterDrivers(config.toString('utf8'));
     if (
-      !includeUntracked &&
-      valued.length === 0 &&
+      valued?.length === 0 &&
       ![...drivers.keys()].some((driver) => UNFILTERED.has(driver))
     )
       return disabledFilterConfig(drivers.keys());

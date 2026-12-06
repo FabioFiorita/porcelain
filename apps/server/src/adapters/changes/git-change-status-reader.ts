@@ -1,25 +1,34 @@
 import type {
   BranchDetails,
   BranchDetailsRequest,
+  ChangeStatusObservation,
   ReadWorktreeStatusInput,
 } from '@porcelain/changes/models';
+import type { GitIoFailure } from '@porcelain/git/errors';
 import { Effect, Layer } from 'effect';
+import { admittedRead } from '@porcelain/effects/worktree';
 import {
   readCheckoutStatus,
   readWorktreeSummary,
   readBranchDetails,
+  readHeadBranch,
 } from '@porcelain/git/inspection';
 import { ChangeStatusReader } from '@porcelain/changes/ports';
-import { readGitEffect } from '../../runtime/git-io.ts';
+import { readGitEffect, settleGitFailures } from '../../runtime/git-io.ts';
 import { captureGitPlatform } from '@porcelain/git/discovery';
 import { fromGitChange } from './git-comparisons.ts';
 import type { OpenInspection } from './inspection-checkouts.ts';
+import { makeSharedReads } from '../../runtime/shared-reads.ts';
 
 export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
   Layer.effect(
     ChangeStatusReader,
     Effect.gen(function* () {
       const provideGit = yield* captureGitPlatform();
+      const statusReads = yield* makeSharedReads<
+        ChangeStatusObservation,
+        GitIoFailure
+      >();
       return {
         readSummary: Effect.fn('GitChangeStatusReader.readSummary')(
           (input: ReadWorktreeStatusInput) =>
@@ -33,25 +42,39 @@ export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
         ),
         readStatus: Effect.fn('GitChangeStatusReader.readStatus')(
           (input: ReadWorktreeStatusInput) =>
+            admittedRead(
+              input.worktreeId,
+              statusReads.run(input.worktreeId, () =>
+                settleGitFailures(
+                  Effect.gen(function* () {
+                    const { checkout, limits } = yield* open(input.worktreeId);
+                    const status = yield* readCheckoutStatus(checkout, limits);
+                    return {
+                      statusToken: status.statusToken,
+                      headOid: status.headOid ?? undefined,
+                      inProgress: status.inProgress ?? undefined,
+                      mergeHeadOid: status.mergeHeadOid ?? undefined,
+                      branch: status.branch && {
+                        name: status.branch.name ?? undefined,
+                        upstream: status.branch.upstream ?? undefined,
+                        ahead: status.branch.ahead,
+                        behind: status.branch.behind,
+                      },
+                      changes: status.changes.map(fromGitChange),
+                      omittedChanges: status.omittedChanges,
+                    };
+                  }).pipe(provideGit),
+                ),
+              ),
+            ),
+        ),
+        readBranchName: Effect.fn('GitChangeStatusReader.readBranchName')(
+          (input: ReadWorktreeStatusInput) =>
             readGitEffect(
               input.worktreeId,
               Effect.gen(function* () {
                 const { checkout, limits } = yield* open(input.worktreeId);
-                const status = yield* readCheckoutStatus(checkout, limits);
-                return {
-                  statusToken: status.statusToken,
-                  headOid: status.headOid ?? undefined,
-                  inProgress: status.inProgress ?? undefined,
-                  mergeHeadOid: status.mergeHeadOid ?? undefined,
-                  branch: status.branch && {
-                    name: status.branch.name ?? undefined,
-                    upstream: status.branch.upstream ?? undefined,
-                    ahead: status.branch.ahead,
-                    behind: status.branch.behind,
-                  },
-                  changes: status.changes.map(fromGitChange),
-                  omittedChanges: status.omittedChanges,
-                };
+                return yield* readHeadBranch(checkout, limits);
               }).pipe(provideGit),
             ),
         ),

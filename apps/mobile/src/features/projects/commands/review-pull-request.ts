@@ -29,20 +29,8 @@ export function useReviewPullRequest(
     result,
     selection: selection.result,
     pending: result.waiting || selection.pending > 0,
-    submit: (
-      pull: {
-        number: number;
-        baseBranch: string;
-        worktreeId: string | undefined;
-        automatic: boolean;
-      },
-      onDone: () => void,
-    ) => {
+    submit: (pull: Parameters<typeof open>[0], onDone: () => void) => {
       if (!allowed()) return;
-      if (pull.worktreeId) {
-        select(pull.worktreeId, onDone);
-        return;
-      }
       void open(pull).then((exit) => {
         if (Exit.isSuccess(exit)) select(exit.value.worktreeId, onDone);
       });

@@ -10,6 +10,7 @@ import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Empty } from '../../../components/ui/empty';
 import { Input } from '../../../components/ui/input';
+import { useAskBeforeDiscarding } from '../../../components/ui/leave-guard';
 import { Sheet } from '../../../components/ui/sheet';
 import { Spinner } from '../../../components/ui/spinner';
 import { Text } from '../../../components/ui/text';
@@ -107,20 +108,26 @@ export function CommentForm({
   onClose: () => void;
 }) {
   const [text, setText] = useState(comment?.text ?? '');
-  const save = useSaveComment(workspace);
-  const remove = useRemoveComment(workspace);
+  const save = useSaveComment(
+    workspace,
+    comment ? { commentId: comment.id } : { anchor },
+  );
   const blocked = useWritesBlocked(workspace.connection.environmentId);
   const trimmed = text.trim();
+  const release = useAskBeforeDiscarding(
+    trimmed !== (comment?.text ?? '').trim(),
+  );
+  const done = () => {
+    release();
+    onClose();
+  };
   const submit = () => {
-    if (!trimmed || save.waiting || blocked) return;
+    if (!trimmed || save.pending || blocked) return;
     Keyboard.dismiss();
-    void (
-      comment ? save.edit(comment.id, trimmed) : save.add(anchor, trimmed)
-    ).then((view) => {
-      if (view) onClose();
+    void save.save(trimmed).then((saved) => {
+      if (saved) done();
     });
   };
-  const failure = save.failure ?? remove.failure;
   return (
     <Box gap={3}>
       <Input
@@ -130,36 +137,65 @@ export function CommentForm({
         maxLength={MAX_LENGTH}
         accessibilityLabel={comment ? 'Edit comment' : 'New comment'}
         placeholder="Leave a comment"
-        disabled={save.waiting}
+        disabled={save.pending}
         onChangeText={setText}
       />
-      {failure ? (
+      {save.failure ? (
         <Text variant="caption" tone="destructive" accessibilityRole="alert">
-          {failure}
+          {save.failure}
         </Text>
       ) : null}
       <Button
         label={comment ? 'Save' : 'Comment'}
-        pending={save.waiting}
+        pending={save.pending}
         disabled={!trimmed || blocked}
         onPress={submit}
       />
       {comment ? (
-        <Button
-          label="Delete comment"
-          variant="destructivePlain"
-          pending={remove.waiting}
-          disabled={blocked}
-          onPress={() =>
-            void remove.run(comment.id).then((view) => {
-              if (view) onClose();
-            })
-          }
+        <DeleteComment
+          workspace={workspace}
+          commentId={comment.id}
+          blocked={blocked}
+          onDeleted={done}
         />
       ) : null}
       <Text variant="caption" tone="muted">
         Drafts stay on this computer until you publish them.
       </Text>
     </Box>
+  );
+}
+
+function DeleteComment({
+  workspace,
+  commentId,
+  blocked,
+  onDeleted,
+}: {
+  workspace: Workspace;
+  commentId: string;
+  blocked: boolean;
+  onDeleted: () => void;
+}) {
+  const remove = useRemoveComment(workspace, commentId);
+  return (
+    <>
+      {remove.failure ? (
+        <Text variant="caption" tone="destructive" accessibilityRole="alert">
+          {remove.failure}
+        </Text>
+      ) : null}
+      <Button
+        label="Delete comment"
+        variant="destructivePlain"
+        pending={remove.pending}
+        disabled={blocked}
+        onPress={() =>
+          void remove.remove().then((deleted) => {
+            if (deleted) onDeleted();
+          })
+        }
+      />
+    </>
   );
 }

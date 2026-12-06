@@ -24,7 +24,7 @@ export function ShellStartup() {
     >
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="(settings)" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="index" options={{ animation: 'none' }} />
+      <Stack.Screen name="+not-found" options={{ animation: 'none' }} />
       <Stack.Screen
         name="archive-pull-request"
         options={{ title: 'Archive pull request', ...sheetOptions('tall') }}
@@ -64,6 +64,19 @@ export function ShellStartup() {
       <Stack.Screen
         name="merge-pull-request"
         options={{ title: 'Merge', ...sheetOptions('half') }}
+      />
+      <Stack.Screen
+        name="pair-computer"
+        options={{ title: 'Pair a computer', ...sheetOptions('tall') }}
+      />
+      <Stack.Screen name="open/pair" options={{ animation: 'none' }} />
+      <Stack.Screen
+        name="scan-pairing-link"
+        options={{
+          title: 'Scan QR code',
+          presentation: 'fullScreenModal',
+          headerShown: false,
+        }}
       />
       <Stack.Screen
         name="keyboard-shortcuts"

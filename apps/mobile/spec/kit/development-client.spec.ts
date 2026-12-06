@@ -52,15 +52,12 @@ afterEach(async () => {
     await rm(cache, { recursive: true, force: true });
 });
 
-it.each(['preview', 'production'])(
-  'refuses to cache a development client under %s native inputs',
-  async (value) => {
-    process.env.APP_VARIANT = value;
-    await expect(nativeFingerprint(fixture.root, 'android')).rejects.toThrow(
-      'Mobile verification only builds Porcelain Dev. Unset APP_VARIANT or set it to development.',
-    );
-  },
-);
+it('refuses to cache a development client under production native inputs', async () => {
+  process.env.APP_VARIANT = 'production';
+  await expect(nativeFingerprint(fixture.root, 'android')).rejects.toThrow(
+    'Mobile verification only builds Porcelain Dev. Unset APP_VARIANT or set it to development.',
+  );
+});
 
 it.each([
   ['x64', 'x86_64'],

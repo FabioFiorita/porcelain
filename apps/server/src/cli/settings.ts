@@ -87,6 +87,7 @@ export const serverSettingsFor = Effect.fn('Cli.serverSettings')(
       webRoot: Schema.decodeUnknownSync(absolutePathSchema)(
         environment.webRoot ?? webRoot,
       ),
+      serviceLogDirectory: environment.serviceLogDirectory,
       allowedHosts: [
         ...new Set([
           ...Option.toArray(additionalHost),

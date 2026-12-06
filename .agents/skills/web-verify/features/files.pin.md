@@ -1,21 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Worktree review'
-  - 'Files'
-  - 'Pin file'
-  - 'Unpin file'
-  - 'Unpin'
-  - 'Pinned files'
-tests:
-  - apps/web/spec/integration/files-pin.test.tsx
-api:
-  - GET /api/projects/:projectId/file-preferences
-  - PUT /api/projects/:projectId/file-preferences
----
-
 # files.pin
 
 Pinning a file or folder lists it under "Pinned" above the file tree; the plain section heading shows the count; sections stay visible and individual folders expand and collapse. There it opens the file, and its menu offers the same commands as the tree, with "Unpin file" in place of "Pin file". The server keeps the pin for the project until the file is unpinned.

@@ -278,12 +278,32 @@ If LAN starts listening after startup, systemd writes the warning to
 to see the sharing status and warning in your terminal. Sharing is kept in the
 data directory, so it survives restarts and updates.
 
+The service writes its output to \`stdout.log\` and \`stderr.log\` in
+\`~/.local/share/porcelain/service/logs\`. Each stays under 5 MiB: when one
+fills up, its most recent lines move to a \`.1\` file beside it and it starts
+over.
+
 Updates stop the service and back up SQLite before the new runtime can migrate
 it. An older CLI refuses to replace a newer runtime unless
 \`service update --allow-downgrade\` is explicit. Uninstall removes the
 service, the runtime and the \`porcelain\` command while retaining data,
 configuration, logs and database backups. Run service commands as the regular
 user, never with sudo.
+
+## When it is slow or disconnects
+
+The server keeps a trace of its requests, slow work, warnings, errors and
+event-loop stalls in \`<data directory>/logs/server.trace.ndjson\`, kept under
+5 MiB the same way as the service logs. Summarize it, even while the server is
+stopped:
+
+\`\`\`sh
+porcelain trace summary --since 30m
+\`\`\`
+
+The file stays on this machine; it records route templates and timings, never
+request bodies, file contents or credentials. Attach it to a bug report when
+asked.
 
 ## Repository development
 

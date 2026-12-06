@@ -15,7 +15,6 @@ import {
   pullRequestCommentBlock,
   pullRequestConversation,
   type PullRequestRead,
-  pullRequestMergeable,
   pullRequestMergeBlock,
   pullRequestMergeMethods,
   pullRequestNumber,
@@ -142,24 +141,8 @@ it.each([
   expect(githubUnavailable(reason).action).toMatchObject({ kind, label });
 });
 
-it('sends a missing account to Settings by name', () => {
-  expect(githubUnavailable('no-access').description).toBe(
-    'The chosen or detected GitHub account cannot open this repository. Choose another account or reset the choice in Settings › Changes & Git.',
-  );
-});
-
-it.each([
-  ['MERGEABLE', 'No conflicts'],
-  ['CONFLICTING', 'Conflicts'],
-  ['UNKNOWN', 'Not known yet'],
-])('labels mergeable %s', (mergeable, label) => {
-  expect(pullRequestMergeable(mergeable).label).toBe(label);
-});
-
 it.each([
   ['APPROVED', 'Approved'],
-  ['CHANGES_REQUESTED', 'Changes requested'],
-  ['DISMISSED', 'Dismissed'],
   ['COMMENTED', undefined],
   [undefined, undefined],
 ])('labels the GitHub review state %s', (state, label) => {

@@ -497,6 +497,7 @@ async function main() {
           ...(process.env.PORCELAIN_DEV_SAMPLE === 'walkthrough' ||
           process.env.PORCELAIN_DEV_SAMPLE === 'service-ahead' ||
           process.env.PORCELAIN_DEV_SAMPLE === 'git-interruption' ||
+          process.env.PORCELAIN_DEV_SAMPLE === 'inventory-listing-timeout' ||
           process.env.PORCELAIN_DEV_SAMPLE === 'startup-bind-conflict'
             ? { PORCELAIN_DEV_SAMPLE: process.env.PORCELAIN_DEV_SAMPLE }
             : {}),

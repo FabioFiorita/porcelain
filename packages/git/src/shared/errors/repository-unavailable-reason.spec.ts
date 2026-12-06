@@ -8,12 +8,13 @@ import { RepositoryIdentityMismatchError } from './repository-identity-mismatch-
 import { repositoryUnavailableReason } from './repository-unavailable-reason.ts';
 import { isRepositoryUnavailable } from './is-repository-unavailable.ts';
 
-it.each([0, 128])(
-  'classifies an exited Git command (%s) as repository-unavailable',
+it.each([0, 128, undefined])(
+  'classifies a Git command that ran and ended with exit code %s as repository-unavailable',
   (exitCode) => {
     const error = new GitCommandError({
       checkout: '/repo',
       args: [],
+      started: true,
       exitCode,
       stderr: '',
     });
@@ -28,6 +29,7 @@ it.each(['EMFILE', 'EAGAIN', 'ENOENT', 'EACCES'])(
     const error = new GitCommandError({
       checkout: '/repo',
       args: [],
+      started: false,
       exitCode: undefined,
       stderr: '',
       cause: Object.assign(new Error('spawn failed'), { code }),

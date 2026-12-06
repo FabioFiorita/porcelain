@@ -314,6 +314,61 @@ const comments = Command.make(
   ),
 );
 
+const windowUnits = new Map([
+  ['s', 1000],
+  ['m', 60_000],
+  ['h', 3_600_000],
+  ['d', 86_400_000],
+]);
+const windowSchema = Schema.String.check(
+  Schema.makeFilter((value) => /^[1-9]\d*[smhd]$/.test(value), {
+    message: 'Window must be a number and a unit, such as 30m, 2h or 1d',
+  }),
+);
+const trace = Command.make('trace').pipe(
+  Command.withDescription('Inspect the server trace file'),
+  Command.withSubcommands([
+    Command.make(
+      'summary',
+      {
+        since: Flag.String('since').pipe(
+          Flag.withSchema(windowSchema),
+          Flag.withDescription(
+            'Only count records from this recent window, such as 30m or 2h',
+          ),
+          Flag.optional,
+        ),
+        limit: Flag.Int('limit').pipe(
+          Flag.withSchema(Schema.Int.check(Schema.isGreaterThan(0))),
+          Flag.withDescription('Rows to show in each table'),
+          Flag.withDefault(25),
+        ),
+      },
+      Effect.fn('Cli.traceSummaryCommand')(function* (input) {
+        const operations = yield* CliOperations;
+        yield* finish(
+          yield* operations.traceSummary({
+            dataDirectory: yield* dataDirectoryFor(yield* directory),
+            windowMs: Option.getOrUndefined(
+              Option.map(
+                input.since,
+                (since) =>
+                  Number(since.slice(0, -1)) *
+                  (windowUnits.get(since.slice(-1)) ?? 0),
+              ),
+            ),
+            limit: input.limit,
+          }),
+        );
+      }),
+    ).pipe(
+      Command.withDescription(
+        'Summarize recent spans, event-loop stalls and warnings, even while the server is stopped',
+      ),
+    ),
+  ]),
+);
+
 export const porcelainCommand = rootConfiguration.pipe(
   Command.withHandler(serveHandler),
   Command.withDescription(
@@ -330,6 +385,7 @@ export const porcelainCommand = rootConfiguration.pipe(
     trustCommand('untrust', false),
     share,
     service,
+    trace,
     help,
   ]),
 );

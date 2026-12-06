@@ -5,6 +5,7 @@ packages:
   - ci
 allowBuilds:
   '@parcel/watcher': true
+  agent-browser: false
   esbuild: true
   lefthook: false
 minimumReleaseAge: 1440

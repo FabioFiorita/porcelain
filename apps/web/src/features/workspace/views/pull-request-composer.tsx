@@ -1,6 +1,5 @@
 import { updatePorcelainOnComputer } from '@porcelain/client/preferences/rules';
 import { useId, useState, type ReactNode } from 'react';
-import { AsyncResult } from 'effect/reactivity';
 import {
   editPullRequestCommentDraft,
   PULL_REQUEST_COMMENT_CHARACTERS,
@@ -13,10 +12,7 @@ import {
   useWorkspaceWriteBlock,
   type ConnectionContext,
 } from '@/shared/workspace/connection';
-import {
-  actionFailureMessage,
-  useCommentOnPullRequest,
-} from '../commands/pull-request-actions';
+import { useCommentOnPullRequest } from '../commands/pull-request-actions';
 
 export function PullRequestComposer({
   context,
@@ -40,7 +36,7 @@ export function PullRequestComposer({
     (repository
       ? pullRequestCommentBlock(draft, repository)
       : updatePorcelainOnComputer('github-comment'));
-  const { result, submit } = useCommentOnPullRequest(
+  const { pending, failure, submit } = useCommentOnPullRequest(
     context.connection,
     projectId,
     number,
@@ -48,10 +44,10 @@ export function PullRequestComposer({
   );
   const empty = body.trim() === '';
   const send = () => {
-    if (!draft?.repository || empty || writeBlock || result.waiting) return;
+    if (!draft?.repository || empty || writeBlock || pending) return;
     void submit(draft.repository, body);
   };
-  const failed = AsyncResult.isFailure(result);
+  const failed = failure !== undefined;
   return (
     <form
       aria-label="Comment on GitHub"
@@ -69,7 +65,7 @@ export function PullRequestComposer({
         value={body}
         maxLength={PULL_REQUEST_COMMENT_CHARACTERS}
         placeholder="Comment on GitHub"
-        disabled={result.waiting}
+        disabled={pending}
         aria-invalid={failed || undefined}
         aria-describedby={failed ? errorId : undefined}
         className="min-h-18"
@@ -93,7 +89,7 @@ export function PullRequestComposer({
             role="alert"
             className="mr-auto min-w-0 text-ui text-destructive"
           >
-            {actionFailureMessage(result.cause)}
+            {failure}
           </p>
         )}
         {writeBlock && (
@@ -103,7 +99,7 @@ export function PullRequestComposer({
         <PendingButton
           type="submit"
           size="sm"
-          pending={result.waiting}
+          pending={pending}
           disabled={empty || Boolean(writeBlock)}
           aria-description={writeBlock}
         >

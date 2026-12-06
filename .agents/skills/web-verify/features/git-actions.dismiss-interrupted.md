@@ -1,19 +1,3 @@
----
-route: /
-selectors:
-  - "Commit"
-  - "Message"
-  - "Commit selected files"
-  - "A Git action was interrupted:"
-  - "Check the current changes before trying again."
-  - "Got it"
-tests:
-  - apps/web/spec/integration/git-actions-dismiss-interrupted.test.tsx
-api:
-  - DELETE /api/worktrees/:worktreeId/git/interrupted/:requestId
-  - POST /api/worktrees/:worktreeId/git/actions
----
-
 # git-actions.dismiss-interrupted
 
 A Git action that outlives its deadline ends interrupted ("Porcelain could not confirm the outcome."); the review shows a notice naming the action until Got it dismisses it, and the server keeps the receipt as interrupted.

@@ -2,7 +2,6 @@ import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import {
-  readProjectCheckLog,
   readProjectPullRequest,
   watchProjectPullStatus,
   watchPullStatusView,
@@ -43,22 +42,6 @@ function usePullRequestStatus(target: PullRequestRef, activity: PageActivity) {
   return {
     ...useAtomValue(watchPullStatusView(input)),
     refresh: useAtomRefresh(watchProjectPullStatus(input)),
-  };
-}
-
-export function useCheckLog(
-  input: PullRequestRef & {
-    jobId: number;
-    from: string | undefined;
-    to: string | undefined;
-  },
-) {
-  const atom = readProjectCheckLog(input);
-  const result = useAtomValue(atom);
-  return {
-    read: Option.getOrUndefined(AsyncResult.value(result)),
-    failed: AsyncResult.isFailure(result),
-    retry: useAtomRefresh(atom),
   };
 }
 

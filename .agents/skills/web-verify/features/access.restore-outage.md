@@ -1,18 +1,3 @@
----
-route: /$projectId/$worktreeId
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Files'
-  - 'Could not display the workspace.'
-  - 'This browser is not paired'
-  - 'Review content'
-tests:
-  - apps/web/spec/e2e/access-restore-outage.e2e.ts
-api:
-  - GET /api/inventory
----
-
 # access.restore-outage
 
 When a reload's session restore fails for a reason other than "not paired" (inventory answers an error, not 401), the page keeps the workspace address and shows the retrying workspace error instead of the not-paired page, and it opens the workspace by itself once the connection returns.

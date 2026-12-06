@@ -30,7 +30,7 @@ Review a pull request is a form sheet route opened from a project header's ellip
 Preconditions: [surface baseline](README.md). Prepare the repository's `origin`, a fake `ssh` and a fake `gh` in the server instance's `bin` as the [web map](../../web-verify/features/projects.review-pull-request.md) describes, with PR 7011 (same repository) and PR 7012 (fork).
 
 1. Open the sheet: #7011 and #7012 are listed, #7012 reads "From a fork" and cannot be chosen; Find a pull request filters by number, title or branch.
-2. Choose #7011 and press Create worktree. The sheet closes, the new worktree is selected, and Changes → Branch reads `Branch · origin/feat/awv-spanish` and "compared with refs/remotes/origin/feat/awv-spanish". `git worktree list` shows the new folder.
+2. Choose #7011 and press Create worktree. The sheet closes, the new worktree is selected, and Changes → Branch reads `Branch · origin/feat/awv-spanish` and "compared with origin/feat/awv-spanish". `git worktree list` shows the new folder.
 3. Reopen the sheet: #7011 reads "Checked out" and its button is Open worktree.
 
 ## Gotchas

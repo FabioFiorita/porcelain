@@ -1,5 +1,6 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { execFile, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import {
   cp,
   mkdtemp,
@@ -79,7 +80,8 @@ export async function started(
   const surface = path === WEB_CLI ? 'web' : 'server';
   const file = instanceFile(root, surface, id);
   onTestFinished(async () => {
-    await cli(root, path, 'stop', '--instance', id);
+    if (existsSync(dirname(file)))
+      await cli(root, path, 'stop', '--instance', id);
     expect(
       running(dirname(file)),
       'no process of the instance outlives its stop',

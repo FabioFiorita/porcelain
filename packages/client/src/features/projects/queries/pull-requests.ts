@@ -1,11 +1,14 @@
-import { Effect } from 'effect';
-import { Atom } from 'effect/reactivity';
+import { Effect, Option } from 'effect';
+import { AsyncResult, Atom } from 'effect/reactivity';
+import type { ReadCheckLogResponse } from '@porcelain/contracts/projects';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
 import { requestApi, type PorcelainApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import { retainRead } from '../../../shared/api/worktree-read.ts';
+import { checkLogUnavailable } from '../rules/pull-request-checks.ts';
+import { pullRequestBase } from '../rules/pull-request.ts';
 
 type ProjectInput = { connection: RuntimeConnection; projectId: string };
 type PullInput = ProjectInput & { number: number };
@@ -77,7 +80,7 @@ export const readProjectGitHubAccount = Atom.family((input: ProjectInput) =>
     }),
   ).pipe(retainRead),
 );
-export const readProjectCheckLog = Atom.family(
+const readProjectCheckLog = Atom.family(
   (
     input: PullInput & {
       jobId: number;
@@ -99,4 +102,87 @@ export const readProjectCheckLog = Atom.family(
         ),
       )
       .pipe(Atom.setIdleTTL(0)),
+);
+
+type CheckLogInput = PullInput & {
+  jobId: number;
+  from: string | undefined;
+  to: string | undefined;
+};
+
+export type CheckLog =
+  | { readonly kind: 'reading' }
+  | {
+      readonly kind: 'unavailable';
+      readonly reason: string;
+      readonly retry: boolean;
+    }
+  | {
+      readonly kind: 'available';
+      readonly excerpt: Extract<
+        ReadCheckLogResponse,
+        { kind: 'available' }
+      >['excerpt'];
+      readonly text: string;
+    };
+
+const checkLogKey = (input: CheckLogInput): CheckLogInput => ({
+  connection: input.connection,
+  projectId: input.projectId,
+  number: input.number,
+  jobId: input.jobId,
+  from: input.from,
+  to: input.to,
+});
+
+export const checkLog = Atom.family((input: CheckLogInput) =>
+  Atom.readable((get): CheckLog => {
+    const result = get(readProjectCheckLog(checkLogKey(input)));
+    const read = Option.getOrUndefined(AsyncResult.value(result));
+    if (read?.kind === 'available')
+      return {
+        kind: 'available',
+        excerpt: read.excerpt,
+        text: read.excerpt.lines.map((line) => line.text).join('\n'),
+      };
+    if (read)
+      return {
+        kind: 'unavailable',
+        reason: checkLogUnavailable(read.reason),
+        retry: false,
+      };
+    if (AsyncResult.isFailure(result))
+      return {
+        kind: 'unavailable',
+        reason: 'The log could not be read.',
+        retry: true,
+      };
+    return { kind: 'reading' };
+  }),
+);
+
+export const readCheckLogAgain = Atom.family((input: CheckLogInput) =>
+  Atom.fnSync((_: void, get) =>
+    get.refresh(readProjectCheckLog(checkLogKey(input))),
+  ),
+);
+
+export const pullRequestBaseOf = Atom.family(
+  (input: ProjectInput & { branch: string | undefined }) =>
+    Atom.readable((get) => {
+      const pulls = Option.getOrUndefined(
+        AsyncResult.value(
+          get(
+            readProjectPullRequests({
+              connection: input.connection,
+              projectId: input.projectId,
+            }),
+          ),
+        ),
+      );
+      return pullRequestBase(
+        pulls?.kind === 'available' ? pulls.pullRequests : undefined,
+        input.branch,
+      );
+    }),
 );

@@ -12,6 +12,7 @@ export type ServicePaths = {
   installed: string;
   configuration: string;
   backups: string;
+  logs: string;
   stdoutLog: string;
   stderrLog: string;
   command: string;
@@ -34,6 +35,7 @@ export function servicePathsAt(
   root: string,
   pathApi: Path.Path,
 ): Omit<ServicePaths, 'command'> {
+  const logs = pathApi.join(root, 'logs');
   return {
     root,
     runtime: pathApi.join(root, 'runtime'),
@@ -46,7 +48,8 @@ export function servicePathsAt(
     installed: pathApi.join(root, 'installed.json'),
     configuration: pathApi.join(root, 'config.json'),
     backups: pathApi.join(root, 'database-backups'),
-    stdoutLog: pathApi.join(root, 'logs/stdout.log'),
-    stderrLog: pathApi.join(root, 'logs/stderr.log'),
+    logs,
+    stdoutLog: pathApi.join(logs, 'stdout.log'),
+    stderrLog: pathApi.join(logs, 'stderr.log'),
   };
 }

@@ -1,13 +1,15 @@
-type NavigationLevel = {
+export type NavigationLevel = {
   key?: string | undefined;
   type?: string | undefined;
   index?: number | undefined;
   routes?:
-    | readonly { name: string; state?: NavigationLevel | undefined }[]
+    | readonly {
+        key?: string | undefined;
+        name: string;
+        state?: NavigationLevel | undefined;
+      }[]
     | undefined;
 };
-
-const NESTED_SHEETS = new Set(['pair-computer', 'scan-pairing-link']);
 
 export function navigationExits(root: NavigationLevel | undefined): {
   back: boolean;
@@ -23,7 +25,7 @@ export function navigationExits(root: NavigationLevel | undefined): {
     const presented =
       routes.some((route) => route.name === '(tabs)') &&
       current?.name !== '(tabs)';
-    if (presented || NESTED_SHEETS.has(current?.name ?? '')) close = level.key;
+    if (presented) close = level.key;
     level = current?.state;
   }
   return { back, close };

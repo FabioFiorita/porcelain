@@ -1,19 +1,3 @@
----
-route: /
-selectors:
-  - "Side panel"
-  - "Review"
-  - "History"
-  - "Copy commit id"
-  - "Copy message"
-  - "Copy hash"
-tests:
-  - apps/web/spec/integration/history-copy-commit.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/commits
-  - GET /api/worktrees/:worktreeId/commits/:oid/files
----
-
 # history.copy-commit
 
 A commit's full id or its whole message (subject plus body) is copied from its History row's context menu and from its commit document's toolbar, and a toast confirms what was copied.

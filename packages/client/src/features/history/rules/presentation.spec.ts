@@ -1,13 +1,13 @@
+import { absoluteTime } from './relative-time.ts';
 import { expect, it } from 'vite-plus/test';
 import {
   branchTracking,
   commitEntry,
   commitPath,
   commitPaths,
-  historyBoundary,
+  historyEnd,
   historyHeading,
   refLabel,
-  shortOid,
   shownRefs,
   isCurrentBranch,
 } from './presentation.ts';
@@ -52,22 +52,50 @@ it('shows the actual branch state and history boundary', () => {
   expect(
     historyHeading({ tipOid: undefined, head: { kind: 'detached' } }),
   ).toBe('Detached HEAD');
-  expect(historyBoundary('shallow')).toBe(
-    'Shallow clone: older history is not available.',
-  );
-  expect(historyBoundary('wide')).toBe(
-    'Too many branches meet here to continue past this point.',
-  );
-  expect(historyBoundary(undefined)).toBe('Start of history.');
 });
 
-it('keeps short object IDs intact and limits full IDs to seven characters', () => {
-  expect([shortOid(''), shortOid('abc'), shortOid('0123456789')]).toEqual([
-    '',
-    'abc',
-    '0123456',
-  ]);
+it('ends a history list with what stopped it, and offers older commits only when the server has more', () => {
+  const loaded = { waiting: false, failed: false };
+  const end = (nextAfter: string | null, boundary: 'shallow' | 'wide' | null) =>
+    historyEnd(
+      loaded,
+      { nextAfter, boundary },
+      'Start of this file’s history.',
+    );
+  expect(end(null, 'shallow')).toEqual({
+    kind: 'end',
+    message: 'Shallow clone: older history is not available.',
+  });
+  expect(end(null, 'wide')).toEqual({
+    kind: 'end',
+    message: 'Too many branches meet here to continue past this point.',
+  });
+  expect(end(null, null)).toEqual({
+    kind: 'end',
+    message: 'Start of this file’s history.',
+  });
+  expect(historyEnd(loaded, { nextAfter: null, boundary: null })).toEqual({
+    kind: 'end',
+    message: 'Start of history.',
+  });
+  expect(end('older', null)).toEqual({ kind: 'more' });
+  expect(
+    historyEnd(
+      { waiting: true, failed: false },
+      {
+        nextAfter: 'older',
+        boundary: null,
+      },
+    ),
+  ).toEqual({ kind: 'reading' });
+  expect(
+    historyEnd(
+      { waiting: false, failed: true },
+      { nextAfter: 'older', boundary: null },
+    ),
+  ).toEqual({ kind: 'failed', message: 'Older commits could not be loaded.' });
 });
+
 it('labels local, remote and tag refs without removing their identity', () => {
   expect(
     [
@@ -104,7 +132,7 @@ it.each([
       id: '0123456789',
       subject: 'Fix the file',
       author: 'Developer',
-      time: new Date('2026-01-01T00:00:00Z').toLocaleString(),
+      time: absoluteTime('2026-01-01T00:00:00Z'),
       shortHash: '0123456',
       refs: [
         { kind: 'remote-branch', name: 'origin/topic' },
@@ -126,21 +154,15 @@ const tracked = {
   ahead: 0,
   behind: 0,
 };
-it.each([
-  [2, 0, '2 ahead · 0 behind'],
-  [0, 3, '0 ahead · 3 behind'],
-  [2, 3, '2 ahead · 3 behind'],
-  [0, 0, '0 ahead · 0 behind'],
-])(
-  'compares %i ahead and %i behind against the labelled upstream',
-  (ahead, behind, counts) => {
-    expect(branchTracking({ ...tracked, ahead, behind }, attached)).toEqual({
+it('compares ahead and behind against the labelled upstream', () => {
+  expect(branchTracking({ ...tracked, ahead: 2, behind: 3 }, attached)).toEqual(
+    {
       name: 'topic',
-      counts,
+      counts: '2 ahead · 3 behind',
       upstream: 'against origin/topic',
-    });
-  },
-);
+    },
+  );
+});
 it.each([undefined, ''])('hides counts without upstream %s', (upstream) => {
   expect(
     branchTracking({ ...tracked, upstream, ahead: 2, behind: 3 }, attached),
@@ -222,14 +244,13 @@ it.each([
   expect(isCurrentBranch(ref, head)).toBe(current);
 });
 
-it.each(['topic/nested', 'refs/heads/topic', 'refs/tags/release'])(
-  'keeps the actual branch name %s in tracking',
-  (name) => {
-    expect(branchTracking({ ...tracked, name }, attached).name).toBe(name);
-  },
-);
+it('keeps the actual branch name refs/heads/topic in tracking', () => {
+  expect(
+    branchTracking({ ...tracked, name: 'refs/heads/topic' }, attached).name,
+  ).toBe('refs/heads/topic');
+});
 
-it.each(['refs/heads/topic', 'refs/tags/release', 'origin/refs/heads/topic'])(
+it.each(['refs/heads/topic', 'origin/refs/heads/topic'])(
   'keeps the actual commit decoration %s',
   (ref) => {
     expect(

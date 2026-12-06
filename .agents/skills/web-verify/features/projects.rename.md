@@ -1,18 +1,3 @@
----
-route: /
-selectors:
-  - 'Toggle Sidebar'
-  - 'repository'
-  - 'Rename project'
-  - 'Name'
-  - 'Rename'
-tests:
-  - apps/web/spec/e2e/projects-open-remote.desktop.e2e.ts
-  - apps/web/spec/integration/projects-rename.test.tsx
-api:
-  - PATCH /api/projects/:projectId
----
-
 # projects.rename
 
 Renaming a project from the navigator's project-header action menu changes only its label: the navigator and the tab title show the new name and the server keeps it; nothing on disk changes, and a blank name is refused.

@@ -11,6 +11,7 @@ import {
 } from '@porcelain/client/transport';
 import { InventorySeed, readInventory } from '@porcelain/client/projects';
 import { removeProject } from './projects.ts';
+import { projectRemoval } from './project-changes.ts';
 
 const projectId = '00000000-0000-4000-8000-000000000001';
 const worktreeId = 'a'.repeat(32);
@@ -114,15 +115,22 @@ it('saves a retained project draft before removing the project and publishing co
     await Effect.runPromise(draft.dispose());
   }
 });
-it('keeps the project and its unsaved draft when a save conflicts', async () => {
+it('keeps the project and its unsaved draft when a save conflicts, and says why it stayed', async () => {
   const steps: string[] = [];
   const subject = fixture(steps);
   const draft = retain(subject, steps, false, true);
+  const removal = projectRemoval(subject.connection);
+  const stop = subject.registry.mount(removal);
   try {
     await Effect.runPromise(draft.change('unsaved'));
     await expect(subject.remove()).rejects.toThrow(
       'Save or discard unsaved file drafts before removing this project.',
     );
+    expect(subject.registry.get(removal)).toEqual({
+      pending: false,
+      failure:
+        'Save or discard unsaved file drafts before removing this project.',
+    });
     expect(steps).toEqual([]);
     expect(await subject.inventory()).toEqual(initial);
     expect(draft.state.value).toMatchObject({
@@ -131,6 +139,7 @@ it('keeps the project and its unsaved draft when a save conflicts', async () => 
       fingerprint: 'version-1',
     });
   } finally {
+    stop();
     await Effect.runPromise(draft.dispose());
   }
 });

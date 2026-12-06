@@ -1,17 +1,3 @@
----
-route: /
-selectors:
-  - 'This browser is not paired'
-  - 'porcelain pair'
-  - 'Computers'
-  - 'Open This computer:'
-  - 'Disconnect this browser'
-tests:
-  - apps/web/spec/e2e/app-routing.e2e.ts
-api:
-  - GET /api/inventory
----
-
 # app.shell
 
 A browser with no session asks the real server for its inventory, gets 401, is sent to `/pair`, and sees the instructions to pair it instead of the workspace.

@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite-plus';
-import type { Reporter } from 'vite-plus/test/node';
+import type { Reporter, TestProject } from 'vite-plus/test/node';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const packages = readdirSync(join(root, 'packages'), { withFileTypes: true })
@@ -28,6 +28,7 @@ function decides(name: string): boolean {
 
 const required = [
   '@porcelain/mobile',
+  '@porcelain/mobile-screens',
   '@porcelain/desktop',
   '@porcelain/server',
   '@porcelain/verification',
@@ -35,13 +36,24 @@ const required = [
   ...packages.filter(decides).map((name) => `@porcelain/${name}`),
 ];
 
+function declaredName(project: TestProject): string {
+  const name = project.vite.config.test?.name;
+  return typeof name === 'string' ? name : project.name;
+}
+
 function specDiscipline(): Reporter {
   let selected: string[] = [];
   return {
     onInit(vitest) {
-      selected = vitest.projects
-        .map((project) => project.name)
-        .filter((name) => required.includes(name));
+      const names = vitest.projects.map(declaredName);
+      selected = names.filter((name) => required.includes(name));
+      for (const filter of vitest.config.project)
+        if (!/[*!]/.test(filter) && !names.includes(filter)) {
+          process.stderr.write(
+            `--project ${filter} matches no test project, so its tests would not run.\n`,
+          );
+          process.exitCode = 1;
+        }
     },
     onTestRunEnd(modules) {
       const ran = new Set(
@@ -51,7 +63,7 @@ function specDiscipline(): Reporter {
               ['passed', 'failed'].includes(test.result().state),
             ),
           )
-          .map((module) => module.project.name),
+          .map((module) => declaredName(module.project)),
       );
       for (const name of selected)
         if (!ran.has(name)) {
@@ -65,11 +77,12 @@ function specDiscipline(): Reporter {
 export default defineConfig({
   test: {
     root,
-    maxWorkers: process.env.CI ? 2 : 1,
+    maxWorkers: process.env.CI ? 4 : 1,
     passWithNoTests: false,
     allowOnly: false,
     reporters: ['default', specDiscipline()],
     projects: [
+      'apps/mobile/vitest.screens.config.ts',
       {
         test: {
           name: '@porcelain/mobile',

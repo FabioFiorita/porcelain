@@ -124,6 +124,36 @@ type StepRows<File> = {
   paths: readonly string[];
 };
 
+function Folded({
+  className,
+  summary,
+  summaryClassName,
+  children,
+}: {
+  className?: string;
+  summary: string;
+  summaryClassName?: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className={className}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary
+        className={cn(
+          'cursor-pointer px-2 py-1 text-caption',
+          summaryClassName,
+        )}
+      >
+        {summary}
+      </summary>
+      {open && children}
+    </details>
+  );
+}
+
 function ElsewhereRow({
   path,
   where,
@@ -266,12 +296,12 @@ function StepList<File>({
               <div className="pl-3">
                 {main.map(row)}
                 {specs.length > 0 && (
-                  <details>
-                    <summary className="cursor-pointer px-2 py-1 text-caption text-muted-foreground">
-                      Specs ({specs.length})
-                    </summary>
+                  <Folded
+                    summary={`Specs (${specs.length})`}
+                    summaryClassName="text-muted-foreground"
+                  >
                     {specs.map(row)}
-                  </details>
+                  </Folded>
                 )}
                 {entry.elsewhere.map((path) => (
                   <ElsewhereRow
@@ -331,20 +361,14 @@ function NotInWalkthrough<File extends { path: string }>({
     : files;
   if (!files.length) return null;
   return (
-    <details className="mt-2">
-      <summary className="cursor-pointer px-2 py-1 text-caption">
-        Other changed files ({files.length})
-      </summary>
+    <Folded className="mt-2" summary={`Other changed files (${files.length})`}>
       {others.map(row)}
       {specs.length > 0 && (
-        <details className="pl-3">
-          <summary className="cursor-pointer px-2 py-1 text-caption">
-            Specs ({specs.length})
-          </summary>
+        <Folded className="pl-3" summary={`Specs (${specs.length})`}>
           {specs.map(row)}
-        </details>
+        </Folded>
       )}
-    </details>
+    </Folded>
   );
 }
 

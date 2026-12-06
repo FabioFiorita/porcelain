@@ -1,22 +1,3 @@
----
-route: /
-selectors:
-  - 'Toggle Sidebar'
-  - 'repository'
-  - 'Remove from Porcelain'
-  - 'No projects yet'
-  - 'Worktree not found'
-  - 'Open project'
-  - 'Folder path'
-  - 'Every worktree appears in the sidebar.'
-  - 'Main worktree'
-tests:
-  - apps/web/spec/e2e/projects-open-linked-worktree.e2e.ts
-api:
-  - DELETE /api/projects/:projectId
-  - POST /api/projects
----
-
 # projects.open-linked-worktree
 
 Opening a repository that has a linked worktree from the empty workspace (no project registered) registers it with both worktrees, shows the worktree the dialog opened (its main worktree), and replaces the empty workspace in the browser history so Back does not return to it.

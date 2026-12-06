@@ -98,7 +98,7 @@ const headOid = Effect.fn('Git.statusHeadOid')(function* (
 });
 
 function pathReader(maxLength: number): PathReader {
-  return Effect.fn('Git.statusPath')(function* (value: string | undefined) {
+  return Effect.fnUntraced(function* (value: string | undefined) {
     if (
       !value ||
       value.startsWith('/') ||
@@ -110,7 +110,7 @@ function pathReader(maxLength: number): PathReader {
   });
 }
 
-const ordinaryKind = Effect.fn('Git.statusKind')(function* (
+const ordinaryKind = Effect.fnUntraced(function* (
   code: string,
 ): Effect.fn.Return<GitOrdinaryChange['kind'], InvalidGitStatusError> {
   switch (code) {
@@ -129,7 +129,7 @@ const ordinaryKind = Effect.fn('Git.statusKind')(function* (
   }
 });
 
-const ordinary = Effect.fn('Git.statusOrdinary')(function* (
+const ordinary = Effect.fnUntraced(function* (
   scope: 'staged' | 'unstaged',
   code: string,
   paths: { current: string; previous: string },
@@ -165,7 +165,7 @@ function presentOid(oid: string | null): string | null {
   return !oid || isNullOid(oid) ? null : oid;
 }
 
-const tracked = Effect.fn('Git.statusTracked')(function* (
+const tracked = Effect.fnUntraced(function* (
   record: string,
   path: PathReader,
   previous?: string,
@@ -204,7 +204,7 @@ const tracked = Effect.fn('Git.statusTracked')(function* (
   ];
 });
 
-const conflict = Effect.fn('Git.statusConflict')(function* (
+const conflict = Effect.fnUntraced(function* (
   record: string,
   path: PathReader,
 ): Effect.fn.Return<

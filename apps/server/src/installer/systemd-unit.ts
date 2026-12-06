@@ -6,6 +6,7 @@ export type ServicePlan = {
   entryPoint: string;
   dataDirectory: string;
   port: number;
+  logDirectory: string;
   stdoutLog: string;
   stderrLog: string;
   searchPath: string;
@@ -50,6 +51,7 @@ After=network.target
 [Service]
 Type=simple
 Environment=${unitArgument(`PATH=${plan.searchPath}`)}
+Environment=${unitArgument(`PORCELAIN_SERVICE_LOG_DIRECTORY=${plan.logDirectory}`)}
 ExecStart=${args.map(unitArgument).join(' ')}
 Restart=on-failure
 RestartSec=2

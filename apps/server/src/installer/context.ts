@@ -39,6 +39,7 @@ export function servicePlan(
     entryPoint: runtimeEntryPoint(context.paths.runtime, context.pathApi),
     dataDirectory: configuration.dataDirectory,
     port: configuration.port,
+    logDirectory: context.paths.logs,
     stdoutLog: context.paths.stdoutLog,
     stderrLog: context.paths.stderrLog,
     searchPath: context.searchPath,

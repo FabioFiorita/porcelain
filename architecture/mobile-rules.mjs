@@ -26,7 +26,100 @@ const sheetNames = new Set(['BottomSheet', 'ModalBottomSheet']);
 const sheetMessage =
   'Present sheets as expo-router form-sheet routes built with components/ui/sheet, because a hand-made bottom sheet has no route or link, draws its own dismiss controls and sits around the tab bar instead of above it.';
 
+const tabOwners = [
+  '/apps/mobile/src/app/',
+  '/apps/mobile/src/shared/rules/tab-href.ts',
+  '/apps/mobile/src/shared/rules/tab-switch.ts',
+  '/apps/mobile/src/shared/application/open-tab.ts',
+];
+
 export const mobileRules = {
+  'mobile-tabs-are-the-anchor': {
+    create(context) {
+      const path = context.filename.replaceAll('\\', '/');
+      if (!path.includes('/apps/mobile/src/app/')) return {};
+      const message =
+        'Leave a route file for the tabs with router.dismissTo(tabHref(...)), because the root stack always keeps the tabs as its anchor: a Redirect or router.replace into /(tabs) stacks a second copy of them, and the iOS edge back swipe then pops to the hidden copy on another tab.';
+      const router = importedFrom(
+        context.sourceCode.ast,
+        (source) => source === 'expo-router',
+      );
+      const intoTabs = (node) =>
+        (node?.type === 'Literal' &&
+          typeof node.value === 'string' &&
+          node.value.startsWith('/(tabs)')) ||
+        (node?.type === 'TemplateLiteral' &&
+          node.quasis[0]?.value.cooked.startsWith('/(tabs)')) ||
+        (node?.type === 'CallExpression' &&
+          node.callee.type === 'Identifier' &&
+          node.callee.name === 'tabHref') ||
+        (node?.type === 'ObjectExpression' &&
+          node.properties.some(
+            (property) =>
+              property.type === 'Property' &&
+              (property.key.name ?? property.key.value) === 'pathname' &&
+              intoTabs(property.value),
+          )) ||
+        (node?.type === 'JSXExpressionContainer' && intoTabs(node.expression));
+      return {
+        JSXOpeningElement(node) {
+          if (
+            node.name.type !== 'JSXIdentifier' ||
+            router.locals.get(node.name.name) !== 'Redirect'
+          )
+            return;
+          const href = node.attributes.find(
+            (attribute) =>
+              attribute.type === 'JSXAttribute' &&
+              attribute.name.name === 'href',
+          );
+          if (intoTabs(href?.value)) context.report({ node, message });
+        },
+        CallExpression(node) {
+          if (
+            node.callee.type === 'MemberExpression' &&
+            node.callee.object.type === 'Identifier' &&
+            node.callee.object.name === 'router' &&
+            node.callee.property.type === 'Identifier' &&
+            node.callee.property.name === 'replace' &&
+            intoTabs(node.arguments[0])
+          )
+            context.report({ node, message });
+        },
+      };
+    },
+  },
+  'mobile-tabs-are-peers': {
+    create(context) {
+      const path = context.filename.replaceAll('\\', '/');
+      if (
+        !path.includes('/apps/mobile/src/') ||
+        /\.spec\.tsx?$/.test(path) ||
+        tabOwners.some((owner) => path.includes(owner))
+      )
+        return {};
+      const message =
+        'Switch tabs with useOpenTab from shared/application/open-tab, and open a detail inside the current tab with a path that names no tab group, because a link into another tab group stacks a second copy of that tab or leaves the screen you came from, while each tab keeps its own stack.';
+      const intoTab = (text) => text.startsWith('/(tabs)');
+      return {
+        Literal(node) {
+          if (typeof node.value === 'string' && intoTab(node.value))
+            context.report({ node, message });
+        },
+        TemplateLiteral(node) {
+          if (intoTab(node.quasis[0]?.value.cooked ?? ''))
+            context.report({ node, message });
+        },
+        CallExpression(node) {
+          if (
+            node.callee.type === 'Identifier' &&
+            node.callee.name === 'tabHref'
+          )
+            context.report({ node, message });
+        },
+      };
+    },
+  },
   'mobile-system-chrome': {
     create(context) {
       const path = context.filename.replaceAll('\\', '/');

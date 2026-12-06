@@ -1,17 +1,3 @@
----
-route: /
-selectors:
-  - "Side panel"
-  - "Review"
-  - "History"
-  - "Start of history."
-  - "Worktree review"
-tests:
-  - apps/web/spec/integration/history-browse.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/commits
----
-
 # history.browse
 
 History lists the checked-out branch's commits down to "Start of history.", shows a commit made on disk as soon as it lands, and drops it when the worktree switches to a branch without it.

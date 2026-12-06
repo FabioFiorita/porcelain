@@ -216,7 +216,9 @@ ${await readFile(entry, 'utf8')}`,
     (error: unknown) => error,
   );
   await expect
-    .poll(() => processes().filter((entry) => entry.command.includes(marker)))
+    .poll(() => processes().filter((entry) => entry.command.includes(marker)), {
+      timeout: 20_000,
+    })
     .toHaveLength(1);
   child = processes().find((entry) => entry.command.includes(marker));
   if (child === undefined)

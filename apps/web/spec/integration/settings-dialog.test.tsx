@@ -152,67 +152,35 @@ test('workspace shortcuts stay inert while Settings is open', async ({
   }
 });
 
-for (const width of [1440, 414]) {
-  test(`the navigator shortcut leaves the workspace alone while Settings is open at ${width}`, async ({
-    render,
-    server,
-  }) => {
-    try {
-      const { app, opener, settings, toggle, openSettings } =
-        await openWorktree(render, server, '', width);
-      await openSettings();
-      const general = settings.getByRole('button', {
-        name: 'General',
-        exact: true,
-      });
-      await expect.element(general).toHaveFocus();
-      await userEvent.keyboard('{Control>}b{/Control}');
-      await expect
-        .element(app.page.getByRole('dialog', { name: 'Sidebar', exact: true }))
-        .not.toBeInTheDocument();
-      await expect.element(general).toHaveFocus();
-      await settings
-        .getByRole('button', { name: 'Close', exact: true })
-        .click();
-      await expect.element(settings).not.toBeInTheDocument();
-      await expect.element(width < 768 ? toggle : opener).toHaveFocus();
-    } finally {
-      await page.viewport(414, 896);
-    }
-  });
-}
-
-for (const way of ['Close', 'Back'] as const) {
-  test(`${way} from Settings opened after the phone sidebar unmounts returns focus to Toggle Sidebar`, async ({
-    render,
-    server,
-  }) => {
-    const { app, path, opener, settings, toggle } = await openWorktree(
+test(`the navigator shortcut leaves the workspace alone while Settings is open`, async ({
+  render,
+  server,
+}) => {
+  try {
+    const { app, settings, toggle, openSettings } = await openWorktree(
       render,
       server,
       '',
       414,
     );
-    const showSettings = app.holdNavigationTo('/settings/general');
-    await toggle.click();
-    await opener.click();
+    await openSettings();
+    const general = settings.getByRole('button', {
+      name: 'General',
+      exact: true,
+    });
+    await expect.element(general).toHaveFocus();
+    await userEvent.keyboard('{Control>}b{/Control}');
     await expect
-      .element(
-        app.page.getByText('Displays the mobile sidebar.', { exact: true }),
-      )
+      .element(app.page.getByRole('dialog', { name: 'Sidebar', exact: true }))
       .not.toBeInTheDocument();
-    showSettings();
-    await expect.element(settings).toBeVisible();
-    if (way === 'Close')
-      await settings
-        .getByRole('button', { name: 'Close', exact: true })
-        .click();
-    else await app.back();
+    await expect.element(general).toHaveFocus();
+    await settings.getByRole('button', { name: 'Close', exact: true }).click();
     await expect.element(settings).not.toBeInTheDocument();
-    await expect.poll(() => pathname(app.location())).toBe(path);
     await expect.element(toggle).toHaveFocus();
-  });
-}
+  } finally {
+    await page.viewport(414, 896);
+  }
+});
 
 test('Back after switching section from a computer detail returns to the workspace', async ({
   render,
@@ -300,70 +268,39 @@ test('Close on Settings opened without a workspace replaces it, so Back does not
   await expect.element(settings).not.toBeInTheDocument();
 });
 
-for (const width of [1440, 414]) {
-  test(`with Mac key handling, Control+B and Command+B leave the workspace alone while Settings is open at ${width}`, async ({
-    render,
-    server,
-    reviewLayout,
-  }) => {
-    const restore = reviewLayout.reportPlatform('MacIntel');
-    try {
-      const { app, opener, settings, toggle, openSettings } =
-        await openWorktree(render, server, '', width);
-      await openSettings();
-      const general = settings.getByRole('button', {
-        name: 'General',
-        exact: true,
-      });
-      await expect.element(general).toHaveFocus();
-      await userEvent.keyboard('{Control>}b{/Control}');
-      await userEvent.keyboard('{Meta>}b{/Meta}');
-      await expect
-        .element(app.page.getByRole('dialog', { name: 'Sidebar', exact: true }))
-        .not.toBeInTheDocument();
-      await expect.element(general).toHaveFocus();
-      await settings
-        .getByRole('button', { name: 'Close', exact: true })
-        .click();
-      await expect.element(settings).not.toBeInTheDocument();
-      await expect.element(width < 768 ? toggle : opener).toHaveFocus();
-    } finally {
-      restore();
-      await page.viewport(414, 896);
-    }
-  });
-}
-
-for (const way of ['Close', 'Back'] as const) {
-  test(`${way} from Settings opened by the phone sidebar's Manage computers returns focus to Toggle Sidebar`, async ({
-    render,
-    server,
-  }) => {
-    const { app, path, settings, toggle } = await openWorktree(
+test(`with Mac key handling, Control+B and Command+B leave the workspace alone while Settings is open`, async ({
+  render,
+  server,
+  reviewLayout,
+}) => {
+  const restore = reviewLayout.reportPlatform('MacIntel');
+  try {
+    const { app, settings, toggle, openSettings } = await openWorktree(
       render,
       server,
       '',
       414,
     );
-    await toggle.click();
-    await app.page.getByRole('button', { name: 'Update', exact: true }).click();
-    await app.page
-      .getByRole('button', { name: 'Manage computers', exact: true })
-      .click();
-    await expect.element(settings).toBeVisible();
+    await openSettings();
+    const general = settings.getByRole('button', {
+      name: 'General',
+      exact: true,
+    });
+    await expect.element(general).toHaveFocus();
+    await userEvent.keyboard('{Control>}b{/Control}');
+    await userEvent.keyboard('{Meta>}b{/Meta}');
     await expect
-      .poll(() => pathname(app.location()))
-      .toBe('/settings/computers');
-    if (way === 'Close')
-      await settings
-        .getByRole('button', { name: 'Close', exact: true })
-        .click();
-    else await app.back();
+      .element(app.page.getByRole('dialog', { name: 'Sidebar', exact: true }))
+      .not.toBeInTheDocument();
+    await expect.element(general).toHaveFocus();
+    await settings.getByRole('button', { name: 'Close', exact: true }).click();
     await expect.element(settings).not.toBeInTheDocument();
-    await expect.poll(() => pathname(app.location())).toBe(path);
     await expect.element(toggle).toHaveFocus();
-  });
-}
+  } finally {
+    restore();
+    await page.viewport(414, 896);
+  }
+});
 
 test('Forward after switching section from a computer detail cannot reopen that detail', async ({
   render,

@@ -99,6 +99,12 @@ const walkthroughProgressSchema = Schema.Struct({
   message: Schema.String,
 });
 export type WalkthroughProgress = typeof walkthroughProgressSchema.Type;
+export const walkthroughActivitySchema = Schema.Struct({
+  runId: Schema.String,
+  at: Schema.String,
+  message: Schema.String,
+});
+export type WalkthroughActivity = typeof walkthroughActivitySchema.Type;
 export const walkthroughFreshnessSchema = Schema.Literals([
   'current',
   'changed',

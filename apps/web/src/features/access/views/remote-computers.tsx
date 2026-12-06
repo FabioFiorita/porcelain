@@ -410,8 +410,7 @@ function OutlineComputer({
         }}
         className={cn(
           'flex h-7 w-full min-w-0 items-center gap-2 rounded-md pr-2 pl-2.5 text-left text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30',
-          selected &&
-            'bg-secondary font-medium text-foreground hover:bg-secondary',
+          selected && 'bg-secondary text-foreground hover:bg-secondary',
         )}
       >
         <span

@@ -6,7 +6,7 @@ export function GitActionMessage({ text }: { text: string }) {
     index % 2 ? (
       <code
         key={index}
-        className="box-decoration-clone rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]"
+        className="box-decoration-clone rounded-xs bg-muted px-1 py-0.5 font-mono text-[0.9em]"
       >
         {part}
       </code>

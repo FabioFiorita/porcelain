@@ -8,7 +8,6 @@ import { projectFolder } from '../store';
 import { useAtomSet } from '@effect/atom-react';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { FolderGit2Icon } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Dialog,
@@ -103,20 +102,15 @@ function OpenProjectContent({
   );
   return (
     <>
-      <DialogHeader className="shrink-0 flex-row items-center text-left">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
-          <FolderGit2Icon aria-hidden="true" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-1">
-          <DialogTitle>
-            {recovery ? `Reconnect ${recovery.project.name}` : 'Open project'}
-          </DialogTitle>
-          <DialogDescription>
-            {name === undefined
-              ? 'Browse for a repository on the Porcelain server.'
-              : `Browse for a repository on ${name}.`}
-          </DialogDescription>
-        </div>
+      <DialogHeader className="shrink-0">
+        <DialogTitle>
+          {recovery ? `Reconnect ${recovery.project.name}` : 'Open project'}
+        </DialogTitle>
+        <DialogDescription>
+          {name === undefined
+            ? 'Browse for a repository on the Porcelain server.'
+            : `Browse for a repository on ${name}.`}
+        </DialogDescription>
       </DialogHeader>
       <ScrollArea className="min-h-0 [&>[data-slot=scroll-area-viewport]]:max-h-[calc(90svh-8rem)]">
         <div className="flex flex-col gap-3">

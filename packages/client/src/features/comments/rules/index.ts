@@ -2,7 +2,6 @@ export {
   anchorLabel,
   anchorPath,
   commentCountsByPath,
-  commentFailureText,
   commentSpread,
   commentsAt,
   draftCountLabel,
@@ -13,7 +12,6 @@ export {
   postedComments,
   quotedAnswer,
   reviewForm,
-  reviewUnavailableText,
   type CommentAnchor,
   type DraftComment,
 } from './comments.ts';

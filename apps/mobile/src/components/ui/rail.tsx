@@ -50,7 +50,7 @@ export function RailItem({
       </View>
       <Text
         variant="caption"
-        weight={selected ? 'semibold' : 'medium'}
+        weight="medium"
         tone={selected ? 'default' : 'muted'}
         numberOfLines={1}
       >

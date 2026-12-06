@@ -1,6 +1,10 @@
-import { useAtom } from '@effect/atom-react';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit, type Cause } from 'effect';
-import { renameProject, removeProject } from '@porcelain/client/projects';
+import {
+  projectRename,
+  renameProject,
+  removeProject,
+} from '@porcelain/client/projects';
 import type { RuntimeConnection } from '@porcelain/client/transport';
 import { useWriteAllowed } from '../../access';
 
@@ -8,12 +12,12 @@ export function useRenameProject(
   connection: RuntimeConnection,
   projectId: string,
 ) {
-  const [result, rename] = useAtom(renameProject(connection), {
+  const rename = useAtomSet(renameProject(connection), {
     mode: 'promiseExit',
   });
   const allowed = useWriteAllowed(connection.environmentId);
   return {
-    result,
+    ...useAtomValue(projectRename(connection)),
     rename: (name: string, onDone: () => void) => {
       if (!allowed()) return;
       void rename({ projectId, name }).then((exit) => {
@@ -27,7 +31,7 @@ export function useRemoveProject(
   connection: RuntimeConnection,
   projectId: string,
 ) {
-  const [, remove] = useAtom(removeProject(connection), {
+  const remove = useAtomSet(removeProject(connection), {
     mode: 'promiseExit',
   });
   const allowed = useWriteAllowed(connection.environmentId);

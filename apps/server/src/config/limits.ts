@@ -3,7 +3,6 @@ import { Duration } from 'effect';
 import {
   BRANCH_BASES,
   CHANGED_PATHS,
-  COMMENT_THREADS_PER_WORKTREE,
   COMMIT_FILES,
   COMMIT_GROUPS,
   COMMITS_PER_PAGE,
@@ -16,7 +15,6 @@ import {
   ENVIRONMENT_PROTOCOL,
   PATH_LENGTH,
   TUNNEL_HOSTNAME_LENGTH,
-  REVIEW_SUMMARY_BYTES,
   REVIEWED_BRANCH_FILE_MARKS,
   REVIEWED_FILE_MARKS,
   TEXT_BYTES,
@@ -31,7 +29,6 @@ const DAY_MS = 24 * HOUR_MS;
 const YEAR_MS = 365 * DAY_MS;
 const KIBIBYTE = 1024;
 const MEBIBYTE = 1024 * KIBIBYTE;
-const JSON_ESCAPE_FACTOR = 6;
 const FILE_ASSET_BYTES = 10 * MEBIBYTE;
 const DEVICE_LIFETIME_MS = 90 * DAY_MS;
 const PROCESS_GROUP = { lingerMs: 250, cleanupMs: 5 * SECOND_MS, pollMs: 10 };
@@ -47,8 +44,8 @@ export type Limits = {
     minWidth: number;
     minHeight: number;
     windowStateSaveMs: number;
-    serverLogBytes: number;
   };
+  serverLogBytes: number;
   access: {
     environment: { protocol: number };
     pairingGrant: { lifetimeMs: number };
@@ -110,11 +107,6 @@ export type Limits = {
     worktreeReads: { chunkBytes: number; concurrency: number };
   };
   reviews: {
-    comments: {
-      threadsPerWorktree: number;
-      messagesPerThread: number;
-      bytesPerWorktree: number;
-    };
     reviewedFiles: { marksPerWorktree: number; marksPerBranch: number };
     summaryLink: { lifetimeMs: number; secretBytes: number };
   };
@@ -138,6 +130,12 @@ export type Limits = {
   };
   lanes: { readCapacity: number; operationTimeout: Duration.Duration };
   storage: { busyTimeoutMs: number };
+  trace: {
+    flushEvery: Duration.Duration;
+    stallTickEvery: Duration.Duration;
+    stallSampleEvery: Duration.Duration;
+    stallThresholdMs: number;
+  };
   liveUpdates: {
     maxConnections: number;
     maxWatchedWorktrees: number;
@@ -153,10 +151,10 @@ export type Limits = {
     collectAbsentWorktrees: Duration.Duration;
     flushDeviceActivity: Duration.Duration;
     openRemoteRoutes: Duration.Duration;
+    trimServiceLogs: Duration.Duration;
   };
   http: {
     bodyBytes: number;
-    reviewBodyBytes: number;
     editFileBodyBytes: number;
     corsMaxAgeSeconds: number;
   };
@@ -212,8 +210,8 @@ export const LIMITS: Limits = {
     minWidth: 800,
     minHeight: 600,
     windowStateSaveMs: 500,
-    serverLogBytes: 5 * MEBIBYTE,
   },
+  serverLogBytes: 5 * MEBIBYTE,
   access: {
     environment: { protocol: ENVIRONMENT_PROTOCOL },
     pairingGrant: { lifetimeMs: 15 * MINUTE_MS },
@@ -287,11 +285,6 @@ export const LIMITS: Limits = {
     worktreeReads: { chunkBytes: MEBIBYTE, concurrency: 8 },
   },
   reviews: {
-    comments: {
-      threadsPerWorktree: COMMENT_THREADS_PER_WORKTREE,
-      messagesPerThread: 100,
-      bytesPerWorktree: MEBIBYTE,
-    },
     reviewedFiles: {
       marksPerWorktree: REVIEWED_FILE_MARKS,
       marksPerBranch: REVIEWED_BRANCH_FILE_MARKS,
@@ -367,6 +360,12 @@ export const LIMITS: Limits = {
   },
   lanes: { readCapacity: 4, operationTimeout: Duration.seconds(30) },
   storage: { busyTimeoutMs: 5 * SECOND_MS },
+  trace: {
+    flushEvery: Duration.seconds(1),
+    stallTickEvery: Duration.millis(250),
+    stallSampleEvery: Duration.seconds(10),
+    stallThresholdMs: 750,
+  },
   liveUpdates: {
     maxConnections: 64,
     maxWatchedWorktrees: 64,
@@ -382,10 +381,10 @@ export const LIMITS: Limits = {
     collectAbsentWorktrees: Duration.hours(1),
     flushDeviceActivity: Duration.minutes(1),
     openRemoteRoutes: Duration.seconds(5),
+    trimServiceLogs: Duration.minutes(1),
   },
   http: {
     bodyBytes: MEBIBYTE,
-    reviewBodyBytes: JSON_ESCAPE_FACTOR * REVIEW_SUMMARY_BYTES + MEBIBYTE,
     editFileBodyBytes: 8 * MEBIBYTE,
     corsMaxAgeSeconds: (10 * MINUTE_MS) / SECOND_MS,
   },

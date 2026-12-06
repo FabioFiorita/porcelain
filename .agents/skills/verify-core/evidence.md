@@ -2,7 +2,7 @@
 
 ## Capture and read back
 
-Record the commit, map, fixture, entry/action/return, driver, platform and connection. For UI, save a fresh snapshot, screenshot and URL or screen name. For a before/after comparison, use the same fixture, action, viewport or orientation, density and appearance on both commits. Confirm mutations independently through the filesystem, Git, storage or the surface's server readback. Retain the results in the card's evidence directory and remove credentials, pairing fragments and inherited environment values.
+Record the commit, map, fixture, entry/action/return, driver, platform and connection. For UI, save a fresh snapshot, screenshot and URL or screen name. For a before/after comparison, use the same fixture, action, viewport or orientation, density and appearance on both commits. On web, `web-verify profile` and `profile-compare` enforce this for timings. Confirm mutations independently through the filesystem, Git, storage or the surface's server readback. Retain the results in the card's evidence directory and remove credentials, pairing fragments and inherited environment values.
 
 Exercise widths, themes and data sizes that can change the result. Use the web sweep for shared shell, responsive layout, themes and broad visual audits. Report the states driven, named automated checks, source inspection and gaps from unmet preconditions. Restore the fixture or restart before repeating, then stop the owned instance.
 

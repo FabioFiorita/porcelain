@@ -5,5 +5,6 @@ export function readDesktopLimits() {
     desktop: LIMITS.desktop,
     credentials: LIMITS.access.credentials,
     owner: LIMITS.owner.requestTimeoutMs,
+    serverLogBytes: LIMITS.serverLogBytes,
   };
 }

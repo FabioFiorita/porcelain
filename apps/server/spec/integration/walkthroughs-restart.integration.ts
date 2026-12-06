@@ -138,6 +138,11 @@ async function automaticFixture(
     updatedAt: '2026-11-09T00:00:00.000Z',
     commits: { nodes: [] },
   };
+  const settings = readServerSettings({
+    dataDirectory: state,
+    projectHome: root,
+    port: 0,
+  });
   const start = async () => {
     const launch = composeServer({
       githubReader: () =>
@@ -179,28 +184,21 @@ async function automaticFixture(
         ).layer,
     });
     application = await runtime.runPromise(
-      launch(
-        readServerSettings({
-          dataDirectory: state,
-          projectHome: root,
-          port: 0,
-        }),
-        {
-          version: undefined,
-          serviceUpdateRunner: new ScriptedServiceUpdateRunner(
-            {
-              managed: false,
-              version: undefined,
-              latest: undefined,
-              available: false,
-              running: false,
-              last: undefined,
-            },
-            [],
-            0,
-          ),
-        },
-      ),
+      launch(settings, {
+        version: undefined,
+        serviceUpdateRunner: new ScriptedServiceUpdateRunner(
+          {
+            managed: false,
+            version: undefined,
+            latest: undefined,
+            available: false,
+            running: false,
+            last: undefined,
+          },
+          [],
+          0,
+        ),
+      }),
     );
     return application;
   };

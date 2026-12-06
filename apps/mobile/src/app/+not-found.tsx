@@ -1,5 +1,10 @@
-import { Redirect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { tabHref } from '../shared/rules/tab-href';
 
 export default function NotFound() {
-  return <Redirect href="/(tabs)/(walkthrough)/walkthrough" />;
+  const router = useRouter();
+  useFocusEffect(() => {
+    router.dismissTo(tabHref('walkthrough'));
+  });
+  return null;
 }

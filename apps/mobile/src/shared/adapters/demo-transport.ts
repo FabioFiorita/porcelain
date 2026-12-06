@@ -1,6 +1,9 @@
 import { Schema } from 'effect';
 import type { Transport } from '@porcelain/client/transport';
-import { ENVIRONMENT_PROTOCOL } from '@porcelain/contracts/shared';
+import {
+  ENVIRONMENT_PROTOCOL,
+  apiErrorSchema,
+} from '@porcelain/contracts/shared';
 import {
   readServiceUpdateResponseSchema,
   readReviewGitSettingsResponseSchema,
@@ -79,6 +82,25 @@ function json<A, I>(schema: Schema.Codec<A, I>, value: A) {
   return jsonResponse(Schema.encodeSync(schema)(value));
 }
 
+const refusals = {
+  403: 'Forbidden',
+  404: 'Not Found',
+  422: 'Unprocessable Entity',
+} as const;
+const unavailable =
+  'This action needs a connected computer and is unavailable in the demo.';
+
+function refused(statusCode: keyof typeof refusals, message: string) {
+  return jsonResponse(
+    Schema.encodeSync(apiErrorSchema)({
+      statusCode,
+      error: refusals[statusCode],
+      message,
+    }),
+    { status: statusCode },
+  );
+}
+
 const markInput = Schema.Struct({
   path: Schema.String,
   fingerprint: Schema.String,
@@ -115,13 +137,11 @@ export function demoMetadata(url: URL): Response | undefined {
       deviceId: demoRemote.environmentId,
       trusted: false,
     });
-  return jsonResponse(
-    {
-      message:
-        'This action needs a connected computer and is unavailable in the demo.',
-    },
-    { status: 422 },
-  );
+  return refused(422, unavailable);
+}
+
+function demoResource(path: string, resource: string) {
+  return path === resource || path.startsWith(`${resource}/`);
 }
 
 export function createDemoTransport(): Transport {
@@ -171,12 +191,11 @@ export function createDemoTransport(): Transport {
     const method = init?.method?.toUpperCase() ?? 'GET';
     if (
       url.origin !== demoRemote.address ||
-      (path.startsWith('/api/worktrees/') &&
-        !path.startsWith(`${worktree}/`)) ||
+      (path.startsWith('/api/worktrees/') && !demoResource(path, worktree)) ||
       (path.startsWith('/api/projects/') &&
-        !path.startsWith(`/api/projects/${demoProjectId}/`))
+        !demoResource(path, `/api/projects/${demoProjectId}`))
     )
-      return jsonResponse({ message: 'Not a demo resource.' }, { status: 404 });
+      return refused(404, 'Not a demo resource.');
     const body: unknown = init?.body
       ? JSON.parse(await requestText(init.body))
       : {};
@@ -197,10 +216,7 @@ export function createDemoTransport(): Transport {
         kind: 'unconfigured',
       });
     if (path === '/api/remote-access')
-      return jsonResponse(
-        { message: 'The local demo has no network sharing settings.' },
-        { status: 403 },
-      );
+      return refused(403, 'The local demo has no network sharing settings.');
     if (path === '/api/inventory' || path === '/api/inventory/refresh')
       return json(readInventoryResponseSchema, demoInventory);
     if (path.endsWith('/file-preferences')) {
@@ -295,11 +311,7 @@ export function createDemoTransport(): Transport {
     if (path === `${worktree}/text`) {
       const file = url.searchParams.get('path') ?? '';
       const text = files.get(file);
-      if (text === undefined)
-        return jsonResponse(
-          { message: 'Sample file not found.' },
-          { status: 404 },
-        );
+      if (text === undefined) return refused(404, 'Sample file not found.');
       return json(readTextFileResponseSchema, {
         worktreeId: demoWorktreeId,
         path: file,
@@ -414,11 +426,7 @@ export function createDemoTransport(): Transport {
       const commit = demoCommits.commits.find(
         (entry) => entry.oid === commitFiles[1],
       );
-      if (!commit)
-        return jsonResponse(
-          { message: 'Sample commit not found.' },
-          { status: 404 },
-        );
+      if (!commit) return refused(404, 'Sample commit not found.');
       return json(readCommitFilesResponseSchema, {
         commit,
         comparison:
@@ -680,13 +688,7 @@ export function createDemoTransport(): Transport {
       path === '/api/session'
     )
       return demoMetadata(url) ?? jsonResponse({}, { status: 404 });
-    return jsonResponse(
-      {
-        message:
-          'This action needs a connected computer and is unavailable in the demo.',
-      },
-      { status: method === 'GET' ? 404 : 422 },
-    );
+    return refused(method === 'GET' ? 404 : 422, unavailable);
   };
 }
 

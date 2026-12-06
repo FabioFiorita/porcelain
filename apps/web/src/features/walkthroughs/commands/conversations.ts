@@ -1,17 +1,15 @@
 import { useState } from 'react';
-import {
-  callDecisionRequest,
-  conversationFailure,
-} from '@porcelain/client/walkthroughs/rules';
-import { useAtom } from '@effect/atom-react';
+import { conversationFailure } from '@porcelain/client/walkthroughs/rules';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { type Atom } from 'effect/reactivity';
 import {
+  decideWalkthroughCall,
+  walkthroughCallDecision,
   walkthroughCommandBinding,
   walkthroughConversationCommands,
   walkthroughDraft,
   walkthroughDraftBinding,
 } from '@porcelain/client/walkthroughs';
-import { useCommentCommands } from '@/features/comments/index';
 import {
   conversationSelection,
   type ConversationScope,
@@ -55,47 +53,15 @@ export function useSendMessage(owner: ConversationScope, title: string) {
   );
 }
 
-export function useDecideCall(owner: ConversationScope) {
-  const decide = useCommand(
-    walkthroughConversationCommands(conversationSelection(owner)).decideCall,
-  );
-  const [failure, setFailure] = useState<string>();
+export function useDecideCall(
+  owner: ConversationScope,
+  step: number,
+  call: number,
+) {
+  const target = { ...conversationSelection(owner), step, call };
+  const decide = useAtomSet(decideWalkthroughCall(target));
   return {
-    failure,
-    waiting: decide.waiting,
-    decide: (input: {
-      step: number;
-      call: number;
-      decided: boolean;
-      option?: string | undefined;
-    }) => {
-      setFailure(undefined);
-      void decide
-        .run(callDecisionRequest(input))
-        .catch((error: unknown) => setFailure(conversationFailure(error)));
-    },
-  };
-}
-
-export function useAddToReview(owner: ConversationScope, stepTitle: string) {
-  const commands = useCommentCommands({
-    scope: owner.scope,
-    context: owner.context,
-  });
-  const [added, setAdded] = useState(false);
-  const [failure, setFailure] = useState<string>();
-  return {
-    added,
-    failure,
-    waiting: commands.add.waiting,
-    add: (text: string) => {
-      setFailure(undefined);
-      void commands.add
-        .run({ anchor: { kind: 'step', title: stepTitle }, text })
-        .then(
-          () => setAdded(true),
-          () => setFailure('The comment was not saved. Try again.'),
-        );
-    },
+    ...useAtomValue(walkthroughCallDecision(target)),
+    decide: (decided: boolean, option?: string) => decide({ decided, option }),
   };
 }

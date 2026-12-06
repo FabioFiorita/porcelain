@@ -2,7 +2,11 @@ import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Cause } from 'effect';
 import type { RuntimeConnection } from '@porcelain/client/transport';
-import { projectPath, type Project } from '@porcelain/client/projects/rules';
+import {
+  projectPath,
+  removeProjectPrompt,
+  type Project,
+} from '@porcelain/client/projects/rules';
 import { connectionErrorMessage } from '@porcelain/client/access/rules';
 import { ProjectActionMenu } from './project-action-menu';
 import type { IconName } from '../../../components/ui/icon';
@@ -70,8 +74,8 @@ export function ProjectActions({
           disabled: blocked,
           onPress: () =>
             Alert.alert(
-              `Remove ${project.name} from Porcelain?`,
-              'The repository and its worktrees stay on this computer. You can add the project again later.',
+              removeProjectPrompt(project).title,
+              removeProjectPrompt(project).description,
               [
                 { text: 'Cancel', style: 'cancel' },
                 {

@@ -28,7 +28,7 @@ export type ChangeRowExtra = {
 };
 
 export const ROW =
-  'flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-caption transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60 aria-pressed:bg-selection aria-pressed:font-medium aria-pressed:text-foreground';
+  'flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-caption transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60 aria-pressed:bg-selection aria-pressed:text-foreground';
 
 export function ChangeRow({
   path,
@@ -136,7 +136,7 @@ export function ChangeRow({
               'flex-1 text-muted-foreground',
               indented && 'pl-7',
               active
-                ? 'bg-selection font-medium text-foreground'
+                ? 'bg-selection text-foreground'
                 : current && 'bg-accent text-foreground',
             )}
             onClick={(event) => onOpen(document, { toSide: event.altKey })}

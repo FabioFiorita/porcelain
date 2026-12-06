@@ -1,21 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Worktree review'
-  - 'Files'
-  - 'Rename'
-  - 'Invalid name'
-  - 'This change is no longer present.'
-tests:
-  - apps/web/spec/integration/files-rename.test.tsx
-  - apps/web/spec/e2e/files-search.desktop.e2e.ts
-api:
-  - GET /api/worktrees/:worktreeId/directory
-  - POST /api/worktrees/:worktreeId/files
----
-
 # files.rename
 
 Renaming a tree entry moves it on disk and shows the new name without opening it. A tab already open on the file, or on a file inside a renamed folder, follows it to the new name. Renaming onto a name already in that folder is refused before any request is sent, and both files keep their content.

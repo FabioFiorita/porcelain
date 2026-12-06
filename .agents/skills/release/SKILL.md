@@ -5,7 +5,7 @@ description: Release a new Porcelain version (the npm package and the notarized 
 
 # Release
 
-The version in the root `package.json` is the one version for the npm package `@fabiofiorita/porcelain`, the Mac app and its server. Pushing a tag `v<version>` runs `.github/workflows/release.yml`: it builds the notarized Mac disk image and the update files, creates the GitHub release with them and generated notes, then checks the packed npm package and publishes it. A final, separate job installs the published package from npm. The releasing agent then rewrites those notes for users (step 7). The owner approves every release.
+The version in the root `package.json` is the one version for the npm package `@fabiofiorita/porcelain`, the Mac app and its server, and the iOS and Android app. Version 1.0.0 is already live on the App Store and Google Play, so a release that delivers a new mobile store binary must be 1.0.1 or later. Pushing a tag `v<version>` runs `.github/workflows/release.yml`: it builds the notarized Mac disk image and the update files, creates the GitHub release with them and generated notes, then checks the packed npm package and publishes it. A final, separate job installs the published package from npm. The releasing agent then rewrites those notes for users (step 7). The owner approves every release.
 
 1. **Bump.** Set `version` in the root `package.json` (minor for features, patch for fixes). Open a pull request `Release <version>`. It is a one-way door: merge it once the owner approves and CI is green.
 2. **Promote.** Before opening a PR, look up CI for the current `main` commit on GitHub.
@@ -16,7 +16,7 @@ The version in the root `package.json` is the one version for the npm package `@
      gh run list --repo "$repo" --workflow ci.yml --event push --branch main --commit "$candidate"
    ```
 
-   Open the run from the list with `gh run view <run-id> --repo "$repo"` and confirm both the workflow and its `main checks` job succeeded. If the run is missing, queued, or in progress, check again later. If it fails, inspect the failed jobs and fix the failure on `main` or rerun a transient failure. Recheck the GitHub `main` SHA just before opening the PR. If it changed, check CI for the new SHA first.
+   Open the run from the list with `gh run view <run-id> --repo "$repo"` and confirm both the workflow and its `main checks` job succeeded. If the run is missing, queued, or in progress, check again later. A newer `main` push cancels a queued run, so a cancelled run means `main` moved: check CI for the new SHA. If it fails, inspect the failed jobs and fix the failure on `main` or rerun a transient failure. Recheck the GitHub `main` SHA just before opening the PR. If it changed, check CI for the new SHA first.
 
    Open the PR from this repository’s `main` into `release`. The `release checks` gate links to the successful run for the exact PR head when the promotion merge has the same tree. If that run is unavailable or the merge has a different tree, the promotion runs the same full suites. Fix failures on main. Once `release checks` passes on the PR head, merge it with `gh pr merge "$promotion" --merge --match-head-commit <head>`.
 
@@ -37,11 +37,12 @@ The version in the root `package.json` is the one version for the npm package `@
 - **GitHub release job:** inspect whether the release was created, then re-run the failed jobs for a transient failure. A re-run finishes uploading and publishing an interrupted draft, or keeps an already published release and its assets, then continues to npm.
 - **npm job:** the GitHub release and Mac update feed are already available. Re-run the failed jobs for a transient failure; the packed package is checked before publishing and the publish step skips a version npm already has.
 - **npm-check job:** the GitHub release and npm publication have finished. This job waits up to 30 minutes for npm processing and propagation, then checks the installed CLI version. If it still fails, inspect npm availability or the reported CLI error and re-run only the failed job after resolving it. This failure cannot block the GitHub release or Mac updates.
+- **Mobile delivery** (`mobile-delivery.yml`, started by a successful tagged release): its iOS and Android production jobs run independently, publishing an OTA update or building a new binary when the native runtime changed and submitting new production binaries to TestFlight and Google Play internal testing. Re-run a failed job only when its build failed; the re-run starts a new build or waits for a matching one still in progress. When only the store submission failed, run the `eas submit` command from the job summary instead, because a re-run would find the finished build and publish an OTA update without submitting it. It cannot block the GitHub release or npm.
 - **After either GitHub or npm publishes:** never move the tag or reuse the version for different code; bump instead if a code change is needed.
 
 ## What it relies on
 
-- Repository secrets: `CSC_LINK` and `CSC_KEY_PASSWORD` (the Developer ID certificate as a base64 `.p12`), `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`.
+- Repository secrets: `EXPO_TOKEN` for mobile delivery, `CSC_LINK` and `CSC_KEY_PASSWORD` (the Developer ID certificate as a base64 `.p12`), `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`.
 - An npm trusted publisher on `@fabiofiorita/porcelain` for this repository and `release.yml`. npm needs no token.
 
 Installed services update through Settings → Update or `porcelain service update`. The Mac app updates itself from Settings → Update: it reads `latest-mac.yml` from the newest GitHub release, downloads the zip of the signed app it names, and restarts into it. Only release builds carry the update feed; a local build (`pnpm desktop:build`, `pnpm dev --desktop`) reports updates as unavailable. Apps from 0.65.1 and earlier have no updater: install the first self-updating version from its disk image once.

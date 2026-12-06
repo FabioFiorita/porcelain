@@ -1,3 +1,4 @@
+import { absoluteTime } from './relative-time.ts';
 import type { CommitFile, CommitRef, CommitSummary } from './commit.ts';
 import type {
   ListCommitsResponse,
@@ -34,7 +35,7 @@ export function commitEntry(commit: CommitSummary) {
     id: commit.oid,
     subject: commit.subject,
     author: commit.author.name,
-    time: new Date(commit.author.timestamp).toLocaleString(),
+    time: absoluteTime(commit.author.timestamp),
     shortHash: shortOid(commit.oid),
     refs: commit.refs,
     graph: {
@@ -57,14 +58,34 @@ export function historyHeading(
       return 'This branch';
   }
 }
-export function historyBoundary(
-  boundary: ListCommitsResponse['boundary'] | null,
-) {
-  return boundary === 'shallow'
-    ? 'Shallow clone: older history is not available.'
-    : boundary === 'wide'
-      ? 'Too many branches meet here to continue past this point.'
-      : 'Start of history.';
+export type HistoryEnd =
+  | { readonly kind: 'reading' }
+  | { readonly kind: 'failed'; readonly message: string }
+  | { readonly kind: 'more' }
+  | { readonly kind: 'end'; readonly message: string };
+
+export function historyEnd(
+  read: { readonly waiting: boolean; readonly failed: boolean },
+  window: {
+    readonly nextAfter: unknown;
+    readonly boundary: ListCommitsResponse['boundary'] | null;
+  },
+  start = 'Start of history.',
+): HistoryEnd {
+  if (read.waiting) return { kind: 'reading' };
+  if (read.failed)
+    return { kind: 'failed', message: 'Older commits could not be loaded.' };
+  if (window.nextAfter !== null && window.nextAfter !== undefined)
+    return { kind: 'more' };
+  return {
+    kind: 'end',
+    message:
+      window.boundary === 'shallow'
+        ? 'Shallow clone: older history is not available.'
+        : window.boundary === 'wide'
+          ? 'Too many branches meet here to continue past this point.'
+          : start,
+  };
 }
 
 type BranchTracking = {
