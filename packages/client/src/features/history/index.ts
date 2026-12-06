@@ -5,5 +5,7 @@ export {
   readFileTimeline,
   readFileTimelineWindow,
   historyPlace,
+  historyQuery,
 } from './queries/history.ts';
 export { focusCommitFile } from './commands/focus-commit-file.ts';
+export { searchOlderCommits } from './commands/search-older-commits.ts';

@@ -317,6 +317,9 @@ export const features = {
     'history.list': {
       tests: [
         'apps/web/spec/integration/history-list.test.tsx',
+        'apps/web/spec/integration/history-search.test.tsx',
+        'packages/client/src/features/history/rules/search.spec.ts',
+        'packages/client/src/features/history/commands/search-older-commits.spec.ts',
         'apps/web/spec/integration/history-keyboard.test.tsx',
         'apps/web/spec/integration/history-return.test.tsx',
       ],

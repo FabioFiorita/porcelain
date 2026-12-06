@@ -47,6 +47,11 @@ export const historyPlace = Atom.family(
     }).pipe(Atom.keepAlive),
 );
 
+export const historyQuery = Atom.family(
+  (_selection: { connection: RuntimeConnection; scope: WorktreeScope }) =>
+    Atom.make('').pipe(Atom.keepAlive),
+);
+
 export const readHistory = Atom.family(
   ({
     connection,

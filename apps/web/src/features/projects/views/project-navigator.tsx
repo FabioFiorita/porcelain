@@ -22,7 +22,6 @@ import {
   HouseIcon,
   KeyboardIcon,
   ListFilterIcon,
-  SearchIcon,
   SettingsIcon,
 } from 'lucide-react';
 import {
@@ -63,11 +62,7 @@ import {
 } from '@/components/ui/tooltip';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
-import {
-  InputGroup,
-  InputGroupInput,
-  InputGroupAddon,
-} from '@/components/ui/input-group';
+import { SearchField } from '@/shared/views/search-field';
 import {
   Sidebar,
   SidebarContent,
@@ -220,33 +215,22 @@ export function ProjectNavigator({
           </div>
         </NavigatorHeader>
         <div className="navigator-filters mb-2 flex items-center gap-1 px-2">
-          <InputGroup className="min-w-0 flex-1">
-            <InputGroupInput
-              autoFocus={isMobile}
-              data-autofocus={isMobile ? '' : undefined}
-              type="search"
-              aria-label="Search worktrees"
-              placeholder="Search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && query.length > 0) {
-                  event.stopPropagation();
-                  setQuery('');
-                }
-                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                  event.preventDefault();
-                  (event.key === 'ArrowDown' || firstKey === lastKey
-                    ? firstEntry
-                    : lastEntry
-                  ).element?.focus();
-                }
-              }}
-            />
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-          </InputGroup>
+          <SearchField
+            autoFocus={isMobile}
+            data-autofocus={isMobile ? '' : undefined}
+            label="Search worktrees"
+            value={query}
+            onValueChange={setQuery}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                (event.key === 'ArrowDown' || firstKey === lastKey
+                  ? firstEntry
+                  : lastEntry
+                ).element?.focus();
+              }
+            }}
+          />
           <DropdownMenu
             open={menuOpen}
             onOpenChange={(open) =>
