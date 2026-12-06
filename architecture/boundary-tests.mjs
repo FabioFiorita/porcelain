@@ -15,7 +15,7 @@ import { cruise } from 'dependency-cruiser';
 import extractDepcruiseOptions from 'dependency-cruiser/config-utl/extract-depcruise-options';
 import existingCases from './boundary-cases.mjs';
 import { workspaceBoundaryCases } from './rule-cases.mjs';
-const cases = [...existingCases, ...workspaceBoundaryCases];
+export const boundaryFixtures = [...existingCases, ...workspaceBoundaryCases];
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const config = createRequire(import.meta.url)('./dependency-cruiser.cjs');
@@ -107,20 +107,21 @@ async function planted(files) {
     rmSync(root, { recursive: true, force: true });
   }
 }
-export async function runBoundaryCases() {
-  for (const entry of cases) {
-    deepStrictEqual(await planted(entry.valid), [], `${entry.rule}: valid`);
-    const violations = await planted(entry.invalid);
-    deepStrictEqual(
-      violations.filter((rule) => rule === entry.rule).length,
-      entry.errors ?? 1,
-      `${entry.rule}: invalid produced ${violations.join(', ')}`,
-    );
-    process.stdout.write(
-      `PASS ${entry.rule}: valid accepted; planted violation rejected\n`,
-    );
-  }
-  const covered = new Set(cases.map((entry) => entry.rule));
+export async function runBoundaryFixture(entry) {
+  deepStrictEqual(await planted(entry.valid), [], `${entry.rule}: valid`);
+  const violations = await planted(entry.invalid);
+  deepStrictEqual(
+    violations.filter((rule) => rule === entry.rule).length,
+    entry.errors ?? 1,
+    `${entry.rule}: invalid produced ${violations.join(', ')}`,
+  );
+  process.stdout.write(
+    `PASS ${entry.rule}: valid accepted; planted violation rejected\n`,
+  );
+}
+
+export function checkBoundaryCoverage() {
+  const covered = new Set(boundaryFixtures.map((entry) => entry.rule));
   deepStrictEqual(
     config.forbidden
       .filter((entry) => !covered.has(entry.name))
@@ -128,7 +129,12 @@ export async function runBoundaryCases() {
     [],
     'Every graph guarantee has a valid and invalid planted fixture.',
   );
+}
+
+if (import.meta.main) {
+  for (const entry of boundaryFixtures) await runBoundaryFixture(entry);
+  checkBoundaryCoverage();
   process.stdout.write(
-    `PASS ${cases.length} boundary fixture pairs; temporary files removed\n`,
+    `PASS ${boundaryFixtures.length} boundary fixture pairs; temporary files removed\n`,
   );
 }

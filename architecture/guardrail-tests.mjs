@@ -419,7 +419,7 @@ async function checkCiInputs(entry) {
   }
 }
 
-async function ciSelectionFixture(entry) {
+async function ciSelectionFixture(entry, selected) {
   const root = fixtureRoot('porcelain-ci-selection-');
   const repository = fileURLToPath(new URL('../', import.meta.url));
   const execute = promisify(execFile);
@@ -481,7 +481,7 @@ async function ciSelectionFixture(entry) {
       workflow.jobs.affected.steps.find(({ id }) => id === 'affected').run,
       /^node ci\/runtime-plan\.ts >> "\$GITHUB_OUTPUT"$/m,
     );
-    for (const fixture of entry.cases) {
+    for (const fixture of selected) {
       const path = fixture.path && join(root, fixture.path);
       const original = path && readFileSync(path, 'utf8');
       if (path) {
@@ -839,7 +839,9 @@ function duplicateRatchetFixture(entry) {
   }
 }
 
-export async function runGuardrailCases(named = []) {
+const casesPerUnit = { 'style-config': 1, 'ci-affected-selection': 5 };
+
+export function guardrailUnits(named = []) {
   const cases = guardrailCases.filter(
     (entry) => named.length === 0 || named.includes(entry.rule),
   );
@@ -848,79 +850,88 @@ export async function runGuardrailCases(named = []) {
     true,
     'Name an existing guardrail fixture rule.',
   );
-  for (const entry of cases) {
-    if (entry.rule === 'repository-sql') {
-      deepStrictEqual(repositoryQueryFixture(entry.valid), [entry.query]);
-      for (const fixture of entry.cases) {
-        throws(
-          () => repositoryQueryFixture(fixture.source),
-          fixture.error,
-          fixture.name,
-        );
-        process.stdout.write(`PASS repository-sql: ${fixture.name}\n`);
-      }
-      await checkMigratedRepositoryQueries();
-    } else if (entry.rule === 'native-migration-history') {
-      for (const fixture of entry.cases) {
-        deepStrictEqual(
-          nativeMigrationHistoryProblems(entry.shipped, fixture.current),
-          fixture.problems,
-          fixture.name,
-        );
-        process.stdout.write(
-          `PASS native-migration-history: ${fixture.name}\n`,
-        );
-      }
-    } else if (entry.rule === 'ci-action-pins') {
-      for (const fixture of entry.cases) {
-        deepStrictEqual(
-          ciActionPinProblems(fixture.workflow),
-          fixture.problems,
-          fixture.name,
-        );
-        process.stdout.write(`PASS ci-action-pins: ${fixture.name}\n`);
-      }
+  return cases.flatMap((entry) => {
+    const size = casesPerUnit[entry.rule];
+    if (size === undefined) return [{ entry }];
+    return Array.from(
+      { length: Math.ceil(entry.cases.length / size) },
+      (_, chunk) => ({
+        entry,
+        fixtures: entry.cases.slice(chunk * size, (chunk + 1) * size),
+      }),
+    );
+  });
+}
+
+export async function runGuardrailUnit({ entry, fixtures = entry.cases }) {
+  if (entry.rule === 'repository-sql') {
+    deepStrictEqual(repositoryQueryFixture(entry.valid), [entry.query]);
+    for (const fixture of entry.cases) {
+      throws(
+        () => repositoryQueryFixture(fixture.source),
+        fixture.error,
+        fixture.name,
+      );
+      process.stdout.write(`PASS repository-sql: ${fixture.name}\n`);
+    }
+    await checkMigratedRepositoryQueries();
+  } else if (entry.rule === 'native-migration-history') {
+    for (const fixture of entry.cases) {
       deepStrictEqual(
-        ciActionPinProblems(
-          parse(
-            readFileSync(
-              new URL('../.github/workflows/ci.yml', import.meta.url),
-              'utf8',
-            ),
+        nativeMigrationHistoryProblems(entry.shipped, fixture.current),
+        fixture.problems,
+        fixture.name,
+      );
+      process.stdout.write(`PASS native-migration-history: ${fixture.name}\n`);
+    }
+  } else if (entry.rule === 'ci-action-pins') {
+    for (const fixture of entry.cases) {
+      deepStrictEqual(
+        ciActionPinProblems(fixture.workflow),
+        fixture.problems,
+        fixture.name,
+      );
+      process.stdout.write(`PASS ci-action-pins: ${fixture.name}\n`);
+    }
+    deepStrictEqual(
+      ciActionPinProblems(
+        parse(
+          readFileSync(
+            new URL('../.github/workflows/ci.yml', import.meta.url),
+            'utf8',
           ),
         ),
-        [],
-        'ci.yml must pin every third-party action and reusable workflow to a full commit SHA.',
-      );
-      process.stdout.write('PASS ci-action-pins: actual ci.yml\n');
-    } else if (entry.rule === 'ci-affected-selection') {
-      await ciSelectionFixture(entry);
-    } else if (entry.rule === 'ci-task-inputs') {
-      await checkCiInputs(entry);
-    } else if (entry.rule === 'ci-promotion-reuse') {
-      const workflow = parse(
-        readFileSync(
-          new URL('../.github/workflows/ci.yml', import.meta.url),
-          'utf8',
-        ),
-      );
-      const reuse = workflow.jobs.affected.steps.find(
-        ({ id }) => id === 'reuse',
-      );
-      ok(reuse, 'Promotion must look for full CI from main.');
-      strictEqual(reuse.if, "github.base_ref == 'release'");
-      const head = execFileSync('git', ['rev-parse', 'HEAD'], {
-        encoding: 'utf8',
-      }).trim();
-      const otherTree = execFileSync('git', ['rev-parse', 'HEAD:ci'], {
-        encoding: 'utf8',
-      }).trim();
-      const root = fixtureRoot('porcelain-ci-promotion-');
-      try {
-        for (const fixture of entry.cases) {
-          const output = join(root, 'output');
-          writeFileSync(output, '');
-          const shell = `gh() {
+      ),
+      [],
+      'ci.yml must pin every third-party action and reusable workflow to a full commit SHA.',
+    );
+    process.stdout.write('PASS ci-action-pins: actual ci.yml\n');
+  } else if (entry.rule === 'ci-affected-selection') {
+    await ciSelectionFixture(entry, fixtures);
+  } else if (entry.rule === 'ci-task-inputs') {
+    await checkCiInputs(entry);
+  } else if (entry.rule === 'ci-promotion-reuse') {
+    const workflow = parse(
+      readFileSync(
+        new URL('../.github/workflows/ci.yml', import.meta.url),
+        'utf8',
+      ),
+    );
+    const reuse = workflow.jobs.affected.steps.find(({ id }) => id === 'reuse');
+    ok(reuse, 'Promotion must look for full CI from main.');
+    strictEqual(reuse.if, "github.base_ref == 'release'");
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf8',
+    }).trim();
+    const otherTree = execFileSync('git', ['rev-parse', 'HEAD:ci'], {
+      encoding: 'utf8',
+    }).trim();
+    const root = fixtureRoot('porcelain-ci-promotion-');
+    try {
+      for (const fixture of entry.cases) {
+        const output = join(root, 'output');
+        writeFileSync(output, '');
+        const shell = `gh() {
   local query
   for query in "$@"; do :; done
   if [[ "$*" == "api --method GET --paginate repos/example/porcelain/actions/workflows/ci.yml/runs -f event=push -f branch=main -f head_sha=$PROMOTION_HEAD -f status=success --jq "* ]]; then
@@ -933,133 +944,131 @@ export async function runGuardrailCases(named = []) {
   fi
 }
 ${reuse.run}`;
-          const checked = spawnSync(
-            'bash',
-            ['-e', '-o', 'pipefail', '-c', shell],
-            {
-              encoding: 'utf8',
-              env: {
-                ...process.env,
-                GITHUB_OUTPUT: output,
-                GITHUB_REPOSITORY: 'example/porcelain',
-                GITHUB_SERVER_URL: 'https://github.com',
-                VALID_PROMOTION: String(fixture.valid ?? true),
-                PROMOTION_HEAD: fixture.differentTree ? otherTree : head,
-                RUNS: JSON.stringify(
-                  fixture.apiUnavailable
-                    ? null
-                    : { workflow_runs: fixture.runs ?? entry.runs },
-                ),
-                JOBS: JSON.stringify({ jobs: fixture.jobs ?? entry.jobs }),
-              },
+        const checked = spawnSync(
+          'bash',
+          ['-e', '-o', 'pipefail', '-c', shell],
+          {
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              GITHUB_OUTPUT: output,
+              GITHUB_REPOSITORY: 'example/porcelain',
+              GITHUB_SERVER_URL: 'https://github.com',
+              VALID_PROMOTION: String(fixture.valid ?? true),
+              PROMOTION_HEAD: fixture.differentTree ? otherTree : head,
+              RUNS: JSON.stringify(
+                fixture.apiUnavailable
+                  ? null
+                  : { workflow_runs: fixture.runs ?? entry.runs },
+              ),
+              JOBS: JSON.stringify({ jobs: fixture.jobs ?? entry.jobs }),
             },
-          );
-          if (checked.error) throw checked.error;
-          strictEqual(checked.status, fixture.status ?? 0, fixture.name);
-          strictEqual(
-            readFileSync(output, 'utf8'),
-            fixture.output ?? '',
-            fixture.name,
-          );
-          process.stdout.write(`PASS ci-promotion-reuse: ${fixture.name}\n`);
-        }
-      } finally {
-        rmSync(root, { recursive: true, force: true });
-      }
-    } else if (entry.rule === 'ci-required-checks') {
-      const workflow = parse(
-        readFileSync(
-          new URL('../.github/workflows/ci.yml', import.meta.url),
-          'utf8',
-        ),
-      );
-      const installs = Object.entries(workflow.jobs).flatMap(([name, job]) =>
-        (job.steps ?? [])
-          .filter((step) => step.uses?.startsWith('pnpm/setup@'))
-          .map((step) => ({ name, step, setup: step.with })),
-      );
-      deepStrictEqual(
-        installs
-          .filter(({ setup }) => setup.cache)
-          .map(({ name }) => name)
-          .toSorted((left, right) => left.localeCompare(right)),
-        [entry.dependencyStoreWriter, ...entry.dependencyStoreReaders].toSorted(
-          (left, right) => left.localeCompare(right),
-        ),
-        'Every Linux dependency-store reader keeps restoring the cache',
-      );
-      deepStrictEqual(
-        installs
-          .filter(({ setup }) => setup.cache && (setup['save-cache'] ?? true))
-          .map(({ name }) => name),
-        [entry.dependencyStoreWriter],
-        'Only the full Linux unit install publishes the dependency store',
-      );
-      const writer = workflow.jobs[entry.dependencyStoreWriter];
-      strictEqual(writer['runs-on'], 'ubuntu-latest');
-      for (const job of [writer, workflow.jobs.static]) {
-        strictEqual(job.if, "needs.affected.outputs.reused-run == ''");
-        strictEqual(job.needs, 'affected');
-      }
-      strictEqual(writer.strategy, undefined);
-      strictEqual(
-        installs.find(({ name }) => name === entry.dependencyStoreWriter).step
-          .if,
-        undefined,
-      );
-      for (const { name, setup } of installs) {
-        strictEqual(setup['require-lockfile'], true, name);
-        strictEqual(setup.install ?? true, true, name);
-        strictEqual(setup['working-directory'] ?? '.', '.', name);
-        strictEqual(setup['package-json-file'], undefined, name);
-      }
-      strictEqual(
-        workflow.jobs.units.steps.find((step) =>
-          step.run?.includes('check:unit'),
-        )?.run,
-        entry.unitCommand,
-        'CI runs unit projects through affected task selection',
-      );
-      const integration = workflow.jobs['web-integration'];
-      deepStrictEqual(
-        integration.strategy.matrix.shard,
-        entry.webIntegrationShards,
-      );
-      const sharded = integration.steps.find((step) =>
-        step.run?.includes('--shard='),
-      );
-      strictEqual(sharded?.run, entry.webIntegrationCommand);
-      strictEqual(
-        sharded?.if,
-        "env.RELEASE_LANE == 'true' || strategy.job-total > 1",
-      );
-      strictEqual(
-        integration.steps.find((step) => step.env?.SPECS)?.if,
-        "env.RELEASE_LANE != 'true' && strategy.job-total == 1",
-      );
-      const browser = workflow.jobs['web-e2e'];
-      strictEqual(browser.strategy.matrix.shard, entry.webE2eShardPlan);
-      deepStrictEqual(workflow.env, {
-        RELEASE_LANE:
-          "${{ github.event_name == 'push' || github.base_ref == 'release' }}",
-        DIFF_BASE: '${{ github.event.pull_request.base.sha }}',
-      });
-      deepStrictEqual(workflow.concurrency, {
-        group:
-          '${{ github.workflow }}-${{ github.event.pull_request.number || github.ref_name }}',
-        'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
-      });
-      for (const fixture of entry.webE2eCases) {
-        const release = fixture.specs.length === 0;
-        const runBrowser = browser.steps.find(
-          (step) =>
-            step.if ===
-            (release
-              ? "env.RELEASE_LANE == 'true'"
-              : "env.RELEASE_LANE != 'true'"),
+          },
         );
+        if (checked.error) throw checked.error;
+        strictEqual(checked.status, fixture.status ?? 0, fixture.name);
+        strictEqual(
+          readFileSync(output, 'utf8'),
+          fixture.output ?? '',
+          fixture.name,
+        );
+        process.stdout.write(`PASS ci-promotion-reuse: ${fixture.name}\n`);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  } else if (entry.rule === 'ci-required-checks') {
+    const workflow = parse(
+      readFileSync(
+        new URL('../.github/workflows/ci.yml', import.meta.url),
+        'utf8',
+      ),
+    );
+    const installs = Object.entries(workflow.jobs).flatMap(([name, job]) =>
+      (job.steps ?? [])
+        .filter((step) => step.uses?.startsWith('pnpm/setup@'))
+        .map((step) => ({ name, step, setup: step.with })),
+    );
+    deepStrictEqual(
+      installs
+        .filter(({ setup }) => setup.cache)
+        .map(({ name }) => name)
+        .toSorted((left, right) => left.localeCompare(right)),
+      [entry.dependencyStoreWriter, ...entry.dependencyStoreReaders].toSorted(
+        (left, right) => left.localeCompare(right),
+      ),
+      'Every Linux dependency-store reader keeps restoring the cache',
+    );
+    deepStrictEqual(
+      installs
+        .filter(({ setup }) => setup.cache && (setup['save-cache'] ?? true))
+        .map(({ name }) => name),
+      [entry.dependencyStoreWriter],
+      'Only the full Linux unit install publishes the dependency store',
+    );
+    const writer = workflow.jobs[entry.dependencyStoreWriter];
+    strictEqual(writer['runs-on'], 'ubuntu-latest');
+    for (const job of [writer, workflow.jobs.static]) {
+      strictEqual(job.if, "needs.affected.outputs.reused-run == ''");
+      strictEqual(job.needs, 'affected');
+    }
+    strictEqual(writer.strategy, undefined);
+    strictEqual(
+      installs.find(({ name }) => name === entry.dependencyStoreWriter).step.if,
+      undefined,
+    );
+    for (const { name, setup } of installs) {
+      strictEqual(setup['require-lockfile'], true, name);
+      strictEqual(setup.install ?? true, true, name);
+      strictEqual(setup['working-directory'] ?? '.', '.', name);
+      strictEqual(setup['package-json-file'], undefined, name);
+    }
+    strictEqual(
+      workflow.jobs.units.steps.find((step) => step.run?.includes('check:unit'))
+        ?.run,
+      entry.unitCommand,
+      'CI runs unit projects through affected task selection',
+    );
+    const integration = workflow.jobs['web-integration'];
+    deepStrictEqual(
+      integration.strategy.matrix.shard,
+      entry.webIntegrationShards,
+    );
+    const sharded = integration.steps.find((step) =>
+      step.run?.includes('--shard='),
+    );
+    strictEqual(sharded?.run, entry.webIntegrationCommand);
+    strictEqual(
+      sharded?.if,
+      "env.RELEASE_LANE == 'true' || strategy.job-total > 1",
+    );
+    strictEqual(
+      integration.steps.find((step) => step.env?.SPECS)?.if,
+      "env.RELEASE_LANE != 'true' && strategy.job-total == 1",
+    );
+    const browser = workflow.jobs['web-e2e'];
+    strictEqual(browser.strategy.matrix.shard, entry.webE2eShardPlan);
+    deepStrictEqual(workflow.env, {
+      RELEASE_LANE:
+        "${{ github.event_name == 'push' || github.base_ref == 'release' }}",
+      DIFF_BASE: '${{ github.event.pull_request.base.sha }}',
+    });
+    deepStrictEqual(workflow.concurrency, {
+      group:
+        '${{ github.workflow }}-${{ github.event.pull_request.number || github.ref_name }}',
+      'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+    });
+    for (const fixture of entry.webE2eCases) {
+      const release = fixture.specs.length === 0;
+      const runBrowser = browser.steps.find(
+        (step) =>
+          step.if ===
+          (release
+            ? "env.RELEASE_LANE == 'true'"
+            : "env.RELEASE_LANE != 'true'"),
+      );
 
-        const shell = `pnpm() {
+      const shell = `pnpm() {
   [[ "$1 $2 $3" == "--filter @porcelain/web test:e2e" ]] || return 2
   shift 3
   printf '%s\\n' "$*"
@@ -1068,229 +1077,219 @@ ${reuse.run}`;
 ${runBrowser.run
   .replace('${{ matrix.shard }}', '"$SHARD"')
   .replace('${{ strategy.job-total }}', '"$JOB_TOTAL"')}`;
-        const result = spawnSync(
-          'bash',
-          ['-e', '-o', 'pipefail', '-c', shell],
-          {
-            encoding: 'utf8',
-            env: {
-              ...process.env,
-              SHARD: fixture.shard,
-              JOB_TOTAL: fixture.jobTotal ?? '1',
-              SPECS: JSON.stringify(fixture.specs),
-              REJECT: fixture.reject ?? '',
-            },
-          },
-        );
-        if (result.error) throw result.error;
-        strictEqual(result.status, fixture.status, fixture.name);
-        deepStrictEqual(
-          result.stdout.trim().split('\n'),
-          fixture.commands,
-          fixture.name,
-        );
-        process.stdout.write(`PASS ci-required-checks: ${fixture.name}\n`);
-      }
-      const gate = workflow.jobs.checks;
+      const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', shell], {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          SHARD: fixture.shard,
+          JOB_TOTAL: fixture.jobTotal ?? '1',
+          SPECS: JSON.stringify(fixture.specs),
+          REJECT: fixture.reject ?? '',
+        },
+      });
+      if (result.error) throw result.error;
+      strictEqual(result.status, fixture.status, fixture.name);
       deepStrictEqual(
-        gate.needs.toSorted(),
-        Object.keys(entry.needs).toSorted(),
+        result.stdout.trim().split('\n'),
+        fixture.commands,
+        fixture.name,
       );
+      process.stdout.write(`PASS ci-required-checks: ${fixture.name}\n`);
+    }
+    const gate = workflow.jobs.checks;
+    deepStrictEqual(gate.needs.toSorted(), Object.keys(entry.needs).toSorted());
+    strictEqual(
+      gate.if,
+      '${{ !cancelled() }}',
+      'The required check must evaluate failed needs in live runs and skip cancelled workflows.',
+    );
+    strictEqual(gate.steps[0].env.NEEDS, '${{ toJSON(needs) }}');
+    for (const [job, output] of entry.optional)
       strictEqual(
-        gate.if,
-        '${{ !cancelled() }}',
-        'The required check must evaluate failed needs in live runs and skip cancelled workflows.',
+        workflow.jobs[job].if,
+        `\${{ needs.affected.outputs.${output} == 'true' }}`,
+        job,
       );
-      strictEqual(gate.steps[0].env.NEEDS, '${{ toJSON(needs) }}');
-      for (const [job, output] of entry.optional)
-        strictEqual(
-          workflow.jobs[job].if,
-          `\${{ needs.affected.outputs.${output} == 'true' }}`,
-          job,
-        );
-      for (const fixture of entry.cases) {
-        const needs = structuredClone(entry.needs);
-        if (fixture.reusedRun) {
-          for (const [job, value] of Object.entries(needs))
-            if (job !== 'affected') value.result = 'skipped';
-          needs.affected.outputs = {};
-        }
-        for (const [job, result] of Object.entries(fixture.results ?? {}))
-          needs[job].result = result;
-        Object.assign(needs.affected.outputs, fixture.outputs);
-        for (const job of fixture.missingJobs ?? []) delete needs[job];
-        for (const job of fixture.missingResults ?? [])
-          delete needs[job].result;
-        for (const output of fixture.missingOutputs ?? [])
-          delete needs.affected.outputs[output];
-        const checked = spawnSync(
-          'bash',
-          ['-e', '-o', 'pipefail', '-c', gate.steps[0].run],
-          {
-            encoding: 'utf8',
-            env: {
-              ...process.env,
-              NEEDS: fixture.raw ?? JSON.stringify(needs),
-              REUSED_RUN: fixture.reusedRun ?? '',
-              PLANNING_RESULT: needs.affected?.result ?? '',
-              GITHUB_STEP_SUMMARY: '/dev/null',
-            },
+    for (const fixture of entry.cases) {
+      const needs = structuredClone(entry.needs);
+      if (fixture.reusedRun) {
+        for (const [job, value] of Object.entries(needs))
+          if (job !== 'affected') value.result = 'skipped';
+        needs.affected.outputs = {};
+      }
+      for (const [job, result] of Object.entries(fixture.results ?? {}))
+        needs[job].result = result;
+      Object.assign(needs.affected.outputs, fixture.outputs);
+      for (const job of fixture.missingJobs ?? []) delete needs[job];
+      for (const job of fixture.missingResults ?? []) delete needs[job].result;
+      for (const output of fixture.missingOutputs ?? [])
+        delete needs.affected.outputs[output];
+      const checked = spawnSync(
+        'bash',
+        ['-e', '-o', 'pipefail', '-c', gate.steps[0].run],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            NEEDS: fixture.raw ?? JSON.stringify(needs),
+            REUSED_RUN: fixture.reusedRun ?? '',
+            PLANNING_RESULT: needs.affected?.result ?? '',
+            GITHUB_STEP_SUMMARY: '/dev/null',
           },
+        },
+      );
+      if (checked.error) throw checked.error;
+      strictEqual(
+        checked.status,
+        fixture.status,
+        `${fixture.name}: ${checked.stdout}${checked.stderr}`,
+      );
+      process.stdout.write(`PASS ci-required-checks: ${fixture.name}\n`);
+    }
+  } else if (entry.rule === 'style-config') {
+    for (const fixture of fixtures) {
+      await styleConfigFixture(fixture);
+      process.stdout.write(`PASS style-config: ${fixture.name}\n`);
+    }
+  } else if (entry.rule === 'server-handler-coverage') {
+    strictEqual(handlerCoverage(entry.completeLogs), undefined);
+    throws(
+      () => handlerCoverage(entry.missingToolLogs),
+      (error) =>
+        error instanceof Error && error.message.startsWith(entry.error),
+    );
+  } else if (entry.rule === 'mobile-react-compiler') {
+    deepStrictEqual(reactCompilerProblems(entry.path, entry.valid), []);
+    const invalid = reactCompilerProblems(entry.path, entry.invalid);
+    strictEqual(invalid.length, 1);
+    for (const expected of entry.errors)
+      strictEqual(invalid[0].includes(expected), true, invalid[0]);
+  } else if (entry.rule === 'knip-expo-destination-anchor') {
+    knip.compilers.tsx(entry.valid, entry.path);
+    throws(
+      () => knip.compilers.tsx(entry.invalid, entry.path),
+      /cold deep link needs a route to go back to/,
+    );
+  } else if (entry.rule === 'knip-expo-framework-exports') {
+    strictEqual(knip.compilers.tsx(entry.source, entry.path), entry.expected);
+  } else if (['eqeqeq', 'no-nested-ternary'].includes(entry.rule)) {
+    const root = fixtureRoot('porcelain-equality-');
+    try {
+      const repository = fileURLToPath(new URL('../', import.meta.url));
+      symlinkSync(
+        join(repository, 'node_modules'),
+        join(root, 'node_modules'),
+        'dir',
+      );
+      writeFiles(root, { 'package.json': '{"type":"module"}' });
+      for (const [source, errors] of [
+        [entry.valid, []],
+        [entry.invalid, entry.errors],
+      ]) {
+        writeFiles(root, { [entry.path ?? 'fixture.ts']: source });
+        const checked = spawnSync(
+          join(repository, 'node_modules/.bin/vp'),
+          [
+            'lint',
+            '--config',
+            join(repository, 'vite.config.ts'),
+            '--format',
+            'json',
+            join(root, entry.path ?? 'fixture.ts'),
+          ],
+          { encoding: 'utf8', cwd: root },
         );
         if (checked.error) throw checked.error;
-        strictEqual(
-          checked.status,
-          fixture.status,
-          `${fixture.name}: ${checked.stdout}${checked.stderr}`,
+        if (!checked.stdout) throw new Error(checked.stderr);
+        const diagnostics = JSON.parse(checked.stdout).diagnostics;
+        deepStrictEqual(
+          diagnostics.map((diagnostic) => diagnostic.code),
+          errors,
+          checked.stdout + checked.stderr,
         );
-        process.stdout.write(`PASS ci-required-checks: ${fixture.name}\n`);
+        strictEqual(checked.status, errors.length === 0 ? 0 : 1);
       }
-    } else if (entry.rule === 'style-config') {
-      for (const fixture of entry.cases) {
-        await styleConfigFixture(fixture);
-        process.stdout.write(`PASS style-config: ${fixture.name}\n`);
-      }
-    } else if (entry.rule === 'server-handler-coverage') {
-      strictEqual(handlerCoverage(entry.completeLogs), undefined);
-      throws(
-        () => handlerCoverage(entry.missingToolLogs),
-        (error) =>
-          error instanceof Error && error.message.startsWith(entry.error),
-      );
-    } else if (entry.rule === 'mobile-react-compiler') {
-      deepStrictEqual(reactCompilerProblems(entry.path, entry.valid), []);
-      const invalid = reactCompilerProblems(entry.path, entry.invalid);
-      strictEqual(invalid.length, 1);
-      for (const expected of entry.errors)
-        strictEqual(invalid[0].includes(expected), true, invalid[0]);
-    } else if (entry.rule === 'knip-expo-destination-anchor') {
-      knip.compilers.tsx(entry.valid, entry.path);
-      throws(
-        () => knip.compilers.tsx(entry.invalid, entry.path),
-        /cold deep link needs a route to go back to/,
-      );
-    } else if (entry.rule === 'knip-expo-framework-exports') {
-      strictEqual(knip.compilers.tsx(entry.source, entry.path), entry.expected);
-    } else if (['eqeqeq', 'no-nested-ternary'].includes(entry.rule)) {
-      const root = fixtureRoot('porcelain-equality-');
-      try {
-        const repository = fileURLToPath(new URL('../', import.meta.url));
-        symlinkSync(
-          join(repository, 'node_modules'),
-          join(root, 'node_modules'),
-          'dir',
-        );
-        writeFiles(root, { 'package.json': '{"type":"module"}' });
-        for (const [source, errors] of [
-          [entry.valid, []],
-          [entry.invalid, entry.errors],
-        ]) {
-          writeFiles(root, { [entry.path ?? 'fixture.ts']: source });
-          const checked = spawnSync(
-            join(repository, 'node_modules/.bin/vp'),
-            [
-              'lint',
-              '--config',
-              join(repository, 'vite.config.ts'),
-              '--format',
-              'json',
-              join(root, entry.path ?? 'fixture.ts'),
-            ],
-            { encoding: 'utf8', cwd: root },
-          );
-          if (checked.error) throw checked.error;
-          if (!checked.stdout) throw new Error(checked.stderr);
-          const diagnostics = JSON.parse(checked.stdout).diagnostics;
-          deepStrictEqual(
-            diagnostics.map((diagnostic) => diagnostic.code),
-            errors,
-            checked.stdout + checked.stderr,
-          );
-          strictEqual(checked.status, errors.length === 0 ? 0 : 1);
-        }
-      } finally {
-        rmSync(root, { recursive: true, force: true });
-      }
-    } else if (
-      [
-        'worktree-capability-types',
-        'native-transport-types',
-        'native-client-state-types',
-        'native-process-types',
-        'native-agent-types',
-        'native-effect-diagnostics',
-        'worktree-transaction-types',
-      ].includes(entry.rule)
-    ) {
-      deepStrictEqual(nativeTypeFixture(entry.valid), [], entry.rule);
-      deepStrictEqual(
-        nativeTypeFixture(entry.invalid),
-        entry.errors,
-        entry.rule,
-      );
-    } else if (
-      entry.rule.startsWith('feature-map-') ||
-      entry.rule.startsWith('agent-text-')
-    ) {
-      const problems = entry.rule.startsWith('agent-text-')
-        ? agentTextProblems
-        : featureMapProblems;
-      deepStrictEqual(
-        featureMapFixture(entry, entry.valid, problems),
-        [],
-        entry.rule,
-      );
-      const invalid = featureMapFixture(entry, entry.invalid, problems);
-      strictEqual(invalid.length, entry.errors.length, entry.rule);
-      for (const [index, expected] of entry.errors.entries())
-        strictEqual(
-          invalid[index].includes(expected),
-          true,
-          `${entry.rule}: ${invalid[index]}`,
-        );
-    } else if (entry.rule === 'feature-selector') {
-      strictEqual(
-        selectorAppears(entry.valid, entry.selector),
-        true,
-        entry.selector,
-      );
-      strictEqual(
-        selectorAppears(entry.invalid, entry.selector),
-        false,
-        entry.selector,
-      );
-    } else if (entry.rule === 'duplicate-ceiling') {
-      duplicateRatchetFixture(entry);
-    } else if (entry.rule === 'duplicate-code') {
-      deepStrictEqual(duplicateFixture(entry, entry.valid), {
-        rejected: false,
-        pairs: [],
-      });
-      deepStrictEqual(duplicateFixture(entry, entry.invalid), {
-        rejected: entry.rejected ?? true,
-        pairs:
-          entry.rejected === false
-            ? []
-            : [
-                [entry.first, entry.second].toSorted((left, right) =>
-                  left.localeCompare(right),
-                ),
-              ],
-      });
-    } else {
-      deepStrictEqual(
-        typeFixture({ ...entry.files, ...entry.valid }),
-        [],
-        entry.rule,
-      );
-      const invalid = typeFixture({ ...entry.files, ...entry.invalid });
-      deepStrictEqual(
-        invalid.map((finding) => finding.rule),
-        entry.errors,
-        entry.rule,
-      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
+  } else if (
+    [
+      'worktree-capability-types',
+      'native-transport-types',
+      'native-client-state-types',
+      'native-process-types',
+      'native-agent-types',
+      'native-effect-diagnostics',
+      'worktree-transaction-types',
+    ].includes(entry.rule)
+  ) {
+    deepStrictEqual(nativeTypeFixture(entry.valid), [], entry.rule);
+    deepStrictEqual(nativeTypeFixture(entry.invalid), entry.errors, entry.rule);
+  } else if (
+    entry.rule.startsWith('feature-map-') ||
+    entry.rule.startsWith('agent-text-')
+  ) {
+    const problems = entry.rule.startsWith('agent-text-')
+      ? agentTextProblems
+      : featureMapProblems;
+    deepStrictEqual(
+      featureMapFixture(entry, entry.valid, problems),
+      [],
+      entry.rule,
+    );
+    const invalid = featureMapFixture(entry, entry.invalid, problems);
+    strictEqual(invalid.length, entry.errors.length, entry.rule);
+    for (const [index, expected] of entry.errors.entries())
+      strictEqual(
+        invalid[index].includes(expected),
+        true,
+        `${entry.rule}: ${invalid[index]}`,
+      );
+  } else if (entry.rule === 'feature-selector') {
+    strictEqual(
+      selectorAppears(entry.valid, entry.selector),
+      true,
+      entry.selector,
+    );
+    strictEqual(
+      selectorAppears(entry.invalid, entry.selector),
+      false,
+      entry.selector,
+    );
+  } else if (entry.rule === 'duplicate-ceiling') {
+    duplicateRatchetFixture(entry);
+  } else if (entry.rule === 'duplicate-code') {
+    deepStrictEqual(duplicateFixture(entry, entry.valid), {
+      rejected: false,
+      pairs: [],
+    });
+    deepStrictEqual(duplicateFixture(entry, entry.invalid), {
+      rejected: entry.rejected ?? true,
+      pairs:
+        entry.rejected === false
+          ? []
+          : [
+              [entry.first, entry.second].toSorted((left, right) =>
+                left.localeCompare(right),
+              ),
+            ],
+    });
+  } else {
+    deepStrictEqual(
+      typeFixture({ ...entry.files, ...entry.valid }),
+      [],
+      entry.rule,
+    );
+    const invalid = typeFixture({ ...entry.files, ...entry.invalid });
+    deepStrictEqual(
+      invalid.map((finding) => finding.rule),
+      entry.errors,
+      entry.rule,
+    );
   }
+}
+
+export function checkClientDuplicateScope() {
   deepStrictEqual(duplicateScope(), {
     name: 'client',
     sources: ['apps/web/src', 'apps/mobile/src', 'packages/client/src'],
@@ -1298,7 +1297,15 @@ ${runBrowser.run
     ceiling: 0,
     why: 'Keep shared client logic and specs in one owner so fixes cannot drift between apps.',
   });
-  process.stdout.write(`PASS ${cases.length} guardrail fixtures\n`);
+}
+
+async function runGuardrailCases(named = []) {
+  const units = guardrailUnits(named);
+  for (const unit of units) await runGuardrailUnit(unit);
+  checkClientDuplicateScope();
+  process.stdout.write(
+    `PASS ${new Set(units.map(({ entry }) => entry)).size} guardrail fixtures\n`,
+  );
 }
 
 if (import.meta.main) await runGuardrailCases(process.argv.slice(2));
