@@ -11,22 +11,20 @@ No deployment was performed for this change.
 Pages reads `public/_headers` and `public/_redirects` from the built output.
 Pairing uses the static page at `/open/pair/`.
 
-The AASA file uses the supplied Apple Team ID `9QH8M89WF9` for Preview and
-Production. The Preview/Production Android SHA-256 placeholders in
-`assetlinks.json` remain because no Android binary is distributed. Before Android
-delivery, replace them with the corresponding signing certificate fingerprints;
-do not substitute the local debug signing key for a Preview or store key.
-These Android placeholders deliberately cannot establish an association.
+The AASA file uses the supplied Apple Team ID `9QH8M89WF9` for Production. The
+Production Android SHA-256 placeholder in `assetlinks.json` still needs to be
+replaced with the Google Play App Signing certificate fingerprint; do not
+substitute the local debug signing key for the store key. The placeholder
+deliberately cannot establish an association.
 
-The mobile configuration applies to development, Preview and Production builds.
-The public association lists Preview and Production only: development routing can
+The mobile configuration applies to development and Production builds.
+The public association lists Production only: development routing can
 be verified with an explicit Android intent to the disposable development package.
 This does not prove automatic domain verification. New native binaries and the
 marketing deployment are both required; an OTA update cannot add the entitlement
 or intent filter. After authorized deployment and binary delivery, verify HTTPS
 200 responses without redirects and `Content-Type: application/json`, then test a
-physical iPhone and Android device. Merging triggers the marketing deployment;
-Fábio will run the new iOS Preview build from `main`.
+physical iPhone and Android device. Merging triggers the marketing deployment.
 
 References: [Expo iOS universal links](https://docs.expo.dev/linking/ios-universal-links/),
 [Expo Android App Links](https://docs.expo.dev/linking/android-app-links/),
