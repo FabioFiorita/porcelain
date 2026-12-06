@@ -19,6 +19,7 @@ export function WorktreeTitleButton() {
             ? [selected.project, selected.computer].filter(Boolean).join(' · ')
             : undefined
         }
+        subtitleEllipsis="tail"
         trailingItems={pageActionSpace}
         accessibilityLabel={selected ? `Worktree ${title}` : title}
         accessibilityHint="Shows the worktree list"
