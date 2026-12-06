@@ -3,7 +3,6 @@ import { Duration } from 'effect';
 import {
   BRANCH_BASES,
   CHANGED_PATHS,
-  COMMENT_THREADS_PER_WORKTREE,
   COMMIT_FILES,
   COMMIT_GROUPS,
   COMMITS_PER_PAGE,
@@ -108,11 +107,6 @@ export type Limits = {
     worktreeReads: { chunkBytes: number; concurrency: number };
   };
   reviews: {
-    comments: {
-      threadsPerWorktree: number;
-      messagesPerThread: number;
-      bytesPerWorktree: number;
-    };
     reviewedFiles: { marksPerWorktree: number; marksPerBranch: number };
     summaryLink: { lifetimeMs: number; secretBytes: number };
   };
@@ -292,11 +286,6 @@ export const LIMITS: Limits = {
     worktreeReads: { chunkBytes: MEBIBYTE, concurrency: 8 },
   },
   reviews: {
-    comments: {
-      threadsPerWorktree: COMMENT_THREADS_PER_WORKTREE,
-      messagesPerThread: 100,
-      bytesPerWorktree: MEBIBYTE,
-    },
     reviewedFiles: {
       marksPerWorktree: REVIEWED_FILE_MARKS,
       marksPerBranch: REVIEWED_BRANCH_FILE_MARKS,

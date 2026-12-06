@@ -6,7 +6,6 @@ export {
 } from './api-error.ts';
 export {
   CHANGED_PATHS,
-  COMMENT_THREADS_PER_WORKTREE,
   BRANCH_BASES,
   COMMIT_FILES,
   COMMIT_GROUPS,
