@@ -1,7 +1,4 @@
 import { useAtom } from '@effect/atom-react';
-import { Stack } from 'expo-router';
-import { useState, type ComponentRef } from 'react';
-import type { TextInput } from 'react-native';
 import { historyPlace } from '@porcelain/client/history';
 import { Box } from '../../../components/ui/box';
 import { Option } from 'effect';
@@ -11,15 +8,21 @@ import { Spinner } from '../../../components/ui/spinner';
 import { Text } from '../../../components/ui/text';
 import { HistoryList } from '../../../components/ui/history-list';
 import { Empty } from '../../../components/ui/empty';
-import { Input } from '../../../components/ui/input';
-import { restoringSearchBar } from '../../../shared/application/search-bar';
+import {
+  useListSearch,
+  type ListSearchPlacement,
+} from '../../../shared/application/list-search';
 import {
   useHistory,
   useHistorySearch,
   useHistoryStatus,
   type HistorySelection,
 } from '../queries/history';
-import { commitEntry, type HistoryEnd } from '@porcelain/client/history/rules';
+import {
+  commitEntry,
+  olderCommitSearch,
+  type HistoryEnd,
+} from '@porcelain/client/history/rules';
 import { historyStatus } from '../rules/status';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { GitMenu } from '../../git-actions';
@@ -33,7 +36,7 @@ type HistoryNavigationProps = {
   onOpen: (oid: string, workspace: string) => void;
   onOpenUncommitted?: (() => void) | undefined;
   active?: boolean;
-  search?: 'content' | 'top-bar';
+  search?: ListSearchPlacement;
 };
 
 export function HistoryNavigation(props: HistoryNavigationProps) {
@@ -58,10 +61,12 @@ function HistoryNavigationContent({
   const failed = AsyncResult.isFailure(history.result);
   const value = history.value;
   const search = useHistorySearch(selection, value);
-  const [searchBar] = useState(() => restoringSearchBar(search.query));
-  const [searchInput] = useState(() => ({
-    current: null as ComponentRef<typeof TextInput> | null,
-  }));
+  const searchField = useListSearch({
+    placement: searchPlace,
+    label: 'Search commits',
+    query: search.query,
+    onQuery: search.setQuery,
+  });
   const selectedCommit = selected ?? place.selected;
   const commits = search.commits;
   const open = (oid: string) => {
@@ -72,10 +77,7 @@ function HistoryNavigationContent({
     rows: commits.map((commit) => ({ key: commit.oid })),
     selected: selectedCommit,
     onOpen: open,
-    onSearch: () =>
-      searchPlace === 'top-bar'
-        ? searchBar.current?.focus()
-        : searchInput.current?.focus(),
+    onSearch: searchField.focus,
   });
   const statusValue = Option.getOrUndefined(AsyncResult.value(status.result));
   const branch = statusValue
@@ -83,33 +85,16 @@ function HistoryNavigationContent({
     : undefined;
   return (
     <Box collapsable={false} className="flex-1" surface="background">
-      {searchPlace === 'top-bar' ? (
-        <Stack.SearchBar
-          ref={searchBar}
-          placeholder="Search commits"
-          autoCapitalize="none"
-          hideWhenScrolling={false}
-          onChangeText={(event) => search.setQuery(event.nativeEvent.text)}
-          onCancelButtonPress={() => search.setQuery('')}
-        />
+      {searchField.topBar}
+      {searchField.field ? (
+        <Box paddingX={4} paddingY={2}>
+          {searchField.field}
+        </Box>
       ) : null}
       <HistoryList
-        key={place.resetId}
+        key={`${place.resetId}:${search.searching ? 'search' : 'history'}`}
         header={
           <Box gap={2} divider="bottom" paddingX={4} paddingY={3}>
-            {searchPlace === 'content' &&
-            (search.searching || (value?.commits.length ?? 0) > 0) ? (
-              <Input
-                ref={searchInput}
-                accessibilityLabel="Search commits"
-                placeholder="Search commits"
-                value={search.query}
-                onChangeText={search.setQuery}
-                autoCapitalize="none"
-                autoCorrect={false}
-                clearButtonMode="while-editing"
-              />
-            ) : null}
             <BranchStatus status={status} branch={branch} />
             <GitMenu selection={selection} />
             {value?.restarted ? (
@@ -125,7 +110,12 @@ function HistoryNavigationContent({
         {...(selectedCommit === undefined ? {} : { selected: selectedCommit })}
         highlighted={cursor.highlighted}
         {...(search.searching
-          ? { flat: true, empty: <Empty title={search.empty ?? ''} /> }
+          ? {
+              flat: true,
+              ...(search.empty === undefined
+                ? {}
+                : { empty: <Empty title={search.empty} /> }),
+            }
           : {
               scrollOffset: place.scrollOffset,
               onScrollOffset: (scrollOffset: number) =>
@@ -136,7 +126,7 @@ function HistoryNavigationContent({
           time: relativeTime(commit.author.timestamp, Date.now()),
         }))}
         loading={
-          !search.searching && (history.result.waiting || (!value && !failed))
+          (!value && !failed) || (!search.searching && history.result.waiting)
         }
         hasMore={!search.searching && value?.end.kind === 'more'}
         onLoadMore={history.readMore}
@@ -212,18 +202,14 @@ function SearchFooter({
   search: ReturnType<typeof useHistorySearch>;
 }) {
   const value = history.value;
-  if (
-    value &&
-    (search.pending ||
-      value.end.kind === 'reading' ||
-      value.end.kind === 'more')
-  )
+  const older = value && olderCommitSearch(value.end, search.pending);
+  if (older)
     return (
       <Box padding={4}>
         <Button
           label="Search older commits"
           variant="tonal"
-          pending={search.pending || value.end.kind === 'reading'}
+          pending={older.pending}
           onPress={search.searchOlder}
         />
       </Box>

@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { commitMatches, historySearch } from './search.ts';
+import { commitMatches, historySearch, olderCommitSearch } from './search.ts';
 
 const welcome = {
   oid: 'e22435d0c1a7f3b9e8d6c5b4a3f2e1d0c9b8a7f6',
@@ -61,4 +61,40 @@ test('a search without matches at the start of history says nothing matches', ()
       'fix',
     ).empty,
   ).toBe('No commits match.');
+});
+
+test('a search says nothing about matches before any commit is loaded', () => {
+  expect(
+    historySearch({ commits: [], end: { kind: 'reading' } }, 'fix').empty,
+  ).toBeUndefined();
+});
+
+test.each([
+  [
+    'older commits remain',
+    { kind: 'more' } as const,
+    false,
+    { pending: false },
+  ],
+  [
+    'a page is being read',
+    { kind: 'reading' } as const,
+    false,
+    { pending: true },
+  ],
+  ['a search is running', { kind: 'more' } as const, true, { pending: true }],
+  [
+    'history has ended',
+    { kind: 'end', message: 'Start of history.' } as const,
+    false,
+    undefined,
+  ],
+  [
+    'older commits failed',
+    { kind: 'failed', message: 'Older commits could not be loaded.' } as const,
+    false,
+    undefined,
+  ],
+])('searching older commits when %s', (_case, end, running, offer) => {
+  expect(olderCommitSearch(end, running)).toEqual(offer);
 });

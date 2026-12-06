@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { PendingButton } from '@/shared/views/pending-button';
+import { olderCommitSearch } from '@porcelain/client/history/rules';
 import { HistorySentinel } from '../adapters/history-sentinel';
 import { useVisibleRows } from '../adapters/visible-rows';
 import { mountedRows } from '../rules/visible-rows';
@@ -200,21 +201,21 @@ function HistoryEnd({ history }: { history: History }) {
 function SearchEnd({ history, search }: { history: History; search: Search }) {
   const end = history.end;
   if (end.kind === 'failed') return <HistoryStatus history={history} />;
-  const more = search.pending || end.kind === 'reading' || end.kind === 'more';
+  const older = olderCommitSearch(end, search.pending);
   return (
     <div className="flex flex-col items-start gap-2 px-2 py-3 text-2xs text-muted-foreground">
       {search.empty !== undefined && <p role="status">{search.empty}</p>}
-      {more && (
+      {older && (
         <PendingButton
           size="xs"
           variant="outline"
-          pending={search.pending || end.kind === 'reading'}
+          pending={older.pending}
           onClick={search.searchOlder}
         >
           Search older commits
         </PendingButton>
       )}
-      {!more && search.empty === undefined && end.kind === 'end' && (
+      {!older && search.empty === undefined && end.kind === 'end' && (
         <p>{end.message}</p>
       )}
     </div>

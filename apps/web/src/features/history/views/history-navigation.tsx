@@ -5,15 +5,10 @@ import {
   CircleDashedIcon,
   GitBranchIcon,
   GitGraphIcon,
-  SearchIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/input-group';
+import { SearchField } from '@/shared/views/search-field';
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import {
   useHistoryOverview,
@@ -64,27 +59,12 @@ export function HistoryNavigation({
         <BranchTracking tracking={tracking} />
       </section>
       {(history.commits.length > 0 || search.searching) && (
-        <div className="shrink-0 px-2 pt-2">
-          <InputGroup>
-            <InputGroupInput
-              type="search"
-              aria-label="Search commits"
-              placeholder="Search"
-              spellCheck={false}
-              autoComplete="off"
-              value={search.query}
-              onChange={(event) => search.setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && search.query.length > 0) {
-                  event.stopPropagation();
-                  search.setQuery('');
-                }
-              }}
-            />
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-          </InputGroup>
+        <div className="flex shrink-0 px-2 pt-2">
+          <SearchField
+            label="Search commits"
+            value={search.query}
+            onValueChange={search.setQuery}
+          />
         </div>
       )}
       <HistoryRestarted history={history} />

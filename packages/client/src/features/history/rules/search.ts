@@ -28,10 +28,15 @@ export function historySearch<Commit extends SearchableCommit>(
     searching: true,
     commits,
     empty:
-      commits.length > 0
+      commits.length > 0 || window.commits.length === 0
         ? undefined
         : window.end.kind === 'end'
           ? 'No commits match.'
           : `No matches in the latest ${window.commits.length} ${window.commits.length === 1 ? 'commit' : 'commits'}.`,
   };
+}
+
+export function olderCommitSearch(end: HistoryEnd, running: boolean) {
+  const pending = running || end.kind === 'reading';
+  return pending || end.kind === 'more' ? { pending } : undefined;
 }
