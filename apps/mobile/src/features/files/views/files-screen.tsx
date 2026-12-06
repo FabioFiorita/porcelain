@@ -3,7 +3,8 @@ import { WorkspaceGate, type Workspace } from '../../projects/index';
 import { useFileReview } from '../../workspace/index';
 import { useState } from 'react';
 import { useFileNavigation } from '../store';
-import { Stack, useIsFocused, useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import { useShownUnderSheets } from '../../../shared/application/screen-shown';
 import type { SearchBarCommands } from 'react-native-screens';
 import { Alert, type TextInput } from 'react-native';
 import type { ComponentRef } from 'react';
@@ -102,8 +103,7 @@ type FilesNavigationProps = {
 };
 
 function FilesNavigation(props: FilesNavigationProps) {
-  const focused = useIsFocused();
-  return focused ? (
+  return useShownUnderSheets() ? (
     <FilesNavigationView key={props.selected.key} {...props} />
   ) : null;
 }
