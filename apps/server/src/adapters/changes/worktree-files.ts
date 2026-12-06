@@ -10,8 +10,10 @@ import {
   syscall,
 } from '../files/guarded-filesystem-syscalls.ts';
 import {
+  type CheckoutPath,
   fileIdentity,
   inspectPath,
+  type InspectedPath,
   type GuardedPathFailure,
   readFailure,
   sameFile,
@@ -35,55 +37,108 @@ export const readWorktreeFiles = Effect.fn('readWorktreeFiles')(function* (
     index++
   )
     Queue.offerUnsafe(buffers, Buffer.alloc(options.chunkBytes));
-  const entries = yield* Effect.forEach(
-    unique,
-    (path) =>
-      Effect.acquireUseRelease(
-        Queue.take(buffers),
-        (buffer) => readEntry(root, path, maxDigestBytes, buffer),
-        (buffer) => Queue.offer(buffers, buffer),
-      ).pipe(
-        Effect.map((entry) => [path, entry] as const),
-        Effect.catch((error) =>
-          Effect.succeed([
-            path,
-            readFailure(error) === 'missing'
-              ? undefined
-              : ({ kind: 'unreadable' } satisfies WorktreeEntry),
-          ] as const),
-        ),
-      ),
+  const folders = yield* Effect.forEach(
+    Map.groupBy(unique, dirname),
+    ([folder, files]) =>
+      readFolder(root, folder, files, maxDigestBytes, {
+        buffers,
+        concurrency: options.concurrency,
+      }),
     { concurrency: options.concurrency },
   );
   return new Map<string, WorktreeEntry>(
-    entries.flatMap(([path, entry]): [string, WorktreeEntry][] =>
-      entry === undefined ? [] : [[path, entry]],
-    ),
+    folders
+      .flat()
+      .flatMap(([path, entry]): [string, WorktreeEntry][] =>
+        entry === undefined ? [] : [[path, entry]],
+      ),
   );
 });
 
-const readEntry = Effect.fn('readWorktreeFiles.readEntry')(function* (
+type FolderEntries = (readonly [string, WorktreeEntry | undefined])[];
+type ReadWorkers = { buffers: Queue.Queue<Buffer>; concurrency: number };
+
+function failedEntry(error: GuardedPathFailure): WorktreeEntry | undefined {
+  return readFailure(error) === 'missing' ? undefined : { kind: 'unreadable' };
+}
+
+const readFolder = (
   root: string,
+  folder: string,
+  files: readonly string[],
+  maxDigestBytes: number,
+  workers: ReadWorkers,
+) => {
+  const target = { root, path: folder === '.' ? '' : folder };
+  return inspectPath(target).pipe(
+    Effect.flatMap((before) =>
+      readInspectedFolder(before, target, files, maxDigestBytes, workers),
+    ),
+    Effect.catch((error) =>
+      Effect.succeed<FolderEntries>(
+        files.map((path) => [path, failedEntry(error)] as const),
+      ),
+    ),
+  );
+};
+
+const readInspectedFolder = Effect.fn('readWorktreeFiles.readInspectedFolder')(
+  function* (
+    before: InspectedPath,
+    target: CheckoutPath,
+    files: readonly string[],
+    maxDigestBytes: number,
+    workers: ReadWorkers,
+  ): Effect.fn.Return<FolderEntries> {
+    if (!before.info.isDirectory())
+      return files.map((path) => [path, undefined] as const);
+    const entries = yield* Effect.forEach(
+      files,
+      (path) =>
+        Effect.acquireUseRelease(
+          Queue.take(workers.buffers),
+          (buffer) => readEntry(before.path, path, maxDigestBytes, buffer),
+          (buffer) => Queue.offer(workers.buffers, buffer),
+        ).pipe(
+          Effect.catch((error) => Effect.succeed(failedEntry(error))),
+          Effect.map((entry) => [path, entry] as const),
+        ),
+      { concurrency: workers.concurrency },
+    );
+    if (!entries.some(([, entry]) => needsVerify(entry))) return entries;
+    return yield* verifyPath(before, target).pipe(
+      Effect.as(entries),
+      Effect.catch((error) =>
+        Effect.succeed(
+          entries.map(
+            ([path, entry]) =>
+              [path, needsVerify(entry) ? failedEntry(error) : entry] as const,
+          ),
+        ),
+      ),
+    );
+  },
+);
+
+function needsVerify(entry: WorktreeEntry | undefined) {
+  return entry?.kind === 'file' || entry?.kind === 'symlink';
+}
+
+const readEntry = Effect.fn('readWorktreeFiles.readEntry')(function* (
+  folder: string,
   path: string,
   maxDigestBytes: number,
   buffer: Buffer,
 ): Effect.fn.Return<WorktreeEntry | undefined, GuardedPathFailure> {
-  const parent = dirname(path);
-  const target = { root, path: parent === '.' ? '' : parent };
-  const before = yield* inspectPath(target);
-  if (!before.info.isDirectory()) return undefined;
-  const full = join(before.path, path.split('/').at(-1) ?? '');
-  if (!full.startsWith(before.path + sep)) return undefined;
+  const full = join(folder, path.split('/').at(-1) ?? '');
+  if (!full.startsWith(folder + sep)) return undefined;
   const info = yield* syscall(() => lstat(full, { bigint: true }));
   if (info.isSymbolicLink()) {
     const link = yield* syscall(() => readlink(full));
-    yield* verifyPath(before, target);
     return { kind: 'symlink', target: link, stamp: fileIdentity(info) };
   }
   if (!info.isFile()) return { kind: 'other' };
-  const read = yield* digestFile(full, info, maxDigestBytes, buffer);
-  if (read.kind === 'file') yield* verifyPath(before, target);
-  return read;
+  return yield* digestFile(full, info, maxDigestBytes, buffer);
 });
 
 export const stampPath = Effect.fn('stampPath')((path: string) =>
