@@ -189,56 +189,52 @@ it.effect(
     }),
 );
 
-it.effect(
-  'a queued writer takes precedence over a queued read after the admitted reads drain',
-  () =>
+describe.each([
+  { holder: 'reads at capacity', held: ['read', 'read'] as const },
+  { holder: 'a writer', held: ['write'] as const },
+])('behind $holder', ({ held }) => {
+  it.effect('admits a queued read before a write that queued after it', () =>
     Effect.gen(function* () {
       const lanes = yield* Layer.build(Lanes.layer).pipe(
         Effect.map((context) => Context.get(context, Lanes)),
         Effect.provideService(LaneOptions, options),
       );
       yield* Effect.addFinalizer(() => lanes.close());
-      const holding = yield* Deferred.make<void>();
-      const firstStarted = yield* Deferred.make<void>();
-      const secondStarted = yield* Deferred.make<void>();
+      const release = yield* Deferred.make<void>();
       const order: string[] = [];
-      const first = yield* Effect.forkChild(
-        lanes.run('repo', 'read', () =>
-          Deferred.succeed(firstStarted, undefined).pipe(
-            Effect.andThen(Deferred.await(holding)),
+      const holding = [];
+      for (const mode of held) {
+        const started = yield* Deferred.make<void>();
+        holding.push(
+          yield* Effect.forkChild(
+            lanes.run('repo', mode, () =>
+              Deferred.succeed(started, undefined).pipe(
+                Effect.andThen(Deferred.await(release)),
+              ),
+            ),
           ),
-        ),
-      );
-      const second = yield* Effect.forkChild(
-        lanes.run('repo', 'read', () =>
-          Deferred.succeed(secondStarted, undefined).pipe(
-            Effect.andThen(Deferred.await(holding)),
+        );
+        yield* Deferred.await(started);
+      }
+      const waiting = [];
+      for (const mode of ['read', 'write'] as const) {
+        waiting.push(
+          yield* Effect.forkChild(
+            lanes.run('repo', mode, () =>
+              Effect.sync(() => {
+                order.push(mode);
+              }),
+            ),
           ),
-        ),
-      );
-      yield* Deferred.await(firstStarted);
-      yield* Deferred.await(secondStarted);
-      const queuedRead = yield* Effect.forkChild(
-        lanes.run('repo', 'read', () =>
-          Effect.sync(() => {
-            order.push('read');
-          }),
-        ),
-      );
-      yield* Effect.yieldNow;
-      const queuedWrite = yield* Effect.forkChild(
-        lanes.run('repo', 'write', () =>
-          Effect.sync(() => {
-            order.push('write');
-          }),
-        ),
-      );
-      yield* Effect.yieldNow;
-      yield* Deferred.succeed(holding, undefined);
-      yield* Fiber.joinAll([first, second, queuedRead, queuedWrite]);
-      expect(order).toEqual(['write', 'read']);
+        );
+        yield* Effect.yieldNow;
+      }
+      yield* Deferred.succeed(release, undefined);
+      yield* Fiber.joinAll([...holding, ...waiting]);
+      expect(order).toEqual(['read', 'write']);
     }),
-);
+  );
+});
 
 it.effect(
   'a deadline answers before uncooperative IO settles but keeps the lane until cleanup',
