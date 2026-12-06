@@ -139,7 +139,15 @@ export function composeWalkthroughs(
     Layer.provideMerge(ports),
   );
   const engine = ClusterWorkflowEngine.layer.pipe(
-    Layer.provideMerge(SingleRunner.layer({ runnerStorage: 'memory' })),
+    Layer.provideMerge(
+      SingleRunner.layer({
+        runnerStorage: 'memory',
+        shardingConfig: {
+          entityTerminationTimeout:
+            context.settings.limits.agents.writerStopGrace,
+        },
+      }),
+    ),
     Layer.provide(NodeCrypto.layerDigest),
     Layer.orDie,
   );

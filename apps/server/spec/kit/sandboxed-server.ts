@@ -402,6 +402,9 @@ try {
             : {
                 ...settings.limits.inventory,
                 staleAfterMs: fixture.inventoryStaleAfterMs,
+                ...(sample === 'inventory-listing-timeout'
+                  ? { listingTimeout: Duration.millis(500) }
+                  : {}),
               },
           gitActions,
           reviews: {
