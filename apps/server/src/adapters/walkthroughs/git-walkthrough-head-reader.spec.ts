@@ -5,10 +5,7 @@ import { join } from 'node:path';
 import { NodeServices } from '@effect/platform-node';
 import { Effect, Layer } from 'effect';
 import { expect, it } from 'vite-plus/test';
-import {
-  BranchRangeReader,
-  ChangeStatusReader,
-} from '@porcelain/changes/ports';
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { WalkthroughHeadReader } from '@porcelain/walkthroughs/ports';
 import { withReadLease } from '@porcelain/effects/worktree';
 import { LIMITS } from '../../config/limits.ts';
@@ -25,22 +22,9 @@ it('returns a recoverable failure when content capture exceeds the Git output li
     writeFileSync(join(checkout, 'file.txt'), 'base\n');
     git('add', '--all');
     git('commit', '-qm', 'Base');
-    const base = git('rev-parse', 'HEAD');
-    const ranges = Layer.succeed(BranchRangeReader, {
-      readBranchRange: () =>
-        Effect.succeed({
-          kind: 'found' as const,
-          head: { oid: base, ref: 'refs/heads/main' },
-          base: { ref: 'refs/heads/main', oid: base },
-          mergeBaseOid: base,
-          commits: 0,
-          files: [],
-        }),
-      readBranchPatches: () => Effect.die('Unexpected patches'),
-      listBranchBases: () => Effect.die('Unexpected bases'),
-    });
     const status = Layer.succeed(ChangeStatusReader, {
       readStatus: () => Effect.die('Unexpected status'),
+      readBranchName: () => Effect.die('Unexpected branch name'),
       readSummary: () => Effect.die('Unexpected summary'),
       readBranchDetails: () => Effect.die('Unexpected branch details'),
     });
@@ -60,7 +44,7 @@ it('returns a recoverable failure when content capture exceeds the Git output li
       }).pipe(
         Effect.provide(
           gitWalkthroughHeadReaderLayer({ ...LIMITS.git, outputBytes: 1 }).pipe(
-            Layer.provide(Layer.merge(ranges, status)),
+            Layer.provide(status),
             Layer.provide(NodeServices.layer),
           ),
         ),

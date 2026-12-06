@@ -78,10 +78,7 @@ export function composeWalkthroughs(
     modelReader,
     gitWalkthroughHeadReaderLayer(context.settings.limits.git).pipe(
       Layer.provide(
-        Layer.mergeAll(
-          Layer.succeed(ChangeStatusReader, shared.changeStatusReader),
-          Layer.succeed(BranchRangeReader, shared.branchRangeReader),
-        ),
+        Layer.succeed(ChangeStatusReader, shared.changeStatusReader),
       ),
     ),
     Layer.succeed(WalkthroughStore, stores.walkthroughs),

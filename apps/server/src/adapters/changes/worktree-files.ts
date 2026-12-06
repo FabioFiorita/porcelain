@@ -1,12 +1,12 @@
-import { Effect, Queue, type Scope } from 'effect';
+import { Effect, Queue } from 'effect';
 import { createHash } from 'node:crypto';
 import type { BigIntStats } from 'node:fs';
 import { constants } from 'node:fs';
-import { lstat, readlink } from 'node:fs/promises';
+import { type FileHandle, lstat, readlink } from 'node:fs/promises';
 import { dirname, join, sep } from 'node:path';
 import type { WorktreeEntry } from '@porcelain/changes/models';
 import {
-  openGuardedFile,
+  openGuardedHandle,
   syscall,
 } from '../files/guarded-filesystem-syscalls.ts';
 import {
@@ -124,61 +124,70 @@ function needsVerify(entry: WorktreeEntry | undefined) {
   return entry?.kind === 'file' || entry?.kind === 'symlink';
 }
 
-const readEntry = Effect.fn('readWorktreeFiles.readEntry')(function* (
+const readEntry = (
   folder: string,
   path: string,
   maxDigestBytes: number,
   buffer: Buffer,
-): Effect.fn.Return<WorktreeEntry | undefined, GuardedPathFailure> {
+): Effect.Effect<WorktreeEntry | undefined, GuardedPathFailure> => {
   const full = join(folder, path.split('/').at(-1) ?? '');
-  if (!full.startsWith(folder + sep)) return undefined;
-  const info = yield* syscall(() => lstat(full, { bigint: true }));
-  if (info.isSymbolicLink()) {
-    const link = yield* syscall(() => readlink(full));
-    return { kind: 'symlink', target: link, stamp: fileIdentity(info) };
-  }
+  if (!full.startsWith(folder + sep)) return Effect.succeed(undefined);
+  return syscall(() => observeEntry(full, maxDigestBytes, buffer));
+};
+
+async function observeEntry(
+  full: string,
+  maxBytes: number,
+  buffer: Buffer,
+): Promise<WorktreeEntry> {
+  const info = await lstat(full, { bigint: true });
+  if (info.isSymbolicLink())
+    return {
+      kind: 'symlink',
+      target: await readlink(full),
+      stamp: fileIdentity(info),
+    };
   if (!info.isFile()) return { kind: 'other' };
-  return yield* digestFile(full, info, maxDigestBytes, buffer);
-});
+  const handle = await openGuardedHandle(full, constants.O_RDONLY);
+  try {
+    return await digestFile(handle, info, maxBytes, buffer);
+  } finally {
+    await handle.close();
+  }
+}
+
+async function digestFile(
+  handle: FileHandle,
+  classified: BigIntStats,
+  maxBytes: number,
+  buffer: Buffer,
+): Promise<WorktreeEntry> {
+  const opened = await handle.stat({ bigint: true });
+  if (!opened.isFile() || !sameFile(classified, opened))
+    return { kind: 'other' };
+  if (opened.size > BigInt(maxBytes)) return { kind: 'too-large' };
+  const size = Number(opened.size);
+  const hash = createHash('sha256');
+  let read = 0;
+  while (size === 0 || read < size) {
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, read);
+    if (bytesRead === 0) break;
+    read += bytesRead;
+    if (read > maxBytes) return { kind: 'too-large' };
+    hash.update(buffer.subarray(0, bytesRead));
+  }
+  const after = await handle.stat({ bigint: true });
+  if (!unchanged(opened, after)) return { kind: 'other' };
+  return {
+    kind: 'file',
+    digest: hash.digest('hex'),
+    stamp: fileIdentity(after),
+  };
+}
 
 export const stampPath = Effect.fn('stampPath')((path: string) =>
   syscall(() => lstat(path, { bigint: true })).pipe(
     Effect.map(fileIdentity),
     Effect.catch(() => Effect.succeed(undefined)),
   ),
-);
-
-const digestFile = Effect.fn('readWorktreeFiles.digestFile')(
-  (full: string, classified: BigIntStats, maxBytes: number, buffer: Buffer) =>
-    Effect.scoped(
-      Effect.gen(function* (): Effect.fn.Return<
-        WorktreeEntry,
-        GuardedPathFailure,
-        Scope.Scope
-      > {
-        const handle = yield* openGuardedFile(full, constants.O_RDONLY);
-        const opened = yield* syscall(() => handle.stat({ bigint: true }));
-        if (!opened.isFile() || !sameFile(classified, opened))
-          return { kind: 'other' };
-        if (opened.size > BigInt(maxBytes)) return { kind: 'too-large' };
-        const hash = createHash('sha256');
-        let read = 0;
-        for (;;) {
-          const { bytesRead } = yield* syscall(() =>
-            handle.read(buffer, 0, buffer.length, read),
-          );
-          if (bytesRead === 0) break;
-          read += bytesRead;
-          if (read > maxBytes) return { kind: 'too-large' };
-          hash.update(buffer.subarray(0, bytesRead));
-        }
-        const after = yield* syscall(() => handle.stat({ bigint: true }));
-        if (!unchanged(opened, after)) return { kind: 'other' };
-        return {
-          kind: 'file',
-          digest: hash.digest('hex'),
-          stamp: fileIdentity(after),
-        };
-      }),
-    ),
 );
