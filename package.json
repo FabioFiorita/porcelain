@@ -31,6 +31,7 @@
     "check": "vp run check:static && vp run check:unit",
     "test:rules": "node architecture/rule-tests.mjs",
     "features:check": "node scripts/feature-maps.ts",
+    "agent-text:check": "node scripts/agent-text.ts",
     "desktop:build": "node scripts/build-desktop.ts",
     "dev:mobile": "pnpm --filter @porcelain/mobile dev",
     "check:static": "node ci/check-plan.ts static",

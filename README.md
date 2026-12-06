@@ -69,7 +69,7 @@ Porcelain has no account, no analytics and no server of its own. Your code stays
 
 ## Contributing
 
-Bug reports and ideas are welcome in [issues](https://github.com/FabioFiorita/porcelain/issues). Before you open a pull request, read [CONTRIBUTING.md](CONTRIBUTING.md): it covers the architecture, developing from source, and how changes are verified.
+Bug reports and ideas are welcome in [issues](https://github.com/FabioFiorita/porcelain/issues). Before you open a pull request, read [AGENTS.md](AGENTS.md): it holds the judgment calls the automated checks cannot make, and `pnpm check:local` runs those checks.
 
 ## License and thanks
 

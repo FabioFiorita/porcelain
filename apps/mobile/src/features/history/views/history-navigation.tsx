@@ -24,6 +24,7 @@ type HistoryNavigationProps = {
   workspace: string;
   selected?: string | undefined;
   onOpen: (oid: string, workspace: string) => void;
+  onOpenUncommitted?: (() => void) | undefined;
   active?: boolean;
 };
 
@@ -38,6 +39,7 @@ function HistoryNavigationContent({
   workspace,
   selected,
   onOpen,
+  onOpenUncommitted,
 }: HistoryNavigationProps) {
   const [place, setPlace] = useAtom(
     historyPlace({ ...selection, kind: 'commits' }),
@@ -78,7 +80,7 @@ function HistoryNavigationContent({
         }
         {...(branch?.uncommitted === undefined
           ? {}
-          : { uncommitted: branch.uncommitted })}
+          : { uncommitted: branch.uncommitted, onOpenUncommitted })}
         {...(selectedCommit === undefined ? {} : { selected: selectedCommit })}
         highlighted={cursor.highlighted}
         scrollOffset={place.scrollOffset}

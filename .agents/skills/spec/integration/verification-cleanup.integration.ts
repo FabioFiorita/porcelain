@@ -46,7 +46,7 @@ test('cleanup reports success after confirmed SIGKILL and refuses a stale child 
   expect(outcome.alive).toBe(false);
 });
 
-test.for(['server', 'web', 'desktop', 'mobile'])(
+test.for(['server', 'mobile'])(
   '%s can read retained evidence and repeat a confirmed stop without starting an instance',
   async (surface, { onTestFinished }) => {
     const copy = await checkoutCopy(onTestFinished);

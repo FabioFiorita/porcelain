@@ -106,7 +106,11 @@ export function useRoute() {
 }
 
 export function useRootNavigationState() {
-  return { key: 'root' };
+  return {
+    key: 'root',
+    index: 0,
+    routes: [{ key: pathname, name: pathname, params }],
+  };
 }
 
 export function useNavigationContainerRef() {

@@ -127,13 +127,16 @@ export const preferencesSchema = Schema.Unknown.pipe(
     }),
   ),
 );
-export function readPreferences(value: string | null): Preferences {
+export function readPreferences(
+  value: string | null,
+  unsaved: Preferences = defaultPreferences,
+): Preferences {
   return value === null
-    ? defaultPreferences
+    ? unsaved
     : Option.getOrElse(
         Schema.decodeUnknownOption(Schema.fromJsonString(preferencesSchema))(
           value,
         ),
-        () => defaultPreferences,
+        () => unsaved,
       );
 }

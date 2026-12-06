@@ -234,13 +234,15 @@ it('moves a folder named with a trailing slash with its open draft, and explains
     expect(subject.registry.get(editing)).toEqual({
       pending: false,
       failure: undefined,
+      error: undefined,
     });
     await expect(
       subject.execute({ kind: 'trash', path: 'destination/gone/' }),
     ).rejects.toBeDefined();
-    expect(subject.registry.get(editing)).toEqual({
+    expect(subject.registry.get(editing)).toMatchObject({
       pending: false,
       failure: 'destination/gone is no longer in the worktree.',
+      error: { _tag: 'RequestError' },
     });
     expect(sent).toEqual([
       { kind: 'move', path: 'source', destination: 'destination' },

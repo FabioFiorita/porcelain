@@ -199,6 +199,7 @@ export const editFile = Atom.family(
 export type FileEditing = {
   readonly pending: boolean;
   readonly failure: string | undefined;
+  readonly error: unknown;
 };
 
 export const fileEditing = Atom.family(
@@ -206,6 +207,7 @@ export const fileEditing = Atom.family(
     commandView(editFile(input), (result): FileEditing => ({
       pending: result.waiting,
       failure: settledFailure(result, fileErrorMessage),
+      error: settledFailure(result, (error) => error),
     })),
 );
 export const retainFileDraft = Atom.family(

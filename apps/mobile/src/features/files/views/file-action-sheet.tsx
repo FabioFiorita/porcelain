@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createEntryErrorMessage } from '@porcelain/client/files/rules';
 import { Field } from '../../../components/ui/field';
 import { Input } from '../../../components/ui/input';
 import { Button } from '../../../components/ui/button';
@@ -92,11 +93,22 @@ function ActionForm({
           value={value}
           onChangeText={setValue}
           disabled={pending}
+          autoFocus
           autoCapitalize="none"
           autoCorrect={false}
+          autoComplete="off"
+          spellCheck={false}
         />
       </Field>
-      {attempted && edit.failure ? <ErrorState message={edit.failure} /> : null}
+      {attempted && edit.failure ? (
+        <ErrorState
+          message={
+            action.kind === 'create'
+              ? createEntryErrorMessage(action.folder, value, edit.error)
+              : edit.failure
+          }
+        />
+      ) : null}
       <Button
         testID="file-action-submit"
         label={action.kind === 'move' ? 'Rename' : 'Create'}

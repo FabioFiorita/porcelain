@@ -9,7 +9,11 @@ export {
   type TreeAction,
 } from './tree-actions.ts';
 export { type FilesScope } from './scope.ts';
-export { fileErrorMessage, surfaceErrorMessage } from './error-message.ts';
+export {
+  createEntryErrorMessage,
+  fileErrorMessage,
+  surfaceErrorMessage,
+} from './error-message.ts';
 export {
   fileTreeAncestors,
   fileTreeExpansion,

@@ -1,5 +1,5 @@
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
-import { useIsFocused } from 'expo-router';
+import { useShownUnderSheets } from './screen-shown';
 import { Atom } from 'effect/reactivity';
 import type { TopBarAction } from '../../components/ui/top-bar-items';
 import {
@@ -18,7 +18,7 @@ export function TopBarActions({
   owner: TopBarOwner;
   actions: readonly TopBarAction[];
 }) {
-  const focused = useIsFocused();
+  const focused = useShownUnderSheets();
   useAtomMount(focused ? topBarPublication({ owner, actions }) : nothing);
   return null;
 }
