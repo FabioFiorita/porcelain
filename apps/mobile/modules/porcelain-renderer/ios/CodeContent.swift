@@ -17,19 +17,22 @@ struct CodeContent: View {
   var body: some View {
     if model.fit { fitted } else { scrolling }
   }
+  // Context lines in a diff keep an empty marker slot so their code lines up with the +/− rows.
+  private var marked: Bool { model.lines.contains { $0.kind == "added" || $0.kind == "removed" } }
   private var gutterWidth: CGFloat {
     textWidth(AttributedString(String(repeating: "0", count: model.gutterDigits)), fallbackFont: codeFont) + model.tokens.inset
   }
   // A page of diffs scrolls vertically itself, so a fitted surface draws every row and reports its height to its layout node.
   @ViewBuilder private var fitted: some View {
     let gutterWidth = self.gutterWidth
+    let marked = self.marked
     let width = model.viewportWidth
     if width > 0 {
       let contentWidth = model.wrap ? width : model.lines.reduce(width) { width, line in
-        max(width, rowWidth(line, gutterWidth: gutterWidth))
+        max(width, rowWidth(line, gutterWidth: gutterWidth, marked: marked))
       }
       let rows = VStack(alignment: .leading, spacing: 0) {
-        ForEach(model.lines) { line in lineView(line, gutterWidth: gutterWidth) }
+        ForEach(model.lines) { line in lineView(line, gutterWidth: gutterWidth, marked: marked) }
       }
       .frame(width: contentWidth, alignment: .leading)
       .padding(.vertical, model.tokens.spacing)
@@ -49,14 +52,15 @@ struct CodeContent: View {
   }
   @ViewBuilder private var scrolling: some View {
     let gutterWidth = self.gutterWidth
+    let marked = self.marked
     GeometryReader { viewport in
       // A lazy stack takes its ideal width from its first row, which can be much shorter than a later code line.
       let contentWidth = model.wrap ? viewport.size.width : model.lines.reduce(viewport.size.width) { width, line in
-        max(width, rowWidth(line, gutterWidth: gutterWidth))
+        max(width, rowWidth(line, gutterWidth: gutterWidth, marked: marked))
       }
       ScrollView(model.wrap ? [.vertical] : [.vertical, .horizontal]) {
         LazyVStack(alignment: .leading, spacing: 0) {
-          ForEach(model.lines) { line in lineView(line, gutterWidth: gutterWidth) }
+          ForEach(model.lines) { line in lineView(line, gutterWidth: gutterWidth, marked: marked) }
         }
         .scrollTargetLayout(isEnabled: model.initialLine != nil)
         .frame(width: contentWidth, alignment: .leading)
@@ -71,13 +75,13 @@ struct CodeContent: View {
     }
     .background(model.background)
   }
-  @ViewBuilder private func lineView(_ line: CodeLine, gutterWidth: CGFloat) -> some View {
+  @ViewBuilder private func lineView(_ line: CodeLine, gutterWidth: CGFloat, marked: Bool) -> some View {
     if line.kind == "gap" {
       Button(line.text) { expand(line.id) }
         .font(captionFont).foregroundStyle(model.muted).padding(model.tokens.blockPadding)
         .buttonStyle(.glass)
     } else {
-      row(line, gutterWidth: gutterWidth)
+      row(line, gutterWidth: gutterWidth, marked: marked)
     }
   }
   private func restore() {
@@ -93,20 +97,19 @@ struct CodeContent: View {
     }
     return ceil(measured.size().width)
   }
-  private func rowWidth(_ line: CodeLine, gutterWidth: CGFloat) -> CGFloat {
+  private func rowWidth(_ line: CodeLine, gutterWidth: CGFloat, marked: Bool) -> CGFloat {
     if line.kind == "gap" {
       return textWidth(AttributedString(line.text), fallbackFont: captionFont) + 2 * model.tokens.blockPadding
     }
-    let marker = line.kind == "added" || line.kind == "removed"
-    let gutters = model.lineNumbers ? (line.oldLine != nil || marker ? 2 : 1) : 0
-    let gaps = gutters + (marker ? 1 : 0)
+    let gutters = model.lineNumbers ? (line.oldLine != nil || line.kind == "added" || line.kind == "removed" ? 2 : 1) : 0
+    let gaps = gutters + (marked ? 1 : 0)
     return textWidth(highlight(line), fallbackFont: codeFont)
       + CGFloat(gutters) * gutterWidth
-      + (marker ? codeSize : 0)
+      + (marked ? codeSize : 0)
       + CGFloat(gaps) * model.tokens.spacing
       + 2 * model.tokens.spacing
   }
-  func row(_ line: CodeLine, gutterWidth: CGFloat) -> some View {
+  func row(_ line: CodeLine, gutterWidth: CGFloat, marked: Bool) -> some View {
     let location = model.location(line)
     let side = location?.side
     let number = location?.line
@@ -121,8 +124,8 @@ struct CodeContent: View {
         }
         Text(line.newLine.map(String.init) ?? " ").frame(width: gutterWidth, alignment: .leading)
       }
-      if line.kind == "added" || line.kind == "removed" {
-        Text(line.kind == "added" ? "+" : "−").frame(width: codeSize)
+      if marked {
+        Text(line.kind == "added" ? "+" : line.kind == "removed" ? "−" : " ").frame(width: codeSize)
       }
       Text(highlight(line)).foregroundStyle(model.foreground)
         .fixedSize(horizontal: !model.wrap, vertical: true)

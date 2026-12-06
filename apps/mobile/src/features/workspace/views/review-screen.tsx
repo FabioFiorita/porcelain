@@ -294,7 +294,7 @@ function ChangedFiles({
       {snapshot.kind === 'branch' ? (
         <Text variant="caption" tone="muted">
           {branch?.base
-            ? `${branch.head.branch ?? 'Detached HEAD'} compared with ${branch.base.ref} · ${branch.commits} commits`
+            ? `${branch.head.branch ? refLabel(branch.head.branch) : 'Detached HEAD'} compared with ${refLabel(branch.base.ref)} · ${branch.commits} commits`
             : 'No comparison base is available. Choose a base from the Branch menu.'}
         </Text>
       ) : null}

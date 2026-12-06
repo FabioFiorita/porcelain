@@ -1,3 +1,4 @@
+import { clockTime } from '@porcelain/client/history/rules';
 import { PendingButton } from '@/shared/views/pending-button';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -182,7 +183,7 @@ export function PairDevice({
             <p className="text-xs leading-4.25 text-muted-foreground">
               Works once, until{' '}
               <span className="tabular-nums">
-                {new Date(issued.expiresAt).toLocaleTimeString()}
+                {clockTime(issued.expiresAt)}
               </span>
               {issuedRoute && <>, through {remoteRouteTitles[issuedRoute]}</>}.
             </p>

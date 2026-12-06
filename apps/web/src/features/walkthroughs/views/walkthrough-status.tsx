@@ -4,6 +4,7 @@ import {
   walkthroughFailureCopy,
   type WalkthroughStatusInput,
 } from '@porcelain/client/walkthroughs/rules';
+import { absoluteTime } from '@porcelain/client/history/rules';
 import type { ReactNode } from 'react';
 import { CheckIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -113,7 +114,7 @@ export function WalkthroughStatus({
         <p className="text-caption text-muted-foreground">
           Last written{' '}
           <time dateTime={run.state.writtenAt}>
-            {new Date(run.state.writtenAt).toLocaleString()}
+            {absoluteTime(run.state.writtenAt)}
           </time>
         </p>
       )}
@@ -186,7 +187,7 @@ export function WalkthroughStatus({
           {progress.entries.map((entry, index) => (
             <li key={`${entry.at}:${index}`}>
               <time dateTime={entry.at} className="mr-2 font-mono">
-                {new Date(entry.at).toLocaleString()}
+                {absoluteTime(entry.at)}
               </time>
               {entry.message}
             </li>

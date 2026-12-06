@@ -6,6 +6,7 @@ import {
   walkthroughFailureCopy,
   type WalkthroughStatusInput,
 } from '@porcelain/client/walkthroughs/rules';
+import { absoluteTime } from '@porcelain/client/history/rules';
 import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Text } from '../../../components/ui/text';
@@ -40,7 +41,7 @@ export function WalkthroughStatus({
         <Box gap={2} className="w-full">
           {progress.entries.map((entry, index) => (
             <Text key={`${entry.at}:${index}`} variant="secondary" tone="muted">
-              {new Date(entry.at).toLocaleString()} · {entry.message}
+              {absoluteTime(entry.at)} · {entry.message}
             </Text>
           ))}
           {progress.entries.length === 0 && (
@@ -63,7 +64,7 @@ export function WalkthroughStatus({
       <Box gap={1}>
         <Text variant="secondary" tone="muted" accessibilityLiveRegion="polite">
           {[
-            `Saved ${new Date(run.state.writtenAt).toLocaleString()}`,
+            `Saved ${absoluteTime(run.state.writtenAt)}`,
             freshness ? walkthroughFreshnessText(freshness) : undefined,
           ]
             .filter(Boolean)
@@ -96,7 +97,7 @@ export function WalkthroughStatus({
       )}
       {run.state.status === 'ready' && (
         <Text variant="secondary" tone="muted">
-          Last written {new Date(run.state.writtenAt).toLocaleString()}
+          Last written {absoluteTime(run.state.writtenAt)}
         </Text>
       )}
       {reused && !requesting && (
