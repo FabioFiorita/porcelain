@@ -17,61 +17,42 @@ export const readWorkingTree = Effect.fn('Git.readWorkingTree')(function* (
   });
   const read = (args: readonly string[], options: GitReadOptions = {}) =>
     gitRead(checkout, args, limits, options);
-  const headOid = (yield* read(['rev-parse', 'HEAD'])).toString('utf8').trim();
-  const headTreeOid = (yield* read(['rev-parse', `${headOid}^{tree}`]))
+  const answer = (args: readonly string[]) =>
+    read(args).pipe(Effect.map((output) => output.toString('utf8').trim()));
+  const [head, filters, index, objects] = yield* Effect.all(
+    [
+      answer(['rev-parse', 'HEAD', 'HEAD^{tree}']),
+      checkConversionFilters(checkout, limits, true),
+      answer(['rev-parse', '--path-format=absolute', '--git-path', 'index']),
+      answer(['rev-parse', '--path-format=absolute', '--git-path', 'objects']),
+    ],
+    { concurrency: 'unbounded' },
+  );
+  const [headOid = '', headTreeOid = ''] = head.split('\n');
+  const storage = {
+    indexFile: path.join(folder, 'index'),
+    objectDirectory: path.join(folder, 'objects'),
+    alternateObjectDirectory: objects,
+  };
+  yield* fs.makeDirectory(storage.objectDirectory);
+  if (yield* fs.exists(index)) yield* fs.copyFile(index, storage.indexFile);
+  else yield* read(['read-tree', 'HEAD'], { storage });
+  yield* read(['add', '--all', '--', ':/'], {
+    storage,
+    config: [
+      ...filters,
+      'core.hooksPath=/dev/null',
+      'core.splitIndex=false',
+      'maintenance.auto=false',
+      'gc.auto=0',
+    ],
+  });
+  const treeOid = (yield* read(['write-tree'], {
+    storage,
+    config: ['core.splitIndex=false'],
+  }))
     .toString('utf8')
     .trim();
-  const filters = yield* checkConversionFilters(checkout, limits, true);
-  const status = yield* read([
-    'status',
-    '--porcelain=v1',
-    '-z',
-    '--untracked-files=all',
-  ]);
-  let treeOid = headTreeOid;
-  let storage: GitReadOptions['storage'];
-  if (status.length > 0) {
-    const index = (yield* read([
-      'rev-parse',
-      '--path-format=absolute',
-      '--git-path',
-      'index',
-    ]))
-      .toString('utf8')
-      .trim();
-    const objects = (yield* read([
-      'rev-parse',
-      '--path-format=absolute',
-      '--git-path',
-      'objects',
-    ]))
-      .toString('utf8')
-      .trim();
-    storage = {
-      indexFile: path.join(folder, 'index'),
-      objectDirectory: path.join(folder, 'objects'),
-      alternateObjectDirectory: objects,
-    };
-    yield* fs.makeDirectory(storage.objectDirectory);
-    if (yield* fs.exists(index)) yield* fs.copyFile(index, storage.indexFile);
-    else yield* read(['read-tree', 'HEAD'], { storage });
-    yield* read(['add', '--all', '--', ':/'], {
-      storage,
-      config: [
-        ...filters,
-        'core.hooksPath=/dev/null',
-        'core.splitIndex=false',
-        'maintenance.auto=false',
-        'gc.auto=0',
-      ],
-    });
-    treeOid = (yield* read(['write-tree'], {
-      storage,
-      config: ['core.splitIndex=false'],
-    }))
-      .toString('utf8')
-      .trim();
-  }
   if (baseOid === undefined)
     return {
       treeOid,
@@ -103,10 +84,7 @@ export const readWorkingTree = Effect.fn('Git.readWorkingTree')(function* (
       treeOid,
       '--',
     ],
-    {
-      ...(storage === undefined ? {} : { storage }),
-      maxBytes: limits.inspection.diffBatchBytes,
-    },
+    { storage, maxBytes: limits.inspection.diffBatchBytes },
   );
   const sections = yield* parseDiff(output, limits);
   return {

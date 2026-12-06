@@ -11,6 +11,7 @@ import {
   readCheckoutStatus,
   readWorktreeSummary,
   readBranchDetails,
+  readHeadBranch,
 } from '@porcelain/git/inspection';
 import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { readGitEffect, settleGitFailures } from '../../runtime/git-io.ts';
@@ -65,6 +66,16 @@ export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
                   }).pipe(provideGit),
                 ),
               ),
+            ),
+        ),
+        readBranchName: Effect.fn('GitChangeStatusReader.readBranchName')(
+          (input: ReadWorktreeStatusInput) =>
+            readGitEffect(
+              input.worktreeId,
+              Effect.gen(function* () {
+                const { checkout, limits } = yield* open(input.worktreeId);
+                return yield* readHeadBranch(checkout, limits);
+              }).pipe(provideGit),
             ),
         ),
         readBranchDetails: Effect.fn('GitChangeStatusReader.readBranchDetails')(

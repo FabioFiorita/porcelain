@@ -223,6 +223,7 @@ const fixture = Effect.fn(function* (progress?: string) {
     Layer.succeed(ChangeStatusReader, {
       readSummary: () => Effect.die('Summary is not part of queued actions'),
       readStatus: unused,
+      readBranchName: unused,
       readBranchDetails: unused,
     }),
     Layer.succeed(WorktreeSideReader, {

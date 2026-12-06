@@ -16,6 +16,9 @@ export interface ChangeStatusReader {
   readStatus(
     input: ReadWorktreeStatusInput,
   ): Effect.Effect<ChangeStatusObservation, GitIoFailure, WorktreeRead>;
+  readBranchName(
+    input: ReadWorktreeStatusInput,
+  ): Effect.Effect<string | undefined, GitIoFailure, WorktreeRead>;
   readBranchDetails(
     input: BranchDetailsRequest,
   ): Effect.Effect<BranchDetails, GitIoFailure, WorktreeRead>;

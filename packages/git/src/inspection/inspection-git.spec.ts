@@ -6,6 +6,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { readBranchDetails, readCheckoutStatus } from './inspection-git.ts';
+import { readHeadBranch } from './commands/read-head-branch.ts';
 import { gitLimits } from '../../spec/fixtures/git-limits.ts';
 
 let checkout: string;
@@ -86,6 +87,43 @@ describe('native checkout inspection', () => {
       headCommit: { subject: 'Base', body: 'Body' },
     });
   });
+
+  it.each([
+    { state: 'a branch', expected: 'main', arrange: () => undefined },
+    {
+      state: 'a branch that shares its name with a tag',
+      expected: 'topic',
+      arrange: () => {
+        git('tag', 'topic');
+        git('switch', '-qc', 'topic');
+      },
+    },
+    {
+      state: 'a detached head',
+      expected: undefined,
+      arrange: () => git('switch', '-q', '--detach'),
+    },
+    {
+      state: 'an unborn branch',
+      expected: 'fresh',
+      arrange: () => git('switch', '-q', '--orphan', 'fresh'),
+    },
+  ])(
+    'names the same branch as status on $state',
+    async ({ expected, arrange }) => {
+      arrange();
+      const [branch, status] = await run(
+        Effect.flatMap(session(), (opened) =>
+          Effect.all([
+            readHeadBranch(opened, gitLimits),
+            readCheckoutStatus(opened, gitLimits),
+          ]),
+        ),
+      );
+      expect(branch).toBe(expected);
+      expect(branch).toBe(status.branch?.name ?? undefined);
+    },
+  );
 
   it('honors interruption during checkout verification before returning a status', async () => {
     const exit = await run(
