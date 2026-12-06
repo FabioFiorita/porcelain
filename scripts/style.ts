@@ -69,7 +69,6 @@ export async function checkStyle(
     '.agents/skills/web-verify/scripts',
     '.agents/skills/desktop-verify/scripts',
     '.agents/skills/mobile-verify/scripts',
-    '.agents/skills/bug-loop/scripts',
   ].filter((root) => existsSync(root));
   const webRoots = [
     'apps/web/src',

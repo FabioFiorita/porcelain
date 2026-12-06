@@ -56,7 +56,6 @@ const sourceRoots = [
   '.agents/skills/desktop-verify/scripts',
   'apps/mobile/spec',
   '.agents/skills/mobile-verify/scripts',
-  '.agents/skills/bug-loop/scripts',
   'ci',
 ].filter((root) => existsSync(join(repositoryRoot, root)));
 const mobileRoots = ['apps/mobile/src'];
