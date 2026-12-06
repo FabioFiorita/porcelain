@@ -1,0 +1,31 @@
+name: Install bubblewrap
+description: Install Ubuntu's bubblewrap package, downloading it from the Ubuntu archive once per runner image.
+runs:
+  using: composite
+  steps:
+    - name: Name the package cache after this runner image
+      id: image
+      shell: bash
+      run: echo "key=bubblewrap-${ImageOS:?}-${ImageVersion:?}-$RUNNER_ARCH" >> "$GITHUB_OUTPUT"
+    - name: Restore the bubblewrap package downloaded on this runner image
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ runner.temp }}/bubblewrap
+        key: ${{ steps.image.outputs.key }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: ./.github/actions/setup-apt-mirrors
+    - name: Download bubblewrap from the Ubuntu archive
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        sudo apt-get update
+        mkdir -p "$RUNNER_TEMP/bubblewrap"
+        cd "$RUNNER_TEMP/bubblewrap"
+        apt-get download bubblewrap
+    - name: Install bubblewrap
+      shell: bash
+      run: |
+        package=("$RUNNER_TEMP"/bubblewrap/bubblewrap_*.deb)
+        dpkg-deb --field "${package[@]}" Version Depends
+        sudo dpkg --install "${package[@]}"
