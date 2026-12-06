@@ -9,6 +9,7 @@ import {
   lstatSync,
   mkdirSync,
   renameSync,
+  utimesSync,
 } from 'node:fs';
 import { join, relative } from 'node:path';
 import { NodeServices } from '@effect/platform-node';
@@ -89,6 +90,20 @@ it('changes identity on edits, additions and deletions but not ignored files', a
   expect(added.treeOid).not.toBe(edited.treeOid);
   rmSync(join(checkout, 'deleted.txt'));
   expect((await capture()).treeOid).not.toBe(added.treeOid);
+});
+
+it('captures a same-size edit stamped with the same second as the index', async () => {
+  const second = 1_700_000_000;
+  git('config', 'core.trustctime', 'false');
+  write('racy.txt', 'before\n');
+  utimesSync(join(checkout, 'racy.txt'), second, second);
+  git('add', 'racy.txt');
+  write('racy.txt', 'edited\n');
+  utimesSync(join(checkout, 'racy.txt'), second, second);
+  utimesSync(join(checkout, '.git', 'index'), second, second);
+  const { treeOid } = await capture();
+  git('add', '--all');
+  expect(treeOid).toBe(git('write-tree'));
 });
 
 it('leaves every checkout and Git metadata byte untouched, including a split index', async () => {
