@@ -59,14 +59,17 @@ function unansweredRequest(
     error.reason.cause instanceof RequestError
   )
     return Effect.succeed(error.reason.cause);
-  if (response === undefined)
+  if (response === undefined) {
+    const cause =
+      error.reason._tag === 'TransportError' ? error.reason.cause : error;
     return Effect.succeed(
       new ConnectionError({
         message: 'Could not reach Porcelain. Try again.',
-        cause:
-          error.reason._tag === 'TransportError' ? error.reason.cause : error,
+        cause,
+        sent: cause instanceof ConnectionError ? cause.sent : undefined,
       }),
     );
+  }
   return Effect.map(
     Effect.orElseSucceed(response.json, () => undefined),
     (body: unknown) => {

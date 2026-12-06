@@ -80,7 +80,18 @@ export function createRouteTransport(
   const transport: Transport = async (path, init) => {
     const options = { ...(init?.signal ? { signal: init.signal } : {}) };
     const route = await Effect.runPromise(
-      select().pipe(Effect.provideService(Clock.Clock, clock)),
+      select().pipe(
+        Effect.catchTag('ConnectionError', (error) =>
+          Effect.fail(
+            new ConnectionError({
+              message: error.message,
+              cause: error,
+              sent: false,
+            }),
+          ),
+        ),
+        Effect.provideService(Clock.Clock, clock),
+      ),
       options,
     );
     const read =
