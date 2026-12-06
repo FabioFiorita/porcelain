@@ -1,6 +1,5 @@
 import { Effect } from 'effect';
 import { RequestContext } from '../request-context.ts';
-import { RequestError } from '../../runtime/errors/request-error.ts';
 import type { CheckLocalRequestUseCasePort } from '../../ports/check-local-request-use-case-port.ts';
 import { headerValue } from './header-value.ts';
 
@@ -22,19 +21,6 @@ function askedFromThisComputer(options: LocalDeviceOptions) {
       fetchSite: headerValue(context.request.headers['sec-fetch-site']),
     });
     return verdict.kind === 'local';
-  });
-}
-
-export function requireLocalDevice(options: LocalDeviceOptions) {
-  return Effect.gen(function* () {
-    if (!(yield* askedFromThisComputer(options)))
-      return yield* Effect.die(
-        new RequestError({
-          statusCode: 403,
-          message:
-            'Sharing is managed from a browser on the computer that runs Porcelain',
-        }),
-      );
   });
 }
 

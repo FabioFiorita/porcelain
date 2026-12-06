@@ -22,7 +22,11 @@ import {
   SettingsSection,
 } from '@/shared/views/settings-section';
 import { useForgetRemote } from '../commands/remotes';
-import { useRemoteStatus } from '../queries/remotes';
+import {
+  useRemoteEnvironment,
+  useRemoteName,
+  useRemoteStatus,
+} from '../queries/remotes';
 import { remoteStatusVariant } from '../rules/remotes';
 import { useRemoteConnection, useSavedEnvironments } from '../store';
 import { SavedWaysIn } from './saved-ways-in';
@@ -32,13 +36,14 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { ComputerIdentity } from './computer-identity';
 import { ConnectionHistory } from './connection-history';
 import { WaysIn } from './ways-in';
 import { RemoteServiceUpdate } from './service-update';
 
 export function RemoteComputerName({ remote }: { remote: Remote }) {
   const status = useRemoteStatus(remote);
-  const name = status.kind === 'online' ? status.name : remote.name;
+  const name = useRemoteName(remote, status);
   return <TruncatedText text={name} className="block min-w-0" />;
 }
 
@@ -81,65 +86,70 @@ function RemoteDetails({
   const entry = useRemoteConnection(remote.environmentId);
   const forget = useForgetRemote(remote, onForgotten);
   const online = status.kind === 'online';
-  const name = online ? status.name : remote.name;
+  const environment = useRemoteEnvironment(entry?.connection);
+  const name = useRemoteName(remote, status);
   const note = remoteStatusNote(status);
   return (
     <>
       <SettingsSection id="overview" title="Overview">
         <SettingsGroup>
-          <Item>
-            <ItemContent>
+          <ComputerIdentity
+            editing={
+              online && entry && environment
+                ? { connection: entry.connection, environment }
+                : undefined
+            }
+            title={
               <ItemTitle className="flex-wrap">
                 <span className="min-w-0 text-sm">{name}</span>{' '}
                 <Badge variant={remoteStatusVariant(status)}>
                   {remoteStatusText(status)}
                 </Badge>
               </ItemTitle>
-              {note && <ItemDescription>{note}</ItemDescription>}
-              {!online && (
-                <p className="text-xs leading-4.5 text-muted-foreground">
-                  Saved details · Stale. This computer has not been verified
-                  online.
-                </p>
-              )}
-              <Collapsible>
-                <CollapsibleTrigger
-                  render={
-                    <Button variant="ghost" size="sm" className="-ml-2 w-fit" />
-                  }
-                >
-                  Details
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 py-1 text-xs leading-4.5">
-                    <dt className="text-muted-foreground">Address</dt>
-                    <dd className="break-all font-mono">{remote.address}</dd>
-                    <dt className="text-muted-foreground">Computer ID</dt>
-                    <dd className="break-all font-mono">
-                      {remote.environmentId}
-                    </dd>
-                    <dt className="text-muted-foreground">Porcelain version</dt>
-                    <dd>
-                      {online
-                        ? (status.version ?? 'Not reported')
-                        : 'Unavailable while this computer is not online'}
-                    </dd>
-                    {remote.deviceId && (
-                      <>
-                        <dt className="text-muted-foreground">
-                          This app’s device ID
-                        </dt>
-                        <dd className="break-all font-mono">
-                          {remote.deviceId}
-                        </dd>
-                      </>
-                    )}
-                  </dl>
-                  <ConnectionHistory environmentId={remote.environmentId} />
-                </CollapsibleContent>
-              </Collapsible>
-            </ItemContent>
-          </Item>
+            }
+          >
+            {note && <ItemDescription>{note}</ItemDescription>}
+            {!online && (
+              <p className="text-xs leading-4.5 text-muted-foreground">
+                Saved details · Stale. This computer has not been verified
+                online.
+              </p>
+            )}
+            <Collapsible>
+              <CollapsibleTrigger
+                render={
+                  <Button variant="ghost" size="sm" className="-ml-2 w-fit" />
+                }
+              >
+                Details
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 py-1 text-xs leading-4.5">
+                  <dt className="text-muted-foreground">Address</dt>
+                  <dd className="break-all font-mono">{remote.address}</dd>
+                  <dt className="text-muted-foreground">Computer ID</dt>
+                  <dd className="break-all font-mono">
+                    {remote.environmentId}
+                  </dd>
+                  <dt className="text-muted-foreground">Porcelain version</dt>
+                  <dd>
+                    {online
+                      ? (status.version ?? 'Not reported')
+                      : 'Unavailable while this computer is not online'}
+                  </dd>
+                  {remote.deviceId && (
+                    <>
+                      <dt className="text-muted-foreground">
+                        This app’s device ID
+                      </dt>
+                      <dd className="break-all font-mono">{remote.deviceId}</dd>
+                    </>
+                  )}
+                </dl>
+                <ConnectionHistory environmentId={remote.environmentId} />
+              </CollapsibleContent>
+            </Collapsible>
+          </ComputerIdentity>
           {online && entry && (
             <Item>
               <ItemContent>

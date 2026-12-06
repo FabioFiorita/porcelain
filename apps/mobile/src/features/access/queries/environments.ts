@@ -6,7 +6,10 @@ import {
   useAtomValue,
 } from '@effect/atom-react';
 import { AccessibilityInfo } from 'react-native';
-import { Atom } from 'effect/reactivity';
+import { Option } from 'effect';
+import { AsyncResult, Atom } from 'effect/reactivity';
+import { readInventory } from '@porcelain/client/projects';
+import type { ReadInventoryResponse } from '@porcelain/contracts/projects';
 import { useIsFocused } from 'expo-router';
 import {
   readRemoteConnectionStatus,
@@ -43,6 +46,21 @@ export function useEnvironmentStatus(remote: Remote) {
   return {
     atom,
     status: result,
+  };
+}
+
+const notConnected = Atom.make(AsyncResult.initial<ReadInventoryResponse>());
+
+export function useConnectedEnvironment(environmentId: string | undefined) {
+  const connection = useAtomRef(remoteConnectionState).find(
+    (entry) => entry.remote.environmentId === environmentId,
+  )?.connection;
+  const result = useAtomValue(
+    connection ? readInventory(connection) : notConnected,
+  );
+  return {
+    connection,
+    environment: Option.getOrUndefined(AsyncResult.value(result))?.environment,
   };
 }
 

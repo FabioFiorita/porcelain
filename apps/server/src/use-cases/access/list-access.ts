@@ -47,7 +47,7 @@ export class ListAccessUseCase extends Context.Service<
                 });
                 return {
                   ...access,
-                  canEditIdentity: input.local || viewer.kind === 'owner',
+                  canEditIdentity: true,
                 };
               }),
           );

@@ -225,6 +225,18 @@ const administrationGroup = HttpApiGroup.make('administration')
         httpFailure(DeviceNotFoundError, 'NotFound'),
       ],
     }),
+    HttpApiEndpoint.put('renameEnvironment', '/environment/name', {
+      disableCodecs: true,
+      payload: renameEnvironmentRequestSchema,
+      success: renameEnvironmentResponseSchema,
+      error: sharingManagementRequired,
+    }),
+    HttpApiEndpoint.put('setEnvironmentIcon', '/environment/icon', {
+      disableCodecs: true,
+      payload: setEnvironmentIconRequestSchema,
+      success: setEnvironmentIconResponseSchema,
+      error: sharingManagementRequired,
+    }),
   )
   .middleware(PairedRequest)
   .middleware(ClientRequest);
@@ -258,22 +270,6 @@ const remoteAccessGroup = HttpApiGroup.make('remoteAccess')
   )
   .middleware(PairedRequest)
   .middleware(ClientRequest);
-const environmentLabelGroup = HttpApiGroup.make('environmentLabel')
-  .add(
-    HttpApiEndpoint.put('renameEnvironment', '/environment/name', {
-      disableCodecs: true,
-      payload: renameEnvironmentRequestSchema,
-      success: renameEnvironmentResponseSchema,
-    }),
-  )
-  .add(
-    HttpApiEndpoint.put('setEnvironmentIcon', '/environment/icon', {
-      disableCodecs: true,
-      payload: setEnvironmentIconRequestSchema,
-      success: setEnvironmentIconResponseSchema,
-    }),
-  )
-  .middleware(PairedRequest);
 const ownerStatusGroup = HttpApiGroup.make('ownerStatus')
   .add(
     HttpApiEndpoint.get('readOwnerStatus', '/status', {
@@ -303,9 +299,6 @@ export class ReviewGitSettingsApi extends porcelainApi
 export class SharingApi extends porcelainApi
   .add(administrationGroup)
   .prefix('/api') {}
-export class HostAccessApi extends porcelainApi
-  .add(environmentLabelGroup)
-  .prefix('/api') {}
 export class OwnerAccessApi extends porcelainApi.add(
   administrationGroup,
   remoteAccessGroup,
@@ -321,6 +314,5 @@ export class AccessApi extends porcelainApi
     remoteAccessGroup,
     reviewGitSettingsGroup,
     administrationGroup,
-    environmentLabelGroup,
   )
   .prefix('/api') {}

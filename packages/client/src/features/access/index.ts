@@ -40,6 +40,7 @@ export {
 } from './commands/environment-label.ts';
 export {
   readPairedAccess,
+  readPairedAccessOnce,
   readRemoteAccess,
   readServiceUpdate,
   serviceUpdateSnapshot,

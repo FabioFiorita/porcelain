@@ -16,7 +16,7 @@ import {
 
 function changeLabel<A, E>(
   request: (
-    api: PorcelainApi['environmentLabel'],
+    api: PorcelainApi['administration'],
     value: A,
   ) => Effect.Effect<RenameEnvironmentResponse, E>,
 ) {
@@ -27,7 +27,7 @@ function changeLabel<A, E>(
           const client = yield* porcelainClient(connection);
           const inventory = yield* InventoryState;
           return yield* inventory.confirm(
-            client.request((api) => request(api.environmentLabel, value)),
+            client.request((api) => request(api.administration, value)),
             (current, environment) => ({ ...current, environment }),
           );
         }),

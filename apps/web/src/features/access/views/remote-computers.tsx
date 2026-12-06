@@ -26,7 +26,7 @@ import {
 } from '@/shared/views/settings-section';
 import { type Connection } from '@/shared/workspace/connection';
 import { useAddRemote, useReadSavedEnvironments } from '../commands/remotes';
-import { useRemoteStatus } from '../queries/remotes';
+import { useRemoteName, useRemoteStatus } from '../queries/remotes';
 import { usePairedAccess, useRemoteAccess } from '../queries/share';
 import { computerReach } from '../rules/settings';
 import { useConnectedContext, useSavedEnvironments } from '../store';
@@ -56,7 +56,7 @@ function RemoteRow({
   onOpen: (environmentId: string) => void;
 }) {
   const status = useRemoteStatus(remote);
-  const name = status.kind === 'online' ? status.name : remote.name;
+  const name = useRemoteName(remote, status);
   const { rows } = useSettingsUpdates();
   const update = rows.find(
     ({ target }) =>
@@ -438,10 +438,11 @@ function OutlineRemote({
   children: ReactNode;
 }) {
   const status = useRemoteStatus(remote);
+  const name = useRemoteName(remote, status);
   return (
     <OutlineComputer
       environmentId={remote.environmentId}
-      name={status.kind === 'online' ? status.name : remote.name}
+      name={name}
       status={status.kind}
       state={remoteStatusText(status)}
       selected={selected}
