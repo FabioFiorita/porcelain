@@ -37,6 +37,7 @@ declare module 'vitest/browser' {
     porcelainCollectGarbage: () => Promise<void>;
     porcelainAllowClipboardRead: () => Promise<void>;
     porcelainPressPageCorner: () => Promise<void>;
+    porcelainPressGutterUtility: () => Promise<void>;
     porcelainReplaceEditorContent: (
       selector: string,
       text: string,

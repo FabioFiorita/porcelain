@@ -198,6 +198,9 @@ const porcelainCollectGarbage: BrowserCommand<[], void> = (context) =>
 const porcelainPressPageCorner: BrowserCommand<[], void> = (context) =>
   context.iframe.locator('body').click({ position: { x: 8, y: 8 } });
 
+const porcelainPressGutterUtility: BrowserCommand<[], void> = (context) =>
+  context.iframe.locator('[data-utility-button]').first().click();
+
 const porcelainAllowClipboardRead: BrowserCommand<[], void> = async (
   context,
 ) => {
@@ -286,6 +289,7 @@ export const hostCommands = {
   porcelainCollectGarbage,
   porcelainAllowClipboardRead,
   porcelainPressPageCorner,
+  porcelainPressGutterUtility,
   porcelainReplaceEditorContent,
   porcelainStart,
   porcelainStop,
