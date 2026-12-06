@@ -54,6 +54,11 @@ function unansweredRequest(
   error: HttpClientError.HttpClientError,
 ): Effect.Effect<ConnectionError | RequestError> {
   const response = error.response;
+  if (
+    error.reason._tag === 'TransportError' &&
+    error.reason.cause instanceof RequestError
+  )
+    return Effect.succeed(error.reason.cause);
   if (response === undefined)
     return Effect.succeed(
       new ConnectionError({

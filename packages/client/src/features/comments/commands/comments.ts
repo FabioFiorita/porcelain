@@ -24,7 +24,12 @@ export function postReviewFailure(error: unknown): {
   showPullRequest: boolean;
 } {
   if (isUnauthorizedRequest(error))
-    return { message: SAVED_CONNECTION_REJECTED, showPullRequest: false };
+    return {
+      message: error.refusedConnection
+        ? error.message
+        : SAVED_CONNECTION_REJECTED,
+      showPullRequest: false,
+    };
   const definite =
     typeof error === 'object' &&
     error !== null &&

@@ -1,4 +1,4 @@
-import { Clock, Effect, Option, Semaphore } from 'effect';
+import { Clock, Effect, Option, Result, Semaphore } from 'effect';
 import { AtomRef } from 'effect/reactivity';
 import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import {
@@ -7,12 +7,14 @@ import {
 } from '../../../shared/api/transport.ts';
 import {
   connectionRoutes,
+  connectionRouteName,
   type Remote,
   type ConnectionRoute,
 } from '../rules/remotes.ts';
 import {
   RequestError,
   SAVED_CONNECTION_REJECTED,
+  savedConnectionRefused,
 } from '../../../shared/api/request-error.ts';
 import { readRemoteRoutes } from '../queries/environments.ts';
 import type { AccessPlatformValue } from '../ports/access-platform.ts';
@@ -24,13 +26,16 @@ export function createRouteTransport(
 ) {
   const active = AtomRef.make<ConnectionRoute | undefined>(undefined);
   const routes = connectionRoutes(remote);
-  const failedRoutes = new Set<string>();
+  const failedRoutes = new Map<string, 'refused' | 'failed'>();
   const reset = () => {
     failedRoutes.clear();
     active.set(undefined);
   };
-  const failed = (route: ConnectionRoute) => {
-    failedRoutes.add(route.address);
+  const failed = (
+    route: ConnectionRoute,
+    reason: 'refused' | 'failed' = 'failed',
+  ) => {
+    failedRoutes.set(route.address, reason);
     if (active.value?.address === route.address) active.set(undefined);
   };
   const gate = Semaphore.makeUnsafe(1);
@@ -49,8 +54,13 @@ export function createRouteTransport(
         active.set(matched.route);
         return matched.route;
       }
+      const refused = routes.every(
+        (route) =>
+          failedRoutes.get(route.address) === 'refused' ||
+          answers.get(route)?.kind === 'unauthorized',
+      );
       failedRoutes.clear();
-      if (routes.every((route) => answers.get(route)?.kind === 'unauthorized'))
+      if (refused)
         return yield* Effect.fail(
           new RequestError({
             status: 401,
@@ -80,7 +90,7 @@ export function createRouteTransport(
     const sendRoute = async (selected: ConnectionRoute) => {
       try {
         const response = await transportFor(selected)(path, init);
-        if (response.status === 401) failed(selected);
+        if (response.status === 401) failed(selected, 'refused');
         return response;
       } catch (error) {
         if (!init?.signal?.aborted) failed(selected);
@@ -99,8 +109,21 @@ export function createRouteTransport(
       if (fallback.address === route.address) throw error;
       return sendRoute(fallback);
     }
-    if (response.status !== 401) return response;
-    if (!read || routes.length === 1) return response;
+    if (response.status !== 401 || routes.length === 1) return response;
+    if (!read) {
+      const next = await Effect.runPromise(
+        select().pipe(Effect.result, Effect.provideService(Clock.Clock, clock)),
+        options,
+      );
+      if (Result.isFailure(next) && next.failure instanceof RequestError)
+        throw next.failure;
+      throw savedConnectionRefused(
+        connectionRouteName(route, routes),
+        Result.isSuccess(next) && next.success.address !== route.address
+          ? connectionRouteName(next.success, routes)
+          : undefined,
+      );
+    }
     const fallback = await Effect.runPromise(
       select().pipe(Effect.option, Effect.provideService(Clock.Clock, clock)),
       options,
