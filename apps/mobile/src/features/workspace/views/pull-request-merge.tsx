@@ -22,6 +22,7 @@ import type {
   usePullRequestMerge,
 } from '../queries/pull-request';
 import type { ReactNode } from 'react';
+import { useOpenTab } from '../../../shared/application/open-tab';
 
 type Merge = ReturnType<typeof usePullRequestMerge>;
 
@@ -59,6 +60,7 @@ export function PullRequestMergeArea({
   merge: Merge;
 }) {
   const router = useRouter();
+  const openTab = useOpenTab();
   const { pull } = merge;
   const open = pull.state === 'open';
   const selected = useSelectedWorkspaceKey();
@@ -112,9 +114,7 @@ export function PullRequestMergeArea({
                 label="Open Walkthrough"
                 variant="plain"
                 size="sm"
-                onPress={() =>
-                  router.navigate('/(tabs)/(walkthrough)/walkthrough')
-                }
+                onPress={() => openTab('walkthrough', 'tab-root')}
               />
             ) : undefined
           }
@@ -134,8 +134,8 @@ export function PullRequestMergeArea({
                     variant="plain"
                     size="sm"
                     onPress={() =>
-                      router.navigate({
-                        pathname: '/(tabs)/(walkthrough)/walkthrough-step',
+                      router.push({
+                        pathname: '/walkthrough-step',
                         params: { workspace: checkoutKey, step: String(step) },
                       })
                     }

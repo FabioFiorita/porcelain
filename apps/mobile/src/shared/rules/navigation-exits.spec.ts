@@ -52,29 +52,21 @@ it('closes a presented sheet or Settings on the stack that holds the tabs', () =
   ).toEqual({ back: true, close: 'navigator:0' });
 });
 
-it('closes a sheet opened inside Settings before Settings itself', () => {
-  const settings = (stack: string[]) => ({
+it('closes the pairing sheet that sits above Settings before Settings itself', () => {
+  const settings = {
     name: '(settings)',
     state: {
       key: 'navigator:settings',
       type: 'stack',
-      index: stack.length - 1,
-      routes: stack.map((name) => ({ name })),
+      index: 1,
+      routes: [{ name: 'settings' }, { name: 'computers' }],
     },
-  });
+  };
   expect(
     navigationExits(
-      app(1, [
-        tabs(['worktrees']),
-        settings(['settings', 'computers', 'pair-computer']),
-      ]),
-    ).close,
-  ).toBe('navigator:settings');
-  expect(
-    navigationExits(
-      app(1, [tabs(['worktrees']), settings(['settings', 'computers'])]),
-    ).close,
-  ).toBe('navigator:0');
+      app(2, [tabs(['worktrees']), settings, { name: 'pair-computer' }]),
+    ),
+  ).toEqual({ back: true, close: 'navigator:0' });
 });
 
 it('is quiet before navigation is ready', () => {

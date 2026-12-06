@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
-import PairComputerRoute from '../../src/app/(settings)/pair-computer';
+import PairComputerRoute from '../../src/app/pair-computer';
 import { routerNavigations } from '../native/expo-router';
 import { usePhoneScreen } from '../kit/screen';
 

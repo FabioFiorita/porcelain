@@ -230,11 +230,11 @@ function FileTreeItem({
         className="flex-row items-center gap-2"
         style={{ paddingLeft: depth * Number(indent.paddingLeft) }}
       >
-        {node.kind === 'directory' ? (
-          <View className="size-3.5 items-center justify-center">
+        <View className="size-3.5 items-center justify-center">
+          {node.kind === 'directory' ? (
             <Icon name={expanded.has(path) ? 'down' : 'chevron'} size="small" />
-          </View>
-        ) : null}
+          ) : null}
+        </View>
         <FileIcon
           path={node.path}
           kind={

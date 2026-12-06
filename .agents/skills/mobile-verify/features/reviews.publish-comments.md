@@ -47,5 +47,7 @@ Preconditions: [reviews.walkthrough-page](reviews.walkthrough-page.md) with at l
 
 ## Gotchas
 
+- On the review form, a typed summary or an edited comment body makes swipe-down, Close and Back ask Discard your draft?; while Post review is in flight they are held until it finishes.
+
 - Posting needs a real GitHub pull request and gh on the connected computer; the fixture's fake GitHub does not answer the review preview.
 - Editing here happens in place, so the sheet never stacks a second sheet.

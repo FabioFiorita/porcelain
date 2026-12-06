@@ -23,6 +23,7 @@ import {
   type HistorySelection,
 } from '../queries/history';
 import {
+  absoluteTime,
   commitPath,
   commitPaths,
   shortOid,
@@ -138,7 +139,7 @@ function CommitPageView({
                   ) : null}
                   <Text variant="caption" tone="muted">
                     {value.commit.author.name} ·{' '}
-                    {new Date(value.commit.author.timestamp).toLocaleString()}
+                    {absoluteTime(value.commit.author.timestamp)}
                   </Text>
                   <Text variant="code" tone="muted" selectable>
                     {oid}

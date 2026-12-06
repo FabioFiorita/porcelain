@@ -25,6 +25,7 @@ import {
 import { request as httpRequest, type IncomingHttpHeaders } from 'node:http';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import {
   isRecord,
   list,
@@ -826,11 +827,15 @@ export class ServerHandle {
           incoming.on('error', rejectResponse);
           incoming.on('end', () => {
             const responseHeaders = headersOf(incoming.headers);
+            const wire = Buffer.concat(chunks);
             resolveResponse({
               status: incoming.statusCode ?? 0,
               headers: responseHeaders,
+              wireBytes: wire.byteLength,
               body: parseBody(
-                Buffer.concat(chunks).toString('utf8'),
+                decoded(wire, responseHeaders['content-encoding']).toString(
+                  'utf8',
+                ),
                 responseHeaders['content-type'],
               ),
             });
@@ -1157,4 +1162,11 @@ export class IsolatedServer extends ServerHandle {
   stop(): Promise<void> {
     return this.lifetime.stop();
   }
+}
+
+function decoded(wire: Buffer, encoding: string | undefined) {
+  if (wire.byteLength === 0) return wire;
+  if (encoding === 'br') return brotliDecompressSync(wire);
+  if (encoding === 'gzip') return gunzipSync(wire);
+  return wire;
 }

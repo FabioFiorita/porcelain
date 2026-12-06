@@ -1,3 +1,4 @@
+import { absoluteTime } from './relative-time.ts';
 import type { CommitFile, CommitRef, CommitSummary } from './commit.ts';
 import type {
   ListCommitsResponse,
@@ -34,7 +35,7 @@ export function commitEntry(commit: CommitSummary) {
     id: commit.oid,
     subject: commit.subject,
     author: commit.author.name,
-    time: new Date(commit.author.timestamp).toLocaleString(),
+    time: absoluteTime(commit.author.timestamp),
     shortHash: shortOid(commit.oid),
     refs: commit.refs,
     graph: {

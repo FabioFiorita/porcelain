@@ -114,7 +114,19 @@ export function useRootNavigationState() {
 }
 
 export function useNavigationContainerRef() {
-  return { current: null, isReady: () => true };
+  return {
+    current: null,
+    isReady: () => true,
+    getRootState: () => undefined,
+    dispatch: () => undefined,
+  };
+}
+
+export function usePreventRemove(
+  _prevent: boolean,
+  _callback?: (event: { repeat: () => void }) => void,
+) {
+  return () => undefined;
 }
 
 export function Redirect({ href }: { href: Href }) {

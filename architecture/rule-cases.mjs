@@ -1568,6 +1568,15 @@ export const saveBoth = Atom.writable(
     errors: 4,
   },
   {
+    rule: 'web-readable-times',
+    path: 'apps/mobile/src/features/history/views/probe-time.tsx',
+    valid:
+      "export const At = ({ at, lines }) => <Text>{absoluteTime(at)} {lines.toLocaleString()} {new Date(at).toLocaleString(undefined, { dateStyle: 'medium' })}</Text>;",
+    invalid:
+      "export const At = ({ at }) => <Text>{new Date(at).toLocaleString()} {new Date(at).toLocaleTimeString()} {new Date(at).toLocaleDateString('en-US')}</Text>;",
+    errors: 3,
+  },
+  {
     rule: 'web-selection-keeps-weight',
     path: 'apps/web/src/features/history/views/probe-row.tsx',
     valid:
@@ -3198,6 +3207,35 @@ export function probeLoose(left: string, right: string): boolean {
     valid:
       "import { NativeTabs } from 'expo-router/native-tabs'; export const Phone = () => <NativeTabs />;",
     invalid: "export { Platform } from 'react-native';",
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-peers',
+    path: 'apps/mobile/src/features/workspace/views/pull-request-merge.tsx',
+    valid:
+      "export const open = (router, openTab) => { router.push({ pathname: '/walkthrough-step', params: { step: '1' } }); openTab('walkthrough'); };",
+    invalid:
+      "export const open = (router) => router.navigate({ pathname: '/(tabs)/(walkthrough)/walkthrough-step', params: { step: '1' } });",
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-peers',
+    validPath: 'apps/mobile/src/shared/application/open-tab.ts',
+    path: 'apps/mobile/src/shell/sidebar-sections.tsx',
+    valid:
+      "import { tabHref } from '../rules/tab-href'; export const fallback = (router) => router.navigate(tabHref('files'));",
+    invalid:
+      "import { tabHref } from '../shared/rules/tab-href'; export const open = (router) => router.navigate(tabHref('files'));",
+    errors: 1,
+  },
+  {
+    rule: 'mobile-tabs-are-peers',
+    validPath: 'apps/mobile/src/app/+not-found.tsx',
+    path: 'apps/mobile/src/shell/app-key-commands.ts',
+    valid:
+      "import { tabHref } from '../shared/rules/tab-href'; export default function NotFound({ router }) { router.dismissTo(tabHref('walkthrough')); return null; }",
+    invalid:
+      'export const open = (router, root) => router.navigate(`/(tabs)/(${root})/${root}`);',
     errors: 1,
   },
   {
