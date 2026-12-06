@@ -3,8 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, expect, it } from 'vite-plus/test';
-import { changedPaths } from './check-plan.ts';
+import { changedPaths, checkPlan, unitTestArgs } from './check-plan.ts';
 
+const repositoryRoot = join(import.meta.dirname, '..');
 const roots: string[] = [];
 
 afterEach(() => {
@@ -118,4 +119,31 @@ it.each([
       },
     ),
   ).toEqual(expected);
+});
+
+it('runs every affected unit project in one Vitest run, including both mobile projects', () => {
+  expect(
+    unitTestArgs(
+      checkPlan('unit', ['apps/mobile/src/changed.ts'], repositoryRoot),
+      repositoryRoot,
+    ),
+  ).toEqual([
+    'test',
+    'run',
+    '--project',
+    '@porcelain/verification',
+    '--project',
+    '@porcelain/mobile',
+    '--project',
+    '@porcelain/mobile-screens',
+  ]);
+});
+
+it('starts no Vitest run when the changes affect no unit project', () => {
+  expect(
+    unitTestArgs(
+      checkPlan('unit', ['README.md'], repositoryRoot),
+      repositoryRoot,
+    ),
+  ).toBeUndefined();
 });
