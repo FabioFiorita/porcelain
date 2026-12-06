@@ -7,12 +7,30 @@ import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import {
   isUnauthorizedRequest,
+  RequestError,
   SAVED_CONNECTION_REJECTED,
 } from '../../../shared/api/request-error.ts';
 import { commentFailureText } from '../rules/comments.ts';
 
 const REVIEW_MAY_HAVE_POSTED =
   'GitHub may have received this review. Check the pull request before posting again.';
+
+const NOT_SENT = 'Porcelain did not send this review to GitHub';
+
+function refusedBeforeSending(error: RequestError): string | undefined {
+  switch (error.status) {
+    case 400:
+      return `${NOT_SENT} because the request was not valid. Go back and preview the review again.`;
+    case 403:
+      return `${NOT_SENT}. ${/[.!?]$/.test(error.message) ? error.message : `${error.message}.`}`;
+    case 404:
+      return `${NOT_SENT} because this computer does not offer review posting. Update Porcelain there and try again.`;
+    case 413:
+      return `${NOT_SENT} because the review is too large. Shorten some comments and try again.`;
+    default:
+      return undefined;
+  }
+}
 
 const DEFINITE_POST_FAILURES: ReadonlySet<string> = new Set([
   'ReviewChangedError',
@@ -30,6 +48,10 @@ export function postReviewFailure(error: unknown): {
         : SAVED_CONNECTION_REJECTED,
       showPullRequest: false,
     };
+  const refused =
+    error instanceof RequestError ? refusedBeforeSending(error) : undefined;
+  if (refused !== undefined)
+    return { message: refused, showPullRequest: false };
   const definite =
     typeof error === 'object' &&
     error !== null &&
