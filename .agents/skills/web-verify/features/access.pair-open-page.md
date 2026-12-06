@@ -1,17 +1,3 @@
----
-route: /pair
-selectors:
-  - 'Side panel'
-  - 'This browser is not paired'
-  - 'Review content'
-tests:
-  - apps/web/spec/e2e/access-pair-open-page.e2e.ts
-api:
-  - GET /api/health
-  - GET /api/inventory
-  - POST /api/pair
----
-
 # access.pair-open-page
 
 A one-time link entered in a tab that already shows the not-paired page (`/pair`) pairs the browser without a reload of its own and opens the workspace, leaving no code in the address.

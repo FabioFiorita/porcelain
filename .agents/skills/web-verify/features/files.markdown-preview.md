@@ -1,21 +1,3 @@
----
-route: /$projectId/$worktreeId
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Files'
-  - 'Open file'
-  - 'Reader'
-  - 'Source'
-  - 'This file is too large to display as text.'
-tests:
-  - apps/web/spec/integration/files-markdown-preview.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/text
-  - POST /api/worktrees/:worktreeId/preview-assets
-  - GET /api/worktrees/:worktreeId/preview-file
----
-
 # files.markdown-preview
 
 A Markdown file opened from the file tree reads as formatted text ("Reader") and switches to its source without writing anything; one larger than the server's 1 MiB text limit is not shown and says why. Relative repository images, audio, video and posters load through file-scoped preview URLs.

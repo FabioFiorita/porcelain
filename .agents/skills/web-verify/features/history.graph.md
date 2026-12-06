@@ -1,21 +1,3 @@
----
-route: /
-selectors:
-  - "Side panel"
-  - "Review"
-  - "History"
-  - "Open graph"
-  - "Commit graph"
-  - "Merge commit"
-  - "history-graph"
-tests:
-  - apps/web/spec/e2e/history-graph.e2e.ts
-  - apps/web/spec/integration/history-return.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/commits
-  - GET /api/worktrees/:worktreeId/commits/:oid/files
----
-
 # history.graph
 
 Open graph opens the commit graph of the checked-out branch as a document tab ("Graph") with its lanes, merges and ref chips, one row per commit in columns: short id, subject with a HEAD badge on the checked-out commit and its ref chips, author (when the page is wide enough) and age; Porcelain's internal `refs/porcelain/` refs never show; the tab comes back after a reload, and clicking a commit in it opens that commit's document.

@@ -1,31 +1,3 @@
----
-route: /
-selectors:
-  - 'Search worktrees'
-  - 'Projects and worktrees'
-  - 'Filter worktrees'
-  - 'Computer:'
-  - 'Navigator controls'
-  - 'Settings'
-  - 'Keyboard shortcuts'
-tests:
-  - apps/web/spec/e2e/projects-search.e2e.ts
-  - apps/web/spec/e2e/projects-open-remote.desktop.e2e.ts
-  - apps/web/spec/e2e/truncated-text.e2e.ts
-  - apps/web/spec/e2e/projects-manage.e2e.ts
-  - apps/web/spec/e2e/projects-retry.e2e.ts
-  - packages/client/src/features/projects/queries/worktree-navigator.spec.ts
-  - apps/web/spec/e2e/projects-recent-rows.e2e.ts
-  - apps/web/spec/e2e/projects-label-containment.e2e.ts
-  - apps/web/spec/e2e/review-archive.e2e.ts
-  - apps/web/spec/e2e/projects-pr-state.e2e.ts
-  - packages/client/src/features/projects/rules/worktree-actions.spec.ts
-api:
-  - GET /api/inventory
-  - GET /api/worktrees/:worktreeId/git/status
-  - GET /api/projects/:projectId/pull-requests/:number/checks
----
-
 # projects.search
 
 The left navigator is one project list across the connected environments. A project with only its available main checkout is a single row. The project name opens that checkout, the computer icon sits beside the name, and the row tooltip discloses the computer name and checkout details. Project actions and a linked PR stay separate buttons. Projects with additional worktrees have a collapsible heading. Copies with the same normalized Git origin across computers share a collapsible heading. The computer icons open each registered copy’s project actions, and each checkout row shows its own computer. With multiple computers, a stacked computer caption retains the complete identity beneath those headings. Each worktree shows its title (a ready Walkthrough title, then the PR title, then the branch or detached folder). The row can also show the branch, the uncommitted count ("3 uncommitted") and the age of its last commit. The PR number is a separate button when available. On the main checkout only an open PR counts: once its PR is merged or closed, the row drops that PR's number and title, and the server deletes the Walkthroughs written for it. The branch and folder path live in every row's tooltip and in its accessible name; search matches title and branch. An expanded project shows main first, then its five worktrees with the most recent head commit, newest first; uncommitted work does not reorder them. The selected worktree stays visible below them when it is older. "Show N more" lists the rest and "Show less" returns to the short list; while searching, every match shows. Background reads never add text, toasts or Read again to the navigator: a failed read keeps the row's last value. Browser mode uses its connected computer; desktop can include paired computers.

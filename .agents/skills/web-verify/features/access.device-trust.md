@@ -1,32 +1,3 @@
----
-route: /settings/$section
-shell: desktop
-selectors:
-  - 'Toggle Sidebar'
-  - 'Settings'
-  - 'Ways in'
-  - 'Local network'
-  - 'Open This computer:'
-  - 'Paired devices and links'
-  - 'can update Porcelain'
-  - 'can edit ways in'
-  - 'Device name'
-  - 'The paired device can update Porcelain'
-  - 'Create pairing link'
-  - 'Pairing link'
-  - 'Pending link'
-  - 'This device'
-tests:
-  - apps/web/spec/e2e/access-device-trust.desktop.e2e.ts
-  - apps/web/spec/e2e/access-ways-in-permission.desktop.e2e.ts
-api:
-  - GET /api/access
-  - POST /api/access/revoke
-  - POST /api/access/trust
-  - POST /api/access/ways-in-permission
-  - POST /api/pairings
----
-
 # access.device-trust
 
 On Settings → Computers → This computer → Pair a device the owner lets a paired device update Porcelain and takes that back with the device's "can update Porcelain" switch, and can create a pairing link whose device may update Porcelain from the moment it pairs. A separate "can edit ways in" switch lets a paired device see and change this computer's ways in from wherever it connects, except the way in it is connected through; it is off for every device until the owner turns it on, and update trust never grants it. A device paired through this computer's own address (badge This computer), such as the sandbox's Development setup, has no such switch unless it is already on.

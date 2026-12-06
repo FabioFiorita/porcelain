@@ -1,17 +1,3 @@
----
-route: /
-selectors:
-  - "Commit"
-  - "Commit changes"
-  - "Message"
-  - "Commit selected files"
-  - "Look again"
-tests:
-  - apps/web/spec/integration/git-actions-commit-branch-moved.test.tsx
-api:
-  - POST /api/worktrees/:worktreeId/git/actions
----
-
 # git-actions.commit-branch-moved
 
 A commit expects the branch the dialog looked at when it opened: if the worktree switches to another branch afterwards, even one on the same commit, the server refuses the commit because the files changed after the dialog looked at them and nothing is committed.

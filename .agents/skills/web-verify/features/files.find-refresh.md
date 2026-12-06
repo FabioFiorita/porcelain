@@ -1,17 +1,3 @@
----
-route: /$projectId/$worktreeId
-selectors:
-  - "Side panel"
-  - "Review"
-  - "Files"
-  - "Open file"
-  - "Find in file"
-tests:
-  - apps/web/spec/integration/files-find-refresh.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/text
----
-
 # files.find-refresh
 
 When the open file changes on disk while the find bar is open, the file view shows the new text and the match count is recomputed on it, never naming a match past the new last one.

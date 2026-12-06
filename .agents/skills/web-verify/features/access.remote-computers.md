@@ -1,21 +1,3 @@
----
-route: /settings/$section
-selectors:
-  - 'Settings'
-  - 'Computers'
-  - 'Pairing link'
-  - 'Add'
-  - 'Computers list'
-  - 'Forget on this app'
-tests:
-  - apps/web/spec/e2e/access-remote-computers.desktop.e2e.ts
-  - apps/web/spec/e2e/access-remote-detail.desktop.e2e.ts
-api:
-  - POST /api/pair
-  - GET /api/environment
-  - GET /api/session
----
-
 # access.remote-computers
 
 Settings → Computers lists This computer first, then saved computers. The list has no search. Each row shows name and status, current/latest version and an eligible update offer. Add computer keeps the paste-link flow: run porcelain pair on the other computer, paste the full link and click Add.

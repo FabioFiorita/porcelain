@@ -9,6 +9,10 @@ import GithubSlugger from 'github-slugger';
 import { webDomains } from '../architecture/policy.ts';
 import { selectorAppears } from '../architecture/feature-selectors.ts';
 import { featureApiRoutes } from './feature-api-routes.ts';
+import {
+  webFeatureIndex,
+  webPages,
+} from '../.agents/skills/web-verify/scripts/features.ts';
 type Page = { file: string; path: string };
 type Surface = {
   name: string;
@@ -18,6 +22,7 @@ type Surface = {
   pages: ((root: string) => Page[]) | undefined;
   sources: readonly string[];
   flows?: string;
+  indexed?: boolean;
 };
 const skipped = new Set(['node_modules', 'dist', '.vite']);
 const sourceFile = /\.(?:tsx?|css|html)$/;
@@ -36,7 +41,10 @@ const entrySchema = Schema.Struct({
     ),
   ),
 });
-type Entry = typeof entrySchema.Type & { file: string };
+type Entry = Omit<typeof entrySchema.Type, 'selectors'> & {
+  file: string;
+  selectors: readonly string[];
+};
 function filesUnder(root: string, folder: string): string[] {
   const absolute = join(root, folder);
   if (!existsSync(absolute)) return [];
@@ -48,63 +56,14 @@ function filesUnder(root: string, folder: string): string[] {
     return [path];
   });
 }
-type RouteFile = { file: string; segments: string[]; index: boolean };
-function routeFiles(
-  root: string,
-  folder: string,
-  inside: string[] = [],
-): RouteFile[] {
-  return readdirSync(join(root, folder, ...inside), {
-    withFileTypes: true,
-  }).flatMap((entry) => {
-    if (entry.name.startsWith('-')) return [];
-    if (entry.isDirectory())
-      return routeFiles(root, folder, [...inside, entry.name]);
-    if (!/\.tsx?$/.test(entry.name)) return [];
-    const stem = entry.name.replace(/(?:\.lazy)?\.tsx?$/, '');
-    if (inside.length === 0 && stem === '__root') return [];
-    const parts = [...inside, ...stem.split('.')];
-    const last = parts.at(-1);
-    return [
-      {
-        file: [folder, ...inside, entry.name].join('/'),
-        segments:
-          last === 'index' || last === 'route' ? parts.slice(0, -1) : parts,
-        index: last === 'index',
-      },
-    ];
-  });
-}
-function fileRoutes(root: string, folder: string): Page[] {
-  const files = routeFiles(root, folder);
-  const layout = (route: RouteFile) =>
-    !route.index &&
-    files.some(
-      (other) =>
-        other.segments.length > route.segments.length &&
-        route.segments.every(
-          (segment, index) => other.segments[index] === segment,
-        ),
-    );
-  return files
-    .filter((route) => !layout(route))
-    .map((route) => ({
-      file: route.file,
-      path: `/${route.segments
-        .filter(
-          (segment) => !segment.startsWith('_') && !/^\(.+\)$/.test(segment),
-        )
-        .map((segment) => segment.replace(/_$/, ''))
-        .join('/')}`,
-    }));
-}
 const web: Surface = {
   name: 'web',
   page: 'route',
   features: '.agents/skills/web-verify/features',
   domains: [...webDomains, 'app'],
-  pages: (root) => fileRoutes(root, 'apps/web/src/routes'),
-  sources: ['apps/web/src', 'packages/client/src'],
+  pages: undefined,
+  sources: [],
+  indexed: true,
 };
 const desktop: Surface = {
   name: 'desktop',
@@ -261,28 +220,58 @@ export function markdownLinkProblems(
   }
   return problems;
 }
-function entries(root: string, surface: Surface, problems: string[]): Entry[] {
-  const folder = join(root, surface.features);
-  if (!existsSync(folder)) {
+function indexedEntries(
+  root: string,
+  surface: Surface,
+  files: readonly string[],
+  problems: string[],
+): Entry[] {
+  let pages: ReturnType<typeof webPages>;
+  try {
+    pages = webPages(root);
+  } catch (error) {
     problems.push(
-      `${surface.features}: the ${surface.name} feature map folder is missing; create it with the surface's feature maps, because verification needs a discoverable path into each feature`,
+      `${webFeatureIndex}: it exports features, each route naming its features with optional shell, tests and api; correct it because verification reads the index to reach and exercise each feature: ${error instanceof Error ? error.message : String(error)}`,
     );
     return [];
   }
-  const name = new RegExp(
-    `^(?:${surface.domains.join('|')})\\.[a-z]+(?:-[a-z]+)*\\.md$`,
-  );
   const found: Entry[] = [];
-  for (const file of readdirSync(folder).toSorted()) {
-    if (file === 'README.md') continue;
-    const at = `${surface.features}/${file}`;
-    if (!name.test(file)) {
+  for (const [route, page] of Object.entries(pages)) {
+    if (Object.keys(page).length === 0)
       problems.push(
-        `${at}: a map file is <domain>.<capability>.md with <domain> one of ${surface.domains.join(', ')}, because the filename identifies the feature owner for verification`,
+        `${webFeatureIndex}: route ${route} names no feature; name the features on that page, because every rendered page needs a verification entry point`,
       );
-      continue;
+    for (const [feature, entry] of Object.entries(page)) {
+      const at = `${surface.features}/${feature}.md`;
+      if (found.some((other) => other.file === at))
+        problems.push(
+          `${webFeatureIndex}: feature ${feature} is also named under route ${route}; keep it under the one route it lives on, because verification starts each feature from a single page`,
+        );
+      else if (!files.includes(`${feature}.md`))
+        problems.push(
+          `${webFeatureIndex}: feature ${feature} has no map file ${at}; write it or remove the entry, because verification reads the map to drive the feature`,
+        );
+      else found.push({ ...entry, route, selectors: [], file: at });
     }
-    const data = frontmatter(readFileSync(join(folder, file), 'utf8'));
+  }
+  const named = new Set(found.map((entry) => entry.file));
+  for (const file of files)
+    if (!named.has(`${surface.features}/${file}`))
+      problems.push(
+        `${surface.features}/${file}: no route in ${webFeatureIndex} names this feature; add it under the route it lives on, because the index is how verification reaches the feature`,
+      );
+  return found;
+}
+function frontmatterEntries(
+  root: string,
+  surface: Surface,
+  files: readonly string[],
+  problems: string[],
+): Entry[] {
+  const found: Entry[] = [];
+  for (const file of files) {
+    const at = `${surface.features}/${file}`;
+    const data = frontmatter(readFileSync(join(root, at), 'utf8'));
     const parsed = Schema.decodeUnknownResult(entrySchema, {
       onExcessProperty: 'error',
       errors: 'all',
@@ -304,6 +293,35 @@ function entries(root: string, surface: Surface, problems: string[]): Entry[] {
       file: at,
     });
   }
+  return found;
+}
+function entries(root: string, surface: Surface, problems: string[]): Entry[] {
+  const folder = join(root, surface.features);
+  if (!existsSync(folder)) {
+    problems.push(
+      `${surface.features}: the ${surface.name} feature map folder is missing; create it with the surface's feature maps, because verification needs a discoverable path into each feature`,
+    );
+    return [];
+  }
+  const name = new RegExp(
+    `^(?:${surface.domains.join('|')})\\.[a-z]+(?:-[a-z]+)*\\.md$`,
+  );
+  const files = readdirSync(folder)
+    .toSorted()
+    .filter((file) => file !== 'README.md')
+    .filter((file) => {
+      if (name.test(file)) return true;
+      problems.push(
+        `${surface.features}/${file}: a map file is <domain>.<capability>.md with <domain> one of ${surface.domains.join(', ')}, because the filename identifies the feature owner for verification`,
+      );
+      return false;
+    });
+  const found = (surface.indexed ? indexedEntries : frontmatterEntries)(
+    root,
+    surface,
+    files,
+    problems,
+  );
   if (found.length === 0)
     problems.push(
       `${surface.features}: the ${surface.name} feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface`,

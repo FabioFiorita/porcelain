@@ -73,6 +73,7 @@ export async function checkStyle(
   const webRoots = [
     'apps/web/src',
     'apps/web/spec',
+    'apps/web/features.ts',
     'apps/web/vite.config.ts',
     'apps/web/dev-pair.ts',
     'apps/web/vitest.config.ts',

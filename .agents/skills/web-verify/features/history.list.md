@@ -1,27 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'History'
-  - 'Merge commit'
-  - 'Commit graph'
-  - 'Open graph'
-  - 'Start of history.'
-  - 'Search commits'
-  - 'Search older commits'
-  - 'No commits match.'
-tests:
-  - apps/web/spec/integration/history-list.test.tsx
-  - apps/web/spec/integration/history-search.test.tsx
-  - packages/client/src/features/history/rules/search.spec.ts
-  - packages/client/src/features/history/commands/search-older-commits.spec.ts
-  - apps/web/spec/integration/history-keyboard.test.tsx
-  - apps/web/spec/integration/history-return.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/commits
----
-
 # history.list
 
 The History list gives each commit one row with its message, 7-character id, author, relative age and ref chips, drawn on its graph line in a list named "Commits" (the full graph is a separate document behind "Open graph" at the bottom of the panel), and marks a merge commit with a merge icon.

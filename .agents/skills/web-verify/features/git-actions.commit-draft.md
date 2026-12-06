@@ -1,20 +1,3 @@
----
-route: /
-selectors:
-  - "Commit"
-  - "Commit changes"
-  - "No coding CLI available."
-  - "Generate with AI"
-  - "Commit selected files"
-  - "Message"
-  - "succeeded"
-tests:
-  - apps/web/spec/integration/git-actions-commit-draft.test.tsx
-api:
-  - GET /api/git/commit-models
-  - POST /api/worktrees/:worktreeId/git/actions
----
-
 # git-actions.commit-draft
 
 Without a coding CLI on the server, the Commit dialog says no model is available, keeps drafting and groups disabled, and a message typed by hand still commits.
