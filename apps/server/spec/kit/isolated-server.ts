@@ -1058,6 +1058,7 @@ export class IsolatedServer extends ServerHandle {
       | 'walkthrough'
       | 'service-ahead'
       | 'git-interruption'
+      | 'inventory-listing-timeout'
       | 'startup-bind-conflict',
     onOutput?: (text: string) => void,
     port?: number,

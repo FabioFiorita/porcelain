@@ -6,6 +6,7 @@ import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import {
   Effect,
   DateTime,
+  Duration,
   Layer,
   ManagedRuntime,
   Scope,
@@ -138,6 +139,11 @@ async function automaticFixture(
     updatedAt: '2026-11-09T00:00:00.000Z',
     commits: { nodes: [] },
   };
+  const settings = readServerSettings({
+    dataDirectory: state,
+    projectHome: root,
+    port: 0,
+  });
   const start = async () => {
     const launch = composeServer({
       githubReader: () =>
@@ -180,11 +186,16 @@ async function automaticFixture(
     });
     application = await runtime.runPromise(
       launch(
-        readServerSettings({
-          dataDirectory: state,
-          projectHome: root,
-          port: 0,
-        }),
+        {
+          ...settings,
+          limits: {
+            ...settings.limits,
+            agents: {
+              ...settings.limits.agents,
+              writerStopGrace: Duration.millis(250),
+            },
+          },
+        },
         {
           version: undefined,
           serviceUpdateRunner: new ScriptedServiceUpdateRunner(

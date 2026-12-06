@@ -7,7 +7,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { eventually } from '../kit/reads.ts';
 import { read } from '../kit/requests.ts';
-import { test } from '../kit/server-test.ts';
+import { inventoryListingTimeoutTest as test } from '../kit/server-test.ts';
 import {
   list,
   record,
