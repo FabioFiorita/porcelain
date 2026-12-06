@@ -1,14 +1,3 @@
----
-route: /pair
-selectors:
-  - "This browser is not paired"
-  - "This link was made for a different Porcelain installation."
-tests:
-  - apps/web/spec/e2e/access-foreign-link.e2e.ts
-api:
-  - GET /api/health
----
-
 # access.foreign-link
 
 A pairing link whose installation id is not this server's is refused after the web reads the real server's health: the not-paired page says the link was made for a different installation, and no device is paired.

@@ -1,19 +1,3 @@
----
-route: /$
-selectors:
-  - 'Page not found'
-  - 'Worktree not found'
-  - 'Open available worktree'
-  - 'Back to workspace'
-  - 'Toggle Sidebar'
-  - 'Projects and worktrees'
-  - 'Settings'
-tests:
-  - apps/web/spec/e2e/app-routing.e2e.ts
-api:
-  - GET /api/inventory
----
-
 # app.not-found
 
 Unknown URLs show Page not found inside the paired app shell. The project navigator, Settings button and Settings shortcut still work. Back to workspace opens `/`, which selects an available worktree or shows the empty workspace. Unpaired browsers follow the normal pairing flow.

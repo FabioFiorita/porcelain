@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -13,10 +13,12 @@ import {
   seedStressSample,
 } from '@porcelain/server/kit/stress-sample';
 import { Refusal, Usage } from '../../verify-core/cli.ts';
+import { repositoryRoot } from '../../verify-core/registry.ts';
 import { captureOnceMore, firstLine } from './attempts.ts';
 import { AgentPage, type SignedState } from './agent-page.ts';
 import { pairedState, settledText, unavailablePage } from './browser.ts';
 import { registry, type WebInstance } from './instance.ts';
+import { webFeatureIndex, webFeatures } from './features.ts';
 
 const sweepWidths = [1440, 1080, 414] as const;
 const sweepThemes = ['light', 'dark'] as const;
@@ -24,7 +26,6 @@ const firstStates = ['as-is', 'as-left'] as const;
 const heights = { 1440: 900, 1080: 810, 414: 896 } as const;
 const networkIdleMs = 20_000;
 const tallestCapture = 12_000;
-const features = new URL('../features/', import.meta.url);
 const withheld = 'A secret survived redaction, so this record was withheld.\n';
 
 type Width = (typeof sweepWidths)[number];
@@ -101,14 +102,13 @@ function darkBoard(board: string): string | undefined {
 }
 
 function mapRoute(entry: string): string {
-  const file = new URL(`${entry}.md`, features);
-  if (!/^[a-z-]+\.[a-z-]+$/.test(entry) || !existsSync(file))
-    throw new Usage(
-      `${entry} is neither a route starting with / nor a feature map in features/.`,
-    );
-  const route = /^route:\s*(\S+)\s*$/m.exec(readFileSync(file, 'utf8'))?.[1];
+  const route = webFeatures(repositoryRoot).find(
+    (feature) => feature.name === entry,
+  )?.route;
   if (route === undefined)
-    throw new Usage(`The feature map ${entry} names no route.`);
+    throw new Usage(
+      `${entry} is neither a route starting with / nor a feature in ${webFeatureIndex}; run features to list them.`,
+    );
   return route;
 }
 

@@ -1,20 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'History'
-  - 'Changes without code preview'
-  - 'Binary change'
-  - 'Copy hash'
-tests:
-  - apps/web/spec/integration/history-open-commit.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/commits
-  - GET /api/worktrees/:worktreeId/commits/:oid/files
-  - POST /api/worktrees/:worktreeId/commits/:oid/diffs
----
-
 # history.open-commit
 
 Opening a commit from History shows its document: the message, author, full id and parent, how many files it changed, the diff of each text file, and a binary change listed under "Changes without code preview" with the reason "Binary change" instead of a code preview.

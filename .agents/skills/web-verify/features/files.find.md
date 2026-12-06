@@ -1,22 +1,3 @@
----
-route: /$projectId/$worktreeId
-selectors:
-  - "Side panel"
-  - "Review"
-  - "Files"
-  - "Open file"
-  - "Find in file"
-  - "Previous match"
-  - "Next match"
-  - "Close find"
-  - "Edit"
-  - "Search"
-tests:
-  - apps/web/spec/integration/files-find.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/text
----
-
 # files.find
 
 Find in file counts the matches of a case-insensitive query and scrolls a match far below the fold into view, in the read-only file view (Porcelain's find bar) and in the editor (the editor's own search panel).

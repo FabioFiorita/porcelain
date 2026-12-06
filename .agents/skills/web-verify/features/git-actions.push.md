@@ -1,17 +1,3 @@
----
-route: /
-selectors:
-  - 'Git actions'
-  - 'Push'
-  - 'Pull'
-  - 'No upstream branch to pull from.'
-tests:
-  - apps/web/spec/integration/git-actions-push.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/git/status
-  - POST /api/worktrees/:worktreeId/git/actions
----
-
 # git-actions.push
 
 Pushing a branch without an upstream to a remote whose URL Porcelain cannot use is refused with how to change it, in the Git button's box, which keeps the reason until closed instead of a passing toast; Pull stays unavailable and the branch gains no upstream.

@@ -1,18 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'All changes'
-  - 'The changes in this document could not be read.'
-  - 'Try again'
-tests:
-  - apps/web/spec/integration/changes-diff-recovery.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/changes
-  - POST /api/worktrees/:worktreeId/changes/diffs
----
-
 # changes.diff-recovery
 
 When a file changes on disk after the page read the change list but before its diff request reaches the server, the server refuses the diff with 409 (worktree changed); the page then refreshes the change list once and shows the new diff, never leaving "Loading changes…" or "The changes in this document could not be read." behind.

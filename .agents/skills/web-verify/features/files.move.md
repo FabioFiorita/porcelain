@@ -1,18 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Worktree review'
-  - 'Files'
-  - 'This change is no longer present.'
-tests:
-  - apps/web/spec/integration/files-move.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/directory
-  - POST /api/worktrees/:worktreeId/files
----
-
 # files.move
 
 Dragging a file onto a folder in the tree moves it into that folder on disk without opening it. Dragging a file onto a folder that already holds that name is refused, says so, and keeps both files.

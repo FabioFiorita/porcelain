@@ -1,29 +1,3 @@
----
-route: /
-selectors:
-  - "Commit"
-  - "Commit changes"
-  - "Generate with AI"
-  - "Message"
-  - "Commit selected files"
-  - "Look again"
-  - "Amend last"
-  - "Amend last commit"
-  - "Single commit"
-  - "succeeded"
-  - "The worktree changed since this draft was proposed"
-  - "Use groups"
-  - "Message for commit"
-  - "Commit groups in order"
-  - " · committed"
-tests:
-  - apps/web/spec/integration/git-actions-stale-draft.test.tsx
-api:
-  - GET /api/git/commit-models
-  - POST /api/worktrees/:worktreeId/git/actions
-  - POST /api/worktrees/:worktreeId/git/commit-draft
----
-
 # git-actions.stale-draft
 
 A drafted message or group whose files no longer match what the dialog looked at is flagged stale and blocks the commit until it is generated again, so a commit never pairs a draft with content it did not describe.

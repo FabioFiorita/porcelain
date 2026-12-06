@@ -1,21 +1,3 @@
----
-route: /
-selectors:
-  - "Side panel"
-  - "Review"
-  - "Files"
-  - "Hide file"
-  - "Show file"
-  - " hidden "
-  - "Show"
-  - "Hide"
-tests:
-  - apps/web/spec/integration/projects-hide-file.test.tsx
-api:
-  - GET /api/projects/:projectId/file-preferences
-  - PUT /api/projects/:projectId/file-preferences
----
-
 # projects.hide-file
 
 Hiding a file from the Files tree's context menu takes it out of the tree and the server keeps it hidden for the whole project; a row under All files (`N hidden files · Show`) reveals hidden entries, and `Show file` returns the file for good.

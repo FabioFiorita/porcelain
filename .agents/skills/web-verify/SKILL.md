@@ -25,7 +25,7 @@ A restarted instance reuses its worktree-derived web port while free. Open the n
 
 Drive the app with [agent-browser](references/agent-browser.md), in a session named after the instance, using snapshots, interactions and screenshots. For a refused or held request, or a dropped or held live connection, launch the session with the [failure injection](references/failure-injection.md) script. Close the browser session after the journey.
 
-Read [the index](features/README.md), then the selected map for its entry points, locator conventions and expected states. Phone-width journeys use 414 × 896. Run shell/Git setup in `connection.json`'s `fixtures.repositoryPath`; use the fixture CLI for publications, typed readbacks and pairing:
+Read [the index](features/README.md), then the selected map for its entry points, locator conventions and expected states. `$C features` prints every web route with the features on it and each feature's optional desktop shell, tests and API endpoints, read from `apps/web/features.ts`. That file is keyed by the router's own route types, so web typecheck fails when a route is added or renamed without its features. Phone-width journeys use 414 × 896. Run shell/Git setup in `connection.json`'s `fixtures.repositoryPath`; use the fixture CLI for publications, typed readbacks and pairing:
 
 ```sh
 $C server project --instance <id>

@@ -1,22 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Files'
-  - 'Open file'
-  - 'History'
-  - 'Toggle Sidebar'
-  - 'Settings'
-  - 'Close'
-tests:
-  - apps/web/spec/e2e/app-tab-title.e2e.ts
-api:
-  - GET /api/inventory
-  - GET /api/worktrees/:worktreeId/commits
-  - GET /api/worktrees/:worktreeId/text
----
-
 # app.tab-title
 
 The browser tab (document title) names what is shown: the open document, or the surface when no document is open, followed by ` — <project name>`; Files is the default surface when none is selected; Settings and the empty workspace have their own titles.

@@ -18,7 +18,9 @@ import {
   serverOptions,
   serverRead,
 } from '../../verify-core/fixtures.ts';
+import { repositoryRoot } from '../../verify-core/registry.ts';
 import { agentBrowser } from './agent-browser.ts';
+import { webPages } from './features.ts';
 import { registry, type WebInstance } from './instance.ts';
 import { start, serve, vp, remoteRequest, remoteFailed } from './start.ts';
 
@@ -28,6 +30,7 @@ const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instanc
   start [--browser-fixture] [--desktop] [--coding-tool] [--walkthrough-sample] [--git-interruption]
                           start a disposable server and Vite+; print the card and optional one-time browser fixture URL
   doctor                  check startup dependencies; list optional browser drivers
+  features                print each web route with its feature maps, tests and API endpoints
   status                  inspect captured ownership, build staleness and connection metadata
   logs                    print redacted server and Vite output
   stop                    stop owned processes; keep evidence
@@ -218,6 +221,8 @@ async function command(args: readonly string[]): Promise<string> {
     }
   }
   if (name === 'doctor') return doctor();
+  if (name === 'features')
+    return `${JSON.stringify(webPages(repositoryRoot), null, 2)}\n`;
   if (name === 'profile-compare') {
     const { compareFiles } = await import('./profile.ts');
     return compareFiles(rest);

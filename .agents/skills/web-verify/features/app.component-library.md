@@ -1,15 +1,3 @@
----
-route: /component-library
-selectors:
-  - 'Component library'
-  - 'Scenario'
-  - 'Long names'
-  - 'Narrow: 320px'
-tests:
-  - apps/web/spec/e2e/app-component-library.e2e.ts
-api: []
----
-
 # app.component-library
 
 The development component library shows shared web primitives and state views (Item list, Badge, Notices, Field, Message, Buttons, Truncated path) under one scenario at a time: Typical, Long names, Many rows, Slow server, Empty, Failed and Offline, at full width or 320px. It needs no server or pairing and is absent from production builds.

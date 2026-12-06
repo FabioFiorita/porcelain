@@ -1,14 +1,3 @@
----
-route: /$projectId/$worktreeId
-selectors:
-  - 'Projects and worktrees'
-  - 'Review content'
-tests:
-  - .agents/skills/web-verify/scripts/board-diff.spec.ts
-  - .agents/skills/spec/integration/board-diff.integration.ts
-api: []
----
-
 # app.board-comparison
 
 Compare approved HTML boards with the running app by element role. The command reports typography, colour, padding, radius, gap, height and visible icon presence in Markdown and JSON. Missing, hidden or ambiguous elements fail.

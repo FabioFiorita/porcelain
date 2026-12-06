@@ -1,21 +1,3 @@
----
-route: /$projectId/$worktreeId
-selectors:
-  - "Side panel"
-  - "Review"
-  - "Files"
-  - "Open file"
-  - "Edit"
-  - "Done"
-  - "Saves as you pause"
-  - "Open to the side"
-tests:
-  - apps/web/spec/integration/files-editor-reopen.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/text
-  - POST /api/worktrees/:worktreeId/files
----
-
 # files.editor-reopen
 
 Closing a file's tab while editing saves the draft, and opening the file again starts a fresh editor on the saved text. While one pane edits a file, the same file opened in the other pane cannot start a second editor.
