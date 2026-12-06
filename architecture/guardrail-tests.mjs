@@ -46,6 +46,7 @@ import { guardrailCases } from './rule-cases.mjs';
 import { checkStyle } from '../scripts/style.ts';
 import { handlerCoverage } from '../apps/server/spec/kit/route-coverage.ts';
 import { featureMapProblems } from '../scripts/feature-maps.ts';
+import { agentTextProblems } from '../scripts/agent-text.ts';
 import knip from './knip.ts';
 import config from '../vite.config.ts';
 import { reactCompilerProblems } from '../scripts/react-compiler.ts';
@@ -219,13 +220,13 @@ function typeFixture(files) {
   }
 }
 
-function featureMapFixture(entry, files) {
+function featureMapFixture(entry, files, problems = featureMapProblems) {
   const root = fixtureRoot('porcelain-feature-maps-');
   try {
     writeFiles(root, { ...entry.files, ...files });
     for (const file of files === entry.invalid ? (entry.remove ?? []) : [])
       rmSync(join(root, file), { recursive: true });
-    return featureMapProblems(root);
+    return problems(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -1226,9 +1227,19 @@ ${runBrowser.run
         entry.errors,
         entry.rule,
       );
-    } else if (entry.rule.startsWith('feature-map-')) {
-      deepStrictEqual(featureMapFixture(entry, entry.valid), [], entry.rule);
-      const invalid = featureMapFixture(entry, entry.invalid);
+    } else if (
+      entry.rule.startsWith('feature-map-') ||
+      entry.rule.startsWith('agent-text-')
+    ) {
+      const problems = entry.rule.startsWith('agent-text-')
+        ? agentTextProblems
+        : featureMapProblems;
+      deepStrictEqual(
+        featureMapFixture(entry, entry.valid, problems),
+        [],
+        entry.rule,
+      );
+      const invalid = featureMapFixture(entry, entry.invalid, problems);
       strictEqual(invalid.length, entry.errors.length, entry.rule);
       for (const [index, expected] of entry.errors.entries())
         strictEqual(

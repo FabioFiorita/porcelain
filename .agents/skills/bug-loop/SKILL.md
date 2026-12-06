@@ -31,7 +31,7 @@ After a fair attempt with the reported steps, the reporter's platform and the ma
 
 ## 3. Fix and prove
 
-Trace the broken state to the first place the system went wrong, then make the smallest fix that changes that outcome. Write the regression test at the cheapest layer that states the promise (AGENTS.md, Testing), new or changed with the fix.
+Trace the broken state to the first place the system went wrong, then make the smallest fix that changes that outcome. Write the regression test at the cheapest layer that states the promise (AGENTS.md, Testing and verifying), new or changed with the fix.
 
 `$L prove <issue> --test <file>... --fails-with "<text>"` puts every non-test file back to the base, runs the tests (they must fail and print `<text>`), restores the fix and runs them again (they must pass), and records both outputs. Make `<text>` part of the failing assertion's message, such as `Received element with focus`, so a crash, a missing browser or a compile error cannot pass for the bug. Pass `--command` when the test needs another runner, for example `"pnpm --dir apps/web exec vp test run --config vitest.config.ts spec/integration/<file> -t '<test name>'"`. When no automated test can state the promise, `--untestable "<why>"` records the reason for the reviewer instead.
 
