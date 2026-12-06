@@ -27,7 +27,6 @@ export const COMMIT_MODEL_LENGTH = 160;
 export const WORKTREE_PATHS = 50_000;
 export const PREVIEW_ASSETS = 64;
 export const PROJECT_NAME_LENGTH = 100;
-export const COMMENT_THREADS_PER_WORKTREE = 100;
 export const PAIRING_CODE_LENGTH = 200;
 export const PAIRING_LABELS = 20;
 export const PAIRING_ADDRESSES = 10;
