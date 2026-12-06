@@ -16,7 +16,7 @@ export function repositoryUnavailableReason(
   )
     return 'git-failed';
   if (error instanceof GitCommandError)
-    return error.exitCode !== undefined ? 'git-failed' : undefined;
+    return error.started ? 'git-failed' : undefined;
   if (error instanceof GitFilesystemError)
     return repositoryUnavailableReason(error.cause);
   if (isMissing(error)) return 'missing';
