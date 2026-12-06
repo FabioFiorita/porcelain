@@ -193,6 +193,13 @@ export const reviewLayout = {
     const element = locator.element();
     element.scrollTop = element.scrollHeight;
   },
+  scrollReviewToEnd(locator: Locator) {
+    const review = locator
+      .element()
+      .closest<HTMLElement>('[data-review-scroll]');
+    if (!review) throw new Error('The review has no scroll viewport');
+    review.scrollTop = review.scrollHeight;
+  },
   scrollTop: (locator: Locator) => locator.element().scrollTop,
   continuity(page: Locator) {
     const mounted = page.element();

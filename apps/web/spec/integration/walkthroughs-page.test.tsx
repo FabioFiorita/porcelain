@@ -1137,3 +1137,47 @@ test('a newly visible distant step keeps its diff collapsed until opened', async
     await browserPage.viewport(414, 896);
   }
 });
+
+test('Review draws the changed files in view and the rest as the developer scrolls to them', async ({
+  repo,
+  render,
+  reviewLayout,
+}) => {
+  await browserPage.viewport(1280, 896);
+  try {
+    await repo.branch('long-base');
+    await repo.branch('long-feature');
+    await repo.switch('long-feature');
+    for (let file = 1; file <= 20; file += 1) {
+      const name = String(file).padStart(2, '0');
+      await repo.write(
+        `long-${name}.md`,
+        Array.from(
+          { length: 60 },
+          (_, line) => `Long ${name} line ${line + 1}`,
+        ).join('\n'),
+      );
+    }
+    await repo.commit('Add many long files');
+    const page = (await render.route('/?base=refs%2Fheads%2Flong-base')).page;
+    const branch = page.getByRole('region', {
+      name: 'Every changed file: branch',
+      exact: true,
+    });
+    await expect
+      .element(branch.getByText('Long 01 line 1', { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(branch.getByText('Long 20 line 60', { exact: true }))
+      .not.toBeInTheDocument();
+    reviewLayout.scrollReviewToEnd(branch);
+    await expect
+      .element(branch.getByText('Long 20 line 60', { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(branch.getByText('Long 01 line 1', { exact: true }))
+      .not.toBeInTheDocument();
+  } finally {
+    await browserPage.viewport(414, 896);
+  }
+});

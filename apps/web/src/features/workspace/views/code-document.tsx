@@ -413,6 +413,7 @@ function CodeSurface({
     diffIndicators: 'classic',
     hunkSeparators: 'line-info',
     stickyHeaders: !disableFileHeader && !fullHeight,
+    scrollWithAncestor: fullHeight,
     disableFileHeader: disableFileHeader || compactHeight,
     enableLineSelection: true,
     enableGutterUtility: commentDrafts !== undefined,
@@ -638,13 +639,14 @@ function CodeSurface({
             if (!instance) return;
             const release = viewer.attach(instance);
             const frame = requestAnimationFrame(() => {
-              viewer.restorePosition(
-                instance,
-                options.stickyHeaders && !options.disableFileHeader
-                  ? (options.itemMetrics?.diffHeaderHeight ??
-                      DEFAULT_VIRTUAL_FILE_METRICS.diffHeaderHeight)
-                  : 0,
-              );
+              if (!fullHeight)
+                viewer.restorePosition(
+                  instance,
+                  options.stickyHeaders && !options.disableFileHeader
+                    ? (options.itemMetrics?.diffHeaderHeight ??
+                        DEFAULT_VIRTUAL_FILE_METRICS.diffHeaderHeight)
+                    : 0,
+                );
               const arrived =
                 landing?.state === 'code'
                   ? entries.find((entry) => entry.id === landing.id)
@@ -715,10 +717,14 @@ function CodeSurface({
             };
           }}
           items={items}
-          onScroll={(scrollTop, view) => {
-            viewer.rememberPosition(scrollTop);
-            followScroll(view);
-          }}
+          {...(fullHeight
+            ? {}
+            : {
+                onScroll: (scrollTop: number, view: ScrolledView) => {
+                  viewer.rememberPosition(scrollTop);
+                  followScroll(view);
+                },
+              })}
           selectedLines={selection}
           onSelectedLinesChange={(next) => {
             setSelection(next);
