@@ -228,6 +228,37 @@ it.each([
       Promise.resolve(new Response('Internal Server Error', { status: 500 })),
     timeoutMs: undefined,
   },
+  ...[
+    {
+      outcome: 'the worktree is gone',
+      status: 404,
+      message: 'Worktree not found',
+    },
+    {
+      outcome: 'the project is gone',
+      status: 404,
+      message: 'Project not found',
+    },
+    {
+      outcome: 'Git inspection hits its limit',
+      status: 413,
+      message: 'Git inspection exceeds its limit',
+    },
+  ].map(({ outcome, status, message }) => ({
+    outcome: `${outcome}, which the server also checks after posting`,
+    transport: () =>
+      Promise.resolve(
+        Response.json(
+          {
+            statusCode: status,
+            error: status === 404 ? 'Not Found' : 'Payload Too Large',
+            message,
+          },
+          { status },
+        ),
+      ),
+    timeoutMs: undefined,
+  })),
 ])(
   'tells the developer GitHub may have the review when $outcome',
   async ({ transport, timeoutMs }) => {
@@ -250,6 +281,42 @@ it.each([
     message: 'Authentication required',
     expected:
       'This computer no longer accepts the saved connections. Pair it again.',
+    showPullRequest: false,
+  },
+  {
+    refusal: 'Porcelain could not read the request',
+    statusCode: 400,
+    error: 'Bad Request',
+    message: 'Invalid request',
+    expected:
+      'Porcelain did not send this review to GitHub because the request was not valid. The summary and each comment can be up to 8,000 characters.',
+    showPullRequest: false,
+  },
+  {
+    refusal: 'Porcelain refused the request origin',
+    statusCode: 403,
+    error: 'Forbidden',
+    message: 'The origin https://example.com cannot write here',
+    expected:
+      'Porcelain did not send this review to GitHub. The origin https://example.com cannot write here.',
+    showPullRequest: false,
+  },
+  {
+    refusal: 'the computer has no review route',
+    statusCode: 404,
+    error: 'Not Found',
+    message: `Route POST:/api/worktrees/${scope.worktreeId}/comments/review not found`,
+    expected:
+      'Porcelain did not send this review to GitHub because this computer does not offer review posting. Update Porcelain there and try again.',
+    showPullRequest: false,
+  },
+  {
+    refusal: 'the review is over the body limit',
+    statusCode: 413,
+    error: 'Payload Too Large',
+    message: 'Request body is too large',
+    expected:
+      'Porcelain did not send this review to GitHub because the review is too large. Shorten some comments and try again.',
     showPullRequest: false,
   },
   {

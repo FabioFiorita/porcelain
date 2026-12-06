@@ -12,7 +12,7 @@ import {
 import { relativePathSchema } from '../shared/relative-path.ts';
 import { worktreeParamsSchema } from '../shared/worktree-params.ts';
 
-const MAX_COMMENT_LENGTH = 8000;
+export const MAX_COMMENT_LENGTH = 8000;
 const MAX_TITLE_LENGTH = 500;
 const MAX_SNAPSHOT_LENGTH = 64_000;
 
