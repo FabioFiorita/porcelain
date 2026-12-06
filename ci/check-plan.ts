@@ -53,7 +53,16 @@ const git = (args: string[], cwd: string) =>
     cwd,
     encoding: 'utf8',
     maxBuffer: 16 * 1024 ** 2,
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
+const readGit = (args: string[], cwd: string) => {
+  try {
+    return git(args, cwd);
+  } catch {
+    return undefined;
+  }
+};
+const gitPaths = (output: string) => output.split('\0').filter(Boolean);
 const matches = (path: string, patterns: readonly string[]) =>
   patterns.some((pattern) => minimatch(path, pattern, { dot: true }));
 const verification = '.agents/skills';
@@ -252,21 +261,78 @@ export function checkPlan(
     .filter(({ packages }) => packages.length > 0);
 }
 
+type Selection = {
+  ci?: boolean;
+  all?: boolean;
+  base?: string;
+  head?: string;
+};
+
 function comparison(root: string, base: string | undefined, head: string) {
   if (!base) return undefined;
-  try {
-    return git(
-      ['diff', '--no-renames', '--name-only', '-z', base, head, '--'],
-      root,
-    )
-      .split('\0')
-      .filter(Boolean);
-  } catch {
+  const changed = readGit(
+    ['diff', '--no-renames', '--name-only', '-z', base, head, '--'],
+    root,
+  );
+  if (changed === undefined)
     process.stderr.write(
       'Could not read the comparison commits. Running the full check plan.\n',
     );
+  return changed === undefined ? undefined : gitPaths(changed);
+}
+
+function branchStart(root: string) {
+  if (readGit(['branch', '--show-current'], root)?.trim() === 'main') {
+    process.stderr.write('On main. Running the full check plan.\n');
     return undefined;
   }
+  const target = ['origin/main', 'main'].find(
+    (ref) =>
+      readGit(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], root) !==
+      undefined,
+  );
+  const start = target && readGit(['merge-base', 'HEAD', target], root);
+  if (!start)
+    process.stderr.write(
+      'Could not find where this branch left main. Running the full check plan.\n',
+    );
+  return start?.trim();
+}
+
+function workingTree(root: string, base: string | undefined) {
+  const start = base ?? branchStart(root);
+  if (!start) return undefined;
+  const tracked = readGit(
+    ['diff', '--no-renames', '--name-only', '-z', start, '--'],
+    root,
+  );
+  const untracked = readGit(
+    ['ls-files', '--others', '--exclude-standard', '-z'],
+    root,
+  );
+  if (tracked === undefined || untracked === undefined) {
+    process.stderr.write(
+      'Could not read the working tree changes. Running the full check plan.\n',
+    );
+    return undefined;
+  }
+  return [...new Set([...gitPaths(tracked), ...gitPaths(untracked)])].sort();
+}
+
+export function changedPaths(
+  root: string,
+  { ci, all, base, head }: Selection,
+  env: Record<string, string | undefined> = process.env,
+) {
+  if (all) return undefined;
+  const start =
+    base ?? (ci && env.RELEASE_LANE !== 'true' ? env.DIFF_BASE : undefined);
+  for (const ref of [start, head]) {
+    if (ref !== undefined && ref !== 'HEAD' && !/^[0-9a-f]{40}$/.test(ref))
+      throw new Error('Check comparisons require a full commit SHA or HEAD');
+  }
+  if (ci || head !== undefined) return comparison(root, start, head ?? 'HEAD');
+  return workingTree(root, start);
 }
 
 if (import.meta.main) {
@@ -277,25 +343,23 @@ if (import.meta.main) {
     allowPositionals: true,
     options: {
       ci: { type: 'boolean' },
+      all: { type: 'boolean' },
       list: { type: 'boolean' },
       base: { type: 'string' },
       head: { type: 'string' },
     },
   });
   if (suite !== 'static' && suite !== 'unit')
-    throw new Error('Usage: node ci/check-plan.ts static|unit [--ci] [--list]');
+    throw new Error(
+      'Usage: node ci/check-plan.ts static|unit [--ci] [--all] [--list]',
+    );
   const root = process.cwd();
-  const base =
-    values.base ??
-    (values.ci && process.env.RELEASE_LANE !== 'true'
-      ? process.env.DIFF_BASE
-      : undefined);
-  const head = values.head ?? 'HEAD';
-  for (const ref of [base, head]) {
-    if (ref !== undefined && ref !== 'HEAD' && !/^[0-9a-f]{40}$/.test(ref))
-      throw new Error('Check comparisons require a full commit SHA or HEAD');
-  }
-  const plan = checkPlan(suite, comparison(root, base, head), root);
+  const changed = changedPaths(root, values);
+  const plan = checkPlan(suite, changed, root);
+  if (!values.ci && changed !== undefined)
+    process.stderr.write(
+      `Changed files: ${changed.length}. ${plan.length === 0 ? 'Nothing to check' : 'Checking what they affect'}. Pass --all to check everything.\n`,
+    );
   if (values.list) {
     console.log(
       JSON.stringify(
