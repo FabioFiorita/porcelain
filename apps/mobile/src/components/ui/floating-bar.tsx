@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-
-const placements = { top: 'top-2', bottom: 'bottom-4' };
+import { SafeAreaView } from 'react-native-screens/experimental';
 
 export function FloatingBar({
   placement = 'bottom',
@@ -9,23 +8,39 @@ export function FloatingBar({
   testID,
   children,
 }: {
-  placement?: keyof typeof placements;
+  placement?: 'top' | 'bottom';
   action?: ReactNode;
   testID?: string;
   children: ReactNode;
 }) {
-  return (
+  const bar = (
     <View
+      className={`max-w-full flex-row flex-wrap items-center justify-center gap-3 rounded-3xl border border-border bg-popover py-1.5 pl-4 shadow-sm ${action ? 'pr-1.5' : 'pr-4'}`}
+    >
+      {children}
+      {action}
+    </View>
+  );
+  if (placement === 'top')
+    return (
+      <View
+        testID={testID}
+        className="absolute inset-x-0 top-2 items-center px-4"
+        pointerEvents="box-none"
+      >
+        {bar}
+      </View>
+    );
+  return (
+    <SafeAreaView
       testID={testID}
-      className={`absolute inset-x-0 items-center px-4 ${placements[placement]}`}
+      edges={{ bottom: true }}
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
       pointerEvents="box-none"
     >
-      <View
-        className={`max-w-full flex-row flex-wrap items-center justify-center gap-3 rounded-3xl border border-border bg-popover py-1.5 pl-4 shadow-sm ${action ? 'pr-1.5' : 'pr-4'}`}
-      >
-        {children}
-        {action}
+      <View className="items-center px-4 pb-4" pointerEvents="box-none">
+        {bar}
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
