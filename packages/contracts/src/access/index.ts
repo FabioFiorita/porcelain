@@ -5,8 +5,10 @@ export {
   setEnvironmentIconResponseSchema,
   type EnvironmentIcon,
   type ReadEnvironmentResponse,
+  type RenameEnvironmentInput,
   type RenameEnvironmentRequest,
   type RenameEnvironmentResponse,
+  type SetEnvironmentIconInput,
   type SetEnvironmentIconRequest,
   type SetEnvironmentIconResponse,
 } from './environment.ts';
@@ -96,7 +98,6 @@ export {
   ServiceUpdatesApi,
   RemoteAccessApi,
   ReviewGitSettingsApi,
-  HostAccessApi,
   OwnerAccessApi,
   AccessApi,
 } from './api.ts';

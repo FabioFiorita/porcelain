@@ -1,48 +1,19 @@
 import { expect } from 'vite-plus/test';
-import { tunnelOn } from '../kit/reads.ts';
+import { pairFromElsewhere } from '../kit/reads.ts';
 import { issuePairing, read, waysInChange } from '../kit/requests.ts';
-import { list, record, text, type Session } from '../kit/session.ts';
+import { list, record, text } from '../kit/session.ts';
 import { test } from '../kit/server-test.ts';
 
-const HOST = 'porcelain.example.com';
-const headers = { host: HOST, origin: 'http://app.example' };
-
-async function manager(session: Session, allowed = true) {
-  await tunnelOn(session, HOST);
-  const issued = await read(session, {
-    method: 'POST',
-    path: '/pairings',
-    target: 'owner',
-    body: {
-      labels: ['MacBook'],
-      addresses: [session.address],
-      canManageSharing: allowed,
-    },
-  });
-  const grant = record(list(issued.grants)[0]);
-  const paired = await read(session, {
-    method: 'POST',
-    path: '/api/pair',
-    auth: 'none',
-    headers,
-    body: { code: grant.code, platform: 'macOS' },
-  });
-  return {
-    deviceId: text(record(paired.device).id),
-    request: { auth: { bearer: text(paired.credential) }, headers },
-  };
-}
-
-test('a sharing manager pairs and revokes a phone from another computer and edits a different way in', async ({
+test('a sharing manager renames the computer, pairs and revokes a phone from another computer and edits a different way in', async ({
   session,
 }) => {
-  const { request, deviceId } = await manager(session);
+  const { request, deviceId } = await pairFromElsewhere(session, true);
   const access = await read(session, {
     ...request,
     method: 'GET',
     path: '/api/access',
   });
-  expect(access.canEditIdentity).toBe(false);
+  expect(access.canEditIdentity).toBe(true);
   expect(
     record(list(access.devices).find((entry) => record(entry).id === deviceId)),
   ).toMatchObject({
@@ -60,9 +31,9 @@ test('a sharing manager pairs and revokes a phone from another computer and edit
     ...request,
     method: 'PUT',
     path: '/api/environment/name',
-    body: { name: 'Unexpected' },
+    body: { name: 'Studio' },
   });
-  expect(rename.status).toBe(403);
+  expect(rename.status).toBe(200);
   const issued = await session.send({
     ...request,
     method: 'POST',
@@ -120,7 +91,7 @@ test('a sharing manager pairs and revokes a phone from another computer and edit
 test('an opted-out device cannot grant itself management and old update or ways-in grants do not promote it', async ({
   session,
 }) => {
-  const { request, deviceId } = await manager(session, false);
+  const { request, deviceId } = await pairFromElsewhere(session, false);
   await read(session, {
     method: 'POST',
     path: '/access/trust',
@@ -159,7 +130,7 @@ test('an opted-out device cannot grant itself management and old update or ways-
 test('withdrawing management takes effect on the next request without revoking read access or another device', async ({
   session,
 }) => {
-  const { request, deviceId } = await manager(session);
+  const { request, deviceId } = await pairFromElsewhere(session, true);
   const withdrawn = await session.send({
     ...request,
     method: 'POST',
@@ -194,7 +165,7 @@ test('withdrawing management takes effect on the next request without revoking r
 test('management writes require authentication, validate the grant, and let the owner explicitly enable an opted-out device', async ({
   session,
 }) => {
-  const { deviceId, request } = await manager(session, false);
+  const { deviceId, request } = await pairFromElsewhere(session, false);
   const anonymous = await session.send({
     method: 'POST',
     path: '/api/access/management-permission',

@@ -5,6 +5,7 @@ import {
   environmentSchema,
 } from '../shared/environment.ts';
 import { ENVIRONMENT_NAME_LENGTH } from '../shared/limits.ts';
+import type { ListAccessRequest } from './pairing.ts';
 
 export const readEnvironmentResponseSchema = Schema.Struct({
   environmentId: Schema.String,
@@ -35,9 +36,13 @@ export type RenameEnvironmentRequest =
   typeof renameEnvironmentRequestSchema.Type;
 export type RenameEnvironmentResponse =
   typeof renameEnvironmentResponseSchema.Type;
+export type RenameEnvironmentInput = RenameEnvironmentRequest &
+  ListAccessRequest;
 export type SetEnvironmentIconRequest =
   typeof setEnvironmentIconRequestSchema.Type;
 export type SetEnvironmentIconResponse =
   typeof setEnvironmentIconResponseSchema.Type;
+export type SetEnvironmentIconInput = SetEnvironmentIconRequest &
+  ListAccessRequest;
 export type EnvironmentIcon = typeof environmentIconSchema.Type;
 export { environmentIconSchema };

@@ -75,6 +75,6 @@ Automated coverage: `access-environment-name.desktop.e2e.ts`.
 
 ## Gotchas
 
-- Rename/Ways in require host authorization, in either shell. Saved name changes other maps’ title expectations; reset it or restart.
+- Icon and Rename show for a host-authorized browser or a device that can manage sharing on that computer; a saved remote computer's page has them too (see [access.remote-detail](access.remote-detail.md)). Saved name changes other maps’ title expectations; reset it or restart.
 - Direct Settings Back falls back to `/`; in-app entry returns to its predecessor. To empty the field use ControlOrMeta+A then Backspace if fill does not clear it.
 - Do not start the update shown on This computer in this naming journey.

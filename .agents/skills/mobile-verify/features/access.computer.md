@@ -5,6 +5,7 @@ selectors:
   - 'This computer is no longer paired.'
   - 'Devices'
   - 'Pair a device'
+  - 'Name and icon'
   - 'Ways in'
   - 'Local network'
   - 'Tailscale'
@@ -12,13 +13,17 @@ selectors:
 tests:
   - packages/client/src/features/access/commands/share.spec.ts
 api:
+  - GET /api/access
+  - GET /api/inventory
+  - PUT /api/environment/name
+  - PUT /api/environment/icon
   - GET /api/remote-access
   - PATCH /api/remote-access
 ---
 
 # access.computer
 
-A saved computer's page, pushed in the Settings stack from Computers → This computer. Its header names the computer; the page shows its address, Ways in, Devices and Pair a device. Ways in shows that computer's local network, Tailscale and Cloudflare tunnel when its owner let this phone edit ways in; the way in the phone is connected through is locked with an explanation, and without the permission it says this device cannot see or change ways in; over a connection to the computer's own address (127.0.0.1, localhost or the emulator's 10.0.2.2, as `adb reverse` and the Android emulator connect) it says ways in cannot be seen or changed over this connection. Device administration belongs to a browser on the computer running Porcelain, so the phone shows that requirement instead of host-only controls.
+A saved computer's page, pushed in the Settings stack from Computers → This computer. Its header names the computer; the page shows its address, Name and icon, Ways in, Devices and Pair a device. Name and icon lets a phone that can manage sharing on that computer save its name (empty goes back to the host name) and pick Desktop, Laptop, Server or Cloud; the header updates at once. Without that permission it says: Renaming and changing the icon need sharing access on this computer. Ways in shows that computer's local network, Tailscale and Cloudflare tunnel when its owner let this phone edit ways in; the way in the phone is connected through is locked with an explanation, and without the permission it says this device cannot see or change ways in; over a connection to the computer's own address (127.0.0.1, localhost or the emulator's 10.0.2.2, as `adb reverse` and the Android emulator connect) it says ways in cannot be seen or changed over this connection. Device administration still belongs to a browser on the computer running Porcelain, so the phone shows that requirement instead of host-only controls.
 
 ## How to get to it (user POV)
 
@@ -37,4 +42,5 @@ Automated coverage: `share.spec.ts`.
 ## Gotchas
 
 - Grant or remove "<device> can edit ways in" from a host browser's Paired devices, then reopen the page to see the editor appear or disappear; the phone cannot grant it to itself.
-- The page names the selected host, not the phone. Native clients cannot administer devices or create pairing links; the server requires a local browser.
+- The page names the selected host, not the phone. Native clients cannot administer devices or create pairing links.
+- Over the emulator's 10.0.2.2 the server never grants sharing to the phone, so Name and icon shows its refusal; through `adb reverse` to localhost the phone counts as the computer itself and gets the editor.

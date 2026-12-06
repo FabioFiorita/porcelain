@@ -116,7 +116,7 @@ function deniedAsNull<A, E, R>(request: Effect.Effect<A, E, R>) {
     ),
   );
 }
-export const readPairedAccess = Atom.family((connection: RuntimeConnection) =>
+const pairedAccess = (connection: RuntimeConnection, polling: boolean) =>
   pollWhile(
     accessRuntime(connection),
     accessObservation(
@@ -127,8 +127,13 @@ export const readPairedAccess = Atom.family((connection: RuntimeConnection) =>
       ),
     ),
     SHARING_REFRESH_MS,
-    Effect.succeed(() => true),
-  ),
+    Effect.succeed(() => polling),
+  );
+export const readPairedAccess = Atom.family((connection: RuntimeConnection) =>
+  pairedAccess(connection, true),
+);
+export const readPairedAccessOnce = Atom.family(
+  (connection: RuntimeConnection) => pairedAccess(connection, false),
 );
 export const readRemoteAccess = Atom.family((connection: RuntimeConnection) =>
   pollWhile(

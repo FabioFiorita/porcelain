@@ -2,21 +2,29 @@ import { setEnvironmentIconResponseSchema } from '@porcelain/contracts/access';
 import * as Schema from 'effect/Schema';
 import { expect } from 'vite-plus/test';
 import { apiError, invalidRequest } from '../kit/answers.ts';
-import { inventory, inventoryNotice, watching } from '../kit/reads.ts';
+import {
+  inventory,
+  inventoryNotice,
+  pairFromElsewhere,
+  watching,
+} from '../kit/reads.ts';
 import { read } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
-import { record, type Session } from '../kit/session.ts';
+import { record, type HttpRequest, type Session } from '../kit/session.ts';
 
-const notOnThisComputer = apiError(
+const managementRequired = apiError(
   403,
   'Forbidden',
-  'Sharing is managed from a browser on the computer that runs Porcelain',
+  'This device cannot manage sharing. Allow it from a device with sharing access.',
 );
-const setIcon = (icon: unknown, headers?: Record<string, string>) => ({
+const setIcon = (
+  icon: unknown,
+  request: Pick<HttpRequest, 'auth' | 'headers'> = {},
+) => ({
   method: 'PUT' as const,
   path: '/api/environment/icon',
   body: { icon },
-  ...(headers ? { headers } : {}),
+  ...request,
 });
 const rename = (name: unknown) => ({
   method: 'PUT' as const,
@@ -104,21 +112,24 @@ test('an icon outside the set is refused and changes nothing', async ({
   expect(await environment(session)).toMatchObject({ icon: 'server' });
 });
 
-test('a relayed or remote request to change the icon is refused and changes nothing', async ({
+test('a device on another computer changes the icon only when it may manage sharing', async ({
   session,
 }) => {
+  const manager = await pairFromElsewhere(session, true);
   const before = await environment(session);
 
-  const forwarded = await session.send(
-    setIcon('cloud', { 'x-forwarded-for': '203.0.113.9' }),
-  );
-  const tunnelled = await session.send(
-    setIcon('cloud', { 'cf-connecting-ip': '203.0.113.9' }),
-  );
+  const changed = await session.send(setIcon('cloud', manager.request));
 
-  expect(forwarded.status).toBe(403);
-  expect(forwarded.body).toStrictEqual(notOnThisComputer);
-  expect(tunnelled.status).toBe(403);
-  expect(tunnelled.body).toStrictEqual(notOnThisComputer);
-  expect(await environment(session)).toStrictEqual(before);
+  expect(changed.status).toBe(200);
+  expect(changed.body).toStrictEqual({ ...before, icon: 'cloud' });
+
+  const reader = await pairFromElsewhere(session, false);
+  const refused = await session.send(setIcon('server', reader.request));
+
+  expect(refused.status).toBe(403);
+  expect(refused.body).toStrictEqual(managementRequired);
+  expect(await environment(session)).toStrictEqual({
+    ...before,
+    icon: 'cloud',
+  });
 });
