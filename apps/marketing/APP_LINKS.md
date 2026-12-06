@@ -11,11 +11,12 @@ No deployment was performed for this change.
 Pages reads `public/_headers` and `public/_redirects` from the built output.
 Pairing uses the static page at `/open/pair/`.
 
-The AASA file uses the supplied Apple Team ID `9QH8M89WF9` for Production. The
-Production Android SHA-256 placeholder in `assetlinks.json` still needs to be
-replaced with the Google Play App Signing certificate fingerprint; do not
-substitute the local debug signing key for the store key. The placeholder
-deliberately cannot establish an association.
+The AASA file uses the supplied Apple Team ID `9QH8M89WF9` for Production.
+`assetlinks.json` lists the Google Play App Signing certificate's SHA-256
+fingerprint for `com.fabiofiorita.porcelain`, read on 2026-12-06 from Google
+Play's generated APKs for the production `1.0.0` release (version code 6). Play
+re-signs every store build with that key, so never substitute the upload key or
+the local debug signing key.
 
 The mobile configuration applies to development and Production builds.
 The public association lists Production only: development routing can
