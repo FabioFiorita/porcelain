@@ -5,6 +5,7 @@ import { RuleTester } from 'vite-plus/lint/plugins-dev';
 import { parseSync } from 'oxc-parser';
 import plugin from './oxlint-plugin.mjs';
 import ruleCases from './rule-cases.mjs';
+import { captureOutput } from './capture-output.mjs';
 const root = new URL('../', import.meta.url);
 import { execFileSync, fork, spawn } from 'node:child_process';
 import {
@@ -463,22 +464,6 @@ function checkRuleFixtures() {
   return `PASS ${fixtured.size} rules, ${cases.length + ruleCases.length} fixtures (${Math.round(performance.now() - checked)} ms)\n`;
 }
 
-async function captured(work) {
-  const writes = [];
-  const descriptor = Object.getOwnPropertyDescriptor(process.stdout, 'write');
-  process.stdout.write = (text) => {
-    writes.push(String(text));
-    return true;
-  };
-  try {
-    const returned = await work();
-    return writes.join('') + (typeof returned === 'string' ? returned : '');
-  } finally {
-    if (descriptor) Object.defineProperty(process.stdout, 'write', descriptor);
-    else Reflect.deleteProperty(process.stdout, 'write');
-  }
-}
-
 const mode = ['--diagnostics', '--boundaries'].find((flag) =>
   process.argv.includes(flag),
 );
@@ -502,8 +487,17 @@ async function serveUnits() {
     diagnostic: (index) => diagnosticFixture(diagnosticCases[index]),
   };
   process.on('message', ({ kind, index }) => {
-    captured(() => work[kind](index)).then(
-      (output) => process.send({ kind, index, output }),
+    process.channel.unref();
+    captureOutput(() => work[kind](index)).then(
+      ({ stdout, stderr, value, error }) => {
+        process.channel.ref();
+        const output = stdout + (typeof value === 'string' ? value : '');
+        process.send(
+          error === undefined
+            ? { kind, index, output, stderr }
+            : { kind, index, failure: `${output}${stderr}${inspect(error)}` },
+        );
+      },
       (failure) => process.send({ kind, index, failure: inspect(failure) }),
     );
   });
@@ -536,7 +530,7 @@ function runWorker(queue, results) {
       resolve(
         status === 0 && !(current && !results.has(key(current)))
           ? undefined
-          : `FAIL a rule test worker exited with ${status ?? signal}${current ? ` while running ${current.kind} ${current.label}` : ''}; its output is above.`,
+          : `FAIL a rule test worker exited with ${status ?? signal}${current ? ` while running ${current.kind} ${current.label}` : ''}`,
       );
     });
   });
@@ -582,7 +576,7 @@ const workerMemory = 1024 ** 3;
 async function runUnits() {
   const started = performance.now();
   const workers = Math.max(
-    1,
+    2,
     Math.min(
       availableParallelism(),
       8,
@@ -607,14 +601,16 @@ async function runUnits() {
   const unrun = [];
   for (const unit of planned.units) {
     const result = results.get(key(unit));
-    if (result?.output !== undefined) process.stdout.write(result.output);
-    else if (result?.failure !== undefined)
+    if (result?.output !== undefined) {
+      process.stdout.write(result.output);
+      process.stderr.write(result.stderr);
+    } else if (result?.failure !== undefined)
       problems.push(`FAIL ${unit.kind} ${unit.label}\n${result.failure}`);
     else unrun.push(`${unit.kind} ${unit.label}`);
   }
   if (unrun.length > 0)
     problems.push(
-      `FAIL ${unrun.length} fixtures reported no result, because their worker stopped first: ${unrun.slice(0, 5).join('; ')}`,
+      `FAIL ${unrun.length} units reported no result, because their worker stopped first: ${unrun.slice(0, 5).join('; ')}`,
     );
   for (const problem of problems) process.stderr.write(`${problem}\n`);
   if (problems.length > 0) {

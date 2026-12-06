@@ -130,11 +130,3 @@ export function checkBoundaryCoverage() {
     'Every graph guarantee has a valid and invalid planted fixture.',
   );
 }
-
-if (import.meta.main) {
-  for (const entry of boundaryFixtures) await runBoundaryFixture(entry);
-  checkBoundaryCoverage();
-  process.stdout.write(
-    `PASS ${boundaryFixtures.length} boundary fixture pairs; temporary files removed\n`,
-  );
-}

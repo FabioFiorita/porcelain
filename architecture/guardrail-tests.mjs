@@ -54,6 +54,7 @@ import { nativeMigrationHistoryProblems } from '../packages/storage/scripts/nati
 import { withMigratedDatabase } from '../packages/storage/spec/kit/native-database.ts';
 import { prepareRepositoryQueries } from '../packages/storage/spec/kit/repository-queries.ts';
 import { repositoryQueries } from './repository-queries.ts';
+import { captureOutput } from './capture-output.mjs';
 
 function fixtureRoot(prefix) {
   return realpathSync(mkdtempSync(join(tmpdir(), prefix)));
@@ -419,7 +420,7 @@ async function checkCiInputs(entry) {
   }
 }
 
-async function ciSelectionFixture(entry, selected) {
+async function ciSelectionFixture(entry, fixtures) {
   const root = fixtureRoot('porcelain-ci-selection-');
   const repository = fileURLToPath(new URL('../', import.meta.url));
   const execute = promisify(execFile);
@@ -481,7 +482,7 @@ async function ciSelectionFixture(entry, selected) {
       workflow.jobs.affected.steps.find(({ id }) => id === 'affected').run,
       /^node ci\/runtime-plan\.ts >> "\$GITHUB_OUTPUT"$/m,
     );
-    for (const fixture of selected) {
+    for (const fixture of fixtures) {
       const path = fixture.path && join(root, fixture.path);
       const original = path && readFileSync(path, 'utf8');
       if (path) {
@@ -661,32 +662,20 @@ async function styleConfigFixture(entry) {
       strictEqual(added.status, 0, added.stderr);
     }
     const previous = process.cwd();
-    const streams = [
-      { stream: process.stdout, key: 'stdout' },
-      { stream: process.stderr, key: 'stderr' },
-    ].map((entry) => ({
-      ...entry,
-      descriptor: Object.getOwnPropertyDescriptor(entry.stream, 'write'),
-    }));
-    const checked = { stdout: '', stderr: '', status: 1, signal: null };
-    try {
-      process.chdir(root);
-      for (const { stream, key } of streams)
-        stream.write = (text) => {
-          checked[key] += text;
-          return true;
-        };
-      try {
-        checked.status = await checkStyle('lint', entry.target ?? 'server');
-      } catch (error) {
-        checked.stderr += `${error.stack ?? error}\n`;
-      }
-    } finally {
-      process.chdir(previous);
-      for (const { stream, descriptor } of streams)
-        if (descriptor) Object.defineProperty(stream, 'write', descriptor);
-        else Reflect.deleteProperty(stream, 'write');
-    }
+    process.chdir(root);
+    const linted = await captureOutput(() =>
+      checkStyle('lint', entry.target ?? 'server'),
+    );
+    process.chdir(previous);
+    const checked = {
+      stdout: linted.stdout,
+      stderr:
+        linted.error === undefined
+          ? linted.stderr
+          : `${linted.stderr}${linted.error.stack ?? linted.error}\n`,
+      status: linted.error === undefined ? linted.value : 1,
+      signal: null,
+    };
     const output = checked.stdout + checked.stderr;
     strictEqual(checked.signal, null, `${entry.name}: ${output}`);
     strictEqual(checked.status, entry.status, `${entry.name}: ${output}`);
