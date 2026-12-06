@@ -577,11 +577,17 @@ async function planUnits() {
   };
 }
 
+const workerMemory = 1024 ** 3;
+
 async function runUnits() {
   const started = performance.now();
-  const workers = Math.min(availableParallelism(), 8);
-  process.env.GOMAXPROCS ??= String(
-    Math.max(1, Math.floor(availableParallelism() / workers)),
+  const workers = Math.max(
+    1,
+    Math.min(
+      availableParallelism(),
+      8,
+      Math.floor(process.availableMemory() / workerMemory),
+    ),
   );
   const plan = planUnits();
   const queue = plan.then(
