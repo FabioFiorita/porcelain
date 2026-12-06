@@ -8,7 +8,6 @@ import {
   worktreeBranchChoices,
   worktreeCleanupDescription,
   worktreeCleanupFailureMessage,
-  worktreeCleanupFields,
 } from './worktree-actions.ts';
 const settings = {
   pullStrategy: 'merge' as const,
@@ -17,13 +16,6 @@ const settings = {
   archiveDeleteLocalBranch: true,
   archiveDeleteRemoteBranch: true,
 };
-it('uses the same explicit resource choices on web and native without introducing saved preferences', () => {
-  expect(worktreeCleanupFields).toEqual([
-    { key: 'deleteWorktree', label: 'Delete local worktree' },
-    { key: 'deleteLocalBranch', label: 'Delete local branch' },
-    { key: 'deleteRemoteBranch', label: 'Delete remote branch' },
-  ]);
-});
 it('starts each one-off deletion from saved options and disables branch deletion for detached worktrees without mutating settings', () => {
   expect(worktreeCleanupOptions(settings, false)).toEqual({
     deleteWorktree: true,

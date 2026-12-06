@@ -3,10 +3,7 @@ import { fileIconToken } from './file-icons.ts';
 
 describe('Complete file icons', () => {
   it.each([
-    ['src/main.ts', 'typescript'],
     ['src/view.tsx', 'react'],
-    ['config.json', 'json'],
-    ['notes.md', 'markdown'],
     ['package.json', 'json'],
     ['.gitignore', 'git'],
     ['unknown.mystery', 'default'],

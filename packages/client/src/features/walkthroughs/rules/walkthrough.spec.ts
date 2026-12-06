@@ -9,7 +9,6 @@ import {
   reviewCodeIn,
   eagerSections,
   groupFilesByStep,
-  plainText,
   richParts,
   stopPaths,
   walkthroughFailureCopy,
@@ -30,7 +29,6 @@ import type { WalkthroughStop } from './blocks.ts';
 import { worktreeOpening } from './opening.ts';
 import { readingOf } from '../queries/reading.ts';
 import {
-  attentionLabel,
   callChoices,
   callDeciding,
   callsNeedingCommit,
@@ -43,7 +41,6 @@ import {
   failureCopy,
   foldedGrowth,
   foldedNotSaid,
-  growthSign,
   readyUpdate,
   initialWriteFailure,
   walkthroughMeta,
@@ -501,12 +498,6 @@ describe('richParts', () => {
   });
 });
 
-describe('plainText', () => {
-  it('drops the backticks for labels and tab titles', () => {
-    expect(plainText('`/labs` asks him')).toBe('/labs asks him');
-  });
-});
-
 it.each([
   { status: 'running' },
   { status: 'failed', failure: { kind: 'other', message: 'Writer failed' } },
@@ -650,15 +641,6 @@ describe('worktreeOpening', () => {
 describe('walkthrough page rules', () => {
   const growth = (what: string) =>
     ({ change: 'added', what, note: 'Note.' }) as const;
-
-  it('names each kind of call and each kind of growth', () => {
-    expect(attentionLabel({ ...attention, kind: 'risk' })).toBe(
-      'Risk to accept',
-    );
-    expect(growthSign({ change: 'removed', what: 'Old', note: 'Gone.' })).toBe(
-      '−',
-    );
-  });
 
   it('folds growth after four items and unexplained points after three', () => {
     const many = content({

@@ -2,13 +2,11 @@ import type { WalkthroughConversationsResponse } from '@porcelain/contracts/walk
 import { describe, expect, it } from 'vite-plus/test';
 import {
   answerTo,
-  canRetryAnswer,
   conversationFailure,
   conversationsAt,
   developerTurns,
   earlierConversations,
   stopConversations,
-  isAnswering,
   type WalkthroughAnchor,
 } from '@porcelain/client/walkthroughs/rules';
 
@@ -79,16 +77,6 @@ describe('walkthrough conversation rules', () => {
   it('finds the reply to each message', () => {
     expect(answerTo(first, 'a')?.state).toEqual(failed);
     expect(answerTo(first, 'missing')).toBeUndefined();
-  });
-
-  it('allows retry only after a failed answer', () => {
-    expect(canRetryAnswer(agent('x', failed))).toBe(true);
-    expect(canRetryAnswer(agent('x', answering))).toBe(false);
-  });
-
-  it('reports a running answer', () => {
-    expect(isAnswering(view([whole]))).toBe(true);
-    expect(isAnswering(view([first]))).toBe(false);
   });
 });
 

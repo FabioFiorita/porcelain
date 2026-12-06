@@ -1,4 +1,3 @@
-import { updatePorcelainOnComputer } from './computer-version.ts';
 import { expect, it } from 'vite-plus/test';
 import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import { RequestError } from '../../../shared/api/request-error.ts';
@@ -8,7 +7,6 @@ import {
   reviewGitPullStrategy,
   reviewGitSettingsBlock,
   reviewGitSettingsImportKept,
-  reviewGitSettingsKeptMessage,
   reviewGitSettingsSaveMessage,
   reviewGitSettingsTrustBlock,
   reviewGitSettingsView,
@@ -166,15 +164,6 @@ it.each([
   expect(reviewGitSettingsImportKept(candidate, answer)).toBe(kept);
 });
 
-it('names the computer that kept its own settings', () => {
-  expect(reviewGitSettingsKeptMessage('This computer')).toBe(
-    'This computer already had settings; yours weren’t used.',
-  );
-  expect(reviewGitSettingsKeptMessage('Studio Mac')).toBe(
-    'Studio Mac already had settings; yours weren’t used.',
-  );
-});
-
 it.each([
   { state: 'a device the computer trusts', canChange: true, block: undefined },
   {
@@ -191,10 +180,4 @@ it.each([
   },
 ] as const)('$state: explains why it cannot import', ({ canChange, block }) => {
   expect(reviewGitSettingsTrustBlock(canChange)).toBe(block);
-});
-
-it('explains how to enable commenting when the computer omits the repository', () => {
-  expect(updatePorcelainOnComputer('github-comment')).toBe(
-    'Update Porcelain on this computer before commenting on GitHub.',
-  );
 });

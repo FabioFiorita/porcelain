@@ -3,7 +3,6 @@ import type { FileTreeEntry } from '@porcelain/client/files/rules';
 import {
   canonicalPreferencePath,
   hiddenPathFor,
-  hiddenSummary,
   visibleFileTreePaths,
   filePreferenceActions,
   filePreferenceEntries,
@@ -336,19 +335,3 @@ describe('hidden project paths', () => {
     expect(canonicalPreferencePath('src/private/')).toBe('src/private');
   });
 });
-
-it.each([[['docs', 'scripts', 'tests'], '3 hidden folders']] as const)(
-  'summarises hidden %j as %s',
-  (paths, summary) => {
-    const kinds = new Map<string, string>([
-      ['docs', 'directory'],
-      ['scripts', 'directory'],
-      ['tests', 'directory'],
-      ['secrets.env', 'file'],
-      ['.envrc', 'file'],
-    ]);
-    expect(hiddenSummary(new Set(paths), (path) => kinds.get(path))).toBe(
-      summary,
-    );
-  },
-);

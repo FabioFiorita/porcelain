@@ -6,12 +6,16 @@ import {
 } from './error-message.ts';
 
 describe('surfaceErrorMessage', () => {
-  it('shows the reason a connection error gives', () => {
+  it('shows the reason a connection error gives and hides any other failure', () => {
     const error = new Error('Reopen Porcelain to continue safely.');
     error.name = 'ConnectionError';
-    expect(surfaceErrorMessage(error)).toBe(
+    expect([
+      surfaceErrorMessage(error),
+      surfaceErrorMessage(new Error('parser detail')),
+    ]).toEqual([
       'Reopen Porcelain to continue safely.',
-    );
+      'This review surface could not be loaded. Try again.',
+    ]);
   });
 });
 

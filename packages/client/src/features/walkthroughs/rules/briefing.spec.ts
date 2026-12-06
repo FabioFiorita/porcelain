@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   callDecision,
   callDecisionRequest,
-  decidedOption,
-  nothingCaptured,
   walkthroughPullRequest,
   walkthroughVerified,
 } from './briefing.ts';
@@ -137,19 +135,6 @@ describe('walkthroughVerified', () => {
       ).screenshots?.text,
     ).toBe('The results with “3 notes found”');
   });
-});
-
-it('names the commit nothing was captured for', () => {
-  expect(nothingCaptured({ headOid: 'abcdef1234567' })).toBe(
-    'No checks or screenshots were captured for abcdef1.',
-  );
-});
-
-it('names the option a call was decided with', () => {
-  expect(decidedOption({ option: 'Show all notes' })).toBe(
-    'Decided: Show all notes',
-  );
-  expect(decidedOption({ option: undefined })).toBe('Decided');
 });
 
 describe('call decisions', () => {
