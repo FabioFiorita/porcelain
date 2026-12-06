@@ -667,7 +667,7 @@ export function WalkthroughPage({
         workspace={workspace}
         run={startFailure.run}
         failure={startFailure.failure}
-        waiting={write.waiting}
+        waiting={write.pending}
         onRetry={write.start}
         writer={writer}
         blocked={blocked}
@@ -678,7 +678,7 @@ export function WalkthroughPage({
       return (
         <Unwritten
           workspace={workspace}
-          waiting={write.waiting}
+          waiting={write.pending}
           onWrite={write.start}
           writer={writer}
           blocked={blocked}
@@ -692,7 +692,7 @@ export function WalkthroughPage({
           workspace={workspace}
           run={phase.run}
           failure={phase.failure}
-          waiting={write.waiting}
+          waiting={write.pending}
           onRetry={write.start}
           writer={writer}
           blocked={blocked}
@@ -708,7 +708,7 @@ export function WalkthroughPage({
           content={phase.content}
           freshness={phase.freshness}
           progressRun={phase.attempt ?? phase.run}
-          requesting={write.waiting}
+          requesting={write.pending}
           reused={
             write.accepted?.state.status === 'ready' &&
             write.accepted.id === phase.run.id

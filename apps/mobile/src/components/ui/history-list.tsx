@@ -20,6 +20,7 @@ export function HistoryList({
   footer,
   header,
   uncommitted,
+  onOpenUncommitted,
   unavailable = false,
   empty,
   scrollOffset = 0,
@@ -35,6 +36,7 @@ export function HistoryList({
   footer?: ReactNode;
   header?: ReactNode;
   uncommitted?: string;
+  onOpenUncommitted?: (() => void) | undefined;
   unavailable?: boolean;
   empty?: ReactNode;
   scrollOffset?: number;
@@ -79,6 +81,7 @@ export function HistoryList({
               <View className="min-w-0 flex-1 border-b border-border">
                 <Item
                   title="Uncommitted changes"
+                  {...(onOpenUncommitted ? { onPress: onOpenUncommitted } : {})}
                   trailing={
                     <Text variant="caption" tone="muted">
                       {uncommitted}

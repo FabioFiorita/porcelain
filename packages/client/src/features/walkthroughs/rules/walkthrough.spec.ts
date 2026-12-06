@@ -762,7 +762,7 @@ describe('walkthrough page rules', () => {
       if (current.kind !== 'ready') throw new Error('Expected a ready page.');
       return current;
     };
-    const idle = { waiting: false, failure: undefined };
+    const idle = { pending: false, failure: undefined };
     expect(readyUpdate(phase(run({ status: 'running' })), idle)).toEqual({
       updating: true,
       failure: undefined,
@@ -774,7 +774,7 @@ describe('walkthrough page rules', () => {
       ),
     ).toEqual({ updating: false, failure: { failure, writer: codex } });
     expect(
-      readyUpdate(phase(undefined), { waiting: false, failure }).failure,
+      readyUpdate(phase(undefined), { pending: false, failure }).failure,
     ).toEqual({ failure, writer: ready.writer });
     expect(failureCopy(failure, undefined).title).toBe(
       "The walkthrough didn't finish.",

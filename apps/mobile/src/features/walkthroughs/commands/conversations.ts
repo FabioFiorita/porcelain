@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { useAtom } from '@effect/atom-react';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import type { Atom } from 'effect/reactivity';
 import {
+  decideWalkthroughCall,
+  walkthroughCallDecision,
   walkthroughCommandBinding,
   walkthroughConversationCommands,
   walkthroughDraft,
   walkthroughDraftBinding,
 } from '@porcelain/client/walkthroughs';
-import {
-  callDecisionRequest,
-  conversationFailure,
-} from '@porcelain/client/walkthroughs/rules';
+import { conversationFailure } from '@porcelain/client/walkthroughs/rules';
 import {
   conversationSelection,
   type ConversationOwner,
@@ -42,24 +41,18 @@ export function useAnswerRetry(owner: ConversationOwner) {
   };
 }
 
-export function useDecideCall(owner: ConversationOwner) {
-  const decide = useBound(commandsOf(owner).decideCall);
-  const [failure, setFailure] = useState<string>();
+export function useDecideCall(
+  owner: ConversationOwner,
+  step: number,
+  call: number,
+) {
+  const target = { ...conversationSelection(owner), step, call };
+  const decide = useAtomSet(decideWalkthroughCall(target));
   const allowed = useWriteAllowed(owner.workspace.connection.environmentId);
   return {
-    failure,
-    waiting: decide.waiting,
-    decide: (input: {
-      step: number;
-      call: number;
-      decided: boolean;
-      option?: string | undefined;
-    }) => {
-      if (!allowed()) return;
-      setFailure(undefined);
-      decide
-        .run(callDecisionRequest(input))
-        .catch((error: unknown) => setFailure(conversationFailure(error)));
+    ...useAtomValue(walkthroughCallDecision(target)),
+    decide: (decided: boolean, option?: string) => {
+      if (allowed()) decide({ decided, option });
     },
   };
 }

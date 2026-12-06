@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import {
-  callDecisionRequest,
-  conversationFailure,
-} from '@porcelain/client/walkthroughs/rules';
-import { useAtom } from '@effect/atom-react';
+import { conversationFailure } from '@porcelain/client/walkthroughs/rules';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { type Atom } from 'effect/reactivity';
 import {
+  decideWalkthroughCall,
+  walkthroughCallDecision,
   walkthroughCommandBinding,
   walkthroughConversationCommands,
   walkthroughDraft,
@@ -55,25 +54,16 @@ export function useSendMessage(owner: ConversationScope, title: string) {
   );
 }
 
-export function useDecideCall(owner: ConversationScope) {
-  const decide = useCommand(
-    walkthroughConversationCommands(conversationSelection(owner)).decideCall,
-  );
-  const [failure, setFailure] = useState<string>();
+export function useDecideCall(
+  owner: ConversationScope,
+  step: number,
+  call: number,
+) {
+  const target = { ...conversationSelection(owner), step, call };
+  const decide = useAtomSet(decideWalkthroughCall(target));
   return {
-    failure,
-    waiting: decide.waiting,
-    decide: (input: {
-      step: number;
-      call: number;
-      decided: boolean;
-      option?: string | undefined;
-    }) => {
-      setFailure(undefined);
-      void decide
-        .run(callDecisionRequest(input))
-        .catch((error: unknown) => setFailure(conversationFailure(error)));
-    },
+    ...useAtomValue(walkthroughCallDecision(target)),
+    decide: (decided: boolean, option?: string) => decide({ decided, option }),
   };
 }
 

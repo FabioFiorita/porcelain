@@ -577,7 +577,7 @@ export function ProjectNavigator({
                                           <EntryIcon className="mt-0.5 size-3.5 text-muted-foreground" />
                                         </ItemMedia>
                                       )}
-                                      <ItemContent className="min-w-0">
+                                      <ItemContent>
                                         <div className="flex min-w-0 items-center gap-1">
                                           {clip(
                                             compact ? entry.projectName : title,

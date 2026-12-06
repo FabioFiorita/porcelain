@@ -13,7 +13,6 @@ export {
   postedComments,
   quotedAnswer,
   reviewForm,
-  reviewUnavailableText,
   type CommentAnchor,
   type DraftComment,
 } from './comments.ts';

@@ -5,7 +5,8 @@ import {
   startMobileNavigation,
 } from '../../../shared/application/mobile-timing';
 import { Box } from '../../../components/ui/box';
-import { useIsFocused, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useShownUnderSheets } from '../../../shared/application/screen-shown';
 import { ScrollView } from 'react-native';
 import { Fragment, useState, type ComponentProps } from 'react';
 import { useAtom, useAtomValue, useAtomRefresh } from '@effect/atom-react';
@@ -57,8 +58,8 @@ export type ReviewPaneProps = {
   mode?: ListDetailMode | undefined;
 };
 export function ReviewPane({ workspace, mode = 'stack' }: ReviewPaneProps) {
-  const focused = useIsFocused();
-  if (!focused) return null;
+  const shown = useShownUnderSheets();
+  if (!shown) return null;
   return profileMobileScreen(
     'changes',
     <WorkspaceGate expectedWorkspace={workspace} frame="pane" nested>

@@ -168,16 +168,13 @@ describe('call decisions', () => {
   });
 
   it('sends the chosen option with a decision and nothing else with an undo', () => {
-    expect(
-      callDecisionRequest({ step: 2, call: 1, decided: true, option: 'Keep' }),
-    ).toEqual({ step: 2, call: 1, decided: true, option: 'Keep' });
-    expect(callDecisionRequest({ step: 2, call: 1, decided: true })).toEqual({
-      step: 2,
-      call: 1,
+    expect(callDecisionRequest({ decided: true, option: 'Keep' })).toEqual({
       decided: true,
+      option: 'Keep',
     });
-    expect(
-      callDecisionRequest({ step: 2, call: 1, decided: false, option: 'Keep' }),
-    ).toEqual({ step: 2, call: 1, decided: false });
+    expect(callDecisionRequest({ decided: true })).toEqual({ decided: true });
+    expect(callDecisionRequest({ decided: false, option: 'Keep' })).toEqual({
+      decided: false,
+    });
   });
 });

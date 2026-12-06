@@ -1,5 +1,6 @@
 import type { WalkthroughConversationsResponse } from '@porcelain/contracts/walkthroughs';
 import {
+  decideWalkthroughCall,
   readWalkthroughConversations,
   walkthroughConversationCommands,
 } from '@porcelain/client/walkthroughs';
@@ -94,12 +95,10 @@ it('sends each command to its route and refreshes the conversations afterwards',
     .poll(async () => (await subject.read(subject.state)).conversations.length)
     .toBe(1);
   await subject.send(subject.commands.retryAnswer, 'added');
-  await subject.send(subject.commands.decideCall, {
-    step: 1,
-    call: 0,
-    decided: true,
-    option: 'Keep it local',
-  });
+  await subject.send(
+    decideWalkthroughCall({ ...subject.selection, step: 1, call: 0 }),
+    { decided: true, option: 'Keep it local' },
+  );
   expect(calls).toEqual(
     expect.arrayContaining([
       `GET ${route}`,

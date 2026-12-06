@@ -8,6 +8,7 @@ const headerFontScale = 1.5;
 export function HeaderTitle({
   title,
   subtitle,
+  subtitleEllipsis = 'head',
   trailingItems,
   onPress,
   accessibilityLabel,
@@ -16,6 +17,7 @@ export function HeaderTitle({
 }: {
   title: string;
   subtitle?: string | undefined;
+  subtitleEllipsis?: 'head' | 'tail';
   trailingItems: number;
   onPress?: (() => void) | undefined;
   accessibilityLabel?: string | undefined;
@@ -38,7 +40,7 @@ export function HeaderTitle({
           variant="caption"
           tone="muted"
           numberOfLines={1}
-          ellipsizeMode="middle"
+          ellipsizeMode={subtitleEllipsis}
           maxFontSizeMultiplier={headerFontScale}
         >
           {subtitle}

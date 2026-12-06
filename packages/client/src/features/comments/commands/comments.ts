@@ -77,15 +77,6 @@ export const commentCommands = Atom.family(
           return view;
         }),
       ),
-      remove: runtime.fn(
-        Effect.fn('Comments.remove')(function* (commentId: string) {
-          const view = yield* requestApi(connection, (api) =>
-            api.comments.deleteComment({ params: { worktreeId, commentId } }),
-          );
-          yield* invalidate;
-          return view;
-        }),
-      ),
       preview: runtime.fn(
         Effect.fn('Comments.preview')(function* () {
           return yield* requestApi(connection, (api) =>

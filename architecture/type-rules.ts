@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Project } from 'typescript/sync';
 import {
@@ -542,23 +543,92 @@ function worktreeCheckFindings(
   });
 }
 
+const commandViewFile =
+  /\/packages\/client\/src\/shared\/api\/command-view\.ts$/;
+
+function atomRead(node: Node): Node | undefined {
+  if (!isCallExpression(node)) return undefined;
+  const callee = node.expression;
+  if (
+    isPropertyAccessExpression(callee) &&
+    isIdentifier(callee.expression) &&
+    callee.expression.text === 'Atom' &&
+    isIdentifier(callee.name) &&
+    callee.name.text === 'map'
+  )
+    return node.arguments[0];
+  if (node.arguments.length !== 1) return undefined;
+  const reader =
+    (isIdentifier(callee) && callee.text === 'get') ||
+    (isPropertyAccessExpression(callee) &&
+      isIdentifier(callee.expression) &&
+      callee.expression.text === 'get' &&
+      isIdentifier(callee.name) &&
+      ['get', 'once'].includes(callee.name.text));
+  return reader ? node.arguments[0] : undefined;
+}
+
+function waitingOnly(read: Node): boolean {
+  const parent = read.parent;
+  return (
+    isPropertyAccessExpression(parent) &&
+    parent.expression === read &&
+    isIdentifier(parent.name) &&
+    parent.name.text === 'waiting'
+  );
+}
+
+function commandReadFindings(
+  root: string,
+  project: Project,
+  file: SourceFile,
+): TypeFinding[] {
+  return descendants(file).flatMap((node) => {
+    const atom = atomRead(node);
+    if (
+      !atom ||
+      waitingOnly(node) ||
+      project.checker.getTypeAtLocation(atom)?.getSymbol()?.name !==
+        'AtomResultFn'
+    )
+      return [];
+    return [
+      {
+        rule: 'command-result-through-view',
+        from: sourceLocation(root, node),
+        to: "reads a command's result directly; build the view with commandView from shared/api/command-view.ts, because a result read elsewhere outlives the screen that ran the command and shows its old failure when that screen opens again",
+      },
+    ];
+  });
+}
+
 export function typeRuleFindings(root: string): TypeFinding[] {
   const configs = [
     ...[...domainPackages, 'kernel'].map((name) =>
       join(root, 'packages', name, 'tsconfig.json'),
     ),
     join(root, 'apps/server/tsconfig.json'),
+    ...[join(root, 'packages/client/tsconfig.json')].filter(existsSync),
   ];
   const checked = new Set<string>();
   const writerCache = new Map<Node, boolean>();
   return readTypeScriptProjects(root, configs, (project, config) => {
     const findings: TypeFinding[] = [];
     const inServer = config.endsWith('apps/server/tsconfig.json');
+    const inClient = config.endsWith('packages/client/tsconfig.json');
     for (const name of project.program.getSourceFileNames()) {
       if (!name.startsWith(root) || name.includes('/node_modules/')) continue;
       if (!inServer && checked.has(name)) continue;
       const file = project.program.getSourceFile(name);
       if (!file || isSpecFile(file)) continue;
+      if (inClient) {
+        if (
+          name.startsWith(join(root, 'packages/client/src/')) &&
+          !commandViewFile.test(name)
+        )
+          findings.push(...commandReadFindings(root, project, file));
+        continue;
+      }
       if (storePortFile.test(name) && !checked.has(name))
         findings.push(...storeLaneFindings(root, file));
       if (inServer) {

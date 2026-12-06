@@ -3937,6 +3937,24 @@ export const readSchema = Effect.succeed('project');`,
     errors: 2,
   },
   {
+    rule: 'log-keeps-cause',
+    path: 'apps/server/src/adapters/events/watch-host-client.ts',
+    valid: `export const prune = remove().pipe(Effect.catch((error) => Effect.logWarning('Old backups stayed', error)));
+export const named = remove().pipe(Effect.catch(({ message }) => Effect.logWarning('Old backups stayed', message)));
+export const generated = remove().pipe(Effect.catch((error) => Effect.gen(function* () { yield* Effect.logWarning('Old backups stayed', error); })));
+export const retried = remove().pipe(Effect.catch(() => retry().pipe(Effect.tapError((error) => Effect.logWarning('Retry failed', error)))));
+export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed').pipe(Effect.annotateLogs({ reason: result.failure })) : Effect.void));
+export const released = ask().pipe(Effect.flatMap((result) => result.failure === undefined ? Effect.logInfo('Watch released') : Effect.fail(result.failure)));`,
+    invalid: `export const prune = remove().pipe(Effect.catch(() => Effect.logWarning('Old backups stayed')));
+export const named = remove().pipe(Effect.catch(({ message }) => Effect.logWarning('Old backups stayed')));
+export const release = ask().pipe(Effect.flatMap((result) => result.failure !== undefined ? Effect.logWarning('Watch stayed') : Effect.void));
+export const lost = ask().pipe(Effect.flatMap((result) => result.failure === undefined ? Effect.void : Effect.logWarning('Watch stayed')));
+export const generated = remove().pipe(Effect.catch(() => Effect.gen(function* () { yield* Effect.logWarning('Old backups stayed'); })));
+export const untraced = remove().pipe(Effect.catch(Effect.fnUntraced(function* () { yield* Effect.logWarning('Old backups stayed'); })));`,
+    errors: 6,
+  },
+
+  {
     rule: 'no-blocking-child-process',
     path: 'apps/server/src/adapters/access/mac-network-command.ts',
     valid:
@@ -5335,6 +5353,35 @@ export const probeController = createDialogController();
     errors: 1,
   },
   {
+    rule: 'render-library-owner',
+    path: 'apps/web/src/features/files/views/probe-view.tsx',
+    valid: "import { FileDiff } from '@pierre/diffs/react';",
+    invalid: "import Markdown from 'react-markdown';",
+    errors: 1,
+  },
+  {
+    rule: 'render-library-owner',
+    path: 'apps/desktop/src/renderer/probe-view.tsx',
+    valid: "import { parseMarkdown } from '@tanstack/markdown/parser';",
+    invalid: "export { Prism } from 'react-syntax-highlighter';",
+    errors: 1,
+  },
+  {
+    rule: 'render-library-owner',
+    path: 'apps/mobile/src/features/documents/views/probe-view.tsx',
+    valid:
+      "import { getFiletypeFromFileName } from '@pierre/diffs/utils/getFiletypeFromFileName';",
+    invalid: "import { FileTree } from '@pierre/trees';",
+    errors: 1,
+  },
+  {
+    rule: 'render-library-owner',
+    path: 'apps/mobile/src/shared/rules/probe.ts',
+    valid: "import { createHighlighterCore } from 'shiki/core';",
+    invalid: "export const load = () => import('highlight.js');",
+    errors: 1,
+  },
+  {
     rule: 'web-ui-library-owner',
     path: 'apps/web/src/features/files/views/probe-view.tsx',
     valid: "import { Dialog } from '@/components/ui/dialog';",
@@ -5642,6 +5689,66 @@ function featureMapCase(rule, invalid, errors, options = {}) {
     ...options,
   };
 }
+const agentTextFiles = {
+  'package.json': JSON.stringify({ scripts: { 'check:local': 'true' } }),
+  'apps/server/src/cli/command-tree.ts': 'export {};',
+  'AGENTS.md': '# Fixture\n\nRun `pnpm check:local`.\n',
+  '.agents/skills/web-verify/SKILL.md':
+    '---\nname: web-verify\ndescription: Drive the web app.\n---\n\n# Web\n',
+};
+function agentTextCase(rule, invalid, errors) {
+  return {
+    rule: `agent-text-${rule}`,
+    files: agentTextFiles,
+    valid: {},
+    invalid,
+    errors,
+  };
+}
+const agentTextCases = [
+  agentTextCase(
+    'root-budget',
+    { 'AGENTS.md': `# Fixture\n\n${'Judgment. '.repeat(1000)}\n` },
+    ['over the 9000-byte budget'],
+  ),
+  agentTextCase(
+    'missing-script',
+    { 'AGENTS.md': '# Fixture\n\nRun `pnpm check:everything`.\n' },
+    ['names no root package.json script'],
+  ),
+  agentTextCase(
+    'moved-path',
+    {
+      'AGENTS.md':
+        '# Fixture\n\nDeclare commands in `apps/server/src/cli/commands.ts`.\n',
+    },
+    ['names a repository path that does not exist'],
+  ),
+  agentTextCase(
+    'dead-link',
+    {
+      '.agents/skills/web-verify/SKILL.md':
+        '---\nname: web-verify\ndescription: Drive the web app.\n---\n\n[Map](features/README.md)\n',
+    },
+    ['targets a missing file'],
+  ),
+  agentTextCase(
+    'skill-name',
+    {
+      '.agents/skills/web-verify/SKILL.md':
+        '---\nname: browser-verify\ndescription: Drive the web app.\n---\n\n# Web\n',
+    },
+    ['but its folder is "web-verify"'],
+  ),
+  agentTextCase(
+    'skill-description',
+    {
+      '.agents/skills/web-verify/SKILL.md':
+        '---\nname: web-verify\n---\n\n# Web\n',
+    },
+    ['holding name and a description'],
+  ),
+];
 const featureMapCases = [
   ...[
     [
@@ -7345,6 +7452,29 @@ export function useCompilerFixture(value: (() => string) | undefined) {
     expected: "export const unstable_settings = { anchor: 'settings' };",
   },
   ...featureMapCases,
+  ...agentTextCases,
+  {
+    rule: 'command-result-through-view',
+    files: {
+      'packages/client/tsconfig.json': JSON.stringify({
+        compilerOptions: { target: 'esnext', module: 'nodenext', noEmit: true },
+        include: ['src/**/*.ts'],
+      }),
+      'packages/client/src/shared/api/command-view.ts':
+        "import { AsyncResult, Atom } from 'effect/reactivity'; export const commandView = <I, A, E, V>(command: Atom.AtomResultFn<I, A, E>, view: (result: AsyncResult.AsyncResult<A, E>) => V) => Atom.readable((get) => view(get(command)));",
+      'packages/client/src/features/projects/commands/merge.ts':
+        "import { Effect } from 'effect'; import { Atom } from 'effect/reactivity'; export const merge = Atom.fn((_: void) => Effect.succeed(1));",
+    },
+    valid: {
+      'packages/client/src/features/projects/commands/merge-view.ts':
+        "import { AsyncResult, Atom } from 'effect/reactivity'; import { commandView } from '../../../shared/api/command-view.ts'; import { merge } from './merge.ts'; export const mergeView = commandView(merge, (result) => AsyncResult.isFailure(result)); export const mergePending = Atom.readable((get) => get(merge).waiting);",
+    },
+    invalid: {
+      'packages/client/src/features/projects/commands/merge-view.ts':
+        "import { AsyncResult, Atom } from 'effect/reactivity'; import { merge } from './merge.ts'; export const mergeView = Atom.readable((get) => AsyncResult.isFailure(get(merge)));",
+    },
+    errors: ['command-result-through-view'],
+  },
   {
     rule: 'worktree-use-case-checks',
     files: {
