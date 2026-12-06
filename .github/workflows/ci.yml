@@ -175,8 +175,7 @@ jobs:
           save-cache: false
           require-lockfile: true
       - run: pnpm install --frozen-lockfile
-      - uses: ./.github/actions/setup-apt-mirrors
-      - run: sudo apt-get update && sudo apt-get install --yes bubblewrap
+      - uses: ./.github/actions/install-bubblewrap
       - name: Allow the disposable server's user namespace
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bwrap --ro-bind / / --dev /dev --proc /proc --unshare-pid --unshare-ipc --unshare-net --new-session --die-with-parent -- true
@@ -204,8 +203,7 @@ jobs:
           save-cache: false
           require-lockfile: true
       - run: pnpm install --frozen-lockfile
-      - uses: ./.github/actions/setup-apt-mirrors
-      - run: sudo apt-get update && sudo apt-get install --yes bubblewrap
+      - uses: ./.github/actions/install-bubblewrap
       - name: Allow the disposable server's user namespace
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bwrap --ro-bind / / --dev /dev --proc /proc --unshare-pid --unshare-ipc --unshare-net --new-session --die-with-parent -- true
@@ -246,8 +244,7 @@ jobs:
           save-cache: false
           require-lockfile: true
       - run: pnpm install --frozen-lockfile
-      - uses: ./.github/actions/setup-apt-mirrors
-      - run: sudo apt-get update && sudo apt-get install --yes bubblewrap
+      - uses: ./.github/actions/install-bubblewrap
       - name: Allow the disposable server's user namespace
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bwrap --ro-bind / / --dev /dev --proc /proc --unshare-pid --unshare-ipc --unshare-net --new-session --die-with-parent -- true
