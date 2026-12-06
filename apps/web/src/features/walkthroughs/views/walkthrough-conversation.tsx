@@ -1,4 +1,3 @@
-import { useCommentSubmission } from '@/features/comments/index';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { useState } from 'react';
 import {
@@ -28,11 +27,7 @@ import {
   InputGroupAddon,
   InputGroupButton,
 } from '@/components/ui/input-group';
-import {
-  useAddToReview,
-  useRetryAnswer,
-  useSendMessage,
-} from '../commands/conversations';
+import { useRetryAnswer, useSendMessage } from '../commands/conversations';
 import {
   useConversations,
   type ConversationScope,
@@ -41,8 +36,8 @@ import { RichText } from './rich-text';
 import { commentsAt, quotedAnswer } from '@porcelain/client/comments/rules';
 import {
   DraftCard,
-  useCommentCommands,
   useComments,
+  useSaveComment,
 } from '@/features/comments/index';
 
 type Props = { owner: ConversationScope };
@@ -110,6 +105,7 @@ function AgentReply({
             <AddToReview
               owner={owner}
               stepTitle={stepTitle}
+              from={message.id}
               text={quotedAnswer(question, state.text)}
             />
           )}
@@ -127,11 +123,16 @@ function AgentReply({
 function AddToReview({
   owner,
   stepTitle,
+  from,
   text,
-}: Props & { stepTitle: string; text: string }) {
-  const review = useAddToReview(owner, stepTitle);
+}: Props & { stepTitle: string; from: string; text: string }) {
+  const review = useSaveComment(
+    { scope: owner.scope, context: owner.context },
+    { anchor: { kind: 'step', title: stepTitle }, from },
+    () => undefined,
+  );
   const writeBlock = useWorkspaceWriteBlock(owner.context);
-  if (review.added)
+  if (review.saved)
     return (
       <span role="status" className="text-caption text-muted-foreground">
         Added to the review
@@ -144,7 +145,7 @@ function AddToReview({
         size="flush"
         disabled={review.waiting || Boolean(writeBlock)}
         aria-description={writeBlock}
-        onClick={() => review.add(text)}
+        onClick={() => void review.submit(text)}
       >
         Add to review
       </Button>
@@ -188,12 +189,12 @@ function Messages({
 function Composer({
   owner,
   title,
+  stepTitle,
   placeholder,
-  onComment,
 }: Props & {
   title: string;
+  stepTitle: string;
   placeholder: string;
-  onComment?: ((text: string) => Promise<unknown>) | undefined;
 }) {
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const {
@@ -210,7 +211,11 @@ function Composer({
     waiting: commenting,
     failure: commentFailure,
     submit: saveComment,
-  } = useCommentSubmission(onComment, () => change(''));
+  } = useSaveComment(
+    { scope: owner.scope, context: owner.context },
+    { anchor: { kind: 'step', title: stepTitle } },
+    () => change(''),
+  );
   const comment = () => {
     const trimmed = text.trim();
     if (trimmed && !writeBlock) void saveComment(trimmed);
@@ -238,39 +243,35 @@ function Composer({
           }}
         />
         <InputGroupAddon align="inline-end">
-          {onComment && (
-            <InputGroupButton
-              size="xs"
-              variant="outline"
-              focusableWhenDisabled
-              disabled={!text.trim() || commenting || Boolean(writeBlock)}
-              aria-description={writeBlock}
-              onClick={comment}
-            >
-              Comment
-            </InputGroupButton>
-          )}
+          <InputGroupButton
+            size="xs"
+            variant="outline"
+            focusableWhenDisabled
+            disabled={!text.trim() || commenting || Boolean(writeBlock)}
+            aria-description={writeBlock}
+            onClick={comment}
+          >
+            Comment
+          </InputGroupButton>
           <Tooltip>
             <TooltipTrigger
               render={
                 <InputGroupButton
-                  size={onComment ? 'xs' : 'icon-xs'}
+                  size="xs"
                   variant="default"
-                  aria-label={onComment ? 'Ask' : 'Send'}
+                  aria-label="Ask"
                   focusableWhenDisabled
                   disabled={!text.trim() || waiting || Boolean(writeBlock)}
                   aria-description={writeBlock}
 
                   onClick={send}
                 >
-                  {onComment && 'Ask'}
+                  Ask
                   <ArrowUpIcon />
                 </InputGroupButton>
               }
             />
-            <TooltipContent>
-              {onComment ? 'Ask the Walkthrough agent' : 'Send'}
-            </TooltipContent>
+            <TooltipContent>Ask the Walkthrough agent</TooltipContent>
           </Tooltip>
         </InputGroupAddon>
       </InputGroup>
@@ -306,10 +307,6 @@ export function WalkthroughConversation({
   stepTitle,
 }: Props & { title: string; stepTitle: string }) {
   const { view, failed, refresh } = useConversations(owner);
-  const comments = useCommentCommands({
-    scope: owner.scope,
-    context: owner.context,
-  });
   const conversations = stopConversations(view, title);
   return (
     <div className="flex flex-col gap-3">
@@ -339,13 +336,8 @@ export function WalkthroughConversation({
       <Composer
         owner={owner}
         title={title}
+        stepTitle={stepTitle}
         placeholder="Comment on this step, or ask the agent"
-        onComment={(text) =>
-          comments.add.run({
-            anchor: { kind: 'step', title: stepTitle },
-            text,
-          })
-        }
       />
     </div>
   );

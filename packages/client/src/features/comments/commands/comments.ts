@@ -1,9 +1,6 @@
 import { Effect } from 'effect';
 import { Atom, Reactivity } from 'effect/reactivity';
-import type {
-  AddCommentRequest,
-  PublishReviewRequest,
-} from '@porcelain/contracts/comments';
+import type { PublishReviewRequest } from '@porcelain/contracts/comments';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
@@ -51,32 +48,7 @@ export const commentCommands = Atom.family(
       scope,
       ['comments'],
     );
-    const invalidate = Reactivity.invalidate([commentsKey]);
     return {
-      add: runtime.fn(
-        Effect.fn('Comments.add')(function* (payload: AddCommentRequest) {
-          const view = yield* requestApi(connection, (api) =>
-            api.comments.addComment({ params: { worktreeId }, payload }),
-          );
-          yield* invalidate;
-          return view;
-        }),
-      ),
-      edit: runtime.fn(
-        Effect.fn('Comments.edit')(function* (input: {
-          commentId: string;
-          text: string;
-        }) {
-          const view = yield* requestApi(connection, (api) =>
-            api.comments.editComment({
-              params: { worktreeId, commentId: input.commentId },
-              payload: { text: input.text },
-            }),
-          );
-          yield* invalidate;
-          return view;
-        }),
-      ),
       preview: runtime.fn(
         Effect.fn('Comments.preview')(function* () {
           return yield* requestApi(connection, (api) =>

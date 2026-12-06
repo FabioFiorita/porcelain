@@ -1,4 +1,4 @@
-import { PendingButton } from '@/shared/views/pending-button';
+import { PendingSpinner } from '@/shared/views/state-notice';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { useFileTimeline } from '../queries/file-timeline';
@@ -7,7 +7,6 @@ import type { HistoryScope } from '@porcelain/client/history/rules';
 import { CommitRow } from './commit-row';
 import { type Connection } from '@/shared/workspace/connection';
 import { Button } from '@/components/ui/button';
-import { AsyncResult } from 'effect/reactivity';
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { historyPlace } from '@porcelain/client/history';
 import { useHistoryScroll } from '../adapters/history-scroll';
@@ -87,32 +86,27 @@ function TimelineStatus({
 }: {
   timeline: ReturnType<typeof useFileTimeline>;
 }) {
-  if (AsyncResult.isFailure(timeline.result))
+  const end = timeline.end;
+  if (end.kind === 'failed')
     return (
       <div role="status" className="flex items-center gap-2">
-        Older commits could not be loaded.
+        {end.message}
         <Button size="xs" variant="outline" onClick={timeline.readMore}>
           Try again
         </Button>
       </div>
     );
-  if (timeline.nextAfter)
-    return (
-      <PendingButton
-        pending={timeline.result.waiting}
-        size="sm"
-        variant="outline"
-        className="self-start"
-        onClick={timeline.readMore}
-      >
-        Load older commits
-      </PendingButton>
-    );
+  if (end.kind === 'end') return <span>{end.message}</span>;
+  if (end.kind === 'reading')
+    return <PendingSpinner label="Reading older commits" />;
   return (
-    <span>
-      {timeline.boundary === 'shallow'
-        ? 'Shallow clone: older history is not available.'
-        : 'Start of this file’s history.'}
-    </span>
+    <Button
+      size="sm"
+      variant="outline"
+      className="self-start"
+      onClick={timeline.readMore}
+    >
+      Load older commits
+    </Button>
   );
 }

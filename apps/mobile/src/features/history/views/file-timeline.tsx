@@ -61,7 +61,7 @@ function FileTimelineContent({
         }
         loading={timeline.result.waiting || (!value && !failed)}
         unavailable={failed && !value}
-        hasMore={Boolean(value?.nextAfter) && !failed}
+        hasMore={value?.end.kind === 'more'}
         onLoadMore={timeline.readMore}
         onSelect={(oid) => {
           const entry = value?.commits.find(
@@ -74,12 +74,7 @@ function FileTimelineContent({
           }
         }}
         empty={<Empty title="No commits touch this file" />}
-        footer={
-          <HistoryFooter
-            history={timeline}
-            startLabel="Start of this file’s history."
-          />
-        }
+        footer={<HistoryFooter history={timeline} />}
       />
     </Box>
   );

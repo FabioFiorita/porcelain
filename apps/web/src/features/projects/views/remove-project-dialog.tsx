@@ -10,7 +10,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useRemoveProject } from '../commands/manage-project';
 import { removeProjectDialog } from '../overlays';
-import { projectPath } from '@porcelain/client/projects/rules';
+import {
+  projectPath,
+  removeProjectPrompt,
+} from '@porcelain/client/projects/rules';
 import { type Project } from '@porcelain/client/projects/rules';
 import { type Connection } from '@/shared/workspace/connection';
 import { ProjectCommandProblem, ProjectOwner } from './project-owner';
@@ -53,29 +56,29 @@ function RemoveProjectContent({
   const remove = useRemoveProject(connection, () =>
     removeProjectDialog.close(),
   );
-  const { result } = remove;
+  const prompt = removeProjectPrompt(project);
   return (
     <>
       <AlertDialogHeader>
         <AlertDialogTitle className="break-all">
-          Remove {project.name} from Porcelain?
+          {prompt.title}
         </AlertDialogTitle>
-        <AlertDialogDescription>
-          Removes this project and its reviews and comments from Porcelain;
-          files and Git history stay on disk.
-        </AlertDialogDescription>
+        <AlertDialogDescription>{prompt.description}</AlertDialogDescription>
       </AlertDialogHeader>
       <p className="break-all font-mono text-xs text-muted-foreground">
         {projectPath(project)}
       </p>
-      <ProjectCommandProblem unavailable={unavailable} result={result} />
+      <ProjectCommandProblem
+        unavailable={unavailable}
+        failure={remove.failure}
+      />
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={result.waiting}>Cancel</AlertDialogCancel>
+        <AlertDialogCancel disabled={remove.pending}>Cancel</AlertDialogCancel>
         <PendingButton
           data-slot="alert-dialog-action"
-          pending={result.waiting}
+          pending={remove.pending}
           variant="destructive"
-          disabled={result.waiting || unavailable !== undefined}
+          disabled={remove.pending || unavailable !== undefined}
           onClick={() => void remove.submit(project.id)}
         >
           Remove from Porcelain

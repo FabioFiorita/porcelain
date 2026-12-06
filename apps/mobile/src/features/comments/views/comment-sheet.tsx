@@ -108,7 +108,10 @@ export function CommentForm({
   onClose: () => void;
 }) {
   const [text, setText] = useState(comment?.text ?? '');
-  const save = useSaveComment(workspace);
+  const save = useSaveComment(
+    workspace,
+    comment ? { commentId: comment.id } : { anchor },
+  );
   const blocked = useWritesBlocked(workspace.connection.environmentId);
   const trimmed = text.trim();
   const release = useAskBeforeDiscarding(
@@ -119,12 +122,10 @@ export function CommentForm({
     onClose();
   };
   const submit = () => {
-    if (!trimmed || save.waiting || blocked) return;
+    if (!trimmed || save.pending || blocked) return;
     Keyboard.dismiss();
-    void (
-      comment ? save.edit(comment.id, trimmed) : save.add(anchor, trimmed)
-    ).then((view) => {
-      if (view) done();
+    void save.save(trimmed).then((saved) => {
+      if (saved) done();
     });
   };
   return (
@@ -136,7 +137,7 @@ export function CommentForm({
         maxLength={MAX_LENGTH}
         accessibilityLabel={comment ? 'Edit comment' : 'New comment'}
         placeholder="Leave a comment"
-        disabled={save.waiting}
+        disabled={save.pending}
         onChangeText={setText}
       />
       {save.failure ? (
@@ -146,7 +147,7 @@ export function CommentForm({
       ) : null}
       <Button
         label={comment ? 'Save' : 'Comment'}
-        pending={save.waiting}
+        pending={save.pending}
         disabled={!trimmed || blocked}
         onPress={submit}
       />

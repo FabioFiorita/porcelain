@@ -61,7 +61,6 @@ function RenameProjectContent({
   const rename = useRenameProject(connection, () =>
     renameProjectDialog.close(),
   );
-  const { result } = rename;
   const form = useForm({
     defaultValues: { name: project.name },
     validators: { onChange: renameProjectValidator },
@@ -119,13 +118,16 @@ function RenameProjectContent({
         <p className="break-all font-mono text-xs text-muted-foreground">
           {projectPath(project)}
         </p>
-        <ProjectCommandProblem unavailable={unavailable} result={result} />
+        <ProjectCommandProblem
+          unavailable={unavailable}
+          failure={rename.failure}
+        />
       </div>
       <DialogFooter>
         <Button
           type="button"
           variant="outline"
-          disabled={result.waiting}
+          disabled={rename.pending}
           onClick={() => renameProjectDialog.close()}
         >
           Cancel
@@ -133,10 +135,10 @@ function RenameProjectContent({
         <form.Subscribe selector={(state) => state.canSubmit}>
           {(canSubmit) => (
             <PendingButton
-              pending={result.waiting}
+              pending={rename.pending}
               type="submit"
               disabled={
-                !canSubmit || result.waiting || unavailable !== undefined
+                !canSubmit || rename.pending || unavailable !== undefined
               }
             >
               Rename

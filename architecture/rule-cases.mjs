@@ -7482,7 +7482,10 @@ export function useCompilerFixture(value: (() => string) | undefined) {
   },
   ...featureMapCases,
   ...agentTextCases,
-  {
+  ...[
+    'export const mergeView = Atom.readable((get) => AsyncResult.isFailure(get(merge)));',
+    'export const mergeView = Atom.map(merge, (result) => AsyncResult.isFailure(result));',
+  ].map((view) => ({
     rule: 'command-result-through-view',
     files: {
       'packages/client/tsconfig.json': JSON.stringify({
@@ -7499,11 +7502,10 @@ export function useCompilerFixture(value: (() => string) | undefined) {
         "import { AsyncResult, Atom } from 'effect/reactivity'; import { commandView } from '../../../shared/api/command-view.ts'; import { merge } from './merge.ts'; export const mergeView = commandView(merge, (result) => AsyncResult.isFailure(result)); export const mergePending = Atom.readable((get) => get(merge).waiting);",
     },
     invalid: {
-      'packages/client/src/features/projects/commands/merge-view.ts':
-        "import { AsyncResult, Atom } from 'effect/reactivity'; import { merge } from './merge.ts'; export const mergeView = Atom.readable((get) => AsyncResult.isFailure(get(merge)));",
+      'packages/client/src/features/projects/commands/merge-view.ts': `import { AsyncResult, Atom } from 'effect/reactivity'; import { merge } from './merge.ts'; ${view}`,
     },
     errors: ['command-result-through-view'],
-  },
+  })),
   {
     rule: 'worktree-use-case-checks',
     files: {

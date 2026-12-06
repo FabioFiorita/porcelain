@@ -1,5 +1,6 @@
 import { entryName, topLevelDraggedPaths } from '../rules/tree-actions.ts';
 import type { FileDraftHandle } from '../store.ts';
+import { fileErrorMessage } from '../rules/error-message.ts';
 import type {
   EditFileRequest,
   EditFileResponse,
@@ -13,6 +14,10 @@ import type {
 import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import { porcelainClient } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
+import {
+  commandView,
+  settledFailure,
+} from '../../../shared/api/command-view.ts';
 import { noticeReadKeys } from '../../live/commands/cache-updates.ts';
 import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
 import { FileDrafts, fileDraftsRuntime } from '../store.ts';
@@ -163,12 +168,47 @@ const fileEditRuntime = Atom.family(
       ),
     ),
 );
+const withoutTrailingSlash = (path: string) => path.replace(/\/$/, '');
+
+function enteredEdit(edit: EditFileRequest): EditFileRequest {
+  switch (edit.kind) {
+    case 'write':
+      return edit;
+    case 'create':
+    case 'trash':
+      return { ...edit, path: withoutTrailingSlash(edit.path) };
+    case 'move':
+    case 'copy':
+      return {
+        ...edit,
+        path: withoutTrailingSlash(edit.path),
+        destination: withoutTrailingSlash(edit.destination),
+      };
+  }
+}
+
 export const editFile = Atom.family(
   (input: { connection: RuntimeConnection; scope: WorktreeScope }) =>
     fileEditRuntime(input).fn(
-      (edit: EditFileRequest) => FileEdits.use((files) => files.execute(edit)),
+      (edit: EditFileRequest) =>
+        FileEdits.use((files) => files.execute(enteredEdit(edit))),
       { concurrent: true },
     ),
+);
+
+export type FileEditing = {
+  readonly pending: boolean;
+  readonly failure: string | undefined;
+  readonly error: unknown;
+};
+
+export const fileEditing = Atom.family(
+  (input: { connection: RuntimeConnection; scope: WorktreeScope }) =>
+    commandView(editFile(input), (result): FileEditing => ({
+      pending: result.waiting,
+      failure: settledFailure(result, fileErrorMessage),
+      error: settledFailure(result, (error) => error),
+    })),
 );
 export const retainFileDraft = Atom.family(
   (input: {

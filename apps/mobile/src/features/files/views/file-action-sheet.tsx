@@ -1,10 +1,5 @@
 import { useState } from 'react';
-import { Cause } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
-import {
-  createEntryErrorMessage,
-  fileErrorMessage,
-} from '@porcelain/client/files/rules';
+import { createEntryErrorMessage } from '@porcelain/client/files/rules';
 import { Field } from '../../../components/ui/field';
 import { Input } from '../../../components/ui/input';
 import { Button } from '../../../components/ui/button';
@@ -80,7 +75,7 @@ function ActionForm({
   const [value, setValue] = useState(action.kind === 'move' ? action.path : '');
   const edit = useEditFile(selected);
   const [attempted, setAttempted] = useState(false);
-  const pending = attempted && edit.result.waiting;
+  const pending = attempted && edit.pending;
   const blocked = useWritesBlocked(selected.connection.environmentId);
   return (
     <>
@@ -105,16 +100,12 @@ function ActionForm({
           spellCheck={false}
         />
       </Field>
-      {attempted && AsyncResult.isFailure(edit.result) ? (
+      {attempted && edit.failure ? (
         <ErrorState
           message={
             action.kind === 'create'
-              ? createEntryErrorMessage(
-                  action.folder,
-                  value,
-                  Cause.squash(edit.result.cause),
-                )
-              : fileErrorMessage(Cause.squash(edit.result.cause))
+              ? createEntryErrorMessage(action.folder, value, edit.error)
+              : edit.failure
           }
         />
       ) : null}

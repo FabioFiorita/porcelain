@@ -57,7 +57,7 @@ printf 'Stay closed\n' > "$REPO/closed/b/x/closed.txt"
 mkdir -p "$REPO/bulk" && for i in $(seq -w 0 4999); do printf 'line %s\n' "$i" > "$REPO/bulk/file-$i.txt"; done
 ```
 
-1. Open "bulk". It lists its first 2,000 entries (folders first) and the panel shows "bulk: 3,000 more not shown; search to find them." `GET .../directory?path=bulk` answers 200 with `omitted: 3000`; "Some folders could not be loaded." never appears.
+1. Open "bulk". It lists its first 2,000 entries (folders first) and the panel shows "bulk: 3,000 more not shown; search to find them." `GET .../directory?path=bulk` answers 200 with `omitted: 3000`; no folder-read failure appears below the tree.
 2. Search `file-4999`, open it, then clear the search: the file stays open and stays in the tree under "bulk".
 
 ### Observable proof

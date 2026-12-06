@@ -2,6 +2,7 @@ import { COMMITS_PER_PAGE } from '@porcelain/contracts/shared';
 import { Effect, Option, Stream } from 'effect';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import { fileTimelineWindow, historyWindow } from '../rules/history.ts';
+import { historyEnd } from '../rules/presentation.ts';
 import type { ListFileCommitsResponse } from '@porcelain/contracts/changes';
 import type {
   RuntimeConnection,
@@ -206,16 +207,34 @@ function historyPages<
   );
 }
 
+const readState = (result: AsyncResult.AsyncResult<unknown, unknown>) => ({
+  waiting: result.waiting,
+  failed: AsyncResult.isFailure(result),
+});
+
 export const readFileTimelineWindow = Atom.family(
   (selection: Parameters<typeof readFileTimeline>[0]) =>
     Atom.map(readFileTimeline(selection), (result) =>
-      AsyncResult.map(result, (value) => fileTimelineWindow(value.items)),
+      AsyncResult.map(result, (value) => {
+        const window = fileTimelineWindow(value.items);
+        return {
+          ...window,
+          end: historyEnd(
+            readState(result),
+            window,
+            'Start of this file’s history.',
+          ),
+        };
+      }),
     ).pipe(retainRead),
 );
 
 export const readHistoryWindow = Atom.family(
   (selection: Parameters<typeof readHistory>[0]) =>
     Atom.map(readHistory(selection), (result) =>
-      AsyncResult.map(result, (value) => historyWindow(value.items)),
+      AsyncResult.map(result, (value) => {
+        const window = historyWindow(value.items);
+        return { ...window, end: historyEnd(readState(result), window) };
+      }),
     ).pipe(retainRead),
 );

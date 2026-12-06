@@ -1,5 +1,6 @@
 export { readTextFile } from './queries/text.ts';
 export {
+  directoryListing,
   readDirectories,
   refreshDirectories,
   type DirectorySelection,
@@ -9,6 +10,7 @@ export { readWorktreePaths } from './queries/paths.ts';
 export { readAsset } from './queries/asset.ts';
 export {
   editFile,
+  fileEditing,
   retainFileDraft,
   moveFileEntries,
   completeFileDraft,

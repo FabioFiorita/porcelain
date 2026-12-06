@@ -15,7 +15,7 @@ export {
   shownRefs,
   isCurrentBranch,
   historyHeading,
-  historyBoundary,
+  type HistoryEnd,
   branchTracking,
 } from './presentation.ts';
 export { type HistoryScope } from './connection.ts';

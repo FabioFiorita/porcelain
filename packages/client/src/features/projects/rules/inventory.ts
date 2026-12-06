@@ -34,6 +34,14 @@ export function projectPath(project: Project) {
   );
 }
 
+export function removeProjectPrompt(project: Pick<Project, 'name'>) {
+  return {
+    title: `Remove ${project.name} from Porcelain?`,
+    description:
+      'Removes this project and its reviews and comments from Porcelain; files and Git history stay on disk.',
+  };
+}
+
 export function projectUnavailableMessage(
   project: Pick<Project, 'unavailableReason'>,
 ): string {

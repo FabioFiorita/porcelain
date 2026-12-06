@@ -11,11 +11,24 @@ import { queryKeys } from '../../../shared/api/query-keys.ts';
 import {
   commentFailureText,
   reviewUnavailableText,
+  type CommentAnchor,
 } from '../rules/comments.ts';
 import { commentSelection } from '../queries/comments.ts';
 import { commentCommands, postReviewFailure } from './comments.ts';
 
 type CommentTarget = WorktreeSelection & { readonly commentId: string };
+
+export type CommentDraft =
+  | { readonly anchor: CommentAnchor; readonly from?: string | undefined }
+  | { readonly commentId: string };
+
+type CommentDraftTarget = WorktreeSelection & CommentDraft;
+
+export type CommentSaving = {
+  readonly pending: boolean;
+  readonly saved: boolean;
+  readonly failure: string | undefined;
+};
 
 export type CommentRemoval = {
   readonly pending: boolean;
@@ -34,6 +47,53 @@ export type CommentReviewPost = {
 
 const selectionOf = ({ connection, scope }: WorktreeSelection) =>
   commentSelection(connection, scope);
+
+const draftKey = (target: CommentDraftTarget): CommentDraftTarget => {
+  const selection = selectionOf(target);
+  if ('commentId' in target)
+    return { ...selection, commentId: target.commentId };
+  return target.from === undefined
+    ? { ...selection, anchor: target.anchor }
+    : { ...selection, anchor: target.anchor, from: target.from };
+};
+
+const saveDraft = Atom.family((target: CommentDraftTarget) =>
+  clientRuntime(target.connection).fn(
+    Effect.fn('Comments.save')(function* (text: string) {
+      const worktreeId = target.scope.worktreeId;
+      const view = yield* requestApi(target.connection, (api) =>
+        'commentId' in target
+          ? api.comments.editComment({
+              params: { worktreeId, commentId: target.commentId },
+              payload: { text },
+            })
+          : api.comments.addComment({
+              params: { worktreeId },
+              payload: { anchor: target.anchor, text },
+            }),
+      );
+      yield* Reactivity.invalidate([
+        queryKeys.reviewSurface(target.connection.environmentId, target.scope, [
+          'comments',
+        ]),
+      ]);
+      return view;
+    }),
+  ),
+);
+
+export const saveComment = (target: CommentDraftTarget) =>
+  saveDraft(draftKey(target));
+
+export const commentSaving = Atom.family((target: CommentDraftTarget) =>
+  commandView(saveComment(target), (result): CommentSaving => ({
+    pending: result.waiting,
+    saved: AsyncResult.isSuccess(result),
+    failure: settledFailure(result, (error) =>
+      commentFailureText(error, 'The comment was not saved. Try again.'),
+    ),
+  })),
+);
 
 export const removeComment = Atom.family(
   ({ connection, scope, commentId }: CommentTarget) =>

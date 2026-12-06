@@ -2,7 +2,6 @@ export {
   anchorLabel,
   anchorPath,
   commentCountsByPath,
-  commentFailureText,
   commentSpread,
   commentsAt,
   draftCountLabel,
