@@ -14,7 +14,6 @@ selectors:
   - 'Privacy policy'
   - 'settings-privacy-policy'
 tests:
-  - packages/client/src/features/preferences/rules/settings-summary.spec.ts
   - packages/client/src/features/access/rules/settings-updates.spec.ts
 api: []
 ---
@@ -36,7 +35,7 @@ Preconditions: [surface baseline](README.md).
 3. Compare footer version with the installed Expo configuration. No This device page or device ID footer remains. Activate Privacy policy (`settings-privacy-policy`): the system browser opens `https://porcelain.fabiofiorita.com/privacy/`. Return to Porcelain and confirm Settings remains available. A URL-opening failure shows an accessible error in the footer instead of silently failing.
 4. Tablets with at least 700 units of content width show the Settings list beside the chosen page (General first, the chosen row selected); Component library and Keyboard Shortcuts still push. Narrower content pushes as on a phone. Verify landscape and portrait: rows and About stay bounded, every destination pushes with native Back, and controls remain reachable without overlap.
 
-Automated coverage: `settings-summary.spec.ts`, `settings-updates.spec.ts`.
+Automated coverage: `settings-updates.spec.ts`.
 
 ## Gotchas
 

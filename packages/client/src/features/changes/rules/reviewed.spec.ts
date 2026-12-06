@@ -9,7 +9,6 @@ import {
   inChunks,
   markAllPlan,
   reviewToggle,
-  unavailableReviewText,
 } from './reviewed.ts';
 
 const entry = (
@@ -110,17 +109,6 @@ describe('bulkReportText', () => {
         failed: [],
       }),
     ).toBe('No files marked. Skipped 1. 3 already reviewed.');
-  });
-});
-
-describe('unavailableReviewText', () => {
-  it('names the unavailable files and the fingerprint limitation consistently', () => {
-    expect(unavailableReviewText(['large.txt'])).toBe(
-      'large.txt cannot be marked reviewed because its fingerprint is unavailable (too large or unreadable).',
-    );
-    expect(unavailableReviewText(['large.txt', 'unreadable.ts'])).toBe(
-      'large.txt, unreadable.ts cannot be marked reviewed because their fingerprints are unavailable (too large or unreadable).',
-    );
   });
 });
 

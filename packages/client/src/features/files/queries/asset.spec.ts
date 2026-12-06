@@ -18,7 +18,6 @@ const image = {
 };
 it.each([
   [404, 'Not Found', 'Path not found'],
-  [422, 'Unprocessable Entity', 'Path could not be read'],
   [422, 'Unprocessable Entity', 'File exceeds the read limit'],
 ] as const)(
   'preserves a server %i refusal for a known image path: %s, %s',

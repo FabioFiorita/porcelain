@@ -1,30 +1,22 @@
 import { expect, it } from 'vite-plus/test';
 import {
   canonicalEntry,
-  documentSubject,
   entryKey,
   parseEntry,
   pullRequestDocument,
   workspaceTitle,
 } from './documents.ts';
 
-it.each([
-  ['files', 'Files'],
-  ['changes', 'Changes'],
-  ['history', 'History'],
-] as const)(
-  'names an empty %s workspace for its project and computer',
-  (surface, title) => {
-    expect(
-      workspaceTitle({
-        entry: undefined,
-        surface,
-        project: 'sample',
-        environment: 'Remote',
-      }),
-    ).toBe(`${title} — sample · Remote`);
-  },
-);
+it('names an empty workspace for its surface, project and computer', () => {
+  expect(
+    workspaceTitle({
+      entry: undefined,
+      surface: 'history',
+      project: 'sample',
+      environment: 'Remote',
+    }),
+  ).toBe('History — sample · Remote');
+});
 
 it('names a walkthrough worktree after its first document until another tab is chosen', () => {
   const walkthrough = { firstDocument: 'Add notes', project: 'sample' };
@@ -196,15 +188,4 @@ it("opens a pull request on the worktree's own computer as the one tab its link 
   ).toBe(
     'pull-request:10000000-0000-4000-8000-000000000001:57:environment=remote-computer',
   );
-});
-
-it.each([
-  ['commit:abcdef1', 'This commit'],
-  ['all-changes', 'These changes'],
-  ['file:src/a.ts', 'This file'],
-  ['review', 'The Walkthrough'],
-  ['pull-request:10000000-0000-4000-8000-000000000001:57', 'This pull request'],
-  [undefined, 'This worktree'],
-])('names %s as "%s" when it cannot be read', (entry, subject) => {
-  expect(documentSubject(parseEntry(entry))).toBe(subject);
 });

@@ -38,19 +38,6 @@ export function answerTo(
   );
 }
 
-export function canRetryAnswer(message: AgentMessage): boolean {
-  return message.state.status === 'failed';
-}
-
-export function isAnswering(view: WalkthroughConversationsResponse): boolean {
-  return view.conversations.some((conversation) =>
-    conversation.messages.some(
-      (message) =>
-        message.author === 'agent' && message.state.status === 'answering',
-    ),
-  );
-}
-
 export function earlierConversations(
   view: WalkthroughConversationsResponse | undefined,
   titles: readonly string[],

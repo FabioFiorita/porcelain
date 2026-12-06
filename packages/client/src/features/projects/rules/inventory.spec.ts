@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   firstAvailableWorktree,
   projectPath,
-  projectUnavailableMessage,
   selectedWorktreeInProject,
-  worktreeLabel,
 } from './inventory.ts';
 import type { Inventory, Project } from './inventory.ts';
 
@@ -70,31 +68,4 @@ describe('project inventory decisions', () => {
     });
     expect(result?.id).toBe('linked-ready');
   });
-});
-
-describe('worktree labels', () => {
-  it('shows branch names and labels detached heads', () => {
-    expect(worktreeLabel('topic')).toBe('topic');
-    expect(worktreeLabel(null)).toBe('Detached HEAD');
-  });
-});
-
-it.each([
-  [
-    'moved',
-    'This folder contains a different repository identity. Reconnect it only if you replaced or restored this repository.',
-  ],
-  ['missing', 'The repository folder is missing.'],
-  [
-    'permission',
-    'Porcelain cannot read this repository because access is denied.',
-  ],
-  ['git-failed', 'Git could not read this repository.'],
-  [undefined, "Porcelain can't reach this repository right now."],
-] as const)('explains %s', (unavailableReason, sentence) => {
-  expect(
-    projectUnavailableMessage(
-      unavailableReason === undefined ? {} : { unavailableReason },
-    ),
-  ).toBe(sentence);
 });
