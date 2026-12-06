@@ -264,8 +264,8 @@ function ReviewStep({
     useState(() => reviewForm(preview)),
     preview,
   );
-  const release = useAskBeforeDiscarding(review.edited && !post.waiting);
-  useStayWhileSending(post.waiting);
+  const release = useAskBeforeDiscarding(review.edited && !post.pending);
+  useStayWhileSending(post.pending);
   return (
     <>
       <Text weight="semibold" accessibilityRole="header">
