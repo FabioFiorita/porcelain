@@ -2,6 +2,7 @@ import type { GitDiffResult } from '../dtos/git-diff.ts';
 import { Effect, FileSystem, Path } from 'effect';
 import type { GitLimits } from '../../shared/dtos/git-limits.ts';
 import { gitRead, type GitReadOptions } from '../../shared/commands/run-git.ts';
+import { copyIndex } from '../../shared/commands/copy-index.ts';
 import { parseDiff } from '../parsers/parse-diff.ts';
 import { checkConversionFilters } from './check-conversion-filters.ts';
 
@@ -35,8 +36,8 @@ export const readWorkingTree = Effect.fn('Git.readWorkingTree')(function* (
     alternateObjectDirectory: objects,
   };
   yield* fs.makeDirectory(storage.objectDirectory);
-  if (yield* fs.exists(index)) yield* fs.copyFile(index, storage.indexFile);
-  else yield* read(['read-tree', 'HEAD'], { storage });
+  if (!(yield* copyIndex(index, storage.indexFile)))
+    yield* read(['read-tree', 'HEAD'], { storage });
   yield* read(['add', '--all', '--', ':/'], {
     storage,
     config: [

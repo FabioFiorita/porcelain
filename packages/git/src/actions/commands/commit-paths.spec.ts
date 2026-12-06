@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   readdirSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -162,6 +163,18 @@ describe('commitPaths', () => {
       committed: git('show', 'HEAD:new.txt'),
       status: git('status', '--porcelain'),
     }).toEqual({ committed: 'new\n', status: '' });
+  });
+
+  it('commits a same-size edit stamped with the same second as the index', async () => {
+    const second = 1_700_000_000;
+    git('config', 'core.trustctime', 'false');
+    utimesSync(join(checkout, 'a.txt'), second, second);
+    git('add', 'a.txt');
+    write('a.txt', 'z\n');
+    utimesSync(join(checkout, 'a.txt'), second, second);
+    utimesSync(join(checkout, '.git', 'index'), second, second);
+    await commit(['a.txt']);
+    expect(git('show', 'HEAD:a.txt')).toBe('z\n');
   });
 
   it('commits the deletion of a named file removed from the worktree', async () => {

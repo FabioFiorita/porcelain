@@ -11,6 +11,7 @@ import { processFailure } from '../parsers/parse-process-result.ts';
 import { readActionBranch } from './read-action-branch.ts';
 import { readActionCommand } from './read-action-command.ts';
 import { readActionHead } from './read-action-head.ts';
+import { copyIndex } from '../../shared/commands/copy-index.ts';
 
 export const commitPaths = Effect.fn('Git.commitPaths')(function* (
   process: GitProcessRunner,
@@ -80,14 +81,7 @@ export const commitPaths = Effect.fn('Git.commitPaths')(function* (
       prefix: 'porcelain-index-',
     });
     const indexFile = join(temporary, 'index');
-    const original = yield* fs
-      .readFile(indexPath)
-      .pipe(
-        Effect.catchReason('PlatformError', 'NotFound', () =>
-          Effect.succeed(null),
-        ),
-      );
-    if (original) yield* fs.writeFile(indexFile, original);
+    yield* copyIndex(indexPath, indexFile);
     const pathsFile = join(temporary, 'paths');
     yield* fs.writeFileString(pathsFile, `${paths.join('\0')}\0`);
     const run = (args: string[], input?: string) =>
