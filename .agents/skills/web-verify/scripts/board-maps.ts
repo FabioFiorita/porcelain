@@ -43,15 +43,6 @@ const board = Schema.Struct({
 });
 export type BoardRole = typeof role.Type;
 export type BoardMap = typeof board.Type;
-const markdown = readFileSync(
-  new URL('../features/app.board-comparison.md', import.meta.url),
-  'utf8',
-);
-const json = /```json board-maps\n([\s\S]*?)\n```/.exec(markdown)?.[1];
-if (json === undefined)
-  throw new Error(
-    'app.board-comparison.md must contain its board-maps JSON block.',
-  );
 export const boards = Schema.decodeUnknownSync(
-  Schema.Record(Schema.String, board),
-)(JSON.parse(json));
+  Schema.fromJsonString(Schema.Record(Schema.String, board)),
+)(readFileSync(new URL('board-maps.json', import.meta.url), 'utf8'));
