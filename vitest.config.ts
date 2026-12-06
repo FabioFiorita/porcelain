@@ -40,9 +40,15 @@ function specDiscipline(): Reporter {
   let selected: string[] = [];
   return {
     onInit(vitest) {
-      selected = vitest.projects
-        .map((project) => project.name)
-        .filter((name) => required.includes(name));
+      const names = vitest.projects.map((project) => project.name);
+      selected = names.filter((name) => required.includes(name));
+      for (const filter of vitest.config.project)
+        if (!/[*!]/.test(filter) && !names.includes(filter)) {
+          process.stderr.write(
+            `--project ${filter} matches no test project, so its tests would not run.\n`,
+          );
+          process.exitCode = 1;
+        }
     },
     onTestRunEnd(modules) {
       const ran = new Set(
