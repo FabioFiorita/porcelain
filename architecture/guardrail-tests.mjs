@@ -603,6 +603,7 @@ async function styleConfigFixture(entry) {
           'playwright.config.ts',
         ].map((name) => [`apps/web/${name}`, 'export {};']),
       ),
+      'apps/marketing/src/fixture.ts': 'export {};',
       'apps/marketing/astro.config.ts': 'export {};',
     };
     for (const name of [

@@ -114,6 +114,7 @@ async function diagnosticFixture(entry) {
     if (entry.lint) {
       write('apps/web/dev-pair.ts', 'export {};');
       write('apps/web/features.ts', 'export {};');
+      write('apps/marketing/src/fixture.ts', 'export {};');
       write('apps/marketing/astro.config.ts', 'export {};');
       cpSync(new URL('architecture', root), join(directory, 'architecture'), {
         recursive: true,
