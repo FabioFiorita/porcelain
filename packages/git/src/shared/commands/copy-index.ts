@@ -12,7 +12,7 @@ export const copyIndex = Effect.fn('Git.copyIndex')(function* (
   if (Option.isNone(info)) return false;
   yield* fs.copyFile(source, target);
   const second = Option.match(info.value.mtime, {
-    onNone: () => 0,
+    onNone: () => 1,
     onSome: (mtime) => Math.floor(mtime.getTime() / 1000),
   });
   yield* fs.utimes(target, second, second);
