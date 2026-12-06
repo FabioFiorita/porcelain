@@ -13,6 +13,7 @@ import {
   RequestError,
   SAVED_CONNECTION_REJECTED,
 } from '../../../shared/api/request-error.ts';
+import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import { commentFailureText } from '../rules/comments.ts';
 
 const REVIEW_MAY_HAVE_POSTED =
@@ -55,6 +56,11 @@ export function postReviewFailure(error: unknown): {
     error instanceof RequestError ? refusedBeforeSending(error) : undefined;
   if (refused !== undefined)
     return { message: refused, showPullRequest: false };
+  if (error instanceof ConnectionError && error.sent === false)
+    return {
+      message: `${NOT_SENT} because none of this computer’s saved connections could be reached and authorized. Try again.`,
+      showPullRequest: false,
+    };
   const definite =
     typeof error === 'object' &&
     error !== null &&

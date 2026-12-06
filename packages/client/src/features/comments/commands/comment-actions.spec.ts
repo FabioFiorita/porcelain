@@ -358,7 +358,7 @@ const tailscale = 'https://development.example.ts.net';
 
 function savedConnections(
   routes: {
-    lan: 'refused' | 'refuses post';
+    lan: 'refused' | 'refuses post' | 'drops post' | 'unreachable';
     tailscale: 'healthy' | 'refused' | 'unreachable';
   },
   alternate = tailscale,
@@ -395,6 +395,7 @@ function savedConnections(
         });
       if (init?.method === 'POST') {
         posts.push(url.origin);
+        if (state === 'drops post') throw new TypeError('Failed to fetch');
         if (state === 'refuses post')
           return Response.json(
             {
@@ -465,6 +466,49 @@ it('sends the next post over Tailscale after LAN refused one', async () => {
   await postFailure(routing.transport);
   await postFailure(routing.transport);
   expect(posts).toEqual([lan, tailscale]);
+});
+
+const nothingSent = {
+  message:
+    'Porcelain did not send this review to GitHub because none of this computer’s saved connections could be reached and authorized. Try again.',
+  showPullRequest: false,
+};
+
+it('says nothing was sent when LAN refused the last post and Tailscale is still offline', async () => {
+  const routes: Parameters<typeof savedConnections>[0] = {
+    lan: 'refuses post',
+    tailscale: 'unreachable',
+  };
+  const { routing, posts } = savedConnections(routes);
+  expect((await postFailure(routing.transport)).failure).toEqual({
+    message: 'This computer refused the saved LAN connection. Pair it again.',
+    showPullRequest: false,
+  });
+  routes.lan = 'refused';
+  expect((await postFailure(routing.transport)).failure).toEqual(nothingSent);
+  expect(posts).toEqual([lan]);
+});
+
+it('says nothing was sent when no saved connection answers before posting', async () => {
+  const { routing, posts } = savedConnections({
+    lan: 'unreachable',
+    tailscale: 'unreachable',
+  });
+  expect((await postFailure(routing.transport)).failure).toEqual(nothingSent);
+  expect(posts).toEqual([]);
+});
+
+it('tells the developer GitHub may have the review when a saved connection drops the post', async () => {
+  const { routing, posts } = savedConnections({
+    lan: 'drops post',
+    tailscale: 'unreachable',
+  });
+  expect((await postFailure(routing.transport)).failure).toEqual({
+    message:
+      'GitHub may have received this review. Check the pull request before posting again.',
+    showPullRequest: true,
+  });
+  expect(posts).toEqual([lan]);
 });
 
 it('forgets a failed post once the review step closes, while the dialog that sends it stays open', async () => {
