@@ -8,7 +8,6 @@ import {
   ServiceUpdatesApi,
   RemoteAccessApi,
   ReviewGitSettingsApi,
-  HostAccessApi,
   SharingApi,
   OwnerAccessApi,
 } from '@porcelain/contracts/access';
@@ -18,6 +17,8 @@ import type {
   SetDeviceTrustRequest,
   SetWaysInPermissionRequest,
   SetManagementPermissionRequest,
+  RenameEnvironmentRequest,
+  SetEnvironmentIconRequest,
 } from '@porcelain/contracts/access';
 import { type SetRemoteAccessRequest } from '@porcelain/contracts/access';
 import { RequestCaller, RequestConnection } from '@porcelain/contracts/shared';
@@ -198,6 +199,28 @@ function administrationHandlers(useCases: AccessUseCases) {
           local,
         });
       }),
+    renameEnvironment: ({ payload }: { payload: RenameEnvironmentRequest }) =>
+      Effect.gen(function* () {
+        const viewer = yield* RequestCaller;
+        const { route, local } = yield* RequestConnection;
+        return yield* useCases.renameEnvironment.execute({
+          ...payload,
+          viewer,
+          route,
+          local,
+        });
+      }),
+    setEnvironmentIcon: ({ payload }: { payload: SetEnvironmentIconRequest }) =>
+      Effect.gen(function* () {
+        const viewer = yield* RequestCaller;
+        const { route, local } = yield* RequestConnection;
+        return yield* useCases.setEnvironmentIcon.execute({
+          ...payload,
+          viewer,
+          route,
+          local,
+        });
+      }),
   };
 }
 
@@ -259,7 +282,9 @@ export function accessRoutes(useCases: AccessUseCases) {
           'setManagementPermission',
           administration.setManagementPermission,
         )
-        .handle('setWaysInPermission', administration.setWaysInPermission),
+        .handle('setWaysInPermission', administration.setWaysInPermission)
+        .handle('renameEnvironment', administration.renameEnvironment)
+        .handle('setEnvironmentIcon', administration.setEnvironmentIcon),
   );
   const ownerAdministration = HttpApiBuilder.group(
     OwnerAccessApi,
@@ -274,7 +299,9 @@ export function accessRoutes(useCases: AccessUseCases) {
           'setManagementPermission',
           administration.setManagementPermission,
         )
-        .handle('setWaysInPermission', administration.setWaysInPermission),
+        .handle('setWaysInPermission', administration.setWaysInPermission)
+        .handle('renameEnvironment', administration.renameEnvironment)
+        .handle('setEnvironmentIcon', administration.setEnvironmentIcon),
   );
   const publicHandlers = HttpApiBuilder.group(
     PublicAccessApi,
@@ -364,18 +391,6 @@ export function accessRoutes(useCases: AccessUseCases) {
           }),
         ),
   );
-  const environmentLabel = HttpApiBuilder.group(
-    HostAccessApi,
-    'environmentLabel',
-    (handlers) =>
-      handlers
-        .handle('renameEnvironment', ({ payload }) =>
-          useCases.renameEnvironment.execute(payload),
-        )
-        .handle('setEnvironmentIcon', ({ payload }) =>
-          useCases.setEnvironmentIcon.execute(payload),
-        ),
-  );
   const ownerStatus = HttpApiBuilder.group(
     OwnerAccessApi,
     'ownerStatus',
@@ -422,11 +437,6 @@ export function accessRoutes(useCases: AccessUseCases) {
     ),
     sharing: HttpApiBuilder.layer(SharingApi).pipe(
       Layer.provide(sharingAdministration),
-      Layer.provide(handlerAudit.layer),
-      Layer.provide(requestBody.layer),
-    ),
-    host: HttpApiBuilder.layer(HostAccessApi).pipe(
-      Layer.provide(environmentLabel),
       Layer.provide(handlerAudit.layer),
       Layer.provide(requestBody.layer),
     ),

@@ -150,6 +150,38 @@ export async function tunnelOn(session: Session, hostname: string) {
   );
 }
 
+const TUNNEL_HOST = 'porcelain.example.com';
+
+export async function pairFromElsewhere(
+  session: Session,
+  canManageSharing: boolean,
+) {
+  await tunnelOn(session, TUNNEL_HOST);
+  const headers = { host: TUNNEL_HOST, origin: 'http://app.example' };
+  const issued = await read(session, {
+    method: 'POST',
+    path: '/pairings',
+    target: 'owner',
+    body: {
+      labels: ['MacBook'],
+      addresses: [session.address],
+      canManageSharing,
+    },
+  });
+  const grant = record(list(issued.grants)[0]);
+  const paired = await read(session, {
+    method: 'POST',
+    path: '/api/pair',
+    auth: 'none',
+    headers,
+    body: { code: grant.code, platform: 'macOS' },
+  });
+  return {
+    deviceId: text(record(paired.device).id),
+    request: { auth: { bearer: text(paired.credential) }, headers },
+  };
+}
+
 export function inventoryNotice(notice: Record<string, unknown>) {
   return notice.type === 'inventory';
 }

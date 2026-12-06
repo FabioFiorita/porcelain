@@ -2,20 +2,29 @@ import { renameEnvironmentResponseSchema } from '@porcelain/contracts/access';
 import * as Schema from 'effect/Schema';
 import { expect } from 'vite-plus/test';
 import { apiError } from '../kit/answers.ts';
-import { inventory, inventoryNotice, watching } from '../kit/reads.ts';
+import {
+  inventory,
+  inventoryNotice,
+  pairFromElsewhere,
+  watching,
+} from '../kit/reads.ts';
+import { owner, read } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
-import { record, type Session } from '../kit/session.ts';
+import { record, type HttpRequest, type Session } from '../kit/session.ts';
 
-const notOnThisComputer = apiError(
+const managementRequired = apiError(
   403,
   'Forbidden',
-  'Sharing is managed from a browser on the computer that runs Porcelain',
+  'This device cannot manage sharing. Allow it from a device with sharing access.',
 );
-const rename = (name: unknown, headers?: Record<string, string>) => ({
+const rename = (
+  name: unknown,
+  request: Pick<HttpRequest, 'auth' | 'headers'> = {},
+) => ({
   method: 'PUT' as const,
   path: '/api/environment/name',
   body: { name },
-  ...(headers ? { headers } : {}),
+  ...request,
 });
 const environment = async (session: Session) =>
   record((await inventory(session)).environment);
@@ -45,31 +54,37 @@ test('the owner names the environment with the spaces trimmed and live viewers h
   });
 });
 
-test('clearing the environment name goes back to the host name', async ({
+test('the owner clears the name from its socket and it goes back to the host name', async ({
   session,
 }) => {
-  const response = await session.send(rename(null));
+  await read(session, rename('Workstation'));
+
+  const response = await session.send(
+    owner({ method: 'PUT', path: '/environment/name', body: { name: null } }),
+  );
 
   expect(response.status).toBe(200);
   expect(response.body).toMatchObject({ custom: false });
   expect(await environment(session)).toStrictEqual(record(response.body));
 });
 
-test('a relayed or remote request to rename the environment is refused and changes nothing', async ({
+test('a device on another computer renames the environment only when it may manage sharing', async ({
   session,
 }) => {
-  const before = await environment(session);
+  const manager = await pairFromElsewhere(session, true);
 
-  const forwarded = await session.send(
-    rename('Intruder', { 'x-forwarded-for': '203.0.113.9' }),
-  );
-  const tunnelled = await session.send(
-    rename('Intruder', { 'cf-connecting-ip': '203.0.113.9' }),
-  );
+  const renamed = await session.send(rename('Studio', manager.request));
 
-  expect(forwarded.status).toBe(403);
-  expect(forwarded.body).toStrictEqual(notOnThisComputer);
-  expect(tunnelled.status).toBe(403);
-  expect(tunnelled.body).toStrictEqual(notOnThisComputer);
-  expect(await environment(session)).toStrictEqual(before);
+  expect(renamed.status).toBe(200);
+  expect(renamed.body).toStrictEqual({ name: 'Studio', custom: true });
+
+  const reader = await pairFromElsewhere(session, false);
+  const refused = await session.send(rename('Intruder', reader.request));
+
+  expect(refused.status).toBe(403);
+  expect(refused.body).toStrictEqual(managementRequired);
+  expect(await environment(session)).toStrictEqual({
+    name: 'Studio',
+    custom: true,
+  });
 });

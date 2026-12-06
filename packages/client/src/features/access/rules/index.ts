@@ -52,3 +52,4 @@ export {
   environmentIcons,
   type EnvironmentIcon,
 } from './environment-icon.ts';
+export { environmentNameForm } from './environment-name.ts';

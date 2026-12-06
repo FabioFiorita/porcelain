@@ -6,7 +6,9 @@ import { GroupHeader } from '../../../components/ui/group-header';
 import { Item } from '../../../components/ui/item';
 import { Screen } from '../../../components/ui/screen';
 import { Text } from '../../../components/ui/text';
+import { useConnectedEnvironment } from '../queries/environments';
 import { useEnvironments } from '../store';
+import { ComputerIdentity } from './computer-identity';
 import { ComputerWaysIn } from './computer-ways-in';
 
 export function ComputerScreen({
@@ -17,6 +19,7 @@ export function ComputerScreen({
   const remote = useEnvironments().find(
     (entry) => entry.environmentId === environmentId,
   );
+  const { connection, environment } = useConnectedEnvironment(environmentId);
   if (!remote)
     return (
       <Screen layout="fixed">
@@ -25,11 +28,14 @@ export function ComputerScreen({
     );
   return (
     <Screen layout="scroll">
-      <Stack.Screen options={{ title: remote.name }} />
+      <Stack.Screen options={{ title: environment?.name ?? remote.name }} />
       <Box gap={6} padding={4}>
         <Text variant="caption" tone="muted" selectable>
           {remote.address}
         </Text>
+        {connection && environment ? (
+          <ComputerIdentity connection={connection} environment={environment} />
+        ) : null}
         <ComputerWaysIn environmentId={remote.environmentId} />
         <Box>
           <GroupHeader variant="section" label="Devices" />

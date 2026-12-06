@@ -1,11 +1,9 @@
 import { Cause, Option } from 'effect';
 import { RetryAlert } from '@/shared/views/retry-alert';
 import { AsyncResult } from 'effect/reactivity';
-import { PencilIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { Item, ItemActions, ItemContent } from '@/components/ui/item';
+import { type ReactNode } from 'react';
+import { Item, ItemContent } from '@/components/ui/item';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import {
   SettingsGroup,
   SettingsSection,
@@ -13,20 +11,14 @@ import {
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { desktopShell } from '@/shared/shell';
 import { usePairedAccess, useRetryPairedAccess } from '../queries/share';
-import {
-  chosenEnvironmentIcon,
-  connectionErrorMessage,
-  environmentIcon,
-} from '@porcelain/client/access/rules';
+import { connectionErrorMessage } from '@porcelain/client/access/rules';
 import type { Environment, PairedAccess } from '@porcelain/client/access/rules';
 import { useConnectedContext } from '../store';
 import { ConnectionHistory } from './connection-history';
 import { DisconnectBrowser } from './disconnect-browser';
 
 import { useDesktopCapabilities } from '../queries/app-update';
-import { EnvironmentName } from './environment-name';
-import { EnvironmentIconPicker } from './environment-icon-picker';
-import { useSetEnvironmentIcon } from '../commands/share';
+import { ComputerIdentity } from './computer-identity';
 import { ServiceUpdateSettings } from './service-update';
 import { AppUpdateSettings } from './app-update';
 import { PairDevice } from './pair-device';
@@ -77,92 +69,35 @@ export function ComputerSettings({
   environment: Environment;
 }) {
   const { connection } = useConnectedContext();
-  const access = Option.getOrUndefined(
-    AsyncResult.value(usePairedAccess(connection)),
-  );
-  const canEditIdentity = access?.canEditIdentity === true;
-  const named = `${environment.custom}:${environment.name}`;
-  const [renamingFrom, setRenamingFrom] = useState<string | null>(null);
-  const [returning, setReturning] = useState(false);
   const served = new URL(connection.address);
   const address = /^https?:$/.test(served.protocol) ? served.origin : undefined;
-  const renaming = renamingFrom === named;
-  const [iconChange, setIcon] = useSetEnvironmentIcon(connection);
 
   return (
     <>
       <SettingsSection id="overview" title="Overview">
         <SettingsGroup>
-          <Item>
-            <ItemContent>
+          <ComputerIdentity
+            editing={{ connection, environment }}
+            title={
               <span className="min-w-0 text-sm leading-5 font-medium wrap-anywhere">
                 {environment.name}
               </span>
-              <div className="flex min-w-0 items-center gap-1.5 text-xs leading-4.5 text-muted-foreground">
-                <span
-                  aria-hidden
-                  className="size-1.5 shrink-0 rounded-full bg-add-fg"
-                />
-                <span className="shrink-0 text-foreground-2">Online</span>
-                {address && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <TruncatedText
-                      text={address}
-                      className="min-w-0 font-mono"
-                    />
-                  </>
-                )}
-              </div>
-              {canEditIdentity && AsyncResult.isFailure(iconChange) && (
-                <Alert variant="destructive" className="mt-2 max-w-160">
-                  <AlertDescription>
-                    {connectionErrorMessage(Cause.squash(iconChange.cause))}
-                  </AlertDescription>
-                </Alert>
+            }
+          >
+            <div className="flex min-w-0 items-center gap-1.5 text-xs leading-4.5 text-muted-foreground">
+              <span
+                aria-hidden
+                className="size-1.5 shrink-0 rounded-full bg-add-fg"
+              />
+              <span className="shrink-0 text-foreground-2">Online</span>
+              {address && (
+                <>
+                  <span aria-hidden>·</span>
+                  <TruncatedText text={address} className="min-w-0 font-mono" />
+                </>
               )}
-              {canEditIdentity && renaming && (
-                <div className="mt-2">
-                  <EnvironmentName
-                    connection={connection}
-                    environment={environment}
-                    onCancel={() => setRenamingFrom(null)}
-                  />
-                </div>
-              )}
-            </ItemContent>
-            {canEditIdentity && !renaming && (
-              <ItemActions>
-                <span className="flex items-center gap-1 text-muted-foreground">
-                  <EnvironmentIconPicker
-                    icon={environmentIcon(environment)}
-                    pending={iconChange.waiting}
-                    onChange={(icon) => setIcon(chosenEnvironmentIcon(icon))}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    ref={
-                      returning
-                        ? (element: HTMLButtonElement | null) => {
-                            if (!element) return;
-                            element.focus();
-                            setReturning(false);
-                          }
-                        : undefined
-                    }
-                    onClick={() => {
-                      setReturning(true);
-                      setRenamingFrom(named);
-                    }}
-                  >
-                    <PencilIcon />
-                    Rename
-                  </Button>
-                </span>
-              </ItemActions>
-            )}
-          </Item>
+            </div>
+          </ComputerIdentity>
           <Item>
             <ItemContent>
               <ComputerUpdate prominent />

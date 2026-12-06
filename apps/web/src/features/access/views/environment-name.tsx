@@ -9,7 +9,10 @@ import { Label } from '@/components/ui/label';
 import { ENVIRONMENT_NAME_MAX_LENGTH } from '@/config/limits';
 import { submitForm } from '@/shared/lib/submit-form';
 import { useRenameEnvironment } from '../commands/share';
-import { connectionErrorMessage } from '@porcelain/client/access/rules';
+import {
+  connectionErrorMessage,
+  environmentNameForm,
+} from '@porcelain/client/access/rules';
 import type { Environment } from '@porcelain/client/access/rules';
 import { type Connection } from '@/shared/workspace/connection';
 
@@ -27,17 +30,14 @@ export function EnvironmentName({
     () => (element: HTMLInputElement | null) => element?.focus(),
   );
   const [renaming, rename] = useRenameEnvironment(connection);
-  const value = draft ?? (environment.custom ? environment.name : '');
-  const name = value.trim();
-  const unchanged = environment.custom
-    ? name === environment.name
-    : name === '';
+  const { value, placeholder, unchanged, saved } = environmentNameForm(
+    environment,
+    draft,
+  );
   return (
     <form
       className="flex max-w-160 flex-col gap-2"
-      onSubmit={(event) =>
-        submitForm(event, async () => rename(name === '' ? null : name))
-      }
+      onSubmit={(event) => submitForm(event, async () => rename(saved))}
     >
       <Field>
         <Label htmlFor="environment-name">Name of this computer</Label>
@@ -49,7 +49,7 @@ export function EnvironmentName({
             onKeyDown={(event) => {
               if (event.key === 'Escape') onCancel();
             }}
-            placeholder={environment.custom ? 'Host name' : environment.name}
+            placeholder={placeholder}
             maxLength={ENVIRONMENT_NAME_MAX_LENGTH}
             value={value}
             onChange={(event) => setDraft(event.target.value)}

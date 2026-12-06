@@ -10,7 +10,6 @@ import {
   type RequestOriginOptions,
 } from '../hooks/request-origin.ts';
 import { requestPolicy } from '../hooks/request-policy.ts';
-import { hostScope, type HostUseCases } from './host.ts';
 import { liveScope, type LiveUseCases } from './live.ts';
 import { pairedScope, type PairedUseCases } from './paired.ts';
 import { publicScope, type PublicUseCases } from './public.ts';
@@ -18,9 +17,7 @@ import { publicScope, type PublicUseCases } from './public.ts';
 export type ApiUseCases = LiveUseCases &
   PairedUseCases &
   AuthenticateOptions & {
-    access: PublicUseCases['access'] &
-      RequestOriginOptions['access'] &
-      HostUseCases['access'];
+    access: PublicUseCases['access'] & RequestOriginOptions['access'];
   };
 export function apiScope(options: {
   boundary: RequestBoundary;
@@ -37,12 +34,6 @@ export function apiScope(options: {
       ...options,
       boundary: requestPolicy(
         checkRequestOrigin(origins, { crossOrigin: 'bearer' }),
-      ).combine(options.boundary),
-    }),
-    hostScope({
-      ...options,
-      boundary: requestPolicy(
-        checkRequestOrigin(origins, { crossOrigin: 'refused' }),
       ).combine(options.boundary),
     }),
     corsPreflight({ maxAgeSeconds: limits.http.corsMaxAgeSeconds }).pipe(

@@ -1,5 +1,5 @@
-import { Stream } from 'effect';
-import { Atom } from 'effect/reactivity';
+import { Option, Stream } from 'effect';
+import { AsyncResult, Atom } from 'effect/reactivity';
 import type { RemoteStatus } from '@porcelain/client/access/rules';
 import { useAtomValue } from '@effect/atom-react';
 import {
@@ -8,9 +8,11 @@ import {
 } from '@porcelain/client/access';
 import {
   collectWorktreeSnapshots,
+  readInventory,
   readWorktreeSnapshot,
 } from '@porcelain/client/projects';
 import type { Remote } from '@porcelain/client/access/rules';
+import type { Connection } from '@/shared/workspace/connection';
 import {
   environmentRuntime,
   pairingPlatform,
@@ -23,6 +25,28 @@ export function useRemoteStatus(remote: Remote) {
   return useAtomValue(
     readRemoteConnectionStatus(pairingPlatform, remote, entry?.connection),
   );
+}
+
+const remoteEnvironment = Atom.family((connection: Connection) =>
+  Atom.readable(
+    (get) =>
+      Option.getOrUndefined(AsyncResult.value(get(readInventory(connection))))
+        ?.environment,
+  ),
+);
+const noEnvironment = Atom.make(undefined);
+
+export function useRemoteEnvironment(connection: Connection | undefined) {
+  return useAtomValue(
+    connection ? remoteEnvironment(connection) : noEnvironment,
+  );
+}
+
+export function useRemoteName(remote: Remote, status: RemoteStatus) {
+  const entry = useRemoteConnection(remote.environmentId);
+  const environment = useRemoteEnvironment(entry?.connection);
+  if (status.kind !== 'online') return remote.name;
+  return environment?.name ?? status.name;
 }
 
 export const remoteConnectionStatus = Atom.family((environmentId: string) =>
