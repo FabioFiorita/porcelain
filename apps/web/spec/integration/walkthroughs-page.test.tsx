@@ -299,7 +299,7 @@ test('with Spec files on, specs outside the walkthrough get their own list', asy
   await sidebar.getByRole('tab', { name: 'Uncommitted', exact: true }).click();
   await sidebar.getByText(/^Other changed files \(/).click();
   const specRow = sidebar.getByText(/local-note\.spec\.ts/).first();
-  await expect.element(specRow).not.toBeVisible();
+  await expect.element(specRow).not.toBeInTheDocument();
   await sidebar.getByText('Specs (1)', { exact: true }).click();
   await expect.element(specRow).toBeVisible();
   await expect
