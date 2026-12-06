@@ -16,7 +16,7 @@ The version in the root `package.json` is the one version for the npm package `@
      gh run list --repo "$repo" --workflow ci.yml --event push --branch main --commit "$candidate"
    ```
 
-   Open the run from the list with `gh run view <run-id> --repo "$repo"` and confirm both the workflow and its `main checks` job succeeded. If the run is missing, queued, or in progress, check again later. If it fails, inspect the failed jobs and fix the failure on `main` or rerun a transient failure. Recheck the GitHub `main` SHA just before opening the PR. If it changed, check CI for the new SHA first.
+   Open the run from the list with `gh run view <run-id> --repo "$repo"` and confirm both the workflow and its `main checks` job succeeded. If the run is missing, queued, or in progress, check again later. A newer `main` push cancels a queued run, so a cancelled run means `main` moved: check CI for the new SHA. If it fails, inspect the failed jobs and fix the failure on `main` or rerun a transient failure. Recheck the GitHub `main` SHA just before opening the PR. If it changed, check CI for the new SHA first.
 
    Open the PR from this repository’s `main` into `release`. The `release checks` gate links to the successful run for the exact PR head when the promotion merge has the same tree. If that run is unavailable or the merge has a different tree, the promotion runs the same full suites. Fix failures on main. Once `release checks` passes on the PR head, merge it with `gh pr merge "$promotion" --merge --match-head-commit <head>`.
 

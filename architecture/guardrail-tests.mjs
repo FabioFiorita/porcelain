@@ -1046,7 +1046,7 @@ ${reuse.run}`;
       });
       deepStrictEqual(workflow.concurrency, {
         group:
-          '${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}',
+          '${{ github.workflow }}-${{ github.event.pull_request.number || github.ref_name }}',
         'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
       });
       for (const fixture of entry.webE2eCases) {
