@@ -1,3 +1,4 @@
+import { expect } from 'vite-plus/test';
 import { page, userEvent, type Locator } from 'vite-plus/test/browser';
 import { host } from './commands.ts';
 
@@ -193,12 +194,23 @@ export const reviewLayout = {
     const element = locator.element();
     element.scrollTop = element.scrollHeight;
   },
-  scrollReviewToEnd(locator: Locator) {
+  scrollReview(locator: Locator, to: 'start' | 'end') {
     const review = locator
       .element()
       .closest<HTMLElement>('[data-review-scroll]');
     if (!review) throw new Error('The review has no scroll viewport');
-    review.scrollTop = review.scrollHeight;
+    review.scrollTop = to === 'end' ? review.scrollHeight : 0;
+  },
+  async scrollReviewUntilDrawn(region: Locator, target: Locator) {
+    await expect
+      .poll(() => {
+        this.scrollReview(region, 'end');
+        return target.query() !== null;
+      })
+      .toBe(true);
+  },
+  pressGutterUtility() {
+    return host.porcelainPressGutterUtility();
   },
   scrollTop: (locator: Locator) => locator.element().scrollTop,
   continuity(page: Locator) {

@@ -1,6 +1,11 @@
-import { useCommentList } from '../store';
+import {
+  useCommentEdit,
+  useCommentList,
+  useNewComment,
+  type CommentWriting,
+} from '../store';
 import { notify } from '@/shared/views/notify';
-import { useState } from 'react';
+import { useId } from 'react';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 import type {
   CommentAnchor,
@@ -27,7 +32,9 @@ const MAX_LENGTH = 8000;
 function CommentComposer({
   owner,
   draft,
-  initial = '',
+  writing,
+  onText,
+  onFocused,
   label,
   submitLabel = 'Comment',
   onSaved,
@@ -35,13 +42,15 @@ function CommentComposer({
 }: {
   owner: CommentOwner;
   draft: CommentDraft;
-  initial?: string;
+  writing: CommentWriting;
+  onText: (text: string) => void;
+  onFocused: () => void;
   label: string;
   submitLabel?: string;
   onSaved?: () => void;
   onClose: () => void;
 }) {
-  const [text, setText] = useState(initial);
+  const { text } = writing;
   const {
     waiting,
     failure,
@@ -56,14 +65,15 @@ function CommentComposer({
   return (
     <div className="flex flex-col gap-2 font-sans" data-comment-composer="">
       <Textarea
-        autoFocus
+        autoFocus={writing.focus}
+        onFocus={writing.focus ? onFocused : undefined}
         value={text}
         maxLength={MAX_LENGTH}
         rows={2}
         aria-label={label}
         placeholder="Leave a comment"
         className="min-h-14"
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => onText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault();
@@ -175,14 +185,20 @@ export function DraftCard({
   owner,
   comment,
   location,
+  writing,
   onLeave,
 }: {
   owner: CommentOwner;
   comment: DraftComment;
   location?: string;
+  writing?: string | undefined;
   onLeave?: (() => void) | undefined;
 }) {
-  const [editing, setEditing] = useState(false);
+  const own = useId();
+  const { edit, start, write, focused, stop } = useCommentEdit(
+    writing ?? own,
+    comment.id,
+  );
   const { failure, waiting, remove } = useRemoveComment(owner, comment.id);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const published = comment.publication.status === 'published';
@@ -194,15 +210,17 @@ export function DraftCard({
       owner.jump(anchor, surface);
     }
   };
-  if (editing)
+  if (edit)
     return (
       <CommentComposer
         owner={owner}
-        initial={comment.text}
+        writing={edit}
+        onText={write}
+        onFocused={focused}
         label="Edit comment"
         submitLabel="Save"
         draft={{ commentId: comment.id }}
-        onClose={() => setEditing(false)}
+        onClose={stop}
       />
     );
   return (
@@ -244,7 +262,7 @@ export function DraftCard({
               label="Edit comment"
               icon={PencilIcon}
               disabled={Boolean(writeBlock)}
-              onClick={() => setEditing(true)}
+              onClick={() => start(comment.text)}
             />
             <IconAction
               label="Delete comment"
@@ -276,11 +294,47 @@ export function DraftCard({
   );
 }
 
+function NewComment({
+  owner,
+  anchor,
+  writing,
+  onClose,
+  onSaved,
+}: {
+  owner: CommentOwner;
+  anchor: CommentAnchor;
+  writing: string | undefined;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const own = useId();
+  const { text, focus, write, focused, clear } = useNewComment(writing ?? own);
+  return (
+    <CommentComposer
+      owner={owner}
+      writing={{ text, focus }}
+      onText={write}
+      onFocused={focused}
+      label="New comment"
+      draft={{ anchor }}
+      onClose={() => {
+        clear();
+        onClose();
+      }}
+      onSaved={() => {
+        clear();
+        onSaved();
+      }}
+    />
+  );
+}
+
 export function CommentThread({
   owner,
   drafts,
   anchor,
   composing,
+  writing,
   onClose,
   className,
 }: {
@@ -288,33 +342,40 @@ export function CommentThread({
   drafts: readonly DraftComment[];
   anchor: CommentAnchor | undefined;
   composing: boolean;
+  writing?: string | undefined;
   onClose: () => void;
   className?: string;
 }) {
   const [, showComments] = useCommentList(owner.scope.worktreeId);
+  const saved = () => {
+    onClose();
+    notify({
+      title: 'Saved as draft',
+      type: 'success',
+      actionProps: {
+        children: 'View comment',
+        onClick: () => showComments(true),
+      },
+    });
+  };
   if (drafts.length === 0 && !composing) return null;
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       {drafts.map((comment) => (
-        <DraftCard key={comment.id} owner={owner} comment={comment} />
+        <DraftCard
+          key={comment.id}
+          owner={owner}
+          comment={comment}
+          writing={writing}
+        />
       ))}
       {composing && anchor && (
-        <CommentComposer
+        <NewComment
           owner={owner}
-          label="New comment"
-          draft={{ anchor }}
+          anchor={anchor}
+          writing={writing}
           onClose={onClose}
-          onSaved={() => {
-            onClose();
-            notify({
-              title: 'Saved as draft',
-              type: 'success',
-              actionProps: {
-                children: 'View comment',
-                onClick: () => showComments(true),
-              },
-            });
-          }}
+          onSaved={saved}
         />
       )}
     </div>

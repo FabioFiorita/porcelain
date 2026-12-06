@@ -1138,7 +1138,7 @@ test('a newly visible distant step keeps its diff collapsed until opened', async
   }
 });
 
-test('Review draws the changed files in view and the rest as the developer scrolls to them', async ({
+test('Review draws the changed files in view, the rest as the developer scrolls, and keeps unsent comment text', async ({
   repo,
   render,
   reviewLayout,
@@ -1170,13 +1170,41 @@ test('Review draws the changed files in view and the rest as the developer scrol
     await expect
       .element(branch.getByText('Long 20 line 60', { exact: true }))
       .not.toBeInTheDocument();
-    reviewLayout.scrollReviewToEnd(branch);
+    await branch.getByText('Long 01 line 3', { exact: true }).hover();
+    await reviewLayout.pressGutterUtility();
+    const composer = page.getByRole('textbox', {
+      name: 'New comment',
+      exact: true,
+    });
+    await composer.fill('Keep this note while reading on');
+    reviewLayout.scrollReview(branch, 'end');
     await expect
       .element(branch.getByText('Long 20 line 60', { exact: true }))
       .toBeVisible();
     await expect
       .element(branch.getByText('Long 01 line 1', { exact: true }))
       .not.toBeInTheDocument();
+    reviewLayout.scrollReview(branch, 'start');
+    await expect
+      .element(composer)
+      .toHaveValue('Keep this note while reading on');
+    await page.getByRole('button', { name: 'Comment', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Edit comment', exact: true })
+      .click();
+    const editor = page.getByRole('textbox', {
+      name: 'Edit comment',
+      exact: true,
+    });
+    await editor.fill('Keep this edit while reading on');
+    reviewLayout.scrollReview(branch, 'end');
+    await expect
+      .element(branch.getByText('Long 01 line 1', { exact: true }))
+      .not.toBeInTheDocument();
+    await branch.getByText('Long 20 line 60', { exact: true }).click();
+    reviewLayout.scrollReview(branch, 'start');
+    await expect.element(editor).toHaveValue('Keep this edit while reading on');
+    await expect.element(editor).not.toHaveFocus();
   } finally {
     await browserPage.viewport(414, 896);
   }

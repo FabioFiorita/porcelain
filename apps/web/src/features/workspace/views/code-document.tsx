@@ -22,7 +22,7 @@ import {
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { ButtonGroup } from '@/components/ui/button-group';
@@ -76,6 +76,7 @@ import {
   diffLineText,
   fileLineText,
   useComments,
+  useKeepCommentText,
   type LineRange,
 } from '@/features/comments/index';
 import type { DraftComment } from '@porcelain/client/comments/rules';
@@ -200,6 +201,18 @@ function CodeSurface({
   const [composer, setComposer] = useState<(LineRange & { id: string }) | null>(
     null,
   );
+  const writing = useId();
+  const { clearNewComment } = useKeepCommentText(writing);
+  const openComposer = (next: LineRange & { id: string }) => {
+    if (
+      composer?.id !== next.id ||
+      composer.side !== next.side ||
+      composer.start !== next.start ||
+      composer.end !== next.end
+    )
+      clearNewComment();
+    setComposer(next);
+  };
   const { dark } = useTheme();
   const { preferences } = usePreferences();
   const specsApart = useSpecsApart(gitContext.connection);
@@ -422,7 +435,7 @@ function CodeSurface({
       if (!lines || commentDrafts === undefined) return;
       if (context.item.type === 'file' && lines.side !== 'additions') return;
       folds.setCollapsed([context.item.id], false);
-      setComposer({ id: context.item.id, ...lines });
+      openComposer({ id: context.item.id, ...lines });
     },
     onLineClick: (_, context) => setFocusedId(context.item.id),
     onLineNumberClick: (_, context) => setFocusedId(context.item.id),
@@ -565,7 +578,7 @@ function CodeSurface({
             const entry = entries.find((item) => item.id === selection.id);
             if (entry?.kind === 'file' && lines.side !== 'additions') return;
             folds.setCollapsed([selection.id], false);
-            setComposer({ id: selection.id, ...lines });
+            openComposer({ id: selection.id, ...lines });
           }}
         />
       )}
@@ -760,6 +773,7 @@ function CodeSurface({
                 drafts={note.drafts}
                 anchor={anchor}
                 composing={composing !== undefined}
+                writing={writing}
                 onClose={() => {
                   setComposer(null);
                   setSelection(null);
