@@ -1,5 +1,7 @@
-import { Deferred, Effect } from 'effect';
+import { Deferred, Effect, Redacted } from 'effect';
+import { ENVIRONMENT_PROTOCOL } from '@porcelain/contracts/shared';
 import type { Transport } from '@porcelain/client/transport';
+import { createRouteTransport } from '../../access/store/route-transport.ts';
 import { expect, it } from 'vite-plus/test';
 import {
   clientFixtures,
@@ -283,6 +285,120 @@ it.each([
     ).toEqual({ message: expected ?? message, showPullRequest });
   },
 );
+
+const lan = 'http://192.168.1.2:4738';
+const tailscale = 'https://development.example.ts.net';
+
+function savedConnections(
+  routes: {
+    lan: 'refused' | 'refuses post';
+    tailscale: 'healthy' | 'refused' | 'unreachable';
+  },
+  alternate = tailscale,
+) {
+  const posts: string[] = [];
+  const routing = createRouteTransport(
+    {
+      environmentId: 'computer',
+      name: '',
+      address: lan,
+      credential: Redacted.make('lan-secret'),
+      alternateRoutes: [
+        { address: alternate, credential: Redacted.make('tailnet-secret') },
+      ],
+    },
+    async (url, init) => {
+      const state = url.origin === lan ? routes.lan : routes.tailscale;
+      if (state === 'unreachable') throw new TypeError('VPN unavailable');
+      if (url.pathname === '/api/health')
+        return Response.json({ status: 'ok', environmentId: 'computer' });
+      if (url.pathname === '/api/environment')
+        return Response.json({
+          environmentId: 'computer',
+          name: 'Development server',
+          version: '1.0.0',
+          protocol: ENVIRONMENT_PROTOCOL,
+        });
+      if (state === 'refused') return new Response(null, { status: 401 });
+      if (url.pathname === '/api/session')
+        return Response.json({
+          kind: 'device',
+          trusted: false,
+          deviceId: '11111111-1111-4111-8111-111111111111',
+        });
+      if (init?.method === 'POST') {
+        posts.push(url.origin);
+        if (state === 'refuses post')
+          return Response.json(
+            {
+              statusCode: 401,
+              error: 'Unauthorized',
+              message: 'Authentication required',
+            },
+            { status: 401 },
+          );
+      }
+      return new Response('Internal Server Error', { status: 500 });
+    },
+  );
+  return { routing, posts };
+}
+
+it.each([
+  {
+    outcome: 'LAN refuses the post and Tailscale answers',
+    routes: { lan: 'refuses post', tailscale: 'healthy' },
+    message:
+      'This computer refused the saved LAN connection, but Tailscale still answers. Try again.',
+  },
+  {
+    outcome: 'the first of two LAN connections refuses the post',
+    routes: { lan: 'refuses post', tailscale: 'healthy' },
+    alternate: 'http://192.168.1.3:4738',
+    message:
+      'This computer refused the saved LAN (192.168.1.2:4738) connection, but LAN (192.168.1.3:4738) still answers. Try again.',
+  },
+  {
+    outcome: 'LAN refuses the post and Tailscale is unreachable',
+    routes: { lan: 'refuses post', tailscale: 'unreachable' },
+    message: 'This computer refused the saved LAN connection. Pair it again.',
+  },
+  {
+    outcome: 'LAN refuses the post and Tailscale refuses too',
+    routes: { lan: 'refuses post', tailscale: 'refused' },
+    message:
+      'This computer no longer accepts the saved connections. Pair it again.',
+  },
+  {
+    outcome: 'every saved connection is refused before posting',
+    routes: { lan: 'refused', tailscale: 'refused' },
+    message:
+      'This computer no longer accepts the saved connections. Pair it again.',
+  },
+] as const)(
+  'explains the refused saved connection when $outcome',
+  async ({ routes, message, ...rest }) => {
+    const { routing, posts } = savedConnections(
+      routes,
+      'alternate' in rest ? rest.alternate : undefined,
+    );
+    expect(await postFailure(routing.transport)).toEqual({
+      pending: false,
+      failure: { message, showPullRequest: false },
+    });
+    expect(posts).toEqual(routes.lan === 'refuses post' ? [lan] : []);
+  },
+);
+
+it('sends the next post over Tailscale after LAN refused one', async () => {
+  const { routing, posts } = savedConnections({
+    lan: 'refuses post',
+    tailscale: 'healthy',
+  });
+  await postFailure(routing.transport);
+  await postFailure(routing.transport);
+  expect(posts).toEqual([lan, tailscale]);
+});
 
 it('forgets a failed post once the review step closes, while the dialog that sends it stays open', async () => {
   const { connection, registry } = create(() =>

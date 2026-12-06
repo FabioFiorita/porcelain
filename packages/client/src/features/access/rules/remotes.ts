@@ -80,6 +80,20 @@ export function connectionRouteTitle(address: string): string {
       : 'Network';
 }
 
+export function connectionRouteName(
+  { address }: ConnectionRoute,
+  routes: readonly ConnectionRoute[],
+): string {
+  const title = connectionRouteTitle(address);
+  return routes.some(
+    (other) =>
+      other.address !== address &&
+      connectionRouteTitle(other.address) === title,
+  )
+    ? `${title} (${new URL(address).host})`
+    : title;
+}
+
 export function serializeRemotes(remotes: readonly Remote[]): string {
   return JSON.stringify(Schema.encodeSync(Schema.Array(remoteSchema))(remotes));
 }
