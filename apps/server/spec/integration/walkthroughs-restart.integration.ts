@@ -6,7 +6,6 @@ import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import {
   Effect,
   DateTime,
-  Duration,
   Layer,
   ManagedRuntime,
   Scope,
@@ -185,33 +184,21 @@ async function automaticFixture(
         ).layer,
     });
     application = await runtime.runPromise(
-      launch(
-        {
-          ...settings,
-          limits: {
-            ...settings.limits,
-            agents: {
-              ...settings.limits.agents,
-              writerStopGrace: Duration.millis(250),
-            },
+      launch(settings, {
+        version: undefined,
+        serviceUpdateRunner: new ScriptedServiceUpdateRunner(
+          {
+            managed: false,
+            version: undefined,
+            latest: undefined,
+            available: false,
+            running: false,
+            last: undefined,
           },
-        },
-        {
-          version: undefined,
-          serviceUpdateRunner: new ScriptedServiceUpdateRunner(
-            {
-              managed: false,
-              version: undefined,
-              latest: undefined,
-              available: false,
-              running: false,
-              last: undefined,
-            },
-            [],
-            0,
-          ),
-        },
-      ),
+          [],
+          0,
+        ),
+      }),
     );
     return application;
   };

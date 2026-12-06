@@ -9,7 +9,7 @@ import { ReadInventoryUseCasePort } from '../ports/read-inventory-use-case-port.
 import type { ReadInventoryUseCase } from '../use-cases/projects/read-inventory.ts';
 import type { ListProjectPullRequestsUseCase } from '../use-cases/reviews/list-project-pull-requests.ts';
 import { PollAutomaticWalkthroughsUseCase } from '../use-cases/walkthroughs/poll-automatic-walkthroughs.ts';
-import { Context, Effect, Layer } from 'effect';
+import { Context, Duration, Effect, Layer } from 'effect';
 import { ClusterWorkflowEngine, SingleRunner } from 'effect/cluster';
 import { NodeCrypto, NodeServices } from '@effect/platform-node';
 import {
@@ -142,10 +142,7 @@ export function composeWalkthroughs(
     Layer.provideMerge(
       SingleRunner.layer({
         runnerStorage: 'memory',
-        shardingConfig: {
-          entityTerminationTimeout:
-            context.settings.limits.agents.writerStopGrace,
-        },
+        shardingConfig: { entityTerminationTimeout: Duration.zero },
       }),
     ),
     Layer.provide(NodeCrypto.layerDigest),
