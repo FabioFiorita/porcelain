@@ -16,7 +16,6 @@ import {
   ENVIRONMENT_PROTOCOL,
   PATH_LENGTH,
   TUNNEL_HOSTNAME_LENGTH,
-  REVIEW_SUMMARY_BYTES,
   REVIEWED_BRANCH_FILE_MARKS,
   REVIEWED_FILE_MARKS,
   TEXT_BYTES,
@@ -31,7 +30,6 @@ const DAY_MS = 24 * HOUR_MS;
 const YEAR_MS = 365 * DAY_MS;
 const KIBIBYTE = 1024;
 const MEBIBYTE = 1024 * KIBIBYTE;
-const JSON_ESCAPE_FACTOR = 6;
 const FILE_ASSET_BYTES = 10 * MEBIBYTE;
 const DEVICE_LIFETIME_MS = 90 * DAY_MS;
 const PROCESS_GROUP = { lingerMs: 250, cleanupMs: 5 * SECOND_MS, pollMs: 10 };
@@ -163,7 +161,6 @@ export type Limits = {
   };
   http: {
     bodyBytes: number;
-    reviewBodyBytes: number;
     editFileBodyBytes: number;
     corsMaxAgeSeconds: number;
   };
@@ -400,7 +397,6 @@ export const LIMITS: Limits = {
   },
   http: {
     bodyBytes: MEBIBYTE,
-    reviewBodyBytes: JSON_ESCAPE_FACTOR * REVIEW_SUMMARY_BYTES + MEBIBYTE,
     editFileBodyBytes: 8 * MEBIBYTE,
     corsMaxAgeSeconds: (10 * MINUTE_MS) / SECOND_MS,
   },
