@@ -94,6 +94,7 @@ function diagnosticFixture(entry) {
     const imports = [];
     if (entry.lint) {
       write('apps/web/dev-pair.ts', 'export {};');
+      write('apps/web/features.ts', 'export {};');
       write('apps/marketing/astro.config.ts', 'export {};');
       cpSync(new URL('architecture', root), join(directory, 'architecture'), {
         recursive: true,

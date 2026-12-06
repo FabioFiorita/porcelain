@@ -1,18 +1,3 @@
----
-route: /
-selectors:
-  - 'Toggle Sidebar'
-  - 'Open project'
-  - 'Browse for a folder'
-  - 'Folder path'
-  - 'Every worktree appears in the sidebar.'
-tests:
-  - apps/web/spec/integration/projects-open-folder.test.tsx
-api:
-  - GET /api/projects/folders
-  - POST /api/projects
----
-
 # projects.manual-selection
 
 A repository is registered only when the owner browses to it and opens it; opening the app never discovers or registers other repositories, and the Open project dialog offers no "found on this machine" list.

@@ -1,23 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Files'
-  - 'Open file'
-  - 'Source'
-  - 'Changes'
-tests:
-  - apps/web/spec/integration/changes-live-update.test.tsx
-  - apps/web/spec/integration/files-disk-refresh.test.tsx
-  - apps/web/spec/integration/changes-return.test.tsx
-api:
-  - GET /api/live
-  - GET /api/worktrees/:worktreeId/changes
-  - GET /api/worktrees/:worktreeId/directory
-  - GET /api/worktrees/:worktreeId/text
----
-
 # changes.live-update
 
 While the page stays open, a file another writer rewrites, creates or removes on disk updates the open file's text, the Files tree and the Changes list through the live socket (`GET /api/live`), with no reload and without moving the reader off the tab they chose.

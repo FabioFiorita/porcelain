@@ -595,6 +595,7 @@ async function styleConfigFixture(entry) {
         [
           'src/fixture.ts',
           'spec/fixture.ts',
+          'features.ts',
           'vite.config.ts',
           'dev-pair.ts',
           'vitest.config.ts',

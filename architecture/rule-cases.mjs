@@ -5690,15 +5690,21 @@ ${changes}
 Free-form instructions with no required headings.
 `;
 }
+const webMap = 'Free-form instructions with no required headings.\n';
+const webFeature = {
+  tests: ['spec/feature.test.ts'],
+  api: ['GET /api/session'],
+};
+function webIndex(pages = { '/': { 'app.fixture': webFeature } }) {
+  return `export const features = ${JSON.stringify(pages)} as const;\n`;
+}
 const featureMapFiles = {
-  'apps/web/src/routes/__root.tsx': 'export default Layout;',
-  'apps/web/src/routes/-ignored.tsx': 'export default Ignored;',
-  'apps/web/src/routes/index.tsx': '<Button>Review</Button>',
+  'apps/web/features.ts': webIndex(),
   'apps/mobile/src/app/(tabs)/_layout.tsx': 'export default Layout;',
   'apps/mobile/src/app/(tabs)/index.tsx': '<Button>Review</Button>',
   'apps/desktop/src/window.ts': 'export const title = "Review";',
   'spec/feature.test.ts': 'export {};',
-  [`${featureFolders.web}/app.fixture.md`]: featureMap('route: /'),
+  [`${featureFolders.web}/app.fixture.md`]: webMap,
   [`${featureFolders.desktop}/app.fixture.md`]: featureMap('shell: desktop'),
   [`${featureFolders.mobile}/app.fixture.md`]: featureMap('screen: /'),
   ...Object.fromEntries(
@@ -5873,7 +5879,7 @@ const featureMapCases = [
   ].map(([name, valid, invalid, error]) => {
     const file = `${featureFolders.web}/${name.startsWith('index-') ? 'README.md' : 'app.fixture.md'}`;
     const instructions = (links) =>
-      `${featureMap('route: /')}\n# Hello, World!\n\n## Hello, World!\n\n${links}\n`;
+      `${webMap}\n# Hello, World!\n\n## Hello, World!\n\n${links}\n`;
     return featureMapCase(
       `markdown-${name}`,
       {
@@ -5924,9 +5930,13 @@ const featureMapCases = [
     {
       files: {
         ...featureMapFiles,
-        [`${featureFolders.web}/app.native.md`]: featureMap(
-          'route: /\nshell: desktop',
-        ),
+        'apps/web/features.ts': webIndex({
+          '/': {
+            'app.fixture': webFeature,
+            'app.native': { ...webFeature, shell: 'desktop' },
+          },
+        }),
+        [`${featureFolders.web}/app.native.md`]: webMap,
       },
       valid: {
         [`${featureFolders.web}/README.md`]:
@@ -5937,15 +5947,13 @@ const featureMapCases = [
   featureMapCase(
     'mobile-on-demand',
     {
-      [`${featureFolders.web}/app.fixture.md`]: featureMap('route: /').replace(
-        'tests: [spec/feature.test.ts]',
-        'tests: []',
-      ),
+      [`${featureFolders.desktop}/app.fixture.md`]: featureMap(
+        'shell: desktop',
+      ).replace('tests: [spec/feature.test.ts]', 'tests: []'),
     },
     [
       'its frontmatter holds at least one test, because web and desktop features have automated journeys.',
-      'the web feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
-      'which no web map file names',
+      'the desktop feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
     ],
     {
       valid: {
@@ -5958,48 +5966,89 @@ const featureMapCases = [
 
   ...[
     ['missing', 'Instructions without frontmatter.'],
-    ['yaml', '---\nroute: [\n---\nInstructions.'],
-    ['field', featureMap('route: /', 'extra: value')],
+    ['yaml', '---\nscreen: [\n---\nInstructions.'],
+    ['field', featureMap('screen: /', 'extra: value')],
     [
       'shell',
-      featureMap('route: /').replace('route: /', 'route: /\nshell: web'),
+      featureMap('screen: /').replace('screen: /', 'screen: /\nshell: web'),
     ],
     ['route', featureMap('route: home')],
     ['screen', featureMap('screen: home')],
     [
       'selectors',
-      featureMap('route: /').replace('selectors: [Review]', 'selectors: []'),
-    ],
-    [
-      'tests',
-      featureMap('route: /').replace(
-        'tests: [spec/feature.test.ts]',
-        'tests: []',
-      ),
+      featureMap('screen: /').replace('selectors: [Review]', 'selectors: []'),
     ],
     [
       'api',
-      featureMap('route: /').replace('GET /api/session', 'get /api/session'),
+      featureMap('screen: /').replace('GET /api/session', 'get /api/session'),
     ],
   ].map(([name, content]) =>
     featureMapCase(
       `frontmatter-${name}`,
       {
-        [`${featureFolders.web}/app.fixture.md`]: content,
+        [`${featureFolders.mobile}/app.fixture.md`]: content,
       },
       [
-        name === 'tests'
-          ? 'its frontmatter holds at least one test, because web and desktop features have automated journeys.'
-          : 'its frontmatter holds route or screen, optional shell, selectors, tests and api; correct the metadata because verification reads these fields to reach and exercise the feature:',
-        'the web feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
-        'which no web map file names',
+        'its frontmatter holds route or screen, optional shell, selectors, tests and api; correct the metadata because verification reads these fields to reach and exercise the feature:',
+        'the mobile feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
+        'which no mobile map file names',
       ],
     ),
   ),
   featureMapCase(
+    'web-index-missing-map',
+    {
+      'apps/web/features.ts': webIndex({
+        '/': { 'app.fixture': webFeature, 'app.other': webFeature },
+      }),
+    },
+    [
+      'apps/web/features.ts: feature app.other has no map file .agents/skills/web-verify/features/app.other.md',
+    ],
+  ),
+  featureMapCase(
+    'web-index-unnamed-map',
+    { [`${featureFolders.web}/app.extra.md`]: webMap },
+    ['app.extra.md: no route in apps/web/features.ts names this feature'],
+  ),
+  featureMapCase(
+    'web-index-duplicate-feature',
+    {
+      'apps/web/features.ts': webIndex({
+        '/': { 'app.fixture': webFeature },
+        '/pair': { 'app.fixture': webFeature },
+      }),
+    },
+    [
+      'apps/web/features.ts: feature app.fixture is also named under route /pair',
+    ],
+  ),
+  featureMapCase(
+    'web-index-empty-route',
+    {
+      'apps/web/features.ts': webIndex({
+        '/': { 'app.fixture': webFeature },
+        '/pair': {},
+      }),
+    },
+    ['apps/web/features.ts: route /pair names no feature'],
+  ),
+  featureMapCase(
+    'web-index-shape',
+    {
+      'apps/web/features.ts': webIndex({
+        '/': { 'app.fixture': { ...webFeature, tests: [] } },
+      }),
+    },
+    [
+      'apps/web/features.ts: it exports features, each route naming its features with optional shell, tests and api',
+      'the web feature map is empty; add a valid feature map, because verification needs at least one executable journey for this surface',
+    ],
+  ),
+  featureMapCase(
     'file-name',
     {
-      [`${featureFolders.web}/misc.md`]: featureMap('route: /'),
+      [`${featureFolders.web}/misc.md`]: webMap,
     },
     [
       'misc.md: a map file is <domain>.<capability>.md with <domain> one of access, projects, changes, files, git-actions, history, reviews, preferences, live, app, because the filename identifies the feature owner for verification',
@@ -6036,9 +6085,9 @@ const featureMapCases = [
       remove: [`${featureFolders.desktop}/app.fixture.md`],
     },
   ),
-  ...['web', 'mobile'].flatMap((surface) => {
-    const page = surface === 'web' ? 'route' : 'screen';
-    const wrong = surface === 'web' ? 'screen' : 'route';
+  ...['mobile'].flatMap((surface) => {
+    const page = 'screen';
+    const wrong = 'route';
     const path = `${featureFolders[surface]}/app.fixture.md`;
     return [
       featureMapCase(
@@ -6074,9 +6123,7 @@ const featureMapCases = [
       featureMapCase(
         `${page}-coverage`,
         {
-          [surface === 'web'
-            ? 'apps/web/src/routes/new.tsx'
-            : 'apps/mobile/src/app/new.ios.tsx']: 'export default NewPage;',
+          'apps/mobile/src/app/new.ios.tsx': 'export default NewPage;',
         },
         [
           `page at /new, which no ${surface} map file names as its ${page}; write the map file of a feature on that page, because every rendered page needs a verification entry point.`,
@@ -6085,7 +6132,6 @@ const featureMapCases = [
     ];
   }),
   ...[
-    ['web', 'route: /', 'routes-folder'],
     ['mobile', 'screen: /', 'screen-folder'],
     ['desktop', 'shell: desktop', 'desktop-folder'],
   ].map(([surface, page, name]) =>
@@ -6110,8 +6156,8 @@ const featureMapCases = [
       files: {
         ...featureMapFiles,
         'packages/client/src/label.ts': 'export const label = "Shared";',
-        [`${featureFolders.web}/app.fixture.md`]: featureMap(
-          'route: /',
+        [`${featureFolders.mobile}/app.fixture.md`]: featureMap(
+          'screen: /',
         ).replace('selectors: [Review]', 'selectors: [Shared]'),
       },
     },
@@ -6119,10 +6165,11 @@ const featureMapCases = [
   featureMapCase(
     'test-exists',
     {
-      [`${featureFolders.web}/app.fixture.md`]: featureMap('route: /').replace(
-        'spec/feature.test.ts',
-        'spec/missing.test.ts',
-      ),
+      'apps/web/features.ts': webIndex({
+        '/': {
+          'app.fixture': { ...webFeature, tests: ['spec/missing.test.ts'] },
+        },
+      }),
     },
     [
       'test spec/missing.test.ts does not exist; name an existing test because verification must point to runnable evidence',
@@ -6136,23 +6183,31 @@ const featureMapCases = [
     featureMapCase(
       'api-endpoint',
       {
-        [`${featureFolders.web}/app.fixture.md`]: featureMap(
-          'route: /',
-        ).replace('GET /api/session', api),
+        'apps/web/features.ts': webIndex({
+          '/': { 'app.fixture': { ...webFeature, api: [api] } },
+        }),
       },
       [
         `api ${api} is no endpoint declared in packages/contracts; use its exact method and parameter names because the server contract owns the callable API`,
       ],
       {
         valid: {
-          [`${featureFolders.web}/app.fixture.md`]: featureMap(
-            'route: /',
-          ).replace(
-            'api: [GET /api/session]',
-            'api: [GET /api/health, GET /api/session, GET /api/worktrees/:worktreeId/changes, GET /api/worktrees/:worktreeId/text, GET /api/worktrees/:worktreeId/git/status, PATCH /api/projects/:projectId, POST /api/worktrees/:worktreeId/walkthrough]',
-          ),
-          'apps/web/src/client.ts':
-            'const endpoint = client[dynamicName]; export { endpoint };',
+          'apps/web/features.ts': webIndex({
+            '/': {
+              'app.fixture': {
+                ...webFeature,
+                api: [
+                  'GET /api/health',
+                  'GET /api/session',
+                  'GET /api/worktrees/:worktreeId/changes',
+                  'GET /api/worktrees/:worktreeId/text',
+                  'GET /api/worktrees/:worktreeId/git/status',
+                  'PATCH /api/projects/:projectId',
+                  'POST /api/worktrees/:worktreeId/walkthrough',
+                ],
+              },
+            },
+          }),
         },
       },
     ),
@@ -6188,26 +6243,6 @@ const featureMapCases = [
           'spec/feature.test.ts',
           'apps/desktop/spec/e2e/window.e2e.ts',
         ),
-      },
-    },
-  ),
-  featureMapCase(
-    'route-layout',
-    {
-      'apps/web/src/routes/_connected.projects.$projectId.files.lazy.tsx':
-        'export default Files;',
-    },
-    ['page at /projects/$projectId/files, which no web map file names'],
-    {
-      valid: {
-        'apps/web/src/routes/_connected.tsx': 'export default Layout;',
-        'apps/web/src/routes/_connected.projects.$projectId.files.lazy.tsx':
-          'export default Files;',
-        [`${featureFolders.web}/files.fixture.md`]: featureMap(
-          'route: /projects/$projectId/files',
-        ),
-        [`${featureFolders.web}/README.md`]:
-          '[Home](app.fixture.md) [Files](files.fixture.md)',
       },
     },
   ),

@@ -1,23 +1,3 @@
----
-route: /
-selectors:
-  - "Mark all reviewed"
-  - "Unmark "
-  - "Marked "
-  - "Mark changed "
-  - "Changed since reviewed"
-  - "as reviewed"
-  - "as unreviewed"
-tests:
-  - apps/web/spec/integration/reviews-mark-all.test.tsx
-api:
-  - DELETE /api/worktrees/:worktreeId/reviewed
-  - DELETE /api/worktrees/:worktreeId/reviewed-bulk
-  - GET /api/worktrees/:worktreeId/reviewed
-  - PUT /api/worktrees/:worktreeId/reviewed
-  - PUT /api/worktrees/:worktreeId/reviewed-bulk
----
-
 # reviews.mark-all
 
 The All changes document's File review actions popover button marks every changed file reviewed in one request; a file that changes on disk afterwards becomes eligible again ("Mark all 1 file reviewed"), and once everything is reviewed the same button reads "Unmark all" and clears every mark.

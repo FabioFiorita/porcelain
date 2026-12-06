@@ -1,24 +1,3 @@
----
-route: /
-selectors:
-  - "Side panel"
-  - "Review"
-  - "Files"
-  - "Open file"
-  - "Pin"
-  - "Unpin "
-  - "Changes"
-  - "All changes"
-  - "Collapse"
-  - "Expand"
-  - "Close "
-tests:
-  - apps/web/spec/e2e/reviews-reload-layout.e2e.ts
-api:
-  - GET /api/worktrees/:worktreeId/text
-  - POST /api/worktrees/:worktreeId/changes/diffs
----
-
 # reviews.reload-layout
 
 The document layout and each diff's collapsed state are saved per worktree in the browser. Returning to a worktree or reloading restores the open and pinned tabs, the selected tab in each pane, and the focused pane. An address that names a document opens that document. A collapsed diff stays collapsed.

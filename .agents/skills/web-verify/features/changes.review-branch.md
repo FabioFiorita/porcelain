@@ -1,27 +1,3 @@
----
-route: /
-selectors:
-  - 'Review'
-  - 'Branch'
-  - 'Uncommitted'
-  - ' · on the branch'
-  - 'Reviewed'
-  - 'Document controls'
-tests:
-  - apps/web/spec/integration/changes-review-branch.test.tsx
-  - apps/web/spec/integration/changes-presentation.test.tsx
-  - apps/web/spec/integration/changes-branch-marks.test.tsx
-api:
-  - DELETE /api/worktrees/:worktreeId/reviewed
-  - DELETE /api/worktrees/:worktreeId/reviewed-bulk
-  - GET /api/worktrees/:worktreeId/branch-bases
-  - GET /api/worktrees/:worktreeId/branch-changes
-  - GET /api/worktrees/:worktreeId/reviewed
-  - POST /api/worktrees/:worktreeId/branch-changes/diffs
-  - PUT /api/worktrees/:worktreeId/reviewed
-  - PUT /api/worktrees/:worktreeId/reviewed-bulk
----
-
 # changes.review-branch
 
 The Branch view lists files committed since the selected base, opens their exact diff and keeps their Reviewed marks separate from uncommitted changes. Plain Branch and Uncommitted Changes use the same reading column, so toggling the comparison keeps code aligned and at the same width. Guided step views and individual file tabs retain their existing layout, and the developer’s long-line preference remains in force. The document bar has Reviewed (R), Open file and Timeline where supported. Diff gutters and file actions can start a draft comment. The Changes panel shows open comment counts by file and the Comments button opens the shared draft list. File comment counts open the drafts on that file, including line ranges.

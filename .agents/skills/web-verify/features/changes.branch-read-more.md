@@ -1,22 +1,3 @@
----
-route: /
-selectors:
-  - 'Side panel'
-  - 'Review'
-  - 'Branch'
-  - 'All branch changes'
-  - 'Open document list'
-  - 'Read '
-  - ' more of '
-  - 'Some patches could not be read.'
-tests:
-  - apps/web/spec/integration/changes-branch-read-more.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/branch-bases
-  - GET /api/worktrees/:worktreeId/branch-changes
-  - POST /api/worktrees/:worktreeId/branch-changes/diffs
----
-
 # changes.branch-read-more
 
 The Branch document ("All branch changes") reads diffs for the first 25 files ; "Read N more of <total files>" reads the next window only, keeping the diffs already on screen while it loads.

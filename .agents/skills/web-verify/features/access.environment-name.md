@@ -1,27 +1,3 @@
----
-route: /
-shell: desktop
-selectors:
-  - 'Toggle Sidebar'
-  - 'Projects and worktrees'
-  - 'Settings'
-  - 'This computer'
-  - 'Rename'
-  - 'Name of this computer'
-  - 'Save'
-  - 'Icon: '
-  - 'Laptop'
-  - 'Desktop'
-  - 'Open This computer:'
-  - 'Close'
-tests:
-  - apps/web/spec/e2e/access-environment-name.desktop.e2e.ts
-api:
-  - GET /api/inventory
-  - PUT /api/environment/name
-  - PUT /api/environment/icon
----
-
 # access.environment-name
 
 Settings names the computer Porcelain runs on and picks its icon (desktop, laptop, server or cloud; desktop until one is picked). Project controls keep that identity accessible; captions show the icon and name when multiple computers are connected, and only the icon, with the name in a tooltip, when the project or computer name would be cut off. The application header stays Porcelain.

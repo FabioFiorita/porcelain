@@ -1,25 +1,3 @@
----
-route: /
-selectors:
-  - "Side panel"
-  - "Review"
-  - "Branch"
-  - "Mark reviewed"
-  - "Mark "
-  - " as reviewed"
-  - "Unmark "
-  - " as unreviewed"
-  - "Mark as reviewed"
-tests:
-  - apps/web/spec/integration/changes-branch-marks.test.tsx
-api:
-  - GET /api/worktrees/:worktreeId/branch-bases
-  - GET /api/worktrees/:worktreeId/branch-changes
-  - GET /api/worktrees/:worktreeId/reviewed
-  - PUT /api/worktrees/:worktreeId/reviewed
-  - PUT /api/worktrees/:worktreeId/reviewed-bulk
----
-
 # changes.branch-marks
 
 A file marked reviewed in the branch review is reviewed only for the checked-out branch: switching the worktree to another branch shows the file unreviewed there, and switching back shows the mark again, live and without a reload.
