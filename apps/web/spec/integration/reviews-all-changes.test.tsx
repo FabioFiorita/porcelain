@@ -277,6 +277,7 @@ test('a first commit shows its local file in Review without a comparison error',
 test('Review reads more local files only when asked', async ({
   repo,
   render,
+  reviewLayout,
 }) => {
   for (let index = 0; index < 30; index += 1)
     await repo.write(
@@ -285,18 +286,24 @@ test('Review reads more local files only when asked', async ({
     );
   const app = await render.route('/');
   const local = reviewCode(app.page, 'uncommitted');
+  const readMore = local.getByRole('button', {
+    name: 'Read 6 more of 31',
+    exact: true,
+  });
+  await expect
+    .element(local.getByText('Note number 0', { exact: true }))
+    .toBeVisible();
+  await readMore.hover();
   await expect
     .element(local.getByText('Note number 23', { exact: true }))
     .toBeVisible();
   await expect
     .element(local.getByText('Note number 29', { exact: true }))
     .not.toBeInTheDocument();
-  await local
-    .getByRole('button', { name: 'Read 6 more of 31', exact: true })
-    .click();
-  await expect
-    .element(local.getByText('Note number 29', { exact: true }))
-    .toBeVisible();
+  await readMore.click();
+  const last = local.getByText('Note number 29', { exact: true });
+  await reviewLayout.scrollReviewUntilDrawn(local, last);
+  await expect.element(last).toBeVisible();
 });
 
 test('a hidden Review reads no patches until it is shown again', async ({

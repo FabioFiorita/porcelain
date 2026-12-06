@@ -27,7 +27,7 @@ index 234ec4baa4a9364088917b24a64a6377d16583f8..313b9cd19254bb904c778f3c370e8aae
    private scrollAnimation;
    private root;
 diff --git a/dist/components/CodeView.js b/dist/components/CodeView.js
-index ee5c91c5ab44742994d900a81dbd8e9c508efb49..183c5eaddd16dbb9fb6d7df7a6e4735ee4f3b089 100644
+index ee5c91c5ab44742994d900a81dbd8e9c508efb49..d0aeab4db6f84980cfe4f2f39f5575ba9451b4ad 100644
 --- a/dist/components/CodeView.js
 +++ b/dist/components/CodeView.js
 @@ -163,6 +163,7 @@ var CodeView = class CodeView {
@@ -189,22 +189,26 @@ index ee5c91c5ab44742994d900a81dbd8e9c508efb49..183c5eaddd16dbb9fb6d7df7a6e4735e
  		}
 -		if (targetPagedScrollTop !== syncedPagedScrollTop) this.root.scrollTo({
 +		if (targetPagedScrollTop !== syncedPagedScrollTop) if (this.scrollParent != null) this.scrollParent.scrollBy({
-+			top: targetPagedScrollTop - syncedPagedScrollTop,
++			top: targetPagedScrollTop - (this.pendingScrollTarget != null ? this.getAncestorOffset() : syncedPagedScrollTop),
 +			behavior: "instant"
 +		});
 +		else this.root.scrollTo({
  			top: targetPagedScrollTop,
  			behavior: "instant"
  		});
-@@ -1983,14 +2012,14 @@ var CodeView = class CodeView {
+@@ -1983,14 +2012,18 @@ var CodeView = class CodeView {
  	getScrollTop() {
  		if (!this.scrollDirty) return this.scrollTop;
  		this.scrollDirty = false;
 -		const rootScrollTop = this.root?.scrollTop ?? 0;
-+		const rootScrollTop = this.scrollParent != null && this.root != null ? this.scrollParent.getBoundingClientRect().top + this.scrollParent.clientTop - this.root.getBoundingClientRect().top : this.root?.scrollTop ?? 0;
++		const rootScrollTop = this.scrollParent != null ? this.getAncestorOffset() : this.root?.scrollTop ?? 0;
  		this.scrollTop = this.clampScrollTop(rootScrollTop + this.scrollPageOffset);
  		return this.scrollTop;
  	}
++	getAncestorOffset() {
++		if (this.scrollParent == null || this.root == null) return 0;
++		return this.scrollParent.getBoundingClientRect().top + this.scrollParent.clientTop - this.root.getBoundingClientRect().top;
++	}
  	getHeight() {
  		if (!this.heightDirty) return this.height;
  		this.heightDirty = false;
@@ -213,7 +217,7 @@ index ee5c91c5ab44742994d900a81dbd8e9c508efb49..183c5eaddd16dbb9fb6d7df7a6e4735e
  		return this.height;
  	}
  	getScrollHeight() {
-@@ -2091,6 +2120,12 @@ var CodeView = class CodeView {
+@@ -2091,6 +2124,12 @@ var CodeView = class CodeView {
  		return this.getLayout().gap + this.itemMetricsCache.diffHeaderHeight;
  	}
  };
