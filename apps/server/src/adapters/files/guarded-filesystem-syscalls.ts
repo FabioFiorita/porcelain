@@ -14,11 +14,12 @@ export function syscall<A>(
   );
 }
 
+export const openGuardedHandle = (path: string, flags: number, mode?: number) =>
+  open(path, flags | constants.O_NOFOLLOW | constants.O_NONBLOCK, mode);
+
 export const openGuardedFile = (path: string, flags: number, mode?: number) =>
   Effect.acquireRelease(
-    syscall(() =>
-      open(path, flags | constants.O_NOFOLLOW | constants.O_NONBLOCK, mode),
-    ),
+    syscall(() => openGuardedHandle(path, flags, mode)),
     (handle) => syscall(() => handle.close()).pipe(Effect.orDie),
   );
 
