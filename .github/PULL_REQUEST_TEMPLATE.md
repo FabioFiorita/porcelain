@@ -6,7 +6,7 @@ Surfaces: <!-- Which of AGENTS.md's "Hit every surface" checks applied (entry po
 
 ## Verified
 
-<!-- The commands and test files you ran, and the CLI session. -->
+<!-- Name the commands, test files and CLI session. Which journey did you exercise, on which platforms? What remains unverified? -->
 
 ## Evidence
 
@@ -19,6 +19,6 @@ Surfaces: <!-- Which of AGENTS.md's "Hit every surface" checks applied (entry po
 
 ## Risks
 
-Door: <!-- two-way (easy to revert) or one-way (release, destructive data change, breaking compatibility, permission or secret change) -->
+Door: <!-- two-way (easy to revert) or one-way (release, migration, destructive data change, breaking compatibility, permission, secret, workflow or rule change) -->
 
 <!-- What could break, or "None". -->
