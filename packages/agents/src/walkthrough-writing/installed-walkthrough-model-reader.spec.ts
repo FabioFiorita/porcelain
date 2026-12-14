@@ -21,10 +21,11 @@ it('lists signed-in installed writers, includes Opus, and uses each Codex modelâ
           slug: 'capable-model',
           display_name: 'Capable',
           visibility: 'list',
-          default_reasoning_level: 'medium',
+          default_reasoning_level: 'persistent',
           supported_reasoning_levels: [
             { effort: 'medium' },
             { effort: 'high' },
+            { effort: 'persistent' },
           ],
         },
         { slug: 'hidden-model', display_name: 'Hidden', visibility: 'hide' },
