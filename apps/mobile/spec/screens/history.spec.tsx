@@ -6,6 +6,10 @@ import { reviewParams } from '../../src/features/workspace';
 import { demoWorkspace, usePhoneScreen } from '../kit/screen';
 
 describe('The History tab on a phone', () => {
+  const welcome =
+    /^Add a welcome message · e22435d · Garden team · \d+(?:mo|y) ago · HEAD, Branch feat\/welcome-message$/;
+  const seed =
+    /^Plant the first seed · 321b205 · Garden team · \d+(?:mo|y) ago · Branch main$/;
   const { show } = usePhoneScreen();
 
   it('lists commits newest first, marking HEAD and each branch', async () => {
@@ -13,8 +17,8 @@ describe('The History tab on a phone', () => {
     const commits = page.getByRole('button', { name: / · Garden team · / });
     await expect.element(commits.first()).toBeVisible();
     expect(commits.elements().map((commit) => commit.ariaLabel)).toEqual([
-      'Add a welcome message · e22435d · Garden team · 11mo ago · HEAD, Branch feat/welcome-message',
-      'Plant the first seed · 321b205 · Garden team · 11mo ago · Branch main',
+      expect.stringMatching(welcome),
+      expect.stringMatching(seed),
     ]);
   });
 
@@ -56,17 +60,13 @@ describe('The History tab on a phone', () => {
     await search.fill('SEED');
     await expect
       .poll(() => commits.elements().map((commit) => commit.ariaLabel))
-      .toEqual([
-        'Plant the first seed · 321b205 · Garden team · 11mo ago · Branch main',
-      ]);
+      .toEqual([expect.stringMatching(seed)]);
     await expect.element(uncommitted).not.toBeInTheDocument();
 
     await search.fill(' e22435d ');
     await expect
       .poll(() => commits.elements().map((commit) => commit.ariaLabel))
-      .toEqual([
-        'Add a welcome message · e22435d · Garden team · 11mo ago · HEAD, Branch feat/welcome-message',
-      ]);
+      .toEqual([expect.stringMatching(welcome)]);
 
     await search.fill('harvest');
     await expect.element(page.getByText('No commits match.')).toBeVisible();
