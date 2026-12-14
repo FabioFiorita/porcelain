@@ -11,6 +11,7 @@ import { findExecutable } from './find-executable.ts';
 import { claudeEnvironment } from './claude-environment.ts';
 import { readBoundedText } from '../../commit-planning/commands/read-bounded-text.ts';
 import type { AgentLimits } from '../../commit-planning/dtos/agent-limits.ts';
+const knownEffort = Schema.is(writerEffortSchema);
 const cacheSchema = Schema.fromJsonString(
   Schema.Struct({
     models: Schema.Array(
@@ -18,9 +19,9 @@ const cacheSchema = Schema.fromJsonString(
         slug: Schema.String,
         display_name: Schema.String,
         visibility: Schema.optional(Schema.String),
-        default_reasoning_level: Schema.optional(writerEffortSchema),
+        default_reasoning_level: Schema.optional(Schema.String),
         supported_reasoning_levels: Schema.optional(
-          Schema.Array(Schema.Struct({ effort: writerEffortSchema })),
+          Schema.Array(Schema.Struct({ effort: Schema.String })),
         ),
       }),
     ),
@@ -100,15 +101,23 @@ export const installedModels = Effect.fn('Agents.installedModels')(
           model.visibility === 'list' &&
           /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(model.slug),
       )
-      .map((model): WalkthroughModel => ({
-        provider,
-        model: model.slug,
-        label: model.display_name,
-        family: codexModelFamily(model.slug),
-        efforts:
-          model.supported_reasoning_levels?.map((level) => level.effort) ?? [],
-        defaultEffort: model.default_reasoning_level ?? 'medium',
-      }));
+      .map((model): WalkthroughModel => {
+        const efforts = (model.supported_reasoning_levels ?? [])
+          .map((level) => level.effort)
+          .filter(knownEffort);
+        const preferred = model.default_reasoning_level;
+        return {
+          provider,
+          model: model.slug,
+          label: model.display_name,
+          family: codexModelFamily(model.slug),
+          efforts,
+          defaultEffort:
+            knownEffort(preferred) && efforts.includes(preferred)
+              ? preferred
+              : (efforts[0] ?? 'medium'),
+        };
+      });
   },
   Effect.orElseSucceed(() => [] as readonly WalkthroughModel[]),
 );
