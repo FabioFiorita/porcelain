@@ -36,6 +36,13 @@ const nativeHistorySchema = Schema.Array(
 );
 
 export const nativeMigrations = Migrator.fromRecord({
+  '022_writer_profiles': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE TABLE writer_profiles (
+      id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      provider TEXT NOT NULL, home TEXT NOT NULL, executable TEXT NOT NULL
+    )`;
+  }),
   '021_walkthrough_decisions': Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`CREATE TABLE walkthrough_decisions (

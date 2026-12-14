@@ -23,6 +23,17 @@ const codexEffortSchema = Schema.Literals([
   'ultra',
 ]);
 export const writerEffortSchema = codexEffortSchema;
+export const writerProfileSchema = Schema.Struct({
+  id: Schema.String,
+  provider: Schema.Literals(['claude', 'codex']),
+  name: Schema.String,
+  home: Schema.String,
+  executable: Schema.String,
+});
+export type WriterProfile = typeof writerProfileSchema.Type;
+export type ChangeWriterProfile =
+  | ({ action: 'add' } & Omit<WriterProfile, 'id'>)
+  | { action: 'remove'; id: string };
 const modelNameSchema = Schema.String;
 const latestFamilySchema = Schema.optional(Schema.String);
 export const writerSchema = Schema.Union([
@@ -31,16 +42,20 @@ export const writerSchema = Schema.Union([
     model: modelNameSchema,
     effort: claudeEffortSchema,
     latest: latestFamilySchema,
+    profile: Schema.optional(Schema.String),
   }),
   Schema.Struct({
     provider: Schema.Literal('codex'),
     model: modelNameSchema,
     effort: codexEffortSchema,
     latest: latestFamilySchema,
+    profile: Schema.optional(Schema.String),
   }),
 ]);
 export type WalkthroughWriterChoice = typeof writerSchema.Type;
 export const walkthroughModelSchema = Schema.Struct({
+  profile: Schema.optional(Schema.String),
+  profileName: Schema.optional(Schema.String),
   provider: Schema.Literals(['claude', 'codex']),
   model: modelNameSchema,
   label: Schema.String,

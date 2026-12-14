@@ -15,6 +15,7 @@ import {
   canSaveWalkthroughWriter,
   resolvedWalkthroughWriterKey,
   walkthroughWriterKeyModel,
+  walkthroughWriterKey,
   walkthroughWriterMenu,
   walkthroughWriterStatus,
   unsupportedWalkthroughEffortMessage,
@@ -159,15 +160,15 @@ function WriterForm({
             {(field) => {
               const selected = settings.models.find(
                 (model) =>
-                  `${model.provider}:${model.model}` ===
+                  walkthroughWriterKey(model) ===
                   walkthroughWriterKeyModel(field.state.value),
               );
               const latest = menu
                 .flatMap((group) => group.latest)
                 .find((item) => item.key === field.state.value);
-              let label = `${current?.provider} / ${current?.model} (unavailable)`;
+              let label = `${current?.profile ? (settings.profiles?.find((entry) => entry.id === current.profile)?.name ?? 'Removed profile') : current?.provider} / ${current?.model} (unavailable)`;
               if (selected)
-                label = `${selected.provider === 'claude' ? 'Claude' : 'Codex'} / ${latest ? `${latest.label} · ${latest.model}` : selected.label}`;
+                label = `${selected.profileName ?? (selected.provider === 'claude' ? 'Claude' : 'Codex')} / ${latest ? `${latest.label} · ${latest.model}` : selected.label}`;
               if (field.state.value === 'default')
                 label = `Use the default · ${defaultStatus.label}`;
               return (
@@ -181,7 +182,7 @@ function WriterForm({
                       field.handleChange(value);
                       const model = settings.models.find(
                         (model) =>
-                          `${model.provider}:${model.model}` ===
+                          walkthroughWriterKey(model) ===
                           walkthroughWriterKeyModel(value),
                       );
                       form.setFieldValue(
@@ -238,7 +239,7 @@ function WriterForm({
             {(writer) => {
               const model = settings.models.find(
                 (model) =>
-                  `${model.provider}:${model.model}` ===
+                  walkthroughWriterKey(model) ===
                   walkthroughWriterKeyModel(writer),
               );
               return (

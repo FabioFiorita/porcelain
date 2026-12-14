@@ -1,33 +1,67 @@
 import * as Schema from 'effect/Schema';
 import {
   latestWalkthroughWriter,
+  changeWriterProfileSchema,
+  type ChangeWriterProfile,
   writerSchema,
   unsupportedWalkthroughEffortMessage,
   walkthroughWriterAvailability,
   type WalkthroughWriterSettings,
 } from '@porcelain/contracts/walkthroughs';
 
+export type { ChangeWriterProfile };
+export function newWriterProfile(value: {
+  name: string;
+  home: string;
+  executable: string;
+  provider: string;
+}) {
+  const input = {
+    action: 'add',
+    ...value,
+    name: value.name.trim(),
+    home: value.home.trim(),
+    executable: value.executable.trim(),
+  };
+  return Schema.is(changeWriterProfileSchema)(input) &&
+    input.home.startsWith('~/.' + value.provider + '-')
+    ? input
+    : undefined;
+}
+
 type WriterChoice = WalkthroughWriterSettings['writer'];
 type WriterModel = WalkthroughWriterSettings['models'][number];
 
 export const selectedWalkthroughWriter = (key: string, effort: string) => {
-  const [provider, model, family] = key.split(':');
+  const [group, model, family] = key.split(':');
+  const [provider, profile] = group!.split('@');
   return Schema.decodeUnknownSync(writerSchema)({
     provider,
+    profile,
     model,
     effort,
     ...(family === undefined ? {} : { latest: family }),
   });
 };
 
+function writerGroup(writer: {
+  provider: string;
+  profile?: string | undefined;
+}) {
+  return writer.profile
+    ? `${writer.provider}@${writer.profile}`
+    : writer.provider;
+}
+
 export function walkthroughWriterKey(writer: {
+  readonly profile?: string | undefined;
   readonly provider: string;
   readonly model: string;
   readonly latest?: string | undefined;
 }) {
   return writer.latest === undefined
-    ? `${writer.provider}:${writer.model}`
-    : `${writer.provider}:${writer.model}:${writer.latest}`;
+    ? `${writerGroup(writer)}:${writer.model}`
+    : `${writerGroup(writer)}:${writer.model}:${writer.latest}`;
 }
 
 export function resolvedWalkthroughWriterKey(
@@ -45,27 +79,30 @@ const providerLabel = (provider: WriterChoice['provider']) =>
   provider === 'claude' ? 'Claude' : 'Codex';
 
 export function walkthroughWriterLabel(
-  writer: Pick<WriterChoice, 'provider' | 'model' | 'effort'>,
+  writer: Pick<WriterChoice, 'provider' | 'profile' | 'model' | 'effort'>,
   models: readonly WriterModel[],
+  profiles?: WalkthroughWriterSettings['profiles'],
 ) {
   const model = models.find(
     (entry) =>
-      entry.provider === writer.provider && entry.model === writer.model,
+      entry.profile === writer.profile &&
+      entry.provider === writer.provider &&
+      entry.model === writer.model,
   );
-  return `${providerLabel(writer.provider)} / ${model?.label ?? writer.model} · ${writer.effort}`;
+  return `${model?.profileName ?? profiles?.find((entry) => entry.id === writer.profile)?.name ?? (writer.profile ? 'Removed profile' : providerLabel(writer.provider))} / ${model?.label ?? writer.model} · ${writer.effort}`;
 }
 
 export function walkthroughWriterMenu(models: readonly WriterModel[]) {
-  return (['claude', 'codex'] as const).flatMap((provider) => {
-    const listed = models.filter((model) => model.provider === provider);
-    if (listed.length === 0) return [];
+  return [...new Set(models.map(writerGroup))].flatMap((provider) => {
+    const listed = models.filter((model) => writerGroup(model) === provider);
+    const first = listed[0]!;
     const families = [
       ...new Set(listed.flatMap((model) => model.family ?? [])),
     ];
     return [
       {
         provider,
-        label: providerLabel(provider),
+        label: first.profileName ?? providerLabel(first.provider),
         latest: families.map((family) => {
           const newest = listed.find((model) => model.family === family)!;
           return {
@@ -90,7 +127,7 @@ export function chooseWalkthroughWriter(
 ): WriterChoice {
   const [provider, slug] = key.split(':');
   const model = models.find(
-    (entry) => entry.provider === provider && entry.model === slug,
+    (entry) => writerGroup(entry) === provider && entry.model === slug,
   );
   const effort =
     model && !model.efforts.includes(current.effort)
@@ -116,13 +153,15 @@ export function isProjectDefaultWriter(
 }
 
 export function walkthroughEfforts(
-  writer: Pick<WriterChoice, 'provider' | 'model'>,
+  writer: Pick<WriterChoice, 'provider' | 'profile' | 'model'>,
   models: readonly WriterModel[],
 ): readonly string[] {
   return (
     models.find(
       (model) =>
-        model.provider === writer.provider && model.model === writer.model,
+        model.profile === writer.profile &&
+        model.provider === writer.provider &&
+        model.model === writer.model,
     )?.efforts ?? []
   );
 }
@@ -133,12 +172,12 @@ export function withWalkthroughEffort(writer: WriterChoice, effort: string) {
 
 export function walkthroughWriterChoiceStatus(
   writer: WriterChoice,
-  models: readonly WriterModel[],
+  settings: WalkthroughWriterSettings,
 ) {
   return walkthroughWriterStatus({
+    ...settings,
     writer,
-    models,
-    availability: walkthroughWriterAvailability(writer, models).kind,
+    availability: walkthroughWriterAvailability(writer, settings.models).kind,
   });
 }
 
@@ -149,9 +188,15 @@ export function walkthroughWriterStatus(settings: WalkthroughWriterSettings) {
   const { writer, availability } = settings;
   const model = settings.models.find(
     (entry) =>
-      entry.provider === writer.provider && entry.model === writer.model,
+      entry.profile === writer.profile &&
+      entry.provider === writer.provider &&
+      entry.model === writer.model,
   );
-  const label = walkthroughWriterLabel(writer, settings.models);
+  const label = walkthroughWriterLabel(
+    writer,
+    settings.models,
+    settings.profiles,
+  );
   let block: string | undefined;
   if (availability === 'unsupported-effort')
     block = unsupportedWalkthroughEffortMessage(
@@ -213,8 +258,7 @@ export function canSaveWalkthroughWriter(input: {
   if (input.writer === 'default') return true;
   const selected = input.models.find(
     (model) =>
-      `${model.provider}:${model.model}` ===
-      walkthroughWriterKeyModel(input.writer),
+      walkthroughWriterKey(model) === walkthroughWriterKeyModel(input.writer),
   );
   if (selected) return selected.efforts.includes(input.effort);
   return (

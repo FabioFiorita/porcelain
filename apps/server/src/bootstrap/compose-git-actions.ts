@@ -1,3 +1,11 @@
+import {
+  WalkthroughModelReader,
+  WalkthroughStore,
+} from '@porcelain/walkthroughs/ports';
+import {
+  ReadCommitProfileModelsService,
+  ResolveWalkthroughWriterService,
+} from '@porcelain/walkthroughs/services';
 import { FileReader } from '@porcelain/files/ports';
 import { FindProjectService } from '@porcelain/projects/services';
 import { InventoryStore } from '@porcelain/projects/ports';
@@ -60,6 +68,7 @@ import { type Shared } from './compose-shared.ts';
 import { type Stores } from './compose-stores.ts';
 
 type GitActionsDependencies = {
+  walkthroughModels: WalkthroughModelReader;
   stores: Stores;
   shared: Shared;
   checkWorktree: CheckWorktreeUseCasePort;
@@ -76,6 +85,13 @@ export function composeGitActions(
   const { stores, shared } = dependencies;
   const store = stores.gitActions;
   const ports = Layer.mergeAll(
+    ReadCommitProfileModelsService.layer.pipe(
+      Layer.provide(ResolveWalkthroughWriterService.layer),
+      Layer.provide(
+        Layer.succeed(WalkthroughModelReader, dependencies.walkthroughModels),
+      ),
+      Layer.provide(Layer.succeed(WalkthroughStore, stores.walkthroughs)),
+    ),
     Layer.succeed(GitActionReceiptStore, store),
     Layer.succeed(Clock.Clock, clock),
     Layer.succeed(ExpireGitActionReceiptsOptions, limits.receipts),

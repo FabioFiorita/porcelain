@@ -77,8 +77,12 @@ export function WalkthroughWriterRow({
     <Box gap={1} className="items-start">
       {choice && models.length > 0 ? (
         <Button
-          label={walkthroughWriterLabel(choice, models)}
-          accessibilityLabel={`Writer: ${walkthroughWriterLabel(choice, models)}`}
+          label={walkthroughWriterLabel(
+            choice,
+            models,
+            writer.settings?.profiles,
+          )}
+          accessibilityLabel={`Writer: ${walkthroughWriterLabel(choice, models, writer.settings?.profiles)}`}
           variant="plain"
           size="sm"
           align="start"

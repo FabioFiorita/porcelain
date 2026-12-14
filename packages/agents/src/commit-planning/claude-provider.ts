@@ -1,3 +1,5 @@
+import type { WriterProfile } from '@porcelain/walkthroughs/models';
+import { profileEnvironment } from '../shared/commands/provider-profile.ts';
 import {
   captureProviderRuntime,
   withProviderScope,
@@ -33,8 +35,11 @@ export class ClaudeProvider extends Context.Service<ClaudeProvider, Provider>()(
         });
         return {
           models,
-          model: Effect.fn('ClaudeProvider.model')(function* (model: string) {
-            const command = yield* executable('claude');
+          model: Effect.fn('ClaudeProvider.model')(function* (
+            model: string,
+            profile?: WriterProfile,
+          ) {
+            const command = yield* executable('claude', profile?.executable);
             if (!command)
               return yield* Effect.fail(new ProviderNotInstalledError());
             return codingModel('claude-cli', model, (prompt, outputSchema) =>
@@ -45,7 +50,10 @@ export class ClaudeProvider extends Context.Service<ClaudeProvider, Provider>()(
 
                 const output = yield* run({
                   command,
-                  env: claudeEnvironment(process.env),
+                  env: profileEnvironment(
+                    claudeEnvironment(process.env),
+                    profile,
+                  ),
                   args: [
                     '--print',
                     '--safe-mode',

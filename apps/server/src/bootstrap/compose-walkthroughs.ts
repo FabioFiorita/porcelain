@@ -1,5 +1,7 @@
 import { gitWalkthroughHeadReaderLayer } from '../adapters/walkthroughs/git-walkthrough-head-reader.ts';
 import { ReadWalkthroughWriterSettingsUseCase } from '../use-cases/walkthroughs/read-walkthrough-writer-settings.ts';
+import { ChangeWriterProfileUseCase } from '../use-cases/walkthroughs/change-writer-profile.ts';
+import { ChangeWriterProfileService } from '@porcelain/walkthroughs/services';
 import { SaveDefaultWalkthroughWriterUseCase } from '../use-cases/walkthroughs/save-default-walkthrough-writer.ts';
 import type { ghPullRequestReaderLayer } from '../adapters/reviews/gh-pull-request-reader.ts';
 import { QueueWalkthroughUseCase } from '../use-cases/walkthroughs/queue-walkthrough.ts';
@@ -108,6 +110,7 @@ export function composeWalkthroughs(
     ),
     filesystemTranscriptReaderLayer(),
     cliWalkthroughWriterLayer({
+      profiles: stores.walkthroughs.readProfiles,
       processGroup: context.settings.limits.agents.processGroup,
     }).pipe(Layer.provide(modelReader)),
     githubEvidenceReaderLayer.pipe(
@@ -121,6 +124,7 @@ export function composeWalkthroughs(
   ).pipe(Layer.provide(NodeServices.layer));
   const services = Layer.mergeAll(
     ReadWalkthroughWriterSettingsService.layer,
+    ChangeWriterProfileService.layer,
     SaveDefaultWalkthroughWriterService.layer,
     BeginWalkthroughService.layer,
     WriteWalkthroughService.layer,
@@ -154,6 +158,7 @@ export function composeWalkthroughs(
   );
   const operations = Layer.mergeAll(
     ReadWalkthroughWriterSettingsUseCase.layer,
+    ChangeWriterProfileUseCase.layer,
     SaveDefaultWalkthroughWriterUseCase.layer,
     QueueWalkthroughUseCase.layer,
     ReadWalkthroughUseCase.layer,
@@ -185,6 +190,7 @@ export function composeWalkthroughs(
         runtime,
         ReadWalkthroughWriterSettingsUseCase,
       ),
+      changeProfile: Context.get(runtime, ChangeWriterProfileUseCase),
       saveDefaultWriter: Context.get(
         runtime,
         SaveDefaultWalkthroughWriterUseCase,

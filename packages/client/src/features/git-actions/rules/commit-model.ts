@@ -18,9 +18,9 @@ export function resolveCommitModel(
   const explicit = models?.filter((model) => !model.id.endsWith(':default'));
   return (
     explicit?.find((model) => model.id === preferred)?.id ??
-    explicit?.find((model) => /^codex:(?:.*-)?luna(?:-|$)/.test(model.id))
+    explicit?.find((model) => /^codex:(?:.*-)?luna(?:-|:|$)/.test(model.id))
       ?.id ??
-    explicit?.find((model) => model.id === 'claude:haiku')?.id ??
-    explicit?.find((model) => model.id === 'claude:sonnet')?.id
+    explicit?.find((model) => /^claude:haiku(:|$)/.test(model.id))?.id ??
+    explicit?.find((model) => /^claude:sonnet(:|$)/.test(model.id))?.id
   );
 }
