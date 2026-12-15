@@ -53,7 +53,7 @@ Run the card's `logsCommand` for bounded Android logcat, Metro and server output
 
 Run the card's `stopCommand`. It closes this run's driver session, force-stops Porcelain Dev, stops captured Metro/server processes, removes disposable runtime data and releases the emulator claim. Evidence remains. A borrowed emulator stays booted.
 
-A missing/busy emulator or another live claim is a refusal: stop the owning run or choose an independently owned emulator. Cleanup failures retain protected runtime state and explain what remains; inspect the evidence before retrying stop by instance id. Keep screenshots containing pairing links private.
+If the emulator is unavailable, wait or choose another free Android emulator. Never stop another run to take its device. Cleanup failures retain protected runtime state and explain what remains; inspect the evidence before retrying stop by instance id. Keep screenshots containing pairing links private.
 
 This localhost/emulator proof does not establish physical-device LAN permissions, remote-environment routing, iOS behavior or Android store delivery.
 

@@ -1,13 +1,16 @@
 import { execFile } from 'node:child_process';
 import { mkdir, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { androidDevelopmentAbi, identity } from './development-client.ts';
 import { claimPoolFile, releasePoolFile } from './simulator-pool.ts';
 
 const execute = promisify(execFile);
-const poolDirectory = '/tmp/porcelain-simulator-pool';
+const poolDirectory = join(homedir(), '.cache', 'android-emulator-locks');
+const lockPath = (serial: string) =>
+  join(poolDirectory, `android-${serial}.lock`);
 
 export async function adb(serial: string, ...args: string[]): Promise<string> {
   const { stdout } = await execute('adb', ['-s', serial, ...args], {
@@ -36,7 +39,7 @@ export async function claimAndroid(serial: string | undefined, owner: string) {
       `Android emulator ${serial} uses ${abi || 'an unknown ABI'}; this host builds ${expected} development APKs. Use an emulator matching the host architecture; refusing to reuse or install an APK for another ABI.`,
     );
   await mkdir(poolDirectory, { recursive: true, mode: 0o700 });
-  const path = join(poolDirectory, `${serial}.claim`);
+  const path = lockPath(serial);
   const name =
     (await adb(serial, 'emu', 'avd', 'name')).split('\n')[0]?.trim() ?? serial;
   const claim = (() => {
@@ -44,7 +47,7 @@ export async function claimAndroid(serial: string | undefined, owner: string) {
       return claimPoolFile(path, owner);
     } catch (error) {
       throw new Error(
-        `Android emulator ${serial} is already claimed or its claim cannot be acquired. Stop the owning mobile verification instance, or choose another explicitly owned emulator.`,
+        `Android emulator ${serial} is already claimed or its claim cannot be acquired. Choose a free Android emulator or wait for its owner to finish.`,
         { cause: error },
       );
     }
@@ -64,7 +67,7 @@ export async function releaseAndroid(simulator: {
   owner: string;
   ownerProcess: { pid: number; birth: string };
 }): Promise<void> {
-  releasePoolFile(join(poolDirectory, `${simulator.udid}.claim`), {
+  releasePoolFile(lockPath(simulator.udid), {
     owner: simulator.owner,
     process: simulator.ownerProcess,
   });

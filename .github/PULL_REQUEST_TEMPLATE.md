@@ -6,7 +6,7 @@ Surfaces: <!-- Which of AGENTS.md's "Hit every surface" checks applied (entry po
 
 ## Verified
 
-<!-- The commands and test files you ran, and the CLI session. -->
+<!-- Name the checks, platform, journey and observed result. For shared mobile changes include the Android run. Identify any Apple-specific checks. -->
 
 ## Evidence
 

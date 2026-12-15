@@ -5,8 +5,8 @@ import {
   releaseAndroid,
 } from '@porcelain/mobile/kit/android';
 import { devicePlatform } from '@porcelain/mobile/kit/simulator';
-import { readFile, writeFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import {
   bootSimulator,
   releaseSimulator,
@@ -80,6 +80,7 @@ export async function simulatorHost(request: HostRequest) {
       client,
       identity.bundleIdentifier,
     );
+    await mkdir(dirname(file), { recursive: true, mode: 0o700 });
     await writeFile(file, JSON.stringify(simulator), { mode: 0o600 });
     return { ...simulator, installed };
   } catch (error) {
