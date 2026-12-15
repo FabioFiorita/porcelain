@@ -13,9 +13,11 @@ Type checks, lint, the architecture check, `pnpm agent-text:check` and the tests
 
 ## How we work
 
-Simple systems: the smallest model that makes correct behaviour unsurprising. Fight scope creep; honour the developer's intent minimally. The developer's request overrides everything here. Ask only when the answer would change the result.
+**Own the outcome.** Continue until you verify the requested result, including delegated work. Before stopping at a milestone, ask what “keep going” would mean. Do that work if authorized. If blocked, continue independent work.
 
-Weigh a fix against what it costs to keep: how often it really happens, what the person experiences, and the code, states and tests it adds for good. Handle failures people will hit in normal use properly; leave a rare one at "Try again", named in one line in the PR body. Trace a failure to the first place the system went wrong and explain why the repair changes the outcome; if two failed fixes rest on the same assumption, test that assumption before a third.
+Build the simplest system that meets the developer's request. Their request takes precedence. Ask only when the answer changes the result.
+
+Weigh frequency and user impact against maintenance cost. Handle common failures. For rare ones, offer "Try again" and note them in one PR line. Trace failures to their cause and explain why the fix works. If two fixes share a failed assumption, test it before a third.
 
 Bring consequential product or architecture choices to the owner with a recommendation. When implementation convenience would make Porcelain harder to use, explain the tradeoff and recommend the better experience.
 
