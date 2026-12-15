@@ -1,6 +1,13 @@
 # Local development
 
-Contributors on Linux or macOS can build and drive the native Android development client without an Expo account. Follow [Android development and verification](../../.agents/skills/mobile-verify/references/android.md) for SDK setup, an explicit emulator selection, the disposable server/Metro fixture, pairing, evidence and cleanup. The same mobile verification launcher supports iOS on macOS with Xcode and CocoaPods; see [mobile verification](../../.agents/skills/mobile-verify/SKILL.md).
+For everyday development, use an Android Studio emulator or an Xcode simulator on macOS. After `pnpm install` at the repository root, run one of these commands and select your device. Expo builds Porcelain Dev and starts Metro. No device pool, Expo account or automation driver is required.
+
+```sh
+pnpm --filter @porcelain/mobile exec expo run:android --device
+pnpm --filter @porcelain/mobile exec expo run:ios --device
+```
+
+For repeatable checks with a disposable server, sample data and pairing, use [mobile verification](../../.agents/skills/mobile-verify/SKILL.md). Its launcher uses agent-device. See [Android setup](../../.agents/skills/mobile-verify/references/android.md) for SDK prerequisites and emulator selection.
 
 # Porcelain mobile delivery
 
