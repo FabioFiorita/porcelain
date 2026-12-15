@@ -1,3 +1,4 @@
+import type { ReadProfiles } from '../shared/commands/provider-profile.ts';
 import { Context, Effect, Layer, Schema } from 'effect';
 import { AiError, LanguageModel } from 'effect/ai';
 import { commitPlanPrompt } from './commands/plan-commit.ts';
@@ -30,7 +31,10 @@ export class CommitPlanner extends Context.Service<
     >;
   }
 >()('@porcelain/agents/CommitPlanner') {
-  static layer(limits: CommitPlanLimits) {
+  static layer(
+    limits: CommitPlanLimits,
+    profiles: ReadProfiles = () => Effect.succeed([]),
+  ) {
     return Layer.effect(
       CommitPlanner,
       Effect.gen(function* () {
@@ -46,7 +50,8 @@ export class CommitPlanner extends Context.Service<
           plan: Effect.fn('CommitPlanner.plan')(function* (
             request: CommitPlanRequest,
           ) {
-            const [providerName, name, extra] = request.model.split(':');
+            const [providerName, name, profileId, extra] =
+              request.model.split(':');
             const provider =
               providerName === 'codex'
                 ? codex
@@ -61,7 +66,16 @@ export class CommitPlanner extends Context.Service<
               !modelName.test(name)
             )
               return yield* Effect.fail(new UnsupportedCommitModelError());
-            const model = yield* provider.model(name);
+            const profile =
+              profileId === undefined
+                ? undefined
+                : (yield* profiles()).find(
+                    (entry) =>
+                      entry.id === profileId && entry.provider === providerName,
+                  );
+            if (profileId !== undefined && !profile)
+              return yield* Effect.fail(new UnsupportedCommitModelError());
+            const model = yield* provider.model(name, profile);
             const response = yield* LanguageModel.generateObject({
               prompt: commitPlanPrompt(request),
               schema,

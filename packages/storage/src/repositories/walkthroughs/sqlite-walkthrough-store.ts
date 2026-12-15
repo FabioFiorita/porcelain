@@ -6,6 +6,7 @@ import {
   WalkthroughInventoryReader,
 } from '@porcelain/walkthroughs/ports';
 import {
+  writerProfileSchema,
   answerStateSchema,
   callDeciderSchema,
   type CallDecision,
@@ -74,6 +75,30 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       Schema.fromJsonString(walkthroughJobSchema),
     );
     const store = WalkthroughStore.of({
+      readProfiles: Effect.fn('WalkthroughStore.readProfiles')(function* () {
+        const rows =
+          yield* sql`SELECT id, name, provider, home, executable FROM writer_profiles ORDER BY name`.pipe(
+            Effect.orDie,
+          );
+        return Schema.decodeUnknownSync(Schema.Array(writerProfileSchema))(
+          rows,
+        );
+      }),
+      changeProfile: Effect.fn('WalkthroughStore.changeProfile')(
+        function* (change) {
+          if (change.action === 'remove') {
+            yield* sql`DELETE FROM writer_profiles WHERE id = ${change.id}`.pipe(
+              Effect.orDie,
+            );
+            return true;
+          }
+          const rows =
+            yield* sql`INSERT INTO writer_profiles(id, name, provider, home, executable) VALUES(lower(hex(randomblob(16))), ${change.name}, ${change.provider}, ${change.home}, ${change.executable}) ON CONFLICT(name) DO NOTHING RETURNING id`.pipe(
+              Effect.orDie,
+            );
+          return rows.length === 1;
+        },
+      ),
       readDefaultWriter: Effect.fn('WalkthroughStore.readDefaultWriter')(
         function* () {
           const rows = yield* sql<{
@@ -213,6 +238,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
             current.baseRef === job.run.baseRef &&
             current.contentTreeOid === job.run.contentTreeOid &&
             current.pullRequestNumber === job.run.pullRequestNumber &&
+            current.writer.profile === job.run.writer.profile &&
             current.writer.provider === job.run.writer.provider &&
             current.writer.model === job.run.writer.model &&
             current.writer.effort === job.run.writer.effort;

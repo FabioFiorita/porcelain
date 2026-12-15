@@ -17,6 +17,7 @@ import {
   MissingUpstreamExpectationError,
   UnsupportedCommitModelError,
 } from '@porcelain/git-actions/errors';
+
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api';
 import { porcelainApi } from '../shared/http-api.ts';
 import { PairedRequest } from '../shared/http-caller.ts';
@@ -28,6 +29,7 @@ import {
   generateCommitDraftRequestSchema,
   generateCommitDraftResponseSchema,
   listCommitModelsResponseSchema,
+  listCommitModelsQuerySchema,
 } from './commit-draft.ts';
 import {
   dismissInterruptedGitActionParamsSchema,
@@ -105,6 +107,7 @@ export class GitActionsApi extends porcelainApi.add(
       ),
       HttpApiEndpoint.get('listCommitModels', '/api/git/commit-models', {
         disableCodecs: true,
+        query: listCommitModelsQuerySchema.fields,
         success: listCommitModelsResponseSchema,
       }),
       HttpApiEndpoint.get(

@@ -75,6 +75,12 @@ export class GenerateCommitDraftService extends Context.Service<
           | CommitGenerationFailedError,
           never
         > {
+          if (
+            input.profileModels
+              ? !input.profileModels.some((model) => model.id === input.model)
+              : input.model.split(':').length !== 2
+          )
+            return yield* new UnsupportedCommitModelError();
           const { capture } = input;
           const groups = yield* operationDrafted(
             yield* commitDraftSourceCapability.generate({

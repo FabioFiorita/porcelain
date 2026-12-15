@@ -1,6 +1,8 @@
 import type { WalkthroughFailedError } from '../errors/walkthrough-failed-error.ts';
 import { Context, type Effect } from 'effect';
 import type {
+  WriterProfile,
+  ChangeWriterProfile,
   EvidenceAsset,
   WalkthroughFailure,
   WalkthroughJob,
@@ -14,6 +16,8 @@ import type {
 } from '../models/conversation.ts';
 import type { CallDecision, CallTarget } from '../models/decision.ts';
 export interface WalkthroughStore {
+  readonly readProfiles: () => Effect.Effect<readonly WriterProfile[]>;
+  changeProfile(change: ChangeWriterProfile): Effect.Effect<boolean>;
   readDefaultWriter(): Effect.Effect<WalkthroughWriterChoice | undefined>;
   saveDefaultWriter(writer: WalkthroughWriterChoice): Effect.Effect<void>;
   readSettings(projectId: string): Effect.Effect<WalkthroughSettings>;

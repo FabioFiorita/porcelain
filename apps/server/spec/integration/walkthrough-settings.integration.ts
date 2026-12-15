@@ -314,3 +314,63 @@ test('reuses a recent writer catalog and refreshes it on request', async ({
     availability: 'unsupported-effort',
   });
 });
+
+test('a removed work profile never resolves to the personal login or a same-name replacement', async ({
+  session,
+}) => {
+  await session.installCodingTool();
+  const profiles = '/api/walkthrough-settings/profiles';
+  const path =
+    '/api/walkthrough-settings?refresh=true&projectId=' + session.projectId;
+  const settings = async () =>
+    Schema.decodeUnknownSync(walkthroughWriterSettingsSchema)(
+      await read(session, { method: 'GET', path }),
+    );
+  const add = {
+    action: 'add',
+    provider: 'claude',
+    name: 'Claude Work',
+    home: '~/.claude-work',
+    executable: '',
+  };
+  await session.read({ method: 'POST', path: profiles, body: add }, 200);
+  const profile = (await settings()).profiles?.[0]?.id;
+  expect(profile).toBeDefined();
+  const writer = {
+    provider: 'claude',
+    model: 'claude-opus-5-5',
+    latest: 'Opus',
+    effort: 'high',
+    profile,
+  };
+  await read(session, {
+    method: 'PUT',
+    path: `/api/projects/${session.projectId}/walkthrough-settings`,
+    body: { mode: 'automatic', writer },
+  });
+  expect(await settings()).toMatchObject({ writer, availability: 'ready' });
+  const commits = async () =>
+    (
+      await session.read(
+        {
+          method: 'GET',
+          path: '/api/git/commit-models?projectId=' + session.projectId,
+        },
+        200,
+      )
+    ).body;
+  expect(await commits()).toEqual([
+    { id: `claude:sonnet:${profile}`, label: 'Claude Work / Sonnet' },
+    { id: `claude:haiku:${profile}`, label: 'Claude Work / Haiku' },
+  ]);
+  await session.read(
+    { method: 'POST', path: profiles, body: { action: 'remove', id: profile } },
+    200,
+  );
+  await session.read({ method: 'POST', path: profiles, body: add }, 200);
+  expect(await settings()).toMatchObject({
+    writer,
+    availability: 'missing-model',
+  });
+  expect(await commits()).toEqual([]);
+});

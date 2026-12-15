@@ -13,6 +13,7 @@ import {
   initialWriteFailure,
   stopPaths,
   walkthroughMeta,
+  walkthroughModelLabel,
   type MetaFiles,
   walkthroughEvidenceNotice,
   acknowledgedWalkthroughPhase,
@@ -141,11 +142,7 @@ function Meta({
   files?: MetaFiles | null;
 }) {
   const model = content
-    ? (writer?.settings?.models.find(
-        (entry) =>
-          entry.provider === run.writer.provider &&
-          entry.model === run.writer.model,
-      )?.label ?? run.writer.model)
+    ? walkthroughModelLabel(run, writer?.settings)
     : undefined;
   const notice = content ? undefined : walkthroughEvidenceNotice(run);
   return (

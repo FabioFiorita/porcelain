@@ -12,8 +12,8 @@ export const captureProviderRuntime = Effect.fn(
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const executable = (name: string) =>
-    findExecutable(name).pipe(
+  const executable = (name: string, executablePath?: string) =>
+    findExecutable(name, executablePath).pipe(
       Effect.provideService(FileSystem.FileSystem, fs),
       Effect.provideService(Path.Path, path),
     );

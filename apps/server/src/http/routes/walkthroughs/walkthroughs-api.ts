@@ -1,4 +1,5 @@
 import type { ReadWalkthroughWriterSettingsUseCase } from '../../../use-cases/walkthroughs/read-walkthrough-writer-settings.ts';
+import type { ChangeWriterProfileUseCase } from '../../../use-cases/walkthroughs/change-writer-profile.ts';
 import type { SaveDefaultWalkthroughWriterUseCase } from '../../../use-cases/walkthroughs/save-default-walkthrough-writer.ts';
 import {
   presentWalkthrough,
@@ -25,6 +26,7 @@ export function walkthroughsRoutes(useCases: {
   writerSettings: Context.Service.Shape<
     typeof ReadWalkthroughWriterSettingsUseCase
   >;
+  changeProfile: Context.Service.Shape<typeof ChangeWriterProfileUseCase>;
   saveDefaultWriter: Context.Service.Shape<
     typeof SaveDefaultWalkthroughWriterUseCase
   >;
@@ -45,6 +47,9 @@ export function walkthroughsRoutes(useCases: {
       handlers
         .handle('readWalkthroughWriterSettings', ({ query }) =>
           useCases.writerSettings.execute(query),
+        )
+        .handle('changeWriterProfile', ({ payload }) =>
+          useCases.changeProfile.execute(payload),
         )
         .handle('saveDefaultWalkthroughWriter', ({ payload }) =>
           useCases.saveDefaultWriter.execute(payload),

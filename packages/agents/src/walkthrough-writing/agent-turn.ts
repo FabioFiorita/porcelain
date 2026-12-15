@@ -1,3 +1,5 @@
+import { profileEnvironment } from '../shared/commands/provider-profile.ts';
+import { findExecutable } from '../shared/commands/find-executable.ts';
 import { claudeEnvironment } from '../shared/commands/claude-environment.ts';
 import {
   classifyProviderFailure,
@@ -12,11 +14,21 @@ import {
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { Effect, FileSystem, Option, Schema } from 'effect';
+import {
+  Effect,
+  FileSystem,
+  Option,
+  Schema,
+  Path,
+  ConfigProvider,
+} from 'effect';
 import { claudeActivity, codexActivity } from './agent-activity.ts';
-import { Toml } from 'effect/encoding';
+import { codexCredentialArgs } from '../shared/commands/codex-credentials.ts';
 import { ChildProcessSpawner } from 'effect/process';
-import type { WalkthroughWriterChoice } from '@porcelain/walkthroughs/models';
+import type {
+  WriterProfile,
+  WalkthroughWriterChoice,
+} from '@porcelain/walkthroughs/models';
 import type { ProcessGroupLimits } from '@porcelain/process';
 import { runProvider } from '../commit-planning/commands/run-provider.ts';
 import { readBoundedText } from '../commit-planning/commands/read-bounded-text.ts';
@@ -102,6 +114,7 @@ export type AgentTurnWording = {
 };
 
 export type AgentTurn = {
+  readonly profile?: WriterProfile | undefined;
   readonly provider: 'claude' | 'codex';
   readonly model: string;
   readonly effort: WalkthroughWriterChoice['effort'];
@@ -159,6 +172,8 @@ export const agentTurns = (options: {
 }) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const config = yield* ConfigProvider.ConfigProvider;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const provideSpawner = Effect.provideService(
       ChildProcessSpawner.ChildProcessSpawner,
@@ -170,29 +185,7 @@ export const agentTurns = (options: {
       env: ReturnType<typeof isolatedEnvironment>,
     ) {
       const configArgs = [...CODEX_ISOLATION];
-      const credentialsStore = yield* fs
-        .readFileString(join(env.CODEX_HOME, 'config.toml'))
-        .pipe(
-          Effect.flatMap((text) => Effect.fromResult(Toml.parse(text))),
-          Effect.flatMap(
-            Schema.decodeUnknownEffect(
-              Schema.Struct({
-                cli_auth_credentials_store: Schema.Literals([
-                  'file',
-                  'keyring',
-                  'auto',
-                ]),
-              }),
-            ),
-          ),
-          Effect.map((config) => config.cli_auth_credentials_store),
-          Effect.catch(() => Effect.succeed(undefined)),
-        );
-      if (credentialsStore !== undefined)
-        configArgs.push(
-          '-c',
-          `cli_auth_credentials_store=${JSON.stringify(credentialsStore)}`,
-        );
+      configArgs.push(...(yield* codexCredentialArgs(fs, env.CODEX_HOME)));
       const mcpOverrides: string[] = [];
       const catalog = turn.walkthroughMcp;
       const trustedServer = (server: (typeof mcpServersSchema.Type)[number]) =>
@@ -256,16 +249,31 @@ export const agentTurns = (options: {
         ...isolatedEnvironment(turn.folder),
         [WALKTHROUGH_MCP_TOKEN_ENV]: turn.walkthroughMcp?.token ?? '',
       };
-      const env =
-        turn.provider === 'claude' ? claudeEnvironment(isolated) : isolated;
+      const env = profileEnvironment(
+        turn.provider === 'claude' ? claudeEnvironment(isolated) : isolated,
+        turn.profile,
+      );
       if (turn.provider === 'claude' && process.platform === 'darwin') {
         const home = join(turn.folder, `home-${turn.label}`);
         yield* fs.makeDirectory(join(home, 'Library'), { recursive: true });
-        for (const path of ['.claude', '.claude.json', 'Library/Keychains'])
+        for (const path of turn.profile
+          ? ['Library/Keychains']
+          : ['.claude', '.claude.json', 'Library/Keychains'])
           yield* fs.symlink(join(homedir(), path), join(home, path));
         env.HOME = home;
       }
-      const command = options.command ?? turn.provider;
+      const command = turn.profile
+        ? yield* findExecutable(turn.provider, turn.profile.executable).pipe(
+            Effect.provideService(Path.Path, path),
+            Effect.provideService(FileSystem.FileSystem, fs),
+            Effect.provideService(ConfigProvider.ConfigProvider, config),
+          )
+        : (options.command ?? turn.provider);
+      if (!command)
+        return yield* failure(
+          'other',
+          'The selected provider profile is unavailable.',
+        );
       const resuming = turn.session.kind === 'resume';
       const answerPath = join(turn.folder, `answer-${turn.label}.json`);
       const args: string[] = [];

@@ -10,6 +10,8 @@ export {
 
 export {
   walkthroughWriterSettingsSchema,
+  changeWriterProfileSchema,
+  type ChangeWriterProfile,
   isUnsupportedWalkthroughEffortFailure,
   type WalkthroughWriterSettings,
   type WalkthroughWriterSettingsQuery,

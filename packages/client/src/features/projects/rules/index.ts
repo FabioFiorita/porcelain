@@ -54,6 +54,8 @@ export {
 } from './walkthrough-writer.ts';
 
 export {
+  newWriterProfile,
+  type ChangeWriterProfile,
   canSaveWalkthroughWriter,
   chooseWalkthroughWriter,
   isProjectDefaultWriter,

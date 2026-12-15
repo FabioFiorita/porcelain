@@ -47,11 +47,13 @@ export function WalkthroughWriterMenu({
   if (!settings || !writer || settings.models.length === 0) return null;
   const { models } = settings;
   const key = walkthroughWriterKey(writer);
-  const label = walkthroughWriterLabel(writer, models);
+  const label = walkthroughWriterLabel(writer, models, settings.profiles);
   const groups = walkthroughWriterMenu(models);
   const current = models.find(
     (model) =>
-      model.provider === writer.provider && model.model === writer.model,
+      model.profile === writer.profile &&
+      model.provider === writer.provider &&
+      model.model === writer.model,
   );
   const efforts = walkthroughEfforts(writer, models);
   const pinned = current?.label ?? writer.model;

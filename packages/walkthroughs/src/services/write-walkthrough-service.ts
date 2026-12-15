@@ -8,6 +8,7 @@ import type {
 } from '../models/walkthrough.ts';
 import { EvidenceReader } from '../ports/evidence-reader.ts';
 import { TranscriptReader } from '../ports/transcript-reader.ts';
+import { WalkthroughFailedError } from '../errors/walkthrough-failed-error.ts';
 import { WalkthroughStore } from '../ports/walkthrough-store.ts';
 import { WalkthroughWriter } from '../ports/walkthrough-writer.ts';
 
@@ -115,7 +116,24 @@ export class WriteWalkthroughService extends Context.Service<
                 ? `${unavailable} Continuing without pull request evidence. Reading the coding conversation.`
                 : `Collected ${evidence.assets.length} evidence assets. Reading the coding conversation.`,
             );
-            const transcript = yield* transcripts.read(job.worktreePath);
+            const profile =
+              run.writer.profile === undefined
+                ? undefined
+                : (yield* store.readProfiles()).find(
+                    (entry) =>
+                      entry.id === run.writer.profile &&
+                      entry.provider === run.writer.provider,
+                  );
+            if (run.writer.profile !== undefined && !profile)
+              return yield* new WalkthroughFailedError({
+                kind: 'other',
+                message:
+                  'The selected profile was removed. Choose another writer in walkthrough settings.',
+              });
+            const transcript = yield* transcripts.read(
+              job.worktreePath,
+              profile,
+            );
             yield* record(
               'writing',
               `${run.writer.provider === 'codex' ? 'Codex' : 'Claude'} is writing the walkthrough from the captured change.`,

@@ -117,7 +117,7 @@ function useCommitFormState(
     mode === 'amend' ? 'amend' : 'commit';
   const git = useGitAction(scope, commitAction, context);
   const generator = useCommitDraft(scope, context, controllers);
-  const models = useCommitModels(context);
+  const models = useCommitModels(context, scope.projectId);
   const model = resolveCommitModel(
     Option.getOrUndefined(AsyncResult.value(models)),
     commitModel.value,

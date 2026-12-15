@@ -1,9 +1,11 @@
 import { walkthroughWriterAvailability } from '../rules/walkthrough-writer.ts';
 import { Context, Effect, Layer } from 'effect';
 import { ResolveWalkthroughWriterService } from './resolve-walkthrough-writer-service.ts';
+import { WalkthroughStore } from '../ports/walkthrough-store.ts';
 import { WalkthroughModelReader } from '../ports/walkthrough-model-reader.ts';
 import {
   type WalkthroughModel,
+  type WriterProfile,
   type WalkthroughWriterChoice,
 } from '../models/walkthrough.ts';
 export class ReadWalkthroughWriterSettingsService extends Context.Service<
@@ -15,6 +17,7 @@ export class ReadWalkthroughWriterSettingsService extends Context.Service<
     }) => Effect.Effect<{
       writer: WalkthroughWriterChoice;
       models: readonly WalkthroughModel[];
+      profiles?: readonly WriterProfile[];
       availability: ReturnType<typeof walkthroughWriterAvailability>['kind'];
     }>;
   }
@@ -23,6 +26,7 @@ export class ReadWalkthroughWriterSettingsService extends Context.Service<
     ReadWalkthroughWriterSettingsService,
     Effect.gen(function* () {
       const resolve = yield* ResolveWalkthroughWriterService;
+      const store = yield* WalkthroughStore;
       const reader = yield* WalkthroughModelReader;
       const [readCatalog, invalidateCatalog] =
         yield* Effect.cachedInvalidateWithTTL(reader.read(), '15 seconds');
@@ -36,7 +40,9 @@ export class ReadWalkthroughWriterSettingsService extends Context.Service<
               writer: undefined,
               models,
             });
+            const profiles = yield* store.readProfiles();
             return {
+              profiles,
               writer,
               models,
               availability: walkthroughWriterAvailability(writer, models).kind,

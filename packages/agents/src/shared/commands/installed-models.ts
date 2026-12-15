@@ -1,9 +1,11 @@
+import { profileEnvironment } from './provider-profile.ts';
 import { homedir } from 'node:os';
 import { Config, Effect, Path, Schema } from 'effect';
 import { runCommand } from '@porcelain/process';
 import {
   claudeEffortSchema,
   writerEffortSchema,
+  type WriterProfile,
   type WalkthroughModel,
 } from '@porcelain/walkthroughs/models';
 import { codexModelFamily } from '@porcelain/walkthroughs/rules';
@@ -32,20 +34,25 @@ export const installedModels = Effect.fn('Agents.installedModels')(
     provider: 'claude' | 'codex',
     limits: AgentLimits,
     signedInOnly: boolean,
+    profile?: WriterProfile,
   ) {
     const path = yield* Path.Path;
-    const home = yield* Config.String('CODEX_HOME').pipe(
+    const configuredHome = yield* Config.String('CODEX_HOME').pipe(
       Config.withDefault(path.join(homedir(), '.codex')),
     );
-    const command = yield* findExecutable(provider);
+    const env = profileEnvironment(
+      provider === 'claude'
+        ? claudeEnvironment(process.env)
+        : { ...process.env, CODEX_HOME: configuredHome },
+      profile,
+    );
+    const home = env.CODEX_HOME ?? configuredHome;
+    const command = yield* findExecutable(provider, profile?.executable);
     if (!command) return [];
     if (signedInOnly) {
       const result = yield* runCommand({
         command,
-        env:
-          provider === 'claude'
-            ? claudeEnvironment(process.env)
-            : { ...process.env, CODEX_HOME: home },
+        env,
         args:
           provider === 'claude'
             ? ['auth', 'status', '--json']

@@ -1,3 +1,4 @@
+import { WriterProfiles } from './writer-profiles';
 import type { Connection } from '@/shared/workspace/connection';
 import { WalkthroughWriterForm } from './walkthrough-writer-form';
 import {
@@ -32,6 +33,7 @@ export function WalkthroughSettings({
             <WalkthroughWriterForm connection={connection} />
           </ItemActions>
         </Item>
+        <WriterProfiles connection={connection} />
       </SettingsGroup>
     </SettingsSection>
   );

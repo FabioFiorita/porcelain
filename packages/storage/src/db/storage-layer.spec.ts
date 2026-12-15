@@ -181,6 +181,7 @@ describe('Native storage adoption', () => {
         { migration_id: 19, name: 'walkthrough_blocks' },
         { migration_id: 20, name: 'draft_comments' },
         { migration_id: 21, name: 'walkthrough_decisions' },
+        { migration_id: 22, name: 'writer_profiles' },
       ]);
     } finally {
       database.close();
@@ -539,6 +540,7 @@ describe('Native storage adoption', () => {
         { migration_id: 19, name: 'walkthrough_blocks' },
         { migration_id: 20, name: 'draft_comments' },
         { migration_id: 21, name: 'walkthrough_decisions' },
+        { migration_id: 22, name: 'writer_profiles' },
       ]);
       expect(database.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     } finally {
@@ -609,6 +611,7 @@ describe('Native storage adoption', () => {
           { migration_id: 19, name: 'walkthrough_blocks' },
           { migration_id: 20, name: 'draft_comments' },
           { migration_id: 21, name: 'walkthrough_decisions' },
+          { migration_id: 22, name: 'writer_profiles' },
         ]);
         expect(
           stored

@@ -11,7 +11,10 @@ const separator = '\n\n---\n\n';
 const claudeSession = '.claude/projects/-repo-worktree/session.jsonl';
 const codexSession = '.codex/sessions/2026/01/01';
 
-async function readTranscript(files: Readonly<Record<string, string>>) {
+async function readTranscript(
+  files: Readonly<Record<string, string>>,
+  profile?: { provider: 'claude'; home: string },
+) {
   const home = await mkdtemp(join(tmpdir(), 'porcelain-transcript-'));
   try {
     for (const [name, content] of Object.entries(files)) {
@@ -22,7 +25,7 @@ async function readTranscript(files: Readonly<Record<string, string>>) {
     return await Effect.runPromise(
       Effect.gen(function* () {
         const reader = yield* TranscriptReader;
-        return yield* reader.read(worktree);
+        return yield* reader.read(worktree, profile);
       }).pipe(Effect.provide(filesystemTranscriptReaderLayer(home))),
     );
   } finally {
@@ -193,4 +196,19 @@ it('preserves the line, message and transcript limits and skips malformed or mis
       .slice(0, 40000),
   );
   expect(await readTranscript({})).toBe('');
+});
+
+it('reads only the selected profile’s coding conversation for the same worktree', async () => {
+  const message = (content: string) =>
+    jsonl([{ type: 'user', cwd: worktree, message: { content } }]);
+  expect(
+    await readTranscript(
+      {
+        [claudeSession]: message('Personal conversation'),
+        '.claude-work/projects/-repo-worktree/session.jsonl':
+          message('Work conversation'),
+      },
+      { provider: 'claude', home: '~/.claude-work' },
+    ),
+  ).toBe('Work conversation');
 });

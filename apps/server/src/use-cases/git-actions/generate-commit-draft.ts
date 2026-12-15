@@ -1,4 +1,6 @@
 import { GenerateCommitDraftUseCaseOptions } from '../../ports/generate-commit-draft-use-case-options.ts';
+
+import { ReadCommitProfileModelsService } from '@porcelain/walkthroughs/services';
 import { Effect, Context, Layer } from 'effect';
 import {
   ConfirmDiffObservationService,
@@ -14,6 +16,7 @@ import {
   CaptureCommitDraftService,
   GenerateCommitDraftService,
 } from '@porcelain/git-actions/services';
+import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { type WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
@@ -52,6 +55,8 @@ export class GenerateCommitDraftUseCase extends Context.Service<
         yield* ConfirmDiffObservationService;
       const captureCommitDraftCapability = yield* CaptureCommitDraftService;
       const generateCommitDraftCapability = yield* GenerateCommitDraftService;
+      const keys = yield* LaneKeys;
+      const writers = yield* ReadCommitProfileModelsService;
       const lanesCapability = yield* Lanes;
       const optionsCapability = yield* GenerateCommitDraftUseCaseOptions;
 
@@ -78,33 +83,41 @@ export class GenerateCommitDraftUseCase extends Context.Service<
             >
         > {
           const { worktreeId } = input;
-          const capture = yield* accessCapability.read(worktreeId, () =>
-            Effect.gen(function* () {
-              const status = yield* readWorktreeStatusCapability.execute({
-                worktreeId,
-              });
-              const fingerprints =
-                yield* readChangeFingerprintsCapability.execute({
+          const { capture, projectId } = yield* accessCapability.read(
+            worktreeId,
+            (worktree) =>
+              Effect.gen(function* () {
+                const status = yield* readWorktreeStatusCapability.execute({
                   worktreeId,
-                  comparisons: status.changes,
-                  paths: undefined,
                 });
-              yield* confirmDiffObservationCapability.execute({
-                expectedStatusToken: input.expectedStatusToken,
-                expectedFiles: [],
-                statusToken: status.statusToken,
-                fingerprints,
-                previousStamp: undefined,
-              });
-              return yield* captureCommitDraftCapability.execute({
-                worktreeId,
-                observation: {
-                  headOid: status.headOid,
-                  changes: fingerprints.changes,
-                },
-                paths: input.paths,
-              });
-            }),
+                const fingerprints =
+                  yield* readChangeFingerprintsCapability.execute({
+                    worktreeId,
+                    comparisons: status.changes,
+                    paths: undefined,
+                  });
+                yield* confirmDiffObservationCapability.execute({
+                  expectedStatusToken: input.expectedStatusToken,
+                  expectedFiles: [],
+                  statusToken: status.statusToken,
+                  fingerprints,
+                  previousStamp: undefined,
+                });
+                const capture = yield* captureCommitDraftCapability.execute({
+                  worktreeId,
+                  observation: {
+                    headOid: status.headOid,
+                    changes: fingerprints.changes,
+                  },
+                  paths: input.paths,
+                });
+                return { capture, projectId: worktree.projectId };
+              }),
+          );
+          const profileModels = yield* lanesCapability.run(
+            keys.walkthroughs(),
+            'read',
+            () => writers.execute(projectId),
           );
           return yield* lanesCapability.unqueued(
             () =>
@@ -112,6 +125,7 @@ export class GenerateCommitDraftUseCase extends Context.Service<
                 capture,
                 mode: input.mode,
                 model: input.model,
+                profileModels,
               }),
             optionsCapability,
           );

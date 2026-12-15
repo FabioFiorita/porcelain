@@ -50,7 +50,9 @@ export function gitActionsRoutes(useCases: GitActionsUseCases) {
         .handle('generateCommitDraft', ({ params, payload }) =>
           useCases.generateCommitDraft.execute({ ...params, ...payload }),
         )
-        .handle('listCommitModels', () => useCases.listCommitModels.execute())
+        .handle('listCommitModels', ({ query }) =>
+          useCases.listCommitModels.execute(query),
+        )
         .handle('readGitActionReceipt', ({ params }) =>
           useCases.readGitActionReceipt.execute(params),
         )

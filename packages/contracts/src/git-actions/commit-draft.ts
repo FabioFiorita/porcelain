@@ -8,6 +8,10 @@ import {
   COMMIT_MODEL_LENGTH,
 } from '../shared/limits.ts';
 
+export const listCommitModelsQuerySchema = Schema.Struct({
+  projectId: Schema.optional(Schema.String),
+});
+export type ListCommitModelsQuery = typeof listCommitModelsQuerySchema.Type;
 export const listCommitModelsResponseSchema = Schema.Array(
   Schema.Struct({ id: Schema.String, label: Schema.String }),
 );
