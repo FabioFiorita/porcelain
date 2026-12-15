@@ -24,7 +24,9 @@ export function walkthroughWriterAvailability(
 ) {
   const model = models.find(
     (model) =>
-      model.provider === writer.provider && model.model === writer.model,
+      model.profile === writer.profile &&
+      model.provider === writer.provider &&
+      model.model === writer.model,
   );
   if (!model) return { kind: 'missing-model' } as const;
   return {
@@ -59,7 +61,9 @@ export function latestWalkthroughWriter(
   if (writer.latest === undefined) return writer;
   const newest = models.find(
     (model) =>
-      model.provider === writer.provider && model.family === writer.latest,
+      model.profile === writer.profile &&
+      model.provider === writer.provider &&
+      model.family === writer.latest,
   );
   if (!newest) return writer;
   const effort = newest.efforts.includes(writer.effort)
@@ -71,11 +75,13 @@ export function latestWalkthroughWriter(
         model: newest.model,
         effort: isClaudeEffort(effort) ? effort : 'high',
         latest: writer.latest,
+        profile: writer.profile,
       }
     : {
         provider: 'codex',
         model: newest.model,
         effort,
         latest: writer.latest,
+        profile: writer.profile,
       };
 }

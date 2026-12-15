@@ -22,3 +22,5 @@ export { AnswerWalkthroughMessageService } from './answer-walkthrough-message-se
 
 export { ReadWalkthroughTargetService } from './read-walkthrough-target-service.ts';
 export { DecideWalkthroughCallService } from './decide-walkthrough-call-service.ts';
+export { ChangeWriterProfileService } from './change-writer-profile-service.ts';
+export { ReadCommitProfileModelsService } from './read-commit-profile-models-service.ts';

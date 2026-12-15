@@ -30,6 +30,7 @@ import {
   failChangesRead,
   holdNextPost,
   holdPairingRestore,
+  holdRemoteInventory,
   liveRouter,
 } from './network.ts';
 
@@ -301,6 +302,8 @@ async function appOf(page: Page, world: World, live: LiveFixture) {
       }),
     remoteStatusFailure: (link: string) =>
       waitForRemoteStatusFailure(page, new URL(link).origin),
+    holdRemoteInventory: (link: string) =>
+      holdRemoteInventory(page.context(), new URL(link).origin),
     failRemoteStatus: (link: string) =>
       failRemoteStatus(page.context(), new URL(link).origin),
     async dropRemoteComputer(link: string) {

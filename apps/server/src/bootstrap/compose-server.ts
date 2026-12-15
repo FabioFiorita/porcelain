@@ -182,9 +182,6 @@ function serverResources(
     metadata,
     persistence,
     NodeServices.layer,
-    installedWalkthroughModelReaderLayer(input.settings.limits.agents).pipe(
-      Layer.provide(NodeServices.layer),
-    ),
     NodeHttpClient.layerFetch,
     logging,
     inMemoryWorktreeCatalogStoreLayer,
@@ -300,7 +297,15 @@ function serverResources(
           routeListenerRunner,
           tunnelProbe: Context.get(remoteContext, TunnelProbe),
         });
-        const walkthroughModels = yield* WalkthroughModelReader;
+        const walkthroughModels = Context.get(
+          yield* Layer.build(
+            installedWalkthroughModelReaderLayer(
+              limits.agents,
+              stores.walkthroughs.readProfiles,
+            ).pipe(Layer.provide(NodeServices.layer)),
+          ),
+          WalkthroughModelReader,
+        );
         const projects = yield* composeProjects(context, {
           walkthroughModels,
           stores,
@@ -363,7 +368,10 @@ function serverResources(
             processCommitModelReaderLayer,
           ).pipe(
             Layer.provide(
-              CommitPlanner.layer(limits.agents.plan).pipe(
+              CommitPlanner.layer(
+                limits.agents.plan,
+                stores.walkthroughs.readProfiles,
+              ).pipe(
                 Layer.provide(
                   Layer.mergeAll(
                     CodexProvider.layer(limits.agents),
@@ -376,6 +384,7 @@ function serverResources(
           ),
         );
         const gitActions = yield* composeGitActions(context, {
+          walkthroughModels,
           stores,
           shared,
           checkWorktree,

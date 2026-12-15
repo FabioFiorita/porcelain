@@ -174,36 +174,39 @@ async function sessionFiles(path: string): Promise<string[]> {
 }
 export const filesystemTranscriptReaderLayer = (home = homedir()) =>
   Layer.succeed(TranscriptReader, {
-    read: Effect.fn('TranscriptReader.read')((folder: string) =>
-      Effect.tryPromise({
-        try: async () => {
-          const messages: string[] = [];
-          for (const provider of ['claude', 'codex'] as const) {
-            const root =
-              provider === 'claude'
-                ? join(
-                    home,
-                    '.claude',
-                    'projects',
-                    folder.replace(/[^a-zA-Z0-9-]/g, '-'),
-                  )
-                : join(home, '.codex', 'sessions');
-            for (const file of await sessionFiles(root)) {
-              const transcript = await readSession(file, folder, provider);
-              if (!transcript) continue;
-              messages.push(transcript);
-              const combined = messages.join(MESSAGE_SEPARATOR);
-              if (combined.length >= MAX_TRANSCRIPT_LENGTH)
-                return combined.slice(0, MAX_TRANSCRIPT_LENGTH);
+    read: Effect.fn('TranscriptReader.read')(
+      (folder: string, profile?: Parameters<TranscriptReader['read']>[1]) =>
+        Effect.tryPromise({
+          try: async () => {
+            const messages: string[] = [];
+            for (const provider of ['claude', 'codex'] as const) {
+              if (profile && profile.provider !== provider) continue;
+              const config = profile?.home.slice(2) ?? '.' + provider;
+              const root =
+                provider === 'claude'
+                  ? join(
+                      home,
+                      config,
+                      'projects',
+                      folder.replace(/[^a-zA-Z0-9-]/g, '-'),
+                    )
+                  : join(home, config, 'sessions');
+              for (const file of await sessionFiles(root)) {
+                const transcript = await readSession(file, folder, provider);
+                if (!transcript) continue;
+                messages.push(transcript);
+                const combined = messages.join(MESSAGE_SEPARATOR);
+                if (combined.length >= MAX_TRANSCRIPT_LENGTH)
+                  return combined.slice(0, MAX_TRANSCRIPT_LENGTH);
+              }
             }
-          }
-          return messages.join(MESSAGE_SEPARATOR);
-        },
-        catch: () =>
-          new WalkthroughFailedError({
-            kind: 'other',
-            message: 'The build transcript could not be read.',
-          }),
-      }),
+            return messages.join(MESSAGE_SEPARATOR);
+          },
+          catch: () =>
+            new WalkthroughFailedError({
+              kind: 'other',
+              message: 'The build transcript could not be read.',
+            }),
+        }),
     ),
   });

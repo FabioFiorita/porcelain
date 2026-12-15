@@ -10,12 +10,14 @@ const nextWriters = Atom.family((_key: string) =>
 export function nextWalkthroughWriter(
   connection: { readonly environmentId: string },
   scope: { readonly projectId: string; readonly worktreeId: string },
+  profile: string | undefined,
 ) {
   return nextWriters(
     JSON.stringify([
       connection.environmentId,
       scope.projectId,
       scope.worktreeId,
+      profile,
     ]),
   );
 }

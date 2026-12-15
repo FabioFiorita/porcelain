@@ -83,16 +83,21 @@ export const walkthroughWriter = Atom.family(
         const result = get(
           readWalkthroughWriterSettings(connection, scope.projectId),
         );
-        const next = get(nextWalkthroughWriter(connection, scope));
+
         const settings = AsyncResult.isSuccess(result)
           ? result.value
+          : undefined;
+        const next = settings
+          ? get(
+              nextWalkthroughWriter(connection, scope, settings.writer.profile),
+            )
           : undefined;
         const check = walkthroughWriterCheck(result);
         return {
           ...check,
           status:
             next && settings
-              ? walkthroughWriterChoiceStatus(next, settings.models)
+              ? walkthroughWriterChoiceStatus(next, settings)
               : check.status,
           settings,
           writer: next ?? settings?.writer,
@@ -102,7 +107,19 @@ export const walkthroughWriter = Atom.family(
             get(recheckWalkthroughWriterSettings(connection)).waiting,
         };
       },
-      (ctx, writer: WriterSettings['writer'] | undefined) =>
-        ctx.set(nextWalkthroughWriter(connection, scope), writer),
+      (ctx, writer: WriterSettings['writer'] | undefined) => {
+        const result = ctx.get(
+          readWalkthroughWriterSettings(connection, scope.projectId),
+        );
+        if (AsyncResult.isSuccess(result))
+          ctx.set(
+            nextWalkthroughWriter(
+              connection,
+              scope,
+              result.value.writer.profile,
+            ),
+            writer,
+          );
+      },
     ),
 );

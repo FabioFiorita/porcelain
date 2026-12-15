@@ -13,6 +13,7 @@ import {
   uncoveredPaths,
   eagerSections,
   walkthroughMeta,
+  walkthroughModelLabel,
   type MetaFiles,
   walkthroughEvidenceNotice,
   acknowledgedWalkthrough,
@@ -84,15 +85,12 @@ function Meta({
   writer?: ReturnType<typeof useWalkthroughWriter> | undefined;
   files?: MetaFiles | null;
 }) {
-  const model =
-    writer?.settings?.models.find(
-      (entry) =>
-        entry.provider === run.writer.provider &&
-        entry.model === run.writer.model,
-    )?.label ?? run.writer.model;
+  const model = content
+    ? walkthroughModelLabel(run, writer?.settings)
+    : undefined;
   return (
     <p className="whitespace-pre-line font-mono text-caption text-muted-foreground">
-      {walkthroughMeta(run, content, content ? model : undefined, files)
+      {walkthroughMeta(run, content, model, files)
         .split(' · ')
         .map((part, index) => (
           <span key={part}>

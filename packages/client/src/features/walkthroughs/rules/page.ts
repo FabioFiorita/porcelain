@@ -1,3 +1,4 @@
+import type { WalkthroughWriterSettings } from '@porcelain/contracts/walkthroughs';
 import {
   walkthroughCalls,
   walkthroughFailureCopy,
@@ -212,6 +213,23 @@ function filesLabel(
   return `${fileCount(total)}${local > 0 ? `, ${local} uncommitted` : ''}`;
 }
 
+export function walkthroughModelLabel(
+  run: WalkthroughRun,
+  settings: WalkthroughWriterSettings | undefined,
+) {
+  const { writer } = run;
+  const model = settings?.models.find(
+    (entry) =>
+      entry.profile === writer.profile &&
+      entry.provider === writer.provider &&
+      entry.model === writer.model,
+  );
+  const name =
+    model?.profileName ??
+    settings?.profiles?.find((entry) => entry.id === writer.profile)?.name;
+  const label = model?.label ?? writer.model;
+  return name ? name + ' / ' + label : label;
+}
 export function walkthroughMeta(
   run: WalkthroughRun,
   content?: WalkthroughContent,

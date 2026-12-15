@@ -1,6 +1,7 @@
 import {
   isUnsupportedWalkthroughEffortFailure,
   type SaveDefaultWalkthroughWriterRequest,
+  type ChangeWriterProfile,
 } from '@porcelain/contracts/walkthroughs';
 import type {
   RegisterProjectRequest,
@@ -41,6 +42,12 @@ function makeProjectCommands(connection: RuntimeConnection) {
               : [...inventory.projects, project],
           }),
         ),
+      changeProfile: (input: ChangeWriterProfile) =>
+        client
+          .request((api) =>
+            api.walkthroughs.changeWriterProfile({ payload: input }),
+          )
+          .pipe(Effect.tap(() => refreshWalkthroughWriterCatalog(connection))),
       saveDefaultWriter: (writer: SaveDefaultWalkthroughWriterRequest) =>
         inventory
           .confirm(
@@ -186,6 +193,13 @@ export const saveWalkthroughSettings = Atom.family(
           commands.saveWalkthroughSettings(input),
         ),
       { concurrent: true },
+    ),
+);
+
+export const changeWriterProfile = Atom.family(
+  (connection: RuntimeConnection) =>
+    projectCommandRuntime(connection).fn((input: ChangeWriterProfile) =>
+      ProjectCommands.use((commands) => commands.changeProfile(input)),
     ),
 );
 

@@ -4,6 +4,7 @@ export {
   listCommitModelsResponseSchema,
   type GenerateCommitDraftRequest,
   type GenerateCommitDraftResponse,
+  type ListCommitModelsQuery,
   type ListCommitModelsResponse,
 } from './commit-draft.ts';
 export {

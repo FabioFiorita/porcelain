@@ -30,6 +30,7 @@ export class AnswerWalkthroughMessageService extends Context.Service<
                 writer: message.writer,
               });
               const sameModel =
+                choice.profile === job.run.writer.profile &&
                 choice.provider === job.run.writer.provider &&
                 choice.model === job.run.writer.model;
               const result = yield* writer.answer({

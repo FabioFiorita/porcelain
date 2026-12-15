@@ -203,6 +203,12 @@ export function walkthroughFailureCopy(
   const name = WRITER_NAMES[writer.provider];
   switch (failure.kind) {
     case 'signed_out':
+      if (writer.profile)
+        return {
+          title: `Sign in to the selected ${name} profile on the connected computer, then try again.`,
+          message:
+            'Use the configuration directory shown in Settings → Changes & Git.',
+        };
       return {
         title: `Sign in to ${name} again with ${SIGN_IN_COMMANDS[writer.provider]}, then try again.`,
         message: '',

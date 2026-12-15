@@ -12,6 +12,7 @@ import {
   WalkthroughWriter,
 } from '@porcelain/walkthroughs/ports';
 import { openWalkthroughMcp } from './walkthrough-mcp.ts';
+import type { ReadProfiles } from '../shared/commands/provider-profile.ts';
 import type { WalkthroughWriterChoice } from '@porcelain/walkthroughs/models';
 import { WalkthroughFailedError } from '@porcelain/walkthroughs/errors';
 import type { ProcessGroupLimits } from '@porcelain/process';
@@ -54,6 +55,7 @@ const usableAnswer = Effect.fnUntraced(function* (output: unknown) {
 export const cliWalkthroughWriterLayer = (options: {
   processGroup: ProcessGroupLimits;
   command?: string;
+  profiles?: ReadProfiles;
   deadlineMs?: number;
   answerDeadlineMs?: number;
   idleMs?: number;
@@ -68,7 +70,7 @@ export const cliWalkthroughWriterLayer = (options: {
       ) {
         const availability = walkthroughWriterAvailability(
           writer,
-          yield* models.read(),
+          yield* models.read(writer.profile),
         );
         if (availability.kind === 'missing-model')
           return yield* unavailableWriter(writer);
@@ -77,11 +79,20 @@ export const cliWalkthroughWriterLayer = (options: {
             'other',
             `${unsupportedWalkthroughEffortMessage(availability.model.label, writer.effort)} Choose a supported effort in walkthrough settings.`,
           );
+        if (!writer.profile) return undefined;
+        const profile = (yield* (
+          options.profiles?.() ?? Effect.succeed([])
+        )).find(
+          (entry) =>
+            entry.id === writer.profile && entry.provider === writer.provider,
+        );
+        if (!profile) return yield* unavailableWriter(writer);
+        return profile;
       });
       return WalkthroughWriter.of({
         write: Effect.fn('WalkthroughWriter.write')(
           function* (input) {
-            yield* validate(input.run.writer);
+            const profile = yield* validate(input.run.writer);
             const started = yield* Clock.currentTimeMillis;
             const folder = yield* temporaryFolder;
             const images: string[] = [];
@@ -118,6 +129,7 @@ export const cliWalkthroughWriterLayer = (options: {
                 pass === 1 ||
                 (provider === 'claude' && input.run.sessionId !== undefined);
               const turn = yield* turns.run({
+                profile,
                 provider,
                 model,
                 effort,
@@ -179,7 +191,7 @@ export const cliWalkthroughWriterLayer = (options: {
         ),
         answer: Effect.fn('WalkthroughWriter.answer')(
           function* (input) {
-            yield* validate(input.run.writer);
+            const profile = yield* validate(input.run.writer);
             const started = yield* Clock.currentTimeMillis;
             const folder = yield* temporaryFolder;
             const deadline = options.answerDeadlineMs ?? ANSWER_DEADLINE_MS;
@@ -193,6 +205,7 @@ export const cliWalkthroughWriterLayer = (options: {
             ) =>
               turns
                 .run({
+                  profile,
                   provider,
                   model,
                   effort,

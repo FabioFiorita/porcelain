@@ -1,3 +1,6 @@
+import { codexCredentialArgs } from '../shared/commands/codex-credentials.ts';
+import type { WriterProfile } from '@porcelain/walkthroughs/models';
+import { profileEnvironment } from '../shared/commands/provider-profile.ts';
 import {
   captureProviderRuntime,
   withProviderScope,
@@ -34,8 +37,11 @@ export class CodexProvider extends Context.Service<CodexProvider, Provider>()(
         });
         return {
           models,
-          model: Effect.fn('CodexProvider.model')(function* (model: string) {
-            const command = yield* executable('codex');
+          model: Effect.fn('CodexProvider.model')(function* (
+            model: string,
+            profile?: WriterProfile,
+          ) {
+            const command = yield* executable('codex', profile?.executable);
             if (!command)
               return yield* Effect.fail(new ProviderNotInstalledError());
             return codingModel('codex-cli', model, (prompt, outputSchema) =>
@@ -46,11 +52,18 @@ export class CodexProvider extends Context.Service<CodexProvider, Provider>()(
                 const schemaPath = path.join(root, 'schema.json');
                 const outputPath = path.join(root, 'result.json');
                 yield* fs.writeFileString(schemaPath, outputSchema);
+                const env = profileEnvironment(process.env, profile);
+                const credentials =
+                  profile && env.CODEX_HOME
+                    ? yield* codexCredentialArgs(fs, env.CODEX_HOME)
+                    : [];
                 yield* run({
                   command,
+                  env,
                   args: [
                     'exec',
                     '--ignore-user-config',
+                    ...credentials,
                     '--ignore-rules',
                     '--ephemeral',
                     '--skip-git-repo-check',

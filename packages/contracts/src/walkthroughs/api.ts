@@ -5,6 +5,7 @@ import {
   walkthroughContentSchema,
   writerSchema,
   walkthroughModelSchema,
+  writerProfileSchema,
   walkthroughFreshnessSchema,
 } from '@porcelain/walkthroughs/models';
 import {
@@ -30,6 +31,22 @@ import {
   walkthroughConversationParamsSchema,
 } from './conversations.ts';
 import { httpFailure } from '../shared/http-failure.ts';
+export const changeWriterProfileSchema = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal('add'),
+    provider: writerProfileSchema.fields.provider,
+    name: Schema.String.check(Schema.isPattern(/^[^:]{1,48}$/)),
+    home: Schema.String.check(
+      Schema.isPattern(/^~\/\.(claude|codex)-[a-zA-Z0-9_-]+$/),
+    ),
+    executable: Schema.String.check(Schema.isMaxLength(1024)),
+  }),
+  Schema.Struct({
+    action: Schema.Literal('remove'),
+    id: Schema.String.check(Schema.isPattern(/^[a-f0-9]{32}$/)),
+  }),
+]);
+export type ChangeWriterProfile = typeof changeWriterProfileSchema.Type;
 const readySchema = Schema.Struct({
   status: Schema.Literal('ready'),
   content: walkthroughContentSchema,
@@ -96,6 +113,7 @@ export type WalkthroughWriterSettingsQuery =
 export const walkthroughWriterSettingsSchema = Schema.Struct({
   writer: writerSchema,
   models: Schema.Array(walkthroughModelSchema),
+  profiles: Schema.optional(Schema.Array(writerProfileSchema)),
   availability: Schema.optional(
     Schema.Literals(['ready', 'missing-model', 'unsupported-effort']),
   ),
@@ -121,6 +139,18 @@ export class WalkthroughsApi extends porcelainApi.add(
           disableCodecs: true,
           query: walkthroughWriterSettingsQuerySchema.fields,
           success: walkthroughWriterSettingsSchema,
+        },
+      ),
+      HttpApiEndpoint.post(
+        'changeWriterProfile',
+        '/api/walkthrough-settings/profiles',
+        {
+          disableCodecs: true,
+          payload: changeWriterProfileSchema,
+          success: Schema.Boolean,
+          error: httpFailure(WalkthroughFailedError, 'UnprocessableEntity', {
+            message: { fromError: true },
+          }),
         },
       ),
       HttpApiEndpoint.put(

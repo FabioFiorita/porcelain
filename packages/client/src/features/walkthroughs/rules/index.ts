@@ -65,6 +65,7 @@ export {
   foldedGrowth,
   foldedNotSaid,
   growthSign,
+  walkthroughModelLabel,
   walkthroughMeta,
   type MetaFiles,
   walkthroughScope,

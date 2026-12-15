@@ -58,7 +58,10 @@ export {
   recheckWalkthroughWriterSettings,
   walkthroughWriter,
 } from './queries/walkthrough-writer.ts';
-export { saveDefaultWalkthroughWriter } from './commands/projects.ts';
+export {
+  changeWriterProfile,
+  saveDefaultWalkthroughWriter,
+} from './commands/projects.ts';
 
 export {
   readProjectPullRequest,
