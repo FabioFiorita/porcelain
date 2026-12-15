@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { Remote } from '@porcelain/client/access/rules';
@@ -83,6 +84,7 @@ function RemoteDetails({
   onForgotten: () => void;
 }) {
   const status = useRemoteStatus(remote);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const entry = useRemoteConnection(remote.environmentId);
   const forget = useForgetRemote(remote, onForgotten);
   const online = status.kind === 'online';
@@ -115,7 +117,7 @@ function RemoteDetails({
                 online.
               </p>
             )}
-            <Collapsible>
+            <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
               <CollapsibleTrigger
                 render={
                   <Button variant="ghost" size="sm" className="-ml-2 w-fit" />

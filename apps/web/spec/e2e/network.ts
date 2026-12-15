@@ -91,6 +91,12 @@ function isChangesRead(request: RoutedRequest) {
   );
 }
 
+export function holdRemoteInventory(context: BrowserContext, address: string) {
+  return browserNetwork(context).hold(
+    (request) => request.url() === `${address}/api/inventory`,
+  );
+}
+
 export function failRemoteStatus(context: BrowserContext, address: string) {
   return browserNetwork(context).fail(
     (request) => request.url() === `${address}/api/environment`,

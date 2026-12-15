@@ -107,10 +107,11 @@ test('a computer detail uses its identity, reloads directly, and Back and the br
   const inventory = await remote.server.inventory();
   const name = inventory.environment.name;
   await openRemotes(page);
+  const link = await app.remoteLink();
   await page.setViewportSize({ width: 1100, height: 360 });
   await page
     .getByRole('textbox', { name: 'Pairing link', exact: true })
-    .fill(await app.remoteLink());
+    .fill(link);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   const row = page.getByRole('listitem', { name, exact: true });
   await expect(row).toBeVisible();
@@ -157,12 +158,23 @@ test('a computer detail uses its identity, reloads directly, and Back and the br
   await expect(row.getByRole('button', { name: /^Open / })).toBeFocused();
   await app.follow(detail);
   await expect(page.getByText('Online', { exact: true })).toBeVisible();
-  await app.reload();
-  await expect(page).toHaveURL(new RegExp(`${detail}$`));
-  await expect(
-    page.getByText(inventory.environmentId, { exact: true }),
-  ).not.toBeVisible();
-  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  const reconnect = await app.holdRemoteInventory(link);
+  reconnect.arm();
+  try {
+    await app.reload();
+    await reconnect.requested;
+    await expect(page).toHaveURL(new RegExp(`${detail}$`));
+    await expect(
+      page.getByText(inventory.environmentId, { exact: true }),
+    ).not.toBeVisible();
+    await page.getByRole('button', { name: 'Details', exact: true }).click();
+    await expect(
+      page.getByText(inventory.environmentId, { exact: true }),
+    ).toBeVisible();
+  } finally {
+    reconnect.release();
+  }
+  await expect(page.getByText(/Renaming and changing the icon/)).toBeVisible();
   await expect(
     page.getByText(inventory.environmentId, { exact: true }),
   ).toBeVisible();
