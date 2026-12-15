@@ -1,8 +1,9 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { Schema } from 'effect';
 import { afterEach, beforeEach, expect, it } from 'vite-plus/test';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { delimiter, join } from 'node:path';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { delimiter, dirname, join } from 'node:path';
 import {
   claimAndroid,
   releaseAndroid,
@@ -192,4 +193,35 @@ it('reaches host loopback through the emulator alias without allocating reverse 
   expect(() => emulatorAddress('http://remote.example:45123')).toThrow(
     'only maps a local loopback server',
   );
+});
+
+it('respects another launcher’s live Android lock and publishes its own PID', async () => {
+  await device();
+  const serial = `emulator-${process.pid}`;
+  const file = join(
+    homedir(),
+    '.cache',
+    'android-emulator-locks',
+    `android-${serial}.lock`,
+  );
+  await mkdir(dirname(file), { recursive: true });
+  const other = { pid: process.pid, owner: 'other', command: 'verify' };
+  await writeFile(file, JSON.stringify(other), { flag: 'wx' });
+  try {
+    await expect(claimAndroid(serial, directory)).rejects.toThrow(
+      'already claimed',
+    );
+    expect(await readFile(file, 'utf8')).toBe(JSON.stringify(other));
+  } finally {
+    await rm(file, { force: true });
+  }
+  const claimed = await claimAndroid(serial, directory);
+  try {
+    expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({
+      pid: process.pid,
+      owner: directory,
+    });
+  } finally {
+    await releaseAndroid(claimed);
+  }
 });
