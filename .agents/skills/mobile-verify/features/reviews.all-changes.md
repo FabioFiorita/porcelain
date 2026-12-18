@@ -3,6 +3,9 @@ screen: /review-changes
 selectors:
   - 'All changes'
   - 'review-all-changes'
+  - 'review-code-changes'
+  - 'Code changes'
+  - 'Supporting files'
   - 'Files'
   - 'spinner'
   - "Couldn't load diff"
@@ -16,6 +19,7 @@ selectors:
 tests:
   - apps/mobile/src/features/workspace/queries/review.spec.ts
   - apps/mobile/src/features/workspace/rules/changes-page.spec.ts
+  - apps/mobile/src/features/workspace/rules/comparison.spec.ts
   - apps/mobile/src/features/workspace/rules/diff-page.spec.ts
   - apps/mobile/src/features/workspace/rules/line-comments.spec.ts
 api:
@@ -34,6 +38,7 @@ Every changed file of the selected comparison reads as one scrolling page, each 
 ## How to get to it (user POV)
 
 - Changes tab → All changes, the first row of the Changed files list. It opens the comparison the Changes menu shows (Uncommitted or Branch · base). Native Back returns to Changes.
+- Code changes, the row below it, opens the same page without supporting files (tests, docs, data and config, assets and deleted files). The row shows only when the list has both kinds.
 
 ## Driving it with agent-device
 
@@ -49,7 +54,8 @@ Preconditions: [surface baseline](README.md) with `--fixture development` (its w
 4. Tap a heading: [the file screen](reviews.file.md) opens on that comparison with Mark reviewed. Back returns to the same scroll place.
 5. iPhone: the Files top-bar menu lists up to 100 sections, one line each (the file name, the folder only when two names collide, the comparison only when a file has two sections, such as `staged` and `unstaged`); choosing one scrolls there, and the pinned heading names the section being read. iPad with content at least 700 wide (landscape, and portrait now that the worktrees list slides over the page instead of sitting beside it): the section list stays on the left, marks the section at the top as the page scrolls, and tapping one scrolls the page to it; narrower content falls back to the iPhone layout. Rotate with the page open.
 6. Select lines in any file's diff: one floating bar for the page names the range with Comment and Clear selection; selecting in another file moves it there. Follow [the file draft steps](reviews.file.md) to verify that a matching draft follows its cited range and an outdated draft opens for editing from above that file's diff. Draft comments on the branch also show as a count badge on each file in the Changes list, and a `n draft comments` row above the files opens `/publish-comments`.
-7. Edit a changed file through the fixture: the page keeps showing the previous diff until the new one arrives, then updates in place. Switch to Branch in Changes and reopen: the page reads the branch comparison. Change workspace: Review unavailable.
+7. Supporting files: the Changes list shows code files first; below them, Supporting files · n files is collapsed and opens into one section per kind, and a section with more than eight files starts collapsed. All changes lists code first and the supporting files after it. Turn Supporting files off in Changes & Git: the original order returns with no Code changes row. A change without any code keeps the ordinary list. On a tablet the first code file opens beside the list.
+8. Edit a changed file through the fixture: the page keeps showing the previous diff until the new one arrives, then updates in place. Switch to Branch in Changes and reopen: the page reads the branch comparison. Change workspace: Review unavailable.
 
 Automated coverage: `review.spec.ts` (Branch patch retry), `changes-page.spec.ts` (sections, order, requests) and `diff-page.spec.ts` (compact rows, counts, groups of requests).
 
