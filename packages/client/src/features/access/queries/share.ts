@@ -55,12 +55,15 @@ function observe<A, E, R>(
 }
 function pollWhile<A, E, R>(
   runtime: Atom.AtomRuntime<R>,
-  read: Effect.Effect<AsyncResult.AsyncResult<A, E>, never, R>,
+  readWith: (
+    get: Atom.AtomContext,
+  ) => Effect.Effect<AsyncResult.AsyncResult<A, E>, never, R>,
   interval: number,
   settling: Effect.Effect<(answer: A | undefined) => boolean, never, R>,
 ) {
   const observation = runtime
     .atom((get) => {
+      const read = readWith(get);
       const previous = Option.flatMap(
         get.self<AsyncResult.AsyncResult<AsyncResult.AsyncResult<A, E>>>(),
         AsyncResult.value,
@@ -119,13 +122,14 @@ function deniedAsNull<A, E, R>(request: Effect.Effect<A, E, R>) {
 const pairedAccess = (connection: RuntimeConnection, polling: boolean) =>
   pollWhile(
     accessRuntime(connection),
-    accessObservation(
-      connection,
-      (snapshots) => snapshots.sharing,
-      deniedAsNull(
-        requestApi(connection, (api) => api.administration.listAccess()),
+    () =>
+      accessObservation(
+        connection,
+        (snapshots) => snapshots.sharing,
+        deniedAsNull(
+          requestApi(connection, (api) => api.administration.listAccess()),
+        ),
       ),
-    ),
     SHARING_REFRESH_MS,
     Effect.succeed(() => polling),
   );
@@ -138,25 +142,45 @@ export const readPairedAccessOnce = Atom.family(
 export const readRemoteAccess = Atom.family((connection: RuntimeConnection) =>
   pollWhile(
     accessRuntime(connection),
-    accessObservation(
-      connection,
-      (snapshots) => snapshots.remote,
-      deniedAsNull(
-        requestApi(connection, (api) => api.remoteAccess.readRemoteAccess()),
+    () =>
+      accessObservation(
+        connection,
+        (snapshots) => snapshots.remote,
+        deniedAsNull(
+          requestApi(connection, (api) => api.remoteAccess.readRemoteAccess()),
+        ),
       ),
-    ),
     REMOTE_ACCESS_SETTLING_POLL_MS,
     Effect.succeed(routesSettling),
   ),
 );
+export const checkServiceUpdate = Atom.family((_: RuntimeConnection) => {
+  const asked = Atom.keepAlive(Atom.make(0));
+  return Atom.writable(
+    (get) => get(asked),
+    (context, _asked: void) => context.set(asked, context.get(asked) + 1),
+  );
+});
 export const readServiceUpdate = Atom.family((connection: RuntimeConnection) =>
   pollWhile(
     accessRuntime(connection),
-    accessObservation(
-      connection,
-      (snapshots) => snapshots.update,
-      requestApi(connection, (api) => api.serviceUpdates.readServiceUpdate()),
-    ),
+    (get) => {
+      const asked = get(checkServiceUpdate(connection));
+      return Effect.gen(function* () {
+        const { answeredChecks } = yield* AccessSnapshots;
+        const answered = yield* Ref.getAndSet(answeredChecks, asked);
+        const refresh = asked !== answered;
+        return yield* accessObservation(
+          connection,
+          (snapshots) => snapshots.update,
+          requestApi(connection, (api) =>
+            api.serviceUpdates.readServiceUpdate({
+              query: refresh ? { refresh: 'true' } : {},
+            }),
+          ),
+        );
+      });
+    },
     SERVICE_UPDATE_POLL_MS,
     Effect.gen(function* () {
       const snapshots = yield* AccessSnapshots;

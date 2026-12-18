@@ -39,6 +39,7 @@ export {
   setEnvironmentIcon,
 } from './commands/environment-label.ts';
 export {
+  checkServiceUpdate,
   readPairedAccess,
   readPairedAccessOnce,
   readRemoteAccess,

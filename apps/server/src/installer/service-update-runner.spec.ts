@@ -23,6 +23,7 @@ type Answer = { code: number; stdout: string; stderr: string };
 let home: string;
 let published: string;
 let updaterActive: boolean;
+let registryDown: boolean;
 let npmViews: number;
 let nativeModulesLoad: Answer;
 let commands: string[];
@@ -63,6 +64,7 @@ const answer = Effect.fn('Test.updateCommand')(
       if (command === serviceNode) return nativeModulesLoad;
       if (command === 'npm' && args[0] === 'view') {
         npmViews += 1;
+        if (registryDown) return { code: 1, stdout: '', stderr: 'E503' };
         return ok(JSON.stringify(published));
       }
       if (command === 'systemctl')
@@ -111,6 +113,7 @@ beforeEach(() => {
   home = mkdtempSync(join(temporaryRoot, 'porcelain-service-updates-'));
   published = '1.1.0';
   updaterActive = false;
+  registryDown = false;
   npmViews = 0;
   nativeModulesLoad = { code: 0, stdout: '', stderr: '' };
   commands = [];
@@ -487,6 +490,24 @@ describe('the installed service update runner', () => {
         );
         expect(stale.latest).toBe('1.2.0');
         expect(npmViews).toBe(2);
+      }).pipe(TestClock.withLive),
+  );
+
+  it.effect(
+    'reports no latest version after a failed lookup and asks the registry again on the next read',
+    () =>
+      Effect.gen(function* () {
+        const updates = yield* runner();
+        registryDown = true;
+        const failed = yield* updates.read(
+          check('2026-09-29T12:00:00.000Z', '2026-09-29T11:50:00.000Z'),
+        );
+        expect(failed.latest).toBeUndefined();
+        registryDown = false;
+        const recovered = yield* updates.read(
+          check('2026-09-29T12:00:05.000Z', '2026-09-29T11:50:05.000Z'),
+        );
+        expect(recovered).toMatchObject({ latest: '1.1.0', available: true });
       }).pipe(TestClock.withLive),
   );
 

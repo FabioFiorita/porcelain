@@ -2,11 +2,13 @@ import { useAtomValue, useAtomSet } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 import {
+  checkServiceUpdate,
   readServiceUpdate,
   settingsUpdatesVisible,
   settingsUpdateBatch,
   type ServiceUpdateTarget,
 } from '@porcelain/client/access';
+import { serviceUpdateCheckProblem } from '@porcelain/client/access/rules';
 import { remoteConnectionState } from '../../../shared/application/store';
 
 const serviceUpdates = Atom.make((get) => {
@@ -39,24 +41,27 @@ const serviceUpdates = Atom.make((get) => {
   });
 });
 
-const refreshServiceUpdates = Atom.fnSync((_: void, get) => {
-  for (const { connection } of remoteConnectionState.value) {
-    const update = readServiceUpdate(connection);
-    if (!get(update).waiting) get.refresh(update);
-  }
+const checkServiceUpdates = Atom.fnSync((_: void, get) => {
+  for (const { connection } of remoteConnectionState.value)
+    get.set(checkServiceUpdate(connection), undefined);
 });
 
 export function useServiceUpdates() {
   const rows = useAtomValue(serviceUpdates);
-  const refresh = useAtomSet(refreshServiceUpdates);
+  const check = useAtomSet(checkServiceUpdates);
   return {
     rows,
     checking: rows.some((row) => row.result.waiting),
-    refresh: () => refresh(undefined),
+    check: () => check(undefined),
     targets: rows.flatMap((row) =>
       row.target && row.confirmed ? [row.target] : [],
     ),
-    failed: rows.some((row) => AsyncResult.isFailure(row.result)),
+    failed: rows.some(
+      (row) =>
+        AsyncResult.isFailure(row.result) ||
+        (row.target !== undefined &&
+          serviceUpdateCheckProblem(row.target.state) !== undefined),
+    ),
   };
 }
 

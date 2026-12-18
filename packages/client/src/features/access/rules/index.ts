@@ -41,6 +41,7 @@ export {
   waysInRefusal,
 } from './share.ts';
 export {
+  serviceUpdateCheckProblem,
   serviceUpdateOutcome,
   serviceUpdateProgress,
 } from './service-update.ts';

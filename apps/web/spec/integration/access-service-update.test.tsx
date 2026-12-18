@@ -155,3 +155,29 @@ test('Computers refreshes settled service status once and exposes recovery after
     .toBeVisible();
   await expect.poll(() => server.serviceUpdateReads()).toBe(3);
 });
+
+test('Check for updates says when the latest version is unknown, then shows the new version once npm answers', async ({
+  render,
+  repo,
+  server,
+}) => {
+  const offered = await server.serviceUpdate();
+  await repo.serviceUpdate({ ...offered, latest: undefined, available: false });
+  const app = await render.route('/settings/computers');
+  const problem = app.page.getByText(
+    'Could not get the latest version from npm.',
+    { exact: true },
+  );
+  await expect.element(problem).toBeVisible();
+  await expect
+    .element(app.page.getByText('Up to date', { exact: true }))
+    .not.toBeInTheDocument();
+  await repo.serviceUpdate(offered);
+  await app.page
+    .getByRole('button', { name: 'Check for updates', exact: true })
+    .click();
+  await expect
+    .element(app.page.getByText('1.0.0 → 1.1.0', { exact: true }))
+    .toBeVisible();
+  await expect.element(problem).not.toBeInTheDocument();
+});

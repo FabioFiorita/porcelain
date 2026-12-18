@@ -6,6 +6,14 @@ type Outcome =
   | { kind: 'updated'; from: string; target: string }
   | { kind: 'failed'; target: string; reason: string };
 
+export function serviceUpdateCheckProblem(
+  state: ServiceUpdate,
+): string | undefined {
+  return state.managed && !state.running && state.latest === undefined
+    ? 'Could not get the latest version from npm.'
+    : undefined;
+}
+
 export function serviceUpdateProgress(
   state: ServiceUpdate,
   unreachable: boolean,

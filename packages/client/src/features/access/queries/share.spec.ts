@@ -8,6 +8,7 @@ import { TestClock } from 'effect/testing';
 import { expect } from 'vite-plus/test';
 import { clientFixtures } from '../../../../spec/kit/client-fixture.ts';
 import {
+  checkServiceUpdate,
   readPairedAccess,
   readRemoteAccess,
   readServiceUpdate,
@@ -200,6 +201,26 @@ it.effect(
       expect(reads).toBe(2);
     }),
 );
+
+it('asks the computer for a new answer only when a person checks for updates', async () => {
+  const requests: string[] = [];
+  const { connection, registry } = fixture((path) => {
+    requests.push(path);
+    return Promise.resolve(Response.json(offered));
+  });
+  const atom = readServiceUpdate(connection);
+  registry.mount(atom);
+  await expect.poll(() => requests).toHaveLength(1);
+  registry.set(checkServiceUpdate(connection), undefined);
+  await expect.poll(() => requests).toHaveLength(2);
+  registry.refresh(atom);
+  await expect.poll(() => requests).toHaveLength(3);
+  expect(requests).toEqual([
+    '/api/service/update',
+    '/api/service/update?refresh=true',
+    '/api/service/update',
+  ]);
+});
 
 it('publishes only the confirmed sharing reply while the subsequent read is still pending', async () => {
   let reads = 0;

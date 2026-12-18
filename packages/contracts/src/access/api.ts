@@ -65,6 +65,7 @@ import {
   saveReviewGitSettingsResponseSchema,
 } from './review-git-settings.ts';
 import {
+  readServiceUpdateQuerySchema,
   readServiceUpdateResponseSchema,
   startServiceUpdateRequestSchema,
   startServiceUpdateResponseSchema,
@@ -130,6 +131,7 @@ const updatesGroup = HttpApiGroup.make('serviceUpdates')
   .add(
     HttpApiEndpoint.get('readServiceUpdate', '/service/update', {
       disableCodecs: true,
+      query: readServiceUpdateQuerySchema.fields,
       success: readServiceUpdateResponseSchema,
     }),
     HttpApiEndpoint.post('startServiceUpdate', '/service/update', {

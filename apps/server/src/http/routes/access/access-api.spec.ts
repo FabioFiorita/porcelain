@@ -46,7 +46,21 @@ async function fixture(owner = false) {
         }),
     },
     readRemoteAccess: unused,
-    readServiceUpdate: unused,
+    readServiceUpdate: {
+      execute: ({ refresh }) =>
+        Effect.sync(() => {
+          calls.push({ refresh });
+          return {
+            managed: true,
+            version: '1.0.0',
+            latest: '1.1.0',
+            available: true,
+            running: false,
+            last: undefined,
+            canUpdate: true,
+          };
+        }),
+    },
     readSession: unused,
     redeemPairing: {
       execute: (input) =>
@@ -75,7 +89,7 @@ async function fixture(owner = false) {
     startServiceUpdate: unused,
   });
   const application = owner
-    ? routes.owner
+    ? Layer.merge(routes.owner, routes.updates)
     : Layer.merge(
         routes.public,
         routes.pairing.pipe(
@@ -175,6 +189,23 @@ it('rejects null optional input and malformed JSON before issuing a credential',
     });
     expect(malformed.status).toBe(400);
     expect(test.calls).toEqual([]);
+  } finally {
+    await test.close();
+  }
+});
+
+it.each([
+  ['an update read as automatic', '/api/service/update', false],
+  [
+    'an update read with refresh as asked by a person',
+    '/api/service/update?refresh=true',
+    true,
+  ],
+] as const)('treats %s', async (_name, path, refresh) => {
+  const test = await fixture(true);
+  try {
+    expect((await test.server.send({ method: 'GET', path })).status).toBe(200);
+    expect(test.calls).toEqual([{ refresh }]);
   } finally {
     await test.close();
   }

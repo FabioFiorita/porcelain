@@ -55,7 +55,7 @@ export const openServiceUpdateRunner = Effect.fn('openServiceUpdateRunner')(
     const runner = options.runner ?? (yield* commandRunner(options.command));
     const nodeExecutable = options.nodeExecutable ?? process.execPath;
     const scope = yield* Scope.make();
-    let latest: { version: string | undefined; checkedAt: string } | undefined;
+    let latest: { version: string; checkedAt: string } | undefined;
     let preparing = false;
     let preparationFiber:
       | Fiber.Fiber<void, Effect.Error<ReturnType<typeof prepareAndHandOff>>>
@@ -120,7 +120,7 @@ export const openServiceUpdateRunner = Effect.fn('openServiceUpdateRunner')(
       ]);
       const version =
         viewed.code === 0 ? publishedVersion(viewed.stdout) : undefined;
-      latest = { version, checkedAt: input.now };
+      if (version !== undefined) latest = { version, checkedAt: input.now };
       return version;
     });
     const prepareAndHandOff = Effect.fn('ServiceUpdate.prepareAndHandOff')(
