@@ -48,10 +48,7 @@ export const pairingPlatform: AccessPlatformValue = {
   send: fetch,
   statusActivity,
 };
-import {
-  operationJournalKey,
-  type Remote,
-} from '@porcelain/client/access/rules';
+import { type Remote } from '@porcelain/client/access/rules';
 import { REQUEST_TIMEOUT_MS } from '@/config/limits';
 import { browserTransport } from '@/shared/api/transport';
 import type { Transport } from '@porcelain/client/transport';
@@ -66,8 +63,6 @@ import {
   webSocket,
 } from '@/shared/adapters/live-socket';
 import { FileDrafts } from '@porcelain/client/files';
-import { OperationStorage } from '@porcelain/client/git-actions';
-import { operationStorage } from './adapters/operation-storage';
 import { BrowserCrypto } from '@effect/platform-browser';
 import {
   type Connection,
@@ -125,7 +120,6 @@ type Server = {
   address: string;
   transport: Transport;
   liveUpdates: LiveUpdatePort;
-  operationsKey: string | undefined;
 };
 
 function createConnection(environmentId: string, server: Server): Connection {
@@ -137,10 +131,7 @@ function createConnection(environmentId: string, server: Server): Connection {
       liveUpdates: server.liveUpdates,
       timeoutMs: REQUEST_TIMEOUT_MS,
     },
-    Layer.merge(
-      BrowserCrypto.layerSecureRandom,
-      Layer.succeed(OperationStorage, operationStorage(server.operationsKey)),
-    ),
+    BrowserCrypto.layerSecureRandom,
     applicationRuntime.memoMap,
   );
 }
@@ -151,7 +142,6 @@ function localConnection({ inventory, principal }: BrowserSession): Connection {
   localDeviceId.set(
     principal.kind === 'device' ? principal.deviceId : undefined,
   );
-  const writer = principal.kind === 'owner' ? 'owner' : principal.deviceId;
   const connection = createConnection(inventory.environmentId, {
     address: window.location.href,
     transport: browserTransport(fetch),
@@ -159,7 +149,6 @@ function localConnection({ inventory, principal }: BrowserSession): Connection {
       statusActivity,
       recordConnectionDiagnostic(inventory.environmentId),
     ),
-    operationsKey: `porcelain-git-requests:${JSON.stringify([inventory.environmentId, principal.kind, writer])}`,
   });
   connection.atoms.addGlobalLayer(
     Layer.succeed(InventorySeed, Option.some(inventory)),
@@ -180,17 +169,7 @@ function remoteConnection(remote: Remote): Connection {
       onStatusChange: () => revalidateRemoteStatus(pairingPlatform, remote),
       timeoutMs: REQUEST_TIMEOUT_MS,
     },
-    Layer.merge(
-      BrowserCrypto.layerSecureRandom,
-      Layer.succeed(
-        OperationStorage,
-        operationStorage(
-          operationJournalKey(remote)
-            ? `porcelain-git-requests:${operationJournalKey(remote)}`
-            : undefined,
-        ),
-      ),
-    ),
+    BrowserCrypto.layerSecureRandom,
     applicationRuntime.memoMap,
   );
 }

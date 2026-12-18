@@ -202,7 +202,7 @@ function serverResources(
             metadataIdentity,
             limits.projects.worktreeIds.length,
           );
-        const stores = yield* composeStores();
+        const stores = yield* composeStores(limits);
         const catalog = yield* WorktreeCatalogStore;
         const clock = yield* Clock.Clock;
         const laneContext = yield* Layer.build(Lanes.layer).pipe(
@@ -401,7 +401,6 @@ function serverResources(
           reviews.listProjectPullRequests,
           adapters.githubReader,
         );
-        yield* gitActions.gitActionWorkflow.recover();
         yield* walkthroughs.workflow.recover();
         const comments = yield* composeComments(context, {
           stores,

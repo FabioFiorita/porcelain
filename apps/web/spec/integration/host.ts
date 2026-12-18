@@ -105,10 +105,7 @@ export const serverProxy = {
   },
 };
 
-const porcelainStart: BrowserCommand<['git-interruption'?], void> = async (
-  context,
-  sample,
-) => {
+const porcelainStart: BrowserCommand<[], void> = async (context) => {
   const failures = await worlds.get(context.sessionId)?.stop();
   if (failures?.length)
     throw new AggregateError(
@@ -120,7 +117,6 @@ const porcelainStart: BrowserCommand<['git-interruption'?], void> = async (
     await World.start(
       repositoryRoot,
       context.project.getProvidedContext().serverBuild,
-      sample,
     ),
   );
   await context.context.addCookies([

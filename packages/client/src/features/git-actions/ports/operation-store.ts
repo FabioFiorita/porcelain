@@ -17,7 +17,6 @@ export type Operation = {
 export type OperationState = {
   readonly operations: ReadonlyMap<string, Operation>;
   readonly closed: boolean;
-  readonly restorationError: ConnectionError | undefined;
 };
 export class OperationStore extends Context.Service<
   OperationStore,
@@ -26,14 +25,12 @@ export class OperationStore extends Context.Service<
     readonly set: (
       key: string,
       operation: Operation | null,
-    ) => Effect.Effect<void, ConnectionError>;
+    ) => Effect.Effect<void>;
     readonly clear: (
       key: string,
       missingRequestId?: string,
-    ) => Effect.Effect<boolean, ConnectionError>;
-    readonly accept: (
-      receipt: Receipt,
-    ) => Effect.Effect<boolean, ConnectionError>;
+    ) => Effect.Effect<boolean>;
+    readonly accept: (receipt: Receipt) => Effect.Effect<boolean>;
     readonly wait: (
       key: string,
       requestId: string,

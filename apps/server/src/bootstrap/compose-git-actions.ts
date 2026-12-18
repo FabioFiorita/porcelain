@@ -30,7 +30,6 @@ import {
   CommitDraftSource,
   CommitModelReader,
   GitActionReceiptStore,
-  ExpireGitActionReceiptsOptions,
   RecordGitActionProgressOptions,
   CaptureCommitDraftOptions,
   GenerateCommitDraftOptions,
@@ -39,8 +38,6 @@ import {
   AcceptGitActionService,
   BeginGitActionService,
   CaptureCommitDraftService,
-  DismissInterruptedGitActionService,
-  ExpireGitActionReceiptsService,
   FinishGitActionService,
   GenerateCommitDraftService,
   InterruptGitActionService,
@@ -53,7 +50,6 @@ import {
 import { filesystemUntrackedFileReaderLayer } from '../adapters/git-actions/filesystem-untracked-file-reader.ts';
 import { gitGitActionRunnerLayer } from '../adapters/git-actions/git-git-action-runner.ts';
 import { gitSelectedDiffReaderLayer } from '../adapters/git-actions/git-selected-diff-reader.ts';
-import { DismissInterruptedGitActionUseCase } from '../use-cases/git-actions/dismiss-interrupted-git-action.ts';
 import { GenerateCommitDraftUseCase } from '../use-cases/git-actions/generate-commit-draft.ts';
 import { ListCommitModelsUseCase } from '../use-cases/git-actions/list-commit-models.ts';
 import { ReadGitActionReceiptUseCase } from '../use-cases/git-actions/read-git-action-receipt.ts';
@@ -92,7 +88,6 @@ export function composeGitActions(
     ),
     Layer.succeed(GitActionReceiptStore, store),
     Layer.succeed(Clock.Clock, clock),
-    Layer.succeed(ExpireGitActionReceiptsOptions, limits.receipts),
     Layer.succeed(CheckWorktreeUseCasePort, dependencies.checkWorktree),
     Layer.succeed(WorktreeConsistencyProbe, shared.confirmWorktree),
     Layer.succeed(Lanes, lanes),
@@ -127,7 +122,6 @@ export function composeGitActions(
   );
   const services = Layer.mergeAll(
     FindProjectService.layer,
-    ExpireGitActionReceiptsService.layer,
     WorktreeAccess.layer,
     AcceptGitActionService.layer,
     RunGitActionService.layer,
@@ -136,7 +130,6 @@ export function composeGitActions(
     InterruptGitActionService.layer,
     ReadGitActionReceiptService.layer,
     ReadQueuedGitActionService.layer,
-    DismissInterruptedGitActionService.layer,
     ListCommitModelsService.layer,
     ConfirmDiffObservationService.layer,
     CaptureCommitDraftService.layer,
@@ -158,7 +151,6 @@ export function composeGitActions(
   const operations = Layer.mergeAll(
     RunGitActionUseCase.layer,
     ReadGitActionReceiptUseCase.layer,
-    DismissInterruptedGitActionUseCase.layer,
     ListCommitModelsUseCase.layer,
     GenerateCommitDraftUseCase.layer,
   ).pipe(Layer.provideMerge(workflow));
@@ -168,7 +160,6 @@ export function composeGitActions(
       const useCases = {
         runGitAction: yield* RunGitActionUseCase,
         readGitActionReceipt: yield* ReadGitActionReceiptUseCase,
-        dismissInterruptedGitAction: yield* DismissInterruptedGitActionUseCase,
         listCommitModels: yield* ListCommitModelsUseCase,
         generateCommitDraft: yield* GenerateCommitDraftUseCase,
       };

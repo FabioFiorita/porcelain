@@ -1,11 +1,10 @@
-import { Clock, Context, DateTime, Effect, Layer } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 import {
   type BeginGitActionInput,
   type BeginGitActionResult,
 } from '../models/begin-git-action.ts';
 import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
 import { gitActionTarget } from '../rules/git-action-target.ts';
-import { interruptedReceipt } from '../rules/interrupted-receipt.ts';
 
 export class BeginGitActionService extends Context.Service<
   BeginGitActionService,
@@ -19,7 +18,6 @@ export class BeginGitActionService extends Context.Service<
     BeginGitActionService,
     Effect.gen(function* () {
       const receipts = yield* GitActionReceiptStore;
-      const clock = yield* Clock.Clock;
       return {
         execute: Effect.fn('BeginGitActionService.execute')(function* (
           input: BeginGitActionInput,
@@ -32,13 +30,6 @@ export class BeginGitActionService extends Context.Service<
             receipt.acceptedAt !== input.acceptedAt
           )
             return { kind: 'unavailable' };
-          if (!(yield* receipts.claimExecution(input))) {
-            const finishedAt = DateTime.formatIso(
-              DateTime.makeUnsafe(yield* clock.currentTimeMillis),
-            );
-            yield* receipts.save(interruptedReceipt(receipt, finishedAt));
-            return { kind: 'unavailable' };
-          }
           return {
             kind: 'ready',
             run: {

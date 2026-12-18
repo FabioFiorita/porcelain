@@ -25,14 +25,19 @@ import { DraftCommentStore, ReviewedFileStore } from '@porcelain/reviews/ports';
 import { inMemoryDeviceSightingStoreLayer } from '../adapters/access/in-memory-device-sighting-store.ts';
 import { inMemoryPairingAttemptStoreLayer } from '../adapters/access/in-memory-pairing-attempt-store.ts';
 import { inMemoryRouteStateStoreLayer } from '../adapters/access/in-memory-route-state-store.ts';
+import { inMemoryGitActionReceiptStoreLayer } from '../adapters/git-actions/in-memory-git-action-receipt-store.ts';
+import { type Limits } from '../config/limits.ts';
 
 export type Stores = Effect.Success<ReturnType<typeof composeStores>>;
 
-export const composeStores = Effect.fn('Server.composeStores')(function* () {
+export const composeStores = Effect.fn('Server.composeStores')(function* (
+  limits: Limits,
+) {
   const memory = yield* Layer.build(
     Layer.mergeAll(
       inMemoryDeviceSightingStoreLayer,
       inMemoryRouteStateStoreLayer,
+      inMemoryGitActionReceiptStoreLayer(limits.gitActions.receipts),
     ),
   );
   const sameOrigin = yield* Layer.build(inMemoryPairingAttemptStoreLayer);
@@ -55,7 +60,7 @@ export const composeStores = Effect.fn('Server.composeStores')(function* () {
     },
     remoteAccess: yield* RemoteAccessStore,
     routeStates: Context.get(memory, RouteStateStore),
-    gitActions: yield* GitActionReceiptStore,
+    gitActions: Context.get(memory, GitActionReceiptStore),
     githubAccounts: yield* GitHubAccountStore,
     reviewedFiles: yield* ReviewedFileStore,
     draftComments: yield* DraftCommentStore,

@@ -36,6 +36,16 @@ const nativeHistorySchema = Schema.Array(
 );
 
 export const nativeMigrations = Migrator.fromRecord({
+  '023_drop_git_action_history': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE IF EXISTS porcelain_git_action_execution_v1`;
+    yield* sql`DROP TABLE git_action_receipts`;
+    yield* sql`DROP TABLE IF EXISTS cluster_replies`;
+    yield* sql`DROP TABLE IF EXISTS cluster_messages`;
+    yield* sql`DROP TABLE IF EXISTS cluster_locks`;
+    yield* sql`DROP TABLE IF EXISTS cluster_runners`;
+    yield* sql`DROP TABLE IF EXISTS cluster_migrations`;
+  }),
   '022_writer_profiles': Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`CREATE TABLE writer_profiles (

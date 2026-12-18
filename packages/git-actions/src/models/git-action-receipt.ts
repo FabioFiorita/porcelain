@@ -30,11 +30,6 @@ export type GitActionReceipt = {
   refreshRequired: boolean;
   acceptedAt: string;
   finishedAt?: string | undefined;
-  dismissedAt?: string | undefined;
 };
 
-export type FinishedGitAction = { requestId: string; finishedAt: string };
-
 export type GitActionReceiptKey = { requestId: string };
-
-export type GitActionReceiptRemoval = { requestIds: string[] };

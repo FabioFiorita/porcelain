@@ -1,82 +1,42 @@
-import { Clock, Effect, Layer } from 'effect';
+import { Effect } from 'effect';
 import { expect, it } from 'vite-plus/test';
-import { testClock } from '@porcelain/kernel/test-kit';
 import { sampleReceipt } from '../../spec/fixtures/git-action-samples.ts';
 import { InMemoryGitActionReceiptStore } from '../../spec/fakes/in-memory-git-action-receipt-store.ts';
 import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
 import { BeginGitActionService } from './begin-git-action-service.ts';
 
-async function begin(store: InMemoryGitActionReceiptStore) {
-  const ports = Layer.mergeAll(
-    Layer.succeed(GitActionReceiptStore, store),
-    Layer.succeed(Clock.Clock, await testClock('2026-10-06T00:00:00.000Z')),
-  );
+function begin(store: InMemoryGitActionReceiptStore) {
   return Effect.runSync(
     BeginGitActionService.pipe(
-      Effect.provide(BeginGitActionService.layer.pipe(Layer.provide(ports))),
+      Effect.provide(BeginGitActionService.layer),
+      Effect.provideService(GitActionReceiptStore, store),
     ),
   );
 }
 
-it('starts an accepted exact request once and refuses replay after a crash', async () => {
+it('starts an accepted action from what the person asked for', async () => {
   const receipt = sampleReceipt();
-  const store = new InMemoryGitActionReceiptStore();
-  await Effect.runPromise(store.accept(receipt));
-  const service = await begin(store);
-  const first = await Effect.runPromise(
-    service.execute({
-      requestId: receipt.requestId,
-      acceptedAt: receipt.acceptedAt,
-    }),
-  );
-  expect(first).toMatchObject({
+  const service = begin(new InMemoryGitActionReceiptStore([receipt]));
+  expect(
+    await Effect.runPromise(
+      service.execute({
+        requestId: receipt.requestId,
+        acceptedAt: receipt.acceptedAt,
+      }),
+    ),
+  ).toMatchObject({
     kind: 'ready',
     run: { requestId: receipt.requestId, intent: receipt.intent },
   });
-  expect(
-    await Effect.runPromise(
-      service.execute({
-        requestId: receipt.requestId,
-        acceptedAt: receipt.acceptedAt,
-      }),
-    ),
-  ).toEqual({ kind: 'unavailable' });
-  expect(
-    await Effect.runPromise(store.read({ requestId: receipt.requestId })),
-  ).toMatchObject({
-    state: 'interrupted',
-    reason: 'OUTCOME_UNKNOWN',
-    refreshRequired: true,
-  });
 });
 
-it('refuses legacy running receipts whose write history has no durable fence', async () => {
-  const receipt = sampleReceipt();
-  const store = new InMemoryGitActionReceiptStore([receipt]);
-  const service = await begin(store);
-  expect(
-    await Effect.runPromise(
-      service.execute({
-        requestId: receipt.requestId,
-        acceptedAt: receipt.acceptedAt,
-      }),
-    ),
-  ).toEqual({ kind: 'unavailable' });
-  expect(
-    await Effect.runPromise(store.read({ requestId: receipt.requestId })),
-  ).toMatchObject({
-    state: 'interrupted',
-    reason: 'OUTCOME_UNKNOWN',
-  });
-});
-
-it('keeps a terminal receipt unchanged when the native Activity reply was lost', async () => {
+it('does not start an action that already finished', async () => {
   const receipt = sampleReceipt({
     state: 'succeeded',
     finishedAt: '2026-10-05T00:00:00.000Z',
   });
   const store = new InMemoryGitActionReceiptStore([receipt]);
-  const service = await begin(store);
+  const service = begin(store);
   expect(
     await Effect.runPromise(
       service.execute({

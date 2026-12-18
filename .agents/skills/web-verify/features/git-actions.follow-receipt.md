@@ -5,7 +5,7 @@ A Git action that settles while the live connection is down stays in progress ("
 ## How to get to it (user POV)
 
 - Commit → Commit selected files, or Git actions → Pop stash → Pop stash, while the live connection is down (network blip, phone asleep); the outcome appears once it reconnects.
-- On every reconnect (and on the first live `ready` after a page load) the app reads `GET …/git/receipts/:requestId` for each action it still follows.
+- On every reconnect the app reads `GET …/git/receipts/:requestId` for each action it still follows. Reloading the page forgets the action; Git itself keeps running on the server.
 
 ## Driving it with browser
 

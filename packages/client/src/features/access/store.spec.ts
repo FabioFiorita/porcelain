@@ -3,19 +3,14 @@ import {
   promiseStorage,
   blockedPersistence,
 } from '../../../spec/kit/promise-storage.ts';
-import { operationStoreFixture } from '../../../spec/kit/operation-store.ts';
-import { runGitActionRequestSchema } from '@porcelain/contracts/git-actions';
-import { Redacted, Effect, Fiber, Schema } from 'effect';
+import { Redacted, Effect, Fiber } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 import { AccessStore } from './store.ts';
 import {
   EnvironmentStorage,
   type EnvironmentSnapshot,
 } from '@porcelain/client/access';
-import {
-  operationJournalKey,
-  type Remote,
-} from '@porcelain/client/access/rules';
+import { type Remote } from '@porcelain/client/access/rules';
 
 const first: Remote = {
   environmentId: 'first',
@@ -107,19 +102,13 @@ describe('saved environments', () => {
     };
     await Effect.runPromise(store.save(replacement));
     expect(observed).toEqual([[first, second]]);
-    expect(store.state.value.remotes).toEqual([
-      second,
-      { ...replacement, operationIdentity: operationJournalKey(first) },
-    ]);
+    expect(store.state.value.remotes).toEqual([second, replacement]);
     const restored = fixture({
       read: () => Promise.resolve(saved),
       write: () => Promise.resolve(),
     });
     await Effect.runPromise(restored.load());
-    expect(restored.state.value.remotes).toEqual([
-      second,
-      { ...replacement, operationIdentity: operationJournalKey(first) },
-    ]);
+    expect(restored.state.value.remotes).toEqual([second, replacement]);
   });
 
   it('does not overwrite unreadable saved state or expose storage internals', async () => {
@@ -252,9 +241,7 @@ it('persists route preference and removal without duplicating or forgetting the 
       kind: 'remove',
     }),
   );
-  expect(saved).toEqual([
-    { ...first, operationIdentity: operationJournalKey(first) },
-  ]);
+  expect(saved).toEqual([first]);
   await expect(
     Effect.runPromise(
       restored.route({
@@ -264,74 +251,7 @@ it('persists route preference and removal without duplicating or forgetting the 
       }),
     ),
   ).rejects.toThrow('last connection');
-  expect(saved).toEqual([
-    { ...first, operationIdentity: operationJournalKey(first) },
-  ]);
-});
-
-it('restores a pending Git request from the same journal after a preference change', async () => {
-  const alternative = {
-    address: 'https://development.example.ts.net',
-    credential: Redacted.make('alternate'),
-    deviceId: 'alternate-device',
-  };
-  const identity = operationJournalKey(first);
-  if (!identity) throw new Error('No initial journal');
-  const saved = new Map<string, string>();
-  const storage = {
-    getItem: (key: string) => saved.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      saved.set(key, value);
-    },
-    removeItem: (key: string) => {
-      saved.delete(key);
-    },
-  };
-  const original = operationStoreFixture({ key: identity, storage });
-  const request = Schema.decodeUnknownSync(runGitActionRequestSchema)({
-    requestId: '33333333-3333-4333-8333-333333333333',
-    input: {
-      action: 'fetch',
-      remoteName: 'upstream',
-      sourceRef: 'refs/heads/topic',
-    },
-    expected: {
-      headOid: null,
-      branch: null,
-      inProgress: null,
-      mergeHeadOid: null,
-    },
-  });
-  await Effect.runPromise(
-    original.store.set('pending-fetch', {
-      projectId: 'project',
-      worktreeId: 'a'.repeat(32),
-      requestId: request.requestId,
-      request,
-    }),
-  );
-  const commands = fixture({
-    read: () => Promise.resolve([{ ...first, alternateRoutes: [alternative] }]),
-    write: () => Promise.resolve(),
-  });
-  await Effect.runPromise(commands.load());
-  await Effect.runPromise(
-    commands.route({
-      environmentId: first.environmentId,
-      address: alternative.address,
-      kind: 'prefer',
-    }),
-  );
-  const remote = commands.state.value.remotes[0];
-  if (!remote) throw new Error('Environment disappeared');
-  const key = operationJournalKey(remote);
-  if (!key) throw new Error('Journal disappeared');
-  const replacement = operationStoreFixture({ key, storage });
-  expect(
-    [...replacement.store.state.value.operations.values()].map(
-      (operation) => operation.requestId,
-    ),
-  ).toEqual(['33333333-3333-4333-8333-333333333333']);
+  expect(saved).toEqual([first]);
 });
 
 function recoveryFixture(initial: EnvironmentSnapshot) {
@@ -359,13 +279,11 @@ it.each(['second-primary', 'first-alternate'])(
         ? {
             environmentId: second.environmentId,
             name: second.name,
-            operationIdentity: 'stable-second',
             routes: [{ address: second.address, deviceId: second.deviceId }],
           }
         : {
             environmentId: first.environmentId,
             name: first.name,
-            operationIdentity: 'stable-first',
             routes: [
               {
                 address: 'http://first-remote.local',
@@ -399,11 +317,6 @@ it.each(['second-primary', 'first-alternate'])(
     expect(saved().missingCredentials).toEqual([]);
     const recovered = saved().remotes.find(
       (remote) => remote.environmentId === missing.environmentId,
-    );
-    expect(recovered?.operationIdentity).toBe(
-      scenario === 'second-primary'
-        ? 'stable-second'
-        : operationJournalKey(first),
     );
     if (scenario === 'first-alternate') {
       expect(recovered?.credential).toEqual(first.credential);

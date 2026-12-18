@@ -32,10 +32,7 @@ export {
   WORKTREE_ID_LENGTH,
   WORKTREE_PATHS,
 } from './limits.ts';
-export {
-  worktreeParamsSchema,
-  type WorktreeParams,
-} from './worktree-params.ts';
+export { type WorktreeParams } from './worktree-params.ts';
 
 export {
   urlStringSchema,

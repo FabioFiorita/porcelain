@@ -316,7 +316,7 @@ it.each([undefined, 'installation'])(
   },
 );
 
-it('re-pairs a missing credential while keeping its operation identity', async () => {
+it('re-pairs a computer whose credential is missing', async () => {
   const { store, platform, saved } = fixture(
     'installation',
     ENVIRONMENT_PROTOCOL,
@@ -326,7 +326,6 @@ it('re-pairs a missing credential while keeping its operation identity', async (
         {
           environmentId: 'installation',
           name: 'Computer',
-          operationIdentity: 'original-journal',
           routes: [
             { address: 'http://computer.local:4738', deviceId: 'missing' },
           ],
@@ -345,8 +344,5 @@ it('re-pairs a missing credential while keeping its operation identity', async (
     ),
   );
   expect(store.state.value.missingCredentials).toEqual([]);
-  expect(store.state.value.remotes[0]?.operationIdentity).toBe(
-    'original-journal',
-  );
-  expect(saved[0]?.[0]?.operationIdentity).toBe('original-journal');
+  expect(saved[0]?.[0]?.environmentId).toBe('installation');
 });

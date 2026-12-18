@@ -3,7 +3,6 @@ export { readCommitModels } from './queries/git-actions.ts';
 export {
   generateCommitDraft,
   readCommitDraftCommand,
-  dismissInterruptedGitAction,
 } from './commands/git-actions.ts';
 export { operationKey, isTerminal } from './store/operations.ts';
 export {
@@ -12,7 +11,6 @@ export {
   GitOperationStateError,
   readGitActionCommands,
 } from './commands/git-action-controller.ts';
-export { OperationStorage } from './ports/operation-storage.ts';
 
 export {
   commitForm,

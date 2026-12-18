@@ -4,10 +4,7 @@ import {
   type RunGitActionResponse,
 } from '@porcelain/contracts/git-actions';
 import { type WorktreeParams } from '@porcelain/contracts/shared';
-import {
-  AcceptGitActionService,
-  ExpireGitActionReceiptsService,
-} from '@porcelain/git-actions/services';
+import { AcceptGitActionService } from '@porcelain/git-actions/services';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 import { type WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 import { GitActionQueueRunner } from '../../ports/git-action-queue-runner.ts';
@@ -33,7 +30,6 @@ export class RunGitActionUseCase extends Context.Service<
     RunGitActionUseCase,
     Effect.gen(function* () {
       const access = yield* WorktreeAccess;
-      const expire = yield* ExpireGitActionReceiptsService;
       const accept = yield* AcceptGitActionService;
       const queue = yield* GitActionQueueRunner;
       const events = yield* EventPublisher;
@@ -47,7 +43,6 @@ export class RunGitActionUseCase extends Context.Service<
             (worktree) =>
               Effect.gen(function* () {
                 const { upstreamOid, ...expected } = input.expected;
-                yield* expire.execute({ worktreeId: input.worktreeId });
                 return yield* accept.execute({
                   projectId: worktree.projectId,
                   worktreeId: input.worktreeId,

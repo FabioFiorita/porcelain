@@ -182,6 +182,7 @@ describe('Native storage adoption', () => {
         { migration_id: 20, name: 'draft_comments' },
         { migration_id: 21, name: 'walkthrough_decisions' },
         { migration_id: 22, name: 'writer_profiles' },
+        { migration_id: 23, name: 'drop_git_action_history' },
       ]);
     } finally {
       database.close();
@@ -194,7 +195,14 @@ describe('Native storage adoption', () => {
       seeded.exec(`CREATE TABLE porcelain_git_action_execution_v1 (
         request_id TEXT PRIMARY KEY REFERENCES git_action_receipts(request_id) ON DELETE CASCADE,
         phase TEXT NOT NULL CHECK (phase IN ('queued', 'started'))
-      );`);
+      );
+      CREATE TABLE cluster_messages (id TEXT PRIMARY KEY);
+      CREATE TABLE cluster_replies (
+        id TEXT PRIMARY KEY,
+        message_id TEXT NOT NULL REFERENCES cluster_messages(id)
+      );
+      INSERT INTO cluster_messages VALUES ('message');
+      INSERT INTO cluster_replies VALUES ('reply', 'message');`);
       for (const [prefix, identity] of [
         ['old', '16777230:123:456'],
         ['new', '123:456'],
@@ -271,31 +279,13 @@ describe('Native storage adoption', () => {
       ]);
 
       expect(
-        database.prepare('SELECT * FROM git_action_receipts').all(),
-      ).toEqual([
-        {
-          request_id: 'new-receipt',
-          project_id: 'new',
-          worktree_id: 'new-worktree',
-          action: 'commit',
-          state: 'succeeded',
-          reason: null,
-          message: 'Keep receipt',
-          refresh_required: 0,
-          accepted_at: '2026-01-01T00:00:00.000Z',
-          finished_at: '2026-01-01T00:00:00.000Z',
-          dismissed_at: null,
-          intent: '{"action":"commit"}',
-          expected: '{}',
-          result: null,
-          progress: '[]',
-        },
-      ]);
-      expect(
         database
-          .prepare('SELECT * FROM porcelain_git_action_execution_v1')
+          .prepare(
+            "SELECT name FROM sqlite_schema WHERE name LIKE '%git_action%' OR name LIKE 'cluster_%'",
+          )
           .all(),
-      ).toEqual([{ request_id: 'new-receipt', phase: 'started' }]);
+      ).toEqual([]);
+
       expect(database.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     } finally {
       database.close();
@@ -541,6 +531,7 @@ describe('Native storage adoption', () => {
         { migration_id: 20, name: 'draft_comments' },
         { migration_id: 21, name: 'walkthrough_decisions' },
         { migration_id: 22, name: 'writer_profiles' },
+        { migration_id: 23, name: 'drop_git_action_history' },
       ]);
       expect(database.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     } finally {
@@ -612,6 +603,7 @@ describe('Native storage adoption', () => {
           { migration_id: 20, name: 'draft_comments' },
           { migration_id: 21, name: 'walkthrough_decisions' },
           { migration_id: 22, name: 'writer_profiles' },
+          { migration_id: 23, name: 'drop_git_action_history' },
         ]);
         expect(
           stored

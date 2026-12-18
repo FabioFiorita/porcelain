@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-export const gitActionResultSchema = Schema.Struct({
+const gitActionResultSchema = Schema.Struct({
   headOid: Schema.mutableKey(
     Schema.optional(Schema.Union([Schema.String, Schema.Undefined])),
   ),

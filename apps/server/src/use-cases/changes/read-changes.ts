@@ -11,7 +11,6 @@ import {
 } from '@porcelain/changes/services';
 import { type ReadChangesResponse } from '@porcelain/contracts/changes';
 import { type WorktreeParams } from '@porcelain/contracts/shared';
-import { ReadInterruptedGitActionService } from '@porcelain/git-actions/services';
 
 export class ReadChangesUseCase extends Context.Service<
   ReadChangesUseCase,
@@ -31,8 +30,6 @@ export class ReadChangesUseCase extends Context.Service<
       const readWorktreeStatusCapability = yield* ReadWorktreeStatusService;
       const readChangeFingerprintsCapability =
         yield* ReadChangeFingerprintsService;
-      const readInterruptedGitActionCapability =
-        yield* ReadInterruptedGitActionService;
       const readEnvironmentCapability = yield* ReadEnvironmentService;
 
       return {
@@ -51,10 +48,6 @@ export class ReadChangesUseCase extends Context.Service<
                   readChangeFingerprintsCapability,
                   worktreeId,
                 );
-                const interrupted =
-                  yield* readInterruptedGitActionCapability.execute({
-                    worktreeId,
-                  });
                 return {
                   environmentId: (yield* readEnvironmentCapability.execute())
                     .environmentId,
@@ -67,12 +60,6 @@ export class ReadChangesUseCase extends Context.Service<
                   changes,
                   ...(status.omittedChanges > 0 && {
                     omittedChanges: status.omittedChanges,
-                  }),
-                  ...(interrupted.kind === 'interrupted' && {
-                    interrupted: {
-                      requestId: interrupted.receipt.requestId,
-                      action: interrupted.receipt.action,
-                    },
                   }),
                 };
               }),
