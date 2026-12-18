@@ -143,7 +143,7 @@ it('says how many uncommitted changes are shown when the computer left some out'
   expect(changesSummary(partial, 4).description).toBe(
     '4 of 5,000 changes shown',
   );
-  expect(changesSummary(partial, 1, false).description).toBe(
+  expect(changesSummary(partial, 1, { wholeList: false }).description).toBe(
     '1 change, not committed',
   );
   expect(changesSummary(worktree, 4).description).toBe(

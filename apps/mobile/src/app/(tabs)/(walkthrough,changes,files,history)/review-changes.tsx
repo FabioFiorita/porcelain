@@ -9,6 +9,7 @@ function ReviewChangesRoute() {
     workspace?: string;
     comparison?: string;
     walkthrough?: string;
+    files?: string;
     base?: string;
   }>();
   return (
@@ -16,6 +17,7 @@ function ReviewChangesRoute() {
       workspaceKey={params.workspace}
       comparison={reviewComparison(params.comparison, params.base)}
       walkthrough={params.walkthrough === 'true'}
+      codeOnly={params.files === 'code'}
     />
   );
 }
