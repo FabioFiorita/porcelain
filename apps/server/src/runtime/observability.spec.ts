@@ -2,6 +2,7 @@ import { expect, it } from '@effect/vitest';
 import { Context, Data, Duration, Effect, Fiber, Layer } from 'effect';
 import { TestClock } from 'effect/testing';
 import { TraceRecorder } from '../ports/trace-recorder.ts';
+import { failureFields } from './log-fields.ts';
 import { Observability } from './observability.ts';
 import type { TraceEntry } from './trace-entry.ts';
 
@@ -139,5 +140,34 @@ it.effect('records warnings, not routine info, with credentials redacted', () =>
         },
       },
     ]);
+  }),
+);
+
+it.effect('keeps why an operation failed but hides its credentials', () =>
+  Effect.gen(function* () {
+    const { recorded, layer } = tracing();
+    const context = yield* Layer.build(layer);
+    const remote = 'https://someone:hunter2@example.com/team/app.git';
+    yield* Effect.logError('Porcelain operation failed').pipe(
+      Effect.annotateLogs(
+        failureFields({
+          kind: 'job',
+          job: 'fetch',
+          error: new Error(`Could not read ${remote}`, {
+            cause: new Error(
+              'Refused ghp_abc123 with Authorization: Bearer ey.ab.cd at /pair#c=pair-code&e=home',
+            ),
+          }),
+        }),
+      ),
+      Effect.provideContext(context),
+    );
+    const logged = JSON.stringify(recorded);
+    expect(logged).toContain(
+      'Could not read https://<redacted>@example.com/team/app.git',
+    );
+    expect(logged).toContain(
+      'Refused <redacted> with Authorization: Bearer <redacted> at /pair#c=<redacted>&e=home',
+    );
   }),
 );
