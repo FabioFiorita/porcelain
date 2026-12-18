@@ -12,6 +12,13 @@ export const changesBesideFile = Atom.family((_workspace: string) =>
   Atom.make<string | undefined>(undefined).pipe(Atom.keepAlive),
 );
 
+export const supportingFilesShown = Atom.family((_workspace: string) =>
+  Atom.make<{
+    open: boolean;
+    sections: Readonly<Record<string, boolean>>;
+  }>({ open: false, sections: {} }).pipe(Atom.keepAlive),
+);
+
 export const reviewListOffset = Atom.family((_owner: string) =>
   Atom.make(0).pipe(Atom.keepAlive),
 );

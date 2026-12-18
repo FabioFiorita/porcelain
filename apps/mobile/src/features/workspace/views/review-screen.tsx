@@ -357,7 +357,11 @@ function ChangedFiles({
         </Card>
       )}
       {sections.length > 0 ? (
-        <SupportingFilesCard {...rows} sections={sections} />
+        <SupportingFilesCard
+          {...rows}
+          workspace={workspace.key}
+          sections={sections}
+        />
       ) : null}
     </>
   );

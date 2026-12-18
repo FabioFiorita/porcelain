@@ -1,4 +1,5 @@
-import { Fragment, useState, type ComponentProps } from 'react';
+import { Fragment, type ComponentProps } from 'react';
+import { useAtom } from '@effect/atom-react';
 import {
   changeStatusMarks,
   type ChangeStatus,
@@ -15,6 +16,7 @@ import { Item } from '../../../components/ui/item';
 import { Separator } from '../../../components/ui/separator';
 import { StatusDot } from '../../../components/ui/status-dot';
 import type { ReviewFile } from '../rules/comparison';
+import { supportingFilesShown } from '../store';
 
 const OPEN_SECTION_FILES = 8;
 
@@ -68,26 +70,27 @@ export function ChangedFileRows({
 }
 
 export function SupportingFilesCard({
+  workspace,
   sections,
   ...rows
 }: Omit<ChangedFileRowsProps, 'files' | 'onFirstLayout'> & {
+  workspace: string;
   sections: readonly SupportingSection<ReviewFile>[];
 }) {
-  const [open, setOpen] = useState(false);
-  const [choices, setChoices] = useState<Readonly<Record<string, boolean>>>({});
+  const [shown, setShown] = useAtom(supportingFilesShown(workspace));
   const count = sections.reduce((sum, { files }) => sum + files.length, 0);
   return (
     <Card>
       <GroupRow
         title="Supporting files"
         files={count}
-        expanded={open}
-        onPress={() => setOpen(!open)}
+        expanded={shown.open}
+        onPress={() => setShown({ ...shown, open: !shown.open })}
       />
-      {open
+      {shown.open
         ? sections.map(({ name, files }) => {
             const expanded =
-              choices[name] ?? files.length <= OPEN_SECTION_FILES;
+              shown.sections[name] ?? files.length <= OPEN_SECTION_FILES;
             return (
               <Fragment key={name}>
                 <Separator />
@@ -97,7 +100,10 @@ export function SupportingFilesCard({
                   files={files.length}
                   expanded={expanded}
                   onPress={() =>
-                    setChoices((current) => ({ ...current, [name]: !expanded }))
+                    setShown({
+                      ...shown,
+                      sections: { ...shown.sections, [name]: !expanded },
+                    })
                   }
                 />
                 {expanded ? <ChangedFileRows {...rows} files={files} /> : null}
