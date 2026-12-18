@@ -1,5 +1,6 @@
 import type { FileContents, FileDiffMetadata } from '@pierre/diffs';
 import type { ReactNode } from 'react';
+import type { SupportingSectionName } from '@porcelain/client/changes/rules';
 import { contentVersion } from '@/shared/lib/pierre';
 
 type CodeReview = {
@@ -19,6 +20,7 @@ export type CodeEntry =
       fileDiff: FileDiffMetadata;
       version: number;
       note?: string;
+      section?: SupportingSectionName | undefined;
       current?: boolean;
       discardScope?: 'staged' | 'unstaged';
       review?: CodeReview;
@@ -30,6 +32,7 @@ export type CodeEntry =
       contents: string;
       version: number;
       note?: string;
+      section?: SupportingSectionName | undefined;
       current?: boolean;
       discardScope?: 'staged' | 'unstaged';
       review?: CodeReview;

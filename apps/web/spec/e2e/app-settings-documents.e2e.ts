@@ -29,7 +29,7 @@ for (const legacy of ['markdownDefault', 'htmlDefault']) {
       pairedPage.getByText('HTML opens as', { exact: true }),
     ).not.toBeAttached();
     await expect(
-      pairedPage.getByRole('switch', { name: 'Spec files', exact: true }),
+      pairedPage.getByRole('switch', { name: 'Supporting files', exact: true }),
     ).not.toBeAttached();
     await documents.getByRole('tab', { name: 'Rendered', exact: true }).click();
     await expect
@@ -43,7 +43,7 @@ for (const legacy of ['markdownDefault', 'htmlDefault']) {
       .getByRole('button', { name: 'Changes & Git', exact: true })
       .click();
     await expect(
-      pairedPage.getByRole('switch', { name: 'Spec files', exact: true }),
+      pairedPage.getByRole('switch', { name: 'Supporting files', exact: true }),
     ).toBeVisible();
     await expect(
       pairedPage.getByText('Commit model', { exact: true }),

@@ -35,7 +35,8 @@ import type { DiffContent, ReviewScope } from '@porcelain/client/changes/rules';
 import { CodeDocument } from './code-document';
 import { ReadMoreFiles } from './read-more-files';
 import { type ConnectionContext } from '@/shared/workspace/connection';
-import { counted } from '@porcelain/client/changes/rules';
+import { counted, groupChangedFiles } from '@porcelain/client/changes/rules';
+import { useSupportingFilesApart } from '@/features/preferences/index';
 
 const pathKey = (file: CommitFile) => commitPaths(file).join('\0');
 
@@ -72,7 +73,13 @@ export function CommitDocument({
     window.of === `${oid}:${parent}` ? window.shown : DIFF_WINDOW_FILES;
   const readMore = () =>
     setWindow({ of: `${oid}:${parent}`, shown: shown + DIFF_WINDOW_FILES });
-  const reached = commit.files.slice(0, shown);
+  const apart = useSupportingFilesApart(connection);
+  const { ordered: files, sectionOf } = groupChangedFiles(
+    commit.files,
+    apart,
+    (file) => ({ path: commitPath(file), deleted: file.status === 'deleted' }),
+  );
+  const reached = files.slice(0, shown);
   const wanted = reached.map((file) => commitPaths(file));
   const diffs = useCommitDiffs(connection, scope, oid, parent, wanted);
   const patchOf = (file: CommitFile) => diffs.patches.get(pathKey(file));
@@ -84,6 +91,7 @@ export function CommitDocument({
           {
             ...entry,
             id: `${entry.id}:${parent}`,
+            section: sectionOf(commitPath(file)),
           },
         ];
   });
@@ -203,6 +211,7 @@ export function CommitDocument({
           <>
             <CommitHeader
               commit={commit}
+              files={files}
               branch={branch}
               counts={counts}
               total={total}
@@ -226,6 +235,7 @@ export function CommitDocument({
 
 function CommitHeader({
   commit,
+  files,
   omitted,
   patchOf,
   failed,
@@ -238,6 +248,7 @@ function CommitHeader({
   counts: ReadonlyMap<string, { added: number; removed: number }>;
   total: { added: number; removed: number } | undefined;
   commit: CommitFiles;
+  files: readonly CommitFile[];
   omitted: readonly CommitFile[];
   patchOf: (file: CommitFile) => DiffContent | undefined;
   failed: boolean;
@@ -312,7 +323,7 @@ function CommitHeader({
             className="max-h-64 divide-y overflow-y-auto border-b"
             aria-label="Changed files"
           >
-            {commit.files.map((file) => (
+            {files.map((file) => (
               <li
                 key={pathKey(file)}
                 className="flex h-8 min-w-0 items-center gap-2.5 rounded-sm pr-1.5 pl-1 text-caption leading-4"

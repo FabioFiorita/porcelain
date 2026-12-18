@@ -239,10 +239,10 @@ function ReviewGitSettingsForm({
           <AlertTitle>Choose settings for {computer.phrase}</AlertTitle>
           <AlertDescription>
             <p>
-              Spec files, Pull strategy and the archive deletions are shared by
-              every device connected to {computer.phrase}. They show this
-              device’s preferences or the defaults, and you can change them once
-              you use them for {computer.phrase}.
+              Supporting files, Pull strategy and the archive deletions are
+              shared by every device connected to {computer.phrase}. They show
+              this device’s preferences or the defaults, and you can change them
+              once you use them for {computer.phrase}.
             </p>
             <Link
               to="/settings/$section"
@@ -293,8 +293,8 @@ function ReviewGitSettingsForm({
       <SettingsSection id="changes" title="Changes">
         <SettingsGroup>
           <SwitchItem
-            label="Spec files"
-            description="Show changed spec and test files in their own collapsed list."
+            label="Supporting files"
+            description="Show code first, with tests, docs, data, assets and deleted files in their own collapsed list."
             checked={settings?.collapseSpecs}
             disabled={!editable}
             onChange={(collapseSpecs) => change({ collapseSpecs })}

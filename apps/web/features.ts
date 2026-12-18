@@ -475,8 +475,11 @@ export const features = {
         'POST /api/worktrees/:worktreeId/changes/diffs',
       ],
     },
-    'reviews.spec-files': {
-      tests: ['apps/web/spec/e2e/reviews-spec-files.e2e.ts'],
+    'reviews.supporting-files': {
+      tests: [
+        'apps/web/spec/e2e/reviews-supporting-files.e2e.ts',
+        'packages/client/src/features/changes/rules/supporting-files.spec.ts',
+      ],
       api: [
         'GET /api/worktrees/:worktreeId/changes',
         'PATCH /api/review-git-settings',
@@ -772,7 +775,7 @@ export const features = {
     'preferences.reviews-git': {
       tests: [
         'apps/web/spec/integration/settings-preferences.test.tsx',
-        'apps/web/spec/e2e/reviews-spec-files.e2e.ts',
+        'apps/web/spec/e2e/reviews-supporting-files.e2e.ts',
         'apps/server/spec/integration/access-review-git-settings.integration.ts',
         'packages/client/src/features/preferences/rules/review-git-settings.spec.ts',
         'packages/client/src/features/preferences/queries/review-git-settings.spec.ts',

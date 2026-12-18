@@ -4,7 +4,7 @@ selectors:
   - 'Changes & Git'
   - 'Use these settings for'
   - 'When archiving a review'
-  - 'Spec files'
+  - 'Supporting files'
   - 'Pull strategy'
   - 'pull-merge'
   - 'pull-rebase'
@@ -21,7 +21,7 @@ api:
 
 # preferences.reviews-git
 
-Changes & Git edits the archive deletions, Spec files and pull strategy that a computer keeps for every device connected to it.
+Changes & Git edits the archive deletions, Supporting files and pull strategy that a computer keeps for every device connected to it.
 
 ## How to get to it (user POV)
 

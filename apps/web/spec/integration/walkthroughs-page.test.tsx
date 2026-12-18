@@ -257,7 +257,7 @@ test('local edits group by step, and files the walkthrough never read stand apar
     .toBeVisible();
 });
 
-test('with Spec files on, specs outside the walkthrough get their own list', async ({
+test('tests outside the walkthrough get their own list', async ({
   repo,
   codingTool,
   render,
@@ -280,18 +280,6 @@ test('with Spec files on, specs outside the walkthrough get their own list', asy
     .toBeVisible();
   await repo.write('local-note.txt', 'not read yet\n');
   await repo.write('local-note.spec.ts', 'not read yet either\n');
-  const review = app.location();
-  await app.navigate('/settings/git');
-  await page
-    .getByRole('button', {
-      name: 'Use these settings for this computer',
-      exact: true,
-    })
-    .click();
-  const setting = page.getByRole('switch', { name: 'Spec files', exact: true });
-  await setting.click();
-  await expect.element(setting).toBeChecked();
-  await app.navigate(review);
   const sidebar = page.getByRole('complementary', {
     name: 'Review sidebar',
     exact: true,
@@ -300,7 +288,7 @@ test('with Spec files on, specs outside the walkthrough get their own list', asy
   await sidebar.getByText(/^Other changed files \(/).click();
   const specRow = sidebar.getByText(/local-note\.spec\.ts/).first();
   await expect.element(specRow).not.toBeInTheDocument();
-  await sidebar.getByText('Specs (1)', { exact: true }).click();
+  await sidebar.getByText('Supporting files (1)', { exact: true }).click();
   await expect.element(specRow).toBeVisible();
   await expect
     .element(sidebar.getByText(/local-note\.txt/).first())

@@ -13,7 +13,7 @@ import {
   ChevronDownIcon,
   FileDiffIcon,
   FileTextIcon,
-  FlaskConicalIcon,
+  FilesIcon,
   GitBranchIcon,
   GitPullRequestIcon,
   GitCommitHorizontalIcon,
@@ -98,13 +98,19 @@ function describeTab(key: string) {
       return {
         Icon: FileDiffIcon,
         title: 'All changes',
-        hint: 'Every changed file, including specs',
+        hint: 'Every changed file',
       };
-    case 'specs':
+    case 'code':
       return {
-        Icon: FlaskConicalIcon,
-        title: 'Specs',
-        hint: 'Changed spec and test files',
+        Icon: FileCodeIcon,
+        title: 'Code changes',
+        hint: 'Uncommitted changes without supporting files',
+      };
+    case 'supporting':
+      return {
+        Icon: FilesIcon,
+        title: 'Supporting files',
+        hint: 'Changed tests, docs, data, assets and deleted files',
       };
     case 'change':
     case 'branch-file': {
@@ -130,6 +136,12 @@ function describeTab(key: string) {
         Icon: GitCommitHorizontalIcon,
         title: shortOid(ref.oid),
         hint: `Commit ${ref.oid}`,
+      };
+    case 'branch-code':
+      return {
+        Icon: FileCodeIcon,
+        title: 'Branch code changes',
+        hint: 'Branch changes without supporting files',
       };
     case 'branch':
       return {

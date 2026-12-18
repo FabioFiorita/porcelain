@@ -38,11 +38,7 @@ function legacyReviewGitSettings(
       saved.pullStrategy,
       defaultReviewGitSettings.pullStrategy,
     ),
-    collapseSpecs: savedField(
-      legacy.collapseSpecs,
-      saved.collapseSpecs,
-      defaultReviewGitSettings.collapseSpecs,
-    ),
+    collapseSpecs: defaultReviewGitSettings.collapseSpecs,
     archiveDeleteWorktree: savedField(
       legacy.archiveDeleteWorktree,
       saved.archiveDeleteWorktree,
@@ -115,12 +111,15 @@ export const preferencesSchema = Schema.Unknown.pipe(
               ? 'source'
               : defaultPreferences.documentsDefault,
           ),
-          reviewGitSettingsImportCandidate: Option.getOrElse(
-            Schema.decodeUnknownOption(reviewGitSettingsSchema)(
-              saved.reviewGitSettingsImportCandidate,
+          reviewGitSettingsImportCandidate: {
+            ...Option.getOrElse(
+              Schema.decodeUnknownOption(reviewGitSettingsSchema)(
+                saved.reviewGitSettingsImportCandidate,
+              ),
+              () => legacyReviewGitSettings(saved),
             ),
-            () => legacyReviewGitSettings(saved),
-          ),
+            collapseSpecs: defaultReviewGitSettings.collapseSpecs,
+          },
         };
       },
       encode: (preferences) => preferences,
