@@ -1,28 +1,22 @@
-import { Redacted } from 'effect';
+import { Cause, Redacted } from 'effect';
 import type { FailureReport } from '../ports/logger.ts';
 
 export function failureFields(input: FailureReport) {
   const { error, ...fields } = input;
-  const failure =
-    error instanceof Error
-      ? {
-          name: error.name,
-          details: Redacted.make({
-            message: error.message,
-            stack: error.stack,
-          }),
-        }
-      : { name: typeof error, details: Redacted.make(error) };
   return {
     ...fields,
     ...(input.kind === 'request' ? { url: Redacted.make(input.url) } : {}),
-    error: failure,
+    error: {
+      name: error instanceof Error ? error.name : typeof error,
+      details: Cause.pretty(Cause.die(error)),
+    },
   };
 }
 
 const sensitiveField =
   /^(?:authorization|cookie|set-cookie|credential|password|secret|token|code|ticket|cause|url)$/i;
-const credentialToken = /\bpc[ptd]_[A-Za-z0-9_-]+/g;
+const credentialTokens =
+  /\b(?:pc[ptd]_|gh[pousr]_|github_pat_)[A-Za-z0-9_-]+|(?<=\b(?:bearer|basic) )[A-Za-z0-9+/=._~-]+|(?<=:\/\/)[^\s/]+(?=@)|(?<=[?&#](?:c|code|ticket|token)=)[^\s&#"']+/gi;
 
 export function redactedLogValue(
   value: unknown,
@@ -30,7 +24,7 @@ export function redactedLogValue(
 ): unknown {
   if (Redacted.isRedacted(value)) return '<redacted>';
   if (typeof value === 'string')
-    return value.replace(credentialToken, '<redacted>');
+    return value.replace(credentialTokens, '<redacted>');
   if (value !== null && typeof value === 'object') {
     if (ancestors.has(value)) return '[Circular]';
     ancestors.add(value);
