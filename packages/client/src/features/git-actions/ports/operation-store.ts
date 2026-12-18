@@ -26,10 +26,7 @@ export class OperationStore extends Context.Service<
       key: string,
       operation: Operation | null,
     ) => Effect.Effect<void>;
-    readonly clear: (
-      key: string,
-      missingRequestId?: string,
-    ) => Effect.Effect<boolean>;
+    readonly clear: (key: string) => Effect.Effect<boolean>;
     readonly accept: (receipt: Receipt) => Effect.Effect<boolean>;
     readonly wait: (
       key: string,

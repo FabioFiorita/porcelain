@@ -123,8 +123,7 @@ function setup(
       execute(command, request),
     recovery: recover,
     recover: () => execute(recover, undefined),
-    startNew: (missingRequestId?: string) =>
-      execute(startNew, missingRequestId),
+    startNew: () => execute(startNew, undefined),
     close: async () => {
       registry.dispose();
       await lifetime.close();
@@ -214,43 +213,7 @@ it('follows a running recovery receipt until the terminal result is delivered', 
   }
 });
 
-it('keeps an unanswered operation blocked when its receipt is missing instead of submitting it again', async () => {
-  let writes = 0;
-  let reads = 0;
-  const subject = setup((path) => {
-    if (path.endsWith(`/git/receipts/${requestId}`)) {
-      reads++;
-      return Promise.resolve(
-        Response.json(
-          {
-            statusCode: 404,
-            error: 'Not Found',
-            message: 'Git action receipt not found',
-          },
-          { status: 404 },
-        ),
-      );
-    }
-    writes++;
-    return Promise.reject(new Error('Lost response'));
-  });
-  try {
-    await expect(subject.run()).rejects.toThrow('Could not reach Porcelain');
-    await expect(subject.recover()).rejects.toThrow(
-      'This operation was not submitted again.',
-    );
-    await expect(subject.run()).rejects.toThrow('Check the existing receipt');
-    expect(writes).toBe(1);
-    expect(reads).toBe(1);
-    expect(
-      subject.operations.state.value.operations.get(subject.key)?.requestId,
-    ).toBe(requestId);
-  } finally {
-    await subject.close();
-  }
-});
-
-it('clears the checked missing receipt without sending another Git write', async () => {
+it('settles an action the server no longer knows as unconfirmed, without submitting it again', async () => {
   let writes = 0;
   const subject = setup((path) => {
     if (path.endsWith(`/git/receipts/${requestId}`))
@@ -269,22 +232,23 @@ it('clears the checked missing receipt without sending another Git write', async
   });
   try {
     await expect(subject.run()).rejects.toThrow('Could not reach Porcelain');
-    const missing: unknown = await subject
-      .recover()
-      .catch((error: unknown) => error);
-    expect(missing).toMatchObject({ reason: 'receipt-unavailable', requestId });
-    expect(await subject.startNew(nextRequestId)).toBe(false);
-    expect(await subject.startNew(requestId)).toBe(true);
-    expect(
-      subject.operations.state.value.operations.get(subject.key),
-    ).toBeUndefined();
+    await expect(subject.recover()).resolves.toMatchObject({
+      requestId,
+      action: 'commit',
+      state: 'interrupted',
+      message:
+        'Porcelain lost track of this Git action. Check the repository before trying again.',
+    });
     expect(writes).toBe(1);
+    expect(await subject.startNew()).toBe(true);
+    await expect(subject.run()).rejects.toThrow('Could not reach Porcelain');
+    expect(writes).toBe(2);
   } finally {
     await subject.close();
   }
 });
 
-it('recovers a lost sidebar branch-switch response with the original durable request and receipt identity', async () => {
+it('recovers a lost sidebar branch-switch response with the original request and receipt identity', async () => {
   const sent: string[] = [];
   const reads: string[] = [];
   const switched = {

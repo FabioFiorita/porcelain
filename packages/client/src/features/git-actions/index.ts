@@ -8,7 +8,6 @@ export { operationKey, isTerminal } from './store/operations.ts';
 export {
   runGitAction,
   recoverGitAction,
-  GitOperationStateError,
   readGitActionCommands,
 } from './commands/git-action-controller.ts';
 

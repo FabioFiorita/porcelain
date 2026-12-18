@@ -1,3 +1,4 @@
+import { isTerminal } from '@porcelain/client/git-actions';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { Cause } from 'effect';
@@ -37,7 +38,6 @@ import {
   changedSinceLookedText,
   gitErrorMessage,
   receiptFailed,
-  receiptSettled,
   receiptWords,
 } from '@porcelain/client/git-actions/rules';
 import type { GitActionStatus } from '@porcelain/client/git-actions/rules';
@@ -364,7 +364,7 @@ function ActionForm({
           Look again
         </Button>
       )}
-      {git.operation && !busy && !(outcome && receiptSettled(outcome)) && (
+      {git.operation && !busy && !(outcome && isTerminal(outcome)) && (
         <Button
           type="button"
           variant="outline"
@@ -372,17 +372,6 @@ function ActionForm({
           onClick={git.checkOutcome}
         >
           Check outcome
-        </Button>
-      )}
-      {git.clearUnconfirmed && (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start"
-          disabled={busy || Boolean(writeBlock)}
-          onClick={git.clearUnconfirmed}
-        >
-          Clear unconfirmed action
         </Button>
       )}
       <Button

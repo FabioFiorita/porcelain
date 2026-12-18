@@ -47,18 +47,9 @@ export const operationStoreLayer = Layer.effect(
     return {
       state,
       set: put,
-      clear: Effect.fn('OperationStore.clear')(function* (
-        key: string,
-        missingRequestId?: string,
-      ) {
+      clear: Effect.fn('OperationStore.clear')(function* (key: string) {
         const current = state.value.operations.get(key);
-        if (
-          !current ||
-          (current.receipt
-            ? !isTerminal(current.receipt)
-            : current.requestId !== missingRequestId)
-        )
-          return false;
+        if (!current?.receipt || !isTerminal(current.receipt)) return false;
         yield* put(key, null);
         return true;
       }),
