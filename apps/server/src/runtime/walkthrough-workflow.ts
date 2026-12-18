@@ -6,13 +6,9 @@ import {
   Effect,
   Exit,
   Layer,
-  Schedule,
-  Schema,
   Scope,
   Semaphore,
 } from 'effect';
-import { Activity, Workflow, WorkflowEngine } from 'effect/workflow';
-import { ClusterSchema } from 'effect/cluster';
 import { WalkthroughStore } from '@porcelain/walkthroughs/ports';
 import {
   WriteWalkthroughService,
@@ -22,12 +18,7 @@ import {
 import { WalkthroughQueue } from '../ports/walkthrough-queue.ts';
 import { WalkthroughAnswerQueue } from '../ports/walkthrough-answer-queue.ts';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
-const workflow = Workflow.make('PorcelainWalkthroughV1', {
-  payload: { id: Schema.String },
-  success: Schema.Void,
-  error: Schema.Never,
-  idempotencyKey: ({ id }) => id,
-});
+
 export class WalkthroughWorkflow extends Context.Service<
   WalkthroughWorkflow,
   {
@@ -40,7 +31,6 @@ export class WalkthroughWorkflow extends Context.Service<
     Effect.gen(function* () {
       const lanes = yield* Lanes;
       const keys = yield* LaneKeys;
-      const engine = yield* WorkflowEngine.WorkflowEngine;
       const store = yield* WalkthroughStore;
       const writer = yield* WriteWalkthroughService;
       const begin = yield* BeginWalkthroughService;
@@ -52,52 +42,45 @@ export class WalkthroughWorkflow extends Context.Service<
         Scope.close(scope, Exit.void),
       );
       yield* Effect.addFinalizer(() => stop());
-      yield* engine
-        .register(workflow, ({ id }) =>
-          Activity.make({
-            name: 'WriteWalkthroughV1',
-            success: Schema.Void,
-            error: Schema.Never,
-            interruptRetryPolicy: Schedule.recurs(0),
-            execute: serial.withPermits(1)(
-              lanes.run(
-                keys.walkthroughs(),
-                'write',
-                () =>
-                  Effect.gen(function* () {
-                    const job = (yield* store.listPending()).find(
-                      (item) => item.run.id === id,
-                    );
-                    if (!job || job.run.state.status !== 'queued') return;
-                    if (!(yield* begin.execute(id))) return;
-                    yield* events.execute({ worktreeId: job.run.worktreeId });
-                    yield* writer
-                      .execute(job, (activity) =>
-                        events.execute({
-                          worktreeId: job.run.worktreeId,
-                          ...(activity === undefined ? {} : { activity }),
-                        }),
-                      )
-                      .pipe(
-                        Effect.ensuring(
-                          events.execute({
-                            worktreeId: job.run.worktreeId,
-                          }),
-                        ),
-                      );
-                  }),
-                { deadlineMs: 46 * 60 * 1000 },
-              ),
-            ),
-          }).annotate(ClusterSchema.WithTransaction, false),
-        )
-        .pipe(Scope.provide(scope));
+      const write = (id: string) =>
+        serial.withPermits(1)(
+          lanes.run(
+            keys.walkthroughs(),
+            'write',
+            () =>
+              Effect.gen(function* () {
+                const job = (yield* store.listPending()).find(
+                  (item) => item.run.id === id,
+                );
+                if (!job || job.run.state.status !== 'queued') return;
+                if (!(yield* begin.execute(id))) return;
+                yield* events.execute({ worktreeId: job.run.worktreeId });
+                yield* writer
+                  .execute(job, (activity) =>
+                    events.execute({
+                      worktreeId: job.run.worktreeId,
+                      ...(activity === undefined ? {} : { activity }),
+                    }),
+                  )
+                  .pipe(
+                    Effect.ensuring(
+                      events.execute({
+                        worktreeId: job.run.worktreeId,
+                      }),
+                    ),
+                  );
+              }),
+            { deadlineMs: 46 * 60 * 1000 },
+          ),
+        );
       const execute = Effect.fn('WalkthroughWorkflow.execute')(function* (
         id: string,
       ) {
-        yield* workflow
-          .execute({ id }, { discard: true })
-          .pipe(Effect.provideService(WorkflowEngine.WorkflowEngine, engine));
+        yield* write(id).pipe(
+          Effect.interruptible,
+          Effect.forkIn(scope),
+          Effect.asVoid,
+        );
       });
       const answerNext = Effect.fn('WalkthroughWorkflow.answerNext')(
         function* () {

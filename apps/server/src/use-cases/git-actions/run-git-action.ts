@@ -70,6 +70,7 @@ export class RunGitActionUseCase extends Context.Service<
                     Effect.ensuring(
                       queue.execute({
                         requestId: accepted.receipt.requestId,
+                        acceptedAt: accepted.receipt.acceptedAt,
                       }),
                     ),
                   );

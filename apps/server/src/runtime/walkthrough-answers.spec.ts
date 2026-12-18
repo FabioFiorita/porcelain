@@ -3,7 +3,6 @@ import { withReadLease } from '@porcelain/effects';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Effect, Layer, ManagedRuntime, Schema } from 'effect';
-import { WorkflowEngine } from 'effect/workflow';
 import { NodeServices } from '@effect/platform-node';
 import { expect, it } from 'vite-plus/test';
 import { storageLayer } from '@porcelain/storage';
@@ -149,7 +148,6 @@ async function fixture(
     );
     return WalkthroughWorkflow.layer.pipe(
       Layer.provideMerge(services),
-      Layer.provide(WorkflowEngine.layerMemory),
       Layer.provide(
         Layer.succeed(AnnounceWalkthroughUseCasePort, {
           execute: () => Effect.void,

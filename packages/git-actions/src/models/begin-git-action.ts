@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { gitActionRunSchema } from './git-action-run.ts';
 
-export const beginGitActionInputSchema = Schema.Struct({
+const beginGitActionInputSchema = Schema.Struct({
   requestId: Schema.String,
   acceptedAt: Schema.String,
 });

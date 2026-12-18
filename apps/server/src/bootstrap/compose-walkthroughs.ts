@@ -11,9 +11,8 @@ import { ReadInventoryUseCasePort } from '../ports/read-inventory-use-case-port.
 import type { ReadInventoryUseCase } from '../use-cases/projects/read-inventory.ts';
 import type { ListProjectPullRequestsUseCase } from '../use-cases/reviews/list-project-pull-requests.ts';
 import { PollAutomaticWalkthroughsUseCase } from '../use-cases/walkthroughs/poll-automatic-walkthroughs.ts';
-import { Context, Duration, Effect, Layer } from 'effect';
-import { ClusterWorkflowEngine, SingleRunner } from 'effect/cluster';
-import { NodeCrypto, NodeServices } from '@effect/platform-node';
+import { Context, Effect, Layer } from 'effect';
+import { NodeServices } from '@effect/platform-node';
 import {
   ReadWalkthroughWriterSettingsService,
   SaveDefaultWalkthroughWriterService,
@@ -142,20 +141,7 @@ export function composeWalkthroughs(
     Layer.provideMerge(ReadWalkthroughTargetService.layer),
     Layer.provideMerge(ports),
   );
-  const engine = ClusterWorkflowEngine.layer.pipe(
-    Layer.provideMerge(
-      SingleRunner.layer({
-        runnerStorage: 'memory',
-        shardingConfig: { entityTerminationTimeout: Duration.zero },
-      }),
-    ),
-    Layer.provide(NodeCrypto.layerDigest),
-    Layer.orDie,
-  );
-  const workflow = WalkthroughWorkflow.layer.pipe(
-    Layer.provideMerge(services),
-    Layer.provideMerge(engine),
-  );
+  const workflow = WalkthroughWorkflow.layer.pipe(Layer.provideMerge(services));
   const operations = Layer.mergeAll(
     ReadWalkthroughWriterSettingsUseCase.layer,
     ChangeWriterProfileUseCase.layer,
