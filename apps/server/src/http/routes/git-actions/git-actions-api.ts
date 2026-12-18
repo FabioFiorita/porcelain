@@ -8,7 +8,6 @@ import type { Context } from 'effect';
 import { Effect, Layer, Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 import { HttpApiBuilder } from 'effect/http-api';
-import { type DismissInterruptedGitActionUseCase } from '../../../use-cases/git-actions/dismiss-interrupted-git-action.ts';
 import { type GenerateCommitDraftUseCase } from '../../../use-cases/git-actions/generate-commit-draft.ts';
 import { type ListCommitModelsUseCase } from '../../../use-cases/git-actions/list-commit-models.ts';
 import { type ReadGitActionReceiptUseCase } from '../../../use-cases/git-actions/read-git-action-receipt.ts';
@@ -16,10 +15,6 @@ import { type RunGitActionUseCase } from '../../../use-cases/git-actions/run-git
 import { gitActionReceiptStatus } from '../../status-policy.ts';
 
 type GitActionsUseCases = {
-  dismissInterruptedGitAction: Pick<
-    Context.Service.Shape<typeof DismissInterruptedGitActionUseCase>,
-    'execute'
-  >;
   generateCommitDraft: Pick<
     Context.Service.Shape<typeof GenerateCommitDraftUseCase>,
     'execute'
@@ -44,9 +39,6 @@ export function gitActionsRoutes(useCases: GitActionsUseCases) {
     'gitActions',
     (handlers) =>
       handlers
-        .handle('dismissInterruptedGitAction', ({ params }) =>
-          useCases.dismissInterruptedGitAction.execute(params),
-        )
         .handle('generateCommitDraft', ({ params, payload }) =>
           useCases.generateCommitDraft.execute({ ...params, ...payload }),
         )

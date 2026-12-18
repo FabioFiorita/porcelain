@@ -11,7 +11,6 @@ import { DraftCommentRow } from '../src/db/models/draft-comments.ts';
 import { EnvironmentIconRow } from '../src/db/models/environment-icon.ts';
 import { EnvironmentNameRow } from '../src/db/models/environment-name.ts';
 import { EnvironmentRow } from '../src/db/models/environment.ts';
-import { GitActionReceiptRow } from '../src/db/models/git-action-receipts.ts';
 import { InventoryProjectRow } from '../src/db/models/inventory-projects.ts';
 import { PairingGrantRow } from '../src/db/models/pairing-grants.ts';
 import { FilePreferenceRow } from '../src/db/models/project-file-preferences.ts';
@@ -36,7 +35,6 @@ const models = [
   EnvironmentIconRow,
   EnvironmentNameRow,
   EnvironmentRow,
-  GitActionReceiptRow,
   InventoryProjectRow,
   PairingGrantRow,
   FilePreferenceRow,

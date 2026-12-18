@@ -1,10 +1,7 @@
 import { Context, type Cause, type Effect } from 'effect';
 import type { ConnectionRoute, Remote } from '../rules/remotes.ts';
 
-export type MissingCredentialRemote = Pick<
-  Remote,
-  'environmentId' | 'name' | 'operationIdentity'
-> & {
+export type MissingCredentialRemote = Pick<Remote, 'environmentId' | 'name'> & {
   readonly routes: readonly Pick<ConnectionRoute, 'address' | 'deviceId'>[];
 };
 

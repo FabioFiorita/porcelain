@@ -1,6 +1,6 @@
 import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 
-import { Cause, Deferred, Effect, Exit, Fiber, Schema } from 'effect';
+import { Effect, Fiber } from 'effect';
 import { expect, it } from 'vite-plus/test';
 import type {
   RunGitActionRequest,
@@ -37,37 +37,6 @@ const receipt: RunGitActionResponse = {
   acceptedAt: '2026-10-05T10:00:00.000Z',
 };
 const key = operationKey(scope, 'fetch');
-const persistedIdentities = Schema.decodeUnknownSync(
-  Schema.fromJsonString(
-    Schema.Array(
-      Schema.Struct({
-        requestId: Schema.String,
-        projectId: Schema.String,
-        worktreeId: Schema.String,
-      }),
-    ),
-  ),
-);
-
-it('restores the unanswered request with its original identity and removes persistence after confirmation', async () => {
-  const { retained, persistence } = memoryPersistence();
-  const { store } = operationStoreFixture(persistence);
-  await Effect.runPromise(store.set(key, { ...scope, requestId, request }));
-  await Effect.runPromise(store.accept(receipt));
-  const { store: restored } = operationStoreFixture(persistence);
-  expect(restored.state.value.operations.get(key)).toEqual({
-    ...scope,
-    requestId,
-    request,
-  });
-  expect(
-    await Effect.runPromise(
-      restored.accept({ ...receipt, state: 'succeeded' }),
-    ),
-  ).toBe(true);
-  expect(retained.has('operations')).toBe(false);
-});
-
 it('refuses foreign and regressing receipts without changing a confirmed operation', async () => {
   const { store } = operationStoreFixture();
   await Effect.runPromise(store.set(key, { ...scope, requestId, request }));
@@ -101,7 +70,7 @@ it('rejects the old waiter when its retained request is replaced', async () => {
   expect(store.state.value.operations.get(key)?.requestId).toBe(nextId);
 });
 
-it('interrupts waiting without deleting the durable operation', async () => {
+it('interrupts waiting without forgetting the operation', async () => {
   const { store, fiber } = await waitingOperation();
   await Effect.runPromise(Fiber.interrupt(fiber));
   expect(store.state.value.operations.get(key)?.request).toEqual(request);
@@ -113,211 +82,8 @@ it('interrupts waiting without deleting the durable operation', async () => {
   ).resolves.toMatchObject({ requestId, state: 'succeeded' });
 });
 
-it.each(['unreadable-json', '{}', '[{"requestId":"lost"}]'])(
-  'refuses new writes without overwriting invalid recovery data: %s',
-  async (saved) => {
-    let writes = 0;
-    const store = operationStoreFixture({
-      key: 'operations',
-      storage: {
-        getItem: () => saved,
-        setItem: () => {
-          writes += 1;
-        },
-        removeItem: () => {
-          writes += 1;
-        },
-      },
-    }).store;
-    await expect(
-      Effect.runPromise(store.set(key, { ...scope, requestId, request })),
-    ).rejects.toThrow('Could not restore pending Git operations');
-    expect(writes).toBe(0);
-    expect([...store.state.value.operations.values()]).toEqual([]);
-  },
-);
-
-it('keeps the running request recoverable when confirmation cannot remove its persisted record', async () => {
-  const retained = new Map<string, string>();
-  let full = true;
-  const store = operationStoreFixture({
-    key: 'operations',
-    storage: {
-      getItem: (name) => retained.get(name) ?? null,
-      setItem: (name, value) => {
-        retained.set(name, value);
-      },
-      removeItem: (name) => {
-        if (full) throw new Error('Storage unavailable');
-        retained.delete(name);
-      },
-    },
-  }).store;
-  await Effect.runPromise(store.set(key, { ...scope, requestId, request }));
-  await Effect.runPromise(store.accept(receipt));
-  const original = retained.get('operations');
-  await expect(
-    Effect.runPromise(store.accept({ ...receipt, state: 'succeeded' })),
-  ).rejects.toThrow('Could not save the Git operation');
-  expect(store.state.value.operations.get(key)?.receipt?.state).toBe('running');
-  expect(retained.get('operations')).toBe(original);
-  full = false;
-  expect(
-    await Effect.runPromise(store.accept({ ...receipt, state: 'succeeded' })),
-  ).toBe(true);
-  expect(retained.has('operations')).toBe(false);
-});
-
-it('keeps unanswered requests on disk when a connection closes and refuses a late mutation', async () => {
-  const { persistence } = memoryPersistence();
-  const { store, runtime } = operationStoreFixture(persistence);
-  await Effect.runPromise(store.set(key, { ...scope, requestId, request }));
-  const waiting = Effect.runFork(store.wait(key, requestId));
-  await runtime.dispose();
-  await expect(Effect.runPromise(Fiber.join(waiting))).rejects.toThrow(
-    'connected context changed',
-  );
-  const late = await Effect.runPromiseExit(store.set(key, null));
-  expect(Exit.isFailure(late) && Cause.hasInterrupts(late.cause)).toBe(true);
-  const { store: reopened } = operationStoreFixture(persistence);
-  expect(reopened.state.value.operations.get(key)).toEqual({
-    ...scope,
-    requestId,
-    request,
-  });
-});
-
-it('serializes storage admission so concurrent requests retain both identities', async () => {
-  const entered = Deferred.makeUnsafe<void>();
-  const release = Deferred.makeUnsafe<void>();
-  const writes: string[] = [];
-  const { store } = operationStoreFixture(undefined, {
-    read: () => Effect.succeed(null),
-    write: (text) =>
-      Effect.gen(function* () {
-        writes.push(text);
-        if (writes.length === 1) {
-          yield* Deferred.succeed(entered, undefined);
-          yield* Deferred.await(release);
-        }
-      }),
-    clear: () => Effect.void,
-  });
-  const first = Effect.runFork(
-    store.set(key, { ...scope, requestId, request }),
-  );
-  await Effect.runPromise(Deferred.await(entered));
-  const secondScope = { ...scope, projectId: nextId };
-  const second = Effect.runFork(
-    store.set(operationKey(secondScope, 'fetch'), {
-      ...secondScope,
-      requestId: nextId,
-      request: { ...request, requestId: nextId },
-    }),
-  );
-  expect(writes).toHaveLength(1);
-  expect(store.state.value.operations.size).toBe(0);
-  await Effect.runPromise(Deferred.succeed(release, undefined));
-  await Effect.runPromise(Fiber.join(first));
-  await Effect.runPromise(Fiber.join(second));
-  expect(
-    writes.map((text) =>
-      persistedIdentities(text).map((operation) => operation.requestId),
-    ),
-  ).toEqual([[requestId], [requestId, nextId]]);
-  expect(
-    [...store.state.value.operations.values()].map(
-      (operation) => operation.requestId,
-    ),
-  ).toEqual([requestId, nextId]);
-});
-
-it('drains an admitted storage write and publishes its recoverable identity before caller interruption returns', async () => {
-  const { store, entered, release, retained } = blockedOperation();
-  const controller = new AbortController();
-  let settled = false;
-  const writing = Effect.runPromiseExit(
-    store.set(key, { ...scope, requestId, request }),
-    { signal: controller.signal },
-  ).then((exit) => {
-    settled = true;
-    return exit;
-  });
-  await Effect.runPromise(Deferred.await(entered));
-  controller.abort();
-  expect(settled).toBe(false);
-  expect(store.state.value.operations.size).toBe(0);
-  await Effect.runPromise(Deferred.succeed(release, undefined));
-  expect(Exit.hasInterrupts(await writing)).toBe(true);
-  expect(persistedIdentities(retained() ?? '[]')).toMatchObject([
-    { requestId, projectId: scope.projectId, worktreeId: scope.worktreeId },
-  ]);
-  expect(store.state.value.operations.get(key)?.requestId).toBe(requestId);
-});
-
-it('drains a pending storage write before disposing the connection and retains its recovery record', async () => {
-  const { store, runtime, entered, release, retained } = blockedOperation();
-  const writing = Effect.runPromise(
-    store.set(key, { ...scope, requestId, request }),
-  );
-  await Effect.runPromise(Deferred.await(entered));
-  let disposed = false;
-  const closing = runtime.dispose().then(() => {
-    disposed = true;
-  });
-  expect(disposed).toBe(false);
-  expect(store.state.value.closed).toBe(false);
-  await Effect.runPromise(Deferred.succeed(release, undefined));
-  await writing;
-  await closing;
-  expect(persistedIdentities(retained() ?? '[]')).toEqual([
-    { requestId, projectId: scope.projectId, worktreeId: scope.worktreeId },
-  ]);
-  expect(store.state.value).toMatchObject({
-    closed: true,
-    operations: new Map(),
-  });
-  expect(
-    Exit.hasInterrupts(await Effect.runPromiseExit(store.set(key, null))),
-  ).toBe(true);
-});
-
-function memoryPersistence() {
-  const retained = new Map<string, string>();
-  return {
-    retained,
-    persistence: {
-      key: 'operations',
-      storage: {
-        getItem: (name: string) => retained.get(name) ?? null,
-        setItem: (name: string, value: string) => {
-          retained.set(name, value);
-        },
-        removeItem: (name: string) => {
-          retained.delete(name);
-        },
-      },
-    },
-  };
-}
 async function waitingOperation() {
   const { store } = operationStoreFixture();
   await Effect.runPromise(store.set(key, { ...scope, requestId, request }));
   return { store, fiber: Effect.runFork(store.wait(key, requestId)) };
-}
-function blockedOperation() {
-  const entered = Deferred.makeUnsafe<void>();
-  const release = Deferred.makeUnsafe<void>();
-  let retained: string | undefined;
-  const fixture = operationStoreFixture(undefined, {
-    read: () => Effect.succeed(null),
-    write: (text) =>
-      Effect.gen(function* () {
-        yield* Deferred.succeed(entered, undefined);
-        yield* Deferred.await(release);
-        retained = text;
-      }),
-    clear: () => Effect.void,
-  });
-  return { ...fixture, entered, release, retained: () => retained };
 }

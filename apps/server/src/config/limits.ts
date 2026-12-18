@@ -113,7 +113,7 @@ export type Limits = {
   gitActions: {
     deadlineMs: number;
     processDeadlineMs: number;
-    receipts: { retentionMs: number };
+    receipts: { maxReceipts: number };
     progress: { progressLines: number };
     commitDraft: {
       maxComparisons: number;
@@ -295,7 +295,7 @@ export const LIMITS: Limits = {
   gitActions: {
     deadlineMs: 2 * MINUTE_MS,
     processDeadlineMs: 2 * MINUTE_MS,
-    receipts: { retentionMs: 30 * DAY_MS },
+    receipts: { maxReceipts: 200 },
     progress: { progressLines: 200 },
     commitDraft: {
       maxComparisons: 200,

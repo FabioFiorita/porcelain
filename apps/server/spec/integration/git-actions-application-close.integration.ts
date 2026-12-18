@@ -2,7 +2,7 @@ import { expect } from 'vite-plus/test';
 import { closeRunningCommit } from '../kit/application-close.ts';
 import { test } from '../kit/server-test.ts';
 
-test('closing twice while a commit hook runs stops the hook and records it interrupted before either close returns', async () => {
+test('closing twice while a commit hook runs stops the hook before either close returns and the restarted server has forgotten it', async () => {
   const observed = await closeRunningCommit();
   expect(
     observed.hookRunningWhenSettled,
@@ -17,8 +17,5 @@ test('closing twice while a commit hook runs stops the hook and records it inter
     'both closes return once shutdown completes',
   ).toEqual(['first-close-returned', 'second-close-returned']);
   expect(observed.headCount).toBe('1\n');
-  expect(observed.restarted).toMatchObject({
-    state: 'interrupted',
-    reason: 'OUTCOME_UNKNOWN',
-  });
+  expect(observed.afterRestart).toBe('GitActionNotFoundError');
 });

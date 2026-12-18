@@ -126,19 +126,9 @@ export const runGitActionRejectedResponseSchema = Schema.Union([
 export const readGitActionReceiptParamsSchema = gitActionRequestParamsSchema;
 export const readGitActionReceiptResponseSchema = gitActionReceiptSchema;
 
-export const dismissInterruptedGitActionParamsSchema =
-  gitActionRequestParamsSchema;
-export const dismissInterruptedGitActionResponseSchema = Schema.Struct({
-  dismissed: Schema.Literal(true),
-});
-
 export type RunGitActionRequest = typeof runGitActionRequestSchema.Type;
 export type RunGitActionResponse = typeof runGitActionResponseSchema.Type;
 export type ReadGitActionReceiptParams =
   typeof readGitActionReceiptParamsSchema.Type;
 export type ReadGitActionReceiptResponse =
   typeof readGitActionReceiptResponseSchema.Type;
-export type DismissInterruptedGitActionParams =
-  typeof dismissInterruptedGitActionParamsSchema.Type;
-export type DismissInterruptedGitActionResponse =
-  typeof dismissInterruptedGitActionResponseSchema.Type;

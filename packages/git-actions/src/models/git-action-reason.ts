@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-export const gitActionReasonSchema = Schema.Union([
+const gitActionReasonSchema = Schema.Union([
   Schema.Literal('CHANGED_SINCE_LOOKED'),
   Schema.Literal('STALE_PREPARATION'),
   Schema.Literal('REQUEST_MISMATCH'),

@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 import { nullableAsUndefined } from '../shared/schema.ts';
 import { fingerprintSchema } from '../shared/fingerprint.ts';
-import { gitActionSchema } from '../shared/git-action-receipt.ts';
 import { oidSchema } from '../shared/oid.ts';
 import { relativePathSchema } from '../shared/relative-path.ts';
 import { worktreeIdSchema } from '../shared/schema.ts';
@@ -28,12 +27,6 @@ export const readChangesResponseSchema = Schema.Struct({
   inProgress: nullableAsUndefined(Schema.Literals(['merge', 'rebase'])),
   mergeHeadOid: nullableAsUndefined(oidSchema),
   branch: nullableAsUndefined(gitBranchSummarySchema),
-  interrupted: Schema.optional(
-    Schema.Struct({
-      requestId: Schema.String.check(Schema.isUUID()),
-      action: gitActionSchema,
-    }),
-  ),
   changes: Schema.Array(fileChangeSchema).check(
     Schema.isMaxLength(CHANGED_PATHS),
   ),

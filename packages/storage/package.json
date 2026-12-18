@@ -14,7 +14,6 @@
     "@effect/platform-node": "4.1.2",
     "@effect/sql-sqlite-node": "4.1.2",
     "@porcelain/access": "workspace:*",
-    "@porcelain/git-actions": "workspace:*",
     "@porcelain/projects": "workspace:*",
     "@porcelain/reviews": "workspace:*",
     "@porcelain/walkthroughs": "workspace:*",

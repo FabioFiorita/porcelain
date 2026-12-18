@@ -32,9 +32,6 @@ export function expectationFor(
 export const receiptFailed = (receipt: Receipt) =>
   !['succeeded', 'no-change'].includes(receipt.state);
 
-export const receiptSettled = (receipt: Receipt) =>
-  !['running', 'interrupted'].includes(receipt.state);
-
 const stateWords: Record<Receipt['state'], string> = {
   running: 'Git is still working.',
   succeeded: 'Git finished.',

@@ -1,7 +1,6 @@
 import { GitStatusReads } from '../ports/git-status-reads.ts';
 import { ReadTextFileService } from '@porcelain/files/services';
 import { ReadEnvironmentService } from '@porcelain/access/services';
-import { ReadInterruptedGitActionService } from '@porcelain/git-actions/services';
 import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
 import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts';
@@ -85,10 +84,6 @@ export function composeChanges(
     Layer.succeed(BranchRangeReader, branchRangeReader),
     Layer.succeed(ReadWorktreeStatusService, readWorktreeStatus),
     Layer.succeed(ReadChangeFingerprintsService, readChangeFingerprints),
-    Layer.succeed(
-      ReadInterruptedGitActionService,
-      shared.readInterruptedGitAction,
-    ),
     Layer.succeed(ReadEnvironmentService, readEnvironment),
     Layer.succeed(ReadChangeDiffsService, readChangeDiffs),
     Layer.succeed(ReadTextFileService, shared.readTextFileService),

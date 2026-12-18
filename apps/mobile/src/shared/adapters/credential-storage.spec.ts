@@ -127,14 +127,13 @@ describe('mobile saved credentials', () => {
       ),
     ).toEqual(['a', 'b']);
   });
-  it('repairs only the missing key and preserves the valid computer and operation identity', async () => {
+  it('repairs only the missing key and preserves the valid computer', async () => {
     native.keys.delete(key('b-key'));
     const snapshot = await Effect.runPromise(environmentStorage.read());
     const repaired = {
       ...b,
       deviceId: 'b-new',
       credential: Redacted.make('b-new-credential'),
-      operationIdentity: snapshot.missingCredentials[0]?.operationIdentity,
     };
     await Effect.runPromise(
       environmentStorage.write({
@@ -145,9 +144,7 @@ describe('mobile saved credentials', () => {
     expect(native.revisions).toEqual(new Map([[key('b-new'), 1]]));
     const restored = await Effect.runPromise(environmentStorage.read());
     expect(restored.remotes[0]).toEqual(snapshot.remotes[0]);
-    expect(restored.remotes[1]?.operationIdentity).toBe(
-      JSON.stringify(['b', 'http://b.local', 'b-key']),
-    );
+    expect(restored.remotes[1]?.deviceId).toBe('b-new');
     expect(native.keys.get(key('a-key'))).toBe('a-key-credential');
   });
   it('forgets the broken computer without touching other credentials', async () => {

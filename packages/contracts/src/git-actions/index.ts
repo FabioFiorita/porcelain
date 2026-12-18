@@ -8,12 +8,9 @@ export {
   type ListCommitModelsResponse,
 } from './commit-draft.ts';
 export {
-  dismissInterruptedGitActionResponseSchema,
   readGitActionReceiptResponseSchema,
   runGitActionRequestSchema,
   runGitActionResponseSchema,
-  type DismissInterruptedGitActionParams,
-  type DismissInterruptedGitActionResponse,
   type ReadGitActionReceiptParams,
   type ReadGitActionReceiptResponse,
   type RunGitActionRequest,

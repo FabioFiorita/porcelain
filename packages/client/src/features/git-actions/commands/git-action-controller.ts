@@ -1,6 +1,6 @@
 import { OperationStore } from '../ports/operation-store.ts';
 import type { GitConnection } from '../ports/git-connection.ts';
-import { Context, Effect, Layer, Schema, Semaphore } from 'effect';
+import { Context, Effect, Layer, Ref, Schema, Semaphore } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Atom, AtomRegistry } from 'effect/reactivity';
 import type {
@@ -13,7 +13,10 @@ import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
 import { RequestError } from '../../../shared/api/request-error.ts';
 import { isTerminal, operationKey } from '../store/operations.ts';
 import { GitReceiptRefresh, receiptRuntime } from './refresh-receipt.ts';
-import { readGitReceipt } from '../queries/read-receipt.ts';
+import {
+  forgottenGitReceipt,
+  readGitReceipt,
+} from '../queries/read-receipt.ts';
 
 type ActionAttempt = Pick<RunGitActionRequest, 'input' | 'expected'> & {
   onRecorded?: ((request: RunGitActionRequest) => void) | undefined;
@@ -24,28 +27,22 @@ type Selection = {
   readonly scope: WorktreeScope;
   readonly action: RunGitActionRequest['input']['action'];
 };
-export class GitOperationStateError extends Schema.TaggedError<GitOperationStateError>()(
+class GitOperationStateError extends Schema.TaggedError<GitOperationStateError>()(
   'GitOperationStateError',
   {
-    reason: Schema.Literals([
-      'pending',
-      'missing',
-      'mismatch',
-      'receipt-unavailable',
-    ]),
-    requestId: Schema.optional(Schema.String),
+    reason: Schema.Literals(['pending', 'unanswered', 'missing', 'mismatch']),
   },
 ) {
   override get message() {
     switch (this.reason) {
       case 'pending':
         return 'Check the existing receipt before starting another operation.';
+      case 'unanswered':
+        return 'The server has not confirmed this action yet. Check again in a moment.';
       case 'missing':
         return 'No operation to recover';
       case 'mismatch':
         return 'Action mismatch';
-      case 'receipt-unavailable':
-        return 'The operation receipt is unavailable. Inspect the current Git state in your terminal before taking another action. This operation was not submitted again.';
     }
   }
 }
@@ -61,6 +58,7 @@ const makeController = Effect.fn('GitActionController.make')(function* ({
   const refresh = yield* GitReceiptRefresh;
   const admission = yield* Semaphore.make(1);
   const key = operationKey(scope, action);
+  const sending = yield* Ref.make<string | undefined>(undefined);
   const accept = Effect.fn('GitActionController.accept')(function* (
     receipt: RunGitActionResponse,
   ) {
@@ -80,12 +78,15 @@ const makeController = Effect.fn('GitActionController.make')(function* ({
   const send = Effect.fn('GitActionController.send')(function* (
     request: RunGitActionRequest,
   ) {
-    const result = yield* client.request((api) =>
-      api.gitActions.runGitAction({
-        params: { worktreeId: scope.worktreeId },
-        payload: request,
-      }),
-    );
+    yield* Ref.set(sending, request.requestId);
+    const result = yield* client
+      .request((api) =>
+        api.gitActions.runGitAction({
+          params: { worktreeId: scope.worktreeId },
+          payload: request,
+        }),
+      )
+      .pipe(Effect.ensuring(Ref.set(sending, undefined)));
     if (!('requestId' in result))
       return yield* Effect.fail(
         new RequestError({
@@ -153,25 +154,13 @@ const makeController = Effect.fn('GitActionController.make')(function* ({
             );
           const receipt = yield* readGitReceipt(connection, current).pipe(
             Effect.catchTag('GitActionNotFoundError', () =>
-              Effect.fail(
-                new GitOperationStateError({
-                  reason: 'receipt-unavailable',
-                  requestId: current.requestId,
-                }),
-              ),
-            ),
-            Effect.mapError(
-              (
-                error,
-              ):
-                | Effect.Error<ReturnType<typeof send>>
-                | GitOperationStateError =>
-                error instanceof RequestError && error.status === 404
-                  ? new GitOperationStateError({
-                      reason: 'receipt-unavailable',
-                      requestId: current.requestId,
-                    })
-                  : error,
+              Effect.gen(function* () {
+                if ((yield* Ref.get(sending)) === current.requestId)
+                  return yield* Effect.fail(
+                    new GitOperationStateError({ reason: 'unanswered' }),
+                  );
+                return yield* forgottenGitReceipt(current);
+              }),
             ),
           );
           yield* currentAnswerEffect(connection, receipt.action === action);
@@ -180,9 +169,8 @@ const makeController = Effect.fn('GitActionController.make')(function* ({
         }),
       );
     }),
-    startNew: Effect.fn('GitActionController.startNew')(
-      (missingRequestId?: string) =>
-        admission.withPermit(operations.clear(key, missingRequestId)),
+    startNew: Effect.fn('GitActionController.startNew')(() =>
+      admission.withPermit(operations.clear(key)),
     ),
   };
 });
@@ -220,10 +208,8 @@ export const recoverGitAction = Atom.family((selection: Selection) =>
   ),
 );
 export const startNewGitAction = Atom.family((selection: Selection) =>
-  controllerRuntime(selection).fn((missingRequestId: string | void) =>
-    GitActionController.use((controller) =>
-      controller.startNew(missingRequestId ?? undefined),
-    ),
+  controllerRuntime(selection).fn((_: void) =>
+    GitActionController.use((controller) => controller.startNew()),
   ),
 );
 
@@ -255,10 +241,8 @@ export function gitActionCommands(
         suspendOnWaiting: true,
       });
     }),
-    startNew: Effect.fn('GitActions.startNew')(function* (
-      missingRequestId?: string,
-    ) {
-      registry.set(start, missingRequestId);
+    startNew: Effect.fn('GitActions.startNew')(function* () {
+      registry.set(start, undefined);
       if (
         yield* AtomRegistry.getResult(registry, start, {
           suspendOnWaiting: true,

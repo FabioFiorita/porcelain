@@ -60,15 +60,9 @@ export class AccessStore extends Context.Service<
         load: owner.load,
         save: Effect.fn('AccessStore.save')((remote: Remote) =>
           owner.write((snapshot) => {
-            const missing = snapshot.missingCredentials.find(
-              (entry) => entry.environmentId === remote.environmentId,
-            );
             const incoming = connectionRoutes(remote);
-            const recovered = missing?.operationIdentity
-              ? { ...remote, operationIdentity: missing.operationIdentity }
-              : remote;
             return Effect.succeed({
-              remotes: withRemote(snapshot.remotes, recovered),
+              remotes: withRemote(snapshot.remotes, remote),
               missingCredentials: snapshot.missingCredentials.flatMap(
                 (entry) => {
                   if (entry.environmentId !== remote.environmentId)

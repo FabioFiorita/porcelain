@@ -226,15 +226,6 @@ export const features = {
       ],
       api: ['POST /api/worktrees/:worktreeId/git/actions'],
     },
-    'git-actions.dismiss-interrupted': {
-      tests: [
-        'apps/web/spec/integration/git-actions-dismiss-interrupted.test.tsx',
-      ],
-      api: [
-        'DELETE /api/worktrees/:worktreeId/git/interrupted/:requestId',
-        'POST /api/worktrees/:worktreeId/git/actions',
-      ],
-    },
     'git-actions.draft-commit': {
       tests: ['apps/web/spec/integration/git-actions-draft-commit.test.tsx'],
       api: [
@@ -258,13 +249,6 @@ export const features = {
       tests: ['apps/web/spec/integration/git-actions-push.test.tsx'],
       api: [
         'GET /api/worktrees/:worktreeId/git/status',
-        'POST /api/worktrees/:worktreeId/git/actions',
-      ],
-    },
-    'git-actions.reload-running': {
-      tests: ['apps/web/spec/e2e/git-actions-reload-running.e2e.ts'],
-      api: [
-        'GET /api/worktrees/:worktreeId/git/receipts/:requestId',
         'POST /api/worktrees/:worktreeId/git/actions',
       ],
     },

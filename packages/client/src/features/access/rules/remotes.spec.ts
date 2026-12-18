@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   connectionRoutes,
   connectionRouteTitle,
-  operationJournalKey,
   parseRemotes,
   readingConnectionNotice,
   remoteStatus,
@@ -229,28 +228,4 @@ it('orders saved connections and labels LAN and Tailscale addresses', () => {
       { address: remote.address, credential: remote.credential },
     ],
   });
-});
-
-it('keeps the legacy Git journal identity when the preferred connection changes or is removed', () => {
-  const original = { ...remote, deviceId: 'lan-device' };
-  const tailnet = {
-    address: 'https://development.example.ts.net',
-    credential: Redacted.make('tailnet-secret'),
-    deviceId: 'tailnet-device',
-  };
-  const expected = JSON.stringify([
-    environmentId,
-    original.address,
-    'lan-device',
-  ]);
-  expect(operationJournalKey(original)).toBe(expected);
-  const preferred = withConnectionRoutes(original, [tailnet, original]);
-  expect(operationJournalKey(preferred)).toBe(expected);
-  const removed = withConnectionRoutes(preferred, [original]);
-  expect(operationJournalKey(removed)).toBe(expected);
-  expect(
-    operationJournalKey(
-      parseRemotes(JSON.parse(serializeRemotes([preferred])))[0]!,
-    ),
-  ).toBe(expected);
 });

@@ -1,7 +1,8 @@
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
-import { Effect } from 'effect';
+import { DateTime, Effect } from 'effect';
 import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
 import { porcelainClient } from '../../../shared/api/client.ts';
+import type { Operation, Receipt } from '../ports/operation-store.ts';
 
 export function readGitReceipt(
   connection: RuntimeConnection,
@@ -30,3 +31,22 @@ export function readGitReceipt(
     return receipt;
   });
 }
+
+export const forgottenGitReceipt = Effect.fn('GitActions.forgottenReceipt')(
+  function* ({ requestId, projectId, worktreeId, request }: Operation) {
+    const now = DateTime.formatIso(yield* DateTime.now);
+    return {
+      requestId,
+      projectId,
+      worktreeId,
+      action: request.input.action,
+      state: 'interrupted',
+      reason: 'OUTCOME_UNKNOWN',
+      message:
+        'Porcelain lost track of this Git action. Check the repository before trying again.',
+      progress: [],
+      acceptedAt: now,
+      finishedAt: now,
+    } satisfies Receipt;
+  },
+);

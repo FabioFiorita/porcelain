@@ -1,6 +1,6 @@
 import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 
-import { Cause, Equal, Exit, Layer } from 'effect';
+import { Equal, Exit, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import type { Context } from 'effect';
@@ -123,8 +123,7 @@ function setup(
       execute(command, request),
     recovery: recover,
     recover: () => execute(recover, undefined),
-    startNew: (missingRequestId?: string) =>
-      execute(startNew, missingRequestId),
+    startNew: () => execute(startNew, undefined),
     close: async () => {
       registry.dispose();
       await lifetime.close();
@@ -214,91 +213,65 @@ it('follows a running recovery receipt until the terminal result is delivered', 
   }
 });
 
-it('keeps an unanswered operation blocked when its receipt is missing instead of submitting it again', async () => {
-  let writes = 0;
-  let reads = 0;
-  const subject = setup((path) => {
-    if (path.endsWith(`/git/receipts/${requestId}`)) {
-      reads++;
-      return Promise.resolve(
-        Response.json(
-          {
-            statusCode: 404,
-            error: 'Not Found',
-            message: 'Git action receipt not found',
-          },
-          { status: 404 },
-        ),
-      );
-    }
-    writes++;
-    return Promise.reject(new Error('Lost response'));
-  });
-  try {
-    await expect(subject.run()).rejects.toThrow('Could not reach Porcelain');
-    await expect(subject.recover()).rejects.toThrow(
-      'This operation was not submitted again.',
-    );
-    await expect(subject.run()).rejects.toThrow('Check the existing receipt');
-    expect(writes).toBe(1);
-    expect(reads).toBe(1);
-    expect(
-      subject.operations.state.value.operations.get(subject.key)?.requestId,
-    ).toBe(requestId);
-  } finally {
-    await subject.close();
-  }
-});
-
-it('clears the checked missing receipt without sending another Git write', async () => {
-  let writes = 0;
-  let retained: string | null = null;
-  const { store } = operationStoreFixture({
-    key: 'pending-actions',
-    storage: {
-      getItem: () => retained,
-      setItem: (_, value) => {
-        retained = value;
-      },
-      removeItem: () => {
-        retained = null;
-      },
+const unknownAction = () =>
+  Response.json(
+    {
+      statusCode: 404,
+      error: 'Not Found',
+      message: 'Git action receipt not found',
     },
-  });
+    { status: 404 },
+  );
+
+it('settles an action the server no longer knows as unconfirmed, without submitting it again', async () => {
+  let writes = 0;
   const subject = setup((path) => {
     if (path.endsWith(`/git/receipts/${requestId}`))
-      return Promise.resolve(
-        Response.json(
-          {
-            statusCode: 404,
-            error: 'Not Found',
-            message: 'Git action receipt not found',
-          },
-          { status: 404 },
-        ),
-      );
+      return Promise.resolve(unknownAction());
     writes++;
     return Promise.reject(new Error('Lost response'));
-  }, store);
+  });
   try {
     await expect(subject.run()).rejects.toThrow('Could not reach Porcelain');
-    const missing: unknown = await subject
-      .recover()
-      .catch((error: unknown) => error);
-    expect(missing).toMatchObject({ reason: 'receipt-unavailable', requestId });
-    expect(await subject.startNew(nextRequestId)).toBe(false);
-    expect(await subject.startNew(requestId)).toBe(true);
-    expect(
-      subject.operations.state.value.operations.get(subject.key),
-    ).toBeUndefined();
-    expect(retained).toBeNull();
+    await expect(subject.recover()).resolves.toMatchObject({
+      requestId,
+      action: 'commit',
+      state: 'interrupted',
+      message:
+        'Porcelain lost track of this Git action. Check the repository before trying again.',
+    });
     expect(writes).toBe(1);
+    expect(await subject.startNew()).toBe(true);
+    await expect(subject.run()).rejects.toThrow('Could not reach Porcelain');
+    expect(writes).toBe(2);
   } finally {
     await subject.close();
   }
 });
 
-it('recovers a lost sidebar branch-switch response with the original durable request and receipt identity', async () => {
+it('keeps following an action whose request is still on its way when the server does not know it yet', async () => {
+  const answer = Promise.withResolvers<Response>();
+  const sent = Promise.withResolvers<void>();
+  const subject = setup((path) => {
+    if (path.endsWith(`/git/receipts/${requestId}`))
+      return Promise.resolve(unknownAction());
+    sent.resolve();
+    return answer.promise;
+  });
+  try {
+    const running = subject.run();
+    await sent.promise;
+    await expect(subject.recover()).rejects.toThrow(
+      'The server has not confirmed this action yet.',
+    );
+    answer.resolve(Response.json(receipt, { status: 202 }));
+    await expect(running).resolves.toEqual(receipt);
+  } finally {
+    await subject.close();
+  }
+});
+
+it('recovers a lost sidebar branch-switch response with the original request and receipt identity', async () => {
   const sent: string[] = [];
   const reads: string[] = [];
   const switched = {
@@ -509,39 +482,6 @@ it('keeps an accepted running request recoverable when its caller cancels waitin
   }
 });
 
-it('does not send or publish a Git operation when its recovery identity cannot be persisted', async () => {
-  let sent = 0;
-  let notified = 0;
-  const operations = operationStoreFixture({
-    key: 'device-operations',
-    storage: {
-      getItem: () => null,
-      setItem: () => {
-        throw new Error('Storage full');
-      },
-      removeItem: () => {},
-    },
-  }).store;
-  const unsubscribe = operations.state.subscribe(() => {
-    notified += 1;
-  });
-  const subject = setup(() => {
-    sent += 1;
-    return Promise.resolve(Response.json(receipt));
-  }, operations);
-  try {
-    await expect(subject.run()).rejects.toThrow(
-      'Could not save the Git operation',
-    );
-    expect(sent).toBe(0);
-    expect(notified).toBe(0);
-    expect([...operations.state.value.operations.values()]).toEqual([]);
-  } finally {
-    unsubscribe();
-    await subject.close();
-  }
-});
-
 function disconnectFirstWrite(sent: string[], reads: string[] = []): Transport {
   return (path, init) => {
     if (path.endsWith(`/git/receipts/${requestId}`)) {
@@ -560,15 +500,7 @@ function disconnectFirstWrite(sent: string[], reads: string[] = []): Transport {
 it.each([undefined, 'fetch', 'pull'] as const)(
   'shows unrecorded errors after %s with Retry and ignores superseded requests',
   async (previousAction) => {
-    let rejectWrites = false;
-    const { store } = operationStoreFixture(undefined, {
-      read: () => Effect.succeed(null),
-      write: () =>
-        Effect.try(() => {
-          if (rejectWrites) throw new Error('Device storage full');
-        }),
-      clear: () => Effect.void,
-    });
+    const { store } = operationStoreFixture();
     const previousRequest = {
       requestId: nextRequestId,
       input: {
@@ -593,149 +525,108 @@ it.each([undefined, 'fetch', 'pull'] as const)(
         }),
       );
     }
-    const subject = setup(
-      () => Promise.reject(new Error('Must not send an unrecorded operation')),
-      store,
-    );
-    const commands = gitActionCommands(
-      { connection: subject.connection, scope, action: 'pull' },
-      subject.registry,
-    );
     const attempt: NetworkMenuAttempt = {
       action: 'pull',
       previous: networkMenuFeedback(store.state.value, scope).selected
         ?.operation,
     };
-    try {
-      rejectWrites = true;
-      const failed = await Effect.runPromiseExit(
-        commands.run(
-          {
-            action: 'pull',
-            remoteName: 'origin',
-            sourceRef: 'refs/heads/main',
-            strategy: 'merge',
+    const error = new Error('Read Git status again before continuing.');
+    const notice = networkMenuAttemptNotice(store.state.value, scope, attempt, {
+      title: 'Pull outcome not confirmed',
+      description: error.message,
+      type: 'error',
+    });
+    expect(notice).toBeDefined();
+    expect(networkMenuFeedback(store.state.value, scope, notice)).toMatchObject(
+      {
+        result: {
+          title: 'Pull outcome not confirmed',
+          description: 'Read Git status again before continuing.',
+          type: 'error',
+        },
+        retryAction: 'pull',
+      },
+    );
+    let preflight: ReturnType<typeof networkMenuAttemptNotice>;
+    await Effect.runPromise(
+      runNetworkAction(
+        {
+          details: {
+            result: AsyncResult.success({
+              environmentId: '44444444-4444-4444-8444-444444444444',
+              worktreeId: scope.worktreeId,
+              statusToken: 'seen',
+              changes: [],
+              consistency: 'best-effort',
+              headOid: undefined,
+              inProgress: undefined,
+              mergeHeadOid: undefined,
+              headCommit: undefined,
+            }),
+            read: () => Effect.die('Must use the confirmed status'),
           },
-          input.expected,
-          (request) => {
-            attempt.request = request;
+          enableDetails: () => undefined,
+          pull: { kind: 'ready', strategy: 'merge' },
+          onProgress: () => undefined,
+          notify: () => undefined,
+          onResult: (notice) => {
+            preflight = networkMenuAttemptNotice(
+              store.state.value,
+              scope,
+              attempt,
+              notice,
+            );
           },
-        ),
-      );
-      expect(Exit.isFailure(failed)).toBe(true);
-      if (!Exit.isFailure(failed)) throw new Error('Expected storage failure');
-      const error = Cause.squash(failed.cause);
-      expect(error).toMatchObject({
-        message:
-          'Could not save the Git operation. Check device storage before trying again.',
-      });
-      expect(attempt.request).toBeUndefined();
-      const notice = networkMenuAttemptNotice(
+        },
+        { run: () => Effect.die('Must not submit invalid input') },
+        'pull',
+        undefined,
+      ),
+    );
+    expect(
+      networkMenuFeedback(store.state.value, scope, preflight),
+    ).toMatchObject({
+      result: {
+        description: 'Check out a branch before using the remote.',
+        type: 'error',
+      },
+      retryAction: 'pull',
+    });
+    const superseding = {
+      ...previousRequest,
+      requestId,
+      input: {
+        action: 'pull' as const,
+        remoteName: 'origin',
+        sourceRef: 'refs/heads/main',
+      },
+    };
+    await Effect.runPromise(
+      store.set(operationKey(scope, 'pull'), {
+        ...scope,
+        requestId,
+        request: superseding,
+      }),
+    );
+    const late = {
+      title: 'Pull outcome not confirmed',
+      description: 'Old request failed',
+      type: 'error' as const,
+    };
+    expect(
+      networkMenuAttemptNotice(store.state.value, scope, attempt, late),
+    ).toBeUndefined();
+    expect(
+      networkMenuAttemptNotice(
         store.state.value,
         scope,
-        attempt,
         {
-          title: 'Pull outcome not confirmed',
-          description: error instanceof Error ? error.message : String(error),
-          type: 'error',
+          action: previousAction ?? 'fetch',
+          previous: undefined,
+          request: previousRequest,
         },
-      );
-      expect(notice).toBeDefined();
-      expect(
-        networkMenuFeedback(store.state.value, scope, notice),
-      ).toMatchObject({
-        result: {
-          title: 'Pull outcome not confirmed',
-          description:
-            'Could not save the Git operation. Check device storage before trying again.',
-          type: 'error',
-        },
-        retryAction: 'pull',
-      });
-      let preflight: ReturnType<typeof networkMenuAttemptNotice>;
-      await Effect.runPromise(
-        runNetworkAction(
-          {
-            details: {
-              result: AsyncResult.success({
-                environmentId: '44444444-4444-4444-8444-444444444444',
-                worktreeId: scope.worktreeId,
-                statusToken: 'seen',
-                changes: [],
-                consistency: 'best-effort',
-                headOid: undefined,
-                inProgress: undefined,
-                mergeHeadOid: undefined,
-                headCommit: undefined,
-              }),
-              read: () => Effect.die('Must use the confirmed status'),
-            },
-            enableDetails: () => undefined,
-            pull: { kind: 'ready', strategy: 'merge' },
-            onProgress: () => undefined,
-            notify: () => undefined,
-            onResult: (notice) => {
-              preflight = networkMenuAttemptNotice(
-                store.state.value,
-                scope,
-                attempt,
-                notice,
-              );
-            },
-          },
-          { run: () => Effect.die('Must not submit invalid input') },
-          'pull',
-          undefined,
-        ),
-      );
-      expect(
-        networkMenuFeedback(store.state.value, scope, preflight),
-      ).toMatchObject({
-        result: {
-          description: 'Check out a branch before using the remote.',
-          type: 'error',
-        },
-        retryAction: 'pull',
-      });
-      rejectWrites = false;
-      const superseding = {
-        ...previousRequest,
-        requestId,
-        input: {
-          action: 'pull' as const,
-          remoteName: 'origin',
-          sourceRef: 'refs/heads/main',
-        },
-      };
-      await Effect.runPromise(
-        store.set(operationKey(scope, 'pull'), {
-          ...scope,
-          requestId,
-          request: superseding,
-        }),
-      );
-      const late = {
-        title: 'Pull outcome not confirmed',
-        description: 'Old request failed',
-        type: 'error' as const,
-      };
-      expect(
-        networkMenuAttemptNotice(store.state.value, scope, attempt, late),
-      ).toBeUndefined();
-      expect(
-        networkMenuAttemptNotice(
-          store.state.value,
-          scope,
-          {
-            action: previousAction ?? 'fetch',
-            previous: undefined,
-            request: previousRequest,
-          },
-          late,
-        ),
-      ).toBeUndefined();
-    } finally {
-      await subject.close();
-    }
+        late,
+      ),
+    ).toBeUndefined();
   },
 );

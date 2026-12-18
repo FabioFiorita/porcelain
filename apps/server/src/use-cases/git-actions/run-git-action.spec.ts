@@ -1,16 +1,10 @@
 import { testClock } from '@porcelain/kernel/test-kit';
-import {
-  GitActionReceiptStore,
-  ExpireGitActionReceiptsOptions,
-} from '@porcelain/git-actions/ports';
+import { GitActionReceiptStore } from '@porcelain/git-actions/ports';
 import {
   type GitActionReceipt,
   type GitActionReceiptView,
 } from '@porcelain/git-actions/models';
-import {
-  AcceptGitActionService,
-  ExpireGitActionReceiptsService,
-} from '@porcelain/git-actions/services';
+import { AcceptGitActionService } from '@porcelain/git-actions/services';
 import { type ListedWorktree } from '@porcelain/projects/models';
 import { Clock, Effect, Layer, ManagedRuntime } from 'effect';
 import { expect, it } from 'vite-plus/test';
@@ -26,7 +20,6 @@ import { RunGitActionUseCase } from './run-git-action.ts';
 
 function receiptStore(): GitActionReceiptStore {
   const rows = new Map<string, GitActionReceipt>();
-  const queued = new Set<string>();
   return GitActionReceiptStore.of({
     read: ({ requestId }) => Effect.sync(() => rows.get(requestId)),
     accept: (row) =>
@@ -35,27 +28,11 @@ function receiptStore(): GitActionReceiptStore {
         if (existing)
           return { kind: 'existing', receipt: structuredClone(existing) };
         rows.set(row.requestId, structuredClone(row));
-        queued.add(row.requestId);
         return { kind: 'inserted' };
       }),
-    claimExecution: ({ requestId }) =>
-      Effect.sync(() => queued.delete(requestId)),
     save: (row) =>
       Effect.sync(() => {
         rows.set(row.requestId, structuredClone(row));
-      }),
-    running: () =>
-      Effect.sync(() =>
-        [...rows.values()].filter((row) => row.state === 'running'),
-      ),
-    latestInterrupted: () => Effect.succeed(undefined),
-    finished: () => Effect.succeed([]),
-    remove: ({ requestIds }) =>
-      Effect.sync(() => {
-        for (const requestId of requestIds) {
-          rows.delete(requestId);
-          queued.delete(requestId);
-        }
       }),
   });
 }
@@ -122,7 +99,6 @@ async function fixture(onAccepted?: () => void) {
   const ports = Layer.mergeAll(
     Layer.succeed(GitActionReceiptStore, receipts),
     Layer.succeed(Clock.Clock, await testClock('2026-10-05T05:00:00.000Z')),
-    Layer.succeed(ExpireGitActionReceiptsOptions, { retentionMs: 10000 }),
     Layer.succeed(WorktreeAccess, access),
     Layer.succeed(GitActionQueueRunner, {
       execute: ({ requestId }) =>
@@ -144,10 +120,7 @@ async function fixture(onAccepted?: () => void) {
         }),
     }),
   );
-  const services = Layer.mergeAll(
-    AcceptGitActionService.layer,
-    ExpireGitActionReceiptsService.layer,
-  ).pipe(Layer.provideMerge(ports));
+  const services = AcceptGitActionService.layer.pipe(Layer.provideMerge(ports));
   const runtime = ManagedRuntime.make(
     RunGitActionUseCase.layer.pipe(Layer.provideMerge(services)),
   );
@@ -162,7 +135,7 @@ async function fixture(onAccepted?: () => void) {
   };
 }
 
-it('durably accepts and enqueues an exact request only once', async () => {
+it('accepts and enqueues an exact request only once', async () => {
   const test = await fixture();
   try {
     expect((await Effect.runPromise(test.useCase.execute(input))).state).toBe(

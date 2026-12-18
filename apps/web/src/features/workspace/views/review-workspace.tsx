@@ -46,11 +46,7 @@ import { cn } from '@/shared/lib/utils';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { useBranchChanges, useReviewOverview } from '@/features/changes/index';
 import { worktreeLabel, type Project } from '@porcelain/client/projects/rules';
-import {
-  ConflictGuidance,
-  GitButton,
-  InterruptedActionNotice,
-} from '@/features/git-actions/index';
+import { ConflictGuidance, GitButton } from '@/features/git-actions/index';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import type {
   SetWorkspaceSearch,
@@ -359,7 +355,6 @@ export function ReviewWorkspace({
               aria-label="Review content"
               className="flex h-full min-w-0 flex-col overflow-hidden rounded-paper border bg-card max-md:rounded-none max-md:border-0"
             >
-              <InterruptedActionNotice scope={scope} context={context} />
               <ConflictGuidance scope={scope} context={context} onOpen={open} />
               <DocumentArea
                 worktreeName={worktreeLabel(worktree.branch)}

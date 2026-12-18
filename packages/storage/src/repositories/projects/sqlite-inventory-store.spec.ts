@@ -7,12 +7,10 @@ import {
   FilePreferenceStore,
 } from '@porcelain/projects/ports';
 import { ReviewedFileStore } from '@porcelain/reviews/ports';
-import { GitActionReceiptStore } from '@porcelain/git-actions/ports';
 import { storageLayer } from '../../index.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { GitActionReceipt } from '@porcelain/git-actions/models';
 import type { RegisteredProject } from '@porcelain/projects/models';
 import { inventoryStoreContract } from '@porcelain/projects/store-contracts';
 
@@ -44,22 +42,6 @@ function project(id: string): RegisteredProject {
     repositoryIdentity: `identity-${id}`,
     available: true,
     position: 1,
-  };
-}
-
-function receipt(projectId: string, worktreeId: string): GitActionReceipt {
-  return {
-    requestId: `request-${worktreeId}`,
-    projectId,
-    worktreeId,
-    action: 'fetch',
-    intent: { action: 'fetch', remoteName: 'origin', sourceRef: 'main' },
-    expected: {},
-    state: 'succeeded',
-    progress: [],
-    refreshRequired: false,
-    acceptedAt: '2026-09-23T09:00:00.000Z',
-    finishedAt: '2026-09-23T09:00:05.000Z',
   };
 }
 
@@ -99,12 +81,6 @@ async function seed(
       ],
     }),
   );
-
-  await Effect.runPromise(
-    (await session.runPromise(GitActionReceiptStore)).accept(
-      receipt(projectId, worktreeId),
-    ),
-  );
 }
 
 async function stored(
@@ -134,13 +110,6 @@ async function stored(
         (await session.runPromise(ReviewedFileStore)).list({ worktreeId }),
       )
     ).length,
-
-    receipt:
-      (await Effect.runPromise(
-        (await session.runPromise(GitActionReceiptStore)).read({
-          requestId: `request-${worktreeId}`,
-        }),
-      )) !== undefined,
   };
 }
 
@@ -182,8 +151,6 @@ describe('SqliteInventoryStore removal', () => {
       preferences: 0,
 
       reviewedFiles: 0,
-
-      receipt: false,
     });
     expect(await stored(session, 'kept', 'kept-worktree')).toEqual({
       project: true,
@@ -191,8 +158,6 @@ describe('SqliteInventoryStore removal', () => {
       preferences: 1,
 
       reviewedFiles: 1,
-
-      receipt: true,
     });
   });
 });

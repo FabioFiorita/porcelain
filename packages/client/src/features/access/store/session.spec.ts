@@ -14,7 +14,6 @@ import {
 } from '@porcelain/client/access';
 import type { BrowserSession, Remote } from '@porcelain/client/access/rules';
 import { FileDrafts } from '@porcelain/client/files';
-import { OperationStorage } from '@porcelain/client/git-actions';
 import { openLiveConnection } from '@porcelain/client/live';
 
 const browser: BrowserSession = {
@@ -46,25 +45,16 @@ function fixture(
     const identity = `${environmentId}:${opened.length}`;
     const connection = openLiveConnection(
       idleLiveConnectionInput(environmentId, address),
-      Layer.merge(
-        Layer.effect(
-          SecureRandom.SecureRandom,
-          Effect.acquireRelease(
-            Effect.succeed(
-              SecureRandom.make((length) => new Uint8Array(length)),
-            ),
-            () =>
-              Effect.gen(function* () {
-                if (options.release) yield* options.release();
-                closed.push(identity);
-              }),
-          ),
+      Layer.effect(
+        SecureRandom.SecureRandom,
+        Effect.acquireRelease(
+          Effect.succeed(SecureRandom.make((length) => new Uint8Array(length))),
+          () =>
+            Effect.gen(function* () {
+              if (options.release) yield* options.release();
+              closed.push(identity);
+            }),
         ),
-        Layer.succeed(OperationStorage, {
-          read: () => Effect.succeed(null),
-          write: () => Effect.void,
-          clear: () => Effect.void,
-        }),
       ),
       runtime.memoMap,
     );
