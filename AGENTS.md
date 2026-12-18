@@ -13,11 +13,11 @@ Type checks, lint, the architecture check, `pnpm agent-text:check` and the tests
 
 ## How we work
 
-The owner's general working rules load from his fstack plugin. These are particular to Porcelain.
+These rules are particular to Porcelain. The owner's sessions also load his general ones from a private plugin.
 
-The codebase is the example: copy the nearest feature's shape, and extract a second copy into its owner rather than pasting it. For a service or use case, copy `packages/access/src/services/read-environment-service.ts`. When a rule here fights the task, say so and ask before changing the rule.
+The codebase is the example: copy the nearest feature's shape, and extract a second copy into its owner rather than pasting it. For a service or use case, copy `packages/access/src/services/read-environment-service.ts`. When a rule, here or in a check, fights the task, say so and ask before changing it.
 
-Each job has one library, so ask the owner which project should serve as the reference before adding one. When nearby examples leave an Effect API unclear, read the guide and source installed in `node_modules/effect`. `useState` holds only one component's UI details; anything shared or saved is an Effect atom.
+Learn a library from its official documentation. Each job has one library, so ask the owner which project should serve as the reference before adding one. When nearby examples leave an Effect API unclear, read the guide and source installed in `node_modules/effect`. `useState` holds only one component's UI details; anything shared or saved is an Effect atom.
 
 ## Ways to hurt yourself
 
@@ -38,16 +38,16 @@ Before calling a change done, check each of these and say which applied:
 
 ## Testing and verifying
 
-Run `pnpm check:local` and the affected tests. Keep a test when it guards authentication, trust boundaries, lost data, stuck work, the wire contract, migrations, real Git, a measured performance budget, or a regression people would hit that types and lint miss. Derive it from the promise before reading the code, and see it fail first. Many narrow fixes need none; before-and-after screenshots prove polish.
+Run `pnpm check:local` and the affected tests. Keep a test only when it guards authentication, trust boundaries, lost data, stuck work, the wire contract, migrations, real Git, a measured performance budget, or a regression people would hit that types and lint miss. Derive it from the promise before reading the code, and see it fail first. Before deleting a test, keep the sole coverage of a promise. Many narrow fixes need no new test; before-and-after screenshots prove polish.
 
 Before opening a PR, drive changed behavior with each affected surface's verification skill, and recheck affected paths after later fixes. If something blocks that, wait or hand off the commit and journey. Phone screen specs (`apps/mobile/spec/screens`) prove what a screen shows and does; native navigation, gestures and layout need the app. Name the platform you tested. Linux Electron and Android cover shared behavior, promises that depend on macOS or iOS need that platform, and tablet layouts need both orientations.
 
 ## Pull requests
 
-Work in your own worktree on a branch from `main`, with one concern per pull request, and fill in the template in the user's terms. Attach before-and-after screenshots of a visible change with `gh pr create --attach`, following the [UI review checklist](.agents/skills/ui-review/SKILL.md). Plans and scratch notes stay out of the repository.
+Work in your own worktree on a branch from `main`, with one concern per pull request, and fill in the template in the user's terms. Attach before-and-after screenshots of a visible change with `gh pr create --attach`, following the [UI review checklist](.agents/skills/ui-review/SKILL.md). Commit only the paths you changed, each commit one short imperative sentence. Plans and scratch notes stay out of the repository.
 
-In Risks, use `Door: one-way` for releases, destructive data changes, compatibility breaks or changes to permissions, secrets or approval rules. These require owner approval of each new head commit. Otherwise use `Door: two-way`, including routine workflow edits. Merge after green checks and resolved owner questions, by hand rather than with GitHub auto-merge. Drafts wait.
+In Risks, use `Door: one-way` for releases, destructive data changes, compatibility breaks or changes to permissions, secrets or approval rules. These require owner approval of each new head commit. Otherwise use `Door: two-way`, including routine workflow edits. Merge it yourself after green checks and resolved owner questions; never enable GitHub auto-merge. Drafts wait.
 
-One-way PRs and workflow or instruction edits get a fresh review before merging, using only the diff and the repository. It blocks on ordinary-use defects, misleading output or wording, lost data, security or privacy mistakes, more than the task needs, or a second way of doing what the repository already does. Fix each finding or say why not.
+One-way PRs and workflow or instruction edits get a fresh review before the owner approves or anyone merges, using only the diff and the repository. It blocks on ordinary-use defects, misleading output or wording, lost data, security or privacy mistakes, more than the task needs, or a second way of doing what the repository already does. Fix each finding or say why not.
 
 When `main` turns red after a merge, fix it forward. Releases follow the [release skill](.agents/skills/release/SKILL.md).
