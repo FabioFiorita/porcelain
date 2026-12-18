@@ -1,6 +1,6 @@
 # reviews.supporting-files
 
-Code comes first: changed tests, docs, data and config, assets and deleted files share one collapsed Supporting files group in the Changes panel, with a section for each, and follow the code in every code document. The code and the supporting files each open alone. The Supporting files setting is on until someone turns it off for the computer.
+Code comes first: changed tests, docs, data and config, assets and deleted files share one collapsed Supporting files group in the Changes panel, with a section for each, and follow the code in every code document. The code and the supporting files each open alone. The Supporting files setting is on by default; a computer that saved its settings keeps the value it saved.
 
 ## How to get to it (user POV)
 

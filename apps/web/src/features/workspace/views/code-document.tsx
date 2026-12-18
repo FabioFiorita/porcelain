@@ -305,6 +305,7 @@ function CodeSurface({
     focus(inView);
     viewer.rememberFocus(inView);
   };
+  const foldable = column || collapsible || entries.length > 1;
   const collapsed = new Set(
     entries
       .filter((entry) =>
@@ -312,7 +313,7 @@ function CodeSurface({
           folds.folds,
           entry.id,
           (entries.length > 1 && entry.review?.reviewed === true) ||
-            entry.section !== undefined,
+            (foldable && entry.section !== undefined),
         ),
       )
       .map((entry) => entry.id),
@@ -833,7 +834,7 @@ function CodeSurface({
                     {sectionStarts.get(item.id)}
                   </span>
                 )}
-                {(column || collapsible || entries.length > 1) && (
+                {foldable && (
                   <FileHeaderAction
                     label={`${isCollapsed ? 'Expand' : 'Collapse'} ${entry.path}`}
                     icon={isCollapsed ? ChevronRightIcon : ChevronDownIcon}

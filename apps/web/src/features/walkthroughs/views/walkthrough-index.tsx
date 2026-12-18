@@ -193,6 +193,36 @@ function ElsewhereRow({
   );
 }
 
+type CodeFirstFiles<File> = {
+  files: readonly File[];
+  describe: (file: File) => ChangedFile;
+  row: (file: File) => ReactNode;
+  context: ConnectionContext;
+};
+
+function CodeFirstRows<File>({
+  files,
+  describe,
+  row,
+  context,
+}: CodeFirstFiles<File>) {
+  const apart = useSupportingFilesApart(context.connection);
+  const { code, sections } = groupChangedFiles(files, apart, describe);
+  return (
+    <>
+      {code.map(row)}
+      {sections.length > 0 && (
+        <Folded
+          summary={`Supporting files (${files.length - code.length})`}
+          summaryClassName="text-muted-foreground"
+        >
+          <SupportingSections sections={sections} row={row} />
+        </Folded>
+      )}
+    </>
+  );
+}
+
 function StepList<File>({
   steps,
   review,
@@ -217,7 +247,6 @@ function StepList<File>({
   comments: (stop: WalkthroughStop, paths: readonly string[]) => number;
   elsewhere: 'branch' | 'worktree';
 }) {
-  const apart = useSupportingFilesApart(review.context.connection);
   const [overrides, setOverrides] = useState<Readonly<Record<number, boolean>>>(
     {},
   );
@@ -234,7 +263,6 @@ function StepList<File>({
         const count = files.length + entry.elsewhere.length;
         const expanded = overrides[step] ?? (files.length > 0 && count <= 8);
         const Icon = expanded ? ChevronDownIcon : ChevronRightIcon;
-        const { code, sections } = groupChangedFiles(files, apart, describe);
         const document = { kind: 'walkthrough-step', step } as const;
         const active = activeEntry === entryKey(document);
         return (
@@ -295,15 +323,12 @@ function StepList<File>({
             </StepReviewMenu>
             {expanded && (
               <div className="pl-3">
-                {code.map(row)}
-                {sections.length > 0 && (
-                  <Folded
-                    summary={`Supporting files (${files.length - code.length})`}
-                    summaryClassName="text-muted-foreground"
-                  >
-                    <SupportingSections sections={sections} row={row} />
-                  </Folded>
-                )}
+                <CodeFirstRows
+                  files={files}
+                  describe={describe}
+                  row={row}
+                  context={review.context}
+                />
                 {entry.elsewhere.map((path) => (
                   <ElsewhereRow
                     key={path}
@@ -346,31 +371,12 @@ function stepRows<File>(
   });
 }
 
-function NotInWalkthrough<File>({
-  files,
-  describe,
-  row,
-  context,
-}: {
-  files: readonly File[];
-  describe: (file: File) => ChangedFile;
-  row: (file: File) => ReactNode;
-  context: ConnectionContext;
-}) {
-  const apart = useSupportingFilesApart(context.connection);
-  const { code, sections } = groupChangedFiles(files, apart, describe);
-  if (!files.length) return null;
+function NotInWalkthrough<File>(props: CodeFirstFiles<File>) {
+  const count = props.files.length;
+  if (count === 0) return null;
   return (
-    <Folded className="mt-2" summary={`Other changed files (${files.length})`}>
-      {code.map(row)}
-      {sections.length > 0 && (
-        <Folded
-          className="pl-3"
-          summary={`Supporting files (${files.length - code.length})`}
-        >
-          <SupportingSections sections={sections} row={row} />
-        </Folded>
-      )}
+    <Folded className="mt-2" summary={`Other changed files (${count})`}>
+      <CodeFirstRows {...props} />
     </Folded>
   );
 }
@@ -401,7 +407,14 @@ function BranchSteps({
     sections.steps.flatMap((code) => code.branch),
   );
   if (!ready || ready.content.stops.length === 0)
-    return <>{items.map((item) => row(item))}</>;
+    return (
+      <CodeFirstRows
+        files={items}
+        describe={branchChangedFile}
+        row={(item) => row(item)}
+        context={context}
+      />
+    );
   const steps = stepRows(
     ready.content,
     sections,
@@ -511,7 +524,12 @@ function UncommittedSteps({
       <div className="flex flex-col">
         {allChanges}
         {codeChanges}
-        {paths.map((path) => row(path))}
+        <CodeFirstRows
+          files={paths}
+          describe={describe}
+          row={(path) => row(path)}
+          context={context}
+        />
       </div>
     );
   const sections = reviewCodeSections({

@@ -110,7 +110,7 @@ function describeTab(key: string) {
       return {
         Icon: FilesIcon,
         title: 'Supporting files',
-        hint: 'Changed tests, docs, data and assets',
+        hint: 'Changed tests, docs, data, assets and deleted files',
       };
     case 'change':
     case 'branch-file': {
