@@ -42,10 +42,8 @@ test('a worktree added with git worktree add is listed beside the main checkout 
   session,
 }) => {
   await session.git('worktree', 'add', '-b', BRANCH, linkedPath(session));
-  await eventually(
-    session,
-    inventory,
-    (body) => worktreesOf(body).length === 2,
+  await eventually(session, inventory, (body) =>
+    worktreesOf(body).some((worktree) => worktree.branch === BRANCH),
   );
 
   const response = await session.send(inventory);
