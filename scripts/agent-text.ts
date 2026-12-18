@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Result, Schema } from 'effect';
 import { frontmatter, markdown, markdownLinkProblems } from './feature-maps.ts';
 
-export const rootInstructionBudget = 9000;
+export const rootInstructionBudget = 6500;
 const skillsFolder = '.agents/skills';
 const featureFolder = /^\.agents\/skills\/[^/]+\/features\//;
 const rootFiles = [
