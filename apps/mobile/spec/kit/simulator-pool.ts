@@ -14,6 +14,15 @@ const claimSchema = Schema.Struct({
 });
 export type PoolClaim = typeof claimSchema.Type;
 
+const sharedClaim = Schema.Union([
+  claimSchema,
+  Schema.Struct({
+    owner: Schema.String,
+    pid: poolProcessSchema.fields.pid,
+    command: Schema.String,
+  }),
+]);
+
 function missing(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
@@ -53,9 +62,15 @@ export function poolProcess(pid = process.pid): PoolProcess | undefined {
 
 export function readPoolClaim(path: string): PoolClaim | undefined {
   try {
-    return Schema.decodeUnknownSync(claimSchema)(
-      JSON.parse(readFileSync(path, 'utf8')),
-    );
+    const raw: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    if (!path.endsWith('.lock'))
+      return Schema.decodeUnknownSync(claimSchema)(raw);
+    const claim = Schema.decodeUnknownSync(sharedClaim)(raw);
+    if ('process' in claim) return claim;
+    return {
+      owner: claim.owner,
+      process: poolProcess(claim.pid) ?? { pid: claim.pid, birth: '' },
+    };
   } catch (error) {
     if (missing(error)) return undefined;
     throw error;
@@ -91,8 +106,11 @@ export function claimPoolFile(path: string, owner: string): PoolClaim {
   if (identity === undefined)
     throw new Error('Could not capture the simulator pool owner.');
   const claim = { owner, process: identity };
+  const record = path.endsWith('.lock')
+    ? { ...claim, pid: identity.pid, command: 'mobile verification' }
+    : claim;
   const temporary = `${path}.${randomUUID()}.partial`;
-  writeFileSync(temporary, JSON.stringify(claim), { flag: 'wx', mode: 0o600 });
+  writeFileSync(temporary, JSON.stringify(record), { flag: 'wx', mode: 0o600 });
   try {
     try {
       linkSync(temporary, path);

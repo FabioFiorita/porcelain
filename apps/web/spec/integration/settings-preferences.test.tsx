@@ -13,7 +13,10 @@ test('reopening configured preferences retains values without checking update pe
       exact: true,
     })
     .click();
-  const specs = page.getByRole('switch', { name: 'Spec files', exact: true });
+  const specs = page.getByRole('switch', {
+    name: 'Supporting files',
+    exact: true,
+  });
   await expect.element(specs).toBeEnabled();
   await page.getByRole('tab', { name: 'Rebase', exact: true }).click();
   await expect
@@ -69,7 +72,7 @@ test('fresh archive preferences keep remote branches and require explicit initia
   await expect
     .element(
       page.getByText(
-        /Spec files, Pull strategy and the archive deletions are shared by every device connected to this computer\. They show this device’s preferences or the defaults/,
+        /Supporting files, Pull strategy and the archive deletions are shared by every device connected to this computer\. They show this device’s preferences or the defaults/,
       ),
     )
     .toBeVisible();

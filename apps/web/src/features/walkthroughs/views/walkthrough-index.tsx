@@ -4,6 +4,7 @@ import { AsyncResult } from 'effect/reactivity';
 import {
   ChevronDownIcon,
   ChevronRightIcon,
+  FileCodeIcon,
   GitBranchIcon,
   MessageSquareIcon,
 } from 'lucide-react';
@@ -13,8 +14,12 @@ import {
 } from '@porcelain/client/comments/rules';
 import { useComments } from '@/features/comments/index';
 import {
+  branchChangedFile,
   branchReviewRange,
   basename,
+  groupChangedFiles,
+  worktreeChangedFile,
+  type ChangedFile,
   type ReviewScope,
 } from '@porcelain/client/changes/rules';
 import {
@@ -32,9 +37,11 @@ import { cn } from '@/shared/lib/utils';
 import {
   StepReviewMenu,
   ALL_CHANGES,
+  CODE_CHANGES,
   entryKey,
   ReviewIndex,
   ROW,
+  SupportingSections,
   SidebarDocumentRow,
   type BranchFileGrouping,
   type ChangeGrouping,
@@ -43,8 +50,7 @@ import {
   type UncommittedFileGrouping,
 } from '@/features/workspace/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { isSpecPath } from '@porcelain/client/changes/rules';
-import { useSpecsApart } from '@/features/preferences/index';
+import { useSupportingFilesApart } from '@/features/preferences/index';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import { useWalkthroughContent } from '../queries/walkthrough';
 import {
@@ -187,10 +193,40 @@ function ElsewhereRow({
   );
 }
 
+type CodeFirstFiles<File> = {
+  files: readonly File[];
+  describe: (file: File) => ChangedFile;
+  row: (file: File) => ReactNode;
+  context: ConnectionContext;
+};
+
+function CodeFirstRows<File>({
+  files,
+  describe,
+  row,
+  context,
+}: CodeFirstFiles<File>) {
+  const apart = useSupportingFilesApart(context.connection);
+  const { code, sections } = groupChangedFiles(files, apart, describe);
+  return (
+    <>
+      {code.map(row)}
+      {sections.length > 0 && (
+        <Folded
+          summary={`Supporting files (${files.length - code.length})`}
+          summaryClassName="text-muted-foreground"
+        >
+          <SupportingSections sections={sections} row={row} />
+        </Folded>
+      )}
+    </>
+  );
+}
+
 function StepList<File>({
   steps,
   review,
-  pathOf,
+  describe,
   activeEntry,
   onOpen,
   row,
@@ -202,7 +238,7 @@ function StepList<File>({
     ComponentProps<typeof StepReviewMenu>,
     'children' | 'label' | 'committed' | 'dirty'
   >;
-  pathOf: (file: File) => string;
+  describe: (file: File) => ChangedFile;
   callMark: (step: number) => ReactNode;
   steps: readonly StepRows<File>[];
   activeEntry: string | undefined;
@@ -211,7 +247,6 @@ function StepList<File>({
   comments: (stop: WalkthroughStop, paths: readonly string[]) => number;
   elsewhere: 'branch' | 'worktree';
 }) {
-  const specsApart = useSpecsApart(review.context.connection);
   const [overrides, setOverrides] = useState<Readonly<Record<number, boolean>>>(
     {},
   );
@@ -228,12 +263,6 @@ function StepList<File>({
         const count = files.length + entry.elsewhere.length;
         const expanded = overrides[step] ?? (files.length > 0 && count <= 8);
         const Icon = expanded ? ChevronDownIcon : ChevronRightIcon;
-        const main = specsApart
-          ? files.filter((file) => !isSpecPath(pathOf(file)))
-          : files;
-        const specs = specsApart
-          ? files.filter((file) => isSpecPath(pathOf(file)))
-          : [];
         const document = { kind: 'walkthrough-step', step } as const;
         const active = activeEntry === entryKey(document);
         return (
@@ -294,15 +323,12 @@ function StepList<File>({
             </StepReviewMenu>
             {expanded && (
               <div className="pl-3">
-                {main.map(row)}
-                {specs.length > 0 && (
-                  <Folded
-                    summary={`Specs (${specs.length})`}
-                    summaryClassName="text-muted-foreground"
-                  >
-                    {specs.map(row)}
-                  </Folded>
-                )}
+                <CodeFirstRows
+                  files={files}
+                  describe={describe}
+                  row={row}
+                  context={review.context}
+                />
                 {entry.elsewhere.map((path) => (
                   <ElsewhereRow
                     key={path}
@@ -345,29 +371,12 @@ function stepRows<File>(
   });
 }
 
-function NotInWalkthrough<File extends { path: string }>({
-  files,
-  row,
-  context,
-}: {
-  files: readonly File[];
-  row: (file: File) => ReactNode;
-  context: ConnectionContext;
-}) {
-  const specsApart = useSpecsApart(context.connection);
-  const specs = specsApart ? files.filter((file) => isSpecPath(file.path)) : [];
-  const others = specsApart
-    ? files.filter((file) => !isSpecPath(file.path))
-    : files;
-  if (!files.length) return null;
+function NotInWalkthrough<File>(props: CodeFirstFiles<File>) {
+  const count = props.files.length;
+  if (count === 0) return null;
   return (
-    <Folded className="mt-2" summary={`Other changed files (${files.length})`}>
-      {others.map(row)}
-      {specs.length > 0 && (
-        <Folded className="pl-3" summary={`Specs (${specs.length})`}>
-          {specs.map(row)}
-        </Folded>
-      )}
+    <Folded className="mt-2" summary={`Other changed files (${count})`}>
+      <CodeFirstRows {...props} />
     </Folded>
   );
 }
@@ -398,7 +407,14 @@ function BranchSteps({
     sections.steps.flatMap((code) => code.branch),
   );
   if (!ready || ready.content.stops.length === 0)
-    return <>{items.map((item) => row(item))}</>;
+    return (
+      <CodeFirstRows
+        files={items}
+        describe={branchChangedFile}
+        row={(item) => row(item)}
+        context={context}
+      />
+    );
   const steps = stepRows(
     ready.content,
     sections,
@@ -417,7 +433,7 @@ function BranchSteps({
           branchFiles: branch?.files ?? [],
           changes: worktree,
         }}
-        pathOf={(item) => item.path}
+        describe={branchChangedFile}
         steps={steps}
         activeEntry={activeEntry}
         onOpen={onOpen}
@@ -440,6 +456,7 @@ function BranchSteps({
       />
       <NotInWalkthrough
         files={items.filter((item) => outside.has(item.path))}
+        describe={branchChangedFile}
         row={(item) => row(item, { tick: true })}
         context={context}
       />
@@ -461,6 +478,13 @@ function UncommittedSteps({
   const branch = Option.getOrUndefined(AsyncResult.value(branchResult));
   const worktree = useChanges(scope, context.connection);
   const comments = useStepComments(scope, context);
+  const apart = useSupportingFilesApart(context.connection);
+  const changeByPath = new Map(
+    worktree.changes.map((change) => [change.path, change]),
+  );
+  const describe = (path: string) =>
+    worktreeChangedFile(changeByPath.get(path) ?? { path, comparisons: [] });
+  const grouped = groupChangedFiles(paths, apart, describe);
   if (paths.length === 0)
     return (
       <p className="p-3 text-sm text-muted-foreground">
@@ -481,11 +505,31 @@ function UncommittedSteps({
       </span>
     </SidebarDocumentRow>
   );
+  const codeChanges = grouped.sections.length > 0 && (
+    <SidebarDocumentRow
+      plain
+      label="Code changes"
+      active={activeEntry === entryKey(CODE_CHANGES)}
+      onOpen={() => onOpen(CODE_CHANGES)}
+    >
+      <FileCodeIcon className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1">Code changes</span>
+      <span className="ml-auto text-2xs text-muted-foreground tabular-nums">
+        {grouped.code.length}
+      </span>
+    </SidebarDocumentRow>
+  );
   if (!ready || ready.content.stops.length === 0)
     return (
       <div className="flex flex-col">
         {allChanges}
-        {paths.map((path) => row(path))}
+        {codeChanges}
+        <CodeFirstRows
+          files={paths}
+          describe={describe}
+          row={(path) => row(path)}
+          context={context}
+        />
       </div>
     );
   const sections = reviewCodeSections({
@@ -504,6 +548,7 @@ function UncommittedSteps({
   return (
     <div className="flex flex-col">
       {allChanges}
+      {codeChanges}
       <StepList
         review={{
           scope,
@@ -512,7 +557,7 @@ function UncommittedSteps({
           branchFiles: branch?.files ?? [],
           changes: worktree,
         }}
-        pathOf={(path) => path}
+        describe={describe}
         steps={steps}
         activeEntry={activeEntry}
         onOpen={onOpen}
@@ -528,10 +573,9 @@ function UncommittedSteps({
         )}
       />
       <NotInWalkthrough
-        files={paths
-          .filter((path) => outside.has(path))
-          .map((path) => ({ path }))}
-        row={(file) => row(file.path, { tick: true })}
+        files={paths.filter((path) => outside.has(path))}
+        describe={describe}
+        row={(path) => row(path, { tick: true })}
         context={context}
       />
     </div>

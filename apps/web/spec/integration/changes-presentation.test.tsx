@@ -43,7 +43,7 @@ test('a file that appears during a refused refresh raises no alert', async ({
   server,
 }) => {
   await repo.write(repo.readme.path, repo.readme.committed);
-  await repo.write('notes.txt', 'First notes\n');
+  await repo.write('notes.md', 'First notes\n');
   await repo.commit('Add notes');
   await repo.write(repo.readme.path, repo.readme.changed);
   const project = await server.project();
@@ -57,9 +57,9 @@ test('a file that appears during a refused refresh raises no alert', async ({
     .element(app.page.getByText('A change to review.', { exact: true }))
     .toBeVisible();
   refusals.start();
-  await repo.write('notes.txt', 'First notes\nLater notes\n');
+  await repo.write('notes.md', 'First notes\nLater notes\n');
   await expect
-    .element(app.page.getByText('notes.txt', { exact: true }).first())
+    .element(app.page.getByText('notes.md', { exact: true }).first())
     .toBeVisible();
   await expect
     .poll(() => refusals.refused(), { timeout: 10_000 })

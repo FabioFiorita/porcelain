@@ -11,12 +11,12 @@ import {
   reviewGitSettingsTrustBlock,
   reviewGitSettingsView,
   shownReviewGitSettings,
-  specsApart,
+  supportingFilesApart,
 } from './review-git-settings.ts';
 
 const settings = {
   pullStrategy: 'rebase',
-  collapseSpecs: true,
+  collapseSpecs: false,
   archiveDeleteWorktree: false,
   archiveDeleteLocalBranch: true,
   archiveDeleteRemoteBranch: true,
@@ -41,7 +41,7 @@ const unreadable =
 it('allows first-use Pull with merge and honors a configured strategy only while readable', () => {
   expect(defaultReviewGitSettings).toEqual({
     pullStrategy: 'merge',
-    collapseSpecs: false,
+    collapseSpecs: true,
     archiveDeleteWorktree: true,
     archiveDeleteLocalBranch: true,
     archiveDeleteRemoteBranch: false,
@@ -60,7 +60,7 @@ it.each([
     view: { kind: 'reading' },
     usable: undefined,
     block: 'Reading Changes & Git settings for this computer…',
-    apart: false,
+    apart: true,
     shown: undefined,
   },
   {
@@ -70,7 +70,7 @@ it.each([
     usable: undefined,
     block:
       'Update Porcelain on this computer to use its Changes & Git settings.',
-    apart: false,
+    apart: true,
     shown: undefined,
   },
   {
@@ -79,7 +79,7 @@ it.each([
     view: { kind: 'unreadable', message: unreadable },
     usable: undefined,
     block: unreadable,
-    apart: false,
+    apart: true,
     shown: undefined,
   },
   {
@@ -88,7 +88,7 @@ it.each([
     view: { kind: 'unconfigured' },
     usable: undefined,
     block: 'Choose Changes & Git settings for this computer in Settings first.',
-    apart: false,
+    apart: true,
     shown: candidate,
   },
   {
@@ -100,7 +100,7 @@ it.each([
     view: { kind: 'unreadable', message: unreadable },
     usable: undefined,
     block: unreadable,
-    apart: false,
+    apart: true,
     shown: undefined,
   },
   {
@@ -109,7 +109,7 @@ it.each([
     view: { ...configured, unreadable: undefined },
     usable: settings,
     block: undefined,
-    apart: true,
+    apart: false,
     shown: settings,
   },
   {
@@ -118,7 +118,7 @@ it.each([
     view: { ...configured, unreadable },
     usable: undefined,
     block: unreadable,
-    apart: true,
+    apart: false,
     shown: settings,
   },
 ] as const)(
@@ -128,7 +128,7 @@ it.each([
     expect(computed).toEqual(view);
     expect(confirmedReviewGitSettings(computed)).toEqual(usable);
     expect(reviewGitSettingsBlock(computed)).toBe(block);
-    expect(specsApart(computed)).toBe(apart);
+    expect(supportingFilesApart(computed)).toBe(apart);
     expect(shownReviewGitSettings(computed, candidate)).toEqual(shown);
   },
 );

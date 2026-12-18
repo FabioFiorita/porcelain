@@ -41,11 +41,7 @@ import {
   PIERRE_COMMENT_CSS,
 } from '@/shared/lib/pierre';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
-import {
-  usePreferences,
-  useSpecsApart,
-  useTheme,
-} from '@/features/preferences/index';
+import { usePreferences, useTheme } from '@/features/preferences/index';
 import { fileChangeBars } from '../adapters/file-changes';
 import { revealFileMatch } from '../adapters/reveal-file-match';
 import type { FileFindMatch } from '../rules/find-in-text';
@@ -62,8 +58,6 @@ import { useToggleReviewed } from '../commands/reviewed';
 import { ChangeCounts } from './change-counts';
 import { isFolded } from '../rules/code-folds';
 import { discardSelection } from '../rules/discard-selection';
-import { counted } from '@porcelain/client/changes/rules';
-import { groupSpecPaths, isSpecPath } from '@porcelain/client/changes/rules';
 import type { DocumentInteraction } from '../rules/documents';
 import { type ReviewScope } from '@porcelain/client/changes/rules';
 import type { ReviewRange } from '@porcelain/client/changes/rules';
@@ -166,7 +160,7 @@ function CommentedSurface(
   return <CodeSurface {...props} commentDrafts={drafts} />;
 }
 function CodeSurface({
-  entries: given,
+  entries,
   listed: givenListed,
   paths,
   scope,
@@ -215,15 +209,9 @@ function CodeSurface({
   };
   const { dark } = useTheme();
   const { preferences } = usePreferences();
-  const specsApart = useSpecsApart(gitContext.connection);
-  const entries = decision ? given : groupSpecPaths(given, specsApart);
-  const ordered: readonly ListedComparison[] =
+  const comparisons: readonly ListedComparison[] =
     givenListed ??
     entries.map((entry) => ({ id: entry.id, path: entry.path, state: 'code' }));
-  const comparisons =
-    givenListed === undefined || decision
-      ? ordered
-      : groupSpecPaths(ordered, specsApart);
   const listed = comparisons.filter((entry) => entry.state !== 'omitted');
   const folds = useCodeFolds(interaction.worktreeId, interaction.entry);
   const scrollOwner = JSON.stringify([
@@ -317,6 +305,7 @@ function CodeSurface({
     focus(inView);
     viewer.rememberFocus(inView);
   };
+  const foldable = column || collapsible || entries.length > 1;
   const collapsed = new Set(
     entries
       .filter((entry) =>
@@ -324,9 +313,7 @@ function CodeSurface({
           folds.folds,
           entry.id,
           (entries.length > 1 && entry.review?.reviewed === true) ||
-            ((collapsible || entries.length > 1) &&
-              specsApart &&
-              isSpecPath(entry.path)),
+            (foldable && entry.section !== undefined),
         ),
       )
       .map((entry) => entry.id),
@@ -407,9 +394,13 @@ function CodeSurface({
           })),
         };
   });
-  const specEntries = entries.filter((entry) => isSpecPath(entry.path));
-  const specCount = new Set(specEntries.map((entry) => entry.path)).size;
-  const firstSpecId = specEntries[0]?.id;
+  const sectionStarts = new Map<string, string>();
+  for (const entry of entries)
+    if (
+      entry.section !== undefined &&
+      ![...sectionStarts.values()].includes(entry.section)
+    )
+      sectionStarts.set(entry.id, entry.section);
   const firstReviewEntryByPath = new Map<string, string>();
   for (const entry of entries) {
     if (entry.review && !firstReviewEntryByPath.has(entry.review.path))
@@ -838,15 +829,12 @@ function CodeSurface({
               <span
                 className={cn('flex items-center', column ? 'gap-2' : 'gap-1')}
               >
-                {!decision &&
-                  specsApart &&
-                  item.id === firstSpecId &&
-                  entries.length > specEntries.length && (
-                    <span className="mr-2 border-r pr-2 font-sans text-xs font-medium">
-                      Specs · {counted(specCount, 'file')}
-                    </span>
-                  )}
-                {(column || collapsible || entries.length > 1) && (
+                {sectionStarts.has(item.id) && (
+                  <span className="mr-2 border-r pr-2 font-sans text-xs font-medium">
+                    {sectionStarts.get(item.id)}
+                  </span>
+                )}
+                {foldable && (
                   <FileHeaderAction
                     label={`${isCollapsed ? 'Expand' : 'Collapse'} ${entry.path}`}
                     icon={isCollapsed ? ChevronRightIcon : ChevronDownIcon}

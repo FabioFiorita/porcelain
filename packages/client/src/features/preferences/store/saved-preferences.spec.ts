@@ -31,7 +31,7 @@ it.each([null, '{}', 'not-json', 'null', '[]', '42', '"text"'])(
       documentsDefault: 'rendered',
       reviewGitSettingsImportCandidate: {
         pullStrategy: 'merge',
-        collapseSpecs: false,
+        collapseSpecs: true,
         archiveDeleteWorktree: true,
         archiveDeleteLocalBranch: true,
         archiveDeleteRemoteBranch: false,
@@ -139,6 +139,27 @@ it('keeps a saved import candidate unchanged even when old fields disagree', () 
     ),
   ).toEqual(upgraded);
 });
+it.each([
+  {
+    shape: 'the old Reviews & Git fields',
+    saved: { ...legacyRecord, collapseSpecs: false },
+  },
+  {
+    shape: 'an import candidate',
+    saved: {
+      ...upgraded,
+      reviewGitSettingsImportCandidate: {
+        ...legacyCandidate,
+        collapseSpecs: false,
+      },
+    },
+  },
+])(
+  'offers Supporting files on to a device that saved the old off default in $shape',
+  ({ saved }) => {
+    expect(readPreferences(JSON.stringify(saved))).toEqual(upgraded);
+  },
+);
 it('recaptures the candidate from old fields when the saved candidate is damaged', () => {
   expect(
     readPreferences(
@@ -151,7 +172,6 @@ it('recaptures the candidate from old fields when the saved candidate is damaged
 });
 it.each([
   ['pullStrategy', 'fast-forward'],
-  ['collapseSpecs', 'true'],
   ['archiveDeleteWorktree', 0],
   ['archiveDeleteLocalBranch', null],
   ['archiveDeleteRemoteBranch', 'no'],

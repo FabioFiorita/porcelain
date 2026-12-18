@@ -14,7 +14,7 @@ Configure `agentDevice` and optionally `androidSerial` in the [machine-local hos
 
 ## Phone and tablet profiles
 
-Create a phone and a tablet profile once in Android Studio's Device Manager, using the host-native ABI above. Device provisioning and boot/shutdown belong to the machine's device tool; the mobile launcher selects an already booted local emulator by serial. Physical devices are refused because starts clear development app data. Keep personal profile names and serial defaults in machine-local configuration.
+Use an emulator provided by your environment or create the profile you need in Android Studio’s Device Manager with the host-native ABI above. Device provisioning and boot/shutdown belong to the machine's device tool; the mobile launcher selects an already booted local emulator by serial. Physical devices are refused because starts clear development app data. Keep personal profile names and serial defaults in machine-local configuration.
 
 Use the phone for shared phone journeys and a proper tablet profile for shared tablet journeys. Enlarging the phone window or changing screenshot dimensions is insufficient: `expo-device` must classify the device as `DeviceType.TABLET`. The shared `ListDetail` component then uses its measured content width: at least 700dp shows a 340dp list beside detail, while a narrower content area stacks. Screen pixels alone do not establish the content width because density, insets and native chrome reduce the available space.
 
@@ -43,7 +43,7 @@ The launcher exclusively claims that emulator, compares the installed APK digest
 
 ## Drive and retain proof
 
-Read the private connection card. Use its entire agent-device command, including the launcher, config, session, `--platform android` and `--serial`, for every operation. Open the card's package with `--foreground`, then use fresh `snapshot -i` refs for presses and fills. Android does not use `prepare ios-runner` or iOS open-link alerts. See [driving](driving.md) and the [feature map](../features/README.md).
+Read the private connection card. Use its entire agent-device command, exactly as printed, for every operation. Open the card's package with `--foreground`, then use fresh `snapshot -i` refs for presses and fills. Android does not use `prepare ios-runner` or iOS open-link alerts. See [driving](driving.md) and the [feature map](../features/README.md).
 
 For a representative journey, choose the Dispatch Desk project/main worktree, open Walkthrough and ask a question in its conversation. Choose Changes in its top bar and open a diff, then mark it Reviewed. Verify that the document bar has no worktree Comment action, and use the card's `server reviewed-files` command to independently check the saved fingerprint. Save fresh snapshots, screenshots and readbacks in `evidenceDirectory`; redact pairing links and credentials. Use `--fixture focused` for the small README fixture.
 
@@ -53,7 +53,7 @@ Run the card's `logsCommand` for bounded Android logcat, Metro and server output
 
 Run the card's `stopCommand`. It closes this run's driver session, force-stops Porcelain Dev, stops captured Metro/server processes, removes disposable runtime data and releases the emulator claim. Evidence remains. A borrowed emulator stays booted.
 
-A missing/busy emulator or another live claim is a refusal: stop the owning run or choose an independently owned emulator. Cleanup failures retain protected runtime state and explain what remains; inspect the evidence before retrying stop by instance id. Keep screenshots containing pairing links private.
+If the emulator is unavailable, wait or choose another free Android emulator. Never stop another run to take its device. Cleanup failures retain protected runtime state and explain what remains; inspect the evidence before retrying stop by instance id. Keep screenshots containing pairing links private.
 
 This localhost/emulator proof does not establish physical-device LAN permissions, remote-environment routing, iOS behavior or Android store delivery.
 

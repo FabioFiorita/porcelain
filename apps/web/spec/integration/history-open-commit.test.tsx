@@ -280,3 +280,33 @@ test('a type change counts every text section of its patch', async ({
   await expect.element(summary.getByText('+1', { exact: true })).toBeVisible();
   await expect.element(summary.getByText('−1', { exact: true })).toBeVisible();
 });
+
+test('a commit whose only readable diff is a doc shows it open, because a lone file has no button to unfold it', async ({
+  workspace,
+  repo,
+  server,
+}) => {
+  await repo.write('old-name.ts', 'export const name = 1;\n');
+  await repo.commit('Add a module');
+  await repo.rename('old-name.ts', 'new-name.ts');
+  await repo.write('guide.md', 'How to use the module\n');
+  const subject = 'Move the module and explain it';
+  await repo.commit(subject);
+  await expect
+    .poll(async () => (await server.commits()).commits[0]?.subject)
+    .toBe(subject);
+  await workspace
+    .getByRole('button', { name: 'Side panel', exact: true })
+    .click();
+  await workspace.getByRole('tab', { name: 'History', exact: true }).click();
+  await workspace
+    .getByRole('button', { name: /^Move the module and explain it/ })
+    .click();
+  await expect
+    .element(
+      workspace
+        .getByRole('tabpanel')
+        .getByText('How to use the module', { exact: true }),
+    )
+    .toBeVisible();
+});

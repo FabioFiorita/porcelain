@@ -116,7 +116,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [reviews.open-to-side](reviews.open-to-side.md) — Open files and commits in the other document pane.
 - [reviews.reload-layout](reviews.reload-layout.md) — Reload and retained document layout.
 - [reviews.side-panel](reviews.side-panel.md) — The rail and its docked Files, Review and History panel.
-- [reviews.spec-files](reviews.spec-files.md) — Group specs and tests apart from other changed files.
+- [reviews.supporting-files](reviews.supporting-files.md) — Keep tests, docs, data and assets after the code.
 - [reviews.split-shortcuts](reviews.split-shortcuts.md) — Split views and keyboard controls.
 
 - [projects.walkthrough-settings](projects.walkthrough-settings.md) — Default writer, project overrides, effort and automatic mode.

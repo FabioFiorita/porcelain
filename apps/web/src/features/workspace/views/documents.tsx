@@ -31,7 +31,12 @@ import {
   type DocumentFileTarget,
 } from '../rules/documents';
 
-import { isSpecPath } from '@porcelain/client/changes/rules';
+import {
+  groupChangedFiles,
+  supportingSection,
+  worktreeChangedFile,
+} from '@porcelain/client/changes/rules';
+import { useSupportingFilesApart } from '@/features/preferences/index';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import {
   BranchDocument,
@@ -131,8 +136,10 @@ export function DocumentView({
       return Review ? <Review {...props} /> : null;
     case 'all-changes':
       return <WindowedChangesDocument {...props} />;
-    case 'specs':
-      return <PlainChangesDocument {...props} specsOnly />;
+    case 'code':
+      return <WindowedChangesDocument {...props} files="code" />;
+    case 'supporting':
+      return <WindowedChangesDocument {...props} files="supporting" />;
     case 'change':
       return <ChangeDocument {...props} path={document.path} />;
     case 'file':
@@ -141,6 +148,8 @@ export function DocumentView({
       return <CommitDocument {...props} oid={document.oid} />;
     case 'branch':
       return <BranchDocument {...props} />;
+    case 'branch-code':
+      return <BranchDocument {...props} codeOnly />;
     case 'branch-file':
       return <BranchFileDocument {...props} path={document.path} />;
     case 'walkthrough-step':
@@ -306,14 +315,26 @@ function TimelineDocument({
   );
 }
 
-function changesLabel(specsOnly: boolean, count: number, omitted?: number) {
+const changeNouns = {
+  all: 'uncommitted change',
+  code: 'uncommitted code change',
+  supporting: 'uncommitted supporting file',
+};
+
+function changesLabel(
+  files: 'code' | 'supporting' | undefined,
+  count: number,
+  omitted?: number,
+) {
   return (
-    (specsOnly ? undefined : shownChangesText(count, omitted)) ??
-    counted(count, specsOnly ? 'uncommitted spec change' : 'uncommitted change')
+    (files ? undefined : shownChangesText(count, omitted)) ??
+    counted(count, changeNouns[files ?? 'all'])
   );
 }
 
-function WindowedChangesDocument(props: DocumentProps) {
+function WindowedChangesDocument(
+  props: DocumentProps & { files?: 'code' | 'supporting' },
+) {
   const { connection } = props.context;
   const [shown, setShown] = useAtom(
     diffFilesShown(
@@ -321,7 +342,7 @@ function WindowedChangesDocument(props: DocumentProps) {
         connection.environmentId,
         props.scope.projectId,
         props.scope.worktreeId,
-        'all-changes',
+        props.files ?? 'all-changes',
       ]),
     ),
   );
@@ -341,14 +362,14 @@ export function PlainChangesDocument({
   onBrowse,
   onOpen,
   sideLabel,
-  specsOnly = false,
+  files,
   only,
   heading,
   fullHeight,
   limit,
   onReadMore,
 }: DocumentProps & {
-  specsOnly?: boolean;
+  files?: 'code' | 'supporting';
   only?: readonly string[] | undefined;
   heading?: DocumentHeading | undefined;
   fullHeight?: boolean | undefined;
@@ -363,14 +384,24 @@ export function PlainChangesDocument({
     interaction.hidden === true,
   );
   const allChanges = useReviewChangeItems(scope, context, list);
-  const inScope = (path: string) =>
-    only ? only.includes(path) : !specsOnly || isSpecPath(path);
-  const changes = allChanges.filter((item) => inScope(item.path));
+  const inScope = (item: (typeof allChanges)[number]) => {
+    if (only) return only.includes(item.path);
+    if (files === undefined) return true;
+    const supporting =
+      supportingSection(worktreeChangedFile(item)) !== undefined;
+    return supporting === (files === 'supporting');
+  };
+  const changes = groupChangedFiles(
+    allChanges.filter(inScope),
+    useSupportingFilesApart(connection),
+    worktreeChangedFile,
+  ).ordered;
   const omitted =
     changes.length === allChanges.length ? list.omittedChanges : undefined;
   const shown = limit === undefined ? changes : changes.slice(0, limit);
   const singleHeader = heading !== undefined;
-  if (!specsOnly && changes.length === 0 && actionsOpen) setActionsOpen(false);
+  if (files !== 'supporting' && changes.length === 0 && actionsOpen)
+    setActionsOpen(false);
   if (only && changes.length === 0)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
@@ -388,7 +419,9 @@ export function PlainChangesDocument({
         </p>
       </div>
     );
-  if (!specsOnly && changes.length === 0)
+  if (files === 'code' && changes.length === 0)
+    return <StateNotice message="No uncommitted code changes." />;
+  if (files === undefined && changes.length === 0)
     return (
       <NoChanges
         scope={scope}
@@ -406,7 +439,7 @@ export function PlainChangesDocument({
         context={context}
         interaction={interaction}
         windowLimit={limit}
-        {...(specsOnly || only || limit !== undefined
+        {...(files || only || limit !== undefined
           ? { paths: shown.map((item) => item.path) }
           : {})}
         column={!singleHeader}
@@ -418,7 +451,7 @@ export function PlainChangesDocument({
                   {...(heading
                     ? { title: heading.title, titleLabel: heading.titleLabel }
                     : { title: 'All changes' })}
-                  subtitle={changesLabel(specsOnly, changes.length, omitted)}
+                  subtitle={changesLabel(files, changes.length, omitted)}
                 >
                   {collapse}
                   {heading?.after}
@@ -431,7 +464,7 @@ export function PlainChangesDocument({
                   <ChangeTable
                     scope={scope}
                     context={context}
-                    label={changesLabel(specsOnly, changes.length, omitted)}
+                    label={changesLabel(files, changes.length, omitted)}
                     items={changes}
                     rows={shown.length}
                     controls={controls}

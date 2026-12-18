@@ -6,7 +6,7 @@ Surfaces: <!-- Which of AGENTS.md's "Hit every surface" checks applied (entry po
 
 ## Verified
 
-<!-- The commands and test files you ran, and the CLI session. -->
+<!-- Name the checks, platform, journey and observed result. For shared mobile changes include the Android run. Identify any Apple-specific checks. -->
 
 ## Evidence
 
@@ -19,6 +19,6 @@ Surfaces: <!-- Which of AGENTS.md's "Hit every surface" checks applied (entry po
 
 ## Risks
 
-Door: <!-- two-way (easy to revert) or one-way (release, destructive data change, breaking compatibility, permission or secret change) -->
+Door: <!-- two-way for reversible work, including routine workflow edits. Use one-way for releases, destructive data changes, compatibility breaks or changes to permissions, secrets or approval requirements. -->
 
 <!-- What could break, or "None". -->
