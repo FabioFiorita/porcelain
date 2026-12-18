@@ -28,6 +28,8 @@ import {
   sourceBody,
   type DiffPageState,
 } from '../rules/diff-page';
+import { codeFirstSnapshot } from '../rules/comparison';
+import { useSupportingFilesApart } from '../../preferences/index';
 import { useOpenReviewFile } from './open-review-file';
 import { DiffPage, DiffPagePart, type DiffPagePartProps } from './diff-page';
 import { ReviewReadState } from './read-state';
@@ -37,8 +39,10 @@ export function ChangesPageScreen({
   workspaceKey,
   comparison,
   walkthrough,
+  codeOnly,
 }: {
   walkthrough?: boolean | undefined;
+  codeOnly?: boolean | undefined;
   workspaceKey?: string | undefined;
   comparison: ReviewComparison;
 }) {
@@ -54,12 +58,15 @@ export function ChangesPageScreen({
             workspace={workspace}
             comparison={comparison}
             walkthrough={walkthrough}
+            codeOnly={codeOnly}
           />
         )}
       </WorkspaceGate>
     </Screen>
   );
-  return walkthrough ? screen : profileMobileScreen('all-changes', screen);
+  return walkthrough || codeOnly
+    ? screen
+    : profileMobileScreen('all-changes', screen);
 }
 
 type ChangesReading = {
@@ -76,6 +83,7 @@ type ChangesPageProps = {
   comparison: ReviewComparison;
   reading?: ChangesReading | undefined;
   walkthrough?: boolean | undefined;
+  codeOnly?: boolean | undefined;
 };
 
 const WORKTREE = { kind: 'worktree' } as const;
@@ -90,12 +98,13 @@ export function ChangesPage(props: ChangesPageProps) {
 
 function ComparisonChanges(props: ChangesPageProps) {
   const snapshot = useReviewSnapshot(props.workspace, props.comparison);
+  const apart = useSupportingFilesApart(props.workspace.connection);
   const value = Option.getOrUndefined(AsyncResult.value(snapshot.result));
   if (!value)
     return (
       <ReviewReadState result={snapshot.result} refresh={snapshot.refresh} />
     );
-  const files = changeEntries(value)
+  const files = changeEntries(codeFirstSnapshot(value, apart, props.codeOnly))
     .filter(
       (file) =>
         props.reading === undefined || props.reading.only.includes(file.path),
@@ -109,7 +118,10 @@ function ComparisonChanges(props: ChangesPageProps) {
     <ChangesReader
       {...props}
       files={files}
-      summary={changesSummary(value, files.length, props.reading === undefined)}
+      summary={changesSummary(value, files.length, {
+        wholeList: props.reading === undefined && !props.codeOnly,
+        codeOnly: props.codeOnly === true,
+      })}
     />
   );
 }
@@ -117,6 +129,7 @@ function ComparisonChanges(props: ChangesPageProps) {
 function WalkthroughChanges(props: ChangesPageProps) {
   const branch = useReviewSnapshot(props.workspace, props.comparison);
   const working = useReviewSnapshot(props.workspace, WORKTREE);
+  const apart = useSupportingFilesApart(props.workspace.connection);
   const branchValue = Option.getOrUndefined(AsyncResult.value(branch.result));
   const workingValue = Option.getOrUndefined(AsyncResult.value(working.result));
   if (!branchValue)
@@ -126,8 +139,8 @@ function WalkthroughChanges(props: ChangesPageProps) {
       <ReviewReadState result={working.result} refresh={working.refresh} />
     );
   const files = walkthroughChangeEntries(
-    branchValue,
-    workingValue,
+    codeFirstSnapshot(branchValue, apart),
+    codeFirstSnapshot(workingValue, apart),
     props.reading?.only,
   );
   const hasBranch = files.some((file) => file.comparison.kind === 'branch');
@@ -152,6 +165,7 @@ function ChangesReader({
   files,
   summary,
   walkthrough,
+  codeOnly,
 }: ChangesPageProps & {
   files: ComparedEntry[];
   summary: { subtitle: string; description: string };
@@ -162,18 +176,19 @@ function ChangesReader({
     workspace.key,
     comparison,
     ...(walkthrough ? ['walkthrough'] : []),
+    ...(codeOnly ? ['code'] : []),
     reading?.page ?? null,
   ]);
   return (
     <DiffPage
       page={page}
       overlay={<LineSelectionBar workspace={workspace} page={page} />}
-      title={reading?.title ?? 'All changes'}
+      title={reading?.title ?? (codeOnly ? 'Code changes' : 'All changes')}
       subtitle={summary.subtitle}
       actions={reading?.actions ?? []}
       files={files}
       onFirstHeadingLayout={
-        walkthrough || reading
+        walkthrough || reading || codeOnly
           ? undefined
           : mobileLayout('all-changes-first-heading')
       }
@@ -187,7 +202,11 @@ function ChangesReader({
         )
       }
       empty={
-        reading ? <Empty {...reading.empty} /> : <Empty title="No changes" />
+        reading ? (
+          <Empty {...reading.empty} />
+        ) : (
+          <Empty title={codeOnly ? 'No code changes' : 'No changes'} />
+        )
       }
       onOpenFile={(file) =>
         openReviewFile({

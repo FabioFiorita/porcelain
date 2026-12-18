@@ -2,6 +2,7 @@ import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { describe, expect, it } from 'vite-plus/test';
 import {
+  codeFirstSnapshot,
   fileReviewLabels,
   reviewFiles,
   reviewRange,
@@ -57,6 +58,77 @@ const branch: ReviewSnapshot = {
     ],
   },
 };
+
+it.each([
+  {
+    shows: 'code first while supporting files are apart',
+    apart: true,
+    codeOnly: false,
+    paths: ['src/search.ts', 'src/search.spec.ts', 'README.md', 'src/old.ts'],
+  },
+  {
+    shows: 'the original order while they are not',
+    apart: false,
+    codeOnly: false,
+    paths: ['README.md', 'src/old.ts', 'src/search.spec.ts', 'src/search.ts'],
+  },
+  {
+    shows: 'only code in Code changes, whatever the setting',
+    apart: false,
+    codeOnly: true,
+    paths: ['src/search.ts'],
+  },
+])('reads $shows on both comparisons', ({ apart, codeOnly, paths }) => {
+  const changed = [
+    { path: 'README.md', status: 'modified' },
+    { path: 'src/old.ts', status: 'deleted' },
+    { path: 'src/search.spec.ts', status: 'added' },
+    { path: 'src/search.ts', status: 'modified' },
+  ] as const;
+  const committed = codeFirstSnapshot(
+    {
+      ...branch,
+      answer: {
+        ...branch.answer,
+        files: changed.map((file) => ({
+          ...file,
+          oldPath: file.path,
+          newPath: file.path,
+          oldMode: '100644',
+          newMode: '100644',
+          fingerprint: file.path,
+        })),
+      },
+    },
+    apart,
+    codeOnly,
+  );
+  const dirty = codeFirstSnapshot(
+    {
+      ...worktree,
+      answer: {
+        ...worktree.answer,
+        changes: changed.map(({ path, status }) => ({
+          path,
+          fingerprint: path,
+          comparisons: [
+            { ...staged, kind: status, oldPath: path, newPath: path },
+          ],
+        })),
+      },
+    },
+    apart,
+    codeOnly,
+  );
+  expect(
+    committed.kind === 'branch' &&
+      committed.answer.files.map((file) => file.path),
+  ).toEqual(paths);
+  expect(
+    dirty.kind === 'worktree' && dirty.answer.changes.map((file) => file.path),
+  ).toEqual(paths);
+});
+
 describe('Files navigation change marks', () => {
   it('marks the worktree changes of an uncommitted comparison', () => {
     const marks = snapshotChangeMarks(AsyncResult.success(worktree));
