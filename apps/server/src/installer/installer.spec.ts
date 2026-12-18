@@ -230,6 +230,7 @@ const execute = (
                           pollMs: 1,
                         },
                       },
+                      latestVersionTimeoutMs: 1000,
                       health: { attempts: 3, intervalMs: 1 },
                     },
                     locks: { startupWaitMs: 25, pollMs: 1, staleTakeovers: 1 },

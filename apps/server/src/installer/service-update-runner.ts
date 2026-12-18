@@ -42,6 +42,7 @@ type ServiceUpdateRunnerOptions = {
   searchPath: string;
   locks: Limits['locks'];
   command: Parameters<typeof commandRunner>[0];
+  latestVersionTimeoutMs: number;
   nodeExecutable?: string | undefined;
   runner?: CommandRunner | undefined;
 };
@@ -112,12 +113,11 @@ export const openServiceUpdateRunner = Effect.fn('openServiceUpdateRunner')(
       )
         return known.version;
       if (running) return undefined;
-      const viewed = yield* runner('npm', [
-        'view',
-        PACKAGE_NAME,
-        'version',
-        '--json',
-      ]);
+      const viewed = yield* runner(
+        'npm',
+        ['view', PACKAGE_NAME, 'version', '--json', '--fetch-retries=0'],
+        { timeoutMs: options.latestVersionTimeoutMs },
+      );
       const version =
         viewed.code === 0 ? publishedVersion(viewed.stdout) : undefined;
       if (version !== undefined) latest = { version, checkedAt: input.now };

@@ -103,6 +103,8 @@ export const runServiceCommand = Effect.fn('runServiceCommand')(
             packageRoot: identity.packageRoot,
             searchPath: dependencies.searchPath,
             command: dependencies.limits.installer.command,
+            latestVersionTimeoutMs:
+              dependencies.limits.installer.latestVersionTimeoutMs,
             locks: dependencies.limits.locks,
           }),
           (runner) => runner.close(),

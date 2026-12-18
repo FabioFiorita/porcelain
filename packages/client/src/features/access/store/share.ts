@@ -14,7 +14,6 @@ export class AccessSnapshots extends Context.Service<
     readonly sharing: Ref.Ref<Option.Option<ListAccessResponse | null>>;
     readonly remote: Ref.Ref<Option.Option<ReadRemoteAccessResponse | null>>;
     readonly update: Ref.Ref<Option.Option<ReadServiceUpdateResponse>>;
-    readonly answeredChecks: Ref.Ref<number>;
   }
 >()('@porcelain/client/AccessSnapshots') {
   static readonly layer = Layer.effect(
@@ -24,7 +23,6 @@ export class AccessSnapshots extends Context.Service<
         sharing: yield* Ref.make(Option.none<ListAccessResponse | null>()),
         remote: yield* Ref.make(Option.none<ReadRemoteAccessResponse | null>()),
         update: yield* Ref.make(Option.none<ReadServiceUpdateResponse>()),
-        answeredChecks: yield* Ref.make(0),
       };
     }),
   );

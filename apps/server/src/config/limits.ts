@@ -165,6 +165,7 @@ export type Limits = {
       maxBytes: number;
       processGroup: ProcessGroupLimits;
     };
+    latestVersionTimeoutMs: number;
     health: { attempts: number; intervalMs: number };
   };
   listeners: { closeGrace: Duration.Duration };
@@ -395,6 +396,7 @@ export const LIMITS: Limits = {
       maxBytes: MEBIBYTE,
       processGroup: PROCESS_GROUP,
     },
+    latestVersionTimeoutMs: 10 * SECOND_MS,
     health: { attempts: 60, intervalMs: 250 },
   },
   listeners: { closeGrace: Duration.seconds(5) },

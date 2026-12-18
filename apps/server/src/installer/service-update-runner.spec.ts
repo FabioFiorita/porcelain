@@ -100,6 +100,7 @@ const runner = Effect.fn('Test.openUpdateRunner')(function* (
       maxBytes: 1024,
       processGroup: { lingerMs: 10, cleanupMs: 10, pollMs: 1 },
     },
+    latestVersionTimeoutMs: 1000,
     locks: { startupWaitMs: 0, pollMs: 1, staleTakeovers: 1 },
     runner: command,
     nodeExecutable: serviceNode,

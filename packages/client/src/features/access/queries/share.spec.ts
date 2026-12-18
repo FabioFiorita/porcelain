@@ -202,22 +202,27 @@ it.effect(
     }),
 );
 
-it('asks the computer for a new answer only when a person checks for updates', async () => {
+it('asks the computer for a new answer only when a person checks for updates, also after leaving and returning', async () => {
   const requests: string[] = [];
   const { connection, registry } = fixture((path) => {
     requests.push(path);
     return Promise.resolve(Response.json(offered));
   });
   const atom = readServiceUpdate(connection);
-  registry.mount(atom);
+  const leave = registry.mount(atom);
   await expect.poll(() => requests).toHaveLength(1);
   registry.set(checkServiceUpdate(connection), undefined);
   await expect.poll(() => requests).toHaveLength(2);
   registry.refresh(atom);
   await expect.poll(() => requests).toHaveLength(3);
+  leave();
+  await expect.poll(() => registry.getNodes().has(atom)).toBe(false);
+  registry.mount(atom);
+  await expect.poll(() => requests).toHaveLength(4);
   expect(requests).toEqual([
     '/api/service/update',
     '/api/service/update?refresh=true',
+    '/api/service/update',
     '/api/service/update',
   ]);
 });

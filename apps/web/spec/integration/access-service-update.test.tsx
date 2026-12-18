@@ -173,6 +173,7 @@ test('Check for updates says when the latest version is unknown, then shows the 
     .element(app.page.getByText('Up to date', { exact: true }))
     .not.toBeInTheDocument();
   await repo.serviceUpdate(offered);
+  performance.clearResourceTimings();
   await app.page
     .getByRole('button', { name: 'Check for updates', exact: true })
     .click();
@@ -180,4 +181,11 @@ test('Check for updates says when the latest version is unknown, then shows the 
     .element(app.page.getByText('1.0.0 → 1.1.0', { exact: true }))
     .toBeVisible();
   await expect.element(problem).not.toBeInTheDocument();
+  await expect
+    .poll(() =>
+      performance
+        .getEntriesByType('resource')
+        .filter(({ name }) => name.endsWith('/service/update?refresh=true')),
+    )
+    .toHaveLength(1);
 });

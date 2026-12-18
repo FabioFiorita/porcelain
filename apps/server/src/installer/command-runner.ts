@@ -10,7 +10,7 @@ type CommandResult = { code: number; stdout: string; stderr: string };
 export type CommandRunner = (
   command: string,
   args: readonly string[],
-  options?: { cwd?: string | undefined },
+  options?: { cwd?: string | undefined; timeoutMs?: number | undefined },
 ) => Effect.Effect<CommandResult>;
 
 export const commandRunner = Effect.fn('commandRunner')(function* (limits: {
@@ -23,13 +23,13 @@ export const commandRunner = Effect.fn('commandRunner')(function* (limits: {
     function* (
       command: string,
       args: readonly string[],
-      options?: { cwd?: string | undefined },
+      options?: { cwd?: string | undefined; timeoutMs?: number | undefined },
     ) {
       const output = yield* runProcess({
         command,
         args,
         cwd: options?.cwd,
-        timeoutMs: limits.timeoutMs,
+        timeoutMs: options?.timeoutMs ?? limits.timeoutMs,
         maxBytes: limits.maxBytes,
         processGroup: limits.processGroup,
       });

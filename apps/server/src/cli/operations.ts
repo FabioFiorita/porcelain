@@ -120,6 +120,7 @@ export class CliOperations extends Context.Service<
                 packageRoot,
                 searchPath,
                 command: limits.installer.command,
+                latestVersionTimeoutMs: limits.installer.latestVersionTimeoutMs,
                 locks: limits.locks,
               }),
               (runner) => runner.close(),

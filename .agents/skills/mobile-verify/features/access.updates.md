@@ -19,7 +19,7 @@ api:
 
 # access.updates
 
-Computer updates live in Settings → Computers: Check for updates makes every computer ask npm again instead of repeating an answer up to ten minutes old, Update all (n) updates every eligible computer in order, and each computer row offers its own update. Batch progress and outcomes are retained across navigation. The Settings root's Computers row says how many updates are ready.
+Computer updates live in Settings → Computers: Check for updates makes every computer that runs the installed service ask npm again instead of repeating an answer up to ten minutes old, Update all (n) updates every eligible computer in order, and each computer row offers its own update. Batch progress and outcomes are retained across navigation. The Settings root's Computers row says how many updates are ready.
 
 ## How to get to it (user POV)
 

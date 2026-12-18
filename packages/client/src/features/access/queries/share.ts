@@ -154,52 +154,63 @@ export const readRemoteAccess = Atom.family((connection: RuntimeConnection) =>
     Effect.succeed(routesSettling),
   ),
 );
-export const checkServiceUpdate = Atom.family((_: RuntimeConnection) => {
-  const asked = Atom.keepAlive(Atom.make(0));
-  return Atom.writable(
-    (get) => get(asked),
-    (context, _asked: void) => context.set(asked, context.get(asked) + 1),
-  );
-});
-export const readServiceUpdate = Atom.family((connection: RuntimeConnection) =>
-  pollWhile(
-    accessRuntime(connection),
-    (get) => {
-      const asked = get(checkServiceUpdate(connection));
-      return Effect.gen(function* () {
-        const { answeredChecks } = yield* AccessSnapshots;
-        const answered = yield* Ref.getAndSet(answeredChecks, asked);
-        const refresh = asked !== answered;
-        return yield* accessObservation(
-          connection,
-          (snapshots) => snapshots.update,
-          requestApi(connection, (api) =>
-            api.serviceUpdates.readServiceUpdate({
-              query: refresh ? { refresh: 'true' } : {},
-            }),
-          ),
+const serviceUpdateChecks = Atom.family((_: RuntimeConnection) => ({
+  asked: Atom.keepAlive(Atom.make(0)),
+  answered: Ref.makeUnsafe(0),
+}));
+export const checkServiceUpdate = Atom.family(
+  (connection: RuntimeConnection) => {
+    const checks = serviceUpdateChecks(connection);
+    return Atom.writable(
+      (get) => get(checks.asked),
+      (context, _asked: void) =>
+        context.set(checks.asked, context.get(checks.asked) + 1),
+    );
+  },
+);
+export const readServiceUpdate = Atom.family(
+  (connection: RuntimeConnection) => {
+    const checks = serviceUpdateChecks(connection);
+    return pollWhile(
+      accessRuntime(connection),
+      (get) => {
+        const asked = get(checks.asked);
+        return Effect.gen(function* () {
+          const answered = yield* Ref.getAndSet(checks.answered, asked);
+          const refresh = asked !== answered;
+          return yield* accessObservation(
+            connection,
+            (snapshots) => snapshots.update,
+            requestApi(connection, (api) =>
+              api.serviceUpdates.readServiceUpdate({
+                query: refresh ? { refresh: 'true' } : {},
+              }),
+            ),
+          );
+        });
+      },
+      SERVICE_UPDATE_POLL_MS,
+      Effect.gen(function* () {
+        const snapshots = yield* AccessSnapshots;
+        const previous = Option.getOrUndefined(
+          yield* Ref.get(snapshots.update),
         );
-      });
-    },
-    SERVICE_UPDATE_POLL_MS,
-    Effect.gen(function* () {
-      const snapshots = yield* AccessSnapshots;
-      const previous = Option.getOrUndefined(yield* Ref.get(snapshots.update));
-      let target = previous?.running ? previous.last?.target : undefined;
-      return (answer: ReadServiceUpdateResponse | undefined) => {
-        if (answer?.managed !== true) return false;
-        if (answer.running) {
-          target = answer.last?.target;
-          return true;
-        }
-        return (
-          target !== undefined &&
-          answer.last?.stage === 'updated' &&
-          answer.last.target === target &&
-          answer.version === answer.last.from &&
-          answer.version !== target
-        );
-      };
-    }),
-  ),
+        let target = previous?.running ? previous.last?.target : undefined;
+        return (answer: ReadServiceUpdateResponse | undefined) => {
+          if (answer?.managed !== true) return false;
+          if (answer.running) {
+            target = answer.last?.target;
+            return true;
+          }
+          return (
+            target !== undefined &&
+            answer.last?.stage === 'updated' &&
+            answer.last.target === target &&
+            answer.version === answer.last.from &&
+            answer.version !== target
+          );
+        };
+      }),
+    );
+  },
 );
