@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useAtom, useAtomValue, useAtomRefresh } from '@effect/atom-react';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import {
-  readServiceUpdate,
+  checkServiceUpdate,
   runSettingsUpdates,
   settingsUpdateBatch,
   settingsUpdateTrust,
@@ -10,6 +10,7 @@ import {
   type ServiceUpdateTarget,
   type SettingsUpdateEntry,
 } from '@porcelain/client/access';
+import { serviceUpdateCheckProblem } from '@porcelain/client/access/rules';
 import { Box } from '../../../components/ui/box';
 import { Item } from '../../../components/ui/item';
 import { Separator } from '../../../components/ui/separator';
@@ -75,6 +76,13 @@ function ServiceUpdateNote({ target }: { target: ServiceUpdateTarget }) {
         run porcelain service update.
       </Text>
     );
+  const problem = serviceUpdateCheckProblem(target.state);
+  if (problem)
+    return (
+      <Text variant="caption" tone="muted">
+        {problem}
+      </Text>
+    );
   if (settingsUpdateTrust(target)) return null;
   if (target.state.running) return <Spinner />;
   if (settingsUpdateVersion(target)) return null;
@@ -114,7 +122,7 @@ function TrustInstructions({
   trust: NonNullable<ReturnType<typeof settingsUpdateTrust>>;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const refresh = useAtomRefresh(readServiceUpdate(target.connection));
+  const check = useAtomSet(checkServiceUpdate(target.connection));
   return (
     <>
       <Separator />
@@ -149,7 +157,7 @@ function TrustInstructions({
           <Button
             variant="plain"
             label="Check updates again"
-            onPress={refresh}
+            onPress={() => check(undefined)}
           />
         </Box>
       ) : null}

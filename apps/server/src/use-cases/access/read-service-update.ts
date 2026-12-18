@@ -33,7 +33,9 @@ export class ReadServiceUpdateUseCase extends Context.Service<
         execute: Effect.fn('ReadServiceUpdateUseCase.execute')(function* (
           input: ReadServiceUpdateRequest,
         ): Effect.fn.Return<ReadServiceUpdateResponse, never> {
-          const check = yield* planCheckCapability.execute();
+          const check = yield* planCheckCapability.execute({
+            refresh: input.refresh,
+          });
           const authority = yield* lanesCapability.run(
             laneKeysCapability.access(),
             'read',

@@ -5,7 +5,11 @@ import { serviceUpdateCheck } from '../rules/service-update-check.ts';
 
 export class PlanServiceUpdateCheckService extends Context.Service<
   PlanServiceUpdateCheckService,
-  { readonly execute: () => Effect.Effect<ServiceUpdateCheck, never> }
+  {
+    readonly execute: (input: {
+      refresh: boolean;
+    }) => Effect.Effect<ServiceUpdateCheck, never>;
+  }
 >()('@porcelain/access/PlanServiceUpdateCheckService') {
   static readonly layer = Layer.effect(
     PlanServiceUpdateCheckService,
@@ -15,12 +19,17 @@ export class PlanServiceUpdateCheckService extends Context.Service<
 
       return {
         execute: Effect.fn('PlanServiceUpdateCheckService.execute')(
-          function* (): Effect.fn.Return<ServiceUpdateCheck, never> {
+          function* (input: {
+            refresh: boolean;
+          }): Effect.fn.Return<ServiceUpdateCheck, never> {
             const observedAt = DateTime.formatIso(
               DateTime.makeUnsafe(yield* clock.currentTimeMillis),
             );
             return yield* Effect.sync<ServiceUpdateCheck>(() => {
-              return serviceUpdateCheck(observedAt, options.latestVersionTtlMs);
+              return serviceUpdateCheck(
+                observedAt,
+                input.refresh ? 0 : options.latestVersionTtlMs,
+              );
             });
           },
         ),

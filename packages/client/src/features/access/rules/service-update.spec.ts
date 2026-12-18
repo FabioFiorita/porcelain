@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
   type ServiceUpdate,
+  serviceUpdateCheckProblem,
   serviceUpdateOutcome,
   serviceUpdateProgress,
 } from './service-update.ts';
@@ -18,6 +19,22 @@ const during = (stage: 'downloading' | 'installing' | 'restarting') => ({
   ...idle,
   running: true,
   last: { from: '1.0.0', target: '1.1.0', stage, reason: undefined },
+});
+
+describe('serviceUpdateCheckProblem', () => {
+  it('says the check failed only when an idle installed service has no latest version', () => {
+    const unknown = { ...idle, latest: undefined, available: false };
+    expect(serviceUpdateCheckProblem(unknown)).toBe(
+      'Could not get the latest version from npm.',
+    );
+    expect(serviceUpdateCheckProblem(idle)).toBeUndefined();
+    expect(
+      serviceUpdateCheckProblem({ ...unknown, running: true }),
+    ).toBeUndefined();
+    expect(
+      serviceUpdateCheckProblem({ ...unknown, managed: false }),
+    ).toBeUndefined();
+  });
 });
 
 describe('serviceUpdateProgress', () => {

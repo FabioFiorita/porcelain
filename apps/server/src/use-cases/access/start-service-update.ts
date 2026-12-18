@@ -53,7 +53,7 @@ export class StartServiceUpdateUseCase extends Context.Service<
           | ServiceUpdateRunningError
           | ServiceUpdateNotOfferedError
         > {
-          const check = yield* planCheckCapability.execute();
+          const check = yield* planCheckCapability.execute({ refresh: false });
           const target = { version: input.version };
           const authority = yield* lanesCapability.run(
             laneKeysCapability.access(),

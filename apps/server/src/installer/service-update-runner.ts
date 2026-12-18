@@ -42,6 +42,7 @@ type ServiceUpdateRunnerOptions = {
   searchPath: string;
   locks: Limits['locks'];
   command: Parameters<typeof commandRunner>[0];
+  latestVersionTimeoutMs: number;
   nodeExecutable?: string | undefined;
   runner?: CommandRunner | undefined;
 };
@@ -55,7 +56,7 @@ export const openServiceUpdateRunner = Effect.fn('openServiceUpdateRunner')(
     const runner = options.runner ?? (yield* commandRunner(options.command));
     const nodeExecutable = options.nodeExecutable ?? process.execPath;
     const scope = yield* Scope.make();
-    let latest: { version: string | undefined; checkedAt: string } | undefined;
+    let latest: { version: string; checkedAt: string } | undefined;
     let preparing = false;
     let preparationFiber:
       | Fiber.Fiber<void, Effect.Error<ReturnType<typeof prepareAndHandOff>>>
@@ -112,15 +113,14 @@ export const openServiceUpdateRunner = Effect.fn('openServiceUpdateRunner')(
       )
         return known.version;
       if (running) return undefined;
-      const viewed = yield* runner('npm', [
-        'view',
-        PACKAGE_NAME,
-        'version',
-        '--json',
-      ]);
+      const viewed = yield* runner(
+        'npm',
+        ['view', PACKAGE_NAME, 'version', '--json', '--fetch-retries=0'],
+        { timeoutMs: options.latestVersionTimeoutMs },
+      );
       const version =
         viewed.code === 0 ? publishedVersion(viewed.stdout) : undefined;
-      latest = { version, checkedAt: input.now };
+      if (version !== undefined) latest = { version, checkedAt: input.now };
       return version;
     });
     const prepareAndHandOff = Effect.fn('ServiceUpdate.prepareAndHandOff')(

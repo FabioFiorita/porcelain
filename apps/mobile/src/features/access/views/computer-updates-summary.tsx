@@ -18,14 +18,15 @@ import { UpdateAllButton } from './update-all-button';
 
 export function ComputerUpdatesSummary() {
   const { running } = useUpdatesIndicator();
-  const { rows, checking, failed, refresh } = useServiceUpdates();
+  const updates = useServiceUpdates();
+  const { rows, checking, failed } = updates;
   const current = rows.map((row) => row.result);
   const [request, setRequest] = useState<RequestedRead>(idleRead);
   const next = requestedRead(request, { waiting: checking, failed, current });
   if (next !== request) setRequest(next);
   const check = () => {
     setRequest(requestRead(current));
-    refresh();
+    updates.check();
   };
   return (
     <>
