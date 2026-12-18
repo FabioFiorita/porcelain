@@ -17,6 +17,7 @@ import { useToggleReviewed } from '../commands/reviewed';
 import { usePrefetchReviewed, useReviewChangeItems } from '../queries/reviewed';
 import {
   ALL_CHANGES,
+  CODE_CHANGES,
   SUPPORTING_FILES,
   entryKey,
   openCommentLines,
@@ -37,7 +38,8 @@ import { worktreeChangeMarks } from '@porcelain/client/files/rules';
 
 import {
   shownChangesText,
-  splitSupportingFiles,
+  groupChangedFiles,
+  worktreeChangedFile,
 } from '@porcelain/client/changes/rules';
 import { SupportingSections } from './supporting-files';
 import { useSupportingFilesApart } from '@/features/preferences/index';
@@ -157,7 +159,11 @@ function LayersView({
     supporting: false,
   });
   const paths = list.changes.map((entry) => entry.path);
-  const { code, sections } = splitSupportingFiles(paths, apart, (path) => path);
+  const { code, sections } = groupChangedFiles(
+    list.changes,
+    apart,
+    worktreeChangedFile,
+  );
   const changeByPath = new Map(changes.map((item) => [item.path, item]));
   const changeMarks = worktreeChangeMarks(list.changes);
   const reviewed = useToggleReviewed(scope, context, (notice) =>
@@ -188,13 +194,24 @@ function LayersView({
         />
       );
     return (
-      <SidebarDocumentRow
-        label="All changes"
-        active={activeEntry === entryKey(ALL_CHANGES)}
-        onOpen={() => onOpen(ALL_CHANGES)}
-      >
-        All changes
-      </SidebarDocumentRow>
+      <>
+        <SidebarDocumentRow
+          label="All changes"
+          active={activeEntry === entryKey(ALL_CHANGES)}
+          onOpen={() => onOpen(ALL_CHANGES)}
+        >
+          All changes
+        </SidebarDocumentRow>
+        {sections.length > 0 && (
+          <SidebarDocumentRow
+            label="Code changes"
+            active={activeEntry === entryKey(CODE_CHANGES)}
+            onOpen={() => onOpen(CODE_CHANGES)}
+          >
+            Code changes
+          </SidebarDocumentRow>
+        )}
+      </>
     );
   };
   const renderChange = (path: string, extra?: ChangeRowExtra) => (
@@ -278,7 +295,7 @@ function LayersView({
                 setGroups({ changes: expanded, supporting: expanded })
               }
             >
-              {code.map((path) => renderChange(path))}
+              {code.map(({ path }) => renderChange(path))}
             </SidebarGroup>
           )}
           {!Grouping && sections.length > 0 && (
@@ -302,7 +319,7 @@ function LayersView({
               </SidebarDocumentRow>
               <SupportingSections
                 sections={sections}
-                row={(path) => renderChange(path)}
+                row={({ path }) => renderChange(path)}
               />
             </SidebarGroup>
           )}

@@ -28,7 +28,10 @@ import {
   type BranchChangeItem,
   type DiffContent,
   mergeBranchChanges,
-  codeFirst,
+  branchChangedFile,
+  groupChangedFiles,
+  supportingSection,
+  type SupportingSectionName,
   type ReviewScope,
 } from '@porcelain/client/changes/rules';
 import {
@@ -68,6 +71,7 @@ export function BranchDocument({
   ...props
 }: Props & {
   only?: readonly string[] | undefined;
+  codeOnly?: boolean | undefined;
   heading?: DocumentHeading | undefined;
   fullHeight?: boolean | undefined;
   compared?: ComparedBranch | undefined;
@@ -98,12 +102,14 @@ function BranchCode({
   base,
   path,
   only,
+  codeOnly = false,
   heading,
   fullHeight = false,
   onOpen,
 }: Props & {
   path: string | undefined;
   only?: readonly string[] | undefined;
+  codeOnly?: boolean | undefined;
   heading?: DocumentHeading | undefined;
   fullHeight?: boolean | undefined;
 }) {
@@ -118,6 +124,7 @@ function BranchCode({
           branch={branch}
           path={path}
           only={only}
+          codeOnly={codeOnly}
           heading={heading}
           fullHeight={fullHeight}
         />
@@ -133,11 +140,13 @@ function BranchMarkedCode({
   branch,
   path,
   only,
+  codeOnly = false,
   heading,
   fullHeight = false,
   onOpen,
 }: {
   only?: readonly string[] | undefined;
+  codeOnly?: boolean | undefined;
   heading?: DocumentHeading | undefined;
   fullHeight?: boolean | undefined;
   onOpen: OpenDocument;
@@ -164,10 +173,18 @@ function BranchMarkedCode({
         .map((file) => file.path);
     return path === null || path === undefined ? undefined : [path];
   };
-  const items = codeFirst(
-    mergeBranchChanges(branch.files, marks, selected()),
+  const { ordered: items, sectionOf } = groupChangedFiles(
+    mergeBranchChanges(
+      codeOnly
+        ? branch.files.filter(
+            (file) => supportingSection(branchChangedFile(file)) === undefined,
+          )
+        : branch.files,
+      marks,
+      selected(),
+    ),
     apart,
-    (item) => item.path,
+    branchChangedFile,
   );
   if (path !== null && path !== undefined && items.length === 0)
     return (
@@ -183,6 +200,8 @@ function BranchMarkedCode({
       onOpen={onOpen}
       range={range}
       items={items}
+      sectionOf={sectionOf}
+      codeOnly={codeOnly}
       single={path !== null && path !== undefined}
       heading={heading}
       fullHeight={fullHeight}
@@ -203,6 +222,8 @@ function BranchDiffs({
   interaction,
   range,
   items,
+  sectionOf,
+  codeOnly,
   single,
   heading,
   fullHeight = false,
@@ -217,6 +238,8 @@ function BranchDiffs({
   interaction: DocumentInteraction;
   range: ReviewRange;
   items: readonly BranchChangeItem[];
+  sectionOf: (path: string) => SupportingSectionName | undefined;
+  codeOnly: boolean;
   single: boolean;
   branch: {
     base: string;
@@ -238,6 +261,7 @@ function BranchDiffs({
         scope.projectId,
         scope.worktreeId,
         comparisonKey,
+        ...(codeOnly ? ['code'] : []),
       ]),
     ),
   );
@@ -299,6 +323,7 @@ function BranchDiffs({
       {
         ...entry,
         id: `branch:${item.path}`,
+        section: sectionOf(item.path),
 
         review: {
           path: item.path,
@@ -394,7 +419,7 @@ function BranchDiffs({
             <DocumentToolbar
               inline
               title={`${branch.head.branch ? refLabel(branch.head.branch) : 'This commit'} since ${refLabel(branch.base)}`}
-              subtitle={`${counted(items.length, 'file')} · ${counted(branch.commits, 'commit')}`}
+              subtitle={`${counted(items.length, codeOnly ? 'code file' : 'file')} · ${counted(branch.commits, 'commit')}`}
             >
               {collapseControl}
               <MarkAllReviewed

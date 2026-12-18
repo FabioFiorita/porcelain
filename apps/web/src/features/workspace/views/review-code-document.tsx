@@ -33,7 +33,9 @@ import { focusPatch, type LineSpan } from '@porcelain/client/changes/rules';
 import {
   type Change,
   type DiffContent,
+  groupChangedFiles,
   orderReviewChanges,
+  worktreeChangedFile,
   type ReviewChangeItem,
   type ReviewScope,
 } from '@porcelain/client/changes/rules';
@@ -50,6 +52,7 @@ import {
   type ComparisonRead,
   fileReviewable,
 } from '../rules/comparison-writes';
+import { useSupportingFilesApart } from '@/features/preferences/index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
 export function ReviewCodeDocument({
@@ -90,9 +93,13 @@ export function ReviewCodeDocument({
     useChanges(scope, connection),
     interaction.hidden === true,
   );
-  const items = orderReviewChanges(
-    useReviewChangeItems(scope, context, changes, paths),
-    files,
+  const { ordered: items, sectionOf } = groupChangedFiles(
+    orderReviewChanges(
+      useReviewChangeItems(scope, context, changes, paths),
+      files,
+    ),
+    useSupportingFilesApart(connection),
+    worktreeChangedFile,
   );
   const statusToken = items[0]?.statusToken ?? '';
   const diffs = useChangeDiffs(
@@ -223,6 +230,7 @@ export function ReviewCodeDocument({
               text,
               notes.get(item.path) ?? 'untracked',
             ),
+            section: sectionOf(item.path),
             current: writes.discard,
             review,
           },
@@ -236,6 +244,7 @@ export function ReviewCodeDocument({
         ? [
             {
               ...entry,
+              section: sectionOf(item.path),
               ...(note ? { note } : {}),
               current: writes.discard,
               review,

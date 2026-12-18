@@ -1,7 +1,7 @@
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { BranchState } from './branch-state';
 import type { AsyncResult } from 'effect/reactivity';
-import { GitBranchIcon } from 'lucide-react';
+import { FileCodeIcon, GitBranchIcon } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { refLabel } from '@porcelain/client/history/rules';
 import type { useBranchChanges } from '@/features/changes/index';
@@ -12,6 +12,7 @@ import { useDiffFocus } from '../store';
 import { counted } from '@porcelain/client/changes/rules';
 import {
   BRANCH,
+  BRANCH_CODE,
   entryKey,
   openCommentLines,
   type OpenDocument,
@@ -30,7 +31,10 @@ import {
 } from './sidebar-section';
 import { ChangeRow, type ChangeRowExtra } from './change-row';
 import { useFileComments } from '@/features/comments/index';
-import { splitSupportingFiles } from '@porcelain/client/changes/rules';
+import {
+  branchChangedFile,
+  groupChangedFiles,
+} from '@porcelain/client/changes/rules';
 import { SupportingSections } from './supporting-files';
 import { useSupportingFilesApart } from '@/features/preferences/index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
@@ -164,11 +168,7 @@ function BranchFileList({
   );
   if (branch.base === null || branch.base === undefined) return null;
   const items = mergeBranchChanges(branch.files, marks);
-  const { code, sections } = splitSupportingFiles(
-    items,
-    apart,
-    (item) => item.path,
-  );
+  const { code, sections } = groupChangedFiles(items, apart, branchChangedFile);
   const head =
     branch.head.branch === null || branch.head.branch === undefined
       ? 'this commit'
@@ -230,6 +230,23 @@ function BranchFileList({
               {items.length}
             </span>
           </SidebarDocumentRow>
+          {sections.length > 0 && (
+            <SidebarDocumentRow
+              label="Branch code changes"
+              active={activeEntry === entryKey(BRANCH_CODE)}
+              onOpen={() => onOpen(BRANCH_CODE)}
+              plain={Grouping !== undefined}
+            >
+              <FileCodeIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <TruncatedText
+                className="min-w-0 flex-1"
+                text="Branch code changes"
+              />
+              <span className="ml-auto text-2xs text-muted-foreground tabular-nums">
+                {code.length}
+              </span>
+            </SidebarDocumentRow>
+          )}
           {items.length === 0 && (
             <p className="px-2 py-1 text-caption text-muted-foreground">
               No changes since {refLabel(branch.base.ref)}

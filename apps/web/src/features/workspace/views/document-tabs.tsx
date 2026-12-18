@@ -100,6 +100,12 @@ function describeTab(key: string) {
         title: 'All changes',
         hint: 'Every changed file',
       };
+    case 'code':
+      return {
+        Icon: FileCodeIcon,
+        title: 'Code changes',
+        hint: 'Uncommitted changes without supporting files',
+      };
     case 'supporting':
       return {
         Icon: FilesIcon,
@@ -130,6 +136,12 @@ function describeTab(key: string) {
         Icon: GitCommitHorizontalIcon,
         title: shortOid(ref.oid),
         hint: `Commit ${ref.oid}`,
+      };
+    case 'branch-code':
+      return {
+        Icon: FileCodeIcon,
+        title: 'Branch code changes',
+        hint: 'Branch changes without supporting files',
       };
     case 'branch':
       return {

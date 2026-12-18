@@ -257,7 +257,7 @@ test('local edits group by step, and files the walkthrough never read stand apar
     .toBeVisible();
 });
 
-test('with Supporting files on, tests outside the walkthrough get their own list', async ({
+test('tests outside the walkthrough get their own list', async ({
   repo,
   codingTool,
   render,
@@ -280,21 +280,6 @@ test('with Supporting files on, tests outside the walkthrough get their own list
     .toBeVisible();
   await repo.write('local-note.txt', 'not read yet\n');
   await repo.write('local-note.spec.ts', 'not read yet either\n');
-  const review = app.location();
-  await app.navigate('/settings/git');
-  await page
-    .getByRole('button', {
-      name: 'Use these settings for this computer',
-      exact: true,
-    })
-    .click();
-  const setting = page.getByRole('switch', {
-    name: 'Supporting files',
-    exact: true,
-  });
-  await setting.click();
-  await expect.element(setting).toBeChecked();
-  await app.navigate(review);
   const sidebar = page.getByRole('complementary', {
     name: 'Review sidebar',
     exact: true,

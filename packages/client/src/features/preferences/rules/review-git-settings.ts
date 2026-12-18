@@ -18,7 +18,7 @@ export type ReviewGitSettingsView =
 
 export const defaultReviewGitSettings: ReviewGitSettings = {
   pullStrategy: 'merge',
-  collapseSpecs: false,
+  collapseSpecs: true,
   archiveDeleteWorktree: true,
   archiveDeleteLocalBranch: true,
   archiveDeleteRemoteBranch: false,
@@ -126,7 +126,9 @@ export function reviewGitSettingsTrustBlock(
 }
 
 export function supportingFilesApart(view: ReviewGitSettingsView): boolean {
-  return view.kind === 'configured' && view.settings.collapseSpecs;
+  return view.kind === 'configured'
+    ? view.settings.collapseSpecs
+    : defaultReviewGitSettings.collapseSpecs;
 }
 
 export function reviewGitSettingsBlock(

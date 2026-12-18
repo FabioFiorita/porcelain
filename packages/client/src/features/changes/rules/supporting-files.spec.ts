@@ -1,5 +1,10 @@
 import { expect, it } from 'vite-plus/test';
-import { codeFirst, supportingSection } from './supporting-files.ts';
+import {
+  branchChangedFile,
+  groupChangedFiles,
+  supportingSection,
+  worktreeChangedFile,
+} from './supporting-files.ts';
 
 it.each([
   ['src/search.ts', undefined],
@@ -38,24 +43,56 @@ it.each([
   ['docs/panel.png', 'Assets'],
   ['public/geist.woff2', 'Assets'],
 ])('places %s in %s', (path, section) => {
-  expect(supportingSection(path)).toBe(section);
+  expect(supportingSection({ path, deleted: false })).toBe(section);
 });
 
-it('places code first, then supporting files by section', () => {
+const changed = (path: string, status = 'modified') => ({ path, status });
+
+it('places code first, then supporting files by section, with deleted files last', () => {
   const files = [
-    { path: 'README.md' },
-    { path: 'src/search.spec.ts' },
-    { path: 'src/search.ts' },
-    { path: 'logo.png' },
-    { path: 'src/view.ts' },
+    changed('README.md'),
+    changed('src/old.ts', 'deleted'),
+    changed('src/old.spec.ts', 'deleted'),
+    changed('src/search.spec.ts'),
+    changed('src/search.ts'),
+    changed('logo.png'),
   ];
-  const pathOf = (file: { path: string }) => file.path;
-  expect(codeFirst(files, true, pathOf).map(pathOf)).toEqual([
-    'src/search.ts',
-    'src/view.ts',
-    'src/search.spec.ts',
-    'README.md',
-    'logo.png',
+  const { code, sections, ordered } = groupChangedFiles(
+    files,
+    true,
+    branchChangedFile,
+  );
+  expect(code.map((file) => file.path)).toEqual(['src/search.ts']);
+  expect(
+    sections.map(({ name, files: own }) => [name, ...own.map((f) => f.path)]),
+  ).toEqual([
+    ['Tests', 'src/search.spec.ts'],
+    ['Docs', 'README.md'],
+    ['Assets', 'logo.png'],
+    ['Deleted', 'src/old.ts', 'src/old.spec.ts'],
   ]);
-  expect(codeFirst(files, false, pathOf)).toEqual(files);
+  expect(ordered).toHaveLength(files.length);
+  expect(groupChangedFiles(files, false, branchChangedFile).ordered).toEqual(
+    files,
+  );
+});
+
+it('keeps an ordinary list when no code changed, so docs and tests are not folded away', () => {
+  const files = [changed('README.md'), changed('src/search.spec.ts')];
+  const { code, sections, sectionOf } = groupChangedFiles(
+    files,
+    true,
+    branchChangedFile,
+  );
+  expect(code).toEqual(files);
+  expect(sections).toEqual([]);
+  expect(sectionOf('README.md')).toBeUndefined();
+});
+
+it('counts an uncommitted file as deleted only when nothing was written in its place', () => {
+  const removed = { scope: 'staged', kind: 'deleted' };
+  const section = (comparisons: readonly object[]) =>
+    supportingSection(worktreeChangedFile({ path: 'src/a.ts', comparisons }));
+  expect(section([removed])).toBe('Deleted');
+  expect(section([removed, { scope: 'untracked' }])).toBeUndefined();
 });

@@ -74,10 +74,15 @@ it('restores distinct all-changes and Supporting files documents after navigatio
   ).toBe('Supporting files — p');
 });
 
-it('names the branch document after the row that opens it', () => {
-  expect(
-    workspaceTitle({ entry: 'branch', surface: 'changes', project: 'p' }),
-  ).toBe('All branch changes — p');
+it.each([
+  ['branch', 'All branch changes'],
+  ['branch-code', 'Branch code changes'],
+  ['code', 'Code changes'],
+])('restores %s and names it after the row that opens it', (entry, title) => {
+  expect(canonicalEntry(entry)).toBe(entry);
+  expect(workspaceTitle({ entry, surface: 'changes', project: 'p' })).toBe(
+    `${title} — p`,
+  );
 });
 
 it('restores a pull request tab and names it after reload', () => {

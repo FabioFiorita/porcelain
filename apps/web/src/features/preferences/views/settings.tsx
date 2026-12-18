@@ -294,7 +294,7 @@ function ReviewGitSettingsForm({
         <SettingsGroup>
           <SwitchItem
             label="Supporting files"
-            description="Show code first, with tests, docs, data and assets in their own collapsed list."
+            description="Show code first, with tests, docs, data, assets and deleted files in their own collapsed list."
             checked={settings?.collapseSpecs}
             disabled={!editable}
             onChange={(collapseSpecs) => change({ collapseSpecs })}

@@ -8,6 +8,7 @@ import { shortOid } from '@porcelain/client/history/rules';
 export type DocumentRef =
   | { kind: 'review' }
   | { kind: 'all-changes' }
+  | { kind: 'code' }
   | { kind: 'supporting' }
   | { kind: 'change'; path: string }
   | { kind: 'file'; path: string }
@@ -19,6 +20,7 @@ export type DocumentRef =
       environmentId?: string;
     }
   | { kind: 'branch' }
+  | { kind: 'branch-code' }
   | { kind: 'branch-file'; path: string }
   | { kind: 'graph' }
   | { kind: 'timeline'; path: string }
@@ -32,8 +34,10 @@ const REVIEW_LINKS = [
   'walkthrough-changes',
 ];
 export const ALL_CHANGES: DocumentRef = { kind: 'all-changes' };
+export const CODE_CHANGES: DocumentRef = { kind: 'code' };
 export const SUPPORTING_FILES: DocumentRef = { kind: 'supporting' };
 export const BRANCH: DocumentRef = { kind: 'branch' };
+export const BRANCH_CODE: DocumentRef = { kind: 'branch-code' };
 const GRAPH: DocumentRef = { kind: 'graph' };
 
 export function pullRequestDocument(input: {
@@ -69,6 +73,8 @@ export function entryKey(ref: DocumentRef): string {
       return 'review';
     case 'all-changes':
       return 'all-changes';
+    case 'code':
+      return 'code';
     case 'supporting':
       return 'supporting';
     case 'change':
@@ -81,6 +87,8 @@ export function entryKey(ref: DocumentRef): string {
       return `pull-request:${ref.projectId}:${ref.number}${ref.environmentId ? `:environment=${encodeURIComponent(ref.environmentId)}` : ''}`;
     case 'branch':
       return 'branch';
+    case 'branch-code':
+      return 'branch-code';
     case 'branch-file':
       return `branch:${ref.path}`;
     case 'graph':
@@ -96,8 +104,10 @@ export function parseEntry(entry: string | undefined): DocumentRef | null {
   if (entry === null || entry === undefined || entry === '') return null;
   if (REVIEW_LINKS.includes(entry)) return REVIEW;
   if (entry === 'all-changes') return ALL_CHANGES;
+  if (entry === 'code') return CODE_CHANGES;
   if (entry === 'supporting' || entry === 'specs') return SUPPORTING_FILES;
   if (entry === 'branch') return BRANCH;
+  if (entry === 'branch-code') return BRANCH_CODE;
   if (entry === 'graph') return GRAPH;
 
   const separator = entry.indexOf(':');
@@ -163,9 +173,11 @@ export function documentSubject(ref: DocumentRef | null): string {
     case 'timeline':
       return 'This file history';
     case 'all-changes':
+    case 'code':
     case 'supporting':
     case 'change':
     case 'branch':
+    case 'branch-code':
     case 'branch-file':
       return 'These changes';
   }
@@ -231,10 +243,14 @@ function documentTitle(ref: DocumentRef): string {
       return 'Review';
     case 'all-changes':
       return 'All changes';
+    case 'code':
+      return 'Code changes';
     case 'supporting':
       return 'Supporting files';
     case 'branch':
       return 'All branch changes';
+    case 'branch-code':
+      return 'Branch code changes';
     case 'graph':
       return 'Commit graph';
     case 'commit':

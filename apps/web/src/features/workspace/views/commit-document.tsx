@@ -35,7 +35,7 @@ import type { DiffContent, ReviewScope } from '@porcelain/client/changes/rules';
 import { CodeDocument } from './code-document';
 import { ReadMoreFiles } from './read-more-files';
 import { type ConnectionContext } from '@/shared/workspace/connection';
-import { codeFirst, counted } from '@porcelain/client/changes/rules';
+import { counted, groupChangedFiles } from '@porcelain/client/changes/rules';
 import { useSupportingFilesApart } from '@/features/preferences/index';
 
 const pathKey = (file: CommitFile) => commitPaths(file).join('\0');
@@ -74,7 +74,11 @@ export function CommitDocument({
   const readMore = () =>
     setWindow({ of: `${oid}:${parent}`, shown: shown + DIFF_WINDOW_FILES });
   const apart = useSupportingFilesApart(connection);
-  const files = codeFirst(commit.files, apart, commitPath);
+  const { ordered: files, sectionOf } = groupChangedFiles(
+    commit.files,
+    apart,
+    (file) => ({ path: commitPath(file), deleted: file.status === 'deleted' }),
+  );
   const reached = files.slice(0, shown);
   const wanted = reached.map((file) => commitPaths(file));
   const diffs = useCommitDiffs(connection, scope, oid, parent, wanted);
@@ -87,6 +91,7 @@ export function CommitDocument({
           {
             ...entry,
             id: `${entry.id}:${parent}`,
+            section: sectionOf(commitPath(file)),
           },
         ];
   });

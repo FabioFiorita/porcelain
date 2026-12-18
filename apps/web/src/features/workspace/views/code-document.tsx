@@ -41,11 +41,7 @@ import {
   PIERRE_COMMENT_CSS,
 } from '@/shared/lib/pierre';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
-import {
-  usePreferences,
-  useSupportingFilesApart,
-  useTheme,
-} from '@/features/preferences/index';
+import { usePreferences, useTheme } from '@/features/preferences/index';
 import { fileChangeBars } from '../adapters/file-changes';
 import { revealFileMatch } from '../adapters/reveal-file-match';
 import type { FileFindMatch } from '../rules/find-in-text';
@@ -62,11 +58,6 @@ import { useToggleReviewed } from '../commands/reviewed';
 import { ChangeCounts } from './change-counts';
 import { isFolded } from '../rules/code-folds';
 import { discardSelection } from '../rules/discard-selection';
-import {
-  codeFirst,
-  splitSupportingFiles,
-  supportingSection,
-} from '@porcelain/client/changes/rules';
 import type { DocumentInteraction } from '../rules/documents';
 import { type ReviewScope } from '@porcelain/client/changes/rules';
 import type { ReviewRange } from '@porcelain/client/changes/rules';
@@ -133,7 +124,6 @@ export type CodeHeaderControls = {
   awaiting: string | undefined;
   landed: (path: string) => void;
 };
-const pathOf = (entry: { path: string }) => entry.path;
 export function CodeDocument(props: Props) {
   const review = useToggleReviewed(
     props.scope,
@@ -170,7 +160,7 @@ function CommentedSurface(
   return <CodeSurface {...props} commentDrafts={drafts} />;
 }
 function CodeSurface({
-  entries: given,
+  entries,
   listed: givenListed,
   paths,
   scope,
@@ -219,15 +209,9 @@ function CodeSurface({
   };
   const { dark } = useTheme();
   const { preferences } = usePreferences();
-  const apart = useSupportingFilesApart(gitContext.connection);
-  const entries = decision ? given : codeFirst(given, apart, pathOf);
-  const ordered: readonly ListedComparison[] =
+  const comparisons: readonly ListedComparison[] =
     givenListed ??
     entries.map((entry) => ({ id: entry.id, path: entry.path, state: 'code' }));
-  const comparisons =
-    givenListed === undefined || decision
-      ? ordered
-      : codeFirst(ordered, apart, pathOf);
   const listed = comparisons.filter((entry) => entry.state !== 'omitted');
   const folds = useCodeFolds(interaction.worktreeId, interaction.entry);
   const scrollOwner = JSON.stringify([
@@ -328,9 +312,7 @@ function CodeSurface({
           folds.folds,
           entry.id,
           (entries.length > 1 && entry.review?.reviewed === true) ||
-            ((collapsible || entries.length > 1) &&
-              apart &&
-              supportingSection(entry.path) !== undefined),
+            entry.section !== undefined,
         ),
       )
       .map((entry) => entry.id),
@@ -411,14 +393,13 @@ function CodeSurface({
           })),
         };
   });
-  const sectionStarts = new Map(
-    apart && !decision && entries.length > 1
-      ? splitSupportingFiles(entries, true, pathOf).sections.map((section) => [
-          section.files[0]?.id,
-          section.name,
-        ])
-      : [],
-  );
+  const sectionStarts = new Map<string, string>();
+  for (const entry of entries)
+    if (
+      entry.section !== undefined &&
+      ![...sectionStarts.values()].includes(entry.section)
+    )
+      sectionStarts.set(entry.id, entry.section);
   const firstReviewEntryByPath = new Map<string, string>();
   for (const entry of entries) {
     if (entry.review && !firstReviewEntryByPath.has(entry.review.path))

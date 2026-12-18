@@ -754,7 +754,8 @@ function PaneView({
               aria-label="Document controls"
               className="flex items-center gap-1 empty:hidden"
             >
-              {activeDocument?.kind === 'branch' &&
+              {(activeDocument?.kind === 'branch' ||
+                activeDocument?.kind === 'branch-code') &&
                 !firstDocument.guided &&
                 !changes.baseInPanel && (
                   <BranchBasePicker

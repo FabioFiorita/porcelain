@@ -713,7 +713,7 @@ test('a file with a non-text staged change and a text edit lands on its text onc
   await repo.stage('data.txt');
   await repo.write('data.txt', 'Plain data line\nAn unstaged data line\n');
   await repo.write(
-    'a-long.md',
+    'a-long.txt',
     `${Array.from({ length: 80 }, (_, index) => `Note ${index + 1}`).join('\n')}\n`,
   );
   const held = fetchGate.holdNextChangeDiff('data.txt');
