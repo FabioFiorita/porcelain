@@ -111,7 +111,7 @@ function ComputerReviewGitSettings({
         <CardRows>
           <PreferenceSwitch
             label="Supporting files"
-            description="Show code first in a review on the web and desktop, with tests, docs, data, assets and deleted files apart."
+            description="Show code first, with tests, docs, data, assets and deleted files in their own collapsed list."
             checked={settings?.collapseSpecs ?? false}
             disabled={disabled}
             onChange={(collapseSpecs) => change({ collapseSpecs })}

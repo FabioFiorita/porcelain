@@ -1,6 +1,7 @@
 import { walkthroughCodeScopes } from '@porcelain/client/walkthroughs/rules';
 import type { ReviewComparison } from '../../../shared/rules/review-comparison';
 import {
+  counted,
   diffSelection,
   shownChangesText,
   type Change,
@@ -73,9 +74,9 @@ function worktreeRead(
 export function changesSummary(
   snapshot: ReviewSnapshot,
   files: number,
-  wholeList = true,
+  { wholeList = true, codeOnly = false } = {},
 ) {
-  const count = `${files} ${files === 1 ? 'change' : 'changes'}`;
+  const count = counted(files, codeOnly ? 'code change' : 'change');
   if (snapshot.kind === 'worktree')
     return {
       subtitle: 'Uncommitted',

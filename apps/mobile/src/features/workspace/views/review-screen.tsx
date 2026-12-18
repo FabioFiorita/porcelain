@@ -8,15 +8,12 @@ import { Box } from '../../../components/ui/box';
 import { useRouter } from 'expo-router';
 import { useShownUnderSheets } from '../../../shared/application/screen-shown';
 import { ScrollView } from 'react-native';
-import { Fragment, useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { useAtom, useAtomValue, useAtomRefresh } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { readBranchBases } from '@porcelain/client/changes';
-import {
-  changeStatusMarks,
-  type ChangeStatus,
-} from '@porcelain/client/files/rules';
+import { counted, groupChangedFiles } from '@porcelain/client/changes/rules';
 import { refLabel } from '@porcelain/client/history/rules';
 import { Empty } from '../../../components/ui/empty';
 import { WorkspaceGate } from '../../projects/index';
@@ -26,19 +23,13 @@ import { Icon } from '../../../components/ui/icon';
 import { Separator } from '../../../components/ui/separator';
 import { Button } from '../../../components/ui/button';
 import { Text } from '../../../components/ui/text';
-import { StatusDot } from '../../../components/ui/status-dot';
 import type { Workspace } from '../../projects/index';
 
 import { useReviewSnapshot, useReviewMarks } from '../queries/review';
-import {
-  reviewFiles,
-  snapshotChangeMarks,
-  type ReviewFile,
-} from '../rules/comparison';
+import { reviewFiles, snapshotChangeMarks } from '../rules/comparison';
 import { reviewParams } from '../rules/navigation';
 import { ReviewReadState } from './read-state';
 import { useDraftComments } from './line-comments';
-import { Badge } from '../../../components/ui/badge';
 import {
   commentCountsByPath,
   openComments,
@@ -52,6 +43,8 @@ import { ListDetail } from '../../../components/ui/list-detail';
 import type { ListDetailMode } from '../../../shared/rules/list-detail';
 import { ReviewFilePane } from './review-file-screen';
 import { ComparisonMenu } from './comparison-menu';
+import { ChangedFileRows, SupportingFilesCard } from './changed-file-rows';
+import { useSupportingFilesApart } from '../../preferences/index';
 
 export type ReviewPaneProps = {
   workspace?: string | undefined;
@@ -101,11 +94,14 @@ function PhoneReview({
               params: { ...reviewParams(workspace.key, comparison), path },
             })
       }
-      onAll={() => {
-        startMobileNavigation('all-changes');
+      onAll={(files) => {
+        if (!files) startMobileNavigation('all-changes');
         router.push({
           pathname: '/review-changes',
-          params: reviewParams(workspace.key, comparison),
+          params: {
+            ...reviewParams(workspace.key, comparison),
+            ...(files ? { files } : {}),
+          },
         });
       }}
     />
@@ -138,9 +134,11 @@ function useFirstReviewFile(
     AsyncResult.value(useReviewSnapshot(workspace, comparison).result),
   );
   const marks = useReviewMarks(workspace, snapshot);
+  const apart = useSupportingFilesApart(workspace.connection);
   const reviewed = Option.getOrUndefined(AsyncResult.value(marks.result));
   return snapshot && reviewed
-    ? reviewFiles(snapshot, reviewed)[0]?.path
+    ? groupChangedFiles(reviewFiles(snapshot, reviewed), apart, (file) => file)
+        .ordered[0]?.path
     : undefined;
 }
 
@@ -150,7 +148,7 @@ type ReviewNavigationProps = {
   comparison: ReviewComparison;
   onComparison: (comparison: ReviewComparison) => void;
   onFile: (path: string) => void;
-  onAll: () => void;
+  onAll: (files?: 'code') => void;
 };
 
 function ReviewNavigation({
@@ -266,13 +264,14 @@ function ChangedFiles({
   selected: string | undefined;
   snapshotRead: ReturnType<typeof useReviewSnapshot>;
   onFile: (path: string) => void;
-  onAll: () => void;
+  onAll: (files?: 'code') => void;
 }) {
   const snapshot = Option.getOrUndefined(
     AsyncResult.value(snapshotRead.result),
   );
   const marks = useReviewMarks(workspace, snapshot);
   const drafts = useDraftComments(workspace);
+  const apart = useSupportingFilesApart(workspace.connection);
   const router = useRouter();
   const counts = commentCountsByPath(drafts);
   const draftCount = openComments(drafts).length;
@@ -287,7 +286,13 @@ function ChangedFiles({
   if (!reviewed)
     return <ReviewReadState result={marks.result} refresh={marks.refresh} />;
   const files = reviewFiles(snapshot, reviewed);
-  const changes = snapshotChangeMarks(snapshotRead.result);
+  const { code, sections } = groupChangedFiles(files, apart, (file) => file);
+  const rows = {
+    selected,
+    changes: snapshotChangeMarks(snapshotRead.result),
+    comments: counts,
+    onFile,
+  };
   const branch = snapshot.kind === 'branch' ? snapshot.answer : undefined;
   return (
     <>
@@ -325,79 +330,39 @@ function ChangedFiles({
         <Card>
           <Item
             title="All changes"
-            description={`${files.length} ${files.length === 1 ? 'file' : 'files'}`}
+            description={counted(files.length, 'file')}
             leading={<Icon name="code" tone="muted" />}
             trailing={<Icon name="chevron" tone="muted" />}
             testID="review-all-changes"
-            onPress={onAll}
+            onPress={() => onAll()}
           />
-          {files.map((file, index) => (
-            <Fragment key={file.path}>
+          {sections.length > 0 ? (
+            <>
               <Separator inset="leading" />
               <Item
-                title={file.path}
-                titleDecoration={
-                  file.reviewStatus === 'reviewed' ? 'line-through' : undefined
-                }
-                description={file.note}
-                leading={
-                  <ChangeStatusDot status={changes.files.get(file.path)} />
-                }
-                titleTrailing={
-                  counts.get(file.path) ? (
-                    <Badge
-                      variant="secondary"
-                      icon="comment"
-                      label={String(counts.get(file.path))}
-                    />
-                  ) : undefined
-                }
-                accessibilityLabel={`Review ${file.path}, ${changeLabel(changes.files.get(file.path))}, ${file.note}, ${reviewStatusLabel(file.reviewStatus)}${draftLabel(counts.get(file.path))}`}
-                selected={file.path === selected}
-                onPress={() => onFile(file.path)}
-                onLayout={
-                  index === 0 ? mobileLayout('changes-first-file') : undefined
-                }
+                title="Code changes"
+                description={counted(code.length, 'file')}
+                leading={<Icon name="code" tone="muted" />}
+                trailing={<Icon name="chevron" tone="muted" />}
+                testID="review-code-changes"
+                onPress={() => onAll('code')}
               />
-            </Fragment>
-          ))}
+            </>
+          ) : null}
+          <ChangedFileRows
+            {...rows}
+            files={code}
+            onFirstLayout={mobileLayout('changes-first-file')}
+          />
         </Card>
       )}
+      {sections.length > 0 ? (
+        <SupportingFilesCard
+          {...rows}
+          workspace={workspace.key}
+          sections={sections}
+        />
+      ) : null}
     </>
   );
-}
-
-const changeTones: Record<
-  ChangeStatus,
-  ComponentProps<typeof StatusDot>['tone']
-> = {
-  added: 'add',
-  untracked: 'add',
-  modified: 'warning',
-  deleted: 'del',
-  renamed: 'info',
-};
-
-function ChangeStatusDot({ status }: { status: ChangeStatus | undefined }) {
-  return (
-    <StatusDot
-      label={changeLabel(status)}
-      tone={status ? changeTones[status] : 'muted'}
-    />
-  );
-}
-
-function changeLabel(status: ChangeStatus | undefined) {
-  return status ? changeStatusMarks[status].label : 'Changed';
-}
-
-function draftLabel(count: number | undefined) {
-  if (!count) return '';
-  return count === 1 ? ', 1 draft comment' : `, ${count} draft comments`;
-}
-
-function reviewStatusLabel(status: ReviewFile['reviewStatus']) {
-  if (status === 'stale') return 'Changed since review';
-  if (status === 'reviewed') return 'Reviewed';
-  return 'Unreviewed';
 }
