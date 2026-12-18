@@ -8,7 +8,7 @@ import { shortOid } from '@porcelain/client/history/rules';
 export type DocumentRef =
   | { kind: 'review' }
   | { kind: 'all-changes' }
-  | { kind: 'specs' }
+  | { kind: 'supporting' }
   | { kind: 'change'; path: string }
   | { kind: 'file'; path: string }
   | { kind: 'commit'; oid: string }
@@ -32,7 +32,7 @@ const REVIEW_LINKS = [
   'walkthrough-changes',
 ];
 export const ALL_CHANGES: DocumentRef = { kind: 'all-changes' };
-export const SPECS: DocumentRef = { kind: 'specs' };
+export const SUPPORTING_FILES: DocumentRef = { kind: 'supporting' };
 export const BRANCH: DocumentRef = { kind: 'branch' };
 const GRAPH: DocumentRef = { kind: 'graph' };
 
@@ -69,8 +69,8 @@ export function entryKey(ref: DocumentRef): string {
       return 'review';
     case 'all-changes':
       return 'all-changes';
-    case 'specs':
-      return 'specs';
+    case 'supporting':
+      return 'supporting';
     case 'change':
       return `change:${ref.path}`;
     case 'file':
@@ -96,7 +96,7 @@ export function parseEntry(entry: string | undefined): DocumentRef | null {
   if (entry === null || entry === undefined || entry === '') return null;
   if (REVIEW_LINKS.includes(entry)) return REVIEW;
   if (entry === 'all-changes') return ALL_CHANGES;
-  if (entry === 'specs') return SPECS;
+  if (entry === 'supporting' || entry === 'specs') return SUPPORTING_FILES;
   if (entry === 'branch') return BRANCH;
   if (entry === 'graph') return GRAPH;
 
@@ -163,7 +163,7 @@ export function documentSubject(ref: DocumentRef | null): string {
     case 'timeline':
       return 'This file history';
     case 'all-changes':
-    case 'specs':
+    case 'supporting':
     case 'change':
     case 'branch':
     case 'branch-file':
@@ -231,8 +231,8 @@ function documentTitle(ref: DocumentRef): string {
       return 'Review';
     case 'all-changes':
       return 'All changes';
-    case 'specs':
-      return 'Specs';
+    case 'supporting':
+      return 'Supporting files';
     case 'branch':
       return 'All branch changes';
     case 'graph':

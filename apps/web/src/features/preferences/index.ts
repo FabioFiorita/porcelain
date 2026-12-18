@@ -6,7 +6,7 @@ export { preferenceValues, resolvedAppearance } from './store';
 export { GeneralSettings, ReviewsGitSettings } from './views/settings';
 export {
   useReviewGitSettings,
-  useSpecsApart,
+  useSupportingFilesApart,
 } from './queries/review-git-settings';
 
 export { WalkthroughWriterForm } from './views/walkthrough-writer-form';

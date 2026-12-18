@@ -8,7 +8,7 @@ export {
   reviewGitPullStrategy,
   reviewGitSettingsKeptMessage,
   shownReviewGitSettings,
-  specsApart,
+  supportingFilesApart,
   reviewGitSettingsBlock,
   type ReviewGitSettingsView,
 } from './review-git-settings.ts';

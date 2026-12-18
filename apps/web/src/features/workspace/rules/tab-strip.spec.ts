@@ -21,7 +21,7 @@ describe('opening a document', () => {
   it.each([
     'review',
     'all-changes',
-    'specs',
+    'supporting',
     'change:src/a.ts',
     'file:src/a.ts',
     'commit:abcd',

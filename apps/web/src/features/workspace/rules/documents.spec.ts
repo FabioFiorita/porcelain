@@ -63,14 +63,15 @@ it('restores a step tab only from a positive step number', () => {
   expect(parseEntry('walkthrough-step:1e3')).toBeNull();
 });
 
-it('restores distinct all-changes and Specs documents after navigation or reload', () => {
+it('restores distinct all-changes and Supporting files documents after navigation or reload', () => {
   expect(parseEntry('all-changes')).toEqual({ kind: 'all-changes' });
-  expect(parseEntry('specs')).toEqual({ kind: 'specs' });
+  expect(parseEntry('supporting')).toEqual({ kind: 'supporting' });
+  expect(parseEntry('specs')).toEqual({ kind: 'supporting' });
   expect(entryKey({ kind: 'all-changes' })).toBe('all-changes');
-  expect(entryKey({ kind: 'specs' })).toBe('specs');
+  expect(entryKey({ kind: 'supporting' })).toBe('supporting');
   expect(
-    workspaceTitle({ entry: 'specs', surface: 'changes', project: 'p' }),
-  ).toBe('Specs — p');
+    workspaceTitle({ entry: 'supporting', surface: 'changes', project: 'p' }),
+  ).toBe('Supporting files — p');
 });
 
 it('names the branch document after the row that opens it', () => {

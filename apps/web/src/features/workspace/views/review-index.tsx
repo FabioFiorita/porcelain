@@ -17,7 +17,7 @@ import { useToggleReviewed } from '../commands/reviewed';
 import { usePrefetchReviewed, useReviewChangeItems } from '../queries/reviewed';
 import {
   ALL_CHANGES,
-  SPECS,
+  SUPPORTING_FILES,
   entryKey,
   openCommentLines,
   type OpenDocument,
@@ -35,8 +35,12 @@ import { ChangeRow, type ChangeRowExtra } from './change-row';
 import { useFileComments } from '@/features/comments/index';
 import { worktreeChangeMarks } from '@porcelain/client/files/rules';
 
-import { isSpecPath, shownChangesText } from '@porcelain/client/changes/rules';
-import { useSpecsApart } from '@/features/preferences/index';
+import {
+  shownChangesText,
+  splitSupportingFiles,
+} from '@porcelain/client/changes/rules';
+import { SupportingSections } from './supporting-files';
+import { useSupportingFilesApart } from '@/features/preferences/index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
 type WorkspaceChangesProps = {
@@ -147,13 +151,13 @@ function LayersView({
   list: ChangeList;
   changes: readonly ReviewChangeItem[];
 }) {
-  const specsApart = useSpecsApart(context.connection);
-  const [groups, setGroups] = useState({ changes: true, specs: false });
+  const apart = useSupportingFilesApart(context.connection);
+  const [groups, setGroups] = useState({
+    changes: true,
+    supporting: false,
+  });
   const paths = list.changes.map((entry) => entry.path);
-  const mainPaths = specsApart
-    ? paths.filter((path) => !isSpecPath(path))
-    : paths;
-  const specPaths = specsApart ? paths.filter(isSpecPath) : [];
+  const { code, sections } = splitSupportingFiles(paths, apart, (path) => path);
   const changeByPath = new Map(changes.map((item) => [item.path, item]));
   const changeMarks = worktreeChangeMarks(list.changes);
   const reviewed = useToggleReviewed(scope, context, (notice) =>
@@ -262,41 +266,44 @@ function LayersView({
               No changes
             </p>
           )}
-          {!Grouping && mainPaths.length > 0 && (
+          {!Grouping && code.length > 0 && (
             <SidebarGroup
               name="Changed files"
-              count={mainPaths.length}
+              count={code.length}
               expanded={groups.changes}
               onExpanded={(changes) =>
                 setGroups((current) => ({ ...current, changes }))
               }
               onAll={(expanded) =>
-                setGroups({ changes: expanded, specs: expanded })
+                setGroups({ changes: expanded, supporting: expanded })
               }
             >
-              {mainPaths.map((path) => renderChange(path))}
+              {code.map((path) => renderChange(path))}
             </SidebarGroup>
           )}
-          {!Grouping && specPaths.length > 0 && (
+          {!Grouping && sections.length > 0 && (
             <SidebarGroup
-              name="Specs"
-              count={specPaths.length}
-              expanded={groups.specs}
-              onExpanded={(specs) =>
-                setGroups((current) => ({ ...current, specs }))
+              name="Supporting files"
+              count={paths.length - code.length}
+              expanded={groups.supporting}
+              onExpanded={(supporting) =>
+                setGroups((current) => ({ ...current, supporting }))
               }
               onAll={(expanded) =>
-                setGroups({ changes: expanded, specs: expanded })
+                setGroups({ changes: expanded, supporting: expanded })
               }
             >
               <SidebarDocumentRow
-                label="Open all specs"
-                active={activeEntry === 'specs'}
-                onOpen={() => onOpen(SPECS)}
+                label="Open all supporting files"
+                active={activeEntry === entryKey(SUPPORTING_FILES)}
+                onOpen={() => onOpen(SUPPORTING_FILES)}
               >
-                Open all specs
+                Open all supporting files
               </SidebarDocumentRow>
-              {specPaths.map((path) => renderChange(path))}
+              <SupportingSections
+                sections={sections}
+                row={(path) => renderChange(path)}
+              />
             </SidebarGroup>
           )}
           {discard && (

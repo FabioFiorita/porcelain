@@ -1,7 +1,7 @@
 import { closeSettings } from '../kit/settings.ts';
 import { expect, test } from './fixtures.ts';
 
-test('Spec files creates a separate collapsed section only while the setting is on', async ({
+test('Supporting files lists code first and groups the rest by section only while the setting is on', async ({
   page,
   pairedPage,
   repo,
@@ -28,7 +28,7 @@ test('Spec files creates a separate collapsed section only while the setting is 
     await expect(rows.nth(index)).toHaveAccessibleName(name);
 
   await expect(
-    pairedPage.getByText('Specs · 1 file', { exact: true }),
+    pairedPage.getByText('Supporting files · 2 files', { exact: true }),
   ).not.toBeVisible();
   await page.keyboard.press('Escape');
   await pairedPage
@@ -44,20 +44,20 @@ test('Spec files creates a separate collapsed section only while the setting is 
   await settings
     .getByRole('button', { name: 'Changes & Git', exact: true })
     .click();
-  const specFiles = settings.getByRole('switch', {
-    name: 'Spec files',
+  const supportingFiles = settings.getByRole('switch', {
+    name: 'Supporting files',
     exact: true,
   });
-  await expect(specFiles).toBeDisabled();
+  await expect(supportingFiles).toBeDisabled();
   await settings
     .getByRole('button', {
       name: 'Use these settings for this computer',
       exact: true,
     })
     .click();
-  await expect(specFiles).toBeEnabled();
-  await specFiles.click();
-  await expect(specFiles).toBeChecked();
+  await expect(supportingFiles).toBeEnabled();
+  await supportingFiles.click();
+  await expect(supportingFiles).toBeChecked();
   await expect
     .poll(() => server.reviewGitSettings())
     .toMatchObject({ kind: 'configured', settings: { collapseSpecs: true } });
@@ -66,20 +66,29 @@ test('Spec files creates a separate collapsed section only while the setting is 
   await pairedPage
     .getByRole('button', { name: 'Side panel', exact: true })
     .click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveAccessibleName(/^search\.ts/);
+  await sidebar
+    .getByText('Supporting files · 2 files', { exact: true })
+    .click();
+  for (const name of ['Tests · 1 file', 'Docs · 1 file'])
+    await expect(
+      sidebar.getByRole('button', { name, exact: true }),
+    ).toHaveAttribute('aria-expanded', 'true');
   await expect(
-    sidebar.getByRole('button', { name: /^search\.spec\.ts/ }),
-  ).not.toBeVisible();
-  await sidebar.getByText('Specs · 1 file', { exact: true }).click();
-  await expect(
-    pairedPage.getByRole('button', { name: 'Open all specs', exact: true }),
+    pairedPage.getByRole('button', {
+      name: 'Open all supporting files',
+      exact: true,
+    }),
   ).toBeVisible();
-  await expect(rows.nth(2)).toHaveAccessibleName(/^search\.spec\.ts/);
+  await expect(rows.nth(1)).toHaveAccessibleName(/^search\.spec\.ts/);
+  await expect(rows.nth(2)).toHaveAccessibleName(/^README\.md/);
   await pairedPage
-    .getByRole('button', { name: 'Open all specs', exact: true })
+    .getByRole('button', { name: 'Open all supporting files', exact: true })
     .click();
   await expect(
     pairedPage.getByRole('heading', {
-      name: '1 uncommitted spec change',
+      name: '2 uncommitted supporting files',
       exact: true,
     }),
   ).toBeVisible();
@@ -87,11 +96,11 @@ test('Spec files creates a separate collapsed section only while the setting is 
     .getByRole('button', { name: /^File review actions:/ })
     .click();
   await pairedPage
-    .getByRole('button', { name: 'Mark all 1 file reviewed', exact: true })
+    .getByRole('button', { name: 'Mark all 2 files reviewed', exact: true })
     .click();
   await expect
     .poll(async () =>
-      (await server.reviewedFiles()).marks.map((mark) => mark.path),
+      (await server.reviewedFiles()).marks.map((mark) => mark.path).sort(),
     )
-    .toEqual(['search.spec.ts']);
+    .toEqual(['README.md', 'search.spec.ts']);
 });

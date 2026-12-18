@@ -23,13 +23,18 @@ import {
 import { branchReviewRange } from '@porcelain/client/changes/rules';
 import { BranchBasePicker } from './branch-base-picker';
 import { branchChangeStatus } from '@porcelain/client/files/rules';
-import { ReviewedCount, SidebarDocumentRow } from './sidebar-section';
+import {
+  ReviewedCount,
+  SidebarDocumentRow,
+  SidebarGroup,
+} from './sidebar-section';
 import { ChangeRow, type ChangeRowExtra } from './change-row';
 import { useFileComments } from '@/features/comments/index';
-import { groupSpecPaths } from '@porcelain/client/changes/rules';
-import { useSpecsApart } from '@/features/preferences/index';
+import { splitSupportingFiles } from '@porcelain/client/changes/rules';
+import { SupportingSections } from './supporting-files';
+import { useSupportingFilesApart } from '@/features/preferences/index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
-import type { ComponentType, ReactNode } from 'react';
+import { type ComponentType, type ReactNode, useState } from 'react';
 import type { BranchChangeItem } from '@porcelain/client/changes/rules';
 
 export type BranchFileGrouping = ComponentType<{
@@ -140,7 +145,8 @@ function BranchFileList({
   onOpen: OpenDocument;
   sideLabel: string;
 }) {
-  const specsApart = useSpecsApart(context.connection);
+  const apart = useSupportingFilesApart(context.connection);
+  const [supporting, setSupporting] = useState(false);
   const range = branchReviewRange(branch);
   const marks = useReviewedMarks(scope, context, range);
   const comments = useFileComments({
@@ -158,6 +164,11 @@ function BranchFileList({
   );
   if (branch.base === null || branch.base === undefined) return null;
   const items = mergeBranchChanges(branch.files, marks);
+  const { code, sections } = splitSupportingFiles(
+    items,
+    apart,
+    (item) => item.path,
+  );
   const head =
     branch.head.branch === null || branch.head.branch === undefined
       ? 'this commit'
@@ -235,7 +246,23 @@ function BranchFileList({
               onOpen={onOpen}
             />
           ) : (
-            groupSpecPaths(items, specsApart).map((item) => row(item))
+            <>
+              {code.map((item) => row(item))}
+              {sections.length > 0 && (
+                <SidebarGroup
+                  name="Supporting files"
+                  count={items.length - code.length}
+                  expanded={supporting}
+                  onExpanded={setSupporting}
+                  onAll={setSupporting}
+                >
+                  <SupportingSections
+                    sections={sections}
+                    row={(item) => row(item)}
+                  />
+                </SidebarGroup>
+              )}
+            </>
           )}
         </div>
       </ScrollArea>

@@ -11,7 +11,7 @@ import {
   reviewGitSettingsTrustBlock,
   reviewGitSettingsView,
   shownReviewGitSettings,
-  specsApart,
+  supportingFilesApart,
 } from './review-git-settings.ts';
 
 const settings = {
@@ -128,7 +128,7 @@ it.each([
     expect(computed).toEqual(view);
     expect(confirmedReviewGitSettings(computed)).toEqual(usable);
     expect(reviewGitSettingsBlock(computed)).toBe(block);
-    expect(specsApart(computed)).toBe(apart);
+    expect(supportingFilesApart(computed)).toBe(apart);
     expect(shownReviewGitSettings(computed, candidate)).toEqual(shown);
   },
 );

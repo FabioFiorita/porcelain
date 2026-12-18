@@ -35,6 +35,7 @@ import {
   entryKey,
   ReviewIndex,
   ROW,
+  SupportingSections,
   SidebarDocumentRow,
   type BranchFileGrouping,
   type ChangeGrouping,
@@ -43,8 +44,8 @@ import {
   type UncommittedFileGrouping,
 } from '@/features/workspace/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { isSpecPath } from '@porcelain/client/changes/rules';
-import { useSpecsApart } from '@/features/preferences/index';
+import { splitSupportingFiles } from '@porcelain/client/changes/rules';
+import { useSupportingFilesApart } from '@/features/preferences/index';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import { useWalkthroughContent } from '../queries/walkthrough';
 import {
@@ -211,7 +212,7 @@ function StepList<File>({
   comments: (stop: WalkthroughStop, paths: readonly string[]) => number;
   elsewhere: 'branch' | 'worktree';
 }) {
-  const specsApart = useSpecsApart(review.context.connection);
+  const apart = useSupportingFilesApart(review.context.connection);
   const [overrides, setOverrides] = useState<Readonly<Record<number, boolean>>>(
     {},
   );
@@ -228,12 +229,7 @@ function StepList<File>({
         const count = files.length + entry.elsewhere.length;
         const expanded = overrides[step] ?? (files.length > 0 && count <= 8);
         const Icon = expanded ? ChevronDownIcon : ChevronRightIcon;
-        const main = specsApart
-          ? files.filter((file) => !isSpecPath(pathOf(file)))
-          : files;
-        const specs = specsApart
-          ? files.filter((file) => isSpecPath(pathOf(file)))
-          : [];
+        const { code, sections } = splitSupportingFiles(files, apart, pathOf);
         const document = { kind: 'walkthrough-step', step } as const;
         const active = activeEntry === entryKey(document);
         return (
@@ -294,13 +290,13 @@ function StepList<File>({
             </StepReviewMenu>
             {expanded && (
               <div className="pl-3">
-                {main.map(row)}
-                {specs.length > 0 && (
+                {code.map(row)}
+                {sections.length > 0 && (
                   <Folded
-                    summary={`Specs (${specs.length})`}
+                    summary={`Supporting files (${files.length - code.length})`}
                     summaryClassName="text-muted-foreground"
                   >
-                    {specs.map(row)}
+                    <SupportingSections sections={sections} row={row} />
                   </Folded>
                 )}
                 {entry.elsewhere.map((path) => (
@@ -354,18 +350,22 @@ function NotInWalkthrough<File extends { path: string }>({
   row: (file: File) => ReactNode;
   context: ConnectionContext;
 }) {
-  const specsApart = useSpecsApart(context.connection);
-  const specs = specsApart ? files.filter((file) => isSpecPath(file.path)) : [];
-  const others = specsApart
-    ? files.filter((file) => !isSpecPath(file.path))
-    : files;
+  const apart = useSupportingFilesApart(context.connection);
+  const { code, sections } = splitSupportingFiles(
+    files,
+    apart,
+    (file) => file.path,
+  );
   if (!files.length) return null;
   return (
     <Folded className="mt-2" summary={`Other changed files (${files.length})`}>
-      {others.map(row)}
-      {specs.length > 0 && (
-        <Folded className="pl-3" summary={`Specs (${specs.length})`}>
-          {specs.map(row)}
+      {code.map(row)}
+      {sections.length > 0 && (
+        <Folded
+          className="pl-3"
+          summary={`Supporting files (${files.length - code.length})`}
+        >
+          <SupportingSections sections={sections} row={row} />
         </Folded>
       )}
     </Folded>

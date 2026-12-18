@@ -31,7 +31,8 @@ import {
   type DocumentFileTarget,
 } from '../rules/documents';
 
-import { isSpecPath } from '@porcelain/client/changes/rules';
+import { codeFirst, supportingSection } from '@porcelain/client/changes/rules';
+import { useSupportingFilesApart } from '@/features/preferences/index';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import {
   BranchDocument,
@@ -131,8 +132,8 @@ export function DocumentView({
       return Review ? <Review {...props} /> : null;
     case 'all-changes':
       return <WindowedChangesDocument {...props} />;
-    case 'specs':
-      return <PlainChangesDocument {...props} specsOnly />;
+    case 'supporting':
+      return <PlainChangesDocument {...props} supportingOnly />;
     case 'change':
       return <ChangeDocument {...props} path={document.path} />;
     case 'file':
@@ -306,10 +307,17 @@ function TimelineDocument({
   );
 }
 
-function changesLabel(specsOnly: boolean, count: number, omitted?: number) {
+function changesLabel(
+  supportingOnly: boolean,
+  count: number,
+  omitted?: number,
+) {
   return (
-    (specsOnly ? undefined : shownChangesText(count, omitted)) ??
-    counted(count, specsOnly ? 'uncommitted spec change' : 'uncommitted change')
+    (supportingOnly ? undefined : shownChangesText(count, omitted)) ??
+    counted(
+      count,
+      supportingOnly ? 'uncommitted supporting file' : 'uncommitted change',
+    )
   );
 }
 
@@ -341,14 +349,14 @@ export function PlainChangesDocument({
   onBrowse,
   onOpen,
   sideLabel,
-  specsOnly = false,
+  supportingOnly = false,
   only,
   heading,
   fullHeight,
   limit,
   onReadMore,
 }: DocumentProps & {
-  specsOnly?: boolean;
+  supportingOnly?: boolean;
   only?: readonly string[] | undefined;
   heading?: DocumentHeading | undefined;
   fullHeight?: boolean | undefined;
@@ -364,13 +372,20 @@ export function PlainChangesDocument({
   );
   const allChanges = useReviewChangeItems(scope, context, list);
   const inScope = (path: string) =>
-    only ? only.includes(path) : !specsOnly || isSpecPath(path);
-  const changes = allChanges.filter((item) => inScope(item.path));
+    only
+      ? only.includes(path)
+      : !supportingOnly || supportingSection(path) !== undefined;
+  const changes = codeFirst(
+    allChanges.filter((item) => inScope(item.path)),
+    useSupportingFilesApart(connection),
+    (item) => item.path,
+  );
   const omitted =
     changes.length === allChanges.length ? list.omittedChanges : undefined;
   const shown = limit === undefined ? changes : changes.slice(0, limit);
   const singleHeader = heading !== undefined;
-  if (!specsOnly && changes.length === 0 && actionsOpen) setActionsOpen(false);
+  if (!supportingOnly && changes.length === 0 && actionsOpen)
+    setActionsOpen(false);
   if (only && changes.length === 0)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
@@ -388,7 +403,7 @@ export function PlainChangesDocument({
         </p>
       </div>
     );
-  if (!specsOnly && changes.length === 0)
+  if (!supportingOnly && changes.length === 0)
     return (
       <NoChanges
         scope={scope}
@@ -406,7 +421,7 @@ export function PlainChangesDocument({
         context={context}
         interaction={interaction}
         windowLimit={limit}
-        {...(specsOnly || only || limit !== undefined
+        {...(supportingOnly || only || limit !== undefined
           ? { paths: shown.map((item) => item.path) }
           : {})}
         column={!singleHeader}
@@ -418,7 +433,11 @@ export function PlainChangesDocument({
                   {...(heading
                     ? { title: heading.title, titleLabel: heading.titleLabel }
                     : { title: 'All changes' })}
-                  subtitle={changesLabel(specsOnly, changes.length, omitted)}
+                  subtitle={changesLabel(
+                    supportingOnly,
+                    changes.length,
+                    omitted,
+                  )}
                 >
                   {collapse}
                   {heading?.after}
@@ -431,7 +450,11 @@ export function PlainChangesDocument({
                   <ChangeTable
                     scope={scope}
                     context={context}
-                    label={changesLabel(specsOnly, changes.length, omitted)}
+                    label={changesLabel(
+                      supportingOnly,
+                      changes.length,
+                      omitted,
+                    )}
                     items={changes}
                     rows={shown.length}
                     controls={controls}

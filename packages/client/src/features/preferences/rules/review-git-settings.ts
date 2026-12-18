@@ -125,7 +125,7 @@ export function reviewGitSettingsTrustBlock(
     : 'An owner must trust this device on the computer that runs Porcelain before it can change Changes & Git settings.';
 }
 
-export function specsApart(view: ReviewGitSettingsView): boolean {
+export function supportingFilesApart(view: ReviewGitSettingsView): boolean {
   return view.kind === 'configured' && view.settings.collapseSpecs;
 }
 

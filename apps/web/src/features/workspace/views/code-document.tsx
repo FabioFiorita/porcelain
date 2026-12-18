@@ -43,7 +43,7 @@ import {
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import {
   usePreferences,
-  useSpecsApart,
+  useSupportingFilesApart,
   useTheme,
 } from '@/features/preferences/index';
 import { fileChangeBars } from '../adapters/file-changes';
@@ -62,8 +62,11 @@ import { useToggleReviewed } from '../commands/reviewed';
 import { ChangeCounts } from './change-counts';
 import { isFolded } from '../rules/code-folds';
 import { discardSelection } from '../rules/discard-selection';
-import { counted } from '@porcelain/client/changes/rules';
-import { groupSpecPaths, isSpecPath } from '@porcelain/client/changes/rules';
+import {
+  codeFirst,
+  splitSupportingFiles,
+  supportingSection,
+} from '@porcelain/client/changes/rules';
 import type { DocumentInteraction } from '../rules/documents';
 import { type ReviewScope } from '@porcelain/client/changes/rules';
 import type { ReviewRange } from '@porcelain/client/changes/rules';
@@ -130,6 +133,7 @@ export type CodeHeaderControls = {
   awaiting: string | undefined;
   landed: (path: string) => void;
 };
+const pathOf = (entry: { path: string }) => entry.path;
 export function CodeDocument(props: Props) {
   const review = useToggleReviewed(
     props.scope,
@@ -215,15 +219,15 @@ function CodeSurface({
   };
   const { dark } = useTheme();
   const { preferences } = usePreferences();
-  const specsApart = useSpecsApart(gitContext.connection);
-  const entries = decision ? given : groupSpecPaths(given, specsApart);
+  const apart = useSupportingFilesApart(gitContext.connection);
+  const entries = decision ? given : codeFirst(given, apart, pathOf);
   const ordered: readonly ListedComparison[] =
     givenListed ??
     entries.map((entry) => ({ id: entry.id, path: entry.path, state: 'code' }));
   const comparisons =
     givenListed === undefined || decision
       ? ordered
-      : groupSpecPaths(ordered, specsApart);
+      : codeFirst(ordered, apart, pathOf);
   const listed = comparisons.filter((entry) => entry.state !== 'omitted');
   const folds = useCodeFolds(interaction.worktreeId, interaction.entry);
   const scrollOwner = JSON.stringify([
@@ -325,8 +329,8 @@ function CodeSurface({
           entry.id,
           (entries.length > 1 && entry.review?.reviewed === true) ||
             ((collapsible || entries.length > 1) &&
-              specsApart &&
-              isSpecPath(entry.path)),
+              apart &&
+              supportingSection(entry.path) !== undefined),
         ),
       )
       .map((entry) => entry.id),
@@ -407,9 +411,14 @@ function CodeSurface({
           })),
         };
   });
-  const specEntries = entries.filter((entry) => isSpecPath(entry.path));
-  const specCount = new Set(specEntries.map((entry) => entry.path)).size;
-  const firstSpecId = specEntries[0]?.id;
+  const sectionStarts = new Map(
+    apart && !decision && entries.length > 1
+      ? splitSupportingFiles(entries, true, pathOf).sections.map((section) => [
+          section.files[0]?.id,
+          section.name,
+        ])
+      : [],
+  );
   const firstReviewEntryByPath = new Map<string, string>();
   for (const entry of entries) {
     if (entry.review && !firstReviewEntryByPath.has(entry.review.path))
@@ -838,14 +847,11 @@ function CodeSurface({
               <span
                 className={cn('flex items-center', column ? 'gap-2' : 'gap-1')}
               >
-                {!decision &&
-                  specsApart &&
-                  item.id === firstSpecId &&
-                  entries.length > specEntries.length && (
-                    <span className="mr-2 border-r pr-2 font-sans text-xs font-medium">
-                      Specs · {counted(specCount, 'file')}
-                    </span>
-                  )}
+                {sectionStarts.has(item.id) && (
+                  <span className="mr-2 border-r pr-2 font-sans text-xs font-medium">
+                    {sectionStarts.get(item.id)}
+                  </span>
+                )}
                 {(column || collapsible || entries.length > 1) && (
                   <FileHeaderAction
                     label={`${isCollapsed ? 'Expand' : 'Collapse'} ${entry.path}`}

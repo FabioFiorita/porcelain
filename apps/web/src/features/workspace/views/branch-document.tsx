@@ -28,6 +28,7 @@ import {
   type BranchChangeItem,
   type DiffContent,
   mergeBranchChanges,
+  codeFirst,
   type ReviewScope,
 } from '@porcelain/client/changes/rules';
 import {
@@ -36,6 +37,7 @@ import {
 } from '@porcelain/client/changes/rules';
 import { CodeDocument } from './code-document';
 import { DocumentToolbar } from './document-toolbar';
+import { useSupportingFilesApart } from '@/features/preferences/index';
 import { ReadMoreFiles } from './read-more-files';
 import { ReservedCode } from './reserved-code';
 import { MarkAllReviewed, ReviewedControl } from './reviewed-control';
@@ -149,6 +151,7 @@ function BranchMarkedCode({
 }) {
   const range = branchReviewRange(branch);
   const marks = useReviewedMarks(scope, context, range);
+  const apart = useSupportingFilesApart(context.connection);
   if (branch.base === null || branch.base === undefined) return null;
   const selected = () => {
     if (only)
@@ -161,7 +164,11 @@ function BranchMarkedCode({
         .map((file) => file.path);
     return path === null || path === undefined ? undefined : [path];
   };
-  const items = mergeBranchChanges(branch.files, marks, selected());
+  const items = codeFirst(
+    mergeBranchChanges(branch.files, marks, selected()),
+    apart,
+    (item) => item.path,
+  );
   if (path !== null && path !== undefined && items.length === 0)
     return (
       <StateNotice

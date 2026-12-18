@@ -18,4 +18,4 @@ export function generalSettingsSummary(preferences: {
 }
 
 export const REVIEWS_GIT_SETTINGS_SUMMARY =
-  'Pull, archive and spec files on each computer';
+  'Pull, archive and supporting files on each computer';
