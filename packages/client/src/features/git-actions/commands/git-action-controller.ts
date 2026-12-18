@@ -1,6 +1,6 @@
 import { OperationStore } from '../ports/operation-store.ts';
 import type { GitConnection } from '../ports/git-connection.ts';
-import { Context, Effect, Layer, Schema, Semaphore } from 'effect';
+import { Context, Effect, Layer, Ref, Schema, Semaphore } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Atom, AtomRegistry } from 'effect/reactivity';
 import type {
@@ -30,13 +30,15 @@ type Selection = {
 class GitOperationStateError extends Schema.TaggedError<GitOperationStateError>()(
   'GitOperationStateError',
   {
-    reason: Schema.Literals(['pending', 'missing', 'mismatch']),
+    reason: Schema.Literals(['pending', 'unanswered', 'missing', 'mismatch']),
   },
 ) {
   override get message() {
     switch (this.reason) {
       case 'pending':
         return 'Check the existing receipt before starting another operation.';
+      case 'unanswered':
+        return 'The server has not confirmed this action yet. Check again in a moment.';
       case 'missing':
         return 'No operation to recover';
       case 'mismatch':
@@ -56,6 +58,7 @@ const makeController = Effect.fn('GitActionController.make')(function* ({
   const refresh = yield* GitReceiptRefresh;
   const admission = yield* Semaphore.make(1);
   const key = operationKey(scope, action);
+  const sending = yield* Ref.make<string | undefined>(undefined);
   const accept = Effect.fn('GitActionController.accept')(function* (
     receipt: RunGitActionResponse,
   ) {
@@ -75,12 +78,15 @@ const makeController = Effect.fn('GitActionController.make')(function* ({
   const send = Effect.fn('GitActionController.send')(function* (
     request: RunGitActionRequest,
   ) {
-    const result = yield* client.request((api) =>
-      api.gitActions.runGitAction({
-        params: { worktreeId: scope.worktreeId },
-        payload: request,
-      }),
-    );
+    yield* Ref.set(sending, request.requestId);
+    const result = yield* client
+      .request((api) =>
+        api.gitActions.runGitAction({
+          params: { worktreeId: scope.worktreeId },
+          payload: request,
+        }),
+      )
+      .pipe(Effect.ensuring(Ref.set(sending, undefined)));
     if (!('requestId' in result))
       return yield* Effect.fail(
         new RequestError({
@@ -148,7 +154,13 @@ const makeController = Effect.fn('GitActionController.make')(function* ({
             );
           const receipt = yield* readGitReceipt(connection, current).pipe(
             Effect.catchTag('GitActionNotFoundError', () =>
-              forgottenGitReceipt(current),
+              Effect.gen(function* () {
+                if ((yield* Ref.get(sending)) === current.requestId)
+                  return yield* Effect.fail(
+                    new GitOperationStateError({ reason: 'unanswered' }),
+                  );
+                return yield* forgottenGitReceipt(current);
+              }),
             ),
           );
           yield* currentAnswerEffect(connection, receipt.action === action);

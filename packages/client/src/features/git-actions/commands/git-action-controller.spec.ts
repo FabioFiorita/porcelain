@@ -213,20 +213,21 @@ it('follows a running recovery receipt until the terminal result is delivered', 
   }
 });
 
+const unknownAction = () =>
+  Response.json(
+    {
+      statusCode: 404,
+      error: 'Not Found',
+      message: 'Git action receipt not found',
+    },
+    { status: 404 },
+  );
+
 it('settles an action the server no longer knows as unconfirmed, without submitting it again', async () => {
   let writes = 0;
   const subject = setup((path) => {
     if (path.endsWith(`/git/receipts/${requestId}`))
-      return Promise.resolve(
-        Response.json(
-          {
-            statusCode: 404,
-            error: 'Not Found',
-            message: 'Git action receipt not found',
-          },
-          { status: 404 },
-        ),
-      );
+      return Promise.resolve(unknownAction());
     writes++;
     return Promise.reject(new Error('Lost response'));
   });
@@ -243,6 +244,28 @@ it('settles an action the server no longer knows as unconfirmed, without submitt
     expect(await subject.startNew()).toBe(true);
     await expect(subject.run()).rejects.toThrow('Could not reach Porcelain');
     expect(writes).toBe(2);
+  } finally {
+    await subject.close();
+  }
+});
+
+it('keeps following an action whose request is still on its way when the server does not know it yet', async () => {
+  const answer = Promise.withResolvers<Response>();
+  const sent = Promise.withResolvers<void>();
+  const subject = setup((path) => {
+    if (path.endsWith(`/git/receipts/${requestId}`))
+      return Promise.resolve(unknownAction());
+    sent.resolve();
+    return answer.promise;
+  });
+  try {
+    const running = subject.run();
+    await sent.promise;
+    await expect(subject.recover()).rejects.toThrow(
+      'The server has not confirmed this action yet.',
+    );
+    answer.resolve(Response.json(receipt, { status: 202 }));
+    await expect(running).resolves.toEqual(receipt);
   } finally {
     await subject.close();
   }

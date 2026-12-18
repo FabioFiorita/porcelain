@@ -213,6 +213,10 @@ export const recoverCommitForm = Effect.fn('CommitForm.recover')(
       setDone((current) => new Set([...current, activeGroup]));
       setActiveGroup(null);
     }
+    if (receiptFailed(receipt))
+      return yield* Effect.fail(
+        new Cause.UnknownError(undefined, receiptWords(receipt)),
+      );
   },
   (effect, controls) => effect.pipe(Effect.catchCause(showFailure(controls))),
 );
