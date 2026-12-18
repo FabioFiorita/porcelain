@@ -13,19 +13,11 @@ Type checks, lint, the architecture check, `pnpm agent-text:check` and the tests
 
 ## How we work
 
-**Own the outcome.** Continue until you verify the requested result, including delegated work. Before stopping at a milestone, ask what “keep going” would mean. Do that work if authorized. If blocked, continue independent work.
+These rules are particular to Porcelain. The owner's sessions also load his general ones from a private plugin.
 
-Build the simplest system that meets the developer's request. Their request takes precedence. Ask only when the answer changes the result.
+The codebase is the example: copy the nearest feature's shape, and extract a second copy into its owner rather than pasting it. For a service or use case, copy `packages/access/src/services/read-environment-service.ts`. When a rule, here or in a check, fights the task, say so and ask before changing it.
 
-Weigh frequency and user impact against maintenance cost. Handle common failures. For rare ones, offer "Try again" and note them in one PR line. Trace failures to their cause and explain why the fix works. If two fixes share a failed assumption, test it before a third.
-
-Bring consequential product or architecture choices to the owner with a recommendation. When implementation convenience would make Porcelain harder to use, explain the tradeoff and recommend the better experience.
-
-Validate data where it enters the system and pass the resulting types inward; when two layers disagree on a type, fix their contract instead of re-parsing. Give each module a boundary where its behavior can be exercised on its own, named in the product's language. When a new path replaces an old one, migrate stored data and every caller, and delete the old path with the tests and documentation that teach it in the same change.
-
-The codebase is the example: copy the nearest feature's shape, and extract a second copy into its owner rather than pasting it. For a service or use case, copy `packages/access/src/services/read-environment-service.ts`. When a rule fights the task itself, say so and ask before changing the rule. When a mistake recurs, turn it into the strongest guard the project can verify (a design that removes the wrong path, then types, then a lint or architecture rule whose message names the right action, then a behavior test), show it catching the mistake, and delete the prose it makes redundant. Never answer a recurring mistake with new prose here.
-
-Learn a library from its official documentation. Before writing Effect code, read the guide and source installed in `node_modules/effect` (`AGENTS.md`, `ai-docs/`, `src/`), not memory. Each job has one library: before adding one, ask the owner which project should serve as the reference. `useState` holds only one component's UI details; anything shared or saved is an Effect atom.
+Learn a library from its official documentation. Each job has one library, so ask the owner which project should serve as the reference before adding one. When nearby examples leave an Effect API unclear, read the guide and source installed in `node_modules/effect`. `useState` holds only one component's UI details; anything shared or saved is an Effect atom.
 
 ## Ways to hurt yourself
 
@@ -46,16 +38,16 @@ Before calling a change done, check each of these and say which applied:
 
 ## Testing and verifying
 
-A test states an observable promise. Derive its cases from the contract, feature or request before reading the code, so a wrong implementation fails it. Choose the cheapest layer that proves the promise; test counts and coverage are never a goal. Assert literal values and observable effects. Keep a test only when it catches a realistic regression the types, lint and other tests miss, and people would hit it or it guards authentication, trust boundaries, lost data, stuck work, the wire contract, migrations, real Git or a measured performance budget. Zero new tests is normal for a narrow fix; prove polish (focus, scroll, layout, copy, ordering) with before-and-after screenshots instead, and extend an existing test or table before adding one. Before deleting a test, keep the sole coverage of a promise; before deleting a flaky one, find and fix the cause. Prove a new test can fail: revert the change it protects, watch it fail with the intended assertion, then restore.
+Run `pnpm check:local` and the affected tests. Keep a test only when it guards authentication, trust boundaries, lost data, stuck work, the wire contract, migrations, real Git, a measured performance budget, or a regression people would hit that types and lint miss. Derive it from the promise before reading the code, and see it fail first. Before deleting a test, keep the sole coverage of a promise. Many narrow fixes need no new test; before-and-after screenshots prove polish.
 
-Reproduce a bug before editing and repeat the action after the fix. Report gaps. Run `pnpm check:local` and the affected tests. Before opening a PR, drive changed behavior with each affected surface's verification skill. If blocked, wait or hand off the commit and journey. Recheck affected paths after fixes before merging. Phone screen specs (`apps/mobile/spec/screens`) prove what a screen shows and does, not native navigation, gestures or layout. Say which platform you actually tested: Linux Electron and Android cover shared behavior, macOS or iOS only proves promises that depend on them, and tablet layouts need both orientations.
+Before opening a PR, drive changed behavior with each affected surface's verification skill, and recheck affected paths after later fixes. If something blocks that, wait or hand off the commit and journey. Phone screen specs (`apps/mobile/spec/screens`) prove what a screen shows and does; native navigation, gestures and layout need the app. Name the platform you tested. Linux Electron and Android cover shared behavior, promises that depend on macOS or iOS need that platform, and tablet layouts need both orientations.
 
 ## Pull requests
 
-Work on your own branch from `main`, in your own worktree, one concern per pull request, opened from the template. The developer reads every body: what and why in the user's terms, how it was verified, before-and-after screenshots of a visible change, following the [UI review checklist](.agents/skills/ui-review/SKILL.md), attached with `gh pr create --attach` (never committed), and the risks. Commit only the paths you changed, each commit one short imperative sentence. Plans and scratch notes stay out of the repository. When several tasks feed one change, one agent integrates and verifies the combined result.
+Work in your own worktree on a branch from `main`, with one concern per pull request, and fill in the template in the user's terms. Attach before-and-after screenshots of a visible change with `gh pr create --attach`, following the [UI review checklist](.agents/skills/ui-review/SKILL.md). Commit only the paths you changed, each commit one short imperative sentence. Plans and scratch notes stay out of the repository.
 
-In Risks, use `Door: one-way` for releases, destructive data changes, compatibility breaks or changes to permissions, secrets or approval rules. These require owner approval of each new head commit. Otherwise use `Door: two-way`, including routine workflow edits. Merge after green checks and resolved owner questions. Drafts wait.
+In Risks, use `Door: one-way` for releases, destructive data changes, compatibility breaks or changes to permissions, secrets or approval rules. These require owner approval of each new head commit. Otherwise use `Door: two-way`, including routine workflow edits. Merge it yourself after green checks and resolved owner questions; never enable GitHub auto-merge. Drafts wait.
 
-Before approval or merge, get fresh review of one-way PRs and workflow or instruction edits using only the diff and repo. Block only on ordinary-use defects, misleading output or wording, lost data, a security or privacy mistake, building more than the task needs, or duplicating an existing approach; a rare failure gets one line marked "not blocking". Fix each finding or say why not.
+One-way PRs and workflow or instruction edits get a fresh review before the owner approves or anyone merges, using only the diff and the repository. It blocks on ordinary-use defects, misleading output or wording, lost data, security or privacy mistakes, more than the task needs, or a second way of doing what the repository already does. Fix each finding or say why not.
 
-Drive your PR until it merges or waits for the owner, then hand off its URL and head commit. When two review rounds in a row find problems the previous fix created, rethink the design or bring it to the owner. File findings in untouched code as issues. Never enable GitHub auto-merge. When `main` turns red after a merge, fix it forward. Releases follow the [release skill](.agents/skills/release/SKILL.md).
+When `main` turns red after a merge, fix it forward. Releases follow the [release skill](.agents/skills/release/SKILL.md).

@@ -5744,7 +5744,7 @@ const agentTextCases = [
   agentTextCase(
     'root-budget',
     { 'AGENTS.md': `# Fixture\n\n${'Judgment. '.repeat(1000)}\n` },
-    ['over the 9000-byte budget'],
+    ['over the 6500-byte budget'],
   ),
   agentTextCase(
     'missing-script',
