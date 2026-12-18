@@ -35,7 +35,6 @@ import {
 } from '@porcelain/git-actions/services';
 import { type ListedWorktree } from '@porcelain/projects/models';
 import {
-  Cause,
   Context,
   Deferred,
   Effect,
@@ -123,7 +122,6 @@ const worktree: ListedWorktree = {
 };
 const requestId = '8d349263-380b-4f05-946c-09f8220e5c93';
 const input = {
-  kind: 'run' as const,
   requestId,
   acceptedAt: '2026-10-05T05:00:00.000Z',
 };
@@ -366,33 +364,6 @@ it.effect(
           acceptedAt: '2026-10-05T05:00:00.000Z',
         });
         expect(yield* test.receipts.claimExecution({ requestId })).toBe(true);
-      } finally {
-        yield* Deferred.succeed(test.cleanup, undefined);
-        yield* test.lanes.close();
-      }
-    }),
-);
-
-it.effect(
-  'settles a cached native activity defect without replaying Git IO',
-  () =>
-    Effect.gen(function* () {
-      const test = yield* fixture();
-      try {
-        yield* test.useCase.execute({
-          ...input,
-          kind: 'recover',
-          cause: Cause.die(new Error('cached activity defect')),
-        });
-        expect(test.calls()).toBe(0);
-        expect(yield* test.receipts.read({ requestId })).toMatchObject({
-          state: 'interrupted',
-          reason: 'OUTCOME_UNKNOWN',
-        });
-        expect(test.notifications.map((receipt) => receipt.state)).toEqual([
-          'interrupted',
-        ]);
-        expect(test.failures).toHaveLength(1);
       } finally {
         yield* Deferred.succeed(test.cleanup, undefined);
         yield* test.lanes.close();

@@ -25,7 +25,6 @@ export type {
   GitActionRunRequest,
 } from './git-action-run.ts';
 export type { RunGitActionInput } from './run-git-action.ts';
-export type { QueueGitActionInput } from './queue-git-action.ts';
 
 export { gitActionIntentSchema } from './git-action-intent.ts';
 export { gitActionExpectationSchema } from './git-action-expectation.ts';
@@ -34,7 +33,3 @@ export { gitActionResultSchema } from './git-action-outcome.ts';
 export { gitActionReasonSchema } from './git-action-reason.ts';
 export { gitActionReceiptStateSchema } from './git-action-receipt.ts';
 export { type BeginGitActionInput } from './begin-git-action.ts';
-export {
-  queuedGitActionRunSchema,
-  type QueuedGitActionInput,
-} from './queued-git-action.ts';

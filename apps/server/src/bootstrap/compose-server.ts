@@ -401,6 +401,7 @@ function serverResources(
           reviews.listProjectPullRequests,
           adapters.githubReader,
         );
+        yield* gitActions.gitActionWorkflow.recover();
         yield* walkthroughs.workflow.recover();
         const comments = yield* composeComments(context, {
           stores,
@@ -415,13 +416,6 @@ function serverResources(
             'automatic-walkthroughs',
             jobSequence([projects.scanInventory, walkthroughs.poll]),
             { atStart: true, every: Duration.minutes(5) },
-            logger,
-            observability,
-          ),
-          yield* makeIntervalJob(
-            'recover-interrupted-git-actions',
-            { execute: gitActions.gitActionWorkflow.recover },
-            { atStart: true },
             logger,
             observability,
           ),
