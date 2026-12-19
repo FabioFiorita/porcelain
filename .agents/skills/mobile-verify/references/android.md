@@ -43,7 +43,7 @@ The launcher exclusively claims that emulator, compares the installed APK digest
 
 ## Drive and retain proof
 
-Read the private connection card. Use its entire agent-device command, exactly as printed, for every operation. Open the card's package with `--foreground`, then use fresh `snapshot -i` refs for presses and fills. Android does not use `prepare ios-runner` or iOS open-link alerts. See [driving](driving.md) and the [feature map](../features/README.md).
+Read the private connection card. Use its entire agent-device command, exactly as printed, for every operation. Open the card's package, then use fresh `snapshot -i` refs for presses and fills. Android does not use `prepare ios-runner` or iOS open-link alerts. See [driving](driving.md) and the [feature map](../features/README.md).
 
 For a representative journey, choose the Dispatch Desk project/main worktree, open Walkthrough and ask a question in its conversation. Choose Changes in its top bar and open a diff, then mark it Reviewed. Verify that the document bar has no worktree Comment action, and use the card's `server reviewed-files` command to independently check the saved fingerprint. Save fresh snapshots, screenshots and readbacks in `evidenceDirectory`; redact pairing links and credentials. Use `--fixture focused` for the small README fixture.
 
