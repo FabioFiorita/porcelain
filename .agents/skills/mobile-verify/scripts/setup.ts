@@ -218,7 +218,7 @@ export function pairClient(
   };
   const ios = driver.platform === 'ios';
   try {
-    run(['open', identity.bundleIdentifier, '--foreground']);
+    run(['open', identity.bundleIdentifier]);
     if (ios) run(['prepare', 'ios-runner']);
     run(['open', identity.bundleIdentifier, developmentLink(metro)]);
     if (ios) run(['alert', 'accept', '5000'], true);

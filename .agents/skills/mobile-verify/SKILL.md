@@ -18,7 +18,7 @@ When a device tool supplies a bound driver, pass its executable, private configu
 
 ## Drive
 
-5. Use the card's entire agent-device CLI invocation, including every flag it prints. Open its app with `--foreground`; on iOS, then run `prepare ios-runner`. See [driving](references/driving.md).
+5. Use the card's entire agent-device CLI invocation, including every flag it prints. Open its app first; on iOS, then run `prepare ios-runner`. See [driving](references/driving.md).
 6. Read [the feature map](features/README.md). Drive its entry points and return path; retain fresh snapshots, screenshots and independent server/storage readbacks in the card's evidence directory. Keep pairing links and host tokens private.
 
 For a developer walkthrough, use `--manual-pairing`. It opens the development client and leaves pairing to Settings → Computers → Add computer → Use development server → Pair.
