@@ -117,6 +117,13 @@ test.for([
     await app.page
       .getByRole('button', { name: 'Restore', exact: true })
       .click();
+    await expect
+      .element(
+        app.page.getByText(`Restored ${path.split('/').at(-1)}`, {
+          exact: true,
+        }),
+      )
+      .toBeVisible();
     await expect.poll(() => repo.read(path)).toBe(`${text}\n`);
   },
 );
