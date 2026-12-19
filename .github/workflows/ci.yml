@@ -288,11 +288,34 @@ jobs:
   desktop-e2e:
     needs: affected
     if: ${{ needs.affected.outputs.desktop == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+        with:
+          runtime: node@26.13.0
+          cache: false
+          require-lockfile: true
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Electron build headers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.electron-gyp
+          key: electron-headers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/desktop/package.json') }}
+      - run: xvfb-run -a pnpm --filter @porcelain/desktop test:e2e --project portable
+      - name: Upload desktop test results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: desktop-e2e-${{ runner.os }}
+          path: apps/desktop/test-results/
+
+  # Mac runners sometimes never start, which left main red. This suite runs on every promotion to release, even when the rest of CI is reused.
+  desktop-e2e-mac:
+    needs: affected
+    if: ${{ github.base_ref == 'release' }}
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - name: Record desktop job start
@@ -309,12 +332,7 @@ jobs:
         with:
           path: ~/.electron-gyp
           key: electron-headers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/desktop/package.json') }}
-      - name: Run portable Electron journeys on Linux
-        if: runner.os == 'Linux'
-        run: xvfb-run -a pnpm --filter @porcelain/desktop test:e2e --project portable
-      - name: Run portable and native Electron journeys on macOS
-        if: runner.os == 'macOS'
-        run: pnpm --filter @porcelain/desktop test:e2e
+      - run: pnpm --filter @porcelain/desktop test:e2e
       - name: Upload desktop test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
@@ -322,7 +340,7 @@ jobs:
           name: desktop-e2e-${{ runner.os }}
           path: apps/desktop/test-results/
       - name: Collect desktop crash reports
-        if: failure() && runner.os == 'macOS'
+        if: failure()
         shell: bash
         run: |
           bash scripts/collect-desktop-crashes.sh \
@@ -331,7 +349,7 @@ jobs:
             "$RUNNER_TEMP/desktop-e2e-crashes"
       - name: Upload desktop crash reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: failure() && runner.os == 'macOS'
+        if: failure()
         with:
           name: desktop-e2e-crashes
           path: ${{ runner.temp }}/desktop-e2e-crashes/
@@ -349,12 +367,17 @@ jobs:
         web-e2e,
         migrations,
         desktop-e2e,
+        desktop-e2e-mac,
       ]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require every selected check to succeed
         run: |
+          if [[ "$PROMOTION" == true ]] && ! jq -e -n --argjson needs "$NEEDS" '$needs["desktop-e2e-mac"].result == "success"' > /dev/null; then
+            echo 'The Mac desktop suite must pass before a release. Rerun desktop-e2e-mac if no Mac runner picked it up.' >&2
+            exit 1
+          fi
           if [[ -n "$REUSED_RUN" && "$PLANNING_RESULT" == success ]]; then
             echo "Reused full CI from [main]($REUSED_RUN)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -382,5 +405,6 @@ jobs:
           fi
         env:
           NEEDS: ${{ toJSON(needs) }}
+          PROMOTION: ${{ github.base_ref == 'release' }}
           REUSED_RUN: ${{ needs.affected.outputs.reused-run }}
           PLANNING_RESULT: ${{ needs.affected.result }}

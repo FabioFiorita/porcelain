@@ -18,7 +18,7 @@ import { isMap, isSeq, parseDocument } from 'yaml';
 const workflow = parseDocument(
   readFileSync('.github/workflows/ci.yml', 'utf8'),
 );
-const steps = workflow.getIn(['jobs', 'desktop-e2e', 'steps']);
+const steps = workflow.getIn(['jobs', 'desktop-e2e-mac', 'steps']);
 if (!isSeq(steps)) throw new Error('The desktop job needs steps');
 const stepEntries = steps.items;
 
@@ -274,7 +274,7 @@ it('records the timestamp before checkout and scopes uploads without extra permi
   );
   expect(workflow.getIn(['permissions', 'contents'])).toBe('read');
   expect(
-    workflow.getIn(['jobs', 'desktop-e2e', 'permissions']),
+    workflow.getIn(['jobs', 'desktop-e2e-mac', 'permissions']),
   ).toBeUndefined();
 });
 
@@ -283,8 +283,8 @@ it('uploads separate platform test evidence before collecting and uploading Mac 
   const crashes = step('Upload desktop crash reports');
   const collection = step('Collect desktop crash reports');
   expect(tests.get('if')).toBe('failure()');
-  expect(collection.get('if')).toBe("failure() && runner.os == 'macOS'");
-  expect(crashes.get('if')).toBe("failure() && runner.os == 'macOS'");
+  expect(collection.get('if')).toBe('failure()');
+  expect(crashes.get('if')).toBe('failure()');
   expect(tests.getIn(['with', 'path'])).toBe('apps/desktop/test-results/');
   expect(crashes.getIn(['with', 'path'])).toBe(
     '${{ runner.temp }}/desktop-e2e-crashes/',

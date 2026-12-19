@@ -7251,6 +7251,7 @@ export const guardrailCases = [
       'web-e2e': { result: 'success' },
       migrations: { result: 'success' },
       'desktop-e2e': { result: 'success' },
+      'desktop-e2e-mac': { result: 'skipped' },
     },
     optional: [
       ['package', 'package'],
@@ -7266,16 +7267,38 @@ export const guardrailCases = [
         status: 0,
       },
       {
-        name: 'release checks pass when full CI was reused and the suites were skipped',
+        name: 'release checks pass when full CI was reused and the Mac suite passed',
+        promotion: true,
         reusedRun:
           'https://github.com/example/porcelain/actions/runs/71/attempts/2',
+        results: { 'desktop-e2e-mac': 'success' },
+        status: 0,
+      },
+      ...['skipped', 'cancelled', 'failure'].map((result) => ({
+        name: `a promotion that reused CI fails when the Mac suite is ${result}`,
+        promotion: true,
+        reusedRun:
+          'https://github.com/example/porcelain/actions/runs/71/attempts/2',
+        results: { 'desktop-e2e-mac': result },
+        status: 1,
+      })),
+      {
+        name: 'a full promotion fails without the Mac suite',
+        promotion: true,
+        status: 1,
+      },
+      {
+        name: 'a full promotion passes with the Mac suite',
+        promotion: true,
+        results: { 'desktop-e2e-mac': 'success' },
         status: 0,
       },
       {
         name: 'release checks fail when planning fails despite a reuse output',
         reusedRun:
           'https://github.com/example/porcelain/actions/runs/71/attempts/2',
-        results: { affected: 'failure' },
+        promotion: true,
+        results: { affected: 'failure', 'desktop-e2e-mac': 'success' },
         status: 1,
       },
       ...[
