@@ -261,7 +261,6 @@ it('reapplies a pending mark over a confirmed reply while preserving unrelated s
   };
   const result = applyReviewedIntents(confirmed, [
     {
-      id: Symbol(),
       changes: [{ path: 'pending.md', fingerprint: 'pending' }],
       reviewedAt: 'pending-time',
     },
@@ -283,12 +282,10 @@ it('applies pending path edits in admission order, including an unmark followed 
       },
       [
         {
-          id: Symbol(),
           changes: [{ path: 'file.md' }],
           reviewedAt: 'unmark-time',
         },
         {
-          id: Symbol(),
           changes: [{ path: 'file.md', fingerprint: 'new' }],
           reviewedAt: 'new-time',
         },

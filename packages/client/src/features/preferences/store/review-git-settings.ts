@@ -1,3 +1,7 @@
+import type {
+  ReadReviewGitSettingsResponse,
+  ReviewGitSettings,
+} from '@porcelain/contracts/access';
 import { Context, Effect, Layer } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { confirmedResource } from '../../../shared/api/confirmed-resource.ts';
@@ -9,11 +13,13 @@ import { clientRuntime } from '../../../shared/api/runtime.ts';
 const settingsResource = Effect.fn('ReviewGitSettingsState.resource')(
   function* (connection: RuntimeConnection) {
     const client = yield* porcelainClient(connection);
-    return yield* confirmedResource(
-      connection,
-      queryKeys.reviewGitSettings(connection.environmentId),
-      client.request((api) => api.reviewGitSettings.readReviewGitSettings()),
+    const read = client.request((api) =>
+      api.reviewGitSettings.readReviewGitSettings(),
     );
+    return yield* confirmedResource<
+      ReadReviewGitSettingsResponse & { preview?: ReviewGitSettings },
+      Effect.Error<typeof read>
+    >(connection, queryKeys.reviewGitSettings(connection.environmentId), read);
   },
 );
 

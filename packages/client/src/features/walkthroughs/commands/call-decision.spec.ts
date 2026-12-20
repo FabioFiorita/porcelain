@@ -27,15 +27,12 @@ const kept = {
 
 it('records a decision on its call and explains a refusal on that call only', async () => {
   let decisions: readonly object[] = [];
+  const refused = Promise.withResolvers<Response>();
   let refuse = false;
   const { connection, registry } = create(async (target, init) => {
     const path = new URL(target, 'http://porcelain.test').pathname;
     if (init?.method === 'PUT') {
-      if (refuse)
-        return Response.json(
-          { statusCode: 404, error: 'Not Found', message: 'The call is gone.' },
-          { status: 404 },
-        );
+      if (refuse) return refused.promise;
       if (path === `${route}/calls/1/0/decision`) decisions = [kept];
       return conversations(decisions);
     }
@@ -65,7 +62,20 @@ it('records a decision on its call and explains a refusal on that call only', as
     registry.set(decideWalkthroughCall(first), { decided: false });
     await expect
       .poll(() => registry.get(walkthroughCallDecision(first)))
-      .toMatchObject({ pending: false, failure: 'The call is gone.' });
+      .toMatchObject({ pending: true, decision: undefined });
+    refused.resolve(
+      Response.json(
+        { statusCode: 404, error: 'Not Found', message: 'The call is gone.' },
+        { status: 404 },
+      ),
+    );
+    await expect
+      .poll(() => registry.get(walkthroughCallDecision(first)))
+      .toMatchObject({
+        pending: false,
+        decision: kept,
+        failure: 'The call is gone.',
+      });
     expect(registry.get(walkthroughCallDecision(second))).toEqual({
       decision: undefined,
       ready: true,
@@ -73,6 +83,7 @@ it('records a decision on its call and explains a refusal on that call only', as
       failure: undefined,
     });
   } finally {
+    refused.resolve(conversations(decisions));
     stopFirst();
     stopSecond();
   }

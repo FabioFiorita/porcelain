@@ -1,4 +1,4 @@
-import { Effect, Option } from 'effect';
+import { DateTime, Effect, Option } from 'effect';
 import { AsyncResult, Atom, Reactivity } from 'effect/reactivity';
 import type { WalkthroughConversationsResponse } from '@porcelain/contracts/walkthroughs';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
@@ -19,9 +19,13 @@ type CallTarget = WorktreeSelection & {
   readonly call: number;
 };
 
+type Decision = WalkthroughConversationsResponse['decisions'][number];
+
 export type WalkthroughCallDecision = {
   readonly decision:
-    | WalkthroughConversationsResponse['decisions'][number]
+    | (Omit<Decision, 'decidedBy'> & {
+        readonly decidedBy?: Decision['decidedBy'];
+      })
     | undefined;
   readonly ready: boolean;
   readonly pending: boolean;
@@ -36,13 +40,31 @@ const key = ({ connection, scope, runId, step, call }: CallTarget) => ({
   call,
 });
 
+const pendingDecision = Atom.family((_target: CallTarget) =>
+  Atom.make<WalkthroughCallDecision['decision']>(undefined),
+);
+
 export const decideWalkthroughCall = Atom.family(
   ({ connection, scope, runId, step, call }: CallTarget) =>
     clientRuntime(connection).fn(
-      Effect.fn('Walkthroughs.decideCall')(function* (input: {
-        readonly decided: boolean;
-        readonly option?: string | undefined;
-      }) {
+      Effect.fn('Walkthroughs.decideCall')(function* (
+        input: {
+          readonly decided: boolean;
+          readonly option?: string | undefined;
+        },
+        get: Atom.FnContext,
+      ) {
+        get.set(
+          pendingDecision({ connection, scope, runId, step, call }),
+          input.decided
+            ? {
+                step,
+                call,
+                option: input.option,
+                decidedAt: DateTime.formatIso(yield* DateTime.now),
+              }
+            : undefined,
+        );
         const view = yield* requestApi(connection, (api) =>
           api.walkthroughs.decideWalkthroughCall({
             params: { worktreeId: scope.worktreeId, runId, step, call },
@@ -68,8 +90,17 @@ export const walkthroughCallDecision = Atom.family((target: CallTarget) =>
         readWalkthroughConversations({ connection, scope, runId }),
       );
       const view = Option.getOrUndefined(AsyncResult.value(read));
+      const pending = get(pendingDecision(key(target)));
+      const decisions =
+        AsyncResult.isSuccess(decided) &&
+        AsyncResult.isSuccess(read) &&
+        decided.timestamp > read.timestamp
+          ? decided.value.decisions
+          : view?.decisions;
       return {
-        decision: callDecision(view?.decisions, step, call),
+        decision: decided.waiting
+          ? pending
+          : callDecision(decisions, step, call),
         ready: view !== undefined,
         pending: decided.waiting,
         failure:

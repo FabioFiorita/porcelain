@@ -156,3 +156,55 @@ it('reconnecting refreshes mounted native reads without crossing another credent
     stopSecond();
   }
 });
+
+it('shows queued pin and hide changes immediately and rolls them back on refusal', async () => {
+  const held = Promise.withResolvers<Response>();
+  const saved = {
+    preferences: [{ path: 'notes', pinned: true, hidden: false }],
+  };
+  const subject = fixture((_, init) =>
+    init?.method === 'PUT'
+      ? held.promise
+      : Promise.resolve(Response.json(saved)),
+  );
+  const stop = subject.registry.mount(subject.state);
+  const command = setFilePreference({
+    connection: subject.connection,
+    projectId,
+  });
+  const release = subject.registry.mount(command);
+  try {
+    expect(await read(subject)).toEqual(saved);
+    subject.registry.set(command, {
+      path: 'notes',
+      flag: 'hidden',
+      value: true,
+    });
+    subject.registry.set(command, {
+      path: 'other',
+      flag: 'pinned',
+      value: true,
+    });
+    await expect
+      .poll(() => subject.registry.get(subject.state))
+      .toMatchObject({
+        value: {
+          preferences: [
+            { path: 'notes', pinned: true, hidden: true },
+            { path: 'other', pinned: true, hidden: false },
+          ],
+        },
+      });
+    held.resolve(new Response(null, { status: 403 }));
+    await expect
+      .poll(() => subject.registry.get(command))
+      .toMatchObject({ _tag: 'Failure', waiting: false });
+    await expect
+      .poll(() => subject.registry.get(subject.state))
+      .toMatchObject({ value: saved });
+  } finally {
+    held.resolve(Response.json(saved));
+    release();
+    stop();
+  }
+});
