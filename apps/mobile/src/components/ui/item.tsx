@@ -54,14 +54,15 @@ export function Item({
   highlighted = false,
   selectionTone = 'brand',
   disabled = false,
-  pending = false,
+  pending,
   onPress,
   onLayout,
   onLongPress,
   accessibilityLabel,
   testID,
 }: ItemProps) {
-  const unavailable = disabled || pending;
+  const busy = pending === true;
+  const unavailable = disabled || busy;
   const ripple = usePressRipple('bounded');
   const pressable = Boolean(onPress || onLongPress);
   const className = [
@@ -83,8 +84,8 @@ export function Item({
     .join(' ');
   const content = (
     <>
-      {pending || leading ? (
-        <PendingContent pending={pending}>{leading}</PendingContent>
+      {busy || leading ? (
+        <PendingContent pending={busy}>{leading}</PendingContent>
       ) : null}
       <View className="w-0 min-w-0 flex-1 shrink gap-0.5">
         {titleTrailing || detail ? (
@@ -147,8 +148,9 @@ export function Item({
         hasAdditionalContent: Boolean(
           leading || trailing || titleTrailing || detail || children,
         ),
+        canBeBusy: pending !== undefined,
       })}
-      accessibilityState={{ selected, disabled: unavailable, busy: pending }}
+      accessibilityState={{ selected, disabled: unavailable, busy }}
       disabled={unavailable}
       onLayout={onLayout}
       onPress={onPress}
