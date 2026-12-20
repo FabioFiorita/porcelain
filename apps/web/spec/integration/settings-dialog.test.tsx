@@ -164,16 +164,12 @@ test(`the navigator shortcut leaves the workspace alone while Settings is open`,
       414,
     );
     await openSettings();
-    const general = settings.getByRole('button', {
-      name: 'General',
-      exact: true,
-    });
-    await expect.element(general).toHaveFocus();
+    await expect.element(settings).toHaveFocus();
     await userEvent.keyboard('{Control>}b{/Control}');
     await expect
       .element(app.page.getByRole('dialog', { name: 'Sidebar', exact: true }))
       .not.toBeInTheDocument();
-    await expect.element(general).toHaveFocus();
+    await expect.element(settings).toHaveFocus();
     await settings.getByRole('button', { name: 'Close', exact: true }).click();
     await expect.element(settings).not.toBeInTheDocument();
     await expect.element(toggle).toHaveFocus();
@@ -282,17 +278,13 @@ test(`with Mac key handling, Control+B and Command+B leave the workspace alone w
       414,
     );
     await openSettings();
-    const general = settings.getByRole('button', {
-      name: 'General',
-      exact: true,
-    });
-    await expect.element(general).toHaveFocus();
+    await expect.element(settings).toHaveFocus();
     await userEvent.keyboard('{Control>}b{/Control}');
     await userEvent.keyboard('{Meta>}b{/Meta}');
     await expect
       .element(app.page.getByRole('dialog', { name: 'Sidebar', exact: true }))
       .not.toBeInTheDocument();
-    await expect.element(general).toHaveFocus();
+    await expect.element(settings).toHaveFocus();
     await settings.getByRole('button', { name: 'Close', exact: true }).click();
     await expect.element(settings).not.toBeInTheDocument();
     await expect.element(toggle).toHaveFocus();

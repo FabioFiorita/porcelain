@@ -56,6 +56,9 @@ export const PIERRE_CARD_CSS = `
 [data-diffs-header] [data-additions-count] {
   color: var(--add-fg);
 }
+[data-diffs-header]:not(:has(~ pre)) {
+  border-radius: var(--radius-lg);
+}
 pre {
   border: 1px solid var(--border);
   border-top: 0;

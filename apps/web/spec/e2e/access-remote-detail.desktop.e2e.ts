@@ -671,7 +671,10 @@ test('a rename confirmed after the computer drops keeps the real file in the tre
   await app.follow(
     `/remotes/${inventory.environmentId}/${project.id}/${worktree.id}`,
   );
-  await page.keyboard.press('Alt+1');
+  await page
+    .getByRole('navigation', { name: 'Side panel', exact: true })
+    .getByRole('button', { name: 'Files', exact: true })
+    .click();
   const readme = remote.repo.readme.path;
   const row = (name: string) =>
     page.getByRole('treeitem', { name, exact: true });

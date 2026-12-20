@@ -24,12 +24,12 @@ export function SegmentedTabs<Value extends string>({
           if (option) onValue(option.value);
         }}
       >
-        <TabsList aria-label={label} className="w-full">
+        <TabsList aria-label={label}>
           {options.map((option) => (
             <TabsTrigger
               key={option.value}
               value={option.value}
-              className="min-w-0"
+              className="flex-none px-2.5"
             >
               {option.label}
             </TabsTrigger>

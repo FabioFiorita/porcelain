@@ -112,7 +112,7 @@ function SidePanel({
     >
       {layout === 'docked' ? (
         <>
-          <header className="flex h-12 shrink-0 items-center gap-1 border-b pr-2.5 pl-4">
+          <header className="flex h-11 shrink-0 items-center gap-1 border-b pr-2.5 pl-4">
             <TruncatedText
               className="text-ui leading-5 font-semibold"
               render={<h2 />}
@@ -130,7 +130,7 @@ function SidePanel({
           }}
           className="min-h-0 flex-1"
         >
-          <div className="flex h-12 shrink-0 items-center gap-1 border-b px-1.5">
+          <div className="flex h-11 shrink-0 items-center gap-1 border-b px-1.5">
             <TabsList className="h-8 min-w-0 flex-1">
               {surfaces.map((value) => (
                 <TruncatedText

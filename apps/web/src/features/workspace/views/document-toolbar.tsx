@@ -13,8 +13,12 @@ export function DocumentToolbar({
   children,
   className,
   inline = false,
+  embedded = false,
+  leading,
 }: {
   inline?: boolean;
+  embedded?: boolean | undefined;
+  leading?: ReactNode;
   target?: HTMLElement | null | undefined;
   barActions?: ReactNode;
   subtitle?: string;
@@ -29,13 +33,20 @@ export function DocumentToolbar({
     return (
       <header
         data-testid="document-toolbar"
-        className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1.5"
+        className={cn(
+          'flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1',
+          embedded ? 'min-h-8' : 'min-h-11 border-b px-4 py-1.5 @2xl/pane:px-6',
+        )}
       >
+        {leading}
         <div className="flex min-w-0 flex-1 basis-64 items-baseline gap-2">
           <TruncatedText
             text={titleLabel ?? (typeof title === 'string' ? title : '')}
-            render={<h1 />}
-            className="min-w-0 text-ui font-semibold"
+            render={embedded ? <h2 /> : <h1 />}
+            className={cn(
+              'min-w-0 font-semibold',
+              embedded ? 'text-section' : 'text-card-title',
+            )}
           >
             {title}
           </TruncatedText>

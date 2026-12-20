@@ -11,17 +11,7 @@ import type {
 import { DEFAULT_VIRTUAL_FILE_METRICS } from '@pierre/diffs';
 import { CodeView, type CodeViewReactOptions } from '@pierre/diffs/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ChevronsDownUpIcon,
-  ChevronsUpDownIcon,
-} from 'lucide-react';
+import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -56,6 +46,7 @@ import {
 
 import { useToggleReviewed } from '../commands/reviewed';
 import { ChangeCounts } from './change-counts';
+import { FoldButton } from './fold-button';
 import { isFolded } from '../rules/code-folds';
 import { discardSelection } from '../rules/discard-selection';
 import type { DocumentInteraction } from '../rules/documents';
@@ -104,10 +95,8 @@ type Props = {
   compactHeight?: boolean;
   collapsible?: boolean;
   range?: ReviewRange;
-  decision?: boolean;
   column?: boolean;
-  readingColumn?: boolean;
-  framed?: boolean;
+  gutters?: boolean;
   comments?: boolean;
 };
 export type ListedComparison = {
@@ -179,10 +168,8 @@ function CodeSurface({
   fullHeight = false,
   compactHeight = false,
   collapsible = false,
-  decision = false,
   column = false,
-  readingColumn = column,
-  framed = false,
+  gutters = column,
   range,
   onToggleReviewed,
   writeBlock,
@@ -312,8 +299,8 @@ function CodeSurface({
         isFolded(
           folds.folds,
           entry.id,
-          (entries.length > 1 && entry.review?.reviewed === true) ||
-            (foldable && entry.section !== undefined),
+          entries.length > 1 &&
+            (entry.review?.reviewed === true || entry.section !== undefined),
         ),
       )
       .map((entry) => entry.id),
@@ -407,7 +394,6 @@ function CodeSurface({
       firstReviewEntryByPath.set(entry.review.path, entry.id);
   }
   const paddingBottom = fullHeight || footer ? 12 : 160;
-  const card = decision || column || framed;
   const options: CodeViewReactOptions<CommentNote, undefined> = {
     preferredHighlighter: PIERRE_HIGHLIGHTER,
     theme: PIERRE_THEME,
@@ -435,9 +421,15 @@ function CodeSurface({
         revealMatch(host);
     },
     lineHoverHighlight: 'number',
-    unsafeCSS: `${compactThreads ? '[data-line-annotation]:has([data-file-thread-marker]) { margin-left: 0; }' : ''}${fileChangeBars(fileDiff)}${card ? PIERRE_CARD_CSS : ''}${column ? PIERRE_CHANGES_HEADER_CSS : ''}${PIERRE_SURFACE_CSS}${commentDrafts === undefined ? '' : PIERRE_COMMENT_CSS}${disableFileHeader || compactHeight ? '[data-code] { padding-top: 0 !important; }' : PIERRE_HEADER_CSS}${disableFileHeader || compactHeight || card ? '' : PIERRE_INSET_CSS}${compactThreads ? PIERRE_FILE_CSS : ''}${compactHeight ? '[data-diffs-header], pre { border: 0; border-radius: 0; }' : ''}`,
+    unsafeCSS: `${compactThreads ? '[data-line-annotation]:has([data-file-thread-marker]) { margin-left: 0; }' : ''}${fileChangeBars(fileDiff)}${column ? PIERRE_CARD_CSS + PIERRE_CHANGES_HEADER_CSS : ''}${PIERRE_SURFACE_CSS}${commentDrafts === undefined ? '' : PIERRE_COMMENT_CSS}${disableFileHeader || compactHeight ? '[data-code] { padding-top: 0 !important; }' : PIERRE_HEADER_CSS}${disableFileHeader || compactHeight || column ? '' : PIERRE_INSET_CSS}${compactThreads ? PIERRE_FILE_CSS : ''}${compactHeight ? '[data-diffs-header], pre { border: 0; border-radius: 0; }' : ''}`,
     ...(column
-      ? { itemMetrics: { lineHeight: 22, diffHeaderHeight: 41 } }
+      ? {
+          itemMetrics: {
+            lineHeight: 22,
+            diffHeaderHeight: 41,
+            paddingBottom: 1,
+          },
+        }
       : {}),
     ...(disableFileHeader || compactHeight
       ? { itemMetrics: { paddingTop: 0 } }
@@ -546,9 +538,7 @@ function CodeSurface({
       }}
       className={cn(
         '@container/code relative flex min-h-0 flex-1 flex-col',
-        (decision || column || compactThreads || framed) && 'decision-code',
         compactThreads && 'file-code',
-        framed && 'commit-code',
         compactHeight && 'overflow-hidden rounded-lg border',
       )}
     >
@@ -609,7 +599,7 @@ function CodeSurface({
         <div
           className={cn(
             'min-h-0 flex-1 overflow-auto',
-            readingColumn && COLUMN_GUTTERS,
+            gutters && CODE_GUTTERS,
           )}
           data-testid="empty-code-document"
         >
@@ -793,12 +783,7 @@ function CodeSurface({
               );
             if (!stale && !leading && !actions) return null;
             return (
-              <div
-                className={cn(
-                  'flex max-w-full items-center justify-end gap-1.5',
-                  !decision && 'flex-wrap',
-                )}
-              >
+              <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5">
                 {stale}
                 {leading}
                 {actions && <ButtonGroup>{actions}</ButtonGroup>}
@@ -810,7 +795,7 @@ function CodeSurface({
             compactHeight && 'max-h-48 flex-none overflow-auto',
             !compactHeight && fullHeight && 'flex-none overflow-visible',
             !compactHeight && !fullHeight && 'min-h-0 flex-1 overflow-auto',
-            readingColumn && COLUMN_GUTTERS,
+            gutters && CODE_GUTTERS,
           )}
           {...(renderHeader ? { renderCodeViewHeader: renderHeader } : {})}
           {...(footer ? { renderCodeViewFooter: footer } : {})}
@@ -835,9 +820,8 @@ function CodeSurface({
                   </span>
                 )}
                 {foldable && (
-                  <FileHeaderAction
-                    label={`${isCollapsed ? 'Expand' : 'Collapse'} ${entry.path}`}
-                    icon={isCollapsed ? ChevronRightIcon : ChevronDownIcon}
+                  <FoldButton
+                    name={entry.path}
                     expanded={!isCollapsed}
                     onClick={() => toggle(item.id)}
                   />
@@ -849,7 +833,7 @@ function CodeSurface({
           renderHeaderFilenameSuffix={(item) => {
             const entry = byId.get(item.id);
             if (!entry) return null;
-            return entry.note && !ICON_STATUSES.has(entry.note) ? (
+            return entry.note && (column || !ICON_STATUSES.has(entry.note)) ? (
               <TruncatedText
                 className="ml-2 hidden max-w-48 font-sans text-xs text-muted-foreground @code-wide/code:block"
                 text={entry.note}
@@ -884,8 +868,7 @@ const SCROLL_KEYS = new Set([
   ' ',
 ]);
 
-const COLUMN_GUTTERS =
-  'px-[max(--spacing(4),calc((100%-var(--container-reading))/2))] @2xl/pane:px-[max(--spacing(7),calc((100%-var(--container-reading))/2))]';
+export const CODE_GUTTERS = 'px-4 @2xl/pane:px-6';
 
 function CodeShortcuts({
   reviewEnabled,
@@ -910,35 +893,4 @@ function CodeShortcuts({
 function FileReviewShortcut({ review }: { review: () => void }) {
   useHotkey(SHORTCUTS.toggleReviewed, review, { ignoreInputs: true });
   return null;
-}
-
-function FileHeaderAction({
-  label,
-  icon: Icon,
-  expanded,
-  onClick,
-}: {
-  label: string;
-  icon: typeof ChevronDownIcon;
-  expanded?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={label}
-            aria-expanded={expanded}
-            onClick={onClick}
-          />
-        }
-      >
-        <Icon />
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
 }

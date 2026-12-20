@@ -369,6 +369,7 @@ export function SettingsDialog({
     >
       <DialogContent
         ref={attachPopup}
+        initialFocus="content"
         finalFocus="none"
         onKeyDown={(event) => {
           if (togglesNavigator(event)) event.stopPropagation();

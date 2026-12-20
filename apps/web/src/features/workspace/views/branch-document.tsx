@@ -60,6 +60,8 @@ export type DocumentHeading = {
   title: ReactNode;
   titleLabel: string;
   after?: ReactNode;
+  embedded?: boolean;
+  leading?: ReactNode;
 };
 
 export type ComparedBranch = AsyncResult.AsyncResult.Success<
@@ -360,7 +362,8 @@ function BranchDiffs({
         comments
         fullHeight={fullHeight}
         disableFileHeader={single}
-        readingColumn={!single && !singleHeader}
+        column={!single}
+        gutters={!single && heading?.embedded !== true}
         scope={scope}
         context={context}
         interaction={interaction}
@@ -402,17 +405,18 @@ function BranchDiffs({
                   control(first, false)}
               </DocumentToolbar>
             );
-          if (singleHeader)
+          if (heading)
             return (
               <DocumentToolbar
                 inline
-                {...(heading
-                  ? { title: heading.title, titleLabel: heading.titleLabel }
-                  : { title: 'All changes' })}
+                title={heading.title}
+                titleLabel={heading.titleLabel}
+                embedded={heading.embedded}
+                leading={heading.leading}
                 subtitle={counted(items.length, 'file')}
               >
                 {collapseControl}
-                {heading?.after}
+                {heading.after}
               </DocumentToolbar>
             );
           return (
@@ -476,7 +480,9 @@ function BranchHeader({
   const note = uncommitted > 0 && !singleHeader;
   if (!note && !failed && omitted.length === 0) return null;
   return (
-    <section className={cn('mx-4 mt-3 flex flex-col gap-3', single && 'mb-3')}>
+    <section
+      className={cn('mt-3 flex flex-col gap-3', single ? 'mx-4 mb-3' : 'pb-3')}
+    >
       {note && (
         <p className="text-2xs text-muted-foreground">
           Uncommitted changes are not part of the branch review. Review them

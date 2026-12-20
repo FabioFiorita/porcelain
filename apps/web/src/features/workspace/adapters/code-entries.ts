@@ -89,6 +89,13 @@ export function codeTarget(
 
 export type LineCounts = { additions: number; deletions: number };
 
+export function lineCountsText({ additions, deletions }: LineCounts) {
+  return [
+    ...(additions > 0 ? [`+${additions}`] : []),
+    ...(deletions > 0 ? [`−${deletions}`] : []),
+  ].join(' ');
+}
+
 export function lineCounts(
   entries: readonly CodeEntry[],
 ): ReadonlyMap<string, LineCounts> {

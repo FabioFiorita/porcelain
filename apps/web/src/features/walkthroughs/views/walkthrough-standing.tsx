@@ -40,7 +40,7 @@ export function WalkthroughStanding({
     <div
       role="status"
       aria-label="Merge status"
-      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5"
+      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5"
     >
       {label && (
         <p

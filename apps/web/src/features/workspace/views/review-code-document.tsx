@@ -68,9 +68,11 @@ export function ReviewCodeDocument({
   toolbar,
   footer,
   column = false,
+  gutters,
   fullHeight = false,
   windowLimit,
 }: {
+  gutters?: boolean;
   footer?: () => ReactNode;
   scope: ReviewScope;
   context: ConnectionContext;
@@ -349,6 +351,7 @@ export function ReviewCodeDocument({
       listed={listed}
       paths={items.map((item) => item.path)}
       column={column}
+      {...(gutters === undefined ? {} : { gutters })}
       {...(footer ? { footer } : {})}
       {...(documentHeader ? { header: documentHeader } : {})}
       {...(headerActions ? { headerActions } : {})}

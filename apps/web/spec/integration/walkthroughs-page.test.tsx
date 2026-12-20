@@ -33,7 +33,7 @@ test('a developer writes a walkthrough, watches it run and reads each step with 
   await expect.poll(() => app.title()).toMatch(/^Review — /);
   await expect
     .element(
-      page.getByRole('heading', { name: 'No walkthrough yet.', exact: true }),
+      page.getByRole('heading', { name: 'Changes to review', exact: true }),
     )
     .toBeVisible();
   const everyFile = page.getByRole('group', {
@@ -563,7 +563,7 @@ test('uncommitted-only work opens the review with its diffs and stays fresh when
     .toBeVisible();
   await expect
     .element(
-      page.getByRole('heading', { name: 'No walkthrough yet.', exact: true }),
+      page.getByRole('heading', { name: 'Changes to review', exact: true }),
     )
     .toBeVisible();
   await page
