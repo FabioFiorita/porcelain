@@ -13,7 +13,7 @@ export function omissionReason(
       return 'Unsupported text encoding';
   }
 }
-export function patchUnavailable(content: DiffContent) {
+function patchUnavailable(content: DiffContent) {
   switch (content.kind) {
     case 'binary':
       return 'Binary change';
