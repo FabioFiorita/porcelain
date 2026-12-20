@@ -1,4 +1,4 @@
-import type { HostNameReader } from '../../src/ports/host-name-reader.ts';
+import type { HostNameReader } from '../../src/ports/environment.ts';
 
 export class FixedHostNameReader implements HostNameReader {
   private readonly name: string;

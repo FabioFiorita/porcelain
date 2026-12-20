@@ -1,4 +1,4 @@
-import type { ListProjectWorktreesResult } from '../models/list-project-worktrees.ts';
+import type { ListProjectWorktreesResult } from '../models/worktree.ts';
 import type { ListableProject } from '../models/project.ts';
 import type { CatalogSnapshot } from '../models/worktree-catalog.ts';
 

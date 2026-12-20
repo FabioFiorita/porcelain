@@ -3,8 +3,8 @@ import type {
   FileRead,
   FileReadInput,
   TextRead,
-} from '../../src/models/file-read.ts';
-import type { FileReader } from '../../src/ports/file-reader.ts';
+} from '../../src/models/file.ts';
+import type { FileReader } from '../../src/ports/file.ts';
 
 const missingFile: FileRead = { kind: 'failed', failure: 'missing' };
 const missingText: TextRead = { kind: 'failed', failure: 'missing' };

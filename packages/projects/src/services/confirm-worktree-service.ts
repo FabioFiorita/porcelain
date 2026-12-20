@@ -1,7 +1,7 @@
 import { Effect, Context, Layer } from 'effect';
 import { WorktreeChangedError } from '@porcelain/kernel/errors';
-import { type ConfirmWorktreeInput } from '../models/check-worktree.ts';
-import { WorktreeCatalogStore } from '../ports/worktree-catalog-store.ts';
+import { type ConfirmWorktreeInput } from '../models/worktree.ts';
+import { WorktreeCatalogStore } from '../ports/worktree.ts';
 import { sameWorktree } from '../rules/same-worktree.ts';
 
 export class ConfirmWorktreeService extends Context.Service<

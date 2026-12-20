@@ -1,5 +1,13 @@
 import { Schema } from 'effect';
-import { fingerprintedFileSchema } from './fingerprinted-file.ts';
+import { expectedFileSchema } from '@porcelain/kernel/models';
+
+const fingerprintedFileSchema = Schema.Struct({
+  ...expectedFileSchema.fields,
+  fingerprint: Schema.mutableKey(Schema.String),
+});
+
+export type FingerprintedFile = typeof fingerprintedFileSchema.Type;
+
 const upstreamExpectationSchema = Schema.Struct({
   oid: Schema.mutableKey(
     Schema.optional(Schema.Union([Schema.String, Schema.Undefined])),

@@ -1,4 +1,7 @@
-import { BrowseProjectFoldersOptions } from '../ports/browse-project-folders-options.ts';
+import {
+  BrowseProjectFoldersOptions,
+  ProjectFolderReader,
+} from '../ports/project-folder.ts';
 import { Effect, Context, Layer } from 'effect';
 import { withoutGitDirectory } from '@porcelain/kernel/rules';
 import { FolderNotFoundError } from '../errors/folder-not-found-error.ts';
@@ -7,9 +10,8 @@ import { UnsupportedFolderNameError } from '../errors/unsupported-folder-name-er
 import {
   type BrowseProjectFoldersInput,
   type BrowseProjectFoldersResult,
-} from '../models/browse-project-folders.ts';
-import { ProjectFolderReader } from '../ports/project-folder-reader.ts';
-import { ProjectRepositoryReader } from '../ports/project-repository-reader.ts';
+} from '../models/project-folder.ts';
+import { ProjectRepositoryReader } from '../ports/project.ts';
 
 export class BrowseProjectFoldersService extends Context.Service<
   BrowseProjectFoldersService,

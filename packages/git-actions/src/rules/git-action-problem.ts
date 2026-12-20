@@ -1,6 +1,6 @@
 import type { GitActionExpectation } from '../models/git-action-expectation.ts';
 import type { GitActionIntent } from '../models/git-action-intent.ts';
-import type { GitActionProblem } from '../models/git-action-problem.ts';
+import type { GitActionProblem } from '../models/git-action-outcome.ts';
 
 function hunkRangeIsOrdered(intent: GitActionIntent): boolean {
   if (intent.action !== 'discard' || intent.hunk === undefined) return true;

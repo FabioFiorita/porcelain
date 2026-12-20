@@ -1,9 +1,11 @@
 import { Effect, Context, Layer } from 'effect';
 import type { WaysInSnapshot } from '../models/ways-in.ts';
-import { NetworkAddressReader } from '../ports/network-address-reader.ts';
-import { RemoteAccessStore } from '../ports/remote-access-store.ts';
-import { RouteStateStore } from '../ports/route-state-store.ts';
-import { RuntimeStatusReader } from '../ports/runtime-status-reader.ts';
+import {
+  NetworkAddressReader,
+  RemoteAccessStore,
+  RouteStateStore,
+} from '../ports/remote-access.ts';
+import { RuntimeStatusReader } from '../ports/service-update.ts';
 import { localNetwork } from '../rules/local-network.ts';
 import { remoteAccessView } from '../rules/remote-access.ts';
 import { waysInFingerprint } from '../rules/ways-in.ts';

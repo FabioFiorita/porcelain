@@ -1,5 +1,5 @@
-import type { PairingAttempts } from '../../src/models/pairing-attempts.ts';
-import type { PairingAttemptStore } from '../../src/ports/pairing-attempt-store.ts';
+import type { PairingAttempts } from '../../src/models/pairing.ts';
+import type { PairingAttemptStore } from '../../src/ports/pairing.ts';
 
 export class InMemoryPairingAttemptStore implements PairingAttemptStore {
   private attempts: PairingAttempts = { shared: undefined, peers: new Map() };

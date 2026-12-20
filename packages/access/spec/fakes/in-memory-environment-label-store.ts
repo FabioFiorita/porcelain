@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
-import type { ChosenEnvironmentLabel } from '../../src/models/environment-label.ts';
-import type { EnvironmentLabelStore } from '../../src/ports/environment-label-store.ts';
+import type { ChosenEnvironmentLabel } from '../../src/models/environment.ts';
+import type { EnvironmentLabelStore } from '../../src/ports/environment.ts';
 
 export class InMemoryEnvironmentLabelStore implements EnvironmentLabelStore {
   private chosen: ChosenEnvironmentLabel = {

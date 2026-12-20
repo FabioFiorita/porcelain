@@ -1,4 +1,21 @@
 import { Schema } from 'effect';
+
+const gitActionReasonSchema = Schema.Union([
+  Schema.Literal('CHANGED_SINCE_LOOKED'),
+  Schema.Literal('STALE_PREPARATION'),
+  Schema.Literal('REQUEST_MISMATCH'),
+  Schema.Literal('CHECKOUT_BUSY'),
+  Schema.Literal('UNSUPPORTED_CONFIGURATION'),
+  Schema.Literal('NON_FAST_FORWARD'),
+  Schema.Literal('GIT_REJECTED'),
+  Schema.Literal('DEADLINE_EXCEEDED'),
+  Schema.Literal('OUTCOME_UNKNOWN'),
+  Schema.Literal('PROCESS_GROUP_UNCONFIRMED'),
+  Schema.Literal('TOO_MANY_CHANGES'),
+]);
+
+export type GitActionReason = typeof gitActionReasonSchema.Type;
+
 const gitActionResultSchema = Schema.Struct({
   headOid: Schema.mutableKey(
     Schema.optional(Schema.Union([Schema.String, Schema.Undefined])),
@@ -29,8 +46,6 @@ const gitActionResultSchema = Schema.Struct({
   ),
 });
 
-import type { GitActionReason } from './git-action-reason.ts';
-
 export type GitActionResult = typeof gitActionResultSchema.Type;
 
 export type GitActionOutcome = {
@@ -46,3 +61,13 @@ export type GitActionOutcome = {
   result?: GitActionResult | undefined;
   refreshRequired: boolean;
 };
+
+export type GitActionProblem =
+  | { kind: 'hunk-range' }
+  | { kind: 'duplicate-expected-file' }
+  | { kind: 'merge-expectation' }
+  | { kind: 'empty-commit-selection' }
+  | { kind: 'missing-expected-files' }
+  | { kind: 'expected-files-mismatch' }
+  | { kind: 'discard-expectation' }
+  | { kind: 'missing-upstream-expectation' };

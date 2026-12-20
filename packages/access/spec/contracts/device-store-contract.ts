@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import type { StoredDevice } from '../../src/models/device.ts';
-import type { DeviceStore } from '../../src/ports/device-store.ts';
+import type { DeviceStore } from '../../src/ports/device.ts';
 
 export type DeviceStoreSubject = {
   store: DeviceStore;

@@ -3,7 +3,7 @@ import type {
   DefaultRoute,
   NetworkAddress,
 } from '../../src/models/remote-access.ts';
-import type { NetworkAddressReader } from '../../src/ports/network-address-reader.ts';
+import type { NetworkAddressReader } from '../../src/ports/remote-access.ts';
 
 export class FixedNetworkAddressReader implements NetworkAddressReader {
   private addresses: NetworkAddress[];

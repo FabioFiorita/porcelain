@@ -4,7 +4,7 @@ import { DirectoryTooLargeError } from '../errors/directory-too-large-error.ts';
 import {
   type ListWorktreePathsInput,
   type ListWorktreePathsResult,
-} from '../models/list-worktree-paths.ts';
+} from '../models/worktree-paths.ts';
 import { WorktreePathsReader } from '../ports/worktree-paths-reader.ts';
 
 export class ListWorktreePathsService extends Context.Service<

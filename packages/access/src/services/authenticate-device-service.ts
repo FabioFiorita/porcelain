@@ -1,11 +1,13 @@
-import { AuthenticateDeviceOptions } from '../ports/authenticate-device-options.ts';
+import {
+  AuthenticateDeviceOptions,
+  DeviceSightingStore,
+  DeviceStore,
+} from '../ports/device.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import type {
   AuthenticateDeviceInput,
   AuthenticateDeviceResult,
-} from '../models/authenticate-device.ts';
-import { DeviceSightingStore } from '../ports/device-sighting-store.ts';
-import { DeviceStore } from '../ports/device-store.ts';
+} from '../models/device.ts';
 import { parseCredential, secretMatches } from '../rules/credential.ts';
 import {
   deviceUsable,

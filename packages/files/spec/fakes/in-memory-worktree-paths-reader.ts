@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { WorktreePathsRead } from '../../src/models/worktree-paths-read.ts';
+import type { WorktreePathsRead } from '../../src/models/worktree-paths.ts';
 import type { WorktreePathsReader } from '../../src/ports/worktree-paths-reader.ts';
 
 export class InMemoryWorktreePathsReader implements WorktreePathsReader {

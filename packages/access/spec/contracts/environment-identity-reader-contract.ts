@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { EnvironmentIdentityReader } from '../../src/ports/environment-identity-reader.ts';
+import type { EnvironmentIdentityReader } from '../../src/ports/environment.ts';
 
 export type EnvironmentIdentityReaderSubject = {
   store: EnvironmentIdentityReader;

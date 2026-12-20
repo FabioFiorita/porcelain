@@ -1,8 +1,10 @@
-import { CollectAbsentWorktreesOptions } from '../ports/collect-absent-worktrees-options.ts';
+import {
+  CollectAbsentWorktreesOptions,
+  WorktreePresenceStore,
+} from '../ports/worktree.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import { type WorktreeKeys } from '@porcelain/kernel/models';
-import { type CollectAbsentWorktreesResult } from '../models/collect-absent-worktrees.ts';
-import { WorktreePresenceStore } from '../ports/worktree-presence-store.ts';
+import { type CollectAbsentWorktreesResult } from '../models/worktree.ts';
 import { expired } from '../rules/worktree-presence.ts';
 
 export class CollectAbsentWorktreesService extends Context.Service<

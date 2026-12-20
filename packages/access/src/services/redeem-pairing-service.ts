@@ -1,5 +1,5 @@
 import { requireDeviceDetail } from './require-device-detail.ts';
-import { RedeemPairingOptions } from '../ports/redeem-pairing-options.ts';
+import { RedeemPairingOptions, PairingGrantStore } from '../ports/pairing.ts';
 import { Redacted, Effect, Context, Layer, Clock, DateTime } from 'effect';
 import { IdSource, SecretSource } from '@porcelain/kernel/ports';
 import { sha256Hex } from '@porcelain/kernel/rules';
@@ -9,8 +9,7 @@ import type { Device } from '../models/device.ts';
 import type {
   RedeemPairingInput,
   RedeemPairingResult,
-} from '../models/redeem-pairing.ts';
-import { PairingGrantStore } from '../ports/pairing-grant-store.ts';
+} from '../models/pairing.ts';
 import {
   credential,
   parseCredential,

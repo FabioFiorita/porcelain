@@ -1,4 +1,12 @@
-import type { ServiceUpdateAuthority } from './authorize-service-update.ts';
+import type { Viewer } from './device.ts';
+import type { OwnerStatus } from '@porcelain/kernel/models';
+
+export type AuthorizeServiceUpdateInput = {
+  viewer: Viewer;
+  local: boolean;
+};
+
+export type ServiceUpdateAuthority = { canUpdate: boolean };
 
 type ServiceUpdateStage =
   | 'downloading'
@@ -43,3 +51,5 @@ export type ServiceUpdateRefusal =
   | { kind: 'unmanaged' }
   | { kind: 'running' }
   | { kind: 'not-offered' };
+
+export type ReadOwnerStatusResult = OwnerStatus;

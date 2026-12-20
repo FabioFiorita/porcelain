@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { ListedWorktree } from '../../src/models/listed-worktree.ts';
+import type { ListedWorktree } from '../../src/models/worktree.ts';
 import type {
   CatalogObservation,
   CatalogProject,
 } from '../../src/models/worktree-catalog.ts';
-import type { WorktreeCatalogStore } from '../../src/ports/worktree-catalog-store.ts';
+import type { WorktreeCatalogStore } from '../../src/ports/worktree.ts';
 
 export type WorktreeCatalogStoreSubject = {
   store: WorktreeCatalogStore;

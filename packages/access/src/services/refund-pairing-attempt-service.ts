@@ -1,8 +1,10 @@
-import { RefundPairingAttemptOptions } from '../ports/refund-pairing-attempt-options.ts';
-import { PairingAttemptBudgetStore } from '../ports/pairing-attempt-budget-store.ts';
+import {
+  RefundPairingAttemptOptions,
+  PairingAttemptBudgetStore,
+} from '../ports/pairing.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 
-import type { RefundPairingAttemptInput } from '../models/refund-pairing-attempt.ts';
+import type { RefundPairingAttemptInput } from '../models/pairing.ts';
 import { refundPairingAttempt } from '../rules/pairing-attempts.ts';
 
 export class RefundPairingAttemptService extends Context.Service<

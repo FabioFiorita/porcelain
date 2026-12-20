@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import type { RegisteredProject } from '../../src/models/project.ts';
-import type { InventoryStore } from '../../src/ports/inventory-store.ts';
+import type { InventoryStore } from '../../src/ports/project.ts';
 
 export type InventoryStoreSubject = {
   store: InventoryStore;

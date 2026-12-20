@@ -1,6 +1,6 @@
 import { Effect, Context, Layer } from 'effect';
-import { type ListCommitModelsResult } from '../models/list-commit-models.ts';
-import { CommitModelReader } from '../ports/commit-model-reader.ts';
+import { type ListCommitModelsResult } from '../models/commit-draft.ts';
+import { CommitModelReader } from '../ports/commit-draft.ts';
 
 export class ListCommitModelsService extends Context.Service<
   ListCommitModelsService,

@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import type { ListenOutcome } from '../../src/models/remote-access.ts';
-import type { RouteListenerRunner } from '../../src/ports/route-listener-runner.ts';
+import type { RouteListenerRunner } from '../../src/ports/remote-access.ts';
 
 export class FixedRouteListenerRunner implements RouteListenerRunner {
   private readonly port: number;

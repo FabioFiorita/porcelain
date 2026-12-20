@@ -1,9 +1,9 @@
 import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import type { StoredDevice } from '../../src/models/device.ts';
-import type { StoredPairingGrant } from '../../src/models/pairing-grant.ts';
-import type { DeviceStore } from '../../src/ports/device-store.ts';
-import type { PairingGrantStore } from '../../src/ports/pairing-grant-store.ts';
+import type { StoredPairingGrant } from '../../src/models/pairing.ts';
+import type { DeviceStore } from '../../src/ports/device.ts';
+import type { PairingGrantStore } from '../../src/ports/pairing.ts';
 
 export type PairingGrantStoreSubject = {
   grants: PairingGrantStore;

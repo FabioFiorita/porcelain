@@ -3,7 +3,7 @@ import type {
   UntrackedFileRead,
   UntrackedFileRequest,
 } from '../../src/models/commit-draft-evidence.ts';
-import type { UntrackedFileReader } from '../../src/ports/untracked-file-reader.ts';
+import type { UntrackedFileReader } from '../../src/ports/commit-draft.ts';
 
 export class InMemoryUntrackedFileReader implements UntrackedFileReader {
   private readonly files: Readonly<Record<string, UntrackedFileRead>>;

@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { expect, it } from 'vite-plus/test';
-import { DeviceStore } from '../ports/device-store.ts';
+import { DeviceStore } from '../ports/device.ts';
 import type { StoredDevice } from '../models/device.ts';
 import { InMemoryDeviceStore } from '../../spec/fakes/in-memory-device-store.ts';
 import { AuthorizeSharingService } from './authorize-sharing-service.ts';

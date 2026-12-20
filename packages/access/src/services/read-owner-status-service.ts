@@ -1,6 +1,6 @@
 import { Effect, Context, Layer } from 'effect';
-import type { ReadOwnerStatusResult } from '../models/read-owner-status.ts';
-import { RuntimeStatusReader } from '../ports/runtime-status-reader.ts';
+import type { ReadOwnerStatusResult } from '../models/service-update.ts';
+import { RuntimeStatusReader } from '../ports/service-update.ts';
 
 export class ReadOwnerStatusService extends Context.Service<
   ReadOwnerStatusService,

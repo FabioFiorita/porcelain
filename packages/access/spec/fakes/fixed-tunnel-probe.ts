@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import type { TunnelAnswer } from '../../src/models/remote-access.ts';
-import type { TunnelProbe } from '../../src/ports/tunnel-probe.ts';
+import type { TunnelProbe } from '../../src/ports/remote-access.ts';
 
 export class FixedTunnelProbe implements TunnelProbe {
   private answer: TunnelAnswer;

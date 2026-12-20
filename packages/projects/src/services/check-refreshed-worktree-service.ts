@@ -4,9 +4,9 @@ import { WorktreeUnavailableError } from '../errors/worktree-unavailable-error.t
 import {
   type CheckRefreshedWorktreeResult,
   type CheckWorktreeInput,
-} from '../models/check-worktree.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
-import { WorktreeCatalogStore } from '../ports/worktree-catalog-store.ts';
+} from '../models/worktree.ts';
+import { InventoryStore } from '../ports/project.ts';
+import { WorktreeCatalogStore } from '../ports/worktree.ts';
 import { lookupCheckedWorktree } from './lookup-checked-worktree.ts';
 
 export class CheckRefreshedWorktreeService extends Context.Service<

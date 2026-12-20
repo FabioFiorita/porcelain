@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
-import type { FileWrite } from '../../src/models/file-write.ts';
-import type { FileWriter } from '../../src/ports/file-writer.ts';
+import type { FileWrite } from '../../src/models/file.ts';
+import type { FileWriter } from '../../src/ports/file.ts';
 
 export class ScriptedFileWriter implements FileWriter {
   private readonly outcome: FileWrite;

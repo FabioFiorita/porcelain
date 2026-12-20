@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { WorktreePresence } from '../../src/models/worktree-presence.ts';
-import type { WorktreePresenceStore } from '../../src/ports/worktree-presence-store.ts';
+import type { WorktreePresence } from '../../src/models/worktree.ts';
+import type { WorktreePresenceStore } from '../../src/ports/worktree.ts';
 
 export type WorktreePresenceStoreSubject = {
   store: WorktreePresenceStore;

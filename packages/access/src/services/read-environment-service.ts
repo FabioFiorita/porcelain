@@ -1,7 +1,7 @@
 import { Effect, Context, Layer } from 'effect';
 import { MissingEnvironmentIdentityError } from '../errors/missing-environment-identity-error.ts';
-import type { ReadEnvironmentResult } from '../models/read-environment.ts';
-import { EnvironmentIdentityReader } from '../ports/environment-identity-reader.ts';
+import type { ReadEnvironmentResult } from '../models/environment.ts';
+import { EnvironmentIdentityReader } from '../ports/environment.ts';
 
 export class ReadEnvironmentService extends Context.Service<
   ReadEnvironmentService,

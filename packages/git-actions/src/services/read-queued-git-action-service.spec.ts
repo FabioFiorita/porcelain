@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import { expect, it } from 'vite-plus/test';
 import { sampleReceipt } from '../../spec/fixtures/git-action-samples.ts';
 import { InMemoryGitActionReceiptStore } from '../../spec/fakes/in-memory-git-action-receipt-store.ts';
-import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
+import { GitActionReceiptStore } from '../ports/git-action.ts';
 import { ReadQueuedGitActionService } from './read-queued-git-action-service.ts';
 
 it('resolves only the durable accepted request identity and preserves its terminal state', async () => {

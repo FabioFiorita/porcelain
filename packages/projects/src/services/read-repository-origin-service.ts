@@ -2,8 +2,8 @@ import { Effect, Context, Layer } from 'effect';
 import {
   type ReadRepositoryOriginInput,
   type ReadRepositoryOriginResult,
-} from '../models/read-repository-origin.ts';
-import { ProjectRepositoryReader } from '../ports/project-repository-reader.ts';
+} from '../models/project.ts';
+import { ProjectRepositoryReader } from '../ports/project.ts';
 
 export class ReadRepositoryOriginService extends Context.Service<
   ReadRepositoryOriginService,

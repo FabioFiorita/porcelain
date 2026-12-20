@@ -6,15 +6,13 @@ import {
 } from '@porcelain/effects/worktree';
 import { type FileChange } from '@porcelain/kernel/models';
 import { type GitActionOutcome } from '../models/git-action-outcome.ts';
-import {
-  type GitActionRun,
-  type GitActionRunnerOutcome,
+import type {
+  GitActionRun,
+  GitActionRunnerOutcome,
+  RunGitActionInput,
+  RunGitActionResult,
 } from '../models/git-action-run.ts';
-import {
-  type RunGitActionInput,
-  type RunGitActionResult,
-} from '../models/run-git-action.ts';
-import { GitActionRunner } from '../ports/git-action-runner.ts';
+import { GitActionRunner } from '../ports/git-action.ts';
 import { expectsWholeChangeList } from '../rules/expects-whole-change-list.ts';
 import { targetMatchesExpectation } from '../rules/target-matches-expectation.ts';
 

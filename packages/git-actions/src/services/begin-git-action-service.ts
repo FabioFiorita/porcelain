@@ -2,8 +2,8 @@ import { Context, Effect, Layer } from 'effect';
 import {
   type BeginGitActionInput,
   type BeginGitActionResult,
-} from '../models/begin-git-action.ts';
-import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
+} from '../models/git-action-run.ts';
+import { GitActionReceiptStore } from '../ports/git-action.ts';
 import { gitActionTarget } from '../rules/git-action-target.ts';
 
 export class BeginGitActionService extends Context.Service<

@@ -1,13 +1,13 @@
 import { Effect } from 'effect';
-import type { FileLocation } from '../../src/models/file-location.ts';
 import type {
+  FileLocation,
   EntryCopyInput,
   EntryCreateInput,
   EntryMoveInput,
   FileWrite,
   FileWriteInput,
-} from '../../src/models/file-write.ts';
-import type { FileWriter } from '../../src/ports/file-writer.ts';
+} from '../../src/models/file.ts';
+import type { FileWriter } from '../../src/ports/file.ts';
 
 export type StoredEntry = {
   kind: 'file' | 'directory';

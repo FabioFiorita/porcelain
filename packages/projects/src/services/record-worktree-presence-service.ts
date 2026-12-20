@@ -1,8 +1,8 @@
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import { ProjectNotFoundError } from '../errors/project-not-found-error.ts';
-import { type RecordWorktreePresenceInput } from '../models/record-worktree-presence.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
-import { WorktreePresenceStore } from '../ports/worktree-presence-store.ts';
+import { type RecordWorktreePresenceInput } from '../models/worktree.ts';
+import { InventoryStore } from '../ports/project.ts';
+import { WorktreePresenceStore } from '../ports/worktree.ts';
 import { observed, sighted } from '../rules/worktree-presence.ts';
 
 export class RecordWorktreePresenceService extends Context.Service<

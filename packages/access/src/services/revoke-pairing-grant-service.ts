@@ -2,8 +2,8 @@ import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import type {
   RevokePairingGrantInput,
   RevokePairingGrantResult,
-} from '../models/revoke-pairing-grant.ts';
-import { PairingGrantStore } from '../ports/pairing-grant-store.ts';
+} from '../models/pairing.ts';
+import { PairingGrantStore } from '../ports/pairing.ts';
 import { pairingGrantRevocable } from '../rules/pairing-grant.ts';
 
 export class RevokePairingGrantService extends Context.Service<

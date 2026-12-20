@@ -1,14 +1,14 @@
-import { ReadPreviewAssetsOptions } from '../ports/read-preview-assets-options.ts';
+import { ReadPreviewAssetsOptions } from '../ports/preview.ts';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
 import { encodeBase64, isRelativePath } from '@porcelain/kernel/rules';
 import { Effect, Context, Layer } from 'effect';
-import { type FileReadInput } from '../models/file-read.ts';
-import { type PreviewAsset } from '../models/preview-asset.ts';
-import {
-  type ReadPreviewAssetsInput,
-  type ReadPreviewAssetsResult,
-} from '../models/read-preview-assets.ts';
-import { FileReader } from '../ports/file-reader.ts';
+import { type FileReadInput } from '../models/file.ts';
+import type {
+  PreviewAsset,
+  ReadPreviewAssetsInput,
+  ReadPreviewAssetsResult,
+} from '../models/preview.ts';
+import { FileReader } from '../ports/file.ts';
 import {
   assetMediaType,
   isStreamedPreviewMedia,

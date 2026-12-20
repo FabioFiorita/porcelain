@@ -2,8 +2,8 @@ import { Effect } from 'effect';
 import type {
   PairingRedemption,
   StoredPairingGrant,
-} from '../../src/models/pairing-grant.ts';
-import type { PairingGrantStore } from '../../src/ports/pairing-grant-store.ts';
+} from '../../src/models/pairing.ts';
+import type { PairingGrantStore } from '../../src/ports/pairing.ts';
 import { InMemoryDeviceStore } from './in-memory-device-store.ts';
 
 export class InMemoryPairingGrantStore implements PairingGrantStore {

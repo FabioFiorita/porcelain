@@ -4,7 +4,7 @@ import type {
   ProjectKey,
   RegisteredProject,
 } from '../../src/models/project.ts';
-import type { InventoryStore } from '../../src/ports/inventory-store.ts';
+import type { InventoryStore } from '../../src/ports/project.ts';
 
 export class InMemoryInventoryStore implements InventoryStore {
   private projects: Map<string, RegisteredProject>;

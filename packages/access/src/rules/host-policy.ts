@@ -1,5 +1,5 @@
-import type { HostPolicy } from '../models/host-policy.ts';
-import type { PairingReach } from '../models/pairing-reach.ts';
+import type { HostPolicy } from '../models/requests.ts';
+import type { PairingReach } from '../models/pairing.ts';
 
 const IPV4 =
   /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)$/;

@@ -1,4 +1,4 @@
-import type { ProjectWorktrees } from '../models/project-worktrees.ts';
+import type { ProjectWorktrees } from '../models/worktree.ts';
 
 function shown(listings: readonly ProjectWorktrees[]): string {
   return JSON.stringify(

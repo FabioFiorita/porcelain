@@ -1,13 +1,14 @@
-import { SetFilePreferenceOptions } from '../ports/set-file-preference-options.ts';
+import {
+  SetFilePreferenceOptions,
+  FilePreferenceStore,
+} from '../ports/file-preference.ts';
 import { Effect, Context, Layer } from 'effect';
 import { FilePreferenceLimitError } from '../errors/file-preference-limit-error.ts';
-import { type FilePreference } from '../models/file-preference.ts';
-import {
-  type SetFilePreferenceInput,
-  type SetFilePreferenceResult,
-} from '../models/set-file-preference.ts';
-import { FilePreferenceStore } from '../ports/file-preference-store.ts';
-
+import type {
+  FilePreference,
+  SetFilePreferenceInput,
+  SetFilePreferenceResult,
+} from '../models/file-preference.ts';
 export class SetFilePreferenceService extends Context.Service<
   SetFilePreferenceService,
   {

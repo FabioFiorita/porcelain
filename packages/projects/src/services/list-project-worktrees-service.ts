@@ -2,9 +2,11 @@ import { Effect, Context, Layer } from 'effect';
 import {
   type ListProjectWorktreesInput,
   type ListProjectWorktreesResult,
-} from '../models/list-project-worktrees.ts';
-import { WorktreeCatalogStore } from '../ports/worktree-catalog-store.ts';
-import { WorktreeListingReader } from '../ports/worktree-listing-reader.ts';
+} from '../models/worktree.ts';
+import {
+  WorktreeCatalogStore,
+  WorktreeListingReader,
+} from '../ports/worktree.ts';
 import { repositoryMoved } from '../rules/repository-moved.ts';
 import { unavailableWorktrees } from '../rules/unavailable-worktrees.ts';
 

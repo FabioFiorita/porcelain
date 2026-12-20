@@ -3,8 +3,8 @@ import { ProjectNotFoundError } from '../errors/project-not-found-error.ts';
 import {
   type CheckProjectResult,
   type FindProjectInput,
-} from '../models/find-project.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
+} from '../models/project.ts';
+import { InventoryStore } from '../ports/project.ts';
 
 export class CheckProjectService extends Context.Service<
   CheckProjectService,
