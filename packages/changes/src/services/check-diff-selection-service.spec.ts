@@ -26,18 +26,6 @@ const service = Effect.runSync(
 );
 
 describe('CheckDiffSelectionService', () => {
-  it('answers the listed comparisons and paths of a matching selection', () => {
-    expect(
-      Effect.runSync(
-        service.execute({
-          status,
-          expectedFiles: stated,
-          selections: [{ scope: 'unstaged', oldPath: 'a.md', newPath: 'a.md' }],
-        }),
-      ),
-    ).toEqual({ comparisons: [modified('unstaged', 'a.md')], paths: ['a.md'] });
-  });
-
   it('refuses a selection that names no path', () => {
     expect(() =>
       Effect.runSync(

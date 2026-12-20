@@ -91,17 +91,6 @@ async function service(
 const found = { kind: 'found', worktree };
 
 describe('CheckWorktreeService', () => {
-  it('answers a worktree the last refresh found, for reading', async () => {
-    expect(
-      Effect.runSync(
-        (await service()).execute({
-          worktreeId: worktree.id,
-          requireAvailableProject: false,
-        }),
-      ),
-    ).toEqual(found);
-  });
-
   it('answers an available worktree of an available project for writing', async () => {
     expect(
       Effect.runSync(

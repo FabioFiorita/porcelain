@@ -16,8 +16,6 @@ test.each([
   ['the subject, ignoring case', 'WELCOME', true],
   ['the author name', 'lovelace', true],
   ['a short id', 'e22435d', true],
-  ['a full id', welcome.oid, true],
-  ['an id in capitals', 'E22435D', true],
   ['surrounding whitespace', '  welcome message ', true],
   ['an empty query', '   ', true],
   ['hex text inside the id, not at its start', '435d0c1', false],

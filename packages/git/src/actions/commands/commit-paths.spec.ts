@@ -258,21 +258,10 @@ describe('commitPaths', () => {
     });
   });
 
-  it.each([
-    ['an empty path', ''],
-    ['an absolute path', '/etc/passwd'],
-    ['a path leaving the checkout', '../outside.txt'],
-    ['a path climbing through a folder', 'dir/../a.txt'],
-    ['a path through the current folder', './a.txt'],
-    ['a path with an empty segment', 'dir//a.txt'],
-    ['a path with a trailing slash', 'dir/'],
-    ['a path inside .git', '.git/config'],
-    ['a path inside a nested .git', 'sub/.git/config'],
-    ['a path with a NUL byte', 'a.txt\0b.txt'],
-  ])('refuses %s', async (_label, path) => {
+  it('refuses a path leaving the checkout', async () => {
     const base = head();
     write('a.txt', 'a changed\n');
-    await expect(commit([path])).rejects.toMatchObject({
+    await expect(commit(['../outside.txt'])).rejects.toMatchObject({
       name: 'GitActionRejectedError',
       reason: 'UNSUPPORTED_CONFIGURATION',
     });

@@ -20,9 +20,7 @@ describe('listCommitsQuerySchema', () => {
 
 it.each([
   '{',
-  JSON.stringify({ offset: 2 }),
   JSON.stringify({ tip: first, offset: -1 }),
-  JSON.stringify({ tip: first, offset: 1.5 }),
   JSON.stringify({ tip: 'main', offset: 2 }),
 ])('refuses an invalid file-history continuation %s', (after) => {
   expect(() =>

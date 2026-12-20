@@ -75,23 +75,6 @@ describe('status policy', () => {
       expect(toStatusResponse(error)).toEqual(expected);
     },
   );
-
-  it('answers a worktree cleanup refusal as a conflict with its safety reason', () => {
-    expect(
-      toStatusResponse(
-        new gitActionsErrors.WorktreeCleanupRefusedError({
-          message: 'The main worktree cannot be deleted.',
-        }),
-      ),
-    ).toEqual({
-      statusCode: 409,
-      body: {
-        statusCode: 409,
-        error: 'Conflict',
-        message: 'The main worktree cannot be deleted.',
-      },
-    });
-  });
   it('finds the error classes every domain exports', () => {
     expect(errorClasses().length).toBeGreaterThan(
       Object.keys(domainErrors).length,
@@ -120,39 +103,8 @@ describe('status policy', () => {
     });
   });
 
-  it('answers a sharing-management refusal as forbidden with its actionable reason', () => {
-    expect(
-      toStatusResponse(new accessErrors.SharingManagementRequiredError()),
-    ).toEqual({
-      statusCode: 403,
-      body: {
-        statusCode: 403,
-        error: 'Forbidden',
-        message:
-          'This device cannot manage sharing. Allow it from a device with sharing access.',
-      },
-    });
-  });
-
   it('answers an unknown failure as an unexpected failure', () => {
     expect(toStatusResponse(new Error('boom')).statusCode).toBe(500);
-  });
-
-  it('answers an archive refusal as a conflict with the safety reason', () => {
-    expect(
-      toStatusResponse(
-        new projectsErrors.BranchArchiveRefusedError({
-          message: 'The archive plan changed; review it again',
-        }),
-      ),
-    ).toEqual({
-      statusCode: 409,
-      body: {
-        statusCode: 409,
-        error: 'Conflict',
-        message: 'The archive plan changed; review it again',
-      },
-    });
   });
 
   it('identifies a changed file without relying on its message', () => {

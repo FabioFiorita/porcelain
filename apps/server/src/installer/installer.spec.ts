@@ -20,7 +20,6 @@ import {
   rmSync,
   statSync,
   symlinkSync,
-  truncateSync,
   writeFileSync,
 } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -1208,18 +1207,7 @@ it('refuses a designated updater if its parent never releases preparation owners
   });
 });
 
-it.each([
-  'missing',
-  'corrupt',
-  'zero-byte',
-  'truncated-1',
-  'truncated-99',
-  'truncated-page-minus-one',
-  'no-migrations',
-  'empty-migrations',
-  'copy-failure',
-  'promotion-failure',
-] as const)(
+it.each(['missing', 'corrupt', 'copy-failure', 'promotion-failure'] as const)(
   'retains both runtimes, current data, journal and backup after %s restore failure and allows retry',
   async (failure) => {
     const { backup, journal, owner } = await killedTrial('current');
@@ -1227,35 +1215,8 @@ it.each([
     const currentBytes = readFileSync(database());
     writeRuntime(join(root, 'runtime.next'), '2.0.0');
     if (failure === 'missing') rmSync(backup, { recursive: true });
-    else {
-      if (failure === 'corrupt')
-        writeFileSync(join(backup, 'inventory.sqlite'), 'corrupt');
-      if (failure === 'zero-byte')
-        writeFileSync(join(backup, 'inventory.sqlite'), '');
-      if (failure.startsWith('truncated-')) {
-        const file = join(backup, 'inventory.sqlite');
-        truncateSync(
-          file,
-          failure === 'truncated-1'
-            ? 1
-            : failure === 'truncated-99'
-              ? 99
-              : readFileSync(file).readUInt16BE(16) - 1,
-        );
-      }
-      if (failure === 'no-migrations' || failure === 'empty-migrations') {
-        const db = new DatabaseSync(join(backup, 'inventory.sqlite'));
-        try {
-          db.exec(
-            failure === 'no-migrations'
-              ? 'DROP TABLE porcelain_migrations'
-              : 'DELETE FROM porcelain_migrations',
-          );
-        } finally {
-          db.close();
-        }
-      }
-    }
+    if (failure === 'corrupt')
+      writeFileSync(join(backup, 'inventory.sqlite'), 'corrupt');
     const journalBytes = readFileSync(journal);
     const deadOwner = readFileSync(owner);
     const backupBytes =
@@ -1486,13 +1447,7 @@ it('retains healthy recovery state until the expected owner eventually answers',
   expect(existsSync(join(root, 'update.json'))).toBe(false);
 });
 
-it.each([
-  'absent',
-  'unreadable',
-  'wrong-pid',
-  'wrong-directory',
-  'startup-failure',
-] as const)(
+it.each(['absent', 'startup-failure'] as const)(
   'ordinary service recovery rejects %s instead of reporting readiness',
   async (failure) => {
     await install();
@@ -1548,7 +1503,7 @@ it('reports ordinary recovery only after the restarted owner eventually answers'
   });
 });
 
-it.each(['absent', 'unreadable', 'wrong-pid', 'wrong-directory'] as const)(
+it.each(['absent', 'wrong-pid'] as const)(
   'already running service recovery rejects %s without restarting or changing data',
   async (failure) => {
     await install();

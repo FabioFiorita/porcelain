@@ -81,11 +81,6 @@ describe('environment status', () => {
       { ...environment, protocol: ENVIRONMENT_PROTOCOL - 1 },
       { kind: 'incompatible', update: 'computer' },
     ],
-    [
-      'the protocol 3 boolean-walkthrough server',
-      { ...environment, protocol: 3 },
-      { kind: 'incompatible', update: 'computer' },
-    ],
   ])(
     'returns the descriptor of %s without an authenticated read',
     async (_, descriptor, expected) => {

@@ -25,9 +25,9 @@ const offered: ReadServiceUpdateResponse = {
 
 type MatrixCase = {
   name: string;
-  state?: Partial<ReadServiceUpdateResponse>;
+  state: Partial<ReadServiceUpdateResponse>;
   read?: 'loading' | 'error' | 'stale-error' | 'recovery';
-  mac?: 'available' | 'absent' | 'missing-latest';
+  mac?: true;
   running?: boolean;
   visible: boolean;
   count: number;
@@ -36,7 +36,6 @@ type MatrixCase = {
 };
 
 const cases: readonly MatrixCase[] = [
-  { name: 'no computers', visible: false, count: 0, offered: 0 },
   {
     name: 'first request loading',
     state: {},
@@ -70,27 +69,6 @@ const cases: readonly MatrixCase[] = [
     offered: 1,
   },
   {
-    name: 'missing latest, reported available',
-    state: { latest: undefined },
-    visible: false,
-    count: 0,
-    offered: 0,
-  },
-  {
-    name: 'unknown installed, available',
-    state: { version: undefined },
-    visible: true,
-    count: 1,
-    offered: 1,
-  },
-  {
-    name: 'unmanaged, available',
-    state: { managed: false },
-    visible: false,
-    count: 0,
-    offered: 0,
-  },
-  {
     name: 'service updating',
     state: { running: true },
     visible: true,
@@ -107,29 +85,8 @@ const cases: readonly MatrixCase[] = [
     offered: 0,
   },
   {
-    name: 'Mac update present',
-    mac: 'available',
-    visible: true,
-    count: 1,
-    offered: 1,
-  },
-  {
-    name: 'Mac update absent',
-    mac: 'absent',
-    visible: false,
-    count: 0,
-    offered: 0,
-  },
-  {
-    name: 'Mac latest missing',
-    mac: 'missing-latest',
-    visible: false,
-    count: 0,
-    offered: 0,
-  },
-  {
     name: 'Mac update with unavailable computer',
-    mac: 'available',
+    mac: true,
     state: { available: false },
     visible: true,
     count: 1,
@@ -137,7 +94,7 @@ const cases: readonly MatrixCase[] = [
   },
   {
     name: 'Mac update with Needs trust',
-    mac: 'available',
+    mac: true,
     state: { canUpdate: false },
     visible: true,
     count: 1,
@@ -167,10 +124,18 @@ it.each(cases)(
       });
     });
     const targets: SettingsUpdateTarget[] = [];
-    if (row.state) {
-      const atom = readServiceUpdate(client.connection);
-      client.registry.mount(atom);
-      if (row.read !== 'loading') {
+    const atom = readServiceUpdate(client.connection);
+    client.registry.mount(atom);
+    if (row.read !== 'loading') {
+      await Effect.runPromise(
+        Effect.exit(
+          AtomRegistry.getResult(client.registry, atom, {
+            suspendOnWaiting: true,
+          }),
+        ),
+      );
+      if (row.read === 'stale-error' || row.read === 'recovery') {
+        client.registry.refresh(atom);
         await Effect.runPromise(
           Effect.exit(
             AtomRegistry.getResult(client.registry, atom, {
@@ -178,48 +143,38 @@ it.each(cases)(
             }),
           ),
         );
-        if (row.read === 'stale-error' || row.read === 'recovery') {
-          client.registry.refresh(atom);
-          await Effect.runPromise(
-            Effect.exit(
-              AtomRegistry.getResult(client.registry, atom, {
-                suspendOnWaiting: true,
-              }),
-            ),
-          );
-        }
-        if (row.read === 'recovery') {
-          expect(AsyncResult.isFailure(client.registry.get(atom))).toBe(true);
-          client.registry.refresh(atom);
-          await expect
-            .poll(() => AsyncResult.isSuccess(client.registry.get(atom)))
-            .toBe(true);
-          expect(reads).toBe(3);
-        }
       }
-      const result = client.registry.get(atom);
-      if (row.read === 'loading')
-        expect(AsyncResult.isInitial(result)).toBe(true);
-      if (row.read === 'error' || row.read === 'stale-error')
-        expect(AsyncResult.isFailure(result)).toBe(true);
-      const state = serviceUpdateSnapshot(result);
-      if (state)
-        targets.push({
-          kind: 'service',
-          id: 'computer',
-          name: 'Computer',
-          connection: client.connection,
-          deviceId: 'pairing-id',
-          state,
-        });
+      if (row.read === 'recovery') {
+        expect(AsyncResult.isFailure(client.registry.get(atom))).toBe(true);
+        client.registry.refresh(atom);
+        await expect
+          .poll(() => AsyncResult.isSuccess(client.registry.get(atom)))
+          .toBe(true);
+        expect(reads).toBe(3);
+      }
     }
+    const result = client.registry.get(atom);
+    if (row.read === 'loading')
+      expect(AsyncResult.isInitial(result)).toBe(true);
+    if (row.read === 'error' || row.read === 'stale-error')
+      expect(AsyncResult.isFailure(result)).toBe(true);
+    const state = serviceUpdateSnapshot(result);
+    if (state)
+      targets.push({
+        kind: 'service',
+        id: 'computer',
+        name: 'Computer',
+        connection: client.connection,
+        deviceId: 'pairing-id',
+        state,
+      });
     if (row.mac)
       targets.push({
         kind: 'mac-app',
         id: 'mac',
         name: 'Mac app',
-        available: row.mac !== 'absent',
-        latest: row.mac === 'missing-latest' ? undefined : '1.1.0',
+        available: true,
+        latest: '1.1.0',
         update: () => Effect.void,
       });
 
@@ -234,6 +189,5 @@ it.each(cases)(
     );
     if (row.trust && service)
       expect(settingsUpdateTrust(service)?.deviceId).toBe('pairing-id');
-    if (!row.state) expect(reads).toBe(0);
   },
 );

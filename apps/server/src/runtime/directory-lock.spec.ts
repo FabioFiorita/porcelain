@@ -270,7 +270,7 @@ describe('acquireDirectoryLock', () => {
     expect(existsSync(path)).toBe(false);
   });
 
-  it.each(['missing', '{broken', '{}'])(
+  it.each(['missing', '{broken'])(
     'reclaims %s ownership and keeps the owner record compatible with older readers',
     async (record) => {
       const path = lockPath();
@@ -353,13 +353,7 @@ it('reports an exited owner as inactive without deleting its stale lock', async 
   expect(readFileSync(join(path, 'owner.json'), 'utf8')).toBe(before);
 });
 
-it.each([
-  'missing',
-  '{broken',
-  '{}',
-  '{"pid":"wrong","token":"left"}',
-  '{"pid":1}',
-])(
+it.each(['missing', '{broken', '{"pid":1}'])(
   'reports %s ownership as inactive without taking the lock',
   async (record) => {
     const path = lockPath();

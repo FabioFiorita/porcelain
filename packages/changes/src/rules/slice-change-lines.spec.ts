@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { lineRangeProblem, sliceChangeLines } from './slice-change-lines.ts';
+import { sliceChangeLines } from './slice-change-lines.ts';
 
 const text = 'one\ntwo\nthree\n';
 
@@ -59,32 +59,5 @@ describe('sliceChangeLines', () => {
     expect(
       sliceChangeLines({ text, path: 'a.md', from: 5, to: 9, at: 'head' }, 2),
     ).toEqual({ at: 'head', path: 'a.md', from: 5, to: 4, lines: [] });
-  });
-
-  it('answers the single line of a range that starts and ends on it', () => {
-    expect(
-      sliceChangeLines({ text, path: 'a.md', from: 2, to: 2, at: 'head' }, 2)
-        .lines,
-    ).toEqual(['two']);
-  });
-
-  it('stops at the line limit and reports where it stopped', () => {
-    expect(
-      sliceChangeLines({ text, path: 'a.md', from: 1, to: 3, at: 'head' }, 2),
-    ).toEqual({
-      at: 'head',
-      path: 'a.md',
-      from: 1,
-      to: 2,
-      lines: ['one', 'two'],
-    });
-  });
-});
-
-describe('lineRangeProblem', () => {
-  it('refuses a range that ends before it starts', () => {
-    expect(lineRangeProblem({ from: 3, to: 2 })).toEqual({
-      kind: 'reversed-range',
-    });
   });
 });

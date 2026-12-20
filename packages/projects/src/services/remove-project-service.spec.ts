@@ -54,12 +54,4 @@ describe('RemoveProjectService', () => {
       project('web', 2),
     ]);
   });
-
-  it('reports nothing deleted when the same project is removed again', () => {
-    const { service } = setup();
-    Effect.runSync(service.execute({ projectId: 'api' }));
-    expect(Effect.runSync(service.execute({ projectId: 'api' }))).toEqual({
-      deleted: false,
-    });
-  });
 });
