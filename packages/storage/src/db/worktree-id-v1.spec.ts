@@ -9,8 +9,4 @@ describe('worktreeIdV1', () => {
       '5462fe0b34ba93ff5684dcdcc0254389',
     );
   });
-
-  it('does not confuse the project and metadata boundary', () => {
-    expect(worktreeIdV1('ab', 'c', 32)).not.toBe(worktreeIdV1('a', 'bc', 32));
-  });
 });

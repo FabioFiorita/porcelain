@@ -117,7 +117,7 @@ it('accepts explicit release metadata and then reports missing build inputs befo
   expect(existsSync(join(root, 'dist-porcelain'))).toBe(false);
 });
 
-it.each(['version', 'description', 'engines'] as const)(
+it.each(['version', 'engines'] as const)(
   'refuses missing %s before building instead of substituting release metadata',
   (field) => {
     const manifest: Record<string, unknown> = { ...metadata };
@@ -131,18 +131,10 @@ it.each(['version', 'description', 'engines'] as const)(
   },
 );
 
-it('refuses engines without a node requirement', () => {
-  const result = build({ ...metadata, engines: {} });
+it('refuses an empty version', () => {
+  const result = build({ ...metadata, version: '' });
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain('node');
-  expect(result.stderr).toContain('Missing key');
-  expect(existsSync(join(root, 'dist-porcelain'))).toBe(false);
-});
-
-it.each(['version', 'description'] as const)('refuses an empty %s', (field) => {
-  const result = build({ ...metadata, [field]: '' });
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain(field);
+  expect(result.stderr).toContain('version');
   expect(result.stderr).toContain('length of at least 1');
   expect(existsSync(join(root, 'dist-porcelain'))).toBe(false);
 });

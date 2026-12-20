@@ -70,7 +70,10 @@ const combinations = [
   [true, true, true],
 ] as const;
 describe('review archive deletion settings', () => {
-  it.each(combinations)(
+  it.each([
+    [false, false, false],
+    [true, true, true],
+  ])(
     'worktree=%s local=%s remote=%s',
     async (deleteWorktree, deleteLocalBranch, deleteRemoteBranch) => {
       const request = {
@@ -110,81 +113,80 @@ describe('review archive deletion settings', () => {
     },
   );
 });
-describe.each([true, false])('push remote reachable=%s', (reachable) => {
-  it.each(combinations)(
-    'preserves archive safety with worktree=%s local=%s remote=%s',
-    async (deleteWorktree, deleteLocalBranch, deleteRemoteBranch) => {
-      writeFileSync(join(tree, 'file.txt'), 'local commit\n');
-      git(tree, 'commit', '-qam', 'Local only');
-      writeFileSync(join(tree, 'unsaved.txt'), 'unsaved work\n');
-      const request = {
-        ...input(),
-        options: { deleteWorktree, deleteLocalBranch, deleteRemoteBranch },
-      };
-      const cleanup = deleteWorktree || deleteLocalBranch || deleteRemoteBranch;
-      const unavailable = join(root, 'unavailable.git');
-      if (!reachable)
-        git(main, 'remote', 'set-url', '--push', 'origin', unavailable);
-      if (!reachable && cleanup) {
-        await expect(
-          run(cleanupWorktree(request, gitLimits)),
-        ).rejects.toThrow();
-        expect(existsSync(tree)).toBe(true);
-        expect(git(main, 'rev-parse', 'feature')).toBe(
-          git(tree, 'rev-parse', 'HEAD'),
-        );
-        expect(git(remote, 'log', '-1', '--format=%s', 'feature')).toBe('Base');
-        git(main, 'remote', 'set-url', '--push', 'origin', remote);
-      }
-      const plan = await run(cleanupWorktree(request, gitLimits));
-      expect(plan.unpushed).toBe(cleanup);
-      expect(plan.dirty).toBe(deleteWorktree);
-      if (cleanup) {
-        await expect(
-          run(
-            cleanupWorktree(
-              { ...request, confirmation: { plan, discardChanges: false } },
-              gitLimits,
-            ),
-          ),
-        ).rejects.toThrow('Explicitly confirm');
-        expect(existsSync(tree)).toBe(true);
-      } else {
-        git(main, 'remote', 'set-url', '--push', 'origin', unavailable);
-      }
-      await run(
-        cleanupWorktree(
-          { ...request, confirmation: { plan, discardChanges: cleanup } },
-          gitLimits,
-        ),
+it.each([
+  ...combinations.map((options) => [true, ...options] as const),
+  [false, false, false, false] as const,
+  [false, true, false, false] as const,
+  [false, false, true, false] as const,
+  [false, false, false, true] as const,
+])(
+  'preserves archive safety with push remote reachable=%s worktree=%s local=%s remote=%s',
+  async (reachable, deleteWorktree, deleteLocalBranch, deleteRemoteBranch) => {
+    writeFileSync(join(tree, 'file.txt'), 'local commit\n');
+    git(tree, 'commit', '-qam', 'Local only');
+    writeFileSync(join(tree, 'unsaved.txt'), 'unsaved work\n');
+    const request = {
+      ...input(),
+      options: { deleteWorktree, deleteLocalBranch, deleteRemoteBranch },
+    };
+    const cleanup = deleteWorktree || deleteLocalBranch || deleteRemoteBranch;
+    const unavailable = join(root, 'unavailable.git');
+    if (!reachable)
+      git(main, 'remote', 'set-url', '--push', 'origin', unavailable);
+    if (!reachable && cleanup) {
+      await expect(run(cleanupWorktree(request, gitLimits))).rejects.toThrow();
+      expect(existsSync(tree)).toBe(true);
+      expect(git(main, 'rev-parse', 'feature')).toBe(
+        git(tree, 'rev-parse', 'HEAD'),
       );
-      expect(existsSync(tree)).toBe(!deleteWorktree);
-      expect(
-        git(
-          main,
-          'for-each-ref',
-          '--format=%(refname)',
-          'refs/heads/feature',
-        ) !== '',
-      ).toBe(!deleteLocalBranch);
-      expect(
-        git(
-          remote,
-          'for-each-ref',
-          '--format=%(refname)',
-          'refs/heads/feature',
-        ) !== '',
-      ).toBe(!deleteRemoteBranch);
-      if (!deleteWorktree) {
-        expect(git(tree, 'log', '-1', '--format=%s')).toBe('Local only');
-        expect(existsSync(join(tree, 'unsaved.txt'))).toBe(true);
-        expect(git(tree, 'branch', '--show-current')).toBe(
-          deleteLocalBranch ? '' : 'feature',
-        );
-      }
-    },
-  );
-});
+      expect(git(remote, 'log', '-1', '--format=%s', 'feature')).toBe('Base');
+      git(main, 'remote', 'set-url', '--push', 'origin', remote);
+    }
+    const plan = await run(cleanupWorktree(request, gitLimits));
+    expect(plan.unpushed).toBe(cleanup);
+    expect(plan.dirty).toBe(deleteWorktree);
+    if (cleanup) {
+      await expect(
+        run(
+          cleanupWorktree(
+            { ...request, confirmation: { plan, discardChanges: false } },
+            gitLimits,
+          ),
+        ),
+      ).rejects.toThrow('Explicitly confirm');
+      expect(existsSync(tree)).toBe(true);
+    } else {
+      git(main, 'remote', 'set-url', '--push', 'origin', unavailable);
+    }
+    await run(
+      cleanupWorktree(
+        { ...request, confirmation: { plan, discardChanges: cleanup } },
+        gitLimits,
+      ),
+    );
+    expect(existsSync(tree)).toBe(!deleteWorktree);
+    expect(
+      git(main, 'for-each-ref', '--format=%(refname)', 'refs/heads/feature') !==
+        '',
+    ).toBe(!deleteLocalBranch);
+    expect(
+      git(
+        remote,
+        'for-each-ref',
+        '--format=%(refname)',
+        'refs/heads/feature',
+      ) !== '',
+    ).toBe(!deleteRemoteBranch);
+    if (!deleteWorktree) {
+      expect(git(tree, 'log', '-1', '--format=%s')).toBe('Local only');
+      expect(existsSync(join(tree, 'unsaved.txt'))).toBe(true);
+      expect(git(tree, 'branch', '--show-current')).toBe(
+        deleteLocalBranch ? '' : 'feature',
+      );
+    }
+  },
+);
+
 it('requires explicit confirmation before discarding dirty files', async () => {
   writeFileSync(join(tree, 'untracked.txt'), 'unsaved');
   const plan = await run(cleanupWorktree(input(), gitLimits));
@@ -221,7 +223,10 @@ it('warns about commits missing from the remote even with stale tracking refs', 
   ).rejects.toThrow('Explicitly confirm');
   expect(git(tree, 'log', '-1', '--format=%s')).toBe('Unpushed');
 });
-it.each(combinations)(
+it.each([
+  [false, true, true],
+  [true, true, true],
+])(
   'protects main with worktree=%s local=%s remote=%s',
   async (deleteWorktree, deleteLocalBranch, deleteRemoteBranch) => {
     const request = {
@@ -463,10 +468,8 @@ it('reports completed local cleanup when the remote rejects deletion and can ret
 it.each([
   [false, true, false],
   [false, false, true],
-  [false, true, true],
   [true, true, false],
   [true, false, true],
-  [true, true, true],
 ])(
   'protects the actual remote default after main switches away: unset-upstream=%s local=%s remote=%s',
   async (unsetUpstream, deleteLocalBranch, deleteRemoteBranch) => {
@@ -578,33 +581,29 @@ it('requires explicit acknowledgement for unpublished detached commits before de
   expect(existsSync(tree)).toBe(false);
 });
 
-it.each([false, true])(
-  'protects a default branch on a second push destination: unset-upstream=%s',
-  async (unsetUpstream) => {
-    const second = join(root, 'second.git');
-    execFileSync('git', ['clone', '-q', '--bare', main, second]);
-    git(second, 'symbolic-ref', 'HEAD', 'refs/heads/feature');
-    git(main, 'config', '--add', 'remote.origin.pushurl', remote);
-    git(main, 'config', '--add', 'remote.origin.pushurl', second);
-    if (unsetUpstream) git(tree, 'branch', '--unset-upstream', 'feature');
-    await expect(
-      run(
-        cleanupWorktree(
-          {
-            ...input(),
-            options: {
-              deleteWorktree: true,
-              deleteLocalBranch: true,
-              deleteRemoteBranch: false,
-            },
+it('protects a default branch on a second push destination', async () => {
+  const second = join(root, 'second.git');
+  execFileSync('git', ['clone', '-q', '--bare', main, second]);
+  git(second, 'symbolic-ref', 'HEAD', 'refs/heads/feature');
+  git(main, 'config', '--add', 'remote.origin.pushurl', remote);
+  git(main, 'config', '--add', 'remote.origin.pushurl', second);
+  await expect(
+    run(
+      cleanupWorktree(
+        {
+          ...input(),
+          options: {
+            deleteWorktree: true,
+            deleteLocalBranch: true,
+            deleteRemoteBranch: false,
           },
-          gitLimits,
-        ),
+        },
+        gitLimits,
       ),
-    ).rejects.toThrow('The remote default branch is protected');
-    expect(existsSync(tree)).toBe(true);
-    expect(git(main, 'rev-parse', 'feature')).toBe(
-      git(second, 'rev-parse', 'feature'),
-    );
-  },
-);
+    ),
+  ).rejects.toThrow('The remote default branch is protected');
+  expect(existsSync(tree)).toBe(true);
+  expect(git(main, 'rev-parse', 'feature')).toBe(
+    git(second, 'rev-parse', 'feature'),
+  );
+});

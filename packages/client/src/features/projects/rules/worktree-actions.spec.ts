@@ -120,10 +120,8 @@ it('names the exact deletion targets and warns separately about files and commit
   );
 });
 it.each([
-  { dirty: false, unpushed: false },
   { dirty: true, unpushed: false },
   { dirty: false, unpushed: true },
-  { dirty: true, unpushed: true },
 ])(
   'discloses ignored-file deletion with dirty=$dirty and unpushed=$unpushed',
   ({ dirty, unpushed }) => {

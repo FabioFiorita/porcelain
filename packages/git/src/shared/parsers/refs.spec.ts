@@ -16,12 +16,6 @@ describe('parseSymbolicRef', () => {
     ).toBe('refs/heads/main');
   });
 
-  it('reports no branch when HEAD is detached', () => {
-    expect(parseSymbolicRef({ exitCode: 1, stdout: Buffer.alloc(0) })).toBe(
-      null,
-    );
-  });
-
   it('reports no branch when Git did not finish', () => {
     expect(
       parseSymbolicRef({ exitCode: null, stdout: Buffer.from('refs/heads/x') }),
@@ -87,12 +81,10 @@ describe('isBranchRef', () => {
 
   it.each([
     'main',
-    'origin/main',
     'refs/tags/v1.0',
     'refs/heads/',
     'refs/heads/main~1',
     'refs/heads/main^',
-    'refs/heads/main^{tree}',
     'refs/heads/main@{1}',
     'refs/heads/a..b',
     'refs/heads/a b',

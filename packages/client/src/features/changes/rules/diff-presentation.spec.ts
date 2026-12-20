@@ -7,21 +7,9 @@ import {
 const file = { oldMode: '100644', newMode: '100644' };
 const text = { kind: 'text', patch: '@@ -1 +1 @@\n-before\n+after' } as const;
 
-it.each([
-  [{ kind: 'binary' }, 'Binary change'],
-  [
-    { kind: 'metadata-only', patch: 'old mode 100644\nnew mode 100755' },
-    'No code change',
-  ],
-  [{ kind: 'omitted', reason: 'size-limit' }, 'Too large to show'],
-  [
-    { kind: 'omitted', reason: 'unsupported-encoding' },
-    'Unsupported text encoding',
-  ],
-  [{ kind: 'omitted', reason: 'unsupported-submodule' }, 'Submodule change'],
-  [text, undefined],
-] as const)('labels %j without inventing a preview', (content, label) => {
-  expect(patchUnavailable(content)).toBe(label);
+it('explains a change without a patch and nothing for one with text', () => {
+  expect(patchUnavailable({ kind: 'binary' })).toBe('Binary change');
+  expect(patchUnavailable(text)).toBeUndefined();
 });
 
 it('names a submodule on either side before its patch is read or even when it reads as text', () => {

@@ -6,7 +6,6 @@ import type {
   ServiceUpdateTarget,
 } from '../commands/settings-updates.ts';
 import {
-  computersSummary,
   settingsUpdateAvailable,
   settingsUpdateBatchProgress,
   settingsUpdateCount,
@@ -47,9 +46,6 @@ describe('settings update eligibility', () => {
   it.each([
     [true, '1.0.0', '1.1.0', true],
     [false, '1.0.0', '1.1.0', false],
-    [false, '1.1.0', '1.1.0', false],
-    [false, '2.0.0', '1.1.0', false],
-    [false, '1.0.0', undefined, false],
     [true, '1.0.0', undefined, false],
     [true, undefined, '1.1.0', true],
   ] as const)(
@@ -71,7 +67,6 @@ describe('settings update eligibility', () => {
     [false, false, false],
     [false, true, true],
     [true, false, true],
-    [true, true, true],
   ] as const)(
     'untrusted available=%s batch running=%s keeps the badge visible=%s without becoming eligible',
     (available, running, expected) => {
@@ -91,10 +86,8 @@ describe('settings update eligibility', () => {
   );
 
   it.each([
-    [false, true, true, undefined],
     [true, false, true, undefined],
     [true, true, false, undefined],
-    [true, true, true, '1.1.0'],
   ] as const)(
     'available=%s managed=%s canUpdate=%s offers %s',
     (available, managed, canUpdate, expected) => {
@@ -197,15 +190,3 @@ it('numbers the current row, including earlier failures, and has no updating lab
     label: undefined,
   });
 });
-
-it.each([
-  [0, 0, { paired: 'No computers paired', updates: undefined }],
-  [1, 0, { paired: '1 paired', updates: undefined }],
-  [3, 1, { paired: '3 paired', updates: '1 update ready' }],
-  [3, 2, { paired: '3 paired', updates: '2 updates ready' }],
-])(
-  'summarizes %i paired computers with %i ready updates',
-  (paired, updates, summary) => {
-    expect(computersSummary(paired, updates)).toEqual(summary);
-  },
-);

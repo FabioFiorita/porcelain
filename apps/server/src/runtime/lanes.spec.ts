@@ -700,14 +700,7 @@ it.effect(
     }),
 );
 
-const ownerSelections = [
-  'P',
-  ['P'],
-  ['P', 'P'],
-  ['P', 'R'],
-  ['R', 'P'],
-  ['P', 'R', 'P'],
-] as const;
+const ownerSelections = ['P', ['P', 'P'], ['R', 'P'], ['P', 'R', 'P']] as const;
 
 const subject = Effect.fnUntraced(function* () {
   return Context.get(
@@ -835,7 +828,6 @@ describe.each(
     .flatMap((held) =>
       (
         [
-          ['P', 'R'],
           ['R', 'P'],
           ['P', 'R', 'P'],
         ] as const

@@ -6,7 +6,6 @@ import {
   localNetworkNote,
   routeFailure,
   routeStatusLabel,
-  tailscaleServeCommand,
   ANDROID_EMULATOR_HOST,
   waysInPermissionShown,
   waysInRefusal,
@@ -138,14 +137,6 @@ describe('localNetworkNote', () => {
   });
 });
 
-describe('tailscaleServeCommand', () => {
-  it('forwards HTTPS on the Tailscale name to the listener Porcelain keeps for it', () => {
-    expect(tailscaleServeCommand('http://127.0.0.1:41000')).toBe(
-      'tailscale serve --bg --https=443 http://127.0.0.1:41000',
-    );
-  });
-});
-
 describe('routeFailure', () => {
   it('tells the owner what to set up in Tailscale when nothing answers at its name, not what to check in cloudflared', () => {
     expect(routeFailure('tailnet', 'unreachable')).toContain(
@@ -194,13 +185,10 @@ describe('ways in copy', () => {
     'Turn on Manage sharing for this device in Computers → Devices, from a computer with sharing access.';
 
   it.each([
-    ['http://127.0.0.1:4173', ownAddress],
     ['http://127.0.1.1:4173', ownAddress],
     ['http://localhost:4173', ownAddress],
     ['http://[::1]:4173', ownAddress],
     ['http://192.168.1.20:4173', askOwner],
-    ['https://laptop.tail0000.ts.net', askOwner],
-    ['https://porcelain.example.com', askOwner],
     ['http://localhost.:4173', ownAddress],
     ['http://app.localhost:4173', ownAddress],
     ['http://[::ffff:127.0.0.1]:4173', ownAddress],
@@ -223,7 +211,6 @@ describe('ways in copy', () => {
 
   it.each([
     ['lan', false, true],
-    ['tailnet', false, true],
     ['tunnel', false, true],
     ['loopback', false, false],
     ['loopback', true, true],

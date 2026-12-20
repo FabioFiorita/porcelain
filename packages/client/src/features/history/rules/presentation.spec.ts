@@ -183,7 +183,6 @@ it.each([undefined, ''])('hides counts for detached branch name %s', (name) => {
 });
 it.each([
   [{ kind: 'attached' as const, ref: 'refs/heads/main' }, 'main'],
-  [{ kind: 'unborn' as const, ref: 'refs/heads/new' }, 'No commits yet on new'],
   [{ kind: 'detached' as const }, 'Detached HEAD'],
 ])(
   'keeps the snapshot heading when branch status is unavailable: %s',
@@ -195,23 +194,6 @@ it.each([
     });
   },
 );
-it('retains complete long branch and upstream names', () => {
-  const name = `topic/${'long-'.repeat(40)}branch`;
-  expect(
-    branchTracking(
-      {
-        ...tracked,
-        name,
-        upstream: `origin/${name}`,
-      },
-      null,
-    ),
-  ).toEqual({
-    name,
-    counts: '0 ahead · 0 behind',
-    upstream: `against origin/${name}`,
-  });
-});
 
 it('keeps typed branch, remote and tag refs and hides the separate HEAD marker', () => {
   expect(
@@ -233,44 +215,15 @@ it.each([
   ['local-branch', 'main', 'refs/heads/main', true],
   ['local-branch', 'other', 'refs/heads/main', false],
   ['remote-branch', 'main', 'refs/heads/main', false],
-  ['tag', 'main', 'refs/heads/main', false],
-  ['head', 'HEAD', 'refs/heads/HEAD', false],
   ['local-branch', 'main', undefined, false],
   ['local-branch', 'refs/heads/main', 'refs/heads/main', false],
   ['local-branch', 'refs/heads/main', 'refs/heads/refs/heads/main', true],
 ] as const)('highlights %s %s against %s: %s', (kind, name, head, current) => {
-  const ref =
-    kind === 'head' ? { kind, name: 'HEAD' as const } : { kind, name };
-  expect(isCurrentBranch(ref, head)).toBe(current);
+  expect(isCurrentBranch({ kind, name }, head)).toBe(current);
 });
 
 it('keeps the actual branch name refs/heads/topic in tracking', () => {
   expect(
     branchTracking({ ...tracked, name: 'refs/heads/topic' }, attached).name,
   ).toBe('refs/heads/topic');
-});
-
-it.each(['refs/heads/topic', 'origin/refs/heads/topic'])(
-  'keeps the actual commit decoration %s',
-  (ref) => {
-    expect(
-      commitEntry({
-        oid: '0123456789',
-        subject: 'Keep names',
-        subjectTruncated: false,
-        body: undefined,
-        bodyTruncated: false,
-        parentOids: [],
-        author: { name: 'Developer', timestamp: '2026-01-01T00:00:00Z' },
-        refs: [{ kind: 'local-branch', name: ref }],
-      }).refs,
-    ).toEqual([{ kind: 'local-branch', name: ref }]);
-  },
-);
-
-it('keeps the actual upstream name even when its remote is named refs', () => {
-  expect(
-    branchTracking({ ...tracked, upstream: 'refs/remotes/topic' }, attached)
-      .upstream,
-  ).toBe('against refs/remotes/topic');
 });

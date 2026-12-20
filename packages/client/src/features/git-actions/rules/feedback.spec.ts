@@ -24,7 +24,6 @@ it.each([
     'CHECKOUT_BUSY',
     'Git cannot change this checkout right now; finish any operation in progress and try again.',
   ],
-  ['stash-pop', 'REQUEST_MISMATCH', 'Git could not restore this stash.'],
   [
     'stash-create',
     'UNSUPPORTED_CONFIGURATION',

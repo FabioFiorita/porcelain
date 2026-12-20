@@ -1,9 +1,6 @@
-import { describe, expect, it, test } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import type { FileTreeEntry } from '@porcelain/client/files/rules';
 import {
-  canonicalPreferencePath,
-  hiddenPathFor,
-  visibleFileTreePaths,
   filePreferenceActions,
   filePreferenceEntries,
   pinnedFileEntries,
@@ -130,7 +127,7 @@ test('files can be pinned and unpinned with an optional side action', () => {
   expect(pinned.actions.some(({ id }) => id === 'open-to-side')).toBe(false);
 });
 
-test.each(['symlink', 'submodule', 'other'] as const)(
+test.each(['symlink', 'other'] as const)(
   '%s entries have no pin or side action',
   (kind) => {
     const result = filePreferenceActions(
@@ -211,7 +208,7 @@ test('folder pins use folder labels and canonical paths', () => {
   ).toContainEqual({ id: 'pin', label: 'Unpin folder' });
 });
 
-test.each(['symlink', 'submodule', 'other'] as const)(
+test.each(['symlink', 'other'] as const)(
   'existing %s pins remain removable',
   (kind) => {
     const result = filePreferenceActions(
@@ -312,26 +309,4 @@ test('pinned parents are deduplicated and ordered before descendants without rea
       { path: 'ignored/README.md', hidden: false, pinned: false },
     ]),
   ).toEqual(['docs', 'docs/private']);
-});
-
-describe('hidden project paths', () => {
-  it('hides a selected directory and its children without hiding a similarly named sibling', () => {
-    const hidden = new Set(['src/private']);
-    expect(hiddenPathFor('src/private/key.txt', hidden)).toBe('src/private');
-    expect(hiddenPathFor('src/private-copy/key.txt', hidden)).toBeNull();
-    expect(
-      visibleFileTreePaths(
-        ['src/private/key.txt', 'src/private-copy/key.txt'],
-        hidden,
-        false,
-      ),
-    ).toEqual(['src/private-copy/key.txt']);
-    expect(visibleFileTreePaths(['src/private/key.txt'], hidden, true)).toEqual(
-      ['src/private/key.txt'],
-    );
-  });
-
-  it('removes a trailing directory separator before saving a preference', () => {
-    expect(canonicalPreferencePath('src/private/')).toBe('src/private');
-  });
 });

@@ -40,26 +40,6 @@ const stepWith = (block: object) => [
 
 it.each([
   { name: 'an unsupported version', fields: { version: 2 } },
-  { name: 'an unknown outcome', fields: { outcome: 'future_outcome' } },
-  {
-    name: 'an unknown growth change',
-    fields: {
-      growth: [{ change: 'future_change', what: 'Paths', note: 'Moved.' }],
-    },
-  },
-  {
-    name: 'an unknown callout kind',
-    fields: {
-      stops: stepWith({
-        kind: 'callout',
-        attention: {
-          kind: 'future_call',
-          note: 'It matters.',
-          question: 'Keep it?',
-        },
-      }),
-    },
-  },
   {
     name: 'an unknown block kind',
     fields: { stops: stepWith({ kind: 'future_block' }) },

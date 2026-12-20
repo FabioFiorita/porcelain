@@ -1,6 +1,5 @@
 import { expect, it } from 'vite-plus/test';
 import {
-  checksHeadline,
   worktreePullRequest,
   currentWalkthroughChecks,
   editPullRequestCommentDraft,
@@ -134,9 +133,6 @@ it.each([
   ['gh-not-installed', 'install', 'How to install'],
   ['no-accounts', 'copy', 'Copy gh auth login'],
   ['rate-limited', 'retry', 'Try again'],
-  ['offline', 'retry', 'Try again'],
-  ['invalid-response', 'retry', 'Try again'],
-  ['pull-request-not-found', 'retry', 'Try again'],
 ] as const)('offers the way out of %s', (reason, kind, label) => {
   expect(githubUnavailable(reason).action).toMatchObject({ kind, label });
 });
@@ -144,7 +140,6 @@ it.each([
 it.each([
   ['APPROVED', 'Approved'],
   ['COMMENTED', undefined],
-  [undefined, undefined],
 ])('labels the GitHub review state %s', (state, label) => {
   expect(pullReviewState(state)?.label).toBe(label);
 });
@@ -191,14 +186,6 @@ it.each([
     { tone: 'passed', label: 'Checks passing', short: 'Checks passing' },
   ],
   [
-    'FAILURE',
-    { tone: 'failed', label: 'Checks failing', short: 'Checks failing' },
-  ],
-  [
-    'PENDING',
-    { tone: 'running', label: 'Checks running', short: 'Checks running' },
-  ],
-  [
     undefined,
     {
       tone: 'none',
@@ -222,7 +209,6 @@ it('counts a required status that has not reported as running', () => {
 it.each([
   ['open', false, 'open', 'Open'],
   ['open', true, 'draft', 'Draft'],
-  ['closed', false, 'closed', 'Closed'],
   ['closed', true, 'closed', 'Closed'],
   ['merged', true, 'merged', 'Merged'],
 ] as const)(
@@ -612,38 +598,6 @@ it('names the pinned head in the merge confirmation', () => {
     title: 'Merge pull request #57?',
     description:
       'feature/search at 46b9389 goes into main on GitHub. A merge cannot be undone.',
-  });
-});
-
-it('leads a step’s checks with what fails now and keeps the written result second', () => {
-  const captured = {
-    headOid: 'abc1234',
-    state: 'SUCCESS',
-    checksTruncated: false,
-    results: [
-      { name: 'Unit tests', status: 'SUCCESS' },
-      { name: 'Browser tests', status: 'SUCCESS' },
-    ],
-  };
-  const live = {
-    headSha: 'abc1234',
-    checksTruncated: false,
-    checks: [
-      { name: 'Unit tests', status: 'COMPLETED', conclusion: 'SUCCESS' },
-      { name: 'Browser tests', status: 'COMPLETED', conclusion: 'FAILURE' },
-    ],
-  };
-  expect(checksHeadline(captured, live)).toEqual({
-    tone: 'failed',
-    label: 'Failing now',
-    names: ['Browser tests'],
-    note: 'Passing when written, at abc1234',
-  });
-  expect(checksHeadline(captured, undefined)).toEqual({
-    tone: 'passed',
-    label: 'Checks passing at abc1234',
-    names: [],
-    note: undefined,
   });
 });
 

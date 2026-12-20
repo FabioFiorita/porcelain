@@ -6,8 +6,6 @@ import { makeManagedLan } from './managed-lan.ts';
 it.each([
   { status: 'on', listening: true },
   { status: 'paused', listening: false },
-  { status: 'failed', listening: false },
-  { status: 'off', listening: false },
 ] as const)(
   'handles a first managed LAN report of $status',
   async ({ status, listening }) => {

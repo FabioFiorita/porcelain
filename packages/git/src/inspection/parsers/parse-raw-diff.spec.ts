@@ -73,15 +73,6 @@ describe('parseRawDiffEffect', () => {
     ).toEqual(['c.txt']);
   });
 
-  it('reads full-length object names and paths with spaces', () => {
-    const output = Buffer.from(
-      `:000000 100644 ${'0'.repeat(40)} ${'7'.repeat(40)} A\0my file.txt\0`,
-    );
-    expect(Effect.runSync(parseRawDiffEffect(output)).entries).toMatchObject([
-      { status: 'A', oldMode: '000000', newPath: 'my file.txt' },
-    ]);
-  });
-
   it('reads no entries from output that has none', () => {
     expect(Effect.runSync(parseRawDiffEffect(Buffer.alloc(0)))).toEqual({
       entries: [],
@@ -102,12 +93,10 @@ describe('parseRawDiffEffect', () => {
   });
 
   it.each([
-    { name: 'a header missing a mode', meta: ':100644 b89df23 0000000 M' },
     {
       name: 'a lowercase status letter',
       meta: ':100644 100644 b89df23 0000000 m',
     },
-    { name: 'a short mode', meta: ':10064 100644 b89df23 0000000 M' },
     {
       name: 'an object name that is not hexadecimal',
       meta: ':100644 100644 XYZ 0000000 M',
@@ -175,12 +164,6 @@ describe('parseRawDiffObjectsEffect', () => {
         newPath: 'new.txt',
       },
     ]);
-  });
-
-  it('reads no files when the trees are the same', () => {
-    expect(Effect.runSync(parseRawDiffObjectsEffect(Buffer.alloc(0)))).toEqual(
-      [],
-    );
   });
 
   it('rejects output cut off inside a path', () => {

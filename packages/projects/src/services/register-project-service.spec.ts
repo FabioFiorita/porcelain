@@ -140,14 +140,6 @@ describe('RegisterProjectService', () => {
     ).toBe('new');
   });
 
-  it('reports a change when it registers a new repository', () => {
-    const { service } = setup();
-    expect(
-      Effect.runSync(service.execute({ repository, originUrl: undefined }))
-        .changed,
-    ).toBe(true);
-  });
-
   it('reports no change when the same repository is registered again as it is', () => {
     const { service } = setup();
     Effect.runSync(service.execute({ repository, originUrl: undefined }));

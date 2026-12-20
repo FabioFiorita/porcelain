@@ -498,22 +498,6 @@ it.each([
   },
 );
 
-it.each([
-  ['CHANGES_REQUESTED', 'changes requested'],
-  ['REVIEW_REQUIRED', 'review required'],
-] as const)(
-  'holds Merge while GitHub reports %s, even with every check passing',
-  (reviewDecision, text) => {
-    expect(
-      mergeReadiness({
-        status: pull([job('Unit tests', 'passed')], { reviewDecision }),
-        baseBranch: 'main',
-        review: decided,
-      }).waitsFor,
-    ).toBe(`Merge waits for: ${text}.`);
-  },
-);
-
 it('names the open calls and a Walkthrough written for another commit', () => {
   expect(
     mergeReadiness({

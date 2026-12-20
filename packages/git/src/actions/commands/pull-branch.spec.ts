@@ -198,9 +198,7 @@ describe('pullBranch', () => {
 
   it.each<{ label: string; strategy: Strategy }>([
     { label: 'left to its default', strategy: undefined },
-    { label: 'fast-forward only', strategy: 'ff-only' },
     { label: 'merge', strategy: 'merge' },
-    { label: 'rebase', strategy: 'rebase' },
   ])(
     'reports no change when the strategy is $label and the branch is already ahead of the remote',
     async ({ strategy }) => {

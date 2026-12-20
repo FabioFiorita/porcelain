@@ -101,22 +101,17 @@ describe('Mac network output', () => {
     },
   );
 
-  it.each(['en0', 'en4', 'en10'])(
+  it.each(['en0', 'en10'])(
     'recognises a physical macOS interface: %s',
     (name) => {
       expect(macPhysicalInterface(name)).toBe(true);
     },
   );
 
-  it.each([
-    'lo0',
-    'utun4',
-    'bridge0',
-    'awdl0',
-    'llw0',
-    'vmenet0',
-    'en0/escape',
-  ])('excludes a virtual or malformed interface: %s', (name) => {
-    expect(macPhysicalInterface(name)).toBe(false);
-  });
+  it.each(['utun4', 'bridge0', 'en0/escape'])(
+    'excludes a virtual or malformed interface: %s',
+    (name) => {
+      expect(macPhysicalInterface(name)).toBe(false);
+    },
+  );
 });

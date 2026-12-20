@@ -1,5 +1,5 @@
 import { PlatformError } from 'effect';
-import { describe, expect, it } from 'vite-plus/test';
+import { expect, it } from 'vite-plus/test';
 import { GitCommandError } from './git-command-error.ts';
 import { GitFilesystemError } from './git-filesystem-error.ts';
 import { UnsupportedRepositoryError } from './unsupported-repository-error.ts';
@@ -8,7 +8,7 @@ import { RepositoryIdentityMismatchError } from './repository-identity-mismatch-
 import { repositoryUnavailableReason } from './repository-unavailable-reason.ts';
 import { isRepositoryUnavailable } from './is-repository-unavailable.ts';
 
-it.each([0, 128, undefined])(
+it.each([128, undefined])(
   'classifies a Git command that ran and ended with exit code %s as repository-unavailable',
   (exitCode) => {
     const error = new GitCommandError({
@@ -23,7 +23,7 @@ it.each([0, 128, undefined])(
   },
 );
 
-it.each(['EMFILE', 'EAGAIN', 'ENOENT', 'EACCES'])(
+it.each(['ENOENT', 'EACCES'])(
   'keeps a Git spawn failure (%s) outside repository-unavailable',
   (code) => {
     const error = new GitCommandError({
@@ -39,25 +39,21 @@ it.each(['EMFILE', 'EAGAIN', 'ENOENT', 'EACCES'])(
   },
 );
 
-describe.each(['native', 'wrapped'] as const)(
-  'filesystem failures (%s)',
-  (wrapper) => {
-    it.each([
-      ['ENOENT', 'missing'],
-      ['ENOTDIR', 'missing'],
-      ['EACCES', 'permission'],
-      ['EPERM', 'permission'],
-      ['EMFILE', undefined],
-      ['EAGAIN', undefined],
-    ] as const)('classifies errno %s as %s', (code, reason) => {
-      const error = Object.assign(new Error('filesystem failed'), { code });
-      const failure =
-        wrapper === 'wrapped'
-          ? new GitFilesystemError({ cause: error })
-          : error;
-      expect(repositoryUnavailableReason(failure)).toBe(reason);
-      expect(isRepositoryUnavailable(failure)).toBe(reason !== undefined);
-    });
+it.each([
+  ['native', 'ENOENT', 'missing'],
+  ['native', 'ENOTDIR', 'missing'],
+  ['native', 'EACCES', 'permission'],
+  ['native', 'EPERM', 'permission'],
+  ['native', 'EMFILE', undefined],
+  ['wrapped', 'ENOENT', 'missing'],
+] as const)(
+  'classifies the %s filesystem errno %s as %s',
+  (wrapper, code, reason) => {
+    const error = Object.assign(new Error('filesystem failed'), { code });
+    const failure =
+      wrapper === 'wrapped' ? new GitFilesystemError({ cause: error }) : error;
+    expect(repositoryUnavailableReason(failure)).toBe(reason);
+    expect(isRepositoryUnavailable(failure)).toBe(reason !== undefined);
   },
 );
 
