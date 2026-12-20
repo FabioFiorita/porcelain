@@ -404,7 +404,7 @@ function CommitGeneration({
         </Select>
       )}
       {!reading && reason && (
-        <p className="w-full text-xs text-muted-foreground" role="status">
+        <p className="text-caption text-muted-foreground" role="status">
           {reason}
         </p>
       )}
