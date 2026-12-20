@@ -60,9 +60,6 @@ async function serverFor(
     readGitActionReceipt: {
       execute: () => Effect.succeed({ ...receipt, state }),
     },
-    dismissInterruptedGitAction: {
-      execute: () => Effect.succeed({ dismissed: true }),
-    },
   });
   const server = await openHttpApplication(routes, { kind: 'owner' });
   opened.push(server);

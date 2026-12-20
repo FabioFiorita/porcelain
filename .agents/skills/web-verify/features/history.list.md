@@ -74,7 +74,7 @@ Automated coverage: `history-search.test.tsx`, `search.spec.ts`, `search-older-c
 
 ### Panel preference and commit keyboard navigation
 
-On a fresh desktop profile the right panel starts open. Hide it with the rail toggle or Alt+Shift+R, change worktrees, enter Settings and return with Escape, then reload: it stays closed. Show it and repeat: it stays open, including saved-review document workspaces. At 414 px it stays an explicitly opened Review sheet; dismissing that sheet does not change the desktop preference.
+On a fresh desktop profile the right panel starts open, on Changes when there are changes and on Files when there are none. Hide it with the rail toggle or Alt+Shift+R, change worktrees, enter Settings and return with Escape, then reload: it stays closed. Show it and repeat: it stays open, including saved-review document workspaces. At 414 px it stays an explicitly opened Review sheet; dismissing that sheet does not change the desktop preference.
 
 With two commits, click the newest row in the docked History list. Its document opens while focus stays on the row. Down selects and focuses the next commit; Up returns to the previous one. Neither end wraps. Alt+Left/Right still steps document tabs. Opening to the side deliberately focuses the destination pane. At phone width selecting a commit closes the sheet and focuses its document tab.
 

@@ -5744,7 +5744,7 @@ const agentTextCases = [
   agentTextCase(
     'root-budget',
     { 'AGENTS.md': `# Fixture\n\n${'Judgment. '.repeat(1000)}\n` },
-    ['over the 9000-byte budget'],
+    ['over the 6500-byte budget'],
   ),
   agentTextCase(
     'missing-script',
@@ -7251,6 +7251,7 @@ export const guardrailCases = [
       'web-e2e': { result: 'success' },
       migrations: { result: 'success' },
       'desktop-e2e': { result: 'success' },
+      'desktop-e2e-mac': { result: 'skipped' },
     },
     optional: [
       ['package', 'package'],
@@ -7266,16 +7267,38 @@ export const guardrailCases = [
         status: 0,
       },
       {
-        name: 'release checks pass when full CI was reused and the suites were skipped',
+        name: 'release checks pass when full CI was reused and the Mac suite passed',
+        promotion: true,
         reusedRun:
           'https://github.com/example/porcelain/actions/runs/71/attempts/2',
+        results: { 'desktop-e2e-mac': 'success' },
+        status: 0,
+      },
+      ...['skipped', 'cancelled', 'failure'].map((result) => ({
+        name: `a promotion that reused CI fails when the Mac suite is ${result}`,
+        promotion: true,
+        reusedRun:
+          'https://github.com/example/porcelain/actions/runs/71/attempts/2',
+        results: { 'desktop-e2e-mac': result },
+        status: 1,
+      })),
+      {
+        name: 'a full promotion fails without the Mac suite',
+        promotion: true,
+        status: 1,
+      },
+      {
+        name: 'a full promotion passes with the Mac suite',
+        promotion: true,
+        results: { 'desktop-e2e-mac': 'success' },
         status: 0,
       },
       {
         name: 'release checks fail when planning fails despite a reuse output',
         reusedRun:
           'https://github.com/example/porcelain/actions/runs/71/attempts/2',
-        results: { affected: 'failure' },
+        promotion: true,
+        results: { affected: 'failure', 'desktop-e2e-mac': 'success' },
         status: 1,
       },
       ...[
@@ -7590,9 +7613,9 @@ const save = Effect.fail(new Error('Refused'));`,
     valid:
       "import { Effect, Redacted, type Context } from 'effect';\nimport { AccessStore } from '__CLIENT_ACCESS__';\nimport { ProjectSelectionStore } from '__CLIENT_SELECTION__';\ndeclare const access: Context.Service.Shape<typeof AccessStore>;\ndeclare const selection: Context.Service.Shape<typeof ProjectSelectionStore>;\nconst saved = access.save({environmentId: 'computer', name: 'Computer', address: 'http://localhost', credential: Redacted.make('secret')});\nconst selected = selection.selectWorkspace('computer', 'project', 'tree');\nconst remotes = access.state.value.remotes;\nimport { OperationStore } from '__CLIENT_OPERATIONS__';\ndeclare const operations: Context.Service.Shape<typeof OperationStore>;\nconst pending = operations.state.value.operations.get('fetch');\nimport { WriteQueues } from '__CLIENT_QUEUES__';\nconst writes = WriteQueues.use((queues) => queues.run(['comments', 'tree'], Effect.succeed('written')));\nconst written = Effect.runPromise(Effect.provide(writes, WriteQueues.layer));\nimport { AccessSession } from '__CLIENT_SESSION__';\nimport { ConnectionFactory, RemoteConnectionFactory } from '__CLIENT_FACTORY__';\nimport { RemoteConnections } from '__CLIENT_REMOTE_CONNECTIONS__';\nimport { Layer } from 'effect';\ndeclare const session: Context.Service.Shape<typeof AccessSession>;\ndeclare const factory: Context.Service.Shape<typeof ConnectionFactory>;\nconst admitted = session.beginConnection(true);\ndeclare const pool: Context.Service.Shape<typeof RemoteConnections>;\nconst connections = pool.state.value;\nconst sessionGraph = Layer.build(AccessSession.layer.pipe(Layer.provide(Layer.succeed(ConnectionFactory, factory))));\ndeclare const remoteFactory: Context.Service.Shape<typeof RemoteConnectionFactory>;\nconst remoteGraph = Layer.build(RemoteConnections.layer.pipe(Layer.provide(Layer.succeed(RemoteConnectionFactory, remoteFactory))));",
     invalid:
-      "import { Effect, Redacted, type Context } from 'effect';\nimport { AccessStore } from '__CLIENT_ACCESS__';\nimport { ProjectSelectionStore } from '__CLIENT_SELECTION__';\ndeclare const access: Context.Service.Shape<typeof AccessStore>;\ndeclare const selection: Context.Service.Shape<typeof ProjectSelectionStore>;\nEffect.runSync(AccessStore.pipe(Effect.provide(AccessStore.layer)));\naccess.state.set({remotes: [], status: 'ready', error: undefined});\naccess.state.value.remotes.push({environmentId: 'computer', name: 'Computer', address: 'http://localhost', credential: Redacted.make('secret')});\nselection.state.value.selections.computer = {projectId: 'project', worktreeId: 'tree'};\nimport { OperationStore } from '__CLIENT_OPERATIONS__';\ndeclare const operations: Context.Service.Shape<typeof OperationStore>;\nimport { operationStoreLayer } from '__CLIENT_OPERATION_LAYER__';\nEffect.runSync(OperationStore.pipe(Effect.provide(operationStoreLayer)));\noperations.state.value.operations.clear();\nimport { WriteQueues } from '__CLIENT_QUEUES__';\nconst writes = WriteQueues.use((queues) => queues.run(['comments', 'tree'], Effect.succeed('written')));\nconst written = Effect.runPromise(writes);\nimport { AccessSession } from '__CLIENT_SESSION__';\nimport { RemoteConnections } from '__CLIENT_REMOTE_CONNECTIONS__';\ndeclare const pool: Context.Service.Shape<typeof RemoteConnections>;\ndeclare const session: Context.Service.Shape<typeof AccessSession>;\nEffect.runSync(AccessSession.pipe(Effect.provide(AccessSession.layer)));\nsession.state.set({connection: null, generation: 0, writerIdentity: undefined});\npool.state.value.push({});\nconst wrong = session.beginConnection('automatic');\nEffect.runSync(RemoteConnections.pipe(Effect.provide(RemoteConnections.layer)));\npool.state.set([]);\nconst wrongRemotes = pool.synchronize('computer');\nimport { RemoteConnectionFactory } from '__CLIENT_FACTORY__';\ndeclare const remoteFactory: Context.Service.Shape<typeof RemoteConnectionFactory>;\nEffect.runPromise(remoteFactory.open({environmentId: 'computer', name: 'Computer', address: 'http://localhost', credential: Redacted.make('secret')}));",
+      "import { Effect, Redacted, type Context } from 'effect';\nimport { AccessStore } from '__CLIENT_ACCESS__';\nimport { ProjectSelectionStore } from '__CLIENT_SELECTION__';\ndeclare const access: Context.Service.Shape<typeof AccessStore>;\ndeclare const selection: Context.Service.Shape<typeof ProjectSelectionStore>;\nEffect.runSync(AccessStore.pipe(Effect.provide(AccessStore.layer)));\naccess.state.set({remotes: [], status: 'ready', error: undefined});\naccess.state.value.remotes.push({environmentId: 'computer', name: 'Computer', address: 'http://localhost', credential: Redacted.make('secret')});\nselection.state.value.selections.computer = {projectId: 'project', worktreeId: 'tree'};\nimport { OperationStore } from '__CLIENT_OPERATIONS__';\ndeclare const operations: Context.Service.Shape<typeof OperationStore>;\noperations.state.value.operations.clear();\nimport { WriteQueues } from '__CLIENT_QUEUES__';\nconst writes = WriteQueues.use((queues) => queues.run(['comments', 'tree'], Effect.succeed('written')));\nconst written = Effect.runPromise(writes);\nimport { AccessSession } from '__CLIENT_SESSION__';\nimport { RemoteConnections } from '__CLIENT_REMOTE_CONNECTIONS__';\ndeclare const pool: Context.Service.Shape<typeof RemoteConnections>;\ndeclare const session: Context.Service.Shape<typeof AccessSession>;\nEffect.runSync(AccessSession.pipe(Effect.provide(AccessSession.layer)));\nsession.state.set({connection: null, generation: 0, writerIdentity: undefined});\npool.state.value.push({});\nconst wrong = session.beginConnection('automatic');\nEffect.runSync(RemoteConnections.pipe(Effect.provide(RemoteConnections.layer)));\npool.state.set([]);\nconst wrongRemotes = pool.synchronize('computer');\nimport { RemoteConnectionFactory } from '__CLIENT_FACTORY__';\ndeclare const remoteFactory: Context.Service.Shape<typeof RemoteConnectionFactory>;\nEffect.runPromise(remoteFactory.open({environmentId: 'computer', name: 'Computer', address: 'http://localhost', credential: Redacted.make('secret')}));",
     errors:
-      'TS2379 TS377004 TS2339 TS2339 TS2542 TS2379 TS377004 TS2339 TS2379 TS377004 TS2379 TS377004 TS2339 TS2339 TS2345 TS2379 TS377004 TS2339 TS2345 TS2379 TS377004'.split(
+      'TS2379 TS377004 TS2339 TS2339 TS2542 TS2339 TS2379 TS377004 TS2379 TS377004 TS2339 TS2339 TS2345 TS2379 TS377004 TS2339 TS2345 TS2379 TS377004'.split(
         ' ',
       ),
   },

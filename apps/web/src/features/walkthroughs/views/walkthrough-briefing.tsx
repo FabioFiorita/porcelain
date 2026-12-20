@@ -160,7 +160,7 @@ function Calls({
             )}
             {attentionLabel(attention)}
           </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex max-w-reading min-w-0 flex-col gap-0.5">
             <span className="font-medium text-pretty">
               <RichText text={attention.question} />
               {decided?.option && (
@@ -477,14 +477,18 @@ export function Briefing({
       {(notes?.uncommitted || notes?.uncovered) && (
         <BriefingRow label="Scope">
           {notes.uncommitted && (
-            <p className="py-1 text-ui text-pretty">{notes.uncommitted}</p>
+            <p className="max-w-reading py-1 text-ui text-pretty">
+              {notes.uncommitted}
+            </p>
           )}
           {notes.uncovered && (
             <Line
               target="Below the steps"
               onClick={() => onJump('review-not-covered')}
             >
-              <span className="min-w-0 text-pretty">{notes.uncovered}</span>
+              <span className="max-w-reading min-w-0 text-pretty">
+                {notes.uncovered}
+              </span>
             </Line>
           )}
         </BriefingRow>

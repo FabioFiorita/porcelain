@@ -30,7 +30,10 @@ import {
   type ActiveRead,
 } from '../../../shared/api/read-subscriptions.ts';
 import { isTerminal } from '../../git-actions/store/operations.ts';
-import { readGitReceipt } from '../../git-actions/queries/read-receipt.ts';
+import {
+  forgottenGitReceipt,
+  readGitReceipt,
+} from '../../git-actions/queries/read-receipt.ts';
 import {
   GitReceiptRefresh,
   receiptRuntime,
@@ -141,9 +144,14 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
       run(
         Symbol(),
         Effect.gen(function* () {
-          const receipt = yield* readGitReceipt(connection, {
-            ...operation,
-          }).pipe(Effect.provideContext(services));
+          const receipt = yield* readGitReceipt(connection, operation).pipe(
+            Effect.catchTag('GitActionNotFoundError', (error) =>
+              operation.receipt
+                ? forgottenGitReceipt(operation)
+                : Effect.fail(error),
+            ),
+            Effect.provideContext(services),
+          );
           yield* currentAnswerEffect(connection);
           yield* refresh.refresh(receipt);
           yield* operations.accept(receipt);

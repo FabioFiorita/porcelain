@@ -4,7 +4,7 @@ The card prints one command prefix. Append the agent-device operation, preservin
 
 ```sh
 D=(/private/instance/agent-device --config /private/instance/agent-device.json --session porcelain-mobile-ID --platform ios --udid OWNED_UDID)
-"${D[@]}" open com.porcelain.app.dev --foreground
+"${D[@]}" open com.porcelain.app.dev
 "${D[@]}" prepare ios-runner
 "${D[@]}" snapshot -i
 "${D[@]}" press @eN
@@ -17,7 +17,7 @@ At teardown, run the card's stop command to release the app's claim before the d
 
 Use `mobile.bundleIdentifier` from connection.json rather than assuming the example bundle ID. Refresh `snapshot -i` before using refs; ref numbers from another snapshot can address a different node. Native tab selected traits may be missing; inspect a screenshot and the destination heading.
 
-`prepare ios-runner` builds or reuses and health-checks the driver's XCTest helper. It does not rebuild the Porcelain development client. Run `open --foreground` before preparing the iOS runner so its device lease exists. Keep the normal interaction deadlines; after any failed mutation inspect fresh state before deciding what to do, because a timed-out action can still take effect.
+`prepare ios-runner` builds or reuses and health-checks the driver's XCTest helper. It does not rebuild the Porcelain development client. Open the app before preparing the iOS runner so its device lease exists. Keep the normal interaction deadlines; after any failed mutation inspect fresh state before deciding what to do, because a timed-out action can still take effect.
 
 For deep links use the development scheme with `__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1`, e.g. `porcelain.dev://files?__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1`. Accept an iOS open-link confirmation when present. A development-client cold launch must reconnect to `mobile.metroUrl` (the development-client URL is `porcelain.dev://expo-development-client/?url=<encoded Metro URL>&` followed by the same flags).
 

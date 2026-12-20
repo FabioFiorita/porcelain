@@ -1,6 +1,6 @@
 import { CHANGED_PATHS, COMMITS_PER_PAGE } from '@porcelain/contracts/shared';
 import { listCommitsResponseSchema } from '@porcelain/contracts/changes';
-import { readChangesResponseSchema } from '@porcelain/contracts/changes';
+import { changesPayloadSchema } from '@porcelain/contracts/changes';
 import { readWalkthroughResponseSchema } from '@porcelain/contracts/walkthroughs';
 import { Schema } from 'effect';
 import { expect } from 'vite-plus/test';
@@ -16,15 +16,15 @@ import type { HttpRequest, Session } from '../kit/session.ts';
 
 const BUDGET_BYTES = {
   historyPage: { wire: 2_700, json: 28_500 },
-  walkthrough: { wire: 2_000, json: 21_000 },
-  changes: { wire: 147_000, json: 790_000 },
+  walkthrough: { wire: 2_000, json: 14_000 },
+  changes: { wire: 95_000, json: 390_000 },
 };
 const HISTORY_FIRST_PAGE = 50;
 
 async function transferred(session: Session, request: HttpRequest) {
   const response = await session.read({
     ...request,
-    headers: { ...request.headers, 'accept-encoding': 'br, gzip' },
+    headers: { 'accept-encoding': 'br, gzip' },
   });
   expect(response.headers['content-encoding']).toBe('br');
   return {
@@ -72,12 +72,27 @@ test('a ready walkthrough of a wide branch stays within its byte budget', async 
     )
     .toBe('ready');
 
-  const walkthrough = await transferred(session, { method: 'GET', path });
+  const walkthrough = await transferred(session, {
+    method: 'GET',
+    path,
+  });
 
-  expect(
-    Schema.decodeUnknownSync(readWalkthroughResponseSchema)(walkthrough.body)
-      .walkthrough?.state.status,
-  ).toBe('ready');
+  const state = Schema.decodeUnknownSync(readWalkthroughResponseSchema)(
+    walkthrough.body,
+  ).walkthrough?.state;
+  if (state?.status !== 'ready')
+    throw new Error('Expected a ready Walkthrough');
+  const files = state.content.stops.flatMap((stop) =>
+    stop.blocks.flatMap((block) => (block.kind === 'files' ? block.files : [])),
+  );
+  expect(files).toEqual(
+    expect.arrayContaining(
+      Array.from({ length: LARGE_REPOSITORY.branchChanges }, (_, index) => ({
+        path: `feature/step-${index}/change.ts`,
+        note: 'Changed',
+      })),
+    ),
+  );
   expect(walkthrough.wire).toBeLessThanOrEqual(BUDGET_BYTES.walkthrough.wire);
   expect(walkthrough.json).toBeLessThanOrEqual(BUDGET_BYTES.walkthrough.json);
 });
@@ -92,9 +107,7 @@ test('the changes list of a worktree with more changes than it lists stays withi
     path: worktreePath(session, '/changes'),
   });
 
-  const body = Schema.decodeUnknownSync(readChangesResponseSchema)(
-    changes.body,
-  );
+  const body = Schema.decodeUnknownSync(changesPayloadSchema)(changes.body);
   expect(body.changes).toHaveLength(CHANGED_PATHS);
   expect(body.omittedChanges).toBeDefined();
   expect(

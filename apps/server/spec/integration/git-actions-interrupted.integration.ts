@@ -1,19 +1,12 @@
-import { dismissInterruptedGitActionResponseSchema } from '@porcelain/contracts/git-actions';
-import * as Schema from 'effect/Schema';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vite-plus/test';
-import {
-  expectation,
-  fingerprintOf,
-  receiptOf,
-  settledReceipt,
-} from '../kit/reads.ts';
-import { gitPath, read, worktreePath } from '../kit/requests.ts';
+import { expectation, fingerprintOf, settledReceipt } from '../kit/reads.ts';
+import { gitPath } from '../kit/requests.ts';
 import { gitInterruptionTest as it } from '../kit/server-test.ts';
 
 const ALTERNATES = '.git/objects/info/alternates';
 
-it('an interrupted action marks the changes until it is dismissed, and dismissing again answers the same', async ({
+it('an action that outlives its deadline ends interrupted with an unknown outcome', async ({
   session,
 }) => {
   const path = session.fixture.readme.path;
@@ -41,41 +34,10 @@ it('an interrupted action marks the changes until it is dismissed, and dismissin
   );
   const settled = await settledReceipt(session, requestId);
   await session.remove(ALTERNATES);
-  const marked = await read(session, {
-    method: 'GET',
-    path: worktreePath(session, '/changes'),
-  });
-  const unmarked = Object.keys(marked).filter((key) => key !== 'interrupted');
 
-  const dismissed = await session.send({
-    method: 'DELETE',
-    path: gitPath(session, `/interrupted/${requestId}`),
-  });
-  const again = await session.send({
-    method: 'DELETE',
-    path: gitPath(session, `/interrupted/${requestId}`),
-  });
-
-  expect(settled.receipt.state).toBe('interrupted');
-  expect(marked.interrupted).toMatchObject({ requestId, action: 'commit' });
-  expect(dismissed.status).toBe(200);
-  expect(dismissed.body).toEqual(
-    expect.schemaMatching(
-      Schema.toStandardSchemaV1(
-        Schema.toEncoded(dismissInterruptedGitActionResponseSchema),
-      ),
-    ),
-  );
-  expect(dismissed.body).toStrictEqual({ dismissed: true });
-  expect(again.status).toBe(200);
-  expect(again.body).toStrictEqual({ dismissed: true });
-  const after = await read(session, {
-    method: 'GET',
-    path: worktreePath(session, '/changes'),
-  });
-  expect(Object.keys(after)).toStrictEqual(unmarked);
-  expect(await receiptOf(session, requestId)).toMatchObject({
+  expect(settled.receipt).toMatchObject({
     requestId,
     state: 'interrupted',
+    reason: 'OUTCOME_UNKNOWN',
   });
 });

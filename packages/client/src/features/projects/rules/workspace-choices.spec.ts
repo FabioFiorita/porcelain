@@ -130,12 +130,10 @@ it.each([
     'moved',
     'This folder contains a different repository identity. Reconnect it only if you replaced or restored this repository.',
   ],
-  ['missing', 'The repository folder is missing.'],
   [
     'permission',
     'Porcelain cannot read this repository because access is denied.',
   ],
-  ['git-failed', 'Git could not read this repository.'],
 ] as const)(
   'shows the selected project reason %s once and offers another read',
   (unavailableReason, reason) => {

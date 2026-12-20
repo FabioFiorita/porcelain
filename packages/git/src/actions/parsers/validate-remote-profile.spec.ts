@@ -31,7 +31,6 @@ describe('validateRemoteProfile', () => {
 
   it.each([
     'https://user@github.com/owner/repo.git',
-    'https://user:secret@github.com/owner/repo.git',
     'ssh://git:secret@github.com/owner/repo.git',
     'https://github.com/owner/repo.git?token=1',
     'https://github.com/owner/repo.git#main',

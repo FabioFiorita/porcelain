@@ -29,6 +29,21 @@ export const setFilePreference = Atom.family(
               }),
             ),
             (_, answer) => Option.some(answer),
+            ({ preferences }) => {
+              const byPath = new Map(
+                preferences.map((entry) => [entry.path, entry]),
+              );
+              const next = {
+                path: input.path,
+                pinned: false,
+                hidden: false,
+                ...byPath.get(input.path),
+                [input.flag]: input.value,
+              };
+              if (next.hidden || next.pinned) byPath.set(input.path, next);
+              else byPath.delete(input.path);
+              return { preferences: [...byPath.values()] };
+            },
           );
         }),
       { concurrent: true },

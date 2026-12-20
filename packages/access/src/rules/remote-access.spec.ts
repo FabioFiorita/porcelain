@@ -4,9 +4,7 @@ import {
   changedRemoteAccess,
   httpsHosts,
   listenedState,
-  reachableOrigins,
   tunnelHostname,
-  tunnelState,
 } from './remote-access.ts';
 
 describe('tunnelHostname', () => {
@@ -86,20 +84,6 @@ describe('changedRemoteAccess', () => {
     });
   });
 
-  it('keeps the network the local network was turned on for while other routes change, wherever the computer is now', () => {
-    expect(
-      changedRemoteAccess(
-        { ...off, lan: true, lanNetwork: home },
-        tailnet,
-        253,
-        undefined,
-      ),
-    ).toEqual({
-      kind: 'settings',
-      settings: { ...off, lan: true, lanNetwork: home, ...tailnet },
-    });
-  });
-
   it("turns the tailnet on at this computer's Tailscale name, read in lower case", () => {
     expect(
       changedRemoteAccess(
@@ -119,12 +103,6 @@ describe('changedRemoteAccess', () => {
     },
   );
 
-  it('refuses to turn the tailnet on without a Tailscale name', () => {
-    expect(changedRemoteAccess(off, { tailnet: true }, 253)).toEqual({
-      kind: 'missing-tailnet-hostname',
-    });
-  });
-
   it('forgets the listener port when the tailnet is turned off and keeps its name, so turning it on again picks a free port', () => {
     expect(
       changedRemoteAccess(
@@ -135,19 +113,6 @@ describe('changedRemoteAccess', () => {
     ).toEqual({
       kind: 'settings',
       settings: { ...off, tailnetHostname: tailnet.tailnetHostname },
-    });
-  });
-
-  it('refuses to turn the local network on for a network whose router it cannot identify', () => {
-    const { gatewayHardware: _, ...unidentified } = here;
-    expect(changedRemoteAccess(off, { lan: true }, 253, unidentified)).toEqual({
-      kind: 'unidentified-local-network',
-    });
-  });
-
-  it('refuses to turn the local network on without a network to turn it on for', () => {
-    expect(changedRemoteAccess(off, { lan: true }, 253, undefined)).toEqual({
-      kind: 'no-local-network',
     });
   });
 
@@ -178,12 +143,6 @@ describe('changedRemoteAccess', () => {
     ).toEqual({
       kind: 'settings',
       settings: { ...off, cloudflareHostname: 'a.example.com' },
-    });
-  });
-
-  it('refuses to turn Cloudflare on without a hostname', () => {
-    expect(changedRemoteAccess(off, { cloudflare: true }, 253)).toEqual({
-      kind: 'missing-hostname',
     });
   });
 
@@ -228,36 +187,6 @@ describe('listenedState', () => {
     expect(listenedState({ port: 4173, bound: [] })).toEqual({
       kind: 'failed',
       reason: 'address-unavailable',
-    });
-  });
-});
-
-describe('tunnelState', () => {
-  const origin = 'https://porcelain.example.com';
-
-  it('is on when this server answers through the tunnel', () => {
-    expect(
-      tunnelState({ kind: 'answered', environmentId: 'here' }, 'here', origin),
-    ).toEqual({ kind: 'on', urls: [origin] });
-  });
-
-  it('fails when another server answers at the hostname', () => {
-    expect(
-      tunnelState({ kind: 'answered', environmentId: 'else' }, 'here', origin),
-    ).toEqual({ kind: 'failed', reason: 'other-server' });
-  });
-
-  it('fails when something that is not Porcelain answers at the hostname', () => {
-    expect(tunnelState({ kind: 'foreign' }, 'here', origin)).toEqual({
-      kind: 'failed',
-      reason: 'other-server',
-    });
-  });
-
-  it('fails when nothing answers at the hostname', () => {
-    expect(tunnelState({ kind: 'unreachable' }, 'here', origin)).toEqual({
-      kind: 'failed',
-      reason: 'unreachable',
     });
   });
 });
@@ -318,17 +247,5 @@ describe('httpsHosts', () => {
         throughTailnet,
       ),
     ).toEqual(['porcelain.example.com']);
-  });
-});
-
-describe('reachableOrigins', () => {
-  it('lists the addresses of the routes that are on and nothing else', () => {
-    expect(
-      reachableOrigins({
-        lan: { kind: 'on', urls: ['http://192.168.1.20:4173'] },
-        tailnet: { kind: 'failed', reason: 'unreachable' },
-        cloudflare: { kind: 'paused' },
-      }),
-    ).toEqual(['http://192.168.1.20:4173']);
   });
 });

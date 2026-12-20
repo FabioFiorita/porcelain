@@ -60,6 +60,9 @@ export type DocumentHeading = {
   title: ReactNode;
   titleLabel: string;
   after?: ReactNode;
+  embedded?: boolean;
+  folded?: boolean;
+  leading?: ReactNode;
 };
 
 export type ComparedBranch = AsyncResult.AsyncResult.Success<
@@ -351,7 +354,13 @@ function BranchDiffs({
   const uncommitted = overview?.changes.length ?? 0;
   const [first] = items;
   const singleHeader = heading !== undefined;
-  if (interaction.quiet === true && entries.length === 0 && diffs.pending)
+  const folded = heading?.folded === true;
+  if (
+    interaction.quiet === true &&
+    !folded &&
+    entries.length === 0 &&
+    diffs.pending
+  )
     return <ReservedCode count={reached.length} />;
 
   return (
@@ -360,7 +369,9 @@ function BranchDiffs({
         comments
         fullHeight={fullHeight}
         disableFileHeader={single}
-        readingColumn={!single && !singleHeader}
+        column={!single}
+        folded={folded}
+        gutters={!single && heading?.embedded !== true}
         scope={scope}
         context={context}
         interaction={interaction}
@@ -402,17 +413,18 @@ function BranchDiffs({
                   control(first, false)}
               </DocumentToolbar>
             );
-          if (singleHeader)
+          if (heading)
             return (
               <DocumentToolbar
                 inline
-                {...(heading
-                  ? { title: heading.title, titleLabel: heading.titleLabel }
-                  : { title: 'All changes' })}
+                title={heading.title}
+                titleLabel={heading.titleLabel}
+                embedded={heading.embedded}
+                leading={heading.leading}
                 subtitle={counted(items.length, 'file')}
               >
                 {collapseControl}
-                {heading?.after}
+                {heading.after}
               </DocumentToolbar>
             );
           return (
@@ -444,12 +456,14 @@ function BranchDiffs({
           />
         )}
       />
-      <ReadMoreFiles
-        more={more}
-        total={items.length}
-        pending={diffs.pending}
-        onReadMore={() => setShown(shown + DIFF_WINDOW_FILES)}
-      />
+      {!folded && (
+        <ReadMoreFiles
+          more={more}
+          total={items.length}
+          pending={diffs.pending}
+          onReadMore={() => setShown(shown + DIFF_WINDOW_FILES)}
+        />
+      )}
     </div>
   );
 }
@@ -476,7 +490,9 @@ function BranchHeader({
   const note = uncommitted > 0 && !singleHeader;
   if (!note && !failed && omitted.length === 0) return null;
   return (
-    <section className={cn('mx-4 mt-3 flex flex-col gap-3', single && 'mb-3')}>
+    <section
+      className={cn('mt-3 flex flex-col gap-3', single ? 'mx-4 mb-3' : 'pb-3')}
+    >
       {note && (
         <p className="text-2xs text-muted-foreground">
           Uncommitted changes are not part of the branch review. Review them

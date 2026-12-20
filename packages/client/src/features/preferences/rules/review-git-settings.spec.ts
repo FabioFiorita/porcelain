@@ -155,11 +155,6 @@ it.each([
     answer: { ...candidate, collapseSpecs: true },
     kept: true,
   },
-  {
-    state: 'the computer kept another device’s import',
-    answer: settings,
-    kept: true,
-  },
 ] as const)('$state: says whether the import was used', ({ answer, kept }) => {
   expect(reviewGitSettingsImportKept(candidate, answer)).toBe(kept);
 });

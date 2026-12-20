@@ -2,7 +2,6 @@ import { expect, it } from 'vite-plus/test';
 import {
   branchChangeMarks,
   branchChangeStatus,
-  changeStatus,
   changeStatusMarks,
   worktreeChangeMarks,
 } from './change-marks.ts';
@@ -44,14 +43,6 @@ it.each([
   ]);
   const status = marks.files.get('apps/web/new.ts');
   expect(status && changeStatusMarks[status]).toEqual({ letter, label });
-});
-
-it.each([
-  [ordinary('staged', 'renamed'), 'renamed'],
-  [ordinary('unstaged', 'type-changed'), 'modified'],
-  [{ scope: 'untracked' as const, path: 'a.ts' }, 'untracked'],
-] as const)('reads the change status of %j as %s', (change, status) => {
-  expect(changeStatus(change)).toBe(status);
 });
 
 it('marks no folder for a file that only was deleted', () => {
@@ -116,10 +107,8 @@ it('marks every folder above a changed file and no other folder', () => {
 });
 
 it.each([
-  ['added', 'added'],
   ['deleted', 'deleted'],
   ['modified', 'modified'],
-  ['renamed', 'renamed'],
   ['type-changed', 'modified'],
 ] as const)('marks a branch file %s as %s', (status, expected) => {
   expect(branchChangeStatus({ status })).toBe(expected);

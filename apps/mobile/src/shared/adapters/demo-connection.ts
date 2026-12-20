@@ -1,6 +1,5 @@
-import { Effect, Layer } from 'effect';
+import { Effect, type Layer } from 'effect';
 import { liveSessionState, openLiveConnection } from '@porcelain/client/live';
-import { OperationStorage } from '@porcelain/client/git-actions';
 import type { Remote } from '@porcelain/client/access/rules';
 import { secureRandomLayer } from './secure-random';
 import { createDemoTransport } from './demo-transport';
@@ -22,14 +21,7 @@ export function openDemoConnection(remote: Remote, memoMap: Layer.MemoMap) {
         connect: () => Effect.succeed({ subscribe: () => undefined }),
       },
     },
-    Layer.merge(
-      secureRandomLayer,
-      Layer.succeed(OperationStorage, {
-        read: () => Effect.succeed(null),
-        write: () => Effect.void,
-        clear: () => Effect.void,
-      }),
-    ),
+    secureRandomLayer,
     memoMap,
   );
 }

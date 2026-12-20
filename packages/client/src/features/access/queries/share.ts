@@ -55,12 +55,15 @@ function observe<A, E, R>(
 }
 function pollWhile<A, E, R>(
   runtime: Atom.AtomRuntime<R>,
-  read: Effect.Effect<AsyncResult.AsyncResult<A, E>, never, R>,
+  readWith: (
+    get: Atom.AtomContext,
+  ) => Effect.Effect<AsyncResult.AsyncResult<A, E>, never, R>,
   interval: number,
   settling: Effect.Effect<(answer: A | undefined) => boolean, never, R>,
 ) {
   const observation = runtime
     .atom((get) => {
+      const read = readWith(get);
       const previous = Option.flatMap(
         get.self<AsyncResult.AsyncResult<AsyncResult.AsyncResult<A, E>>>(),
         AsyncResult.value,
@@ -119,13 +122,14 @@ function deniedAsNull<A, E, R>(request: Effect.Effect<A, E, R>) {
 const pairedAccess = (connection: RuntimeConnection, polling: boolean) =>
   pollWhile(
     accessRuntime(connection),
-    accessObservation(
-      connection,
-      (snapshots) => snapshots.sharing,
-      deniedAsNull(
-        requestApi(connection, (api) => api.administration.listAccess()),
+    () =>
+      accessObservation(
+        connection,
+        (snapshots) => snapshots.sharing,
+        deniedAsNull(
+          requestApi(connection, (api) => api.administration.listAccess()),
+        ),
       ),
-    ),
     SHARING_REFRESH_MS,
     Effect.succeed(() => polling),
   );
@@ -138,44 +142,75 @@ export const readPairedAccessOnce = Atom.family(
 export const readRemoteAccess = Atom.family((connection: RuntimeConnection) =>
   pollWhile(
     accessRuntime(connection),
-    accessObservation(
-      connection,
-      (snapshots) => snapshots.remote,
-      deniedAsNull(
-        requestApi(connection, (api) => api.remoteAccess.readRemoteAccess()),
+    () =>
+      accessObservation(
+        connection,
+        (snapshots) => snapshots.remote,
+        deniedAsNull(
+          requestApi(connection, (api) => api.remoteAccess.readRemoteAccess()),
+        ),
       ),
-    ),
     REMOTE_ACCESS_SETTLING_POLL_MS,
     Effect.succeed(routesSettling),
   ),
 );
-export const readServiceUpdate = Atom.family((connection: RuntimeConnection) =>
-  pollWhile(
-    accessRuntime(connection),
-    accessObservation(
-      connection,
-      (snapshots) => snapshots.update,
-      requestApi(connection, (api) => api.serviceUpdates.readServiceUpdate()),
-    ),
-    SERVICE_UPDATE_POLL_MS,
-    Effect.gen(function* () {
-      const snapshots = yield* AccessSnapshots;
-      const previous = Option.getOrUndefined(yield* Ref.get(snapshots.update));
-      let target = previous?.running ? previous.last?.target : undefined;
-      return (answer: ReadServiceUpdateResponse | undefined) => {
-        if (answer?.managed !== true) return false;
-        if (answer.running) {
-          target = answer.last?.target;
-          return true;
-        }
-        return (
-          target !== undefined &&
-          answer.last?.stage === 'updated' &&
-          answer.last.target === target &&
-          answer.version === answer.last.from &&
-          answer.version !== target
+const serviceUpdateChecks = Atom.family((_: RuntimeConnection) => ({
+  asked: Atom.keepAlive(Atom.make(0)),
+  answered: Ref.makeUnsafe(0),
+}));
+export const checkServiceUpdate = Atom.family(
+  (connection: RuntimeConnection) => {
+    const checks = serviceUpdateChecks(connection);
+    return Atom.writable(
+      (get) => get(checks.asked),
+      (context, _asked: void) =>
+        context.set(checks.asked, context.get(checks.asked) + 1),
+    );
+  },
+);
+export const readServiceUpdate = Atom.family(
+  (connection: RuntimeConnection) => {
+    const checks = serviceUpdateChecks(connection);
+    return pollWhile(
+      accessRuntime(connection),
+      (get) => {
+        const asked = get(checks.asked);
+        return Effect.gen(function* () {
+          const answered = yield* Ref.getAndSet(checks.answered, asked);
+          const refresh = asked !== answered;
+          return yield* accessObservation(
+            connection,
+            (snapshots) => snapshots.update,
+            requestApi(connection, (api) =>
+              api.serviceUpdates.readServiceUpdate({
+                query: refresh ? { refresh: 'true' } : {},
+              }),
+            ),
+          );
+        });
+      },
+      SERVICE_UPDATE_POLL_MS,
+      Effect.gen(function* () {
+        const snapshots = yield* AccessSnapshots;
+        const previous = Option.getOrUndefined(
+          yield* Ref.get(snapshots.update),
         );
-      };
-    }),
-  ),
+        let target = previous?.running ? previous.last?.target : undefined;
+        return (answer: ReadServiceUpdateResponse | undefined) => {
+          if (answer?.managed !== true) return false;
+          if (answer.running) {
+            target = answer.last?.target;
+            return true;
+          }
+          return (
+            target !== undefined &&
+            answer.last?.stage === 'updated' &&
+            answer.last.target === target &&
+            answer.version === answer.last.from &&
+            answer.version !== target
+          );
+        };
+      }),
+    );
+  },
 );

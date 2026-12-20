@@ -2,7 +2,6 @@ import { Cause, Effect, Redacted, Schema } from 'effect';
 import {
   connectionRoutes,
   type ConnectionRoute,
-  operationJournalKey,
   type Remote,
 } from '@porcelain/client/access/rules';
 import {
@@ -29,7 +28,6 @@ const savedEnvironmentSchema = Schema.Array(
     environmentId: Schema.String.check(Schema.isMinLength(1)),
     name: Schema.String,
     alternateRoutes: Schema.optional(Schema.Array(savedRouteSchema)),
-    operationIdentity: Schema.optional(Schema.String),
   }),
 );
 const decode = Schema.decodeUnknownSync(savedEnvironmentSchema);
@@ -82,19 +80,11 @@ export function createEnvironmentStorage(host: CredentialStorageHost) {
             if (loaded) available.push(loaded);
             else missing.push(savedRoute(route));
           }
-          const operationIdentity =
-            remote.operationIdentity ??
-            JSON.stringify([
-              remote.environmentId,
-              remote.address,
-              remote.deviceId,
-            ]);
           const [primary, ...alternatives] = available;
           if (primary)
             remotes.push({
               environmentId: remote.environmentId,
               name: remote.name,
-              operationIdentity,
               ...primary,
               ...(alternatives.length ? { alternateRoutes: alternatives } : {}),
             });
@@ -102,7 +92,6 @@ export function createEnvironmentStorage(host: CredentialStorageHost) {
             missingCredentials.push({
               environmentId: remote.environmentId,
               name: remote.name,
-              operationIdentity,
               routes: missing,
             });
         }
@@ -135,9 +124,6 @@ export function createEnvironmentStorage(host: CredentialStorageHost) {
                 return {
                   environmentId,
                   name: remote?.name ?? missing?.name,
-                  operationIdentity: remote
-                    ? operationJournalKey(remote)
-                    : missing?.operationIdentity,
                   ...primary,
                   ...(alternatives.length
                     ? { alternateRoutes: alternatives }

@@ -89,13 +89,13 @@ test('All changes lists its files above the diff and marks them reviewed at desk
       .toEqual([repo.readme.path]);
 
     const notes = table.getByRole('button', {
-      name: 'notes.md +2 −0',
+      name: 'notes.md +2',
       exact: true,
     });
     await notes.click();
     await expect.element(notes).toHaveAttribute('aria-current', 'true');
     const readme = table.getByRole('button', {
-      name: `${repo.readme.path} +2 −0`,
+      name: `${repo.readme.path} +2`,
       exact: true,
     });
     await expect.element(readme).not.toHaveAttribute('aria-current');
@@ -140,9 +140,9 @@ test('All changes moves to the previous listed file while its diff is still load
     const currentRows = () => reviewLayout.currentChangeRows(table);
     await expect.poll(currentRows).toEqual(['README.md']);
     await table
-      .getByRole('button', { name: 'zz-notes.md +80 −0', exact: true })
+      .getByRole('button', { name: 'zz-notes.md +80', exact: true })
       .click();
-    await expect.poll(currentRows).toEqual(['zz-notes.md+80−0']);
+    await expect.poll(currentRows).toEqual(['zz-notes.md+80']);
     await userEvent.keyboard('K');
     await expect.poll(currentRows).toEqual(['README.md']);
     const code = workspace.getByRole('region', {
@@ -156,7 +156,7 @@ test('All changes moves to the previous listed file while its diff is still load
     await expect
       .element(code.getByText('A change to review.', { exact: true }))
       .toBeInViewport();
-    await expect.poll(currentRows).toEqual(['README.md+2−0']);
+    await expect.poll(currentRows).toEqual(['README.md+2']);
   } finally {
     held.release();
   }
@@ -179,7 +179,7 @@ test('All changes reopens a collapsed file from its table', async ({
   await expect.element(code).not.toBeInTheDocument();
   await workspace
     .getByRole('region', { name: '2 uncommitted changes', exact: true })
-    .getByRole('button', { name: `${repo.readme.path} +2 −0`, exact: true })
+    .getByRole('button', { name: `${repo.readme.path} +2`, exact: true })
     .click();
   await expect.element(code).toBeVisible();
 });
@@ -203,9 +203,9 @@ test('All changes keeps the selected file when an earlier diff finishes loading'
     });
     const currentRows = () => reviewLayout.currentChangeRows(table);
     await table
-      .getByRole('button', { name: 'zz-notes.md +1 −0', exact: true })
+      .getByRole('button', { name: 'zz-notes.md +1', exact: true })
       .click();
-    await expect.poll(currentRows).toEqual(['zz-notes.md+1−0']);
+    await expect.poll(currentRows).toEqual(['zz-notes.md+1']);
     held.release();
     await expect
       .element(
@@ -214,7 +214,7 @@ test('All changes keeps the selected file when an earlier diff finishes loading'
           .getByText('A change to review.', { exact: true }),
       )
       .toBeInTheDocument();
-    await expect.poll(currentRows).toEqual(['zz-notes.md+1−0']);
+    await expect.poll(currentRows).toEqual(['zz-notes.md+1']);
   } finally {
     held.release();
   }
@@ -399,7 +399,7 @@ test('Review never calls an untracked file unreadable while its text is being re
     await expect
       .element(
         app.page.getByRole('heading', {
-          name: 'No walkthrough yet.',
+          name: 'Changes to review',
           exact: true,
         }),
       )
@@ -437,7 +437,7 @@ test('a failed branch comparison never reads as no changes in Review', async ({
   await expect
     .element(
       app.page.getByRole('heading', {
-        name: 'No walkthrough yet.',
+        name: 'Changes to review',
         exact: true,
       }),
     )
@@ -690,12 +690,12 @@ test('moving to another file in All changes cancels a jump to a non-text file st
     await expect.element(notes).toBeInTheDocument();
     await table.getByRole('button', { name: /^logo\.png/ }).click();
     await userEvent.keyboard('K');
-    await expect.poll(currentRows).toEqual(['a-notes.md+1−0']);
+    await expect.poll(currentRows).toEqual(['a-notes.md+1']);
     held.release();
     const omitted = workspace.getByRole('listitem', { name: /^logo\.png: / });
     await expect.element(omitted).toBeInTheDocument();
     await expect.element(omitted).not.toHaveFocus();
-    await expect.poll(currentRows).toEqual(['a-notes.md+1−0']);
+    await expect.poll(currentRows).toEqual(['a-notes.md+1']);
   } finally {
     held.release();
   }

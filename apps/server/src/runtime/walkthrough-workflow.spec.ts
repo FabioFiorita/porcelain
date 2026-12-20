@@ -8,7 +8,6 @@ import { watch } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { Effect, Deferred, Layer, ManagedRuntime } from 'effect';
-import { WorkflowEngine } from 'effect/workflow';
 import { SqlClient } from 'effect/sql';
 import { NodeServices } from '@effect/platform-node';
 import { expect, it, onTestFinished } from 'vite-plus/test';
@@ -146,7 +145,6 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
   );
   const layers = WalkthroughWorkflow.layer.pipe(
     Layer.provideMerge(services),
-    Layer.provide(WorkflowEngine.layerMemory),
     Layer.provide(events),
     Layer.provide(
       Layer.mergeAll(

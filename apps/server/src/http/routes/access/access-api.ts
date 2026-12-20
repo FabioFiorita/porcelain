@@ -352,11 +352,15 @@ export function accessRoutes(useCases: AccessUseCases) {
     'serviceUpdates',
     (handlers) =>
       handlers
-        .handle('readServiceUpdate', () =>
+        .handle('readServiceUpdate', ({ query }) =>
           Effect.gen(function* () {
             const viewer = yield* RequestCaller;
             const { local } = yield* RequestConnection;
-            return yield* useCases.readServiceUpdate.execute({ viewer, local });
+            return yield* useCases.readServiceUpdate.execute({
+              viewer,
+              local,
+              refresh: query.refresh === 'true',
+            });
           }),
         )
         .handle('startServiceUpdate', ({ payload }) =>

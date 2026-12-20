@@ -6,7 +6,6 @@ import {
 } from '@porcelain/changes/services';
 import {
   type BeginGitActionInput,
-  type QueuedGitActionInput,
   type GitActionReceipt,
 } from '@porcelain/git-actions/models';
 import {
@@ -28,7 +27,7 @@ import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 export class RunQueuedGitActionUseCase extends Context.Service<
   RunQueuedGitActionUseCase,
   {
-    readonly execute: (input: QueuedGitActionInput) => Effect.Effect<void>;
+    readonly execute: (input: BeginGitActionInput) => Effect.Effect<void>;
   }
 >()('@porcelain/server/RunQueuedGitActionUseCase') {
   static readonly layer = Layer.effect(
@@ -171,7 +170,7 @@ export class RunQueuedGitActionUseCase extends Context.Service<
 
       return {
         execute: Effect.fn('RunQueuedGitActionUseCase.execute')(function* (
-          input: QueuedGitActionInput,
+          input: BeginGitActionInput,
         ) {
           const before = yield* readQueued.execute(input);
           if (
@@ -181,12 +180,9 @@ export class RunQueuedGitActionUseCase extends Context.Service<
             return;
           return yield* Effect.uninterruptibleMask((restore) =>
             Effect.gen(function* () {
-              if (input.kind === 'recover')
-                yield* interruptAdmitted(input, input.cause);
-              else
-                yield* restore(perform(input)).pipe(
-                  Effect.catchCause((cause) => interruptAdmitted(input, cause)),
-                );
+              yield* restore(perform(input)).pipe(
+                Effect.catchCause((cause) => interruptAdmitted(input, cause)),
+              );
               const after = yield* readQueued.execute(input);
               if (after.kind === 'unavailable') return;
               const { receipt } = after;

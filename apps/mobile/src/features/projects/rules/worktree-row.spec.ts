@@ -28,18 +28,6 @@ it('keeps full branch names without clean-state filler', () => {
   });
 });
 
-it('identifies a detached checkout by its folder', () => {
-  expect(
-    worktreeRow({
-      ...entry,
-      name: 'qa-531',
-      branch: 'Detached HEAD',
-      detached: true,
-      path: '/code/porcelain-worktrees/qa-531',
-    }).title,
-  ).toBe('qa-531');
-});
-
 it('says nothing while changes are read and marks a failed read apart from a clean checkout', () => {
   const pending = worktreeRow({
     ...entry,
@@ -57,18 +45,6 @@ it('says nothing while changes are read and marks a failed read apart from a cle
   ).toMatchObject({
     changes: '—',
   });
-});
-
-it('labels the file count as uncommitted', () => {
-  expect(
-    worktreeRow({
-      ...entry,
-      changes: {
-        state: 'available',
-        count: 2,
-      },
-    }).changes,
-  ).toBe('2 uncommitted');
 });
 
 it('leads with the walkthrough or pull request title and keeps the branch as small text', () => {

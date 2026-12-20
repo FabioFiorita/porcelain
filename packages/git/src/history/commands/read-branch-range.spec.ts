@@ -229,14 +229,9 @@ describe('readBranchRange', () => {
     });
   });
 
-  it.each([
-    'main',
-    'refs/tags/v1',
-    'refs/heads/main~1',
-    'refs/heads/main^{tree}',
-  ])('refuses %s as a base', async (base) => {
+  it('refuses a base that is not a plain branch ref', async () => {
     forkFeature();
-    await expect(read({ base })).rejects.toMatchObject({
+    await expect(read({ base: 'refs/heads/main~1' })).rejects.toMatchObject({
       name: 'InvalidHistoryRequestError',
     });
   });

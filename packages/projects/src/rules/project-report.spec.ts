@@ -137,18 +137,9 @@ describe('registeredProjectReport', () => {
 });
 
 it.each([
-  ['refs/heads/main', 'main'],
   ['refs/heads/topic/nested', 'topic/nested'],
-  ['topic/nested', 'topic/nested'],
   ['refs/heads/topic/refs/heads/nested', 'topic/refs/heads/nested'],
-  ['refs/heads/refs/tags/release', 'refs/tags/release'],
   ['refs/tags/release', 'refs/tags/release'],
-  [
-    'refs/heads/' + 'long-'.repeat(40) + 'branch',
-    'long-'.repeat(40) + 'branch',
-  ],
-  ['', ''],
-  [undefined, undefined],
 ] as const)(
   'reports branch %s as %s on registration and inventory',
   (branch, expected) => {

@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 import { nullableAsUndefined } from '../shared/schema.ts';
 import { fingerprintSchema } from '../shared/fingerprint.ts';
-import { gitActionSchema } from '../shared/git-action-receipt.ts';
 import { oidSchema } from '../shared/oid.ts';
 import { relativePathSchema } from '../shared/relative-path.ts';
 import { worktreeIdSchema } from '../shared/schema.ts';
@@ -28,17 +27,37 @@ export const readChangesResponseSchema = Schema.Struct({
   inProgress: nullableAsUndefined(Schema.Literals(['merge', 'rebase'])),
   mergeHeadOid: nullableAsUndefined(oidSchema),
   branch: nullableAsUndefined(gitBranchSummarySchema),
-  interrupted: Schema.optional(
-    Schema.Struct({
-      requestId: Schema.String.check(Schema.isUUID()),
-      action: gitActionSchema,
-    }),
-  ),
   changes: Schema.Array(fileChangeSchema).check(
     Schema.isMaxLength(CHANGED_PATHS),
   ),
   omittedChanges: Schema.optional(omittedChangesSchema),
 });
+
+const [tracked, untracked, unmerged] = gitChangeSchema.members;
+const comparisonSchema = Schema.Union([
+  Schema.Struct({
+    ...tracked.fields,
+    oldPath: Schema.optionalKey(tracked.fields.oldPath),
+    newPath: Schema.optionalKey(tracked.fields.newPath),
+    oldMode: Schema.optionalKey(tracked.fields.oldMode),
+    newMode: Schema.optionalKey(tracked.fields.newMode),
+    oldOid: Schema.optionalKey(tracked.fields.oldOid),
+    newOid: Schema.optionalKey(tracked.fields.newOid),
+    supported: Schema.optionalKey(tracked.fields.supported),
+  }),
+  untracked,
+  unmerged,
+]);
+export const changesPayloadSchema = Schema.Struct({
+  ...readChangesResponseSchema.fields,
+  changes: Schema.Array(
+    Schema.Struct({
+      ...fileChangeSchema.fields,
+      comparisons: Schema.Array(comparisonSchema).check(Schema.isMinLength(1)),
+    }),
+  ).check(Schema.isMaxLength(CHANGED_PATHS)),
+});
+export type ChangesPayload = typeof changesPayloadSchema.Type;
 
 export const readChangeDiffsRequestSchema = Schema.Struct({
   expectedStatusToken: fingerprintSchema,

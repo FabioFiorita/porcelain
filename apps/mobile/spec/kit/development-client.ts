@@ -7,6 +7,7 @@ import {
 } from 'node:fs';
 import { cp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createFingerprintAsync } from 'expo/fingerprint';
 import { buildIdentity } from '../../src/shared/rules/build-identity.ts';
@@ -32,7 +33,12 @@ function buildPaths(platform: MobilePlatform, projectRoot = mobileRoot) {
         marker: join(androidBuild, 'native-fingerprint'),
       };
 }
-const sharedClients = '/tmp/porcelain-development-clients';
+const sharedClients = join(
+  homedir(),
+  process.platform === 'darwin' ? 'Library/Caches' : '.cache',
+  'porcelain',
+  'development-clients',
+);
 const developerMenuFlags =
   '__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1';
 const androidSourcesOutsideTheIosClient = '**/android/**/*';

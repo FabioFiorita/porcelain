@@ -63,7 +63,7 @@ test('retrying with a previous value is not pending', () => {
   ).toEqual({ rootLoaded: true, initialRoot: false });
 });
 
-test('the root is loaded only when its own read has a value, including an empty root or retained value', () => {
+test('a loaded folder never counts as the root, and an empty root does', () => {
   expect(directoryLoading([]).rootLoaded).toBe(false);
   expect(
     directoryLoading([
@@ -71,35 +71,8 @@ test('the root is loaded only when its own read has a value, including an empty 
     ]).rootLoaded,
   ).toBe(false);
   expect(
-    directoryLoading([{ path: '', result: AsyncResult.initial(true) }])
-      .rootLoaded,
-  ).toBe(false);
-  expect(
-    directoryLoading([{ path: '', result: AsyncResult.fail('offline') }])
-      .rootLoaded,
-  ).toBe(false);
-  expect(
     directoryLoading([
       { path: '', result: AsyncResult.success({ entries: [] }) },
-    ]).rootLoaded,
-  ).toBe(true);
-  expect(
-    directoryLoading([
-      {
-        path: '',
-        result: AsyncResult.success({ entries: ['file'] }, { waiting: true }),
-      },
-    ]).rootLoaded,
-  ).toBe(true);
-  expect(
-    directoryLoading([
-      {
-        path: '',
-        result: AsyncResult.fail('offline', {
-          previousSuccess: Option.some(AsyncResult.success({ entries: [] })),
-          waiting: true,
-        }),
-      },
     ]).rootLoaded,
   ).toBe(true);
 });

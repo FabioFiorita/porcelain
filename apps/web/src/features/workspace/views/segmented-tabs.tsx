@@ -16,7 +16,7 @@ export function SegmentedTabs<Value extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn('shrink-0', className)}>
+    <div className={cn('w-full shrink-0', className)}>
       <Tabs
         value={value}
         onValueChange={(next: unknown) => {
@@ -26,11 +26,7 @@ export function SegmentedTabs<Value extends string>({
       >
         <TabsList aria-label={label} className="w-full">
           {options.map((option) => (
-            <TabsTrigger
-              key={option.value}
-              value={option.value}
-              className="min-w-0"
-            >
+            <TabsTrigger key={option.value} value={option.value}>
               {option.label}
             </TabsTrigger>
           ))}

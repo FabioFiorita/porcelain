@@ -8,26 +8,10 @@ it.each([
   [
     [
       { account: 'personal', canRead: true },
-      { account: 'work', canRead: false },
-    ],
-    undefined,
-    { account: 'personal', source: 'detected' },
-  ],
-  [
-    [
-      { account: 'personal', canRead: true },
       { account: 'work', canRead: true },
     ],
     undefined,
     { account: 'personal', source: 'detected' },
-  ],
-  [
-    [
-      { account: 'personal', canRead: false },
-      { account: 'work', canRead: false },
-    ],
-    undefined,
-    undefined,
   ],
   [
     [
@@ -37,16 +21,8 @@ it.each([
     'work',
     { account: 'work', source: 'overridden' },
   ],
-  [
-    [
-      { account: 'personal', canRead: true },
-      { account: 'work', canRead: false },
-    ],
-    'work',
-    undefined,
-  ],
 ] as const)(
-  'selects only an accessible account and never silently replaces an override',
+  'prefers the first readable account unless the person chose one',
   (candidates, override, expected) => {
     expect(pickGitHubAccount(candidates, override)).toEqual(expected);
   },

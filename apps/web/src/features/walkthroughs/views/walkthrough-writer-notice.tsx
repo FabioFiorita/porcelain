@@ -66,11 +66,9 @@ export function WalkthroughWriterRow({
   action,
   existingMessage,
   signedOut,
-  actionFirst = false,
 }: {
   document: DocumentProps;
   writer: WriterCheck;
-  actionFirst?: boolean;
   action?: WriterAction | undefined;
   existingMessage?: string | undefined;
   signedOut?: boolean | undefined;
@@ -84,7 +82,6 @@ export function WalkthroughWriterRow({
     <Button
       size="sm"
       variant={action.variant ?? 'outline'}
-      className={actionFirst ? 'order-first mr-1' : undefined}
       disabled={action.disabled}
       aria-description={action.description}
       onClick={action.onClick}
@@ -92,52 +89,29 @@ export function WalkthroughWriterRow({
       {action.label}
     </Button>
   );
-  if (recheck && !settings) {
-    const notice = (
-      <div
-        role={writer.failed ? 'alert' : 'status'}
-        className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted px-3 py-2"
-      >
-        <p className="flex min-w-0 flex-1 basis-56 items-start gap-2 text-ui text-foreground-2">
-          <CircleAlertIcon
-            aria-hidden
-            className="mt-0.75 size-3.5 shrink-0 text-muted-foreground"
-          />
+  if (recheck && !settings)
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <p
+          role={writer.failed ? 'alert' : 'status'}
+          className="flex min-w-0 items-start gap-1.5 text-caption text-muted-foreground"
+        >
+          <CircleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
           <span className="min-w-0 text-pretty">
             {reason ?? 'Sign in on the connected computer, then check again.'}
           </span>
         </p>
         <PendingButton
           pending={writer.checking}
-          variant={
-            action?.variant === 'default' && unavailable ? 'default' : 'outline'
-          }
+          variant="outline"
           size="sm"
           onClick={writer.refresh}
         >
           Check again
         </PendingButton>
+        {button}
       </div>
     );
-    const shown = action && !unavailable && (
-      <Button
-        size="sm"
-        variant={action.variant ?? 'outline'}
-        disabled={action.disabled}
-        aria-description={action.description}
-        onClick={action.onClick}
-      >
-        {action.label}
-      </Button>
-    );
-    return (
-      <div className="flex w-full min-w-0 flex-col items-start gap-2">
-        {actionFirst && shown}
-        {notice}
-        {!actionFirst && shown}
-      </div>
-    );
-  }
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
       {!writer.noWriters && (

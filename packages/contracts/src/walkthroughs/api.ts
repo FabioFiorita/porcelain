@@ -1,8 +1,9 @@
-import { Schema } from 'effect';
+import { Schema, SchemaTransformation } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api';
 import {
   walkthroughRunSchema as domainRunSchema,
   walkthroughContentSchema,
+  walkthroughBlockSchema,
   writerSchema,
   walkthroughModelSchema,
   writerProfileSchema,
@@ -47,9 +48,47 @@ export const changeWriterProfileSchema = Schema.Union([
   }),
 ]);
 export type ChangeWriterProfile = typeof changeWriterProfileSchema.Type;
+const fileList = walkthroughBlockSchema.members[2];
+const fileWire = Schema.Union([
+  fileList,
+  Schema.Struct({
+    kind: Schema.Literal('files'),
+    note: Schema.String,
+    paths: Schema.Array(Schema.String),
+  }),
+]);
+const files = fileWire.pipe(
+  Schema.decodeTo(
+    fileList,
+    SchemaTransformation.transform<typeof fileList.Type, typeof fileWire.Type>({
+      decode: (block) =>
+        'paths' in block
+          ? {
+              kind: 'files',
+              files: block.paths.map((path) => ({ path, note: block.note })),
+            }
+          : block,
+      encode: ({ files }) => {
+        const note = files[0]?.note;
+        return note !== undefined && files.every((file) => file.note === note)
+          ? { kind: 'files', note, paths: files.map((file) => file.path) }
+          : { kind: 'files', files };
+      },
+    }),
+  ),
+);
+const stop = walkthroughContentSchema.fields.stops.value;
 const readySchema = Schema.Struct({
   status: Schema.Literal('ready'),
-  content: walkthroughContentSchema,
+  content: Schema.Struct({
+    ...walkthroughContentSchema.fields,
+    stops: Schema.Array(
+      Schema.Struct({
+        ...stop.fields,
+        blocks: Schema.Array(Schema.Union([files, walkthroughBlockSchema])),
+      }),
+    ),
+  }),
   writtenAt: Schema.String,
   durationMs: Schema.Number,
   costUsd: nullableAsUndefined(Schema.Number),
@@ -92,11 +131,6 @@ const readWalkthroughQuerySchema = Schema.Struct({
   excerptNode: Schema.optional(Schema.String),
 });
 export type ReadWalkthroughQuery = typeof readWalkthroughQuerySchema.Type;
-const readWalkthroughHeadersSchema = Schema.Struct({
-  accept: Schema.optional(Schema.String),
-});
-export const CAPTURED_EXCERPT_ACCEPT =
-  'application/json, application/vnd.porcelain.captured-excerpt+json';
 export const readWalkthroughResponseSchema = Schema.Struct({
   walkthrough: nullableAsUndefined(walkthroughRunSchema),
   attempt: Schema.optional(walkthroughRunSchema),
@@ -191,7 +225,6 @@ export class WalkthroughsApi extends porcelainApi.add(
           disableCodecs: true,
           params: worktreeParamsSchema,
           query: readWalkthroughQuerySchema.fields,
-          headers: readWalkthroughHeadersSchema.fields,
           success: readWalkthroughResponseSchema,
           error: [...worktreeFailures, ...gitReadFailures],
         },

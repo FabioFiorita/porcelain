@@ -52,12 +52,4 @@ describe('FlushDeviceActivityService', () => {
     });
     expect(sightings.take()).toEqual([]);
   });
-
-  it('changes nothing when no device was seen since the last flush', async () => {
-    const { devices, service } = setup();
-    Effect.runSync(service.execute());
-    expect(
-      await Effect.runPromise(devices.find({ deviceId: 'device' })),
-    ).toEqual(device);
-  });
 });

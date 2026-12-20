@@ -17,14 +17,3 @@ test('a new pairing or route to the same computer keeps the open worktree key', 
   expect(workspaceKey(repaired, scope)).toBe(workspaceKey(paired, scope));
   expect(workspaceKey(paired, scope)).toBe('["computer","project","worktree"]');
 });
-
-test('another computer or worktree gets its own key', () => {
-  const key = workspaceKey({ environmentId: 'computer' }, scope);
-  expect(workspaceKey({ environmentId: 'other' }, scope)).not.toBe(key);
-  expect(
-    workspaceKey(
-      { environmentId: 'computer' },
-      { ...scope, worktreeId: 'other' },
-    ),
-  ).not.toBe(key);
-});

@@ -202,7 +202,7 @@ function serverResources(
             metadataIdentity,
             limits.projects.worktreeIds.length,
           );
-        const stores = yield* composeStores();
+        const stores = yield* composeStores(limits);
         const catalog = yield* WorktreeCatalogStore;
         const clock = yield* Clock.Clock;
         const laneContext = yield* Layer.build(Lanes.layer).pipe(
@@ -415,13 +415,6 @@ function serverResources(
             'automatic-walkthroughs',
             jobSequence([projects.scanInventory, walkthroughs.poll]),
             { atStart: true, every: Duration.minutes(5) },
-            logger,
-            observability,
-          ),
-          yield* makeIntervalJob(
-            'recover-interrupted-git-actions',
-            { execute: gitActions.gitActionWorkflow.recover },
-            { atStart: true },
             logger,
             observability,
           ),

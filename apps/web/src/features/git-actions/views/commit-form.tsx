@@ -1,3 +1,4 @@
+import { isTerminal } from '@porcelain/client/git-actions';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { AsyncResult } from 'effect/reactivity';
@@ -31,7 +32,6 @@ import {
   changedSinceLooked,
   gitErrorMessage,
   receiptFailed,
-  receiptSettled,
 } from '@porcelain/client/git-actions/rules';
 import { BranchTracking } from '@/features/history/index';
 import { branchTracking } from '@porcelain/client/history/rules';
@@ -196,7 +196,7 @@ export function CommitForm(
             Look again
           </Button>
         )}
-      {git.operation && !working && !(receipt && receiptSettled(receipt)) && (
+      {git.operation && !working && !(receipt && isTerminal(receipt)) && (
         <Button
           type="button"
           variant="outline"

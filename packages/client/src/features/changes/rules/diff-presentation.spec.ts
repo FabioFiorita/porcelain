@@ -1,28 +1,8 @@
 import { expect, it } from 'vite-plus/test';
-import {
-  diffUnavailableReason,
-  patchUnavailable,
-} from './diff-presentation.ts';
+import { diffUnavailableReason } from './diff-presentation.ts';
 
 const file = { oldMode: '100644', newMode: '100644' };
 const text = { kind: 'text', patch: '@@ -1 +1 @@\n-before\n+after' } as const;
-
-it.each([
-  [{ kind: 'binary' }, 'Binary change'],
-  [
-    { kind: 'metadata-only', patch: 'old mode 100644\nnew mode 100755' },
-    'No code change',
-  ],
-  [{ kind: 'omitted', reason: 'size-limit' }, 'Too large to show'],
-  [
-    { kind: 'omitted', reason: 'unsupported-encoding' },
-    'Unsupported text encoding',
-  ],
-  [{ kind: 'omitted', reason: 'unsupported-submodule' }, 'Submodule change'],
-  [text, undefined],
-] as const)('labels %j without inventing a preview', (content, label) => {
-  expect(patchUnavailable(content)).toBe(label);
-});
 
 it('names a submodule on either side before its patch is read or even when it reads as text', () => {
   expect([

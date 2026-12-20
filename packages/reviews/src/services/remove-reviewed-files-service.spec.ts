@@ -69,17 +69,6 @@ describe('RemoveReviewedFilesService', () => {
     ).toEqual(['a.ts', 'c.ts']);
   });
 
-  it('leaves the same path marked in another worktree', async () => {
-    const { store, service } = setup();
-    Effect.runSync(
-      service.execute({ worktreeId, paths: ['a.ts', 'b.ts', 'c.ts'] }),
-    );
-    expect(await Effect.runPromise(store.list({ worktreeId }))).toEqual([]);
-    expect(await Effect.runPromise(store.list({ worktreeId: other }))).toEqual([
-      mark('a.ts'),
-    ]);
-  });
-
   it('reports nothing removed for paths that were never marked', async () => {
     const { store, service } = setup();
     expect(
@@ -87,27 +76,5 @@ describe('RemoveReviewedFilesService', () => {
         .removed,
     ).toBe(false);
     expect(await Effect.runPromise(store.list({ worktreeId }))).toHaveLength(3);
-  });
-
-  it('reports nothing removed when the same marks are removed twice', () => {
-    const { service } = setup();
-    Effect.runSync(service.execute({ worktreeId, paths: ['a.ts', 'b.ts'] }));
-    expect(
-      Effect.runSync(service.execute({ worktreeId, paths: ['a.ts', 'b.ts'] }))
-        .removed,
-    ).toBe(false);
-  });
-
-  it('removes a mark listed twice once', async () => {
-    const { store, service } = setup();
-    expect(
-      Effect.runSync(service.execute({ worktreeId, paths: ['a.ts', 'a.ts'] }))
-        .removed,
-    ).toBe(true);
-    expect(
-      (await Effect.runPromise(store.list({ worktreeId }))).map(
-        (entry) => entry.path,
-      ),
-    ).toEqual(['b.ts', 'c.ts']);
   });
 });

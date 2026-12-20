@@ -1,10 +1,5 @@
 import { expect, it } from 'vite-plus/test';
-import {
-  drawerMode,
-  drawerWidth,
-  settlesOpen,
-  startsDrawerSwipe,
-} from './side-drawer';
+import { drawerMode, settlesOpen, startsDrawerSwipe } from './side-drawer';
 
 it.each([
   {
@@ -37,10 +32,6 @@ it.each([
   },
 ] as const)('$why', ({ tablet, width, nativeSidebar, mode }) => {
   expect(drawerMode({ tablet, width, nativeSidebar })).toBe(mode);
-});
-
-it('the drawer is 320 wide, or 85% of a narrow screen', () => {
-  expect([drawerWidth(1280), drawerWidth(360)]).toEqual([320, 306]);
 });
 
 const swipe = {

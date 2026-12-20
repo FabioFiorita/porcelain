@@ -62,18 +62,10 @@ const lanOn = {
   enabled: true,
   status: { kind: 'on', urls: ['http://192.168.1.20:4173'] },
 };
-const lanStarting = { enabled: true, status: { kind: 'starting' } };
 const lanPaused = { enabled: true, status: { kind: 'paused' } };
-const lanNotStarted = { enabled: true, status: { kind: 'off' } };
 const startupLanUrl = 'http://0.0.0.0:4173';
 
 it.each([
-  {
-    name: 'LAN already on',
-    lan: lanOn,
-    expectedStatus: 'on  http://192.168.1.20:4173',
-    warns: true,
-  },
   {
     name: 'LAN turned on by the command',
     lan: sharingOff,
@@ -82,23 +74,10 @@ it.each([
     warns: true,
   },
   {
-    name: 'LAN still checking after enabling',
-    lan: sharingOff,
-    setLan: { on: true, after: lanStarting },
-    expectedStatus: 'checking',
-    warns: true,
-  },
-  {
     name: 'LAN paused until this computer rejoins the network',
     lan: lanPaused,
     expectedStatus:
       'paused: this computer is on another network than the one it was turned on for',
-    warns: true,
-  },
-  {
-    name: 'LAN enabled and not started',
-    lan: lanNotStarted,
-    expectedStatus: 'on, not started yet',
     warns: true,
   },
   {

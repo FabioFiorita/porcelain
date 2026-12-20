@@ -13,7 +13,6 @@ export {
   expectationFor,
   gitErrorMessage,
   receiptFailed,
-  receiptSettled,
   receiptWords,
   type GitNotice,
 } from './feedback.ts';

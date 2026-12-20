@@ -1,3 +1,4 @@
+import type { ReadChangesResponse } from '@porcelain/contracts/changes';
 import { Effect } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
@@ -14,14 +15,35 @@ import {
 export const readChangesSnapshot = Effect.fn('Changes.readSnapshot')(
   function* ({ connection, scope }: WorktreeSelection) {
     const answer = yield* requestApi(connection, (api) =>
-      api.changes.readChanges({ params: { worktreeId: scope.worktreeId } }),
+      api.changes.readChanges({
+        params: { worktreeId: scope.worktreeId },
+      }),
     );
     yield* currentAnswerEffect(
       connection,
       answer.environmentId === connection.environmentId &&
         answer.worktreeId === scope.worktreeId,
     );
-    return answer;
+    return {
+      ...answer,
+      changes: answer.changes.map((file) => ({
+        ...file,
+        comparisons: file.comparisons.map((change) => {
+          if (change.scope === 'untracked' || change.scope === 'unmerged')
+            return change;
+          return {
+            ...change,
+            oldPath: 'oldPath' in change ? change.oldPath : file.path,
+            newPath: 'newPath' in change ? change.newPath : file.path,
+            oldMode: change.oldMode ?? '100644',
+            newMode: change.newMode ?? '100644',
+            oldOid: change.oldOid,
+            newOid: change.newOid,
+            supported: change.supported ?? true,
+          };
+        }),
+      })),
+    } satisfies ReadChangesResponse;
   },
 );
 

@@ -881,9 +881,6 @@ importers:
       '@porcelain/access':
         specifier: workspace:*
         version: link:../access
-      '@porcelain/git-actions':
-        specifier: workspace:*
-        version: link:../git-actions
       '@porcelain/projects':
         specifier: workspace:*
         version: link:../projects

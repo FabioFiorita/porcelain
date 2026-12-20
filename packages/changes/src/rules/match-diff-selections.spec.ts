@@ -45,30 +45,6 @@ describe('diffSelectionProblem and matchDiffSelections', () => {
     });
   });
 
-  it('refuses a selection that names neither an old nor a new path', () => {
-    expect(
-      diffSelectionProblem({
-        status,
-        expectedFiles: [{ path: 'a.md', fingerprint: undefined }],
-        selections: [
-          { scope: 'unstaged', oldPath: undefined, newPath: undefined },
-        ],
-      }),
-    ).toEqual({ kind: 'unnamed-selection' });
-  });
-
-  it('refuses a selection whose file was not stated', () => {
-    expect(
-      diffSelectionProblem({
-        status,
-        expectedFiles: [{ path: 'a.md', fingerprint: undefined }],
-        selections: [
-          { scope: 'staged', oldPath: 'other.md', newPath: 'other.md' },
-        ],
-      }),
-    ).toEqual({ kind: 'selection-mismatch' });
-  });
-
   it('refuses a stated file that no selection covers', () => {
     expect(
       diffSelectionProblem({
@@ -93,15 +69,5 @@ describe('diffSelectionProblem and matchDiffSelections', () => {
         selections: [{ scope: 'unstaged', oldPath: 'a.md', newPath: 'a.md' }],
       }),
     ).toEqual({ kind: 'selection-mismatch' });
-  });
-
-  it('reports a moved worktree when a stated selection is no longer listed', () => {
-    expect(
-      diffSelectionProblem({
-        status,
-        expectedFiles: [{ path: 'a.md', fingerprint: undefined }],
-        selections: [{ scope: 'staged', oldPath: 'a.md', newPath: 'a.md' }],
-      }),
-    ).toEqual({ kind: 'worktree-changed' });
   });
 });

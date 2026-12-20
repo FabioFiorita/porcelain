@@ -44,18 +44,20 @@ describe('appRequestRefusal', () => {
     ).toBe('Unknown desktop origin');
   });
 
-  it.each(['null', 'https://evil.example', 'porcelain://elsewhere'])(
-    'refuses a request whose Origin is opaque or foreign: %s',
-    (origin) => {
-      expect(
-        appRequestRefusal({
-          url: 'porcelain://app/api/inventory',
-          origin,
-          initiatorOrigin: 'porcelain://app',
-        }),
-      ).toBe('Unknown desktop origin');
-    },
-  );
+  it.each([
+    'null',
+    'https://evil.example',
+    'porcelain://elsewhere',
+    'porcelain://app.evil',
+  ])('refuses a request whose Origin is opaque or foreign: %s', (origin) => {
+    expect(
+      appRequestRefusal({
+        url: 'porcelain://app/api/inventory',
+        origin,
+        initiatorOrigin: 'porcelain://app',
+      }),
+    ).toBe('Unknown desktop origin');
+  });
 
   it.each(['null', 'https://evil.example', 'http://127.0.0.1:4321'])(
     'refuses a navigation a sandboxed or foreign document starts even without an Origin header: %s',

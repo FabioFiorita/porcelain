@@ -5,78 +5,33 @@ description: Verify disposable Porcelain Dev in real Electron on Linux or macOS 
 
 # Desktop verification
 
-The launcher stages unpackaged Porcelain Dev with a disposable profile and sample Git repository; drive its renderer and native shell.
+Drive only the disposable Porcelain Dev instance started here. Linux covers shared renderer, bridge, project registration, navigation and shutdown. Use macOS for Keychain, Mac menus and sheets, Dock and window transitions.
 
-Use Linux for shared renderer, trusted bridge, project registration, local navigation and shutdown journeys. Use macOS when the changed behavior depends on its native shell or Keychain; an unrelated shared UI change does not require another Mac run. The driver controls the instance this skill prepares; it does not launch a replacement app or own a second profile.
+## Start
 
-`C=.agents/skills/desktop-verify/scripts/cli`, from the checkout root. Run `$C` alone for help. Use `doctor`, then `start`; the card supplies the remaining lifecycle commands.
-
-## Start and connect
+Read [the index](features/README.md) and feature map. Linux needs Electron and a display. If needed run `xvfb-run -a sh` and keep that shell open through stop. Run scripts entirely inside one Xvfb invocation.
 
 ```sh
-$C doctor
-$C start
-```
-
-The short card prints server/web/WebSocket URLs, the exact pairing command, evidence and stop commands, renderer URL/CDP, and the lifecycle entry point. Private `connection.json` contains build identity, fixture paths, owner socket, credential file paths, app/server PIDs, staged path, disposable profile, launch-options file and platform capabilities. Launch options contain inherited environment values: keep that file private and never attach it to a PR.
-
-The app uses an isolated home and removes host provider credentials and configuration variables. Coding CLI lookup is explicitly disabled by default, even after login-shell PATH restoration. In-process journeys can supply an absolute `codingToolDirectory` containing only their fixture executables; missing executables never fall back to PATH.
-
-For a ready Walkthrough in desktop-mode web views, use the web verification CLI with `start --desktop --walkthrough-sample`. The native launcher below keeps its unregistered fixture for folder-picker proof.
-
-The sample repository starts unregistered so the real folder-picker journey can prove registration. `fixtures.projectId` and `worktreeId` are empty until a project is opened; read `/api/inventory` through the app renderer for its IDs. The app's local server credential remains in the app host's memory. `credentialFiles.remoteEncrypted` names the disposable encrypted remote-store file, which may not exist yet.
-
-Use the published renderer CDP endpoint with a browser tool that supports attachment, or Computer Use on the exact development app identity. With agent-browser, attach with `pnpm --dir .agents/skills exec agent-browser --session desktop-<instance> connect <card.rendererCdpEndpoint>`, switch with `tab` to the page whose URL equals `card.rendererUrl`, and drive it as the [web reference](../web-verify/references/agent-browser.md) shows. Run `close` after the journey; it detaches without quitting Porcelain Dev.
-
-Do not pair or navigate this renderer as an ordinary HTTP browser: it uses `porcelain://app` and the app's trusted bridge. Direct HTTP/WebSocket clients must pair against the disposable server and use the origins in the card. For protocol/auth/content-type details, read `server-verify/SKILL.md`.
-
-## Main process and bridge
-
-A CDP renderer connection does not expose Electron's main process. For menus, BrowserWindow and bridge journeys, run an in-process script from this checkout and import `startDesktop` from `.agents/skills/desktop-verify/scripts/start.ts`. It returns `{ electron, card, stop }`. `electron.evaluate(({ app, BrowserWindow }, arg) => …, arg)` runs a typed function in the main process over its Node inspector and returns the JSON result; `electron.window(url => …)` waits for a renderer window and returns one whose `evaluate` runs in that page; `electron.process` is the app's child process.
-
-```ts
-const evidenceDirectory = await mkdtemp('/tmp/porcelain-desktop-evidence-');
-const opened = await startDesktop({
-  id: '1234abcd',
-  evidenceDirectory,
-});
-try {
-  const windows = await opened.electron.evaluate(
-    ({ BrowserWindow }) => BrowserWindow.getAllWindows().length,
-  );
-} finally {
-  await opened.stop();
-}
-```
-
-The lifecycle owns its temporary workspace, including the staged app, profile and launch-options file; a confirmed stop removes them together. The caller chooses and retains the separate evidence directory. The CLI supervisor calls this same entry point. The in-process caller owns `stop()`; its card's CLI stop/status commands belong to registered CLI instances only. Read `electron.process` if the journey needs its exit code. Do not re-launch from the options file while the instance is running. A new lifecycle creates a fresh profile; regression fixtures prove restart persistence.
-
-## Native sheets and feature evidence
-
-Read `features/README.md`, then the feature map. Use Computer Use for the actual macOS folder sheet. Picker regression tests substitute answers to prove bridge behavior; report them separately from observing a real sheet.
-
-Follow the [shared evidence reference](../verify-core/evidence.md). `status --instance <id>` reads passive CDP targets and captured identity/staleness. Keep one instance per surface while iterating; stop/start after source changes. A map-only edit needs no restart.
-
-## Linux and macOS boundaries
-
-Linux needs Electron and a display. Use a desktop session or open an Xvfb shell:
-
-```sh
-xvfb-run -a sh
 C=.agents/skills/desktop-verify/scripts/cli
 $C doctor
 $C start
 ```
 
-Keep that shell open while driving the renderer. Run the card's stop command before exiting it. For a script, put start, renderer checks and stop inside the same `xvfb-run` invocation. If `doctor` reports missing Electron, run the normal project install.
+Run `$C` for help. Use the normal project install for missing Electron. Keep `connection.json` and the launch options private, including inherited environment values. The isolated home excludes host provider credentials. Only fixture executables in an explicit absolute `codingToolDirectory` are available.
 
-Linux can prove the shared renderer and bridge through real Electron, including removable power-event subscriptions, trusted IPC refusal, substituted picker answers, local pages and shutdown. Emitted power events prove delivery, not physical sleep/wake. A substituted picker answer proves the bridge, not the native dialog.
+The sample repository starts unregistered. Open it with the picker, then read project and worktree IDs from `/api/inventory` through the renderer. For a ready Walkthrough without native proof use web verification with `start --desktop --walkthrough-sample`.
 
-An OS accessibility driver additionally needs the accessibility bus and a window manager in the same owned graphical session; a display alone is insufficient. Select the exact disposable process/window and retain the resulting app state. Unsupported native dialogs or actions remain explicit gaps; use the renderer and main-process handles for supported journeys.
+## Drive the app
 
-Keychain, macOS menus/sheets, Dock and Mac window transitions require macOS. Encrypted persistence needs a real supported encrypted store; never enable plaintext storage to make Linux proof pass. On macOS, Keychain writes need the logged-in session; full screen needs an unlocked screen. If Computer Use is unavailable, report bridge proof only and leave real-sheet assurance open.
+Attach to the published renderer CDP endpoint with `pnpm --dir .agents/skills exec agent-browser --session desktop-<instance> connect <card.rendererCdpEndpoint>`. Use `tab` to select the exact `card.rendererUrl`, follow the [web reference](../web-verify/references/agent-browser.md), then `close` to detach. The renderer uses `porcelain://app` and the trusted bridge. Never pair or navigate it as an HTTP browser. Separate HTTP and WebSocket clients must [pair with the disposable server](../server-verify/SKILL.md) using the card's origins.
 
-## Stop and regressions
+For menus, BrowserWindow and IPC use [startDesktop and the main-process inspector](references/main-process.md). Always await `stop()` in `finally`. A new launch gets a fresh profile. Use regression fixtures for restart persistence.
+
+Use Computer Use on the exact development window for a real Mac folder sheet. Accessibility needs a bus and window manager in the same owned session. Report substituted picker answers and emitted power events as bridge proof only. Name any unobserved dialogs or physical sleep/wake gaps. Keychain writes need a logged-in session, full screen an unlocked display. Never enable plaintext storage to prove encrypted persistence.
+
+## Stop and verify
+
+Follow the [shared evidence reference](../verify-core/evidence.md). Restart after source changes. Map edits need no restart.
 
 ```sh
 $C status --instance <id>
@@ -85,8 +40,6 @@ $C stop --instance <id>
 $C evidence --instance <id>
 ```
 
-Stop checks captured process ownership, removes private runtime data and keeps evidence (`supervisor.log`, `electron.log`, `server.log`, stop outcome). Repeated confirmed stops are safe. Incomplete shutdown exits nonzero and retains private state; inspect the report. No idle expiry; quit also stops a registered instance.
+Stop removes owned runtime data and keeps logs and evidence. Inspect incomplete shutdown before retrying. Registered instances have no idle expiry and stop on quit.
 
-Run changed tests by name plus the map's named test for the changed feature. Packaged launch-refusal and build settings are covered by their unit specs; signing/fuse assurance belongs to release verification.
-
-The desktop E2E `portable` project runs on Linux and macOS. The `macos` project retains tests tagged `@macos` and is available on macOS only; the default Mac run executes both. On Linux, run a named file through `xvfb-run -a pnpm --filter @porcelain/desktop test:e2e <file> --project portable`. Report the selected project and named tests separately from a live-driven journey. The full native Mac suite stays in CI.
+Run changed tests and the map's named test. Report tests separately from live journeys. On Linux use `xvfb-run -a pnpm --filter @porcelain/desktop test:e2e <file> --project portable`. Mac defaults to both portable and macos projects. Run affected `@macos` tests on a Mac because CI runs them only at promotion. Unit specs cover packaged launch refusal and build settings. Verify signing and fuses at release.

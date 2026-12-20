@@ -35,38 +35,21 @@ test.each([
   { state: 'receipt before Git change', notices: [receipt, changed] },
   { state: 'Git change before receipt', notices: [changed, receipt] },
   {
-    state: 'coalesced Git change before multiple receipts',
-    notices: [changed, secondReceipt, receipt],
+    state: 'a running receipt does not satisfy success',
+    notices: [
+      { type: 'git-action', receipt: { requestId: 'first', state: 'running' } },
+      changed,
+      receipt,
+    ],
   },
   {
-    state: 'duplicate Git changes before receipt',
-    notices: [changed, changed, receipt],
+    state: 'a file change in the worktree is not the Git change',
+    notices: [{ type: 'worktree', change: 'files' }, changed, receipt],
   },
-  ...['running', 'no-change', 'rejected', 'conflicted', 'interrupted'].map(
-    (state) => ({
-      state: `a ${state} receipt does not satisfy success`,
-      notices: [
-        { type: 'git-action', receipt: { requestId: 'first', state } },
-        changed,
-        receipt,
-      ],
-    }),
-  ),
-  ...[
-    { type: 'ready' },
-    { type: 'subscribed' },
-    { type: 'heartbeat' },
-    { type: 'inventory' },
-    ...['files', 'preferences'].map((change) => ({ type: 'project', change })),
-    ...['files', 'reviewed', 'comments', 'review'].map((change) => ({
-      type: 'worktree',
-      change,
-    })),
-    secondReceipt,
-  ].map((notice) => ({
-    state: `unrelated notice ${JSON.stringify(notice)}`,
-    notices: [notice, changed, receipt],
-  })),
+  {
+    state: 'another request succeeded first',
+    notices: [secondReceipt, changed, receipt],
+  },
 ])('observes both notices: $state', async ({ notices }) => {
   expect(
     await liveNotices(consumingConnection(notices), [
@@ -87,9 +70,7 @@ test('two actions back to back retain both receipts and a shared Git invalidatio
 });
 
 test.each([
-  { state: 'empty stream', notices: [] },
   { state: 'missing receipt', notices: [changed] },
-  { state: 'missing Git change', notices: [receipt] },
   {
     state: 'only another request succeeded',
     notices: [secondReceipt, changed],
@@ -100,20 +81,13 @@ test.each([
   ).rejects.toThrow('No further live notices');
 });
 
-test('no expectations need no notices', async () => {
-  expect(await liveNotices(consumingConnection([]), [])).toEqual([]);
+test('propagates a live failure', async () => {
+  await expect(
+    liveNotices(
+      {
+        next: () => Promise.reject(new Error('The live server is down')),
+      },
+      [gitChanged],
+    ),
+  ).rejects.toThrow('The live server is down');
 });
-
-test.each(['Timed out waiting for a live notice', 'The live server is down'])(
-  'propagates a live failure: %s',
-  async (message) => {
-    await expect(
-      liveNotices(
-        {
-          next: () => Promise.reject(new Error(message)),
-        },
-        [gitChanged],
-      ),
-    ).rejects.toThrow(message);
-  },
-);

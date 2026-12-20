@@ -1,4 +1,3 @@
-export { InterruptedActionNotice } from './views/interrupted-action-notice';
 export { ConflictGuidance } from './views/conflict-guidance';
 export { DiscardButton } from './views/discard';
 export { GitButton } from './views/git-button';

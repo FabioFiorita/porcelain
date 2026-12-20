@@ -12,6 +12,8 @@ export {
   readChangeDiffsResponseSchema,
   readChangeLinesResponseSchema,
   readChangesResponseSchema,
+  changesPayloadSchema,
+  type ChangesPayload,
   type ReadChangeDiffsRequest,
   type ReadChangeDiffsResponse,
   type ReadChangeLinesQuery,

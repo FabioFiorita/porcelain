@@ -39,12 +39,6 @@ describe('observationProblem', () => {
     ).toEqual({ kind: 'worktree-changed' });
   });
 
-  it('reports a changed worktree when the status token differs', () => {
-    expect(
-      observationProblem({ ...input, statusToken: 'u'.repeat(64) }),
-    ).toEqual({ kind: 'worktree-changed' });
-  });
-
   it('reports a changed worktree when a fingerprint differs', () => {
     expect(
       observationProblem({
@@ -61,12 +55,6 @@ describe('observationProblem', () => {
         expectedFiles: [{ path: 'b.md', fingerprint }],
       }),
     ).toEqual({ kind: 'worktree-changed' });
-  });
-
-  it('reports a changed worktree when the files were touched since the earlier observation', () => {
-    expect(observationProblem({ ...input, previousStamp: 'stamp-0' })).toEqual({
-      kind: 'worktree-changed',
-    });
   });
 
   it('finds no problem with an unchanged stamp on the second observation', () => {

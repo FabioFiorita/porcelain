@@ -22,7 +22,6 @@ import {
 import {
   type GitActionReceipt,
   type GitActionReceiptView,
-  type FinishedGitAction,
 } from '@porcelain/git-actions/models';
 import {
   BeginGitActionService,
@@ -35,7 +34,6 @@ import {
 } from '@porcelain/git-actions/services';
 import { type ListedWorktree } from '@porcelain/projects/models';
 import {
-  Cause,
   Context,
   Deferred,
   Effect,
@@ -57,7 +55,6 @@ import { RunQueuedGitActionUseCase } from './run-queued-git-action.ts';
 
 class Receipts implements GitActionReceiptStore {
   private readonly rows = new Map<string, GitActionReceipt>();
-  private readonly queued = new Set<string>();
   read({ requestId }: { requestId: string }) {
     return Effect.sync(() => {
       const row = this.rows.get(requestId);
@@ -73,38 +70,14 @@ class Receipts implements GitActionReceiptStore {
         }),
         onNone: () => {
           this.rows.set(row.requestId, structuredClone(row));
-          this.queued.add(row.requestId);
           return { kind: 'inserted' };
         },
       }),
     );
   }
-  claimExecution(input: { requestId: string }) {
-    return Effect.sync(() => this.queued.delete(input.requestId));
-  }
   save(row: GitActionReceipt) {
     return Effect.sync(() => {
       this.rows.set(row.requestId, structuredClone(row));
-    });
-  }
-  running() {
-    return Effect.sync(() => {
-      return [...this.rows.values()].filter((row) => row.state === 'running');
-    });
-  }
-  latestInterrupted(): Effect.Effect<GitActionReceipt | undefined> {
-    return Effect.sync(() => {
-      return undefined;
-    });
-  }
-  finished(): Effect.Effect<FinishedGitAction[]> {
-    return Effect.sync(() => {
-      return [];
-    });
-  }
-  remove({ requestIds }: { requestIds: string[] }) {
-    return Effect.sync(() => {
-      requestIds.forEach((id) => this.rows.delete(id));
     });
   }
 }
@@ -123,7 +96,6 @@ const worktree: ListedWorktree = {
 };
 const requestId = '8d349263-380b-4f05-946c-09f8220e5c93';
 const input = {
-  kind: 'run' as const,
   requestId,
   acceptedAt: '2026-10-05T05:00:00.000Z',
 };
@@ -303,7 +275,7 @@ const fixture = Effect.fn(function* (progress?: string) {
 });
 
 it.effect(
-  'executes a queued request once and refuses duplicate execution after its outcome is durable',
+  'executes a queued request once and refuses duplicate execution after its outcome is recorded',
   () =>
     Effect.gen(function* () {
       const test = yield* fixture();
@@ -327,30 +299,7 @@ it.effect(
 );
 
 it.effect(
-  'refuses a previously started durable request instead of replaying Git IO',
-  () =>
-    Effect.gen(function* () {
-      const test = yield* fixture();
-      try {
-        expect(yield* test.receipts.claimExecution({ requestId })).toBe(true);
-        yield* test.useCase.execute(input);
-        expect(test.calls()).toBe(0);
-        expect(yield* test.receipts.read({ requestId })).toMatchObject({
-          state: 'interrupted',
-          reason: 'OUTCOME_UNKNOWN',
-        });
-        expect(test.notifications.map((receipt) => receipt.state)).toEqual([
-          'interrupted',
-        ]);
-      } finally {
-        yield* Deferred.succeed(test.cleanup, undefined);
-        yield* test.lanes.close();
-      }
-    }),
-);
-
-it.effect(
-  'refuses a stale accepted timestamp before claiming or executing the request',
+  'refuses a stale accepted timestamp before executing the request',
   () =>
     Effect.gen(function* () {
       const test = yield* fixture();
@@ -365,34 +314,6 @@ it.effect(
           state: 'running',
           acceptedAt: '2026-10-05T05:00:00.000Z',
         });
-        expect(yield* test.receipts.claimExecution({ requestId })).toBe(true);
-      } finally {
-        yield* Deferred.succeed(test.cleanup, undefined);
-        yield* test.lanes.close();
-      }
-    }),
-);
-
-it.effect(
-  'settles a cached native activity defect without replaying Git IO',
-  () =>
-    Effect.gen(function* () {
-      const test = yield* fixture();
-      try {
-        yield* test.useCase.execute({
-          ...input,
-          kind: 'recover',
-          cause: Cause.die(new Error('cached activity defect')),
-        });
-        expect(test.calls()).toBe(0);
-        expect(yield* test.receipts.read({ requestId })).toMatchObject({
-          state: 'interrupted',
-          reason: 'OUTCOME_UNKNOWN',
-        });
-        expect(test.notifications.map((receipt) => receipt.state)).toEqual([
-          'interrupted',
-        ]);
-        expect(test.failures).toHaveLength(1);
       } finally {
         yield* Deferred.succeed(test.cleanup, undefined);
         yield* test.lanes.close();

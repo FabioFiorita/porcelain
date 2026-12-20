@@ -33,9 +33,9 @@ Preconditions: [surface baseline](README.md).
    Expect: dialog "Pop stash" is gone; README.md is listed again. `git -C "$REPO" stash list` prints nothing and `tail -1 "$REPO/README.md"` prints `A change to review.`
 
 10. Click button `Git actions`, then click menuitem `/^Stash changes/`
-   Expect: dialog "Stash changes" with button "Stash changes" enabled, no `status` "succeeded" and no button "Check outcome": the dialog starts fresh.
+    Expect: dialog "Stash changes" with button "Stash changes" enabled, no `status` "succeeded" and no button "Check outcome": the dialog starts fresh.
 11. Click button `Stash changes`, Press `Escape`, click button `Git actions`, click menuitem `/^Pop stash/`
-   Expect: dialog "Pop stash" with button "Pop stash" enabled, no `status` "succeeded" and no button "Check outcome", although the pop of step 8 succeeded in this page.
+    Expect: dialog "Pop stash" with button "Pop stash" enabled, no `status` "succeeded" and no button "Check outcome", although the pop of step 8 succeeded in this page.
 
 ### 2. Popping over a file changed since is refused and keeps the stash
 
@@ -70,4 +70,4 @@ Automated coverage: `git-actions-stash.test.tsx`.
 - Section 2 leaves a stash and a modified README.md; reset with `git -C "$REPO" checkout README.md && git -C "$REPO" stash pop`, or start a fresh instance.
 - A reopened dialog shows an earlier outcome only while that action is still running or unconfirmed (then with "Check outcome"); a settled one is not shown again.
 
-- After a missing receipt, inspect the current Git state in a terminal and choose "Clear unconfirmed action" to release the form. Check outcome and clearing make no new Git write.
+- When the server restarted and no longer knows the action, the form says "Git stopped before Porcelain could confirm the result." and accepts a new submission. Check outcome makes no new Git write.

@@ -22,10 +22,6 @@ test('choosing another base compares the branch against it and the default bring
     const app = await render.route('/');
     const page = app.page;
     await page
-      .getByRole('navigation', { name: 'Side panel', exact: true })
-      .getByRole('button', { name: 'Changes', exact: true })
-      .click();
-    await page
       .getByRole('complementary', { name: 'Review sidebar', exact: true })
       .getByRole('tab', { name: 'Branch', exact: true })
       .click();
@@ -106,10 +102,6 @@ test('the base picker lists the best fuzzy matches first', async ({
       await repo.branch(name);
     const app = await render.route('/');
     const page = app.page;
-    await page
-      .getByRole('navigation', { name: 'Side panel', exact: true })
-      .getByRole('button', { name: 'Changes', exact: true })
-      .click();
     await page
       .getByRole('complementary', { name: 'Review sidebar', exact: true })
       .getByRole('tab', { name: 'Branch', exact: true })

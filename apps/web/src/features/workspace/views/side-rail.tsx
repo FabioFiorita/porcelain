@@ -43,7 +43,7 @@ export function SideRail({
   return (
     <nav
       aria-label="Side panel"
-      className="flex w-11 shrink-0 flex-col items-center gap-1 pt-2.5 pb-2 pl-1 text-muted-foreground"
+      className="flex w-11 shrink-0 flex-col items-center gap-1 pt-1.5 pb-2 pl-1 text-muted-foreground"
     >
       {surfaces.map((item) => {
         const selected = open && surface === item;

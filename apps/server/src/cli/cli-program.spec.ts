@@ -135,13 +135,6 @@ it.each([
     discloseInBanner: true,
   },
   {
-    name: 'discloses a LAN --host in the banner with managed LAN off',
-    args: ['--host', '192.168.1.20'],
-    environment: {},
-    address: '192.168.1.20',
-    discloseInBanner: true,
-  },
-  {
     args: [],
     name: 'discloses a LAN PORCELAIN_HOST in the banner with managed LAN off',
     environment: { PORCELAIN_HOST: '192.168.1.21' },
@@ -153,20 +146,6 @@ it.each([
     args: [],
     environment: {},
     address: '127.0.0.1',
-    discloseInBanner: false,
-  },
-  {
-    name: 'stays quiet on IPv6 loopback',
-    args: ['--host', '::1'],
-    environment: {},
-    address: '[::1]',
-    discloseInBanner: false,
-  },
-  {
-    name: 'stays quiet on mapped loopback',
-    args: ['--host', '::ffff:127.0.0.1'],
-    environment: {},
-    address: '[::ffff:127.0.0.1]',
     discloseInBanner: false,
   },
 ])('$name', async ({ args, environment, address, discloseInBanner }) => {

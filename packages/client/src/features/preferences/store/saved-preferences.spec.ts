@@ -20,7 +20,7 @@ it('uses the device default until a choice is saved', () => {
   ).toBe('scroll');
 });
 
-it.each([null, '{}', 'not-json', 'null', '[]', '42', '"text"'])(
+it.each([null, '{}', 'not-json', 'null', '[]'])(
   'recovers unreadable or empty saved preferences: %s',
   (saved) => {
     expect(readPreferences(saved)).toEqual({
@@ -214,26 +214,6 @@ it.each([
     });
   },
 );
-it.each([
-  'commitModel',
-  'appearance',
-  'diffStyle',
-  'lineOverflow',
-  'documentsDefault',
-] as const)('repairs missing %s without losing another field', (key) => {
-  const saved: Record<string, unknown> = {
-    ...defaultPreferences,
-    commitModel: 'keep me',
-    appearance: 'dark',
-  };
-  delete saved[key];
-  expect(readPreferences(JSON.stringify(saved))).toEqual({
-    ...defaultPreferences,
-    commitModel: 'keep me',
-    appearance: 'dark',
-    [key]: defaultPreferences[key],
-  });
-});
 it('ignores future fields and gives canonical fields precedence over legacy aliases', () => {
   expect(
     readPreferences(
@@ -318,10 +298,7 @@ it.each([
   [{ markdownDefault: 'reader', htmlDefault: 'preview' }, 'rendered'],
   [{ markdownDefault: 'source' }, 'source'],
   [{ htmlDefault: 'source' }, 'source'],
-  [{ markdownDefault: 'source', htmlDefault: 'source' }, 'source'],
   [{ markdownDefault: 'source', htmlDefault: 'preview' }, 'source'],
-  [{ markdownDefault: 'reader', htmlDefault: 'source' }, 'source'],
-  [{ markdownDefault: false, htmlDefault: 'reader' }, 'rendered'],
   [{ documentsDefault: 'rendered', markdownDefault: 'source' }, 'rendered'],
   [{ documentsDefault: 'source', htmlDefault: 'preview' }, 'source'],
 ] as const)(

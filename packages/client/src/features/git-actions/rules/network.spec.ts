@@ -114,7 +114,6 @@ describe('networkInput', () => {
 it.each([
   ['topic/nested', 'refs/heads/topic/nested'],
   ['refs/heads/topic', 'refs/heads/refs/heads/topic'],
-  ['refs/tags/release', 'refs/heads/refs/tags/release'],
 ] as const)(
   'keeps branch %s in expectations and full push targets',
   (name, destinationRef) => {
@@ -147,7 +146,6 @@ it.each([
   ['rejected', 'Pull did not run', 'error'],
   ['running', 'Pull in progress', 'info'],
   ['succeeded', 'Pull', 'success'],
-  ['no-change', 'Pull', 'success'],
 ] as const)(
   'describes a %s receipt without denying possible effects',
   (state, title, type) => {

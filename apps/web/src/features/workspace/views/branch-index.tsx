@@ -22,7 +22,6 @@ import {
   type ReviewScope,
 } from '@porcelain/client/changes/rules';
 import { branchReviewRange } from '@porcelain/client/changes/rules';
-import { BranchBasePicker } from './branch-base-picker';
 import { branchChangeStatus } from '@porcelain/client/files/rules';
 import {
   ReviewedCount,
@@ -58,51 +57,9 @@ export function BranchIndex({
   activeEntry,
   onOpen,
   sideLabel,
-  onBase,
   grouping,
 }: {
   grouping?: BranchFileGrouping | undefined;
-  scope: ReviewScope;
-  context: ConnectionContext;
-  base: string | undefined;
-  activeEntry: string | undefined;
-  onOpen: OpenDocument;
-  sideLabel: string;
-  onBase: (base: string | undefined) => void;
-}) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 px-2.5 pt-2">
-        <BranchBasePicker
-          scope={scope}
-          connection={context.connection}
-          base={base}
-          onBase={onBase}
-        />
-      </div>
-      <BranchFiles
-        scope={scope}
-        context={context}
-        base={base}
-        activeEntry={activeEntry}
-        onOpen={onOpen}
-        sideLabel={sideLabel}
-        grouping={grouping}
-      />
-    </div>
-  );
-}
-
-function BranchFiles({
-  scope,
-  context,
-  base,
-  activeEntry,
-  onOpen,
-  sideLabel,
-  grouping,
-}: {
-  grouping: BranchFileGrouping | undefined;
   scope: ReviewScope;
   context: ConnectionContext;
   base: string | undefined;
@@ -216,7 +173,6 @@ function BranchFileList({
             }
             total={items.length}
             label={`${commits} on ${head} since ${refLabel(branch.base.ref)}`}
-            scope="Committed files only"
           />
           <SidebarDocumentRow
             label={allLabel}

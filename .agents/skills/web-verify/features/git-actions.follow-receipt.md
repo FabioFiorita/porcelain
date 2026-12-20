@@ -5,7 +5,7 @@ A Git action that settles while the live connection is down stays in progress ("
 ## How to get to it (user POV)
 
 - Commit → Commit selected files, or Git actions → Pop stash → Pop stash, while the live connection is down (network blip, phone asleep); the outcome appears once it reconnects.
-- On every reconnect (and on the first live `ready` after a page load) the app reads `GET …/git/receipts/:requestId` for each action it still follows.
+- On every reconnect the app reads `GET …/git/receipts/:requestId` for each action it still follows. Reloading the page forgets the action; Git itself keeps running on the server.
 
 ## Driving it with browser
 
@@ -55,7 +55,7 @@ Automated coverage: `git-actions-follow-receipt.test.tsx`.
 
 ### Lost response and manual recovery
 
-- If the action response is lost, open the progress box and choose Check outcome. It reads the retained request's receipt using GET; it never submits the write again. A running receipt remains followed until terminal completion and keeps another submission blocked; A missing stash receipt offers Clear unconfirmed action after terminal inspection.
+- If the action response is lost, open the progress box and choose Check outcome. It reads the retained request's receipt using GET; it never submits the write again. A running receipt remains followed until terminal completion and keeps another submission blocked. When the server restarted and no longer knows the action, the form says it lost track of it and accepts a new submission.
 - Fetch/Pull/Push interruption says outcome not confirmed; a conflicted receipt asks for conflict resolution. Only a known rejection says did not run.
 - In Use groups, lose the first response while holding live traffic, independently read the first commit, then Check outcome. Commit 1 becomes committed. After three rejected socket reconnections, restore transport with a browser online signal and continue: only the remaining group submits, using the recovered HEAD. Independent log, parent and file readbacks must match the two groups exactly once. This case verifies receipt recovery across a network-return hint; the live domain tests independently cover reconnect backoff.
 - Automated recovery coverage also lives in `git-actions-recover-groups.test.tsx` and `git-actions-push.test.tsx`.

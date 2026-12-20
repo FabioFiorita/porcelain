@@ -19,6 +19,6 @@ Surfaces: <!-- Which of AGENTS.md's "Hit every surface" checks applied (entry po
 
 ## Risks
 
-Door: <!-- two-way for reversible work, including routine workflow edits. Use one-way for releases, destructive data changes, compatibility breaks or changes to permissions, secrets or approval requirements. -->
+Door: <!-- Choose two-way or one-way using the Pull requests section of AGENTS.md. -->
 
 <!-- What could break, or "None". -->

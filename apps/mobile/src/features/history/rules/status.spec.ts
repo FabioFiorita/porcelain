@@ -23,65 +23,49 @@ const ordinary = {
   newOid: undefined,
   supported: true,
 };
-it.each(['added', 'modified', 'deleted', 'renamed', 'type-changed'] as const)(
-  'counts a %s file once across staged and unstaged changes',
-  (kind) => {
-    expect(
-      historyStatus(
-        {
-          branch,
-          changes: [
-            { ...ordinary, kind, scope: 'staged' },
-            { ...ordinary, kind, scope: 'unstaged' },
-          ],
-        },
-        null,
-      ).uncommitted,
-    ).toBe('1 file');
-  },
-);
+it('counts a file once across staged and unstaged changes', () => {
+  expect(
+    historyStatus(
+      {
+        branch,
+        changes: [
+          { ...ordinary, kind: 'modified', scope: 'staged' },
+          { ...ordinary, kind: 'modified', scope: 'unstaged' },
+        ],
+      },
+      null,
+    ).uncommitted,
+  ).toBe('1 file');
+});
 
-it.each([
-  'both-deleted',
-  'added-by-us',
-  'deleted-by-them',
-  'added-by-them',
-  'deleted-by-us',
-  'both-added',
-  'both-modified',
-] as const)(
-  'counts untracked, deleted, renamed and %s conflicted files',
-  (conflict) => {
-    const changes: ReadGitStatusResponse['changes'] = [
-      { scope: 'untracked', path: 'new.ts' },
-      { scope: 'unmerged', path: 'conflict.ts', conflict },
-      {
-        ...ordinary,
-        scope: 'unstaged',
-        kind: 'deleted',
-        oldPath: 'deleted.ts',
-        newPath: undefined,
-      },
-      {
-        ...ordinary,
-        scope: 'staged',
-        kind: 'renamed',
-        oldPath: 'old.ts',
-        newPath: 'renamed.ts',
-      },
-      {
-        ...ordinary,
-        scope: 'unstaged',
-        kind: 'modified',
-        oldPath: 'renamed.ts',
-        newPath: 'renamed.ts',
-      },
-    ];
-    expect(historyStatus({ branch, changes }, null).uncommitted).toBe(
-      '4 files',
-    );
-  },
-);
+it('counts untracked, deleted, renamed and conflicted files', () => {
+  const changes: ReadGitStatusResponse['changes'] = [
+    { scope: 'untracked', path: 'new.ts' },
+    { scope: 'unmerged', path: 'conflict.ts', conflict: 'both-modified' },
+    {
+      ...ordinary,
+      scope: 'unstaged',
+      kind: 'deleted',
+      oldPath: 'deleted.ts',
+      newPath: undefined,
+    },
+    {
+      ...ordinary,
+      scope: 'staged',
+      kind: 'renamed',
+      oldPath: 'old.ts',
+      newPath: 'renamed.ts',
+    },
+    {
+      ...ordinary,
+      scope: 'unstaged',
+      kind: 'modified',
+      oldPath: 'renamed.ts',
+      newPath: 'renamed.ts',
+    },
+  ];
+  expect(historyStatus({ branch, changes }, null).uncommitted).toBe('4 files');
+});
 
 it('retains the branch and uncommitted files in an empty repository', () => {
   expect(

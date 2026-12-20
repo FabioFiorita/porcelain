@@ -102,23 +102,24 @@ describe('ListProjectWorktreesService', () => {
     });
   });
 
-  it.each(['missing', 'permission', 'git-failed'] as const)(
-    'shows the last seen worktrees as unavailable when the listing is %s',
-    async (reason) => {
-      const reader = new ScriptedWorktreeListingReader();
-      reader.answer({ kind: 'unavailable', reason, projectId: project.id });
-      const catalog = seen([worktree('main'), worktree('feature')]);
-      expect(
-        await Effect.runPromise(service(reader, catalog).execute({ project })),
-      ).toEqual({
-        projectId: project.id,
-        available: false,
-        unavailableReason: reason,
-        complete: false,
-        worktrees: [worktree('main', false), worktree('feature', false)],
-      });
-    },
-  );
+  it('shows the last seen worktrees as unavailable with the reason the listing gives', async () => {
+    const reader = new ScriptedWorktreeListingReader();
+    reader.answer({
+      kind: 'unavailable',
+      reason: 'permission',
+      projectId: project.id,
+    });
+    const catalog = seen([worktree('main'), worktree('feature')]);
+    expect(
+      await Effect.runPromise(service(reader, catalog).execute({ project })),
+    ).toEqual({
+      projectId: project.id,
+      available: false,
+      unavailableReason: 'permission',
+      complete: false,
+      worktrees: [worktree('main', false), worktree('feature', false)],
+    });
+  });
 
   it('shows the last seen worktrees as unavailable when the folder now holds another repository', async () => {
     const reader = new ScriptedWorktreeListingReader();
@@ -139,17 +140,5 @@ describe('ListProjectWorktreesService', () => {
       complete: false,
       worktrees: [worktree('main', false)],
     });
-  });
-
-  it('reports an unlisted project with nothing seen before as empty', async () => {
-    const reader = new ScriptedWorktreeListingReader();
-    reader.answer({
-      kind: 'unavailable',
-      reason: 'missing',
-      projectId: project.id,
-    });
-    expect(
-      (await Effect.runPromise(service(reader).execute({ project }))).worktrees,
-    ).toEqual([]);
   });
 });

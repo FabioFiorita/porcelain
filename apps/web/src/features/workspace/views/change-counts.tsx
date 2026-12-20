@@ -1,10 +1,23 @@
+import { cn } from '@/shared/lib/utils';
 import type { LineCounts } from '../adapters/code-entries';
 
-export function ChangeCounts({ counts }: { counts: LineCounts }) {
+export function ChangeCounts({
+  counts: { additions, deletions },
+  className,
+}: {
+  counts: LineCounts;
+  className?: string;
+}) {
+  if (additions === 0 && deletions === 0) return null;
   return (
-    <span className="shrink-0 font-mono text-xs leading-4 font-medium tabular-nums">
-      <span className="text-add-fg">+{counts.additions}</span>{' '}
-      <span className="text-del-fg">−{counts.deletions}</span>
+    <span
+      className={cn(
+        'inline-flex shrink-0 gap-1.5 font-mono text-caption leading-4 font-medium tabular-nums',
+        className,
+      )}
+    >
+      {additions > 0 && <span className="text-add-fg">+{additions}</span>}
+      {deletions > 0 && <span className="text-del-fg">−{deletions}</span>}
     </span>
   );
 }

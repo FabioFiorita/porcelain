@@ -21,7 +21,6 @@ const remoteSchema = Schema.Struct({
   environmentId: Schema.String,
   name: Schema.String,
   alternateRoutes: Schema.optional(Schema.Array(connectionRouteSchema)),
-  operationIdentity: Schema.optional(Schema.String),
 });
 export type Remote = typeof remoteSchema.Type;
 
@@ -44,15 +43,6 @@ export function connectionRoutes(
   ];
 }
 
-export function operationJournalKey(remote: Remote): string | undefined {
-  return (
-    remote.operationIdentity ??
-    (remote.deviceId
-      ? JSON.stringify([remote.environmentId, remote.address, remote.deviceId])
-      : undefined)
-  );
-}
-
 export function withConnectionRoutes(
   remote: Remote,
   routes: readonly ConnectionRoute[],
@@ -64,9 +54,6 @@ export function withConnectionRoutes(
     environmentId: remote.environmentId,
     name: remote.name,
     ...routeFields(first),
-    ...(operationJournalKey(remote)
-      ? { operationIdentity: operationJournalKey(remote) }
-      : {}),
     ...(rest.length ? { alternateRoutes: rest.map(routeFields) } : {}),
   };
 }
@@ -162,9 +149,6 @@ function savedRemote(value: unknown): Remote[] {
           environmentId,
           name,
           ...route,
-          ...(text(value, 'operationIdentity')
-            ? { operationIdentity: text(value, 'operationIdentity') }
-            : {}),
           ...(Array.isArray(alternatives)
             ? {
                 alternateRoutes: alternatives.flatMap((value: unknown) => {

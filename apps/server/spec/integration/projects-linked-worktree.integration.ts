@@ -1,6 +1,6 @@
 import * as Schema from 'effect/Schema';
 import { randomUUID } from 'node:crypto';
-import { readChangesResponseSchema } from '@porcelain/contracts/changes';
+import { changesPayloadSchema } from '@porcelain/contracts/changes';
 import { readInventoryResponseSchema } from '@porcelain/contracts/projects';
 import { expect } from 'vite-plus/test';
 import { eventually } from '../kit/reads.ts';
@@ -42,10 +42,8 @@ test('a worktree added with git worktree add is listed beside the main checkout 
   session,
 }) => {
   await session.git('worktree', 'add', '-b', BRANCH, linkedPath(session));
-  await eventually(
-    session,
-    inventory,
-    (body) => worktreesOf(body).length === 2,
+  await eventually(session, inventory, (body) =>
+    worktreesOf(body).some((worktree) => worktree.branch === BRANCH),
   );
 
   const response = await session.send(inventory);
@@ -96,7 +94,7 @@ test('reading a linked worktree answers its own checkout, not the edits of the m
   });
   expect(changes.body).toEqual(
     expect.schemaMatching(
-      Schema.toStandardSchemaV1(Schema.toEncoded(readChangesResponseSchema)),
+      Schema.toStandardSchemaV1(Schema.toEncoded(changesPayloadSchema)),
     ),
   );
   expect(record(changes.body).changes).toStrictEqual([]);

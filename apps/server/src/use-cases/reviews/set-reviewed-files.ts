@@ -58,6 +58,7 @@ export class SetReviewedFilesUseCase extends Context.Service<
             readWorktreeStatusCapability,
             readChangeFingerprintsCapability,
             worktreeId,
+            'review',
           );
           return changes;
         });

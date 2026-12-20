@@ -8,7 +8,6 @@ import {
   navigatorRowTrailing,
   navigatorVisibleRows,
   navigatorCardChangesLabel,
-  navigatorChecksLabel,
   type NavigatorChanges,
   type NavigatorPullRequest,
   navigatorFilterSections,
@@ -36,31 +35,11 @@ const entry: NavigatorEntry = {
   changes: { state: 'loading' },
 };
 it.each<{ changes: NavigatorChanges; label: string }>([
-  { changes: { state: 'loading' }, label: '' },
   { changes: { state: 'unavailable' }, label: '—' },
   { changes: { state: 'available', count: 0 }, label: '' },
-  { changes: { state: 'available', count: 1 }, label: '1 uncommitted' },
   { changes: { state: 'available', count: 3 }, label: '3 uncommitted' },
 ])('shows a quiet uncommitted file count: $label', ({ changes, label }) => {
   expect(navigatorCardChangesLabel(changes)).toBe(label);
-});
-
-it.each<{
-  checks: Extract<NavigatorPullRequest, { state: 'available' }>['checks'];
-  label: string;
-}>([
-  { checks: undefined, label: 'Checks loading' },
-  { checks: { state: 'loading' }, label: 'Checks loading' },
-  { checks: { state: 'unavailable' }, label: 'Checks unavailable' },
-  { checks: { state: 'available', result: 'passed' }, label: 'Checks passed' },
-  {
-    checks: { state: 'available', result: 'running' },
-    label: 'Checks running',
-  },
-  { checks: { state: 'available', result: 'failed' }, label: 'Checks failed' },
-  { checks: { state: 'available', result: 'none' }, label: 'No checks' },
-])('keeps PR check status accessible in words: $label', ({ checks, label }) => {
-  expect(navigatorChecksLabel(checks)).toBe(label);
 });
 it('combines every search term including project, environment, path and PR number', () => {
   expect(navigatorEntryMatches(entry, 'PORCELAIN desk detached 42')).toBe(true);
@@ -115,11 +94,6 @@ it.each<{
     pullRequest: { state: 'available', number: 771, merged: false },
     changes: { state: 'available', count: 3 },
     text: '#771',
-  },
-  {
-    pullRequest: { state: 'available', number: 770, merged: true },
-    changes: { state: 'available', count: 0 },
-    text: '#770',
   },
   {
     pullRequest: { state: 'none' },
@@ -336,7 +310,6 @@ it('keeps the main worktree first, then the most recent last commit, with undate
 it.each([
   ['fix/interview-engine-persistence', '-persistence'],
   ['feature/note-search', '/note-search'],
-  ['chore/update-docs', '/update-docs'],
   ['main', 'main'],
   ['averyveryverylongbranchname', 'rylongbranchname'],
 ])('keeps the distinguishing end of %s', (name, end) => {

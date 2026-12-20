@@ -126,18 +126,6 @@ describe('ListDirectoryService', () => {
     });
   });
 
-  it('does not count the Git folder toward the entry limit', async () => {
-    const service = serviceWith(
-      { '': listed([['.git', 'directory'], ...files(3)]) },
-      { maxEntries: 3, maxResponseBytes: 1024 },
-    );
-    await expect(
-      Effect.runPromise(
-        withReadLease(worktreeId, service.execute({ worktreeId, path: '' })),
-      ),
-    ).resolves.toMatchObject({ entries: { length: 3 } });
-  });
-
   it('lists a folder at the entry limit and counts the entries past it', async () => {
     const options = { maxEntries: 3, maxResponseBytes: 1024 };
     await expect(

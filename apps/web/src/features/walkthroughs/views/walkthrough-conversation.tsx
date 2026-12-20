@@ -67,7 +67,7 @@ function AgentReply({
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   return (
     <Message>
-      <MessageContent>
+      <MessageContent className="max-w-reading">
         <MessageHeader>Walkthrough agent</MessageHeader>
         <Bubble variant="ghost" className="max-w-full">
           <BubbleContent className="whitespace-pre-wrap">
@@ -166,7 +166,7 @@ function Messages({
   return developerTurns(conversation).map(({ message, reply }) => (
     <div key={message.id} className="flex flex-col gap-3">
       <Message align="end">
-        <MessageContent>
+        <MessageContent className="max-w-reading">
           <Bubble align="end" variant="secondary">
             <BubbleContent className="whitespace-pre-wrap">
               <RichText text={message.text} />
@@ -352,7 +352,7 @@ export function EarlierComments({
   if (conversations.length === 0) return null;
   return (
     <section className="flex flex-col gap-3 border-t pt-5">
-      <h2 className="text-ui font-semibold">Earlier comments</h2>
+      <h2 className="text-section font-semibold">Earlier comments</h2>
       <MessageGroup>
         {conversations.map((conversation, index) => (
           <Messages

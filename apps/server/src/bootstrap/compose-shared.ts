@@ -23,7 +23,6 @@ import {
   ReadChangeFingerprintsService,
   ReadWorktreeStatusService,
 } from '@porcelain/changes/services';
-import { ReadInterruptedGitActionService } from '@porcelain/git-actions/services';
 import {
   WorktreeCatalogStore,
   InventoryStore,
@@ -120,7 +119,6 @@ export function composeShared(dependencies: SharedDependencies) {
       ConfirmWorktreeService.layer,
       CheckRefreshedWorktreeService.layer,
       ReadBranchChangesService.layer,
-      ReadInterruptedGitActionService.layer,
       ListRegisteredProjectsService.layer,
       ListKnownWorktreesService.layer,
       InvalidateReviewedMarksService.layer,
@@ -146,7 +144,6 @@ export function composeShared(dependencies: SharedDependencies) {
         branchRangeReader: yield* BranchRangeReader,
         readBranchChanges: yield* ReadBranchChangesService,
         readChangeDiffs: yield* ReadChangeDiffsService,
-        readInterruptedGitAction: yield* ReadInterruptedGitActionService,
         listRegisteredProjects: yield* ListRegisteredProjectsService,
         listKnownWorktrees: yield* ListKnownWorktreesService,
         invalidateReviewedMarks: yield* InvalidateReviewedMarksService,

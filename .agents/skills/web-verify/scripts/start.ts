@@ -44,7 +44,6 @@ const startOptions = Schema.Struct({
   desktop: Schema.Boolean,
   codingTool: Schema.Boolean,
   walkthroughSample: Schema.Boolean,
-  gitInterruption: Schema.optional(Schema.Boolean),
 });
 
 async function reachable(url: string, deadline: number): Promise<void> {
@@ -115,19 +114,16 @@ function serveRemote(
 }
 export function serve(folder: string): Promise<void> {
   return registry.serve(folder, async (life) => {
-    const { desktop, codingTool, walkthroughSample, gitInterruption } =
-      Schema.decodeUnknownSync(startOptions)(life.options);
+    const { desktop, codingTool, walkthroughSample } = Schema.decodeUnknownSync(
+      startOptions,
+    )(life.options);
     const evidence = registry.evidenceFolder(life.id);
     const build = join(folder, 'build');
     await buildIsolatedServer(build);
     const server = await IsolatedServer.start(
       root,
       build,
-      walkthroughSample
-        ? 'walkthrough'
-        : gitInterruption
-          ? 'git-interruption'
-          : undefined,
+      walkthroughSample ? 'walkthrough' : undefined,
       (text) => appendFileSync(join(evidence, 'server.log'), text),
     );
     server.exited.then(

@@ -113,7 +113,7 @@ export type Limits = {
   gitActions: {
     deadlineMs: number;
     processDeadlineMs: number;
-    receipts: { retentionMs: number };
+    receipts: { maxReceipts: number };
     progress: { progressLines: number };
     commitDraft: {
       maxComparisons: number;
@@ -165,6 +165,7 @@ export type Limits = {
       maxBytes: number;
       processGroup: ProcessGroupLimits;
     };
+    latestVersionTimeoutMs: number;
     health: { attempts: number; intervalMs: number };
   };
   listeners: { closeGrace: Duration.Duration };
@@ -294,7 +295,7 @@ export const LIMITS: Limits = {
   gitActions: {
     deadlineMs: 2 * MINUTE_MS,
     processDeadlineMs: 2 * MINUTE_MS,
-    receipts: { retentionMs: 30 * DAY_MS },
+    receipts: { maxReceipts: 200 },
     progress: { progressLines: 200 },
     commitDraft: {
       maxComparisons: 200,
@@ -395,6 +396,7 @@ export const LIMITS: Limits = {
       maxBytes: MEBIBYTE,
       processGroup: PROCESS_GROUP,
     },
+    latestVersionTimeoutMs: 10 * SECOND_MS,
     health: { attempts: 60, intervalMs: 250 },
   },
   listeners: { closeGrace: Duration.seconds(5) },

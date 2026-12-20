@@ -35,6 +35,7 @@ import { useBranchChanges, useChanges } from '@/features/changes/index';
 import { FileTreeIcon } from '@/features/files/index';
 import { cn } from '@/shared/lib/utils';
 import {
+  ChangeCounts,
   StepReviewMenu,
   ALL_CHANGES,
   CODE_CHANGES,
@@ -58,7 +59,6 @@ import {
   type ConversationScope,
 } from '../queries/conversations';
 import { useBranchFileSizes } from './cited-files';
-import { FileChangeSize } from './walkthrough-blocks';
 
 type BranchSlot = ComponentProps<BranchFileGrouping>;
 
@@ -441,7 +441,7 @@ function BranchSteps({
           const counts = size(item.path);
           return row(item, {
             tick: true,
-            trailing: counts && <FileChangeSize size={counts} />,
+            trailing: counts && <ChangeCounts counts={counts} />,
           });
         }}
         comments={comments}

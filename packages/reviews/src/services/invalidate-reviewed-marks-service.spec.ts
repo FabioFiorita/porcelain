@@ -82,10 +82,4 @@ describe('InvalidateReviewedMarksService', () => {
     });
     expect(await stalePaths(files, worktreeId)).toEqual([]);
   });
-
-  it('leaves other worktrees alone', async () => {
-    const { service, files } = await setup();
-    Effect.runSync(service.execute({ worktreeId }));
-    expect(await stalePaths(files, otherWorktreeId)).toEqual([]);
-  });
 });

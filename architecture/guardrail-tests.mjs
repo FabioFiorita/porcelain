@@ -87,8 +87,6 @@ function nativeTypeFixture(source) {
         __CLIENT_QUEUES__: 'packages/client/src/shared/api/write-queue.ts',
         __CLIENT_OPERATIONS__:
           'packages/client/src/features/git-actions/ports/operation-store.ts',
-        __CLIENT_OPERATION_LAYER__:
-          'packages/client/src/features/git-actions/store/operations.ts',
         __PROCESS_COMMAND__: 'packages/process/src/commands/run-command.ts',
         __COMMIT_PLANNING__: 'packages/agents/src/commit-planning/index.ts',
       }).reduce(
@@ -1100,6 +1098,15 @@ ${runBrowser.run
         `\${{ needs.affected.outputs.${output} == 'true' }}`,
         job,
       );
+    strictEqual(
+      workflow.jobs['desktop-e2e-mac'].if,
+      "${{ github.base_ref == 'release' }}",
+      'The Mac suite runs on every promotion, including one that reuses CI from main.',
+    );
+    strictEqual(
+      gate.steps[0].env.PROMOTION,
+      "${{ github.base_ref == 'release' }}",
+    );
     for (const fixture of entry.cases) {
       const needs = structuredClone(entry.needs);
       if (fixture.reusedRun) {
@@ -1122,6 +1129,7 @@ ${runBrowser.run
           env: {
             ...process.env,
             NEEDS: fixture.raw ?? JSON.stringify(needs),
+            PROMOTION: String(fixture.promotion ?? false),
             REUSED_RUN: fixture.reusedRun ?? '',
             PLANNING_RESULT: needs.affected?.result ?? '',
             GITHUB_STEP_SUMMARY: '/dev/null',

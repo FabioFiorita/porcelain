@@ -7,7 +7,7 @@ Read [web verification](../SKILL.md) for lifecycle, pairing and failure injectio
 - From the repository root set `C=.agents/skills/web-verify/scripts/cli`; run `$C doctor`, then `$C start --browser-fixture`. Read its card and private `connection.json`. Set `REPO` to `fixtures.repositoryPath`, `HOME_DIR` to `fixtures.projectHome`, and `WEB` to `webUrl`.
 - Open the card’s `browser fixture` URL in a fresh browser context. For a map that starts unpaired, use plain `$C start` and open the web URL. Reloads keep the browser session.
 - The default recipe viewport is phone width, 414 × 896; use 1280 × 800 for desktop proof unless the map specifies another size. At phone width: `Toggle Sidebar` opens the navigator; `Review` or `Alt+Shift+R` opens the `Worktree review` sheet. Opening a document closes that sheet; reopen it for the next tree action. Actions that open no document leave it open, so do not click the covered Review button.
-- At 1280px and wider the rail (navigation "Side panel" of toggle buttons) switches the docked panel; clicking its pressed button hides the panel, so choose a different view or use the keys. Files is the default view without a `surface` selection. Choose Changes/Review before using its controls. `Alt+1`, `Alt+2`, `Alt+3` open Files, Changes/Review and History (and the sheet at phone width). Explicit surface/document URL selections survive this default.
+- At 1280px and wider the rail (navigation "Side panel" of toggle buttons) switches the docked panel; clicking its pressed button hides the panel, so choose a different view or use the keys. Without a `surface` selection the panel opens on Changes when the worktree has uncommitted or branch changes, and on Files when it has neither. Choose Files before using the tree. `Alt+1`, `Alt+2`, `Alt+3` open Files, Changes/Review and History (and the sheet at phone width). Explicit surface/document URL selections survive this default.
 - A map tagged (desktop) below, `shell: desktop` in `$C features`, needs `$C start --desktop` for desktop-mode views. Native bridge, menu and sheet proof requires desktop verification. Drafting maps need `$C start --coding-tool`.
 
 ## Driving conventions
@@ -84,11 +84,9 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [git-actions.commit-draft](git-actions.commit-draft.md) — Commit a typed message when no coding CLI is available.
 - [git-actions.commit](git-actions.commit.md) — Commit entry, message, submission and receipt.
 - [git-actions.discard](git-actions.discard.md) — Discard confirmation and resulting files.
-- [git-actions.dismiss-interrupted](git-actions.dismiss-interrupted.md) — Interrupted operation dismissal.
 - [git-actions.draft-commit](git-actions.draft-commit.md) — Draft generation, editing and commit.
 - [git-actions.follow-receipt](git-actions.follow-receipt.md) — Receipt progress and terminal outcomes.
 - [git-actions.push](git-actions.push.md) — Refuse an unusable remote URL without setting an upstream.
-- [git-actions.reload-running](git-actions.reload-running.md) — Reload during an active operation.
 - [git-actions.stale-draft](git-actions.stale-draft.md) — Stale file selection and refresh.
 - [git-actions.stash](git-actions.stash.md) — Stash creation and working-tree readback.
 - [git-actions.suggested-step](git-actions.suggested-step.md) — Suggested next Git action.

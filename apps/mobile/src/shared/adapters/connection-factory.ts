@@ -1,13 +1,10 @@
-import { operationJournalKey } from '@porcelain/client/access/rules';
 import { Effect, Layer } from 'effect';
 import { openRemoteConnection } from '@porcelain/client/live';
-import { OperationStorage } from '@porcelain/client/git-actions';
 import {
   AccessPlatform,
   revalidateRemoteStatus,
   RemoteConnectionFactory,
 } from '@porcelain/client/access';
-import { operationStorage } from './operation-storage';
 import { mobileSocket } from './live-socket';
 import { secureRandomLayer } from './secure-random';
 import { REQUEST_TIMEOUT_MS } from '../../config/limits';
@@ -38,20 +35,7 @@ export function remoteConnectionFactoryLayer(memoMap: Layer.MemoMap) {
                         revalidateRemoteStatus(platform, remote),
                       timeoutMs: REQUEST_TIMEOUT_MS,
                     },
-                    Layer.merge(
-                      secureRandomLayer,
-                      Layer.succeed(
-                        OperationStorage,
-                        operationStorage(
-                          operationJournalKey(remote) ??
-                            JSON.stringify([
-                              remote.environmentId,
-                              remote.address,
-                              remote.deviceId,
-                            ]),
-                        ),
-                      ),
-                    ),
+                    secureRandomLayer,
                     memoMap,
                   ),
             ),

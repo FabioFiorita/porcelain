@@ -44,9 +44,7 @@ function CapturedLines({
     );
   const answer = Option.getOrUndefined(AsyncResult.value(result));
   const patch =
-    (answer?.capturedRunId ?? answer?.walkthrough?.id) === runId
-      ? answer?.capturedPatch
-      : undefined;
+    answer?.capturedRunId === runId ? answer.capturedPatch : undefined;
   const focused = patch
     ? focusPatch(patch, [excerpt.span], 3, excerpt.side)
     : undefined;

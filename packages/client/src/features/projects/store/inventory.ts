@@ -42,6 +42,7 @@ export class InventoryState extends Context.Service<
         inventory: ReadInventoryResponse,
         answer: A,
       ) => ReadInventoryResponse,
+      preview?: (inventory: ReadInventoryResponse) => ReadInventoryResponse,
     ) => Effect.Effect<A, E | ConnectionError | WriteNotSentError, R>;
   }
 >()('@porcelain/client/InventoryState') {
@@ -74,9 +75,13 @@ export class InventoryState extends Context.Service<
             inventory: ReadInventoryResponse,
             answer: A,
           ) => ReadInventoryResponse,
+          preview?: (inventory: ReadInventoryResponse) => ReadInventoryResponse,
         ) {
-          return resource.confirm(operation, (previous, answer) =>
-            Option.map(previous, (inventory) => change(inventory, answer)),
+          return resource.confirm(
+            operation,
+            (previous, answer) =>
+              Option.map(previous, (inventory) => change(inventory, answer)),
+            preview,
           );
         }
         return {

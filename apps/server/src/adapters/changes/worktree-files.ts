@@ -23,11 +23,18 @@ import {
 
 export type WorktreeReadOptions = { chunkBytes: number; concurrency: number };
 
+export type PreviousFiles = {
+  root: string;
+  before: bigint;
+  entries: ReadonlyMap<string, WorktreeEntry>;
+};
+
 export const readWorktreeFiles = Effect.fn('readWorktreeFiles')(function* (
   root: string,
   paths: readonly string[],
   maxDigestBytes: number,
   options: WorktreeReadOptions,
+  previous?: PreviousFiles,
 ) {
   const unique = [...new Set(paths)];
   const buffers = yield* Queue.unbounded<Buffer>();
@@ -42,6 +49,7 @@ export const readWorktreeFiles = Effect.fn('readWorktreeFiles')(function* (
     ([folder, files]) =>
       readFolder(root, folder, files, maxDigestBytes, {
         buffers,
+        previous: previous?.root === root ? previous : undefined,
         concurrency: options.concurrency,
       }),
     { concurrency: options.concurrency },
@@ -56,7 +64,11 @@ export const readWorktreeFiles = Effect.fn('readWorktreeFiles')(function* (
 });
 
 type FolderEntries = (readonly [string, WorktreeEntry | undefined])[];
-type ReadWorkers = { buffers: Queue.Queue<Buffer>; concurrency: number };
+type ReadWorkers = {
+  previous: PreviousFiles | undefined;
+  buffers: Queue.Queue<Buffer>;
+  concurrency: number;
+};
 
 function failedEntry(error: GuardedPathFailure): WorktreeEntry | undefined {
   return readFailure(error) === 'missing' ? undefined : { kind: 'unreadable' };
@@ -97,7 +109,14 @@ const readInspectedFolder = Effect.fn('readWorktreeFiles.readInspectedFolder')(
       (path) =>
         Effect.acquireUseRelease(
           Queue.take(workers.buffers),
-          (buffer) => readEntry(before.path, path, maxDigestBytes, buffer),
+          (buffer) =>
+            readEntry(
+              before.path,
+              path,
+              maxDigestBytes,
+              buffer,
+              workers.previous,
+            ),
           (buffer) => Queue.offer(workers.buffers, buffer),
         ).pipe(
           Effect.catch((error) => Effect.succeed(failedEntry(error))),
@@ -129,16 +148,27 @@ const readEntry = (
   path: string,
   maxDigestBytes: number,
   buffer: Buffer,
+  previous: PreviousFiles | undefined,
 ): Effect.Effect<WorktreeEntry | undefined, GuardedPathFailure> => {
   const full = join(folder, path.split('/').at(-1) ?? '');
   if (!full.startsWith(folder + sep)) return Effect.succeed(undefined);
-  return syscall(() => observeEntry(full, maxDigestBytes, buffer));
+  return syscall(() =>
+    observeEntry(
+      full,
+      maxDigestBytes,
+      buffer,
+      previous?.entries.get(path),
+      previous?.before,
+    ),
+  );
 };
 
 async function observeEntry(
   full: string,
   maxBytes: number,
   buffer: Buffer,
+  cached: WorktreeEntry | undefined,
+  before: bigint | undefined,
 ): Promise<WorktreeEntry> {
   const info = await lstat(full, { bigint: true });
   if (info.isSymbolicLink())
@@ -148,6 +178,14 @@ async function observeEntry(
       stamp: fileIdentity(info),
     };
   if (!info.isFile()) return { kind: 'other' };
+  if (
+    cached?.kind === 'file' &&
+    before !== undefined &&
+    info.ctimeNs < before &&
+    info.size <= BigInt(maxBytes) &&
+    cached.stamp === fileIdentity(info)
+  )
+    return cached;
   const handle = await openGuardedHandle(full, constants.O_RDONLY);
   try {
     return await digestFile(handle, info, maxBytes, buffer);

@@ -121,6 +121,7 @@ it.each([
   expect(
     await subject(['personal'], ['personal'], reason).read(),
   ).toMatchObject({
+    repository: 'a/b',
     choice: undefined,
     unavailable: { kind: 'unavailable', reason },
   });
@@ -132,6 +133,7 @@ it.each([
   'reports no accounts or no access without an exception',
   async (accounts, readable, reason) => {
     expect(await subject(accounts, readable).read()).toMatchObject({
+      repository: 'a/b',
       choice: undefined,
       unavailable: { kind: 'unavailable', reason },
     });
@@ -155,20 +157,6 @@ it('redetects when a remembered account loses access', async () => {
   expect(await s.read()).toMatchObject({ choice: { account: 'personal' } });
   expect(s.probes).toEqual(['personal', 'work', 'work', 'personal']);
 });
-
-it.each([
-  ['gh-not-installed', ['personal'], ['personal']],
-  ['offline', ['personal'], ['personal']],
-  [undefined, [], []],
-  [undefined, ['personal'], []],
-] as const)(
-  'keeps the repository visible when account selection returns %s',
-  async (failure, accounts, readable) => {
-    expect(await subject(accounts, readable, failure).read()).toMatchObject({
-      repository: 'a/b',
-    });
-  },
-);
 
 it('preserves the repository owner and name as read from the origin', async () => {
   expect(

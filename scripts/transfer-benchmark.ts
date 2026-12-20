@@ -13,8 +13,9 @@ const usage = `Usage: node scripts/transfer-benchmark.ts <command>
       of 300 new files on top of transfer-base, and 2,500 uncommitted changes.
   run <connection.json> [--rounds 9] [--out <file>]
       Time the changes list, the first History page and a ready walkthrough over
-      HTTP on a web-verify instance started with --coding-tool, then print and
-      save bytes and median milliseconds per route.
+      HTTP on a web-verify instance started with --coding-tool, asking for the
+      same wire format as the app, then print and save bytes and median
+      milliseconds per route.
   compare <before.json> <after.json>
       Print both runs side by side. Run both on one machine, one after the other.`;
 
@@ -40,6 +41,8 @@ const runSchema = Schema.Struct({
   routes: Schema.Array(routeResultSchema),
 });
 type RouteResult = typeof routeResultSchema.Type;
+
+const transferRoutes = ['/changes', '/commits', '/walkthrough'];
 
 function connection(path: string) {
   return Schema.decodeUnknownSync(connectionSchema)(
@@ -127,18 +130,21 @@ function median(values: readonly number[]) {
 async function run(path: string, rounds: number, out: string | undefined) {
   const api = client(path);
   await readyWalkthrough(api);
-  const routes = ['/changes', '/commits', '/walkthrough'];
-  const samples = new Map(routes.map((route) => [route, [] as number[]]));
+  const samples = new Map(
+    transferRoutes.map((route) => [route, [] as number[]]),
+  );
   const bytes = new Map<string, number>();
   for (let round = 0; round < rounds + 1; round += 1)
-    for (const route of round % 2 === 0 ? routes : routes.toReversed()) {
+    for (const route of round % 2 === 0
+      ? transferRoutes
+      : transferRoutes.toReversed()) {
       const answer = await api.send('GET', route);
       bytes.set(route, answer.bytes);
       if (round > 0) samples.get(route)?.push(answer.ms);
     }
   const result = {
     rounds,
-    routes: routes.map((route): RouteResult => ({
+    routes: transferRoutes.map((route): RouteResult => ({
       route,
       bytes: bytes.get(route) ?? 0,
       medianMs: median(samples.get(route) ?? []),

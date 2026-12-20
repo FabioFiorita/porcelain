@@ -15,6 +15,7 @@ export type WorktreeEntriesRequest = {
   worktreeId: string;
   paths: readonly string[];
   maxDigestBytes: number;
+  listing: boolean;
 };
 
 export type SubmoduleHeadsRequest = {

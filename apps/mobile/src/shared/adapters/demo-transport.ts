@@ -493,13 +493,17 @@ export function createDemoTransport(): Transport {
         ],
       });
     if (path === `${worktree}/walkthrough` && method === 'GET')
-      return json(readWalkthroughResponseSchema, {
-        walkthrough: demoWalkthrough,
-        freshness: 'current',
-        ...(url.searchParams.has('excerptStep')
-          ? { capturedPatch: demoPatch }
-          : {}),
-      });
+      return json(
+        readWalkthroughResponseSchema,
+        url.searchParams.has('excerptStep')
+          ? {
+              walkthrough: undefined,
+              freshness: 'unknown',
+              capturedRunId: demoWalkthrough.id,
+              capturedPatch: demoPatch,
+            }
+          : { walkthrough: demoWalkthrough, freshness: 'current' },
+      );
     const conversationPath = `${worktree}/walkthrough/${demoWalkthrough.id}/conversations`;
     const view = () => ({
       runId: demoWalkthrough.id,

@@ -1,6 +1,7 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { ReactNode } from 'react';
 import { TruncatedText } from '@/shared/views/truncated-text';
+import { ChangeCounts } from './change-counts';
 
 export function FileHeading({
   path,
@@ -15,18 +16,17 @@ export function FileHeading({
 }) {
   const parts = path.split('/');
   const name = parts.pop() ?? path;
-  const additions = diff?.hunks.reduce(
-    (total, hunk) => total + hunk.additionLines,
-    0,
-  );
-  const deletions = diff?.hunks.reduce(
-    (total, hunk) => total + hunk.deletionLines,
-    0,
+  const counts = diff?.hunks.reduce(
+    (total, hunk) => ({
+      additions: total.additions + hunk.additionLines,
+      deletions: total.deletions + hunk.deletionLines,
+    }),
+    { additions: 0, deletions: 0 },
   );
   return (
     <header
       data-file-heading=""
-      className="@container/file-heading flex min-h-11 shrink-0 items-center gap-2.5 px-4 text-ui leading-[1.4] whitespace-nowrap text-foreground"
+      className="@container/file-heading flex min-h-11 shrink-0 items-center gap-2.5 border-b px-4 text-ui leading-[1.4] whitespace-nowrap text-foreground"
     >
       <TruncatedText
         text={path}
@@ -44,15 +44,7 @@ export function FileHeading({
         </span>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
-        {diff && (
-          <span
-            aria-label={`${additions} additions, ${deletions} deletions`}
-            className="font-mono text-xs font-medium tabular-nums"
-          >
-            <span className="text-add-fg">+{additions}</span>{' '}
-            <span className="text-del-fg">−{deletions}</span>
-          </span>
-        )}
+        {counts && <ChangeCounts counts={counts} />}
         {children}
       </div>
     </header>

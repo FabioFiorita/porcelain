@@ -5,11 +5,11 @@ import { Redacted, Effect, Exit, Fiber, Layer, ManagedRuntime } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { AtomRegistry } from 'effect/reactivity';
 import { FileDrafts, retainFileDraft } from '@porcelain/client/files';
-import { OperationStorage, operationKey } from '@porcelain/client/git-actions';
+import { operationKey } from '@porcelain/client/git-actions';
 import type { AccessPlatformValue } from '@porcelain/client/access';
 import { openLiveConnection, openRemoteConnection } from './live-connection.ts';
 
-it('adopts a replacement remote connection without releasing application drafts or reusing its operation journal', async () => {
+it('adopts a replacement remote connection without releasing application drafts or reusing its operations', async () => {
   const application = ManagedRuntime.make(FileDrafts.layer);
   const drafts = application.runSync(FileDrafts);
   const registry = AtomRegistry.make();
@@ -24,16 +24,9 @@ it('adopts a replacement remote connection without releasing application drafts 
         timeoutMs: 1000,
         socket: () => Effect.die('This file save must not open a live socket'),
       },
-      Layer.merge(
-        Layer.succeed(
-          SecureRandom.SecureRandom,
-          SecureRandom.make((length) => new Uint8Array(length)),
-        ),
-        Layer.succeed(OperationStorage, {
-          read: () => Effect.succeed(null),
-          write: () => Effect.void,
-          clear: () => Effect.void,
-        }),
+      Layer.succeed(
+        SecureRandom.SecureRandom,
+        SecureRandom.make((length) => new Uint8Array(length)),
       ),
       application.memoMap,
     );
@@ -115,38 +108,24 @@ it('adopts a replacement remote connection without releasing application drafts 
   }
 });
 
-it('closes the journal and interrupts receipt waits in the same lifetime as requests and platform resources', async () => {
+it('clears operations and interrupts receipt waits in the same lifetime as requests and platform resources', async () => {
   const application = ManagedRuntime.make(FileDrafts.layer);
   application.runSync(FileDrafts);
   const events: string[] = [];
-  let retained: string | null = null;
   const connection = openLiveConnection(
     idleLiveConnectionInput('environment', 'https://machine.example'),
-    Layer.merge(
-      Layer.effect(
-        SecureRandom.SecureRandom,
-        Effect.acquireRelease(
+    Layer.effect(
+      SecureRandom.SecureRandom,
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          events.push('open');
+          return SecureRandom.make((length) => new Uint8Array(length));
+        }),
+        () =>
           Effect.sync(() => {
-            events.push('open');
-            return SecureRandom.make((length) => new Uint8Array(length));
+            events.push('close');
           }),
-          () =>
-            Effect.sync(() => {
-              events.push('close');
-            }),
-        ),
       ),
-      Layer.succeed(OperationStorage, {
-        read: () => Effect.succeed(retained),
-        write: (text) =>
-          Effect.sync(() => {
-            retained = text;
-          }),
-        clear: () =>
-          Effect.sync(() => {
-            retained = null;
-          }),
-      }),
     ),
     application.memoMap,
   );
@@ -186,21 +165,6 @@ it('closes the journal and interrupts receipt waits in the same lifetime as requ
     expect(Exit.isFailure(await Effect.runPromise(Fiber.await(waiting)))).toBe(
       true,
     );
-    expect(JSON.parse(retained ?? 'null')).toEqual([
-      {
-        ...scope,
-        requestId,
-        request: {
-          ...request,
-          expected: {
-            headOid: null,
-            branch: null,
-            inProgress: null,
-            mergeHeadOid: null,
-          },
-        },
-      },
-    ]);
     expect(events).toEqual(['open', 'close']);
   } finally {
     await connection.close();

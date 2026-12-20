@@ -211,6 +211,66 @@ it('keeps pending operations subscribed within the server limit and retains thei
   }
 });
 
+it('settles a running action the restarted server no longer knows, and keeps one it never confirmed', async () => {
+  const subject = await setup((path) =>
+    Promise.resolve(
+      path.includes('/git/receipts/')
+        ? Response.json(
+            {
+              statusCode: 404,
+              error: 'Not Found',
+              message: 'Git action receipt not found',
+            },
+            { status: 404 },
+          )
+        : Response.json({
+            environmentId,
+            environment: { name: 'Live', custom: false },
+            projects: [],
+          }),
+    ),
+  );
+  const scope = { projectId, worktreeId: 'a'.repeat(32) };
+  const running = operationKey(scope, 'fetch');
+  const unanswered = operationKey(scope, 'pull');
+  const settled = Promise.withResolvers<void>();
+  try {
+    await Effect.runPromise(
+      subject.operations.set(unanswered, {
+        ...scope,
+        requestId: '22222222-2222-4222-8222-222222222222',
+        request,
+      }),
+    );
+    await Effect.runPromise(
+      subject.operations.set(running, {
+        ...scope,
+        requestId,
+        request,
+        receipt: {
+          ...scope,
+          requestId,
+          action: 'fetch',
+          state: 'running',
+          progress: [],
+          acceptedAt: '2026-10-05T05:00:00.000Z',
+        },
+      }),
+    );
+    subject.operations.state.subscribe(({ operations }) => {
+      if (operations.get(running)?.receipt?.state === 'interrupted')
+        settled.resolve();
+    });
+    subject.live()?.onNotice({ type: 'ready' });
+    await settled.promise;
+    expect(
+      subject.operations.state.value.operations.get(unanswered)?.receipt,
+    ).toBeUndefined();
+  } finally {
+    await subject.cleanup();
+  }
+});
+
 it('releases queued subscription work when its native scope closes', async () => {
   const subject = await setup();
   try {

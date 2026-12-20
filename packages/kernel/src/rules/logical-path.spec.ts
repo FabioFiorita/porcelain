@@ -1,6 +1,6 @@
 import type { TrackedComparison } from '@porcelain/kernel/models';
 import { describe, expect, it } from 'vite-plus/test';
-import { logicalPath, trackedPath } from './logical-path.ts';
+import { logicalPath } from './logical-path.ts';
 
 function tracked(
   oldPath: string | undefined,
@@ -18,12 +18,6 @@ function tracked(
     supported: true,
   };
 }
-
-describe('trackedPath', () => {
-  it('names a deleted file by its old path', () => {
-    expect(trackedPath({ oldPath: 'gone.md' })).toBe('gone.md');
-  });
-});
 
 describe('logicalPath', () => {
   it('names a tracked comparison by its new path, then its old path', () => {

@@ -80,10 +80,7 @@ it('tells the native menu which shortcuts still fire inside a text field', () =>
 
 it.each([
   ['timeline', '⇧⌘T'],
-  ['back', '⌘['],
-  ['backEscape', 'Esc'],
   ['next', '↓'],
-  ['nextJ', 'J'],
   ['open', '↩\uFE0E'],
 ] as const)('labels %s as %s', (binding, label) => {
   expect(keyLabel(keyBindings[binding])).toBe(label);

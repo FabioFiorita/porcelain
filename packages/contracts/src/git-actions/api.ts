@@ -32,8 +32,6 @@ import {
   listCommitModelsQuerySchema,
 } from './commit-draft.ts';
 import {
-  dismissInterruptedGitActionParamsSchema,
-  dismissInterruptedGitActionResponseSchema,
   readGitActionReceiptParamsSchema,
   readGitActionReceiptResponseSchema,
   runGitActionRequestSchema,
@@ -84,16 +82,6 @@ const draftFailures = [
 export class GitActionsApi extends porcelainApi.add(
   HttpApiGroup.make('gitActions')
     .add(
-      HttpApiEndpoint.delete(
-        'dismissInterruptedGitAction',
-        '/api/worktrees/:worktreeId/git/interrupted/:requestId',
-        {
-          disableCodecs: true,
-          params: dismissInterruptedGitActionParamsSchema,
-          success: dismissInterruptedGitActionResponseSchema,
-          error: [...worktreeFailures, receiptMissing, receiptMismatch],
-        },
-      ),
       HttpApiEndpoint.post(
         'generateCommitDraft',
         '/api/worktrees/:worktreeId/git/commit-draft',

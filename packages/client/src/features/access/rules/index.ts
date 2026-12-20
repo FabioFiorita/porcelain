@@ -1,7 +1,6 @@
 export { parsePairingLink, type PairingCode } from './pairing-link.ts';
 export {
   connectionRoutes,
-  operationJournalKey,
   connectionRouteTitle,
   type ConnectionRoute,
   sameRemoteConnection,
@@ -41,6 +40,7 @@ export {
   waysInRefusal,
 } from './share.ts';
 export {
+  serviceUpdateCheckProblem,
   serviceUpdateOutcome,
   serviceUpdateProgress,
 } from './service-update.ts';

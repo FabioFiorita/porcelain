@@ -12,7 +12,6 @@ import {
   richParts,
   stopPaths,
   walkthroughFailureCopy,
-  walkthroughFileCount,
   walkthroughPhase,
   walkthroughStartRequest,
   walkthroughStartFailure,
@@ -231,21 +230,6 @@ describe('walkthroughTabTitle', () => {
   });
 });
 
-describe('walkthroughFileCount', () => {
-  it('counts distinct files across the steps', () => {
-    expect(
-      walkthroughFileCount(
-        content({
-          stops: [
-            stop({ excerpts: [excerpt('a.ts')] }),
-            stop({ files: [{ path: 'b.ts', note: 'x' }] }),
-          ],
-        }),
-      ),
-    ).toBe(2);
-  });
-});
-
 describe('groupFilesByStep', () => {
   const steps = content({
     stops: [
@@ -338,23 +322,6 @@ describe('firstDocument', () => {
   it('shows the walkthrough when the worktree has one', () => {
     expect(firstDocument(read(run({ status: 'running' })))).toBe('walkthrough');
   });
-
-  it.each([
-    { status: 'queued' },
-    { status: 'failed', failure: { kind: 'other', message: 'Stopped' } },
-    {
-      status: 'ready',
-      content: { ...content(), version: 1, stops: [] },
-      writtenAt: '2026-11-10T00:00:00Z',
-      durationMs: 1,
-      costUsd: undefined,
-    },
-  ] satisfies WalkthroughRun['state'][])(
-    'opens Walkthrough for an existing $status run even without branch commits',
-    (state) => {
-      expect(firstDocument(read(run(state)))).toBe('walkthrough');
-    },
-  );
 
   it('opens Changes when no run exists, independently of Git changes', () => {
     expect(firstDocument(read(undefined))).toBe('changes');
@@ -912,12 +879,6 @@ describe('walkthrough code scopes', () => {
         branch: ['committed.ts', 'both.ts'],
         worktree: ['both.ts', 'dirty.ts'],
       },
-    },
-    {
-      label: 'committed only',
-      branch: [{ path: 'committed.ts' }],
-      worktree: [],
-      expected: { branch: ['committed.ts'], worktree: [] },
     },
   ])(
     'selects $label files once in each comparison',

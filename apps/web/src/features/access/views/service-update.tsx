@@ -1,6 +1,6 @@
-import { useAtomRefresh } from '@effect/atom-react';
+import { useAtomSet } from '@effect/atom-react';
 import { RetryAlert } from '@/shared/views/retry-alert';
-import { readServiceUpdate } from '@porcelain/client/access';
+import { checkServiceUpdate } from '@porcelain/client/access';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { connectionErrorMessage } from '@porcelain/client/access/rules';
@@ -23,14 +23,14 @@ function ServiceUpdate({
       target.kind === 'service' && target.id === connection.environmentId,
   );
   const result = useServiceUpdate(connection);
-  const refresh = useAtomRefresh(readServiceUpdate(connection));
+  const check = useAtomSet(checkServiceUpdate(connection));
   if (row) return <SettingsUpdateRow row={row} prominent={prominent} />;
   if (AsyncResult.isFailure(result))
     return (
       <RetryAlert
         message={connectionErrorMessage(Cause.squash(result.cause))}
         waiting={result.waiting}
-        onRetry={refresh}
+        onRetry={() => check(undefined)}
       />
     );
   return null;

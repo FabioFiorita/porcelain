@@ -6,7 +6,6 @@ import type { ConnectionRoute } from '../../access/rules/remotes.ts';
 import { Equal, Layer } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 import { OperationStore } from '../../git-actions/ports/operation-store.ts';
-import type { OperationStorage } from '../../git-actions/ports/operation-storage.ts';
 import { FileDrafts } from '../../files/store.ts';
 import { createWorktreeConnection } from '../../../shared/api/worktree-connection.ts';
 import type { WorktreeConnection } from '../../../shared/api/connection.ts';
@@ -24,7 +23,7 @@ export function openLiveConnection(
     readonly liveUpdates: LiveConnection['liveUpdates'];
     readonly onStatusChange?: (() => void) | undefined;
   },
-  platform: Layer.Layer<OperationStorage | SecureRandom.SecureRandom>,
+  platform: Layer.Layer<SecureRandom.SecureRandom>,
   memoMap: Layer.MemoMap,
 ): LiveConnection & { readonly address: string } {
   const services = Layer.merge(
@@ -62,7 +61,7 @@ export function openRemoteConnection(
     readonly socket: Parameters<typeof remoteLiveUpdates>[2];
     readonly timeoutMs: number;
   },
-  platform: Layer.Layer<OperationStorage | SecureRandom.SecureRandom>,
+  platform: Layer.Layer<SecureRandom.SecureRandom>,
   memoMap: Layer.MemoMap,
 ) {
   const routing = createRouteTransport({ ...input, name: '' }, input.send);

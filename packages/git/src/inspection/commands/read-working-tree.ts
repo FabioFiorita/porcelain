@@ -10,6 +10,7 @@ export const readWorkingTree = Effect.fn('Git.readWorkingTree')(function* (
   checkout: string,
   baseOid: string | undefined,
   limits: GitLimits,
+  objectDirectory?: string,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -32,10 +33,11 @@ export const readWorkingTree = Effect.fn('Git.readWorkingTree')(function* (
   const [headOid = '', headTreeOid = ''] = head.split('\n');
   const storage = {
     indexFile: path.join(folder, 'index'),
-    objectDirectory: path.join(folder, 'objects'),
+    objectDirectory: objectDirectory ?? path.join(folder, 'objects'),
     alternateObjectDirectory: objects,
   };
-  yield* fs.makeDirectory(storage.objectDirectory);
+  if (objectDirectory === undefined)
+    yield* fs.makeDirectory(storage.objectDirectory);
   if (!(yield* copyIndex(index, storage.indexFile)))
     yield* read(['read-tree', 'HEAD'], { storage });
   yield* read(['add', '--all', '--', ':/'], {

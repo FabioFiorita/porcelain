@@ -27,12 +27,14 @@ import {
 } from '@porcelain/client/walkthroughs/rules';
 import { Button } from '@/components/ui/button';
 import {
+  CODE_GUTTERS,
   NoChanges,
   type ComparedBranch,
   type DocumentProps,
 } from '@/features/workspace/index';
 import { useBranchChanges, useChanges } from '@/features/changes/index';
 import { cn } from '@/shared/lib/utils';
+import { TruncatedText } from '@/shared/views/truncated-text';
 import { StateFailure, StateSpinner } from '@/shared/views/state-notice';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import { useStartWalkthrough } from '../commands/start-walkthrough';
@@ -66,9 +68,21 @@ import { WalkthroughStanding } from './walkthrough-standing';
 import { ReviewCode } from './walkthrough-code-document';
 import { DIFF_WINDOW_FILES } from '@/config/limits';
 
-function Column({ children }: { children: ReactNode }) {
+function Column({
+  children,
+  compact = false,
+}: {
+  children: ReactNode;
+  compact?: boolean;
+}) {
   return (
-    <div className="mx-auto flex w-full max-w-192 flex-col gap-10 px-5 py-8 @3xl:px-8 @3xl:py-12">
+    <div
+      className={cn(
+        'flex w-full flex-col',
+        CODE_GUTTERS,
+        compact ? 'gap-5 py-4' : 'gap-10 py-8 @3xl:pt-10',
+      )}
+    >
       {children}
     </div>
   );
@@ -88,26 +102,27 @@ function Meta({
   const model = content
     ? walkthroughModelLabel(run, writer?.settings)
     : undefined;
+  const text = walkthroughMeta(run, content, model, files);
+  if (content)
+    return (
+      <TruncatedText
+        text={text}
+        render={<p />}
+        className="max-w-full text-caption text-muted-foreground"
+      />
+    );
+  const notice = walkthroughEvidenceNotice(run);
   return (
-    <p className="whitespace-pre-line font-mono text-caption text-muted-foreground">
-      {walkthroughMeta(run, content, model, files)
-        .split(' · ')
-        .map((part, index) => (
-          <span key={part}>
-            {index > 0 && ' · '}
-            <span className="whitespace-nowrap">{part}</span>
-          </span>
-        ))}
-      {!content && walkthroughEvidenceNotice(run)
-        ? `\n${walkthroughEvidenceNotice(run)}`
-        : ''}
-    </p>
+    <div className="flex flex-col gap-0.5 text-caption text-muted-foreground">
+      <p>{text}</p>
+      {notice && <p>{notice}</p>}
+    </div>
   );
 }
 
 function Headline({ content }: { content: WalkthroughContent }) {
   return (
-    <h1 className="text-subpage-title font-semibold tracking-tight text-balance">
+    <h1 className="max-w-reading text-subpage-title font-semibold text-balance @3xl:text-page-title">
       <RichText text={content.title.replace(/\.$/, '')} />
     </h1>
   );
@@ -145,8 +160,8 @@ function Growth({ content }: { content: WalkthroughContent }) {
   const { shown, more } = useFolded((open) => foldedGrowth(content, open));
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-ui font-semibold">How the system grew</h2>
-      <ul className="flex flex-col gap-1.5">
+      <h2 className="text-section font-semibold">How the system grew</h2>
+      <ul className="flex max-w-reading flex-col gap-1.5">
         {shown.map((item, index) => (
           <li
             key={`${index}:${item.what}`}
@@ -185,7 +200,7 @@ function NotSaid({ content }: { content: WalkthroughContent }) {
   );
   return (
     <>
-      <ul className="flex flex-col gap-1 py-1 text-ui">
+      <ul className="flex max-w-reading flex-col gap-1 py-1 text-ui">
         {unclear.map((item, index) => (
           <li key={`${index}:${item}`}>
             <RichText text={item} />
@@ -278,6 +293,29 @@ function Written({
       failure={updateFailure}
       onUpdate={onUpdate}
       writeBlock={writeBlock}
+      meta={
+        <Meta
+          run={run}
+          content={content}
+          writer={writer}
+          files={
+            code.branch
+              ? {
+                  committed: code.branch.files.map((file) => file.path),
+                  uncommitted: code.uncommitted,
+                }
+              : null
+          }
+        />
+      }
+      standing={
+        <WalkthroughStanding
+          document={props}
+          run={run}
+          content={content}
+          pull={pull}
+        />
+      }
       controls={(action) => (
         <WalkthroughWriterRow
           document={props}
@@ -289,28 +327,9 @@ function Written({
     />
   );
   const header = (
-    <header className="flex flex-col gap-3">
-      <Meta
-        run={run}
-        content={content}
-        writer={writer}
-        files={
-          code.branch
-            ? {
-                committed: code.branch.files.map((file) => file.path),
-                uncommitted: code.uncommitted,
-              }
-            : null
-        }
-      />
+    <header className="flex flex-col gap-4">
       <Headline content={content} />
-      <WalkthroughStanding
-        document={props}
-        run={run}
-        content={content}
-        pull={pull}
-      />
-      <p className="text-prose text-foreground-2">
+      <p className="max-w-reading text-lead text-pretty text-foreground-2">
         <RichText text={content.summary} />
       </p>
       {status}
@@ -408,7 +427,7 @@ function Writing({
   children: ReactNode;
 }) {
   return (
-    <Column>
+    <Column compact>
       <header className="flex flex-col gap-3">
         <Meta run={run} />
         <WalkthroughStatus run={run} activity={activity} first />
@@ -452,7 +471,7 @@ function Failed({
     onClick: onRetry,
   };
   return (
-    <Column>
+    <Column compact>
       <header className="flex flex-col gap-3">
         {run ? (
           <WalkthroughStatus
@@ -558,7 +577,7 @@ export function ReviewDocument(props: DocumentProps) {
   if (phase === undefined)
     return AsyncResult.isFailure(result) ? (
       <div data-review-scroll="" className="@container h-full overflow-auto">
-        <Column>
+        <Column compact>
           <StateFailure
             className="px-0"
             description="The walkthrough could not be read."
@@ -591,7 +610,7 @@ export function ReviewDocument(props: DocumentProps) {
         if (code.settled && !hasCode(code.sections.outside, code.branch))
           return <NoChanges {...props} />;
         return (
-          <Column>
+          <Column compact>
             <WalkthroughStart
               document={props}
               writer={writer}

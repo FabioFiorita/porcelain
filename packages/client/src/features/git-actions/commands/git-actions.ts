@@ -1,5 +1,5 @@
 import { Effect, type Scope } from 'effect';
-import { Atom, AtomRegistry, Reactivity } from 'effect/reactivity';
+import { Atom, AtomRegistry } from 'effect/reactivity';
 import type { GenerateCommitDraftRequest } from '@porcelain/contracts/git-actions';
 import type {
   RuntimeConnection,
@@ -8,7 +8,6 @@ import type {
 import { porcelainClient } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
-import { queryKeys } from '../../../shared/api/query-keys.ts';
 
 type Selection = {
   readonly connection: RuntimeConnection;
@@ -36,24 +35,6 @@ export const generateCommitDraft = Atom.family(
       { concurrent: true },
     ),
 );
-export const dismissInterruptedGitAction = Atom.family(
-  ({ connection, scope }: Selection) =>
-    clientRuntime(connection).fn(
-      Effect.fn('GitActions.dismissInterrupted')(function* (requestId: string) {
-        const client = yield* porcelainClient(connection);
-        yield* client.request((api) =>
-          api.gitActions.dismissInterruptedGitAction({
-            params: { worktreeId: scope.worktreeId, requestId },
-          }),
-        );
-        yield* currentAnswerEffect(connection);
-        yield* Reactivity.invalidate([
-          queryKeys.reviewSurface(connection.environmentId, scope, ['changes']),
-        ]);
-      }),
-    ),
-);
-
 export const readCommitDraftCommand = Atom.family((selection: Selection) =>
   Atom.make(
     Effect.gen(function* () {

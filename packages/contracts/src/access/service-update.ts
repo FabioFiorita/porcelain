@@ -16,6 +16,10 @@ const serviceUpdateSchema = Schema.Struct({
   reason: nullableAsUndefined(Schema.String),
 });
 
+export const readServiceUpdateQuerySchema = Schema.Struct({
+  refresh: Schema.optional(Schema.Literal('true')),
+});
+
 export const readServiceUpdateResponseSchema = Schema.Struct({
   managed: Schema.Boolean,
   version: nullableAsUndefined(Schema.String),
@@ -34,11 +38,14 @@ export const startServiceUpdateRequestSchema = Schema.Struct({
 
 export const startServiceUpdateResponseSchema = readServiceUpdateResponseSchema;
 
-export type ReadServiceUpdateRequest = { viewer: Principal; local: boolean };
+type ServiceUpdateCaller = { viewer: Principal; local: boolean };
+export type ReadServiceUpdateRequest = ServiceUpdateCaller & {
+  refresh: boolean;
+};
 export type ReadServiceUpdateResponse =
   typeof readServiceUpdateResponseSchema.Type;
 type StartServiceUpdateRequest = typeof startServiceUpdateRequestSchema.Type;
 export type StartServiceUpdateInput = StartServiceUpdateRequest &
-  ReadServiceUpdateRequest;
+  ServiceUpdateCaller;
 export type StartServiceUpdateResponse =
   typeof startServiceUpdateResponseSchema.Type;

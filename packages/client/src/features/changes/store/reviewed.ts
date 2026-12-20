@@ -1,14 +1,6 @@
 import type { ListReviewedFilesResponse } from '@porcelain/contracts/changes';
-import {
-  Context,
-  DateTime,
-  Effect,
-  Layer,
-  Option,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
-import { Atom, AsyncResult } from 'effect/reactivity';
+import { Context, DateTime, Effect, Layer, Option } from 'effect';
+import { Atom } from 'effect/reactivity';
 import type { ConnectionError } from '../../../shared/api/connection-error.ts';
 import type { WriteNotSentError } from '../../../shared/api/write-queue.ts';
 import {
@@ -31,7 +23,6 @@ import {
   applyReviewedIntents,
   reviewedSurface,
   type ReviewedChange,
-  type ReviewedIntent,
   reviewedReadRange,
   type ReviewedReadRange,
 } from '../rules/reviewed.ts';
@@ -63,9 +54,6 @@ export class ReviewedFilesState extends Context.Service<
       ReviewedFilesState,
       Effect.gen(function* () {
         const client = yield* porcelainClient(connection);
-        const pending = yield* SubscriptionRef.make<readonly ReviewedIntent[]>(
-          [],
-        );
         const surface = reviewedSurface(range);
         const state = yield* confirmedResource(
           connection,
@@ -90,55 +78,33 @@ export class ReviewedFilesState extends Context.Service<
           queryKeys.worktreeReads(connection, scope, surface),
         );
         return {
-          stream: Stream.zipLatestWith(
-            state.stream,
-            SubscriptionRef.changes(pending),
-            (result, intents) =>
-              AsyncResult.map(result, (confirmed) =>
-                applyReviewedIntents(confirmed, intents),
-              ),
-          ),
+          stream: state.stream,
           confirm: <A extends ListReviewedFilesResponse, E, R>(
             changes: readonly ReviewedChange[],
             operation: Effect.Effect<A, E, R>,
           ) =>
-            Effect.uninterruptibleMask((restore) =>
-              Effect.gen(function* () {
-                yield* restore(currentAnswerEffect(connection));
-                const intent = {
-                  id: Symbol(),
-                  changes,
-                  reviewedAt: DateTime.formatIso(yield* DateTime.now),
-                };
-                yield* SubscriptionRef.update(pending, (current) => [
-                  ...current,
-                  intent,
-                ]);
-                return yield* restore(
-                  state.confirm(
-                    operation.pipe(
-                      Effect.tap((answer) =>
-                        currentAnswerEffect(
-                          connection,
-                          answer.worktreeId === scope.worktreeId,
-                        ),
-                      ),
-                    ),
-                    (_, answer) =>
-                      Option.some({
-                        worktreeId: answer.worktreeId,
-                        marks: answer.marks,
-                      }),
-                  ),
-                ).pipe(
-                  Effect.ensuring(
-                    SubscriptionRef.update(pending, (current) =>
-                      current.filter((candidate) => candidate.id !== intent.id),
+            Effect.gen(function* () {
+              const intent = {
+                changes,
+                reviewedAt: DateTime.formatIso(yield* DateTime.now),
+              };
+              return yield* state.confirm(
+                operation.pipe(
+                  Effect.tap((answer) =>
+                    currentAnswerEffect(
+                      connection,
+                      answer.worktreeId === scope.worktreeId,
                     ),
                   ),
-                );
-              }),
-            ),
+                ),
+                (_, answer) =>
+                  Option.some({
+                    worktreeId: answer.worktreeId,
+                    marks: answer.marks,
+                  }),
+                (confirmed) => applyReviewedIntents(confirmed, [intent]),
+              );
+            }),
         };
       }),
     );

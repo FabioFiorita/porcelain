@@ -34,4 +34,4 @@ With a healthy local workspace and a paired remote, interrupt only the remote HT
 
 ### Computer updates
 
-Check for updates sits beside Update all in the Computers header and refreshes all applicable computer statuses. Current versions have no Mac app/Porcelain prefix; normal no-update status says Up to date. Progress, errors, permission refusal and offline/unavailable states retain their distinct meanings. The Mac app still installs through its bridge, never the service update endpoint.
+Check for updates sits beside Update all in the Computers header and refreshes all applicable computer statuses with `GET /api/service/update?refresh=true`, which makes each computer ask npm again; entering Computers sends no `refresh` and may repeat an answer up to ten minutes old. Current versions have no Mac app/Porcelain prefix; normal no-update status says Up to date, and a failed npm lookup (`latest: null`) says Could not get the latest version from npm. Progress, errors, permission refusal and offline/unavailable states retain their distinct meanings. The Mac app still installs through its bridge, never the service update endpoint.

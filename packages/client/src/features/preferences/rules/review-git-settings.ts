@@ -12,6 +12,7 @@ export type ReviewGitSettingsView =
   | {
       kind: 'configured';
       settings: ReviewGitSettings;
+      preview?: ReviewGitSettings;
       revision: number;
       unreadable: string | undefined;
     };
@@ -43,7 +44,9 @@ function olderServer(error: unknown): boolean {
 }
 
 export function reviewGitSettingsView(read: {
-  confirmed: ReadReviewGitSettingsResponse | undefined;
+  confirmed:
+    | (ReadReviewGitSettingsResponse & { preview?: ReviewGitSettings })
+    | undefined;
   failure: { error: unknown } | undefined;
 }): ReviewGitSettingsView {
   const { confirmed, failure } = read;
@@ -60,6 +63,7 @@ export function reviewGitSettingsView(read: {
   return {
     kind: 'configured',
     settings: confirmed.settings,
+    ...(confirmed.preview && { preview: confirmed.preview }),
     revision: confirmed.revision,
     unreadable:
       failure === undefined ? undefined : failureMessage(failure.error),
@@ -88,7 +92,7 @@ export function shownReviewGitSettings(
 ): ReviewGitSettings | undefined {
   switch (view.kind) {
     case 'configured':
-      return view.settings;
+      return view.preview ?? view.settings;
     case 'unconfigured':
       return importCandidate;
     case 'reading':

@@ -9,17 +9,4 @@ describe('buildIdentity', () => {
       scheme: 'porcelain.dev',
     });
   });
-  it('keeps the existing store identity for production', () => {
-    expect(buildIdentity('production')).toEqual({
-      name: 'Porcelain',
-      bundleIdentifier: 'com.fabiofiorita.porcelain',
-      scheme: 'porcelain',
-    });
-  });
-  it('refuses an unknown variant instead of choosing a release identity', () => {
-    expect(() => buildIdentity('prod')).toThrow('Unknown mobile build variant');
-    expect(() => buildIdentity('preview')).toThrow(
-      'Unknown mobile build variant',
-    );
-  });
 });

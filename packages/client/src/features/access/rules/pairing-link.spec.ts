@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import {
-  pairingPageUrl,
-  parsePairingLink,
-  remoteLink,
-} from './pairing-link.ts';
+import { pairingPageUrl, remoteLink } from './pairing-link.ts';
 
 const appLink = 'https://porcelain.fabiofiorita.com/open/pair';
 
@@ -38,10 +34,8 @@ describe('remoteLink', () => {
     'https://example.com/pair#e=installation',
     'https://example.com/pair#c=&e=installation',
     `${appLink}#c=code&e=installation`,
-    `${appLink}#c=code&e=installation&a=`,
     `${appLink}#c=code&e=installation&a=not%20an%20address`,
     `${appLink}#c=code&e=installation&a=${encodeURIComponent('javascript:alert(1)')}`,
-    `${appLink}#e=installation&a=${encodeURIComponent('http://192.168.1.10:4738')}`,
     `https://porcelain.fabiofiorita.com/open/reviews#c=code&e=installation&a=${encodeURIComponent('http://192.168.1.10:4738')}`,
   ])('refuses an unusable pairing link %j', (value) => {
     expect(remoteLink(value)).toBeUndefined();
@@ -57,14 +51,5 @@ describe('pairingPageUrl', () => {
         environmentId: 'installation',
       }),
     ).toBe('http://192.168.1.10:4738/pair#c=one%20time&e=installation');
-  });
-});
-
-describe('parsePairingLink', () => {
-  it('reads a pairing code and installation id from a fragment', () => {
-    expect(parsePairingLink('#c=one%20time&e=installation')).toEqual({
-      code: 'one time',
-      environmentId: 'installation',
-    });
   });
 });

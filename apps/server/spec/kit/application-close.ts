@@ -27,9 +27,7 @@ export type CloseRunningCommit = {
   beforeCloseReturned: readonly string[];
   closeReturned: readonly string[];
   headCount: string;
-  restarted:
-    | { requestId: string; state: string; reason: string | undefined }
-    | undefined;
+  afterRestart: string;
 };
 
 function running(pid: number): boolean {
@@ -167,7 +165,9 @@ export async function closeRunningCommit(): Promise<CloseRunningCommit> {
       'Changed note for shutdown\n',
     );
     const changes = await runtime.runPromise(
-      api.changes.readChanges({ params: { worktreeId: worktree.id } }),
+      api.changes.readChanges({
+        params: { worktreeId: worktree.id },
+      }),
     );
     const change = changes.changes.find((entry) => entry.path === 'note.txt');
     if (!change?.fingerprint) throw new Error('The note has no fingerprint');
@@ -219,22 +219,24 @@ export async function closeRunningCommit(): Promise<CloseRunningCommit> {
     const headCount = (await git('rev-list', '--count', 'HEAD')).stdout;
     const again = await open();
     application = again.opened;
-    const receipt = await runtime.runPromise(
-      again.api.gitActions.readGitActionReceipt({
-        params: { worktreeId: worktree.id, requestId },
-      }),
+    const afterRestart = await runtime.runPromise(
+      again.api.gitActions
+        .readGitActionReceipt({
+          params: { worktreeId: worktree.id, requestId },
+        })
+        .pipe(
+          Effect.match({
+            onFailure: (error) => error._tag,
+            onSuccess: (receipt) => receipt.state,
+          }),
+        ),
     );
-    const restarted = {
-      requestId: receipt.requestId,
-      state: receipt.state,
-      reason: 'reason' in receipt ? receipt.reason : undefined,
-    };
     return {
       hookRunningWhenSettled,
       beforeCloseReturned: settled.slice(0, 2),
       closeReturned: settled.slice(2).toSorted(),
       headCount,
-      restarted,
+      afterRestart,
     };
   } finally {
     closing = false;

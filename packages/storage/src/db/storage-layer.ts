@@ -13,7 +13,6 @@ import { sqliteInventoryStoreLayer } from '../repositories/projects/sqlite-inven
 import { sqliteWorktreePresenceStoreLayer } from '../repositories/projects/sqlite-worktree-presence-store.ts';
 import { sqliteReviewedFileStoreLayer } from '../repositories/reviews/sqlite-reviewed-file-store.ts';
 import { sqliteDraftCommentStoreLayer } from '../repositories/reviews/sqlite-draft-comment-store.ts';
-import { sqliteGitActionReceiptStoreLayer } from '../repositories/git-actions/sqlite-git-action-receipt-store.ts';
 
 export function storageLayer(
   dataDirectory: string,
@@ -35,7 +34,5 @@ export function storageLayer(
 
     sqliteReviewedFileStoreLayer,
     sqliteDraftCommentStoreLayer,
-
-    sqliteGitActionReceiptStoreLayer,
   ).pipe(Layer.provideMerge(databaseLayer(dataDirectory, options)));
 }

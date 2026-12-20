@@ -1,6 +1,6 @@
 import {
   readBranchChangesResponseSchema,
-  readChangesResponseSchema,
+  changesPayloadSchema,
 } from '@porcelain/contracts/changes';
 import { Environment } from '@porcelain/mobile/kit/environment';
 import { seedDevelopmentSample } from '@porcelain/server/kit/development-sample';
@@ -131,7 +131,7 @@ test('the mobile development fixture exposes nested files, a merge, two distinct
       .trim()
       .split('\n'),
   ).toHaveLength(2);
-  const offlineChanges = Schema.decodeUnknownSync(readChangesResponseSchema)(
+  const offlineChanges = Schema.decodeUnknownSync(changesPayloadSchema)(
     (
       await environment.server.read(environment.recorder, {
         method: 'GET',

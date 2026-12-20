@@ -29,7 +29,7 @@ import {
   readChangeDiffsResponseSchema,
   readChangeLinesQuerySchema,
   readChangeLinesResponseSchema,
-  readChangesResponseSchema,
+  changesPayloadSchema,
 } from './changes.ts';
 import {
   readCommitDiffsParamsSchema,
@@ -170,7 +170,7 @@ export class ChangesApi extends porcelainApi.add(
       HttpApiEndpoint.get('readChanges', '/api/worktrees/:worktreeId/changes', {
         disableCodecs: true,
         params: worktreeParamsSchema,
-        success: readChangesResponseSchema,
+        success: changesPayloadSchema,
         error: [
           environmentUnavailable,
           ...worktreeFailures,

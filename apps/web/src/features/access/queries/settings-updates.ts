@@ -7,6 +7,7 @@ import {
 import { Cause, Effect, Option } from 'effect';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import {
+  checkServiceUpdate,
   readRemoteConnectionStatus,
   readServiceUpdate,
   serviceUpdateSnapshot,
@@ -16,7 +17,10 @@ import {
   SettingsUpdateError,
   type SettingsUpdateTarget,
 } from '@porcelain/client/access';
-import { connectionErrorMessage } from '@porcelain/client/access/rules';
+import {
+  connectionErrorMessage,
+  serviceUpdateCheckProblem,
+} from '@porcelain/client/access/rules';
 import { noUpdateMessage, type AppUpdateState } from '../rules/app-update';
 import { readInventory } from '@porcelain/client/projects';
 import { DesktopHost } from '@/shared/adapters/desktop';
@@ -95,11 +99,12 @@ const updateRows = Atom.make((get) => {
     } else {
       const result = get(readServiceUpdate(local));
       checking ||= result.waiting;
-      if (AsyncResult.isFailure(result))
+      const error = serviceCheckError(result);
+      if (error)
         failures.push({
           id: local.environmentId,
           name: 'This computer',
-          message: connectionErrorMessage(Cause.squash(result.cause)),
+          message: error,
         });
       const state = serviceUpdateSnapshot(result);
       const inventory = Option.getOrUndefined(
@@ -108,6 +113,7 @@ const updateRows = Atom.make((get) => {
       if (state)
         rows.push({
           current: state.version,
+          error: serviceUpdateCheckProblem(state),
           target: {
             kind: 'service',
             id: local.environmentId,
@@ -130,16 +136,18 @@ const updateRows = Atom.make((get) => {
     if (status.kind !== 'online') continue;
     const result = get(readServiceUpdate(connection));
     checking ||= result.waiting;
-    if (AsyncResult.isFailure(result))
+    const error = serviceCheckError(result);
+    if (error)
       failures.push({
         id: remote.environmentId,
         name: status.name,
-        message: connectionErrorMessage(Cause.squash(result.cause)),
+        message: error,
       });
     const state = serviceUpdateSnapshot(result);
     if (state)
       rows.push({
         current: state.version,
+        error: serviceUpdateCheckProblem(state),
         target: {
           kind: 'service',
           id: remote.environmentId,
@@ -169,6 +177,10 @@ const refreshSettingsUpdates = Atom.fnSync((mode: 'entry' | 'retry', get) => {
     ...remoteConnectionState.value.map(({ connection }) => connection),
   ]);
   for (const connection of connections) {
+    if (mode === 'retry') {
+      get.set(checkServiceUpdate(connection), undefined);
+      continue;
+    }
     const atom = readServiceUpdate(connection);
     if (!get(atom).waiting) get.refresh(atom);
   }
@@ -202,6 +214,15 @@ export function useSettingsUpdates() {
     targets,
     count: settingsUpdateCount(targets),
   };
+}
+
+function serviceCheckError(
+  check: Atom.Type<ReturnType<typeof readServiceUpdate>>,
+) {
+  if (AsyncResult.isFailure(check))
+    return connectionErrorMessage(Cause.squash(check.cause));
+  const state = serviceUpdateSnapshot(check);
+  return state && serviceUpdateCheckProblem(state);
 }
 
 function appCheckError(
