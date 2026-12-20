@@ -29,7 +29,11 @@ export class RerunPullRequestChecksUseCase extends Context.Service<
           function* (input) {
             yield* rerun.execute({
               target: yield* targets.execute(input),
-              headSha: input.headSha,
+              displayed: {
+                ...input.confirmed.repository,
+                number: input.number,
+              },
+              headSha: input.confirmed.headSha,
               rerun: input.target,
             });
             return { requested: true as const };

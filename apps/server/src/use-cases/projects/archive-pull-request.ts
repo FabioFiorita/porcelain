@@ -9,6 +9,7 @@ import {
   CheckProjectService,
   ListKnownWorktreesService,
 } from '@porcelain/projects/services';
+import { matchesGitHubPullRequest } from '@porcelain/reviews/rules';
 import type { BranchArchiveRefusedError } from '@porcelain/projects/errors';
 import { type ProjectNotFoundError } from '@porcelain/projects/errors';
 import { ReadProjectPullRequestUseCasePort } from '../../ports/read-project-pull-request-use-case-port.ts';
@@ -40,6 +41,14 @@ export class ArchivePullRequestUseCase extends Context.Service<
         execute: Effect.fn('ArchivePullRequestUseCase.execute')(
           function* (input) {
             const response = yield* pulls.execute(input);
+            const pull =
+              response.kind === 'available' ? response.pullRequest : undefined;
+            const confirmed =
+              pull?.repository &&
+              matchesGitHubPullRequest(
+                { ...pull.repository, number: pull.number },
+                { ...input.repository, number: input.number },
+              );
             const project = yield* lanes.run(keys.inventory(), 'read', () =>
               projects.execute({ projectId: input.projectId }),
             );
@@ -53,13 +62,12 @@ export class ArchivePullRequestUseCase extends Context.Service<
                     projects: [current],
                   });
                   return yield* archive.execute({
-                    ...input,
+                    number: input.number,
+                    options: input.cleanup,
+                    confirmation: input.confirmation,
                     commonDirectory: current.commonDirectory,
                     repositoryIdentity: current.repositoryIdentity,
-                    pull:
-                      response.kind === 'available'
-                        ? response.pullRequest
-                        : undefined,
+                    pull: confirmed ? pull : undefined,
                     worktrees: known.listings[0]?.worktrees ?? [],
                   });
                 }),

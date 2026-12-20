@@ -176,6 +176,7 @@ async function withArchive<E>(
               account: 'fixture',
               pullRequest: {
                 number: 423,
+                repository: { owner: 'FabioFiorita', repo: 'porcelain' },
                 title: 'Archive fixture',
                 url: PR_URL,
                 state: 'merged',
@@ -312,7 +313,12 @@ async function withArchive<E>(
             lanes,
             archive,
             inventory,
-            input: { projectId: review.projectId, number: 423, options: all },
+            input: {
+              projectId: review.projectId,
+              number: 423,
+              repository: { owner: 'FabioFiorita', repo: 'porcelain' },
+              cleanup: all,
+            },
             head,
             P,
             worktree,
@@ -333,6 +339,87 @@ async function withArchive<E>(
     await rm(root, { recursive: true, force: true });
   }
 }
+
+test('archive refuses a different PR repository even when it shares the same fork head', () =>
+  withArchive((f) =>
+    Effect.gen(function* () {
+      const preview = yield* f.archive.execute(f.input);
+      if (f.state.pull.kind !== 'available')
+        throw new Error('Expected a pull request');
+      f.state.pull = {
+        ...f.state.pull,
+        pullRequest: {
+          ...f.state.pull.pullRequest,
+          repository: { owner: 'mirror', repo: 'porcelain' },
+        },
+      };
+      const refused = yield* Effect.result(
+        f.archive.execute({
+          ...f.input,
+          confirmation: { plan: preview.plan, discardChanges: false },
+        }),
+      );
+      expect(refused._tag).toBe('Failure');
+      expect(yield* Effect.promise(() => f.git('rev-parse', 'feature'))).toBe(
+        f.head,
+      );
+      expect(
+        yield* Effect.promise(() =>
+          f.git('ls-remote', '--heads', 'origin', 'feature'),
+        ),
+      ).toContain(f.head);
+      expect(
+        yield* Effect.promise(() =>
+          readFile(join(f.worktree, 'note.txt'), 'utf8'),
+        ),
+      ).toBe('Retained code\n');
+    }),
+  ));
+
+test('archive rechecks both remotes before deleting and a fresh preview deletes only the new target', () =>
+  withArchive((f) =>
+    Effect.gen(function* () {
+      const preview = yield* f.archive.execute(f.input);
+      const second = f.remote + '.mirror';
+      yield* Effect.promise(async () => {
+        await f.git('init', '--bare', second);
+        await f.git('remote', 'set-url', 'origin', second);
+        await f.git('push', '-u', 'origin', 'feature');
+      });
+      if (f.state.pull.kind !== 'available')
+        throw new Error('Expected a pull request');
+      f.state.pull = {
+        ...f.state.pull,
+        pullRequest: { ...f.state.pull.pullRequest, headRepository: second },
+      };
+      const refused = yield* Effect.result(
+        f.archive.execute({
+          ...f.input,
+          confirmation: { plan: preview.plan, discardChanges: false },
+        }),
+      );
+      expect(refused._tag).toBe('Failure');
+      const remoteHead = (remote: string) =>
+        Effect.promise(() => f.git('ls-remote', '--heads', remote, 'feature'));
+      expect(yield* remoteHead(f.remote)).toContain(f.head);
+      expect(yield* remoteHead(second)).toContain(f.head);
+      expect(yield* Effect.promise(() => f.git('rev-parse', 'feature'))).toBe(
+        f.head,
+      );
+      expect(
+        yield* Effect.promise(() =>
+          readFile(join(f.worktree, 'note.txt'), 'utf8'),
+        ),
+      ).toBe('Retained code\n');
+      const fresh = yield* f.archive.execute(f.input);
+      yield* f.archive.execute({
+        ...f.input,
+        confirmation: { plan: fresh.plan, discardChanges: false },
+      });
+      expect(yield* remoteHead(second)).toBe('');
+      expect(yield* remoteHead(f.remote)).toContain(f.head);
+    }),
+  ));
 
 for (const state of ['closed', 'merged'] as const) {
   test(`real archive ${state}: preview retains Git, success publishes once after all settlement`, () =>
@@ -405,7 +492,7 @@ test('archive without cleanup retains local commits when the push remote is unav
       });
       const input = {
         ...f.input,
-        options: {
+        cleanup: {
           deleteWorktree: false,
           deleteLocalBranch: false,
           deleteRemoteBranch: false,
@@ -619,7 +706,7 @@ test.each([
       Effect.gen(function* () {
         const input = {
           ...f.input,
-          options: {
+          cleanup: {
             deleteWorktree,
             deleteLocalBranch,
             deleteRemoteBranch,
@@ -680,7 +767,7 @@ test.each([
         Effect.gen(function* () {
           const input = {
             ...f.input,
-            options: {
+            cleanup: {
               deleteWorktree,
               deleteLocalBranch,
               deleteRemoteBranch,
@@ -935,7 +1022,7 @@ for (const mismatch of [
         const result = yield* Effect.result(
           f.archive.execute({
             ...f.input,
-            options: {
+            cleanup: {
               deleteWorktree: true,
               deleteLocalBranch: true,
               deleteRemoteBranch: false,

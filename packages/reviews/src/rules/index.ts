@@ -2,6 +2,7 @@ export {
   githubAccountCandidates,
   githubRepository,
   githubRepositoryKey,
+  matchesGitHubPullRequest,
 } from './github-account.ts';
 export {
   mapPullRequestSummary,

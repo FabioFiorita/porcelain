@@ -60,7 +60,11 @@ describe('review preview', () => {
       url: 'https://example.com/4',
       title: 'Search',
     },
-    headOid: 'a'.repeat(40),
+    comparison: {
+      headOid: 'a'.repeat(40),
+      baseRef: 'main',
+      mergeBaseOid: 'b'.repeat(40),
+    },
     inline: [
       {
         id: 'one',
@@ -106,7 +110,7 @@ describe('review preview', () => {
     expect(bound.body('one')).toBe(' First! ');
     expect(bound.request).toEqual({
       pullRequest: { owner: 'acme', repo: 'notes', number: 4 },
-      headOid: 'a'.repeat(40),
+      comparison: preview.comparison,
       summary: 'Looks good',
       bodies: { one: 'First!', two: 'Second', three: 'Third' },
     });

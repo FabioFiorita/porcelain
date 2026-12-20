@@ -121,7 +121,11 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
   const reviewer: PullRequestReviewer = {
     diff: () =>
       Effect.succeed({
-        headOid: HEAD,
+        comparison: {
+          headOid: HEAD,
+          baseRef: 'main',
+          mergeBaseOid: 'b'.repeat(40),
+        },
         files: [{ path: 'src/a.ts', patch: PATCH }],
       }),
     post: (input) =>
@@ -248,7 +252,11 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
         publish.execute({
           worktreeId: worktree.id,
           pullRequest: { owner: 'acme', repo: 'notes', number: 7 },
-          headOid: HEAD,
+          comparison: {
+            headOid: HEAD,
+            baseRef: 'main',
+            mergeBaseOid: 'b'.repeat(40),
+          },
           summary: '',
           bodies: { inline: 'draft inline' },
         }),

@@ -54,7 +54,15 @@ export const readWalkthroughPull = Atom.family(
       const read = Option.getOrUndefined(
         AsyncResult.value(get(readProjectPullRequest(target))),
       );
-      const statusResult = get(readProjectPullStatus(target));
+      const statusResult = get(
+        readProjectPullStatus({
+          ...target,
+          repository:
+            read?.kind === 'available'
+              ? read.pullRequest.repository
+              : undefined,
+        }),
+      );
       const statusRead = Option.getOrUndefined(AsyncResult.value(statusResult));
       const status =
         statusRead?.kind === 'available' ? statusRead.status : undefined;

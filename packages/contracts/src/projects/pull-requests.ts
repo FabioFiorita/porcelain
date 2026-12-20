@@ -1,4 +1,5 @@
 import { githubRepositorySchema } from '../shared/github-repository.ts';
+import { worktreeCleanupRequestSchema } from '@porcelain/kernel/models';
 import { nullableAsUndefined } from '../shared/schema.ts';
 import { Schema } from 'effect';
 import {
@@ -76,11 +77,31 @@ export const projectPullRequestParamsSchema = Schema.Struct({
 export type ProjectPullRequestParams =
   typeof projectPullRequestParamsSchema.Type;
 
-export const mergePullRequestRequestSchema = Schema.Struct({
-  method: pullRequestMergeMethodSchema,
+export const archivePullRequestRequestSchema = Schema.Struct({
+  repository: githubRepositorySchema,
+  cleanup: worktreeCleanupRequestSchema.fields.options,
+  confirmation: worktreeCleanupRequestSchema.fields.confirmation,
+});
+export type ArchivePullRequestRequest =
+  typeof archivePullRequestRequestSchema.Type;
+
+const confirmedHeadSchema = Schema.Struct({
+  repository: githubRepositorySchema,
   headSha: Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/)),
 });
+export const mergePullRequestRequestSchema = Schema.Struct({
+  method: pullRequestMergeMethodSchema,
+  confirmed: confirmedHeadSchema,
+});
 export type MergePullRequestRequest = typeof mergePullRequestRequestSchema.Type;
+export const mergePullRequestPayloadSchema = Schema.Union([
+  mergePullRequestRequestSchema,
+  Schema.Struct({
+    method: pullRequestMergeMethodSchema,
+    headSha: confirmedHeadSchema.fields.headSha,
+  }),
+]);
+export type MergePullRequestPayload = typeof mergePullRequestPayloadSchema.Type;
 export const mergePullRequestResponseSchema = Schema.Struct({
   merged: Schema.Literal(true),
 });
@@ -91,11 +112,18 @@ export type { PullRequestMergeMethod } from '@porcelain/reviews/models';
 export const readPullStatusResponseSchema = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal('available'),
-    status: pullRequestStatusSchema,
+    status: Schema.Struct({
+      ...pullRequestStatusSchema.fields,
+      repository: githubRepositorySchema,
+    }),
   }),
   githubUnavailableSchema,
 ]);
 export type ReadPullStatusResponse = typeof readPullStatusResponseSchema.Type;
+export type PullRequestStatus = Extract<
+  ReadPullStatusResponse,
+  { kind: 'available' }
+>['status'];
 
 export const projectPullJobParamsSchema = Schema.Struct({
   ...projectPullRequestParamsSchema.fields,
@@ -123,7 +151,7 @@ export const readCheckLogResponseSchema = Schema.Union([
 export type ReadCheckLogResponse = typeof readCheckLogResponseSchema.Type;
 
 export const rerunPullChecksRequestSchema = Schema.Struct({
-  headSha: Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/)),
+  confirmed: confirmedHeadSchema,
   target: pullRequestRerunTargetSchema,
 });
 export type RerunPullChecksRequest = typeof rerunPullChecksRequestSchema.Type;
@@ -157,7 +185,6 @@ export type CommentOnPullRequestResponse =
   typeof commentOnPullRequestResponseSchema.Type;
 export type {
   PullCheckDetail,
-  PullRequestStatus,
   CheckLogLine,
   PullRequestRerunTarget,
 } from '@porcelain/reviews/models';

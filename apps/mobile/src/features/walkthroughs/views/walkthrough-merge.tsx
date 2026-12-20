@@ -75,6 +75,9 @@ export function WalkthroughMerge({
                 router.push({
                   pathname: '/merge-pull-request',
                   params: {
+                    owner: pull.repository?.owner,
+                    repo: pull.repository?.repo,
+                    headSha: pull.headSha,
                     environment: environmentId,
                     projectId,
                     number: String(number),
@@ -103,6 +106,7 @@ export function WalkthroughMerge({
             #{number} is {pull.state}.
           </Text>
           <PullRequestArchive
+            repository={pull.repository}
             projectId={projectId}
             number={number}
             connection={workspace.connection}

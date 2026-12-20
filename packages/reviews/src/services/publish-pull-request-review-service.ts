@@ -4,6 +4,7 @@ import { ReviewChangedError } from '../errors/review-changed-error.ts';
 import type {
   DraftCommentView,
   PostedReview,
+  PullRequestComparison,
 } from '../models/draft-comment.ts';
 import type { GitHubRepository } from '../models/pull-request.ts';
 import { DraftCommentStore } from '../ports/draft-comment-store.ts';
@@ -41,7 +42,7 @@ export class PublishPullRequestReviewService extends Context.Service<
       readonly comments: readonly DraftCommentView[];
       readonly confirmed: {
         readonly pullRequest: GitHubRepository & { readonly number: number };
-        readonly headOid: string;
+        readonly comparison: PullRequestComparison;
         readonly summary: string;
         readonly bodies: Readonly<Record<string, string>>;
       };
@@ -86,16 +87,24 @@ export class PublishPullRequestReviewService extends Context.Service<
                   failure('github-read'),
                 ),
               );
-            if (diff.headOid !== confirmed.headOid)
+            if (diff.comparison.headOid !== confirmed.comparison.headOid)
               return yield* new ReviewChangedError({
                 message:
                   'The pull request has new commits since this preview. Review it again before posting.',
+              });
+            if (
+              diff.comparison.baseRef !== confirmed.comparison.baseRef ||
+              diff.comparison.mergeBaseOid !== confirmed.comparison.mergeBaseOid
+            )
+              return yield* new ReviewChangedError({
+                message:
+                  'The pull request base changed. Preview the review again before posting.',
               });
             const plan = planPullRequestReview(drafts, diff);
             const review = reviewPayload(plan, confirmed.summary);
             const posted = yield* reviewer.post({
               ...target,
-              commitId: diff.headOid,
+              commitId: diff.comparison.headOid,
               body: review.body,
               comments: review.comments,
             });

@@ -72,6 +72,7 @@ export function WalkthroughMerge({
             #{number} is {pull.state}.
           </p>
           <ArchivePullRequest
+            repository={pull.repository}
             context={document.context}
             projectId={projectId}
             number={number}

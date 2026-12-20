@@ -4,6 +4,7 @@ import type { NavigatorEntry } from '@porcelain/client/projects/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import type {
   ArchivePullRequestRequest,
+  MergePullRequestRequest,
   PullRequestMergeMethod,
 } from '@porcelain/contracts/projects';
 import type { ReadInventoryResponse } from '@porcelain/contracts/projects';
@@ -28,7 +29,7 @@ export const archivePullRequestDialog = createAlertDialogController<{
   context: ConnectionContext;
   projectId: string;
   number: number;
-  options: ArchivePullRequestRequest['options'];
+  options: ArchivePullRequestRequest['cleanup'];
   requestId: string;
 }>();
 
@@ -36,7 +37,7 @@ export const mergePullRequestDialog = createAlertDialogController<{
   context: ConnectionContext;
   projectId: string;
   number: number;
-  headSha: string;
+  confirmed: MergePullRequestRequest['confirmed'];
   headBranch: string;
   baseBranch: string;
   methods: readonly PullRequestMergeMethod[];

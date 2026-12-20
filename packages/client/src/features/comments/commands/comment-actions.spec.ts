@@ -22,7 +22,11 @@ const create = clientFixtures();
 const scope = { projectId: 'project', worktreeId: '0'.repeat(32) };
 const request = {
   pullRequest: { owner: 'o', repo: 'r', number: 7 },
-  headOid: 'a'.repeat(40),
+  comparison: {
+    headOid: 'a'.repeat(40),
+    baseRef: 'main',
+    mergeBaseOid: 'b'.repeat(40),
+  },
   summary: '',
   bodies: { first: 'Please rename this.' },
 };
@@ -180,7 +184,7 @@ it('hands over an available preview and explains an unavailable one', async () =
         url: 'https://github.com/o/r/pull/7',
         title: 'Change',
       },
-      headOid: 'a'.repeat(40),
+      comparison: request.comparison,
       inline: [],
       general: [],
     };

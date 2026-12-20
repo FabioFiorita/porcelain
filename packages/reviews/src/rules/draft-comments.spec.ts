@@ -90,7 +90,11 @@ describe('draftOutdated', () => {
 
 describe('planPullRequestReview', () => {
   const diff = {
-    headOid: 'b'.repeat(40),
+    comparison: {
+      headOid: 'b'.repeat(40),
+      baseRef: 'main',
+      mergeBaseOid: 'a'.repeat(40),
+    },
     files: [
       { path: 'src/search.ts', patch: PATCH },
       { path: 'assets/logo.png', patch: undefined },
@@ -142,7 +146,7 @@ describe('planPullRequestReview', () => {
         draft('beyond-hunk', lines(4, 4, '')),
       ],
       {
-        headOid: diff.headOid,
+        comparison: diff.comparison,
         files: [
           {
             path: 'src/search.ts',

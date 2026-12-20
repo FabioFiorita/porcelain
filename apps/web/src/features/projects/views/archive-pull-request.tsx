@@ -10,7 +10,10 @@ import {
   confirmedReviewGitSettings,
   reviewGitSettingsBlock,
 } from '@porcelain/client/preferences/rules';
-import { archiveOptions } from '@porcelain/client/projects/rules';
+import {
+  archiveOptions,
+  type PullRepository,
+} from '@porcelain/client/projects/rules';
 import { useReviewGitSettings } from '@/features/preferences';
 import {
   Tooltip,
@@ -34,10 +37,12 @@ export function ArchivePullRequest({
   context,
   projectId,
   number,
+  repository,
 }: {
   context: ConnectionContext;
   projectId: string;
   number: number;
+  repository: PullRepository;
 }) {
   const { connection } = context;
   const writeBlock = useWorkspaceWriteBlock(context);
@@ -48,7 +53,7 @@ export function ArchivePullRequest({
     (view.kind === 'reading' ? undefined : reviewGitSettingsBlock(view));
   const { submit } = useArchivePullRequest(connection, projectId, number);
   const open = () => {
-    if (!settings || writeBlock) return;
+    if (!settings || writeBlock || !repository) return;
     const options = archiveOptions(settings);
     void archivePullRequestDialog.open({
       payload: {
@@ -59,13 +64,13 @@ export function ArchivePullRequest({
         requestId: crypto.randomUUID(),
       },
     });
-    void submit({ options });
+    void submit({ cleanup: options, repository });
   };
   const button = (
     <Button
       variant="outline"
       size="sm"
-      disabled={!settings || Boolean(writeBlock)}
+      disabled={!repository || !settings || Boolean(writeBlock)}
       aria-description={writeBlock}
       focusableWhenDisabled
       onClick={open}
@@ -113,7 +118,7 @@ function ArchivePullRequestContent({
     () => archivePullRequestDialog.close(),
   );
   const [discardChanges, setDiscardChanges] = useState(false);
-  const { plan } = archive;
+  const { plan, repository } = archive;
   const [confirmed, setConfirmed] = useState(false);
   const archiving = archive.pending && confirmed;
   return (
@@ -156,10 +161,11 @@ function ArchivePullRequestContent({
           }
           aria-description={writeBlock}
           onClick={() => {
-            if (plan && !writeBlock) {
+            if (plan && repository && !writeBlock) {
               setConfirmed(true);
               void submit({
-                options,
+                cleanup: options,
+                repository,
                 confirmation: { plan, discardChanges },
               });
             }

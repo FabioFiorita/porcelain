@@ -192,7 +192,8 @@ else if (args.includes('repos/FabioFiorita/porcelain')) {
     });
     expect(
       await request(`${pull}/archive`, 'POST', {
-        options: {
+        repository: { owner: 'FabioFiorita', repo: 'porcelain' },
+        cleanup: {
           deleteWorktree: false,
           deleteLocalBranch: false,
           deleteRemoteBranch: false,

@@ -65,6 +65,13 @@ export const commentsResponseSchema = Schema.Struct({
 });
 export type CommentsResponse = typeof commentsResponseSchema.Type;
 
+const commitOid = Schema.String.check(Schema.isPattern(/^[a-f0-9]{40}$/));
+const pullRequestComparisonSchema = Schema.Struct({
+  headOid: commitOid,
+  baseRef: Schema.String.check(Schema.isMinLength(1)),
+  mergeBaseOid: commitOid,
+});
+
 const reviewPullRequestIdentity = Schema.Struct({
   ...githubRepositorySchema.fields,
   number: lineNumber,
@@ -78,7 +85,7 @@ export const reviewPreviewResponseSchema = Schema.Union([
       url: Schema.String,
       title: Schema.String,
     }),
-    headOid: Schema.String,
+    comparison: pullRequestComparisonSchema,
     inline: Schema.Array(inlineReviewCommentSchema),
     general: Schema.Array(generalReviewCommentSchema),
   }),
@@ -94,7 +101,7 @@ export type ReviewPreviewResponse = typeof reviewPreviewResponseSchema.Type;
 
 export const publishReviewRequestSchema = Schema.Struct({
   pullRequest: reviewPullRequestIdentity,
-  headOid: Schema.String.check(Schema.isMinLength(1)),
+  comparison: pullRequestComparisonSchema,
   summary: Schema.String.check(Schema.isMaxLength(MAX_COMMENT_LENGTH)),
   bodies: Schema.Record(Schema.String, commentText),
 });

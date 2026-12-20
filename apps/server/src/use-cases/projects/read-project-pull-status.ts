@@ -30,7 +30,10 @@ export class ReadProjectPullStatusUseCase extends Context.Service<
               github.execute,
             );
             if (pulled.kind !== 'available') return pulled;
-            return { kind: 'available', status: pulled.result };
+            return {
+              kind: 'available',
+              status: { ...pulled.result, repository: pulled.repository },
+            };
           },
         ),
       };

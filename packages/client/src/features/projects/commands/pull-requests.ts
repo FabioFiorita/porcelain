@@ -47,7 +47,7 @@ export const archivePullRequest = Atom.family(
             input.projectId,
           ),
         ]);
-        return answer;
+        return { ...answer, repository: payload.repository };
       }),
     ),
 );

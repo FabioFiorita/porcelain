@@ -1,5 +1,4 @@
 import {
-  archivePullRequestRequestSchema,
   archivePullRequestResponseSchema,
   openPullRequestWorktreeResponseSchema,
 } from '@porcelain/projects/models';
@@ -18,6 +17,7 @@ import {
   PullRequestWorktreeRefusedError,
 } from '@porcelain/projects/errors';
 import {
+  archivePullRequestRequestSchema,
   projectParamsSchema,
   projectPullRequestParamsSchema,
   listPullRequestsResponseSchema,
@@ -25,7 +25,7 @@ import {
   setGitHubAccountRequestSchema,
   readPullRequestResponseSchema,
   readPullChecksResponseSchema,
-  mergePullRequestRequestSchema,
+  mergePullRequestPayloadSchema,
   mergePullRequestResponseSchema,
   readPullStatusResponseSchema,
   projectPullJobParamsSchema,
@@ -129,7 +129,7 @@ export class PullRequestsApi extends porcelainApi.add(
         {
           disableCodecs: true,
           params: projectPullRequestParamsSchema,
-          payload: mergePullRequestRequestSchema,
+          payload: mergePullRequestPayloadSchema,
           success: mergePullRequestResponseSchema,
           error: [
             httpFailure(ProjectNotFoundError, 'NotFound'),

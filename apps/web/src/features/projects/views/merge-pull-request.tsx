@@ -65,7 +65,9 @@ export function MergePullRequest({
   const writeBlock = useWorkspaceWriteBlock(context);
   const block =
     writeBlock ??
-    mergeButtonReason(pullRequestMergeBlock(pull, review), reason);
+    (!pull.repository
+      ? 'Update the connected computer and reopen the pull request before merging.'
+      : mergeButtonReason(pullRequestMergeBlock(pull, review), reason));
   return (
     <div
       className={cn(
@@ -79,12 +81,13 @@ export function MergePullRequest({
         focusableWhenDisabled
         aria-describedby={block ? reasonId : undefined}
         onClick={() =>
+          pull.repository &&
           void mergePullRequestDialog.open({
             payload: {
               context,
               projectId,
               number: pull.number,
-              headSha: pull.headSha,
+              confirmed: { repository: pull.repository, headSha: pull.headSha },
               headBranch: pull.headBranch,
               baseBranch: pull.baseBranch,
               methods: pullRequestMergeMethods(pull).map(
@@ -127,7 +130,7 @@ function MergeContent({
   context,
   projectId,
   number,
-  headSha,
+  confirmed,
   headBranch,
   baseBranch,
   methods,
@@ -135,7 +138,10 @@ function MergeContent({
   context: ConnectionContext;
   projectId: string;
   number: number;
-  headSha: string;
+  confirmed: {
+    repository: NonNullable<PullRequest['repository']>;
+    headSha: string;
+  };
   headBranch: string;
   baseBranch: string;
   methods: readonly PullRequestMergeMethod[];
@@ -155,8 +161,8 @@ function MergeContent({
       <AlertDialogHeader>
         <AlertDialogTitle>Merge pull request #{number}?</AlertDialogTitle>
         <AlertDialogDescription className="[overflow-wrap:anywhere]">
-          {headBranch} at {shortOid(headSha)} goes into {baseBranch} on GitHub.
-          A merge cannot be undone.
+          {headBranch} at {shortOid(confirmed.headSha)} goes into {baseBranch}{' '}
+          on GitHub. A merge cannot be undone.
         </AlertDialogDescription>
       </AlertDialogHeader>
       {options.length > 1 && (
@@ -197,7 +203,7 @@ function MergeContent({
           aria-description={writeBlock}
           onClick={() => {
             if (chosen && !writeBlock)
-              void submit({ method: chosen.method, headSha });
+              void submit({ method: chosen.method, confirmed });
           }}
         >
           {chosen?.label ?? 'Merge'}

@@ -62,6 +62,7 @@ function pull(
     mergeState: 'CLEAN',
     reviewDecision: undefined,
     requestedReviewers: [],
+    repository: { owner: 'fixture', repo: 'project' },
     canRerun: true,
     checks,
     checksTruncated: false,

@@ -1,3 +1,4 @@
+import { matchesGitHubPullRequest } from '../rules/github-account.ts';
 import { Context, Effect, Layer } from 'effect';
 import type {
   GitHubRepository,
@@ -25,6 +26,7 @@ export class RerunGitHubChecksService extends Context.Service<
   {
     readonly execute: (input: {
       target: GitHubWriteTarget;
+      displayed: GitHubRepository & { readonly number: number };
       headSha: string;
       rerun: PullRequestRerunTarget;
     }) => Effect.Effect<void, PullRequestActionRefusedError>;
@@ -40,10 +42,20 @@ export class RerunGitHubChecksService extends Context.Service<
           target,
           headSha,
           rerun,
+          displayed,
         }) {
           if (target.kind === 'unavailable')
             return yield* new PullRequestActionRefusedError({
               reason: target.reason,
+            });
+          if (
+            !matchesGitHubPullRequest(
+              { ...target.repository, number: target.number },
+              displayed,
+            )
+          )
+            return yield* new PullRequestActionRefusedError({
+              reason: 'repository-changed',
             });
           const pull = { ...target.repository, account: target.account };
           const status = mapPullStatus(
@@ -59,7 +71,11 @@ export class RerunGitHubChecksService extends Context.Service<
               ),
             ),
           );
-          if (status.headSha !== headSha)
+          if (!status.canRerun)
+            return yield* new PullRequestActionRefusedError({
+              reason: 'no-access',
+            });
+          if (status.number !== target.number || status.headSha !== headSha)
             return yield* new PullRequestActionRefusedError({
               reason: 'head-changed',
             });

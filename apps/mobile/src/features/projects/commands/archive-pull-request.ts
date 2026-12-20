@@ -66,12 +66,13 @@ export function useArchivePullRequest(input: {
     archive: useAtomValue(pullRequestArchive(input)),
     submit,
     prepare: (
-      options: ArchivePullRequestRequest['options'],
+      cleanup: ArchivePullRequestRequest['cleanup'],
+      repository: ArchivePullRequestRequest['repository'],
       onStart: () => void,
     ) => {
       if (!allowed()) return;
       onStart();
-      void submit({ options });
+      void submit({ cleanup, repository });
     },
   };
 }
