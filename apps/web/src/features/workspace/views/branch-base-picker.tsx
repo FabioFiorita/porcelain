@@ -83,7 +83,9 @@ export function BranchBasePicker({
             size="sm"
             className={cn(
               'justify-between',
-              compact ? 'max-w-24 @min-3xl/pane:max-w-40' : 'ml-auto min-w-0',
+              compact
+                ? 'max-w-24 @min-3xl/pane:max-w-40'
+                : 'max-w-full min-w-0 flex-auto',
             )}
             aria-label={`Compare against ${label}`}
             title="Choose the branch this one is compared against"

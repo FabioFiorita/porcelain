@@ -104,7 +104,7 @@ export function ReviewIndex({
   const branch = changeScope === 'branch';
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 px-2.5 pt-2.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-2.5 pt-2.5">
         <SegmentedTabs
           label="Changes to review"
           value={changeScope}
