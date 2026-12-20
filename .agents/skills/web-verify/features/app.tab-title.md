@@ -1,6 +1,6 @@
 # app.tab-title
 
-The browser tab (document title) names what is shown: the open document, or the surface when no document is open, followed by ` — <project name>`; Files is the default surface when none is selected; Settings and the empty workspace have their own titles.
+The browser tab (document title) names what is shown: the open document, or the surface when no document is open, followed by ` — <project name>`; for the title, Files is the fallback surface when none is selected; Settings and the empty workspace have their own titles.
 
 ## How to get to it (user POV)
 
@@ -29,7 +29,7 @@ None before step 1. Step 5 commits on disk; do it only after step 4, because "Op
 1. Navigate to `/`
    Expect: title "Review — repository".
 2. Click button `Side panel`
-   Expect: the review sheet with tab "Files" selected and treeitem "README.md"; the sidebar tabs appear in order "Files", "Changes", "History", with Files selected. The open Review document keeps title "Review — repository". Use `Alt+2` to select Changes, reload and reopen Review to confirm that explicit selection is restored, then use `Alt+1` to return to Files.
+   Expect: the review sheet with tabs in order "Files", "Changes", "History" and "Changes" selected (because the fixture has an uncommitted change). The open Review document keeps title "Review — repository". Use `Alt+1` to select Files, reload and reopen the sheet to confirm that explicit selection is restored and treeitem "README.md" is shown.
 3. Right-click treeitem `README.md`
    Expect: menu with menuitems "Open diff" and "Open file".
 4. Click menuitem `Open file`
