@@ -596,7 +596,7 @@ test('a dropped computer keeps the focused editor and refreshes the workspace on
   const indicator = page
     .getByRole('navigation', { name: 'Projects and worktrees', exact: true })
     .getByRole('status')
-    .filter({ hasText: /^Reconnecting$/ });
+    .filter({ hasText: `${inventory.environment.name} reconnecting` });
   const outage = await app.dropRemoteComputer(link);
   try {
     await expect(done).toBeDisabled();

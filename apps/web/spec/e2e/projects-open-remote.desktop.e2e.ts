@@ -75,32 +75,43 @@ test('matching Git remotes share one project heading and keep their checkout rou
     name: 'Projects and worktrees',
     exact: true,
   });
+  const computers = [
+    [localProject.name, local.environment.name],
+    [remoteProject.name, other.environment.name],
+  ]
+    .sort(
+      ([aProject = '', aComputer = ''], [bProject = '', bComputer = '']) =>
+        aProject.localeCompare(bProject) || aComputer.localeCompare(bComputer),
+    )
+    .map(([, computer]) => computer)
+    .join(', ');
   const collapse = sidebar.getByRole('button', {
-    name: `Collapse ${name}`,
+    name: `Collapse ${name} · ${computers}`,
     exact: true,
   });
   const expand = sidebar.getByRole('button', {
-    name: `Expand ${name}`,
+    name: `Expand ${name} · ${computers}`,
     exact: true,
   });
   await expect(collapse).toHaveCount(1);
-  for (const [project, computer] of [
-    [localProject.name, local.environment.name],
-    [remoteProject.name, other.environment.name],
-  ]) {
-    await sidebar
-      .getByRole('button', {
-        name: `Project actions: ${project} · ${computer}`,
-        exact: true,
-      })
-      .hover();
+  const actions = sidebar.getByRole('button', {
+    name: `Project actions: ${name}`,
+    exact: true,
+  });
+  await expect(actions).toHaveCount(1);
+  await actions.click();
+  for (const computer of [local.environment.name, other.environment.name])
     await expect(
-      page.getByRole('tooltip', {
-        name: `Project actions · ${computer}`,
-        exact: true,
-      }),
+      page.getByRole('menuitem', { name: computer, exact: true }),
     ).toBeVisible();
-  }
+  await page
+    .getByRole('menuitem', { name: other.environment.name, exact: true })
+    .hover();
+  await expect(
+    page.getByRole('menuitem', { name: 'Rename project', exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   const localRow = sidebar.getByRole('button', {
     name: new RegExp(
       mainCheckoutPattern(localProject.name, local.environment.name),
@@ -111,35 +122,32 @@ test('matching Git remotes share one project heading and keep their checkout rou
       mainCheckoutPattern(remoteProject.name, other.environment.name),
     ),
   });
-  for (const computer of [local.environment.name, other.environment.name]) {
-    await expect(
-      sidebar.getByRole('img', { name: `Computer: ${computer}`, exact: true }),
-    ).toHaveCount(1);
-    await expect(localRow.getByText(computer, { exact: true })).toHaveCount(0);
-    await expect(remoteRow.getByText(computer, { exact: true })).toHaveCount(0);
-  }
+  await expect(
+    sidebar.getByRole('img', { name: /^Computer: / }),
+  ).not.toBeAttached();
+  await expect(
+    localRow.getByText(local.environment.name, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    remoteRow.getByText(other.environment.name, { exact: true }),
+  ).toBeVisible();
   const checkouts = sidebar.getByRole('button', {
     name: /, Main worktree(?:,|$)|^grouped-topic-/,
   });
-  const sections = [
-    [localProject.name, local.environment.name, 'grouped-topic-old'],
-    [remoteProject.name, other.environment.name, 'grouped-topic-recent'],
-  ].sort(
-    ([aProject = '', aComputer = ''], [bProject = '', bComputer = '']) =>
-      aProject.localeCompare(bProject) || aComputer.localeCompare(bComputer),
-  );
   await expect(checkouts).toHaveCount(4);
-  for (const [
-    index,
-    [project = '', computer = '', topic],
-  ] of sections.entries()) {
-    await expect(checkouts.nth(index * 2)).toHaveAccessibleName(
-      new RegExp(mainCheckoutPattern(project, computer)),
+  for (const index of [0, 1])
+    await expect(checkouts.nth(index)).toHaveAccessibleName(
+      /, Main worktree(?:,|$)/,
     );
-    await expect(checkouts.nth(index * 2 + 1)).toHaveAccessibleName(
-      new RegExp(`^${topic}, `),
-    );
-  }
+  await expect(checkouts.nth(2)).toHaveAccessibleName(
+    new RegExp(`^grouped-topic-recent, .*, ${other.environment.name}(?:,|$)`),
+  );
+  await expect(checkouts.nth(3)).toHaveAccessibleName(
+    new RegExp(`^grouped-topic-old, .*, ${local.environment.name}(?:,|$)`),
+  );
+  await expect(
+    checkouts.nth(3).getByText(local.environment.name, { exact: true }),
+  ).not.toBeAttached();
   const search = sidebar.getByRole('searchbox', {
     name: 'Search worktrees',
     exact: true,
@@ -147,23 +155,16 @@ test('matching Git remotes share one project heading and keep their checkout rou
   await search.press('ArrowUp');
   await expect(checkouts.nth(3)).toBeFocused();
   await collapse.click();
-  await expect(localRow).not.toBeVisible();
-  await expect(remoteRow).not.toBeVisible();
-  for (const [project, computer] of [
-    [localProject.name, local.environment.name],
-    [remoteProject.name, other.environment.name],
-  ]) {
-    const actions = sidebar.getByRole('button', {
-      name: `Project actions: ${project} · ${computer}`,
-      exact: true,
-    });
-    await expect(actions).toHaveCount(1);
-    await actions.click();
-    await expect(
-      page.getByRole('menuitem', { name: 'Move to top', exact: true }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-  }
+  await expect(localRow).not.toBeAttached();
+  await expect(remoteRow).not.toBeAttached();
+  await expect(
+    sidebar.getByText(other.environment.name, { exact: true }),
+  ).not.toBeAttached();
+  await actions.click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Move to top', exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
   await expand.click();
   await remoteRow.click();
   await expect
@@ -215,7 +216,10 @@ test('the navigator keeps a remote project visible after an offline reload', asy
     await expect(checkout).toBeVisible();
     await expect(checkout).toBeDisabled();
     await expect(
-      navigation.getByText('Computer unavailable', { exact: true }),
+      navigation.getByRole('status').getByRole('button', {
+        name: `${environment.name} offline. Manage computers`,
+        exact: true,
+      }),
     ).toBeVisible();
   } finally {
     await outage.restore();

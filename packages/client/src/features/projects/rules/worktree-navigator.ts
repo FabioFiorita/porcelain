@@ -42,7 +42,7 @@ export type NavigatorFilterSection = {
     label: string;
     icon?: EnvironmentIcon;
     checked: boolean;
-    next: readonly string[];
+    next: readonly string[] | undefined;
   }[];
 };
 export type NavigatorPullRequest =
@@ -208,8 +208,8 @@ export function navigatorRowTrailing(
 }
 const KEPT_END = 16;
 
-export function nameEnd(name: string) {
-  const end = name.slice(-KEPT_END);
+export function nameEnd(name: string, kept = KEPT_END) {
+  const end = name.slice(-kept);
   const at = end.search(/[/_.-]/);
   return at === -1 || at === end.length - 1 ? end : end.slice(at);
 }
@@ -298,7 +298,7 @@ export function navigatorFilterSections(
   const sections = [
     {
       key: 'environments' as const,
-      label: 'Environments',
+      label: 'Computers',
       options: [
         ...new Map(
           projects.map((source) => [
@@ -323,6 +323,8 @@ export function navigatorFilterSections(
   ];
   return sections.map(({ key, label, options }) => {
     const selected = filter[key] ?? options.map((option) => option.id);
+    const everything = (next: readonly string[]) =>
+      options.every((option) => next.includes(option.id)) ? undefined : next;
     return {
       key,
       label,
@@ -331,7 +333,7 @@ export function navigatorFilterSections(
         checked: selected.includes(option.id),
         next: selected.includes(option.id)
           ? selected.filter((value) => value !== option.id)
-          : [...selected, option.id],
+          : everything([...selected, option.id]),
       })),
     };
   });
@@ -393,14 +395,4 @@ export function movedNavigatorGroupOrder(
     ]),
   );
   return [...keys, ...saved.filter((candidate) => !known.has(candidate))];
-}
-
-export function navigatorRowsBySource<
-  Source extends { key: string },
-  Row extends { source: { key: string } },
->(sources: readonly Source[], rows: readonly Row[]) {
-  return sources.map((source) => ({
-    source,
-    rows: rows.filter((row) => row.source.key === source.key),
-  }));
 }

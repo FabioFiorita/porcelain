@@ -7,7 +7,7 @@ for (const width of [1440, 414]) {
     repo,
     app,
   }) => {
-    await page.setViewportSize({ width, height: 360 });
+    await page.setViewportSize({ width, height: 260 });
     for (let index = 1; index <= 5; index++) {
       await repo.worktree(`position-${index}`);
     }

@@ -18,6 +18,10 @@ import {
   navigatorVisibleRows,
   type NavigatorEntry,
 } from '../rules/worktree-navigator.ts';
+import {
+  navigatorGroupComputers,
+  navigatorGroupSummary,
+} from '../rules/navigator-rows.ts';
 import { worktreePullRequest } from '../rules/pull-request.ts';
 import type { Project } from '../rules/inventory.ts';
 import { worktreeNavigatorState } from '../store/worktree-navigator.ts';
@@ -38,9 +42,11 @@ type NavigatorProject = {
   project: Project;
   environmentName: string;
   environmentIcon: EnvironmentIcon;
+  branches: readonly string[];
   singleCheckout: boolean;
   expanded: boolean;
   entries: readonly NavigatorEntry[];
+  hidden?: readonly NavigatorEntry[];
   saved?: true;
 };
 type NavigatorSnapshots = Atom.Atom<
@@ -204,6 +210,11 @@ function savedProjects(
       },
       environmentName: snapshot.computerName,
       environmentIcon: environmentIcon(snapshot),
+      branches: snapshot.rows.flatMap((row) =>
+        row.projectId !== id || row.checkout?.detached
+          ? []
+          : [row.checkout?.branch ?? row.title],
+      ),
       singleCheckout: false,
       expanded,
       entries: rows.filter((row) => row.projectId === id),
@@ -218,6 +229,7 @@ function navigator(
   expandSingleCheckout = false,
   groupRepositories = false,
   compact?: CompactNavigator,
+  summarizeCollapsed = false,
 ) {
   return Atom.readable((get) => {
     const state = get(worktreeNavigatorState);
@@ -252,6 +264,9 @@ function navigator(
           project,
           environmentName: inventory.environment.name,
           environmentIcon: environmentIcon(inventory.environment),
+          branches: project.worktrees.flatMap((worktree) =>
+            worktree.branch ? [worktree.branch] : [],
+          ),
           singleCheckout,
           expanded:
             (expandSingleCheckout && singleCheckout) ||
@@ -309,7 +324,17 @@ function navigator(
       )
         continue;
       if (!source.expanded) {
-        projects.push({ ...source, entries: [] });
+        const hidden = !summarizeCollapsed
+          ? []
+          : source.saved
+            ? source.entries
+            : get(
+                readMatchingProjectEntries({
+                  connection: source.connection,
+                  projectId: source.project.id,
+                }),
+              );
+        projects.push({ ...source, entries: [], hidden });
         continue;
       }
       if (source.saved) {
@@ -343,10 +368,43 @@ function navigator(
             searching: query.trim().length > 0,
           })
         : { rows, more: 0, less: false };
+      const hidden = sources
+        .flatMap((source) =>
+          (source.hidden ?? []).map((entry) => ({ ...entry, source })),
+        )
+        .sort(navigatorWorktreeOrder);
+      const summary = hidden.length
+        ? navigatorGroupSummary(
+            navigatorVisibleRows(hidden, {
+              selectedKey: compact
+                ? hidden.find((entry) =>
+                    navigatorEntrySelected(entry, compact.selected),
+                  )?.key
+                : undefined,
+              showAll: state.showingAll[key] === true,
+              searching: false,
+            }).rows.map(({ source, ...entry }) =>
+              source.saved
+                ? entry
+                : readEntryDetails(get, source.connection, entry),
+            ),
+          )
+        : undefined;
+      const computers = navigatorGroupComputers(
+        (members.get(key) ?? sources).map((member) => ({
+          key: member.key,
+          environmentId: member.connection.environmentId,
+          environmentIcon: member.environmentIcon,
+          branches: member.branches,
+        })),
+        state.filter,
+      );
       return {
         key,
         sources,
         members: members.get(key) ?? sources,
+        computers,
+        summary,
         more: shown.more,
         less: shown.less,
         rows: shown.rows.map((row) => {
@@ -384,12 +442,14 @@ export const readWorktreeNavigatorWithSnapshots = Atom.family(
     expandSingleCheckout,
     groupRepositories,
     compact,
+    summarizeCollapsed,
   }: {
     connections: readonly RuntimeConnection[];
     snapshots: NavigatorSnapshots;
     expandSingleCheckout?: boolean;
     groupRepositories?: boolean;
     compact?: CompactNavigator;
+    summarizeCollapsed?: boolean;
   }) =>
     navigator(
       connections,
@@ -397,5 +457,6 @@ export const readWorktreeNavigatorWithSnapshots = Atom.family(
       expandSingleCheckout,
       groupRepositories,
       compact,
+      summarizeCollapsed,
     ),
 );
