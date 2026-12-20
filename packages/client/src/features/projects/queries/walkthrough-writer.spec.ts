@@ -12,6 +12,35 @@ import {
 } from './walkthrough-writer.ts';
 
 const create = clientFixtures();
+it('sends one settings request when a reload renders the Review several times before it settles', async () => {
+  const requests: string[] = [];
+  const subject = create((path) => {
+    requests.push(path);
+    return Promise.resolve(
+      Response.json({
+        writer: {
+          provider: 'claude',
+          model: 'claude-opus-5-5',
+          effort: 'high',
+        },
+        models: [],
+      }),
+    );
+  });
+  const atom = readWalkthroughWriterSettings(subject.connection, 'project');
+  for (let render = 0; render < 5; render++) {
+    subject.registry.get(atom);
+    await idleClientAtoms(subject.registry);
+  }
+  const stop = subject.registry.mount(atom);
+  try {
+    await readClientAtom(subject.registry, atom);
+    expect(requests).toEqual(['/api/walkthrough-settings?projectId=project']);
+  } finally {
+    stop();
+  }
+});
+
 it('refreshes the inherited writer when this computer publishes an inventory change', async () => {
   let writer = { provider: 'claude', model: 'claude-opus-5-5', effort: 'high' };
   let reads = 0;
