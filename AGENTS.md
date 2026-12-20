@@ -46,8 +46,8 @@ Before opening a PR, drive changed behavior with each affected surface's verific
 
 Work in your own worktree on a branch from `main`, with one concern per pull request, and fill in the template in the user's terms. Attach before-and-after screenshots of a visible change with `gh pr create --attach`, following the [UI review checklist](.agents/skills/ui-review/SKILL.md). Commit only the paths you changed, each commit one short imperative sentence. Plans and scratch notes stay out of the repository.
 
-In Risks, use `Door: one-way` for releases, destructive data changes, compatibility breaks or changes to permissions, secrets or approval rules. These require owner approval of each new head commit. Otherwise use `Door: two-way`, including routine workflow edits. Merge it yourself after green checks and resolved owner questions; never enable GitHub auto-merge. Drafts wait.
+In Risks, use `Door: one-way` for releases, destructive data changes or changes to permissions, secrets or approval rules. These need owner approval once for the release or change. Otherwise use `Door: two-way`, including wire-protocol bumps and routine workflow edits. Merge it yourself after green checks and resolved owner questions; never enable GitHub auto-merge. Drafts wait.
 
-One-way PRs and workflow or instruction edits get a fresh review before the owner approves or anyone merges, using only the diff and the repository. It blocks on ordinary-use defects, misleading output or wording, lost data, security or privacy mistakes, more than the task needs, or a second way of doing what the repository already does. Fix each finding or say why not.
+One-way PRs and workflow or instruction edits get a fresh review before merging, using only the diff and the repository. It blocks on ordinary-use defects, misleading output or wording, lost data, security or privacy mistakes, more than the task needs, or a second way of doing what the repository already does. Fix each finding or say why not.
 
 When `main` turns red after a merge, fix it forward. Releases follow the [release skill](.agents/skills/release/SKILL.md).
