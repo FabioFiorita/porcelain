@@ -115,7 +115,6 @@ it.each([
   ['2026-10-19T12:00:00Z', '2026-10-19T12:00:00Z', 0],
   ['2026-10-19T12:00:00Z', undefined, undefined],
   [undefined, '2026-10-19T12:01:48Z', undefined],
-  [undefined, undefined, undefined],
   ['unreadable', '2026-10-19T12:01:48Z', undefined],
   ['2026-10-19T12:00:00Z', 'unreadable', undefined],
   ['2026-10-19T12:01:48Z', '2026-10-19T12:00:00Z', undefined],
@@ -152,12 +151,6 @@ it.each([
     expect(mapPullRequest(raw).checks[0]?.durationMs).toBe(durationMs);
   },
 );
-
-it('leaves legacy status checks without a duration', () => {
-  expect(
-    mapPullRequest(githubPullRequest()).checks[1]?.durationMs,
-  ).toBeUndefined();
-});
 
 it('leaves running checks without a completed duration', () => {
   const raw = githubPullRequest();

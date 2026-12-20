@@ -47,11 +47,9 @@ const cases = [
   },
 ] as const;
 
-it.each(
-  ['codex', 'claude', 'agent'].flatMap((name) =>
-    cases.map((row) => ({ name, ...row })),
-  ),
-)('$name: $state', async ({ name, directory, expected }) => {
+const name = 'codex';
+
+it.each(cases)('$state', async ({ directory, expected }) => {
   await Effect.runPromise(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

@@ -1,11 +1,3 @@
-import * as Schema from 'effect/Schema';
-
-export const reviewComparisonSchema = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal('worktree') }),
-  Schema.Struct({
-    kind: Schema.Literal('branch'),
-    base: Schema.optional(Schema.String),
-  }),
-]);
-
-export type ReviewComparison = typeof reviewComparisonSchema.Type;
+export type ReviewComparison =
+  | { readonly kind: 'worktree' }
+  | { readonly kind: 'branch'; readonly base?: string | undefined };

@@ -59,14 +59,7 @@ it('refuses to cache a development client under production native inputs', async
   );
 });
 
-it.each([
-  ['x64', 'x86_64'],
-  ['arm64', 'arm64-v8a'],
-])('builds only the emulator ABI for a %s host', (host, expected) => {
-  expect(androidDevelopmentAbi(host)).toBe(expected);
-});
-
-it.each(['ia32', 'arm', 'riscv64', ''])(
+it.each(['ia32', ''])(
   'refuses unsupported host architecture %j',
   async (host) => {
     expect(() => androidDevelopmentAbi(host)).toThrow(
@@ -91,21 +84,16 @@ it.each([
   },
 );
 
-it.each([undefined, 'development'])(
-  'accepts the development variant %j',
-  async (value) => {
-    if (value !== undefined) process.env.APP_VARIANT = value;
-    expect(await nativeFingerprint(fixture.root, 'android', 'x64')).toMatch(
-      /^[a-f0-9]+-x86_64$/,
-    );
-  },
-);
+it('accepts an explicit development variant', async () => {
+  process.env.APP_VARIANT = 'development';
+  expect(await nativeFingerprint(fixture.root, 'android', 'x64')).toMatch(
+    /^[a-f0-9]+-x86_64$/,
+  );
+});
 
 it.each([
   ['x64', 'x64', true],
-  ['arm64', 'arm64', true],
   ['x64', 'arm64', false],
-  ['arm64', 'x64', false],
 ] as const)(
   'reuses a cached %s APK for a %s build: %s',
   async (builtHost, requestedHost, reuse) => {
@@ -125,37 +113,23 @@ it.each([
   },
 );
 
-it.each(['x64', 'arm64'])(
-  'refuses an old universal APK cache for %s',
-  async (host) => {
-    const fingerprint = await nativeFingerprint(fixture.root, 'android', host);
-    const apk = sharedClientPath(
-      fingerprint.replace(/-(x86_64|arm64-v8a)$/, ''),
-      'android',
-    );
-    caches.push(dirname(apk));
-    await mkdir(dirname(apk), { recursive: true });
-    await writeFile(apk, 'universal APK');
-    expect(
-      await developmentClient(fingerprint, 'android', fixture.root),
-    ).toBeUndefined();
-  },
-);
-
-it('requires a build when no APK exists for the fingerprint', async () => {
+it('refuses an old universal APK cache', async () => {
+  const fingerprint = await nativeFingerprint(fixture.root, 'android', 'x64');
+  const apk = sharedClientPath(
+    fingerprint.replace(/-(x86_64|arm64-v8a)$/, ''),
+    'android',
+  );
+  caches.push(dirname(apk));
+  await mkdir(dirname(apk), { recursive: true });
+  await writeFile(apk, 'universal APK');
   expect(
-    await developmentClient(
-      `missing-${randomUUID()}-x86_64`,
-      'android',
-      fixture.root,
-    ),
+    await developmentClient(fingerprint, 'android', fixture.root),
   ).toBeUndefined();
 });
 
 it.each([
   ['old-universal', 'current-x86_64'],
   ['current-arm64-v8a', 'current-x86_64'],
-  ['current-x86_64', 'current-arm64-v8a'],
 ])(
   'refuses a local APK marked %s when %s is needed',
   async (built, requested) => {

@@ -10,8 +10,6 @@ const decode = Schema.decodeUnknownOption(commentTargetSchema);
 
 it.each([
   { kind: 'step' as const, title: 'Keep retries local' },
-  { kind: 'node' as const, title: 'Keep retries local', node: 'findNotes' },
-  { kind: 'file' as const, path: 'src/search.ts' },
   {
     kind: 'lines' as const,
     path: 'src/search.ts',

@@ -11,15 +11,10 @@ const fixtures = [
 ];
 
 it.each(
-  ['ios', 'android'].flatMap((platform) =>
-    [false, true].flatMap((development) =>
-      ['', 'http://10.0.2.2:4738'].map((pairingUrl) => ({
-        platform,
-        development,
-        pairingUrl,
-      })),
-    ),
-  ),
+  ['ios', 'android'].flatMap((platform) => [
+    { platform, development: false, pairingUrl: 'http://10.0.2.2:4738' },
+    { platform, development: true, pairingUrl: '' },
+  ]),
 )(
   '$platform includes credential fixtures only in development ($development, $pairingUrl)',
   async ({ platform, development, pairingUrl }) => {

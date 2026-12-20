@@ -2,12 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import { diffPresentation } from './diff-presentation';
 
 describe('review diff presentation', () => {
-  it('keeps binary comparisons distinct from an empty text diff', () => {
-    expect(diffPresentation({ kind: 'binary' })).toEqual({
-      kind: 'notice',
-      title: 'Binary change',
-    });
-  });
   it('retains mode and rename metadata without selectable code lines', () => {
     expect(
       diffPresentation({

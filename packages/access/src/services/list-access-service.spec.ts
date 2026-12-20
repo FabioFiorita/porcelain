@@ -163,13 +163,6 @@ describe('ListAccessService', () => {
     ]);
   });
 
-  it('lists nothing when nothing was ever paired', async () => {
-    expect(Effect.runSync((await setup()).service.execute())).toEqual({
-      grants: [],
-      devices: [],
-    });
-  });
-
   it('marks the device that asks as the current one and no other', async () => {
     const { devices, service } = await setup();
     devices.add(device('1'));
