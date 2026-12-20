@@ -195,15 +195,15 @@ function CallPanel({
       key={index}
       id={callId(step, index)}
       aria-label={`Your call: ${attentionLabel(attention)}`}
-      className="flex max-w-reading flex-col gap-2 border-l-2 border-warn pl-4"
+      className="flex flex-col gap-2 border-l-2 border-warn pl-4"
     >
       <p className="text-caption font-medium text-warn">
         Your call · {attentionLabel(attention)}
       </p>
-      <h3 className="text-section font-semibold text-pretty">
+      <h3 className="max-w-reading text-section font-semibold text-pretty">
         <RichText text={attention.question} />
       </h3>
-      <p className="text-ui text-foreground-2">
+      <p className="max-w-reading text-ui text-foreground-2">
         <RichText text={attention.note} />
       </p>
       {decision
@@ -347,9 +347,7 @@ function StepCard({
             onOpen={setDiffOpen}
           />
         )}
-        {conversation && (
-          <div className="max-w-reading">{conversation({ step })}</div>
-        )}
+        {conversation?.({ step })}
       </article>
     </li>
   );

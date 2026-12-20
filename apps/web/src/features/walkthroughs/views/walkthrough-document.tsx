@@ -200,7 +200,7 @@ function NotSaid({ content }: { content: WalkthroughContent }) {
   );
   return (
     <>
-      <ul className="flex flex-col gap-1 py-1 text-ui">
+      <ul className="flex max-w-reading flex-col gap-1 py-1 text-ui">
         {unclear.map((item, index) => (
           <li key={`${index}:${item}`}>
             <RichText text={item} />
