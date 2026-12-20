@@ -1,6 +1,9 @@
 import type { ReadWalkthroughResult } from '@porcelain/contracts/walkthroughs';
 import type { WalkthroughConversationsResult } from '@porcelain/contracts/walkthroughs';
-export function presentWalkthrough(run: ReadWalkthroughResult) {
+export function presentWalkthrough(
+  run: ReadWalkthroughResult,
+  compact = false,
+) {
   const fields = {
     ...run,
     pullRequestNumber: run.pullRequestNumber,
@@ -12,6 +15,17 @@ export function presentWalkthrough(run: ReadWalkthroughResult) {
     state: {
       ...run.state,
       costUsd: run.state.costUsd,
+      content: compact
+        ? {
+            ...run.state.content,
+            stops: run.state.content.stops.map((stop) => ({
+              ...stop,
+              blocks: stop.blocks.map((block) =>
+                block.kind === 'files' ? { ...block, compact } : block,
+              ),
+            })),
+          }
+        : run.state.content,
     },
   };
 }

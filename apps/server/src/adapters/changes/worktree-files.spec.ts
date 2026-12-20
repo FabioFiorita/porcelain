@@ -1,7 +1,7 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { it, expect } from 'vite-plus/test';
 import { NodeServices } from '@effect/platform-node';
-import { Effect, FileSystem } from 'effect';
+import { Clock, Effect, FileSystem } from 'effect';
 import { readWorktreeFiles } from './worktree-files.ts';
 
 it('reads changed files across folders and refuses those under a symlinked folder', async () => {
@@ -58,4 +58,45 @@ it('reads changed files across folders and refuses those under a symlinked folde
     'linked/secret.txt': 'unreadable',
     'linked/other.txt': 'unreadable',
   });
+});
+
+it('refreshes a cached digest after a same-size edit with restored modification time', async () => {
+  const { original, cached, edited } = await Effect.runPromise(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.makeTempDirectoryScoped({
+        directory: temporaryRoot,
+      });
+      const path = `${root}/file.txt`;
+      const options = { chunkBytes: 4, concurrency: 1 };
+      const time = new Date(0);
+      yield* fs.writeFileString(path, 'before');
+      yield* fs.utimes(path, time, time);
+      const entries = yield* readWorktreeFiles(
+        root,
+        ['file.txt'],
+        1024,
+        options,
+      );
+      const readAgain = readWorktreeFiles(root, ['file.txt'], 1024, options, {
+        root,
+        entries,
+        before: (yield* Clock.currentTimeNanos) + 1_000_000_000n,
+      });
+      const cached = (yield* readAgain).get('file.txt');
+      yield* fs.writeFileString(`${root}/replacement`, 'after!');
+      yield* fs.rename(`${root}/replacement`, path);
+      yield* fs.utimes(path, time, time);
+      return {
+        original: entries.get('file.txt'),
+        cached,
+        edited: (yield* readAgain).get('file.txt'),
+      };
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+  expect(cached).toBe(original);
+  expect(edited).toMatchObject({ kind: 'file' });
+  expect(edited?.kind === 'file' && edited.digest).not.toEqual(
+    original?.kind === 'file' && original.digest,
+  );
 });

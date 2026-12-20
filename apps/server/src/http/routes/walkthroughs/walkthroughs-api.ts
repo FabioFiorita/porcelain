@@ -10,6 +10,7 @@ import { HttpApiBuilder } from 'effect/http-api';
 import { HttpServerResponse } from 'effect/http';
 import {
   CAPTURED_EXCERPT_ACCEPT,
+  COMPACT_WALKTHROUGH_ACCEPT,
   WalkthroughsApi,
 } from '@porcelain/contracts/walkthroughs';
 import { RequestCaller } from '@porcelain/contracts/shared';
@@ -75,7 +76,10 @@ export function walkthroughsRoutes(useCases: {
                 walkthrough:
                   value.walkthrough === undefined
                     ? undefined
-                    : presentWalkthrough(value.walkthrough),
+                    : presentWalkthrough(
+                        value.walkthrough,
+                        headers.accept === COMPACT_WALKTHROUGH_ACCEPT,
+                      ),
               })),
             ),
         )

@@ -165,7 +165,10 @@ export async function closeRunningCommit(): Promise<CloseRunningCommit> {
       'Changed note for shutdown\n',
     );
     const changes = await runtime.runPromise(
-      api.changes.readChanges({ params: { worktreeId: worktree.id } }),
+      api.changes.readChanges({
+        headers: {},
+        params: { worktreeId: worktree.id },
+      }),
     );
     const change = changes.changes.find((entry) => entry.path === 'note.txt');
     if (!change?.fingerprint) throw new Error('The note has no fingerprint');

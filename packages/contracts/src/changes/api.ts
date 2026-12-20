@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { environmentUnavailable } from '../shared/environment-failure.ts';
 import { PairedRequest } from '../shared/http-caller.ts';
 import { HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
@@ -29,7 +30,7 @@ import {
   readChangeDiffsResponseSchema,
   readChangeLinesQuerySchema,
   readChangeLinesResponseSchema,
-  readChangesResponseSchema,
+  changesPayloadSchema,
 } from './changes.ts';
 import {
   readCommitDiffsParamsSchema,
@@ -170,7 +171,8 @@ export class ChangesApi extends porcelainApi.add(
       HttpApiEndpoint.get('readChanges', '/api/worktrees/:worktreeId/changes', {
         disableCodecs: true,
         params: worktreeParamsSchema,
-        success: readChangesResponseSchema,
+        headers: { accept: Schema.optional(Schema.String) },
+        success: changesPayloadSchema,
         error: [
           environmentUnavailable,
           ...worktreeFailures,

@@ -56,6 +56,7 @@ export class ReadChangeFingerprintsService extends Context.Service<
                 : worktreeSideReaderCapability.readEntries({
                     worktreeId,
                     paths: paths.files,
+                    listing: input.listing === true,
                     maxDigestBytes: optionsCapability.maxDigestBytes,
                   }),
               paths.submodules.length === 0

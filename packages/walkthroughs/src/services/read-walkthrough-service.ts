@@ -14,6 +14,7 @@ export class ReadWalkthroughService extends Context.Service<
   {
     readonly execute: (input: {
       worktreeId: string;
+      worktreePath: string;
       excerptRunId?: string | undefined;
       excerptStep?: number | undefined;
       excerptBlock?: number | undefined;
@@ -43,20 +44,21 @@ export class ReadWalkthroughService extends Context.Service<
           const latest = yield* store.read(input.worktreeId, {
             branch: head.branch,
           });
-          const readyRuns = (yield* store.listReadyRuns(
-            input.worktreeId,
-          )).filter((run) => run.branch === head.branch);
-          const ready = readyRuns.at(-1);
-          const walkthrough =
-            latest?.state.status === 'ready' ? latest : (ready ?? latest);
+          const ready =
+            latest?.state.status === 'ready'
+              ? latest
+              : (yield* store.listReadyRuns(input.worktreeId)).findLast(
+                  (run) => run.branch === head.branch,
+                );
+          const walkthrough = ready ?? latest;
           const job =
-            walkthrough === undefined
-              ? undefined
-              : yield* store.readJob(walkthrough.id);
-          const capturedPatch =
-            job !== undefined &&
-            job.run.id === input.excerptRunId &&
+            walkthrough !== undefined &&
+            walkthrough.id === input.excerptRunId &&
             input.excerptStep !== undefined
+              ? yield* store.readJob(walkthrough.id)
+              : undefined;
+          const capturedPatch =
+            job !== undefined && input.excerptStep !== undefined
               ? capturedExcerpt(
                   job,
                   input.excerptStep,
@@ -75,13 +77,13 @@ export class ReadWalkthroughService extends Context.Service<
             };
           }
           const identity =
-            job === undefined
+            walkthrough === undefined
               ? undefined
               : yield* heads
                   .content({
                     worktreeId: input.worktreeId,
-                    worktreePath: job.worktreePath,
-                    baseRef: job.run.baseRef,
+                    worktreePath: input.worktreePath,
+                    baseRef: walkthrough.baseRef,
                   })
                   .pipe(Effect.catch(() => Effect.succeed(undefined)));
           return {
