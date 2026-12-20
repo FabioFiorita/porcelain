@@ -18,7 +18,10 @@ import {
   navigatorVisibleRows,
   type NavigatorEntry,
 } from '../rules/worktree-navigator.ts';
-import { navigatorGroupSummary } from '../rules/navigator-rows.ts';
+import {
+  navigatorGroupComputers,
+  navigatorGroupSummary,
+} from '../rules/navigator-rows.ts';
 import { worktreePullRequest } from '../rules/pull-request.ts';
 import type { Project } from '../rules/inventory.ts';
 import { worktreeNavigatorState } from '../store/worktree-navigator.ts';
@@ -364,8 +367,12 @@ function navigator(
       const summary = hidden.length
         ? navigatorGroupSummary(
             navigatorVisibleRows(hidden, {
-              selectedKey: undefined,
-              showAll: false,
+              selectedKey: compact
+                ? hidden.find((entry) =>
+                    navigatorEntrySelected(entry, compact.selected),
+                  )?.key
+                : undefined,
+              showAll: state.showingAll[key] === true,
               searching: false,
             }).rows.map(({ source, ...entry }) =>
               source.saved
@@ -374,10 +381,26 @@ function navigator(
             ),
           )
         : undefined;
+      const computers = navigatorGroupComputers(
+        (members.get(key) ?? sources).map((member) => ({
+          key: member.key,
+          environmentId: member.connection.environmentId,
+          environmentIcon: member.environmentIcon,
+          branches: member.saved
+            ? member.entries.flatMap((entry) =>
+                entry.detached ? [] : [entry.branch],
+              )
+            : member.project.worktrees.flatMap((worktree) =>
+                worktree.branch ? [worktree.branch] : [],
+              ),
+        })),
+        state.filter,
+      );
       return {
         key,
         sources,
         members: members.get(key) ?? sources,
+        computers,
         summary,
         more: shown.more,
         less: shown.less,

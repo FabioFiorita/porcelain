@@ -75,12 +75,22 @@ test('matching Git remotes share one project heading and keep their checkout rou
     name: 'Projects and worktrees',
     exact: true,
   });
+  const computers = [
+    [localProject.name, local.environment.name],
+    [remoteProject.name, other.environment.name],
+  ]
+    .sort(
+      ([aProject = '', aComputer = ''], [bProject = '', bComputer = '']) =>
+        aProject.localeCompare(bProject) || aComputer.localeCompare(bComputer),
+    )
+    .map(([, computer]) => computer)
+    .join(', ');
   const collapse = sidebar.getByRole('button', {
-    name: `Collapse ${name}`,
+    name: `Collapse ${name} · ${computers}`,
     exact: true,
   });
   const expand = sidebar.getByRole('button', {
-    name: `Expand ${name}`,
+    name: `Expand ${name} · ${computers}`,
     exact: true,
   });
   await expect(collapse).toHaveCount(1);

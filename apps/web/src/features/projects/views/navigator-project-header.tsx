@@ -8,7 +8,6 @@ import { summaryReveal } from './navigator-worktree-row';
 export function NavigatorProjectHeader({
   name,
   identity,
-  label,
   expanded,
   summary,
   actions,
@@ -16,7 +15,6 @@ export function NavigatorProjectHeader({
 }: {
   name: string;
   identity: string;
-  label: string;
   expanded: boolean;
   summary: { changes: number; failing: boolean } | undefined;
   actions: ReactNode;
@@ -44,7 +42,7 @@ export function NavigatorProjectHeader({
         disclose="always"
         renderTrigger={(_label, clip) => (
           <CollapsibleTrigger
-            aria-label={`${expanded ? 'Collapse' : 'Expand'} ${label}`}
+            aria-label={`${expanded ? 'Collapse' : 'Expand'} ${identity}`}
             aria-description={description || undefined}
             className="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md pr-2 pl-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >

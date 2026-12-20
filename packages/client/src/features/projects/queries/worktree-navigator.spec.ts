@@ -912,16 +912,17 @@ it('marks a computer whose first inventory read fails, until a read succeeds', a
   }
 });
 
+const recentWorktrees = Array.from({ length: 6 }, (_, index) => ({
+  id: String(index + 1).repeat(32),
+  path: `/code/recent-${index + 1}`,
+  branch: `recent-${index + 1}`,
+  main: false,
+  available: true,
+}));
+
 it('reads status and checks when an older checkout is shown', async () => {
   const snapshot = inventory();
-  const extras = Array.from({ length: 6 }, (_, index) => ({
-    id: String(index + 1).repeat(32),
-    path: `/code/recent-${index + 1}`,
-    branch: `recent-${index + 1}`,
-    main: false,
-    available: true,
-  }));
-  snapshot.projects[0]?.worktrees.push(...extras);
+  snapshot.projects[0]?.worktrees.push(...recentWorktrees);
   const paths: string[] = [];
   const subject = create(
     (path) => {
@@ -955,7 +956,7 @@ it('reads status and checks when an older checkout is shown', async () => {
       )
       .toBe('available');
     expect(paths.filter((path) => path.endsWith('/git/status')).sort()).toEqual(
-      [mainId, ...extras.slice(0, 5).map(({ id }) => id)]
+      [mainId, ...recentWorktrees.slice(0, 5).map(({ id }) => id)]
         .map((id) => `/api/worktrees/${id}/git/status`)
         .sort(),
     );
@@ -969,6 +970,61 @@ it('reads status and checks when an older checkout is shown', async () => {
     await expect
       .poll(() => paths.includes(topicStatus) && paths.includes(topicChecks))
       .toBe(true);
+  } finally {
+    unmount();
+  }
+});
+
+it('keeps an older selected worktree’s changes and failed checks in a collapsed project summary', async () => {
+  const snapshot = inventory();
+  snapshot.projects[0]?.worktrees.push(...recentWorktrees);
+  const subject = create(
+    (path) => {
+      if (path.endsWith('/checks'))
+        return Promise.resolve(
+          Response.json({ kind: 'available', number: 42, checks: 'failed' }),
+        );
+      if (!path.endsWith('/git/status'))
+        return navigatorResponse(path, snapshot);
+      const worktreeId = path.split('/')[3];
+      return Promise.resolve(
+        Response.json({
+          ...status(path),
+          worktreeId,
+          changes:
+            worktreeId === topicId
+              ? [
+                  { scope: 'untracked', path: 'notes.md' },
+                  { scope: 'untracked', path: 'draft.md' },
+                ]
+              : [],
+        }),
+      );
+    },
+    undefined,
+    1000,
+    environmentId,
+  );
+  subject.registry.set(worktreeNavigatorState, {
+    query: '',
+    filter: emptyNavigatorFilter,
+    expanded: { [projectKey]: false },
+    showingAll: {},
+  });
+  const list = readWorktreeNavigatorWithSnapshots({
+    connections: [subject.connection],
+    snapshots: Atom.make([]),
+    compact: {
+      selected: { kind: 'worktree', environmentId, worktreeId: topicId },
+    },
+    summarizeCollapsed: true,
+  });
+  const unmount = subject.registry.mount(list);
+  try {
+    await expect
+      .poll(() => subject.registry.get(list).groups[0]?.summary)
+      .toEqual({ changes: 2, failing: true });
+    expect(subject.registry.get(list).groups[0]?.rows).toEqual([]);
   } finally {
     unmount();
   }

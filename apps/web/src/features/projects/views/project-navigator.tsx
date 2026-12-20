@@ -426,7 +426,10 @@ export function ProjectNavigator({
           ref={loadingWithoutSavedRows ? undefined : attachViewport}
         >
           {ordered.map(
-            ({ key, sources, members, rows, more, less, summary }, index) => {
+            (
+              { key, sources, members, computers, rows, more, less, summary },
+              index,
+            ) => {
               const heading = members[0];
               if (!heading) return null;
               const grouped = key !== heading.key;
@@ -448,12 +451,12 @@ export function ProjectNavigator({
                   className={menuReveal}
                 />
               );
-              const computers = navigatorRowComputers(
+              const marks = navigatorRowComputers(
                 rows.map((entry) => ({
                   ...entry,
                   environmentIcon: entry.source.environmentIcon,
                 })),
-                { primaryEnvironmentId: connection.environmentId },
+                { primaryEnvironmentId: connection.environmentId, computers },
               );
               const missing = sources.filter(
                 (source) => !source.saved && !source.project.available,
@@ -490,11 +493,6 @@ export function ProjectNavigator({
                       <NavigatorProjectHeader
                         name={heading.project.name}
                         identity={identity}
-                        label={
-                          grouped
-                            ? heading.project.name
-                            : `${heading.project.name} · ${heading.environmentName}`
-                        }
                         expanded={heading.expanded}
                         summary={summary}
                         actions={actions}
@@ -548,7 +546,7 @@ export function ProjectNavigator({
                           {rows.map((entry) =>
                             row(entry, {
                               showEnvironment: grouped,
-                              computer: computers.get(entry.key),
+                              computer: marks.get(entry.key),
                               project: compact
                                 ? { actions, identity }
                                 : undefined,

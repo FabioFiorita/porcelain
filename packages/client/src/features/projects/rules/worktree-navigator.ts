@@ -42,7 +42,7 @@ export type NavigatorFilterSection = {
     label: string;
     icon?: EnvironmentIcon;
     checked: boolean;
-    next: readonly string[];
+    next: readonly string[] | undefined;
   }[];
 };
 export type NavigatorPullRequest =
@@ -323,6 +323,8 @@ export function navigatorFilterSections(
   ];
   return sections.map(({ key, label, options }) => {
     const selected = filter[key] ?? options.map((option) => option.id);
+    const everything = (next: readonly string[]) =>
+      options.every((option) => next.includes(option.id)) ? undefined : next;
     return {
       key,
       label,
@@ -331,7 +333,7 @@ export function navigatorFilterSections(
         checked: selected.includes(option.id),
         next: selected.includes(option.id)
           ? selected.filter((value) => value !== option.id)
-          : [...selected, option.id],
+          : everything([...selected, option.id]),
       })),
     };
   });

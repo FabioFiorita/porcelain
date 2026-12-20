@@ -36,7 +36,7 @@ type Props = {
 const quiet =
   'text-2xs leading-5 font-normal text-muted-foreground tabular-nums';
 export const summaryReveal =
-  'not-pointer-fine:invisible group-hover/heading:invisible group-focus-within/heading:invisible group-has-[[aria-haspopup=menu][aria-expanded=true]]/heading:invisible';
+  'not-pointer-fine:mr-6 pointer-fine:group-hover/heading:invisible pointer-fine:group-focus-within/heading:invisible pointer-fine:group-has-[[aria-haspopup=menu][aria-expanded=true]]/heading:invisible';
 
 function ChangesColumn({
   changes,

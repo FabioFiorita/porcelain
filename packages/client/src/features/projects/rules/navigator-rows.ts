@@ -1,5 +1,10 @@
 import type { EnvironmentIcon } from '@porcelain/contracts/access';
-import { nameEnd, type NavigatorEntry } from './worktree-navigator.ts';
+import {
+  nameEnd,
+  navigatorProjectVisible,
+  type NavigatorEntry,
+  type NavigatorFilter,
+} from './worktree-navigator.ts';
 
 const BRANCH_PREFIXES = [
   'feat',
@@ -32,29 +37,60 @@ type ComputerRow = Pick<
   'key' | 'environmentId' | 'environmentName' | 'branch' | 'detached'
 > & { environmentIcon: EnvironmentIcon };
 
+export type NavigatorGroupComputer = {
+  environmentId: string;
+  environmentIcon: EnvironmentIcon;
+  branches: readonly string[];
+};
+
+export function navigatorGroupComputers(
+  members: readonly {
+    key: string;
+    environmentId: string;
+    environmentIcon: EnvironmentIcon;
+    branches: readonly string[];
+  }[],
+  filter: NavigatorFilter,
+): NavigatorGroupComputer[] {
+  const computers = new Map<string, NavigatorGroupComputer>();
+  for (const member of members) {
+    if (!navigatorProjectVisible(member.key, member.environmentId, filter))
+      continue;
+    const known = computers.get(member.environmentId);
+    computers.set(member.environmentId, {
+      environmentId: member.environmentId,
+      environmentIcon: member.environmentIcon,
+      branches: [...(known?.branches ?? []), ...member.branches],
+    });
+  }
+  return [...computers.values()];
+}
+
 export type NavigatorRowComputer =
   | { kind: 'name'; name: string }
   | { kind: 'icon'; name: string; icon: EnvironmentIcon };
 
 export function navigatorRowComputers(
   rows: readonly ComputerRow[],
-  options: { primaryEnvironmentId: string | undefined },
+  options: {
+    primaryEnvironmentId: string | undefined;
+    computers: readonly NavigatorGroupComputer[];
+  },
 ) {
   const marks = new Map<string, NavigatorRowComputer>();
-  const computers = new Map(
-    rows.map((row) => [row.environmentId, row.environmentIcon]),
-  );
-  if (computers.size < 2) return marks;
+  if (options.computers.length < 2) return marks;
   const branchComputers = new Map<string, Set<string>>();
-  for (const row of rows) {
-    if (row.detached) continue;
-    const seen = branchComputers.get(row.branch) ?? new Set<string>();
-    seen.add(row.environmentId);
-    branchComputers.set(row.branch, seen);
-  }
-  const remoteIcons = [...computers]
-    .filter(([id]) => id !== options.primaryEnvironmentId)
-    .map(([, icon]) => icon);
+  for (const computer of options.computers)
+    for (const branch of computer.branches) {
+      const seen = branchComputers.get(branch) ?? new Set<string>();
+      seen.add(computer.environmentId);
+      branchComputers.set(branch, seen);
+    }
+  const remoteIcons = options.computers
+    .filter(
+      ({ environmentId }) => environmentId !== options.primaryEnvironmentId,
+    )
+    .map(({ environmentIcon }) => environmentIcon);
   for (const row of rows) {
     const colliding =
       !row.detached && (branchComputers.get(row.branch)?.size ?? 0) > 1;
