@@ -12,12 +12,7 @@ import { useState, type DragEvent } from 'react';
 import { useElement } from '@/shared/hooks/use-element';
 import { useAtomValue, useAtomSet, useAtomMount } from '@effect/atom-react';
 import { useLocation } from '@tanstack/react-router';
-import {
-  ChevronDownIcon,
-  KeyboardIcon,
-  ListFilterIcon,
-  SettingsIcon,
-} from 'lucide-react';
+import { KeyboardIcon, ListFilterIcon, SettingsIcon } from 'lucide-react';
 import {
   readWorktreeNavigatorWithSnapshots,
   refreshWorktreeNavigator,
@@ -27,9 +22,10 @@ import {
 import {
   emptyNavigatorFilter,
   movedNavigatorGroupOrder,
+  navigatorComputerNotices,
   navigatorEntrySelected,
   navigatorGroupSlots,
-  navigatorRowsBySource,
+  navigatorRowComputers,
   orderNavigatorGroups,
   type NavigatorEntry,
   type NavigatorGroupPlace,
@@ -44,18 +40,13 @@ import {
 import { usePreferences } from '@/features/preferences/index';
 import type { RemoteConnection } from '@porcelain/client/access';
 import type { WorktreeTarget } from '../rules/worktree-target';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/shared/lib/utils';
 import { SearchField } from '@/shared/views/search-field';
 import {
@@ -87,20 +78,14 @@ import {
 import { SwitchWorktreeBranchDialog } from './switch-worktree-branch';
 import { DeleteWorktreeDialog } from './delete-worktree';
 import { ProjectActions, type ProjectOrderActions } from './project-actions';
-import {
-  ComputerLabel,
-  ProjectHeading,
-  ProjectReconnectingBadge,
-} from './project-heading';
 import { NavigatorHeader } from './navigator-header';
+import { NavigatorProjectHeader } from './navigator-project-header';
 import { NavigatorWorktreeRow } from './navigator-worktree-row';
 import { OpenProjectMenu } from './open-project-menu';
 import { worktreeNavigatorViewport } from '../store';
 
-const ALL_COMPUTERS = 'all';
-const hoverReveal =
-  'transition-opacity pointer-fine:opacity-0 group-hover/heading:opacity-100! group-focus-within/heading:opacity-100! focus-visible:opacity-100!';
-const menuReveal = `${hoverReveal} aria-expanded:opacity-100!`;
+const menuReveal =
+  'transition-opacity pointer-fine:opacity-0 group-hover/heading:opacity-100! group-focus-within/heading:opacity-100! focus-visible:opacity-100! aria-expanded:opacity-100!';
 
 type Props = {
   remotes: readonly RemoteConnection[] | undefined;
@@ -159,6 +144,7 @@ export function ProjectNavigator({
       expandSingleCheckout: true,
       groupRepositories: true,
       compact: { selected: selection },
+      summarizeCollapsed: true,
     }),
   );
   const state = useAtomValue(worktreeNavigatorState);
@@ -179,17 +165,12 @@ export function ProjectNavigator({
   const menuOpen = menu.pathname === location.pathname && menu.open;
   const setQuery = (query: string) =>
     setState((current) => ({ ...current, query }));
-  const computers =
-    filters.find((section) => section.key === 'environments')?.items ?? [];
-  const computerFilter = computers.length > 1;
-  const onlyComputer =
-    filter.environments?.length === 1 ? filter.environments[0] : undefined;
-  const computerChoice =
-    filter.environments === undefined ? ALL_COMPUTERS : onlyComputer;
-  const showComputers = computerFilter && computerChoice === ALL_COMPUTERS;
-  const filterSections = computerFilter
-    ? filters.filter((section) => section.key !== 'environments')
-    : filters;
+  const computerName =
+    filter.environments?.length === 1
+      ? filters
+          .find((section) => section.key === 'environments')
+          ?.items.find((item) => item.id === filter.environments?.[0])?.label
+      : undefined;
   const filtered =
     filter.projects !== undefined || filter.environments !== undefined;
   const emptyTitle =
@@ -197,22 +178,20 @@ export function ProjectNavigator({
   const { setOpenMobile, isMobile } = useSidebar();
   const remoteId = (environmentId: string) =>
     environmentId === connection.environmentId ? null : environmentId;
-  const reconnecting = (source: (typeof groups)[number]['sources'][number]) =>
-    showRemoteNotice === true &&
-    selected?.remote === source.connection.environmentId &&
-    selected.projectId === source.project.id;
+  const notices = navigatorComputerNotices(
+    allProjects.map((source) => ({
+      environmentId: source.connection.environmentId,
+      environmentName: source.environmentName,
+      saved: source.saved === true,
+    })),
+    showRemoteNotice === true ? (selected?.remote ?? undefined) : undefined,
+  );
   const setShowingAll = (key: string, showingAll: boolean) =>
     setState((current) => ({
       ...current,
       showingAll: { ...current.showingAll, [key]: showingAll },
     }));
-  const ordered = orderNavigatorGroups(groups, preferences.projectOrder).map(
-    (group) => ({
-      ...group,
-      split: group.sources.length > 1,
-      sections: navigatorRowsBySource(group.sources, group.rows),
-    }),
-  );
+  const ordered = orderNavigatorGroups(groups, preferences.projectOrder);
   const move = (key: string, place: NavigatorGroupPlace) =>
     setPreference(
       'projectOrder',
@@ -264,7 +243,7 @@ export function ProjectNavigator({
     },
   });
   const visibleEntries = ordered
-    .flatMap(({ sections }) => sections.flatMap(({ rows }) => rows))
+    .flatMap(({ rows }) => rows)
     .filter(
       (entry) => entry.available || entry.pullRequest.state === 'available',
     );
@@ -283,7 +262,7 @@ export function ProjectNavigator({
     entry: (typeof groups)[number]['rows'][number],
     options: {
       showEnvironment: boolean;
-      reconnecting: boolean;
+      computer: Parameters<typeof NavigatorWorktreeRow>[0]['computer'];
       project?:
         | Parameters<typeof NavigatorWorktreeRow>[0]['project']
         | undefined;
@@ -301,7 +280,7 @@ export function ProjectNavigator({
         }
         project={options.project}
         showEnvironment={options.showEnvironment}
-        reconnecting={options.reconnecting}
+        computer={options.computer}
         unavailable={
           !entry.available && !source.saved && source.project.available
         }
@@ -338,11 +317,13 @@ export function ProjectNavigator({
             <OpenProjectMenu remotes={remotes} onOpenProject={onOpenProject} />
           </div>
         </NavigatorHeader>
-        <div className="navigator-filters flex items-center gap-1 px-2">
+        <div className="navigator-filters flex h-8 shrink-0 items-center gap-0.5 px-2">
           <SearchField
             autoFocus={isMobile}
             data-autofocus={isMobile ? '' : undefined}
             label="Search worktrees"
+            placeholder={computerName ? `Search on ${computerName}` : 'Search'}
+            className="min-w-0 flex-1 border-transparent bg-transparent dark:bg-transparent"
             value={query}
             onValueChange={setQuery}
             onKeyDown={(event) => {
@@ -375,15 +356,25 @@ export function ProjectNavigator({
                 }
               >
                 <ListFilterIcon />
+                {filtered && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-brand"
+                  />
+                )}
               </TooltipTrigger>
-              <TooltipContent>Filter worktrees</TooltipContent>
+              <TooltipContent>
+                {computerName
+                  ? `Filter worktrees · ${computerName}`
+                  : 'Filter worktrees'}
+              </TooltipContent>
             </Tooltip>
             <DropdownMenuContent
               align="start"
               className="flex max-h-[min(24rem,var(--available-height))] w-80 max-w-[calc(100vw-2rem)] flex-col overflow-y-hidden"
             >
               <div className="-m-1 min-h-0 overflow-y-auto p-1">
-                {filterSections.map((section) => (
+                {filters.map((section) => (
                   <DropdownMenuGroup key={section.key}>
                     <DropdownMenuLabel>{section.label}</DropdownMenuLabel>
                     {section.items.map((option) => (
@@ -416,6 +407,7 @@ export function ProjectNavigator({
                 ))}
                 <DropdownMenuItem
                   className="cursor-pointer"
+                  disabled={!filtered}
                   onSelect={() =>
                     setState((current) => ({
                       ...current,
@@ -429,144 +421,49 @@ export function ProjectNavigator({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        {computerFilter && (
-          <Tabs
-            className="mt-2 px-2"
-            value={computerChoice ?? null}
-            onValueChange={(next: unknown) =>
-              setState((current) => ({
-                ...current,
-                filter: {
-                  ...current.filter,
-                  environments:
-                    typeof next === 'string' && next !== ALL_COMPUTERS
-                      ? [next]
-                      : undefined,
-                },
-              }))
-            }
-          >
-            <TabsList
-              aria-label="Computer"
-              className="h-7! w-full bg-selection"
-            >
-              <TabsTrigger value={ALL_COMPUTERS} className="flex-none px-2">
-                All
-              </TabsTrigger>
-              {computers.map((computer) => (
-                <TabsTrigger
-                  key={computer.id}
-                  value={computer.id}
-                  className="min-w-0 px-2"
-                >
-                  {computer.icon && <EnvironmentGlyph icon={computer.icon} />}
-                  <TruncatedText text={computer.label} />
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        )}
         <SidebarContent
           className="pt-1"
           ref={loadingWithoutSavedRows ? undefined : attachViewport}
         >
           {ordered.map(
-            (
-              { key, sources, members, rows, more, less, split, sections },
-              index,
-            ) => {
+            ({ key, sources, members, rows, more, less, summary }, index) => {
               const heading = members[0];
               if (!heading) return null;
               const grouped = key !== heading.key;
               const compact = !grouped && heading.singleCheckout;
               const owner = sources[0] ?? heading;
-              const order = orderActions(index);
               const drop =
                 drag?.over?.key === key ? drag.over.place : undefined;
-              const actions = (source: typeof owner) => (
+              const identity = `${heading.project.name} · ${(grouped ? members : [owner]).map((source) => source.environmentName).join(', ')}`;
+              const actions = (
                 <ProjectActions
-                  project={source.project}
-                  environmentId={remoteId(source.connection.environmentId)}
-                  environmentName={source.environmentName}
-                  showComputer={split}
-                  order={order}
+                  projectName={heading.project.name}
+                  sources={(grouped ? members : [owner]).map((source) => ({
+                    project: source.project,
+                    environmentId: remoteId(source.connection.environmentId),
+                    environmentName: source.environmentName,
+                    environmentIcon: source.environmentIcon,
+                  }))}
+                  order={orderActions(index)}
                   className={menuReveal}
                 />
               );
-              const sourceDetails = (source: typeof owner) => (
-                <>
-                  {split && (
-                    <div className="group/heading mt-1 flex min-w-0 items-center gap-1 py-0.5 pr-0.5 pl-2">
-                      <ComputerLabel
-                        name={source.environmentName}
-                        icon={source.environmentIcon}
-                        className="flex-1"
-                      />
-                      {reconnecting(source) && (
-                        <ProjectReconnectingBadge
-                          environmentName={source.environmentName}
-                        />
-                      )}
-                      {actions(source)}
-                    </div>
-                  )}
-                  {source.saved && (
-                    <p
-                      role="status"
-                      className="px-2 py-1.5 text-2xs text-muted-foreground"
-                    >
-                      Computer unavailable
-                    </p>
-                  )}
-                  {!source.saved && !source.project.available && (
-                    <div className="flex flex-col gap-2 px-2 py-1.5">
-                      <p
-                        role="status"
-                        className="text-2xs text-muted-foreground"
-                      >
-                        {projectUnavailableMessage(source.project)}
-                      </p>
-                      <div className="flex flex-wrap gap-1">
-                        {['Reconnect', 'Choose folder'].map((label) => (
-                          <Button
-                            key={label}
-                            variant="outline"
-                            size="xs"
-                            onClick={() =>
-                              void openProjectDialog.open({
-                                payload: {
-                                  remote: remoteId(
-                                    source.connection.environmentId,
-                                  ),
-                                  project: source.project,
-                                  ...(label === 'Reconnect' &&
-                                  projectPath(source.project)
-                                    ? {
-                                        path: projectPath(source.project),
-                                      }
-                                    : {}),
-                                },
-                              })
-                            }
-                          >
-                            {label}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
+              const computers = navigatorRowComputers(
+                rows.map((entry) => ({
+                  ...entry,
+                  environmentIcon: entry.source.environmentIcon,
+                })),
+                { primaryEnvironmentId: connection.environmentId },
               );
-              const computer =
-                showComputers && !split
-                  ? { name: owner.environmentName, icon: owner.environmentIcon }
-                  : undefined;
+              const missing = sources.filter(
+                (source) => !source.saved && !source.project.available,
+              );
               return (
                 <SidebarGroup
                   key={key}
                   data-navigator-group={key}
                   data-dragging={drag?.key === key ? '' : undefined}
-                  className="relative py-0 pt-4 first:pt-1 data-dragging:opacity-50"
+                  className="relative py-0 pt-3 first:pt-0 data-dragging:opacity-50"
                   {...dropTarget(key)}
                   {...(compact ? dragSource(key, heading.project.name) : {})}
                 >
@@ -575,8 +472,8 @@ export function ProjectNavigator({
                       aria-hidden="true"
                       className={cn(
                         'pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-brand',
-                        drop === 'after' && '-bottom-2.5',
-                        drop === 'before' && (index ? 'top-1.5' : 'top-0'),
+                        drop === 'after' && '-bottom-2',
+                        drop === 'before' && (index ? 'top-1' : 'top-0'),
                       )}
                     />
                   )}
@@ -588,76 +485,77 @@ export function ProjectNavigator({
                         expanded: { ...current.expanded, [key]: open },
                       }))
                     }
-                    className="group/project"
                   >
                     {!compact && (
-                      <div
-                        className="group/heading flex min-w-0 items-center gap-0.5 pr-0.5"
-                        {...dragSource(key, heading.project.name)}
-                      >
-                        <ProjectHeading
-                          projectName={heading.project.name}
-                          environmentName={
-                            grouped && split ? undefined : owner.environmentName
-                          }
-                          environmentIcon={owner.environmentIcon}
-                          showEnvironment={computer !== undefined}
-                          reconnecting={!split && reconnecting(owner)}
-                        />
-                        {!split && actions(owner)}
-                        <Tooltip hoverable={false}>
-                          <TooltipTrigger
-                            render={
-                              <CollapsibleTrigger
-                                render={
-                                  <SidebarGroupAction
-                                    className={cn(
-                                      'relative top-0 right-0 w-6 cursor-pointer',
-                                      hoverReveal,
-                                      'group-data-closed/project:opacity-100!',
-                                    )}
-                                    aria-label={`${heading.expanded ? 'Collapse' : 'Expand'} ${heading.project.name}${grouped ? '' : ` · ${heading.environmentName}`}`}
-                                  />
-                                }
-                              />
-                            }
-                          >
-                            <ChevronDownIcon className="group-data-closed/project:-rotate-90" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {heading.expanded
-                              ? 'Collapse project'
-                              : 'Expand project'}
-                          </TooltipContent>
-                        </Tooltip>
-                      </div>
+                      <NavigatorProjectHeader
+                        name={heading.project.name}
+                        identity={identity}
+                        label={
+                          grouped
+                            ? heading.project.name
+                            : `${heading.project.name} · ${heading.environmentName}`
+                        }
+                        expanded={heading.expanded}
+                        summary={summary}
+                        actions={actions}
+                        drag={dragSource(key, heading.project.name)}
+                      />
                     )}
-                    {!heading.expanded &&
-                      sections.map(({ source }) => (
-                        <div key={source.key}>{sourceDetails(source)}</div>
-                      ))}
                     <CollapsibleContent>
-                      {sections.map(({ source, rows: sourceRows }) => (
-                        <div key={source.key}>
-                          {sourceDetails(source)}
-                          {sourceRows.length > 0 && (
-                            <SidebarMenu className="gap-0">
-                              {sourceRows.map((entry) =>
-                                row(entry, {
-                                  showEnvironment: grouped,
-                                  reconnecting: compact && reconnecting(source),
-                                  project: compact
-                                    ? {
-                                        computer,
-                                        actions: actions(source),
-                                      }
-                                    : undefined,
-                                }),
-                              )}
-                            </SidebarMenu>
-                          )}
+                      {missing.map((source) => (
+                        <div
+                          key={source.key}
+                          className="flex flex-col gap-2 py-1.5 pr-2 pl-7.5"
+                        >
+                          <p
+                            role="status"
+                            className="text-2xs text-muted-foreground"
+                          >
+                            {grouped ? `${source.environmentName}: ` : ''}
+                            {projectUnavailableMessage(source.project)}
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            {['Reconnect', 'Choose folder'].map((label) => (
+                              <Button
+                                key={label}
+                                variant="outline"
+                                size="xs"
+                                onClick={() =>
+                                  void openProjectDialog.open({
+                                    payload: {
+                                      remote: remoteId(
+                                        source.connection.environmentId,
+                                      ),
+                                      project: source.project,
+                                      ...(label === 'Reconnect' &&
+                                      projectPath(source.project)
+                                        ? {
+                                            path: projectPath(source.project),
+                                          }
+                                        : {}),
+                                    },
+                                  })
+                                }
+                              >
+                                {label}
+                              </Button>
+                            ))}
+                          </div>
                         </div>
                       ))}
+                      {rows.length > 0 && (
+                        <SidebarMenu>
+                          {rows.map((entry) =>
+                            row(entry, {
+                              showEnvironment: grouped,
+                              computer: computers.get(entry.key),
+                              project: compact
+                                ? { actions, identity }
+                                : undefined,
+                            }),
+                          )}
+                        </SidebarMenu>
+                      )}
                       {(more > 0 || less) && (
                         <SidebarMenu>
                           <SidebarMenuItem>
@@ -674,11 +572,13 @@ export function ProjectNavigator({
                           </SidebarMenuItem>
                         </SidebarMenu>
                       )}
-                      {rows.length === 0 && !loading && (
-                        <p className="px-2 py-2 text-2xs text-muted-foreground">
-                          No matching worktrees
-                        </p>
-                      )}
+                      {rows.length === 0 &&
+                        missing.length === 0 &&
+                        !loading && (
+                          <p className="py-2 pr-2 pl-7.5 text-2xs text-muted-foreground">
+                            No matching worktrees
+                          </p>
+                        )}
                     </CollapsibleContent>
                   </Collapsible>
                 </SidebarGroup>
@@ -727,6 +627,31 @@ export function ProjectNavigator({
               Settings <Kbd>{formatForDisplay(SHORTCUTS.openSettings)}</Kbd>
             </TooltipContent>
           </Tooltip>
+          <div role="status" className="flex min-w-0 shrink items-center">
+            {notices.map((notice) => (
+              <Button
+                key={notice.environmentId}
+                variant="ghost"
+                className="min-w-0 shrink cursor-pointer"
+                aria-label={`${notice.name} ${notice.state}. Manage computers`}
+                onClick={onManageComputers}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'size-1.5 shrink-0 rounded-full',
+                    notice.state === 'reconnecting'
+                      ? 'bg-warn'
+                      : 'bg-muted-foreground',
+                  )}
+                />
+                <TruncatedText
+                  className="text-muted-foreground"
+                  text={`${notice.name} ${notice.state}`}
+                />
+              </Button>
+            ))}
+          </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <UpdatesMenu
               fallbackFocus={settingsButton}

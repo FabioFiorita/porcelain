@@ -3,7 +3,7 @@ import { archiveFixture } from '../kit/archive-fixture.ts';
 import { navigatorLabelIsContained } from '../kit/navigator.ts';
 
 for (const width of [1440, 414]) {
-  test(`a titled worktree keeps its branch on the first line and its title on a second line inside its card at ${width}px`, async ({
+  test(`a titled worktree keeps one line with its branch inside its card and discloses its title on focus at ${width}px`, async ({
     pairedPage: page,
     server,
     app,
@@ -26,20 +26,12 @@ for (const width of [1440, 414]) {
       name: new RegExp(`^Completed archive fixture, ${branch}, `),
     });
     const card = page.getByRole('listitem').filter({ has: row });
-    const label = card.getByText('Completed archive fixture', { exact: true });
     const name = card.getByText(branch, { exact: true });
-    await expect(label).toBeVisible();
     await expect(name).toBeVisible();
-    await expect
-      .poll(async () => {
-        const [first, second] = await Promise.all(
-          [name, label].map((part) =>
-            part.evaluate((element) => element.getBoundingClientRect().top),
-          ),
-        );
-        return (first ?? 0) < (second ?? 0);
-      })
-      .toBe(true);
+    await expect(
+      card.getByText('Completed archive fixture', { exact: true }),
+    ).not.toBeAttached();
+    await expect.poll(async () => (await row.boundingBox())?.height).toBe(28);
     await expect(
       card.getByRole('button', { name: /^Open PR #423 · / }),
     ).toBeVisible();
@@ -50,10 +42,9 @@ for (const width of [1440, 414]) {
         await expect(row).toHaveAttribute('aria-current', 'page');
       } else await expect(row).not.toHaveAttribute('aria-current');
       await card.hover();
-      for (const part of [name, label])
-        await expect
-          .poll(() => part.evaluate(navigatorLabelIsContained))
-          .toBe(true);
+      await expect
+        .poll(() => name.evaluate(navigatorLabelIsContained))
+        .toBe(true);
     }
     await row.focus();
     await page.keyboard.press('Shift+Tab');

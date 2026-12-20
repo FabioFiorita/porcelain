@@ -11,22 +11,26 @@ export function SearchField({
   value,
   onValueChange,
   onKeyDown,
+  placeholder = 'Search',
+  className,
   ...input
 }: Omit<
   ComponentProps<typeof InputGroupInput>,
-  'type' | 'value' | 'onChange' | 'aria-label' | 'placeholder'
+  'type' | 'value' | 'onChange' | 'aria-label' | 'placeholder' | 'className'
 > & {
   label: string;
+  placeholder?: string | undefined;
+  className?: string | undefined;
   value: string;
   onValueChange: (value: string) => void;
 }) {
   return (
-    <InputGroup className="min-w-0 flex-1">
+    <InputGroup className={className ?? 'min-w-0 flex-1'}>
       <InputGroupInput
         {...input}
         type="search"
         aria-label={label}
-        placeholder="Search"
+        placeholder={placeholder}
         spellCheck={false}
         autoComplete="off"
         value={value}
