@@ -2,7 +2,11 @@ import { useRouter } from 'expo-router';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { commentCountsByPath } from '@porcelain/client/comments/rules';
-import { counted, groupChangedFiles } from '@porcelain/client/changes/rules';
+import {
+  counted,
+  groupChangedFiles,
+  reviewScopeSummary,
+} from '@porcelain/client/changes/rules';
 import { refLabel } from '@porcelain/client/history/rules';
 import { Box } from '../../../components/ui/box';
 import { Card } from '../../../components/ui/card';
@@ -14,7 +18,6 @@ import { useSupportingFilesApart } from '../../preferences/index';
 import type { Workspace } from '../../projects/index';
 import { useReviewMarks, useReviewSnapshot } from '../queries/review';
 import { reviewFiles, snapshotChangeMarks } from '../rules/comparison';
-import { reviewScopeSummary } from '../rules/changes-page';
 import { reviewParams } from '../rules/navigation';
 import { ChangedFileRows } from './changed-file-rows';
 import { useDraftComments } from './line-comments';
