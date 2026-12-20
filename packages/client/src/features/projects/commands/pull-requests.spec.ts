@@ -98,61 +98,79 @@ it('shows a comment after the server loses the response to the accepted write', 
   }
 });
 
-it('shows a successfully posted review in the open pull request', async () => {
-  const headOid = 'a'.repeat(40);
-  const worktreeId = '0'.repeat(32);
-  const scope = { projectId: 'project', worktreeId };
-  let writes = 0;
-  let reads = 0;
-  const { connection, registry } = create((target, init) => {
-    if (
-      target === `/api/worktrees/${worktreeId}/comments/review` &&
-      init?.method === 'POST'
-    ) {
-      writes += 1;
-      return Promise.resolve(
-        Response.json({
-          url: `${url}#pullrequestreview-1`,
-          view: { branch: 'feature', headOid, comments: [], markdown: '' },
-        }),
-      );
-    }
-    expect(target).toBe(path);
-    reads += 1;
-    return Promise.resolve(pullRequestResponse('review', writes > 0));
-  });
-  const document = readProjectPullRequest({
-    connection,
-    projectId: 'project',
-    number: 7,
-  });
-  const publish = commentCommands({ connection, scope }).publish;
-  const stop = registry.mount(document);
-  try {
-    expect(await readClientAtom(registry, document)).toMatchObject({
-      pullRequest: { timeline: [] },
+it.each(['received', 'lost', 'lost and the refresh fails'])(
+  'refreshes an accepted review when the reply is %s',
+  async (reply) => {
+    const headOid = 'a'.repeat(40);
+    const worktreeId = '0'.repeat(32);
+    const scope = { projectId: 'project', worktreeId };
+    let writes = 0;
+    let reads = 0;
+    const { connection, registry } = create((target, init) => {
+      if (
+        target === `/api/worktrees/${worktreeId}/comments/review` &&
+        init?.method === 'POST'
+      ) {
+        writes += 1;
+        if (reply !== 'received')
+          return Promise.reject(new Error('Reply lost'));
+        return Promise.resolve(
+          Response.json({
+            url: `${url}#pullrequestreview-1`,
+            view: { branch: 'feature', headOid, comments: [], markdown: '' },
+          }),
+        );
+      }
+      expect(target).toBe(path);
+      reads += 1;
+      if (writes > 0 && reply === 'lost and the refresh fails')
+        return Promise.reject(new Error('Refresh unavailable'));
+      return Promise.resolve(pullRequestResponse('review', writes > 0));
     });
-    expect(reads).toBe(1);
-    registry.set(publish, {
-      pullRequest: { ...payload.repository, number: 7 },
-      headOid,
-      summary: '',
-      bodies: { draft: body },
+    const document = readProjectPullRequest({
+      connection,
+      projectId: 'project',
+      number: 7,
     });
-    await expect(readClientAtom(registry, publish)).resolves.toMatchObject({
-      url: `${url}#pullrequestreview-1`,
-    });
-    await expect
-      .poll(() => registry.get(document))
-      .toMatchObject({
-        value: { pullRequest: { timeline: [{ kind: 'review', body }] } },
+    const publish = commentCommands({ connection, scope }).publish;
+    const stop = registry.mount(document);
+    try {
+      expect(await readClientAtom(registry, document)).toMatchObject({
+        pullRequest: { timeline: [] },
       });
-    expect(writes).toBe(1);
-    expect(reads).toBe(2);
-  } finally {
-    stop();
-  }
-});
+      expect(reads).toBe(1);
+      registry.set(publish, {
+        pullRequest: { ...payload.repository, number: 7 },
+        headOid,
+        summary: '',
+        bodies: { draft: body },
+      });
+      if (reply !== 'received')
+        await expect(readClientAtom(registry, publish)).rejects.toThrow(
+          'Could not reach Porcelain',
+        );
+      else
+        await expect(readClientAtom(registry, publish)).resolves.toMatchObject({
+          url: `${url}#pullrequestreview-1`,
+        });
+      await expect
+        .poll(() => registry.get(document))
+        .toMatchObject(
+          reply === 'lost and the refresh fails'
+            ? { _tag: 'Failure', waiting: false }
+            : {
+                value: {
+                  pullRequest: { timeline: [{ kind: 'review', body }] },
+                },
+              },
+        );
+      expect(writes).toBe(1);
+      expect(reads).toBe(2);
+    } finally {
+      stop();
+    }
+  },
+);
 
 it('preserves the validation error returned by the comment endpoint', async () => {
   const { connection, registry } = create(() =>
