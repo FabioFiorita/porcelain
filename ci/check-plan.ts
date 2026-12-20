@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { minimatch } from 'minimatch';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { globSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -384,11 +385,6 @@ if (import.meta.main) {
     process.stderr.write(
       `Changed files: ${changed.length}. ${plan.length === 0 ? 'Nothing to check' : 'Checking what they affect'}. Pass --all to check everything.\n`,
     );
-  const run = (args: string[]) => {
-    const result = spawnSync('vp', args, { stdio: 'inherit' });
-    if (result.error) throw result.error;
-    if (result.status !== 0) process.exitCode = 1;
-  };
   if (values.list) {
     console.log(
       JSON.stringify(
@@ -399,16 +395,36 @@ if (import.meta.main) {
     );
   } else if (suite === 'unit') {
     const args = unitTestArgs(plan, root);
-    if (args) run(args);
+    if (args) {
+      const result = spawnSync('vp', args, { stdio: 'inherit' });
+      if (result.error) throw result.error;
+      if (result.status !== 0) process.exitCode = 1;
+    }
   } else {
-    for (const { task, packages } of plan)
-      run([
-        'run',
-        '--fail-if-no-match',
-        '--concurrency-limit',
-        '2',
-        ...packages.flatMap(({ name }) => ['--filter', name]),
-        task,
-      ]);
+    const remaining = plan.values();
+    const worker = async () => {
+      for (const { task, packages } of remaining) {
+        const child = spawn('vp', [
+          'run',
+          '--fail-if-no-match',
+          '--concurrency-limit',
+          '2',
+          ...packages.flatMap(({ name }) => ['--filter', name]),
+          task,
+        ]);
+        const output: Buffer[] = [];
+        const collect = (chunk: Buffer) => output.push(chunk);
+        child.stdout.on('data', collect);
+        child.stderr.on('data', collect);
+        await once(child, 'close');
+        const status = child.exitCode;
+        process.stdout.write(
+          `\n${task} (${status === 0 ? 'passed' : 'failed'})\n`,
+        );
+        process.stdout.write(Buffer.concat(output));
+        if (status !== 0) process.exitCode = 1;
+      }
+    };
+    await Promise.all([worker(), worker()]);
   }
 }

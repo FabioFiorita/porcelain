@@ -123,7 +123,7 @@ jobs:
           save-cache: true
           require-lockfile: true
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --only-shell chromium
+      - uses: ./.github/actions/install-chromium
       - run: pnpm check:unit --ci
       - name: Verify production mobile exports
         if: env.RELEASE_LANE == 'true'
@@ -179,7 +179,8 @@ jobs:
       - name: Allow the disposable server's user namespace
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bwrap --ro-bind / / --dev /dev --proc /proc --unshare-pid --unshare-ipc --unshare-net --new-session --die-with-parent -- true
-      - run: pnpm exec playwright install --only-shell chromium
+      - if: matrix.suites == '--filter @porcelain/verification'
+        uses: ./.github/actions/install-chromium
       - run: pnpm exec vp run --concurrency-limit 1 ${{ matrix.suites }} test:integration
 
   web-integration:
@@ -207,7 +208,7 @@ jobs:
       - name: Allow the disposable server's user namespace
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bwrap --ro-bind / / --dev /dev --proc /proc --unshare-pid --unshare-ipc --unshare-net --new-session --die-with-parent -- true
-      - run: pnpm exec playwright install --only-shell chromium
+      - uses: ./.github/actions/install-chromium
       - if: env.RELEASE_LANE == 'true' || strategy.job-total > 1
         run: pnpm --filter @porcelain/web test:integration --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - if: env.RELEASE_LANE != 'true' && strategy.job-total == 1
@@ -248,7 +249,7 @@ jobs:
       - name: Allow the disposable server's user namespace
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bwrap --ro-bind / / --dev /dev --proc /proc --unshare-pid --unshare-ipc --unshare-net --new-session --die-with-parent -- true
-      - run: pnpm exec playwright install --only-shell chromium
+      - uses: ./.github/actions/install-chromium
       - if: env.RELEASE_LANE == 'true'
         run: pnpm --filter @porcelain/web test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - if: env.RELEASE_LANE != 'true'
