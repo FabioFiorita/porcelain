@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Schema } from 'effect';
+import { CLIENT_ACCEPT } from '../apps/server/spec/kit/client-accept.ts';
 import {
   seedLargeBranch,
   seedLargeChanges,
@@ -13,8 +14,9 @@ const usage = `Usage: node scripts/transfer-benchmark.ts <command>
       of 300 new files on top of transfer-base, and 2,500 uncommitted changes.
   run <connection.json> [--rounds 9] [--out <file>]
       Time the changes list, the first History page and a ready walkthrough over
-      HTTP on a web-verify instance started with --coding-tool, then print and
-      save bytes and median milliseconds per route.
+      HTTP on a web-verify instance started with --coding-tool, asking for the
+      same wire format as the app, then print and save bytes and median
+      milliseconds per route.
   compare <before.json> <after.json>
       Print both runs side by side. Run both on one machine, one after the other.`;
 
@@ -41,6 +43,12 @@ const runSchema = Schema.Struct({
 });
 type RouteResult = typeof routeResultSchema.Type;
 
+const transferRoutes = [
+  { route: '/changes', accept: CLIENT_ACCEPT.changes },
+  { route: '/commits' },
+  { route: '/walkthrough', accept: CLIENT_ACCEPT.walkthrough },
+];
+
 function connection(path: string) {
   return Schema.decodeUnknownSync(connectionSchema)(
     JSON.parse(readFileSync(path, 'utf8')),
@@ -53,7 +61,14 @@ function client(path: string) {
     JSON.parse(readFileSync(card.credentialFiles.fixture, 'utf8')),
   );
   const worktree = `/api/worktrees/${card.fixtures.worktreeId}`;
-  const send = async (method: string, route: string, body?: unknown) => {
+  const send = async (
+    method: string,
+    route: string,
+    {
+      accept = 'application/json',
+      body,
+    }: { accept?: string | undefined; body?: unknown },
+  ) => {
     const started = performance.now();
     const response = await fetch(
       new URL(`${worktree}${route}`, card.serverUrl),
@@ -62,6 +77,7 @@ function client(path: string) {
         headers: {
           authorization: `Bearer ${credential}`,
           origin: card.requiredOrigin.http,
+          accept,
           'content-type': 'application/json',
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -109,7 +125,7 @@ async function readyWalkthrough(api: ReturnType<typeof client>) {
     })(await api.readJson('/walkthrough')).walkthrough?.state.status;
   if ((await status()) !== 'ready')
     await api.send('POST', '/walkthrough', {
-      base: 'refs/heads/transfer-base',
+      body: { base: 'refs/heads/transfer-base' },
     });
   const deadline = Date.now() + 60_000;
   while ((await status()) !== 'ready') {
@@ -127,18 +143,21 @@ function median(values: readonly number[]) {
 async function run(path: string, rounds: number, out: string | undefined) {
   const api = client(path);
   await readyWalkthrough(api);
-  const routes = ['/changes', '/commits', '/walkthrough'];
-  const samples = new Map(routes.map((route) => [route, [] as number[]]));
+  const samples = new Map(
+    transferRoutes.map(({ route }) => [route, [] as number[]]),
+  );
   const bytes = new Map<string, number>();
   for (let round = 0; round < rounds + 1; round += 1)
-    for (const route of round % 2 === 0 ? routes : routes.toReversed()) {
-      const answer = await api.send('GET', route);
+    for (const { route, accept } of round % 2 === 0
+      ? transferRoutes
+      : transferRoutes.toReversed()) {
+      const answer = await api.send('GET', route, { accept });
       bytes.set(route, answer.bytes);
       if (round > 0) samples.get(route)?.push(answer.ms);
     }
   const result = {
     rounds,
-    routes: routes.map((route): RouteResult => ({
+    routes: transferRoutes.map(({ route }): RouteResult => ({
       route,
       bytes: bytes.get(route) ?? 0,
       medianMs: median(samples.get(route) ?? []),
