@@ -14,7 +14,10 @@ const projects = [
     id: 'stale-clone',
     repositoryKey: 'github.com/example/widgets',
     available: false,
-    worktrees: [worktree('stale', '/old/widgets', true)],
+    worktrees: [
+      worktree('stale', '/old/widgets', true),
+      worktree('stale-feature', '/src/widgets-feature', false),
+    ],
   },
   {
     id: 'widgets',
@@ -44,7 +47,7 @@ function resolve(query: { path?: string; pullRequest?: string }) {
   );
 }
 
-it('finds the worktree that holds a folder, not a sibling with the same prefix', async () => {
+it('finds the worktree of an available project that holds a folder, not a sibling with the same prefix', async () => {
   await expect(
     resolve({ path: '/src/widgets-feature/src/app' }),
   ).resolves.toEqual({ projectId: 'widgets', worktreeId: 'feature' });
@@ -66,6 +69,7 @@ it('opens a pull request in the main worktree of an available clone', async () =
 
 it.each([
   [{ path: '/elsewhere' }, 'No Porcelain project contains /elsewhere.'],
+  [{ path: '/old/widgets' }, 'No Porcelain project contains /old/widgets.'],
   [
     { pullRequest: 'https://github.com/example/other/pull/1' },
     'No Porcelain project is a clone of github.com/example/other.',

@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import { HttpApiClient } from 'effect/http-api';
 import {
   openTargetResponseSchema,
@@ -15,17 +15,9 @@ export const resolveOpenLink = Effect.fn('resolveOpenLink')(function* (
   link: OpenLink,
   server: { address: string; credential: string },
   fetch: (url: string, init: RequestInit) => Promise<Response>,
-): Effect.fn.Return<OpenTarget, DesktopError, FileSystem.FileSystem> {
-  if (link.kind === 'worktree') return link.target;
-  const fs = yield* FileSystem.FileSystem;
+): Effect.fn.Return<OpenTarget, DesktopError> {
   const query =
-    link.kind === 'path'
-      ? {
-          path: yield* fs
-            .realPath(link.path)
-            .pipe(Effect.orElseSucceed(() => link.path)),
-        }
-      : { pullRequest: link.link };
+    link.kind === 'path' ? { path: link.path } : { pullRequest: link.link };
   const address = new URL(
     HttpApiClient.urlBuilder(ProjectsApi).projects.resolveOpenTarget({
       query,

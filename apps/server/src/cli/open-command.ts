@@ -5,6 +5,7 @@ import {
   workspaceRoute,
   type OpenTargetQuery,
 } from '@porcelain/contracts/projects';
+import { pullRequestLink } from '@porcelain/projects/rules';
 import type { Limits } from '../config/limits.ts';
 import { ownerSocketPath } from '../config/owner-socket-settings.ts';
 import { ownerHttpClient, ownerRequest, probeOwner } from './owner-client.ts';
@@ -44,9 +45,10 @@ const openRequest = Effect.fn('openRequest')(function* (
   target: string,
   directory: string,
 ) {
-  if (target.startsWith('https://github.com/')) return { pullRequest: target };
   if (/^[a-z][a-z\d+.-]*:\/\//i.test(target))
-    return `Porcelain opens a folder or a GitHub pull request link, such as https://github.com/owner/repository/pull/1. It cannot open ${target}.`;
+    return pullRequestLink(target) === undefined
+      ? `Porcelain opens a folder or a GitHub pull request link, such as https://github.com/owner/repository/pull/1. It cannot open ${target}.`
+      : { pullRequest: target };
   const fs = yield* FileSystem.FileSystem;
   const path = (yield* Path.Path).resolve(directory, target);
   const real = yield* fs

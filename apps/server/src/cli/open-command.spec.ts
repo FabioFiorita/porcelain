@@ -136,7 +136,7 @@ it('opens a GitHub pull request beside a clone of its repository', async () => {
   ]);
 });
 
-it('explains an unknown repository, a stopped server and a link it cannot open', async () => {
+it('explains an unknown repository and a stopped server', async () => {
   const running = await porcelain(true);
   await expect(
     open(running, 'https://github.com/example/other/pull/7'),
@@ -146,15 +146,29 @@ it('explains an unknown repository, a stopped server and a link it cannot open',
   });
   const stopped = await porcelain(false);
   const absent = await open(stopped, '.');
-  expect(absent.code).toBe(1);
+  expect([absent.code, absent.launched]).toEqual([1, []]);
   expect(absent.stderr.join('')).toContain(
     `Porcelain is not running for ${stopped.directory}.`,
   );
-  const foreign = await open(stopped, 'https://gitlab.com/example/mr/1');
-  expect(foreign.code).toBe(1);
-  expect(foreign.stderr.join('')).toContain('It cannot open');
-  expect([...absent.launched, ...foreign.launched]).toEqual([]);
 });
+
+it.each([
+  'https://gitlab.com/example/mr/1',
+  'https://github.com/example/widgets/issues/1',
+])(
+  'refuses %s before building a desktop link, because it is not a GitHub pull request',
+  async (link) => {
+    const foreign = await open(await porcelain(false), link, {
+      desktop: true,
+    });
+    expect([foreign.code, foreign.stdout, foreign.launched]).toEqual([
+      1,
+      [],
+      [],
+    ]);
+    expect(foreign.stderr.join('')).toContain(`It cannot open ${link}.`);
+  },
+);
 
 it('builds a desktop link from the folder itself, without the local server', async () => {
   const fixture = await porcelain(false);

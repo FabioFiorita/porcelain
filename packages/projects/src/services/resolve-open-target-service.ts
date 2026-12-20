@@ -72,15 +72,16 @@ export class ResolveOpenTargetService extends Context.Service<
           if ((path === undefined) === (pullRequest === undefined))
             return yield* failure({ kind: 'one-target' });
           if (path !== undefined) {
+            const available = projects.filter((project) => project.available);
             const worktreeId = yield* find
               .execute({
-                worktrees: projects.flatMap((project) => project.worktrees),
+                worktrees: available.flatMap((project) => project.worktrees),
                 path,
               })
               .pipe(
                 Effect.mapError(() => failure({ kind: 'no-project', path })),
               );
-            const project = projects.find((candidate) =>
+            const project = available.find((candidate) =>
               candidate.worktrees.some(
                 (worktree) => worktree.id === worktreeId,
               ),

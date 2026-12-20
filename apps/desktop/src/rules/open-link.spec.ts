@@ -4,7 +4,7 @@ import { openLink } from './open-link.ts';
 const projectId = '00000000-0000-4000-8000-000000000001';
 const worktreeId = 'a'.repeat(32);
 
-it('reads the three kinds of porcelain://open link', () => {
+it('reads a folder link and a pull request link', () => {
   expect(openLink('porcelain://open?path=%2Fsrc%2Fwidgets')).toEqual({
     kind: 'path',
     path: '/src/widgets',
@@ -16,14 +16,6 @@ it('reads the three kinds of porcelain://open link', () => {
   ).toEqual({
     kind: 'pull-request',
     link: 'https://github.com/example/widgets/pull/42/files',
-  });
-  expect(
-    openLink(
-      `porcelain://open?project=${projectId}&worktree=${worktreeId}&pr=42`,
-    ),
-  ).toEqual({
-    kind: 'worktree',
-    target: { projectId, worktreeId, pullRequest: 42 },
   });
 });
 
@@ -43,9 +35,8 @@ it.each([
   'porcelain://open?path=/src&prUrl=https://github.com/a/b/pull/1',
   'porcelain://open?path=/src&next=https://evil.test',
   'porcelain://open?prUrl=https://evil.test/a/b/pull/1',
-  `porcelain://open?project=../..&worktree=${worktreeId}`,
-  `porcelain://open?project=${projectId}&worktree=${worktreeId}&pr=0`,
-  `porcelain://open?project=${projectId}`,
+  `porcelain://open?project=${projectId}&worktree=${worktreeId}`,
+  `porcelain://open?project=${projectId}&worktree=${worktreeId}&pr=42`,
   'porcelain://open',
   'not a link',
 ])('refuses %s', (link) => {
