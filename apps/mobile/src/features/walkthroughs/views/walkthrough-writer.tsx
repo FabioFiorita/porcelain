@@ -20,19 +20,15 @@ function RecheckNotice({
   writer,
   reason,
   primary,
+  inset,
 }: {
   writer: WalkthroughWriter;
   reason: string | undefined;
   primary: boolean;
+  inset: boolean;
 }) {
-  return (
-    <Card
-      variant="notice"
-      padding={4}
-      gap={2}
-      className="self-stretch"
-      accessibilityRole={writer.failed ? 'alert' : undefined}
-    >
+  const content = (
+    <>
       <Box className="flex-row" gap={2}>
         <Icon name="info" tone="muted" size="small" />
         <Text variant="secondary" className="min-w-0 flex-1">
@@ -47,6 +43,22 @@ function RecheckNotice({
         pending={writer.checking}
         onPress={writer.refresh}
       />
+    </>
+  );
+  const role = writer.failed ? 'alert' : undefined;
+  return inset ? (
+    <Box gap={2} className="self-stretch" accessibilityRole={role}>
+      {content}
+    </Box>
+  ) : (
+    <Card
+      variant="notice"
+      padding={4}
+      gap={2}
+      className="self-stretch"
+      accessibilityRole={role}
+    >
+      {content}
     </Card>
   );
 }
@@ -57,12 +69,14 @@ export function WalkthroughWriterRow({
   existingMessage,
   signedOut,
   primary = false,
+  inset = false,
 }: {
   workspace: Workspace;
   writer: WalkthroughWriter;
   existingMessage?: string | undefined;
   signedOut?: boolean | undefined;
   primary?: boolean;
+  inset?: boolean;
 }) {
   const router = useRouter();
   const recheck = canRecheckWalkthroughWriters(writer, signedOut);
@@ -70,7 +84,14 @@ export function WalkthroughWriterRow({
   const settings =
     !writer.noWriters && !writer.failed && Boolean(writer.status?.block);
   if (recheck && !settings)
-    return <RecheckNotice writer={writer} reason={reason} primary={primary} />;
+    return (
+      <RecheckNotice
+        writer={writer}
+        reason={reason}
+        primary={primary}
+        inset={inset}
+      />
+    );
   const choice = writer.writer;
   const models = writer.settings?.models ?? [];
   return (

@@ -575,7 +575,7 @@ function Unwritten({
     />
   );
   const choice = (
-    <WalkthroughWriterRow workspace={workspace} writer={writer} primary />
+    <WalkthroughWriterRow workspace={workspace} writer={writer} primary inset />
   );
   return (
     <Column workspace={workspace}>
