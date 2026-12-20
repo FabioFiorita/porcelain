@@ -23,7 +23,13 @@ export {
   type RenameProjectResponse,
   type SetFilePreferenceParams,
 } from './inventory.ts';
-export { ProjectsApi } from './api.ts';
+export { OwnerProjectsApi, ProjectsApi } from './api.ts';
+export {
+  openTargetResponseSchema,
+  workspaceRoute,
+  type OpenTarget,
+  type OpenTargetQuery,
+} from './open-target.ts';
 
 export {
   type DeleteWorktreeRequest,

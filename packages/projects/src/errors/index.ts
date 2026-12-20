@@ -9,3 +9,4 @@ export { BranchArchiveRefusedError } from './branch-archive-refused-error.ts';
 export { ProjectReconnectionRefusedError } from './project-reconnection-refused-error.ts';
 export { RepositoryInspectionFailedError } from './repository-inspection-failed-error.ts';
 export { PullRequestWorktreeRefusedError } from './pull-request-worktree-refused-error.ts';
+export { OpenTargetNotFoundError } from './open-target-not-found-error.ts';

@@ -15,6 +15,7 @@ import {
   FilePreferenceLimitError,
   FolderNotFoundError,
   FolderNotReadableError,
+  OpenTargetNotFoundError,
   ProjectNotFoundError,
   ProjectReconnectionRefusedError,
   RepositoryInspectionFailedError,
@@ -41,8 +42,21 @@ import {
   renameProjectResponseSchema,
   setFilePreferenceParamsSchema,
 } from './inventory.ts';
+import {
+  openTargetQuerySchema,
+  openTargetResponseSchema,
+} from './open-target.ts';
 
 const projectNotFound = httpFailure(ProjectNotFoundError, 'NotFound');
+const resolveOpenTarget = (path: '/api/open-target' | '/open-target') =>
+  HttpApiEndpoint.get('resolveOpenTarget', path, {
+    disableCodecs: true,
+    query: openTargetQuerySchema.fields,
+    success: openTargetResponseSchema,
+    error: httpFailure(OpenTargetNotFoundError, 'NotFound', {
+      message: { fromError: true },
+    }),
+  });
 export class ProjectsApi extends porcelainApi.add(
   HttpApiGroup.make('projects')
     .add(
@@ -77,6 +91,7 @@ export class ProjectsApi extends porcelainApi.add(
         success: readInventoryResponseSchema,
         error: environmentUnavailable,
       }),
+      resolveOpenTarget('/api/open-target'),
       HttpApiEndpoint.post('refreshInventory', '/api/inventory/refresh', {
         disableCodecs: true,
         success: readInventoryResponseSchema,
@@ -157,5 +172,11 @@ export class ProjectsApi extends porcelainApi.add(
         },
       ),
     )
+    .middleware(PairedRequest),
+) {}
+
+export class OwnerProjectsApi extends porcelainApi.add(
+  HttpApiGroup.make('ownerProjects')
+    .add(resolveOpenTarget('/open-target'))
     .middleware(PairedRequest),
 ) {}

@@ -105,6 +105,7 @@ import {
   FilePreferenceLimitError,
   FolderNotFoundError,
   FolderNotReadableError,
+  OpenTargetNotFoundError,
   ProjectNotFoundError,
   ProjectReconnectionRefusedError,
   RepositoryInspectionFailedError,
@@ -208,6 +209,7 @@ const rules: readonly StatusRule[] = [
       WorktreeNotFoundError,
 
       ProjectNotFoundError,
+      OpenTargetNotFoundError,
       CommitNotFoundError,
       BranchBaseNotFoundError,
       PathNotFoundError,

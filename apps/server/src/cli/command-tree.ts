@@ -314,6 +314,41 @@ const comments = Command.make(
   ),
 );
 
+const open = Command.make(
+  'open',
+  {
+    target: Argument.String('target').pipe(
+      Argument.withDescription(
+        'A folder inside a project, or a GitHub pull request link (defaults to this folder)',
+      ),
+      Argument.withDefault('.'),
+    ),
+    printUrl: Flag.Boolean('print-url').pipe(
+      Flag.withDescription('Print the link instead of opening it'),
+      Flag.withDefault(false),
+    ),
+    desktop: Flag.Boolean('desktop').pipe(
+      Flag.withDescription(
+        'Use a porcelain://open link for the Mac app instead of the browser address',
+      ),
+      Flag.withDefault(false),
+    ),
+  },
+  Effect.fn('Cli.openCommand')(function* (input) {
+    const operations = yield* CliOperations;
+    yield* finish(
+      yield* operations.open({
+        dataDirectory: yield* dataDirectoryFor(yield* directory),
+        ...input,
+      }),
+    );
+  }),
+).pipe(
+  Command.withDescription(
+    'Open a worktree or a GitHub pull request in Porcelain',
+  ),
+);
+
 const windowUnits = new Map([
   ['s', 1000],
   ['m', 60_000],
@@ -381,6 +416,7 @@ export const porcelainCommand = rootConfiguration.pipe(
     devices,
     revoke,
     comments,
+    open,
     trustCommand('trust', true),
     trustCommand('untrust', false),
     share,

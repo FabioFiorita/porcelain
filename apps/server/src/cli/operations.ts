@@ -4,6 +4,7 @@ import type { Limits } from '../config/limits.ts';
 import type { ServerSettings } from '../config/server-settings.ts';
 import type { OwnerProbe } from '../ports/owner-probe.ts';
 import {
+  openLink,
   openServiceUpdateRunner,
   readPackageVersion,
 } from '../installer/index.ts';
@@ -19,6 +20,7 @@ import { cliPackageRoot } from './package-version.ts';
 import { shareRemoteAccess } from './share-command.ts';
 import { reportStatus } from './status.ts';
 import { printComments } from './comments-command.ts';
+import { openInPorcelain } from './open-command.ts';
 import { printTraceSummary } from './trace-summary.ts';
 import type {
   ServiceSettings,
@@ -81,6 +83,13 @@ export class CliOperations extends Context.Service<
     readonly comments: (
       settings: StatusSettings & { readonly json: boolean },
     ) => Effect.Effect<void, OwnerRequestError>;
+    readonly open: (
+      settings: StatusSettings & {
+        readonly target: string;
+        readonly printUrl: boolean;
+        readonly desktop: boolean;
+      },
+    ) => Effect.Effect<number, OwnerRequestError>;
   }
 >()('@porcelain/server/CliOperations') {
   static readonly layer = Layer.effect(
@@ -188,6 +197,21 @@ export class CliOperations extends Context.Service<
             limits,
           );
         }),
+        open: Effect.fn('Cli.open')(
+          (settings) =>
+            openInPorcelain(
+              { ...settings, directory: host.currentDirectory },
+              output,
+              limits,
+              (link) =>
+                openLink(link).pipe(
+                  Effect.orElseSucceed(() => false),
+                  Effect.provide(installerEnvironment),
+                ),
+            ),
+          Effect.provideService(FileSystem.FileSystem, fs),
+          Effect.provideService(Path.Path, pathApi),
+        ),
         traceSummary: Effect.fn('Cli.traceSummary')(function* (settings) {
           const now = yield* clock.currentTimeMillis;
           return yield* printTraceSummary(

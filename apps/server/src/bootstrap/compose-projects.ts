@@ -24,7 +24,10 @@ import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts
 import { CheckWorktreeUseCasePort } from '../ports/check-worktree-use-case-port.ts';
 import { IdSource } from '@porcelain/kernel/ports';
 import { Context, Effect, Layer, Clock } from 'effect';
-import { projectsRoutes } from '../http/routes/projects/projects-api.ts';
+import {
+  ownerProjectsRoutes,
+  projectsRoutes,
+} from '../http/routes/projects/projects-api.ts';
 import {
   ProjectFolderReader,
   WorktreeCatalogStore,
@@ -57,6 +60,8 @@ import {
   ListKnownWorktreesService,
   CheckWorktreeService,
   CheckRefreshedWorktreeService,
+  FindWorktreeForPathService,
+  ResolveOpenTargetService,
 } from '@porcelain/projects/services';
 import { gitProjectRepositoryReaderLayer } from '../adapters/projects/git-project-repository-reader.ts';
 import { gitWorktreeListingReaderLayer } from '../adapters/projects/git-worktree-listing-reader.ts';
@@ -71,6 +76,7 @@ import { ReadInventoryUseCasePort } from '../ports/read-inventory-use-case-port.
 import { ReadInventoryUseCase } from '../use-cases/projects/read-inventory.ts';
 import { ScanInventoryUseCase } from '../use-cases/projects/scan-inventory.ts';
 import { RefreshInventoryUseCase } from '../use-cases/projects/refresh-inventory.ts';
+import { ResolveOpenTargetUseCase } from '../use-cases/projects/resolve-open-target.ts';
 import { RegisterProjectUseCase } from '../use-cases/projects/register-project.ts';
 import { RemoveProjectUseCase } from '../use-cases/projects/remove-project.ts';
 import { RenameProjectUseCase } from '../use-cases/projects/rename-project.ts';
@@ -205,7 +211,16 @@ export function composeProjects(
       ReadInventoryUseCase,
     ).pipe(Layer.provideMerge(layer9));
     const runtime = yield* Layer.build(
-      RefreshInventoryUseCase.layer.pipe(Layer.provideMerge(reads)),
+      Layer.mergeAll(
+        RefreshInventoryUseCase.layer,
+        ResolveOpenTargetUseCase.layer.pipe(
+          Layer.provide(
+            ResolveOpenTargetService.layer.pipe(
+              Layer.provide(FindWorktreeForPathService.layer),
+            ),
+          ),
+        ),
+      ).pipe(Layer.provideMerge(reads)),
     );
     return yield* Effect.gen(function* () {
       const useCases = {
@@ -222,12 +237,15 @@ export function composeProjects(
         setFilePreference: yield* SetFilePreferenceUseCase,
         collectAbsentWorktrees: yield* CollectAbsentWorktreesUseCase,
       };
+      const resolveOpenTarget = yield* ResolveOpenTargetUseCase;
       return {
         ...useCases,
         routes: projectsRoutes({
           ...useCases,
           refreshInventory: yield* RefreshInventoryUseCase,
+          resolveOpenTarget,
         }),
+        owner: ownerProjectsRoutes({ resolveOpenTarget }),
       };
     }).pipe(Effect.provideContext(runtime));
   });
