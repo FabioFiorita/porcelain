@@ -63,10 +63,16 @@ function ChangesColumn({
   );
 }
 
-function ComputerMark({ computer }: { computer: NavigatorRowComputer }) {
+function ComputerMark({
+  computer,
+  clip,
+}: {
+  computer: NavigatorRowComputer;
+  clip: (value: string, className?: string) => ReactNode;
+}) {
   return computer.kind === 'name' ? (
-    <span aria-hidden="true" className={cn('shrink-0', quiet)}>
-      {computer.name}
+    <span aria-hidden="true" className="flex max-w-2/5 min-w-0 shrink-0">
+      {clip(computer.name, quiet)}
     </span>
   ) : (
     <EnvironmentGlyph
@@ -112,7 +118,9 @@ export function NavigatorWorktreeRow({
     : navigatorBranchParts(entry.name);
   const disclosure = [
     project?.identity,
-    !project && showEnvironment ? entry.environmentName : undefined,
+    !project && (showEnvironment || computer)
+      ? entry.environmentName
+      : undefined,
     title,
     entry.name !== title ? entry.name : undefined,
     entry.path,
@@ -191,7 +199,7 @@ export function NavigatorWorktreeRow({
                       project ? 'end' : { keep: end },
                     )}
                   </span>
-                  {computer && <ComputerMark computer={computer} />}
+                  {computer && <ComputerMark computer={computer} clip={clip} />}
                 </span>
                 <ChangesColumn
                   changes={changes}

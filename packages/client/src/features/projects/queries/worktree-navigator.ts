@@ -42,6 +42,7 @@ type NavigatorProject = {
   project: Project;
   environmentName: string;
   environmentIcon: EnvironmentIcon;
+  branches: readonly string[];
   singleCheckout: boolean;
   expanded: boolean;
   entries: readonly NavigatorEntry[];
@@ -209,6 +210,11 @@ function savedProjects(
       },
       environmentName: snapshot.computerName,
       environmentIcon: environmentIcon(snapshot),
+      branches: snapshot.rows.flatMap((row) =>
+        row.projectId !== id || row.checkout?.detached
+          ? []
+          : [row.checkout?.branch ?? row.title],
+      ),
       singleCheckout: false,
       expanded,
       entries: rows.filter((row) => row.projectId === id),
@@ -258,6 +264,9 @@ function navigator(
           project,
           environmentName: inventory.environment.name,
           environmentIcon: environmentIcon(inventory.environment),
+          branches: project.worktrees.flatMap((worktree) =>
+            worktree.branch ? [worktree.branch] : [],
+          ),
           singleCheckout,
           expanded:
             (expandSingleCheckout && singleCheckout) ||
@@ -386,13 +395,7 @@ function navigator(
           key: member.key,
           environmentId: member.connection.environmentId,
           environmentIcon: member.environmentIcon,
-          branches: member.saved
-            ? member.entries.flatMap((entry) =>
-                entry.detached ? [] : [entry.branch],
-              )
-            : member.project.worktrees.flatMap((worktree) =>
-                worktree.branch ? [worktree.branch] : [],
-              ),
+          branches: member.branches,
         })),
         state.filter,
       );

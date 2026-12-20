@@ -215,6 +215,66 @@ it('keeps project groups and scope choices when saved rows give way to live rows
   }
 });
 
+it('keeps a branch collision with a computer on saved rows while a search hides that computer’s rows', async () => {
+  const shared = (identity: string, name: string) => {
+    const value = inventory(identity, name);
+    value.projects = value.projects.map((project) => ({
+      ...project,
+      repositoryKey: 'github.com/example/porcelain',
+    }));
+    return value;
+  };
+  const deskInventory = shared(environmentId, 'Desk');
+  const studioInventory = shared(secondEnvironmentId, 'Studio');
+  const desk = create(
+    (path) => identityResponse(path, environmentId, deskInventory),
+    undefined,
+    1000,
+    environmentId,
+  );
+  const studio = create(
+    (path) =>
+      path.startsWith('/api/inventory')
+        ? new Promise<Response>(() => {})
+        : identityResponse(path, secondEnvironmentId, studioInventory),
+    undefined,
+    1000,
+    secondEnvironmentId,
+  );
+  const snapshot = projectWorktreeSnapshot(studioInventory, '["phone"]', 5);
+  const { registry } = desk;
+  registry.set(worktreeNavigatorState, {
+    ...registry.get(worktreeNavigatorState),
+    query: 'Desk main',
+  });
+  const list = readWorktreeNavigatorWithSnapshots({
+    connections: [desk.connection, studio.connection],
+    snapshots: Atom.make([{ environmentId: secondEnvironmentId, snapshot }]),
+    groupRepositories: true,
+  });
+  const stop = registry.mount(list);
+  try {
+    await expect
+      .poll(() =>
+        registry.get(list).groups[0]?.rows.map((row) => row.environmentName),
+      )
+      .toEqual(['Desk']);
+    expect(
+      registry
+        .get(list)
+        .groups[0]?.computers.map(({ environmentId: id, branches }) => [
+          id,
+          [...branches].sort(),
+        ]),
+    ).toEqual([
+      [environmentId, ['main', 'topic']],
+      [secondEnvironmentId, ['main', 'topic']],
+    ]);
+  } finally {
+    stop();
+  }
+});
+
 it('keeps loading visible for a computer without saved rows beside another computer’s projects', async () => {
   const opened = Promise.withResolvers<Response>();
   const desk = create(
