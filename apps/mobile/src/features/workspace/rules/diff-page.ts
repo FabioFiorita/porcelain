@@ -124,7 +124,11 @@ export function sourceBody(
 
 export function diffCountsLabel(body: DiffPageBody | undefined) {
   if (!body || body.kind === 'notice') return undefined;
-  return `+${body.added} −${body.removed}`;
+  const counts = [
+    ...(body.added > 0 ? [`+${body.added}`] : []),
+    ...(body.removed > 0 ? [`−${body.removed}`] : []),
+  ].join(' ');
+  return counts || undefined;
 }
 
 export function diffPageRows(files: number): DiffPageRow[] {
