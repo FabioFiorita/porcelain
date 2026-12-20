@@ -351,8 +351,8 @@ export function EarlierComments({
   const conversations = earlierConversations(view, titles);
   if (conversations.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3 border-t pt-5">
-      <h2 className="text-ui font-semibold">Earlier comments</h2>
+    <section className="flex max-w-reading flex-col gap-3 border-t pt-5">
+      <h2 className="text-section font-semibold">Earlier comments</h2>
       <MessageGroup>
         {conversations.map((conversation, index) => (
           <Messages

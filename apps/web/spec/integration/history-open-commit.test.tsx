@@ -89,10 +89,10 @@ test('opening a commit leads with its subject and indexes its files before their
   });
   await expect
     .element(changedFiles.getByRole('listitem').nth(0))
-    .toHaveTextContent('MREADME.md+2−0');
+    .toHaveTextContent('MREADME.md+2');
   await expect
     .element(changedFiles.getByRole('listitem').nth(1))
-    .toHaveTextContent('Anotes.md+1−0');
+    .toHaveTextContent('Anotes.md+1');
   const [commit] = (await server.commits()).commits;
   if (!commit) throw new Error('The committed change must be listed');
   await expect

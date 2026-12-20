@@ -47,6 +47,7 @@ export function SidebarDocumentRow({
             type="button"
             className={className}
             aria-pressed={active}
+            aria-label={label}
             onClick={onOpen}
           >
             {children}
@@ -116,20 +117,15 @@ export function ReviewedCount({
   reviewed,
   total,
   label,
-  scope,
 }: {
   reviewed: number;
   total: number;
   label?: string;
-  scope?: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 px-2 pb-1.5 text-2xs text-muted-foreground tabular-nums">
-      {label && <TruncatedText className="min-w-0" text={label} />}
-      <p className="flex min-w-0 items-baseline gap-2">
-        {scope && <TruncatedText className="min-w-0 flex-1" text={scope} />}
-        <span className="ml-auto shrink-0">{`${reviewed} of ${counted(total, 'file')} reviewed`}</span>
-      </p>
+    <div className="flex min-w-0 items-baseline gap-3 px-2 pb-1.5 text-2xs text-muted-foreground tabular-nums">
+      {label && <TruncatedText className="min-w-0 flex-1" text={label} />}
+      <span className="shrink-0">{`${reviewed} of ${counted(total, 'file')} reviewed`}</span>
     </div>
   );
 }

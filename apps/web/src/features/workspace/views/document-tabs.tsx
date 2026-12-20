@@ -243,7 +243,7 @@ export function DocumentTabs({
     <div
       data-pane-bar=""
       className={cn(
-        'relative flex h-12 shrink-0 items-center gap-1.5 border-b px-2.5 text-ui',
+        'relative flex h-11 shrink-0 items-center gap-1.5 border-b px-2.5 text-ui',
         side !== null && side !== undefined && 'gap-2',
       )}
     >
@@ -266,7 +266,7 @@ export function DocumentTabs({
         className="flex h-full min-w-0 flex-1 items-center gap-1 overflow-hidden"
       >
         {tabs.includes(REVIEW_TAB) && (
-          <span className="flex shrink-0">
+          <span className="flex h-full shrink-0">
             <DocumentTab
               tabKey={REVIEW_TAB}
               ids={ids(REVIEW_TAB)}
@@ -343,7 +343,7 @@ export function DocumentTabs({
                     <span
                       key={key}
                       className={cn(
-                        'flex items-center',
+                        'flex h-full items-center',
                         key === active ? 'shrink-0' : 'min-w-18 shrink',
                       )}
                     >
@@ -485,7 +485,7 @@ function DocumentTab({
   };
 
   return (
-    <span className="inline-flex min-w-0 flex-1">
+    <span className="inline-flex h-full min-w-0 flex-1">
       <ContextMenu
         onOpenChange={(open) => {
           if (open) setOpeningSide(false);
@@ -510,10 +510,10 @@ function DocumentTab({
                   aria-label={commitSubject ? tabTitle : accessibleName}
                   data-entry={tabKey}
                   className={cn(
-                    'group flex h-7 min-w-0 max-w-[min(100cqw,calc(var(--spacing)*45))] cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring',
+                    'group relative flex h-full min-w-0 max-w-[min(100cqw,calc(var(--spacing)*45))] cursor-default items-center gap-1.5 rounded-sm px-2.5 text-caption font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring',
                     active
-                      ? 'bg-muted text-foreground ring-1 ring-border ring-inset'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                      ? 'text-foreground after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
                     active && !permanentTab(tabKey) && !pinned && 'pr-0.5',
                   )}
                   onClick={() => onActivate(tabKey)}

@@ -100,7 +100,7 @@ function StepRail({
   return (
     <nav
       aria-label="Step navigation"
-      className="sticky top-0 z-10 -mx-5 bg-card px-5 @3xl:-mx-8 @3xl:px-8"
+      className="sticky top-0 z-10 -mx-4 bg-card px-4 @2xl/pane:-mx-6 @2xl/pane:px-6"
     >
       <div className="flex h-11 items-center gap-3 border-b">
         <p className="flex min-w-0 flex-1 items-baseline gap-2 text-ui">
@@ -195,7 +195,7 @@ function CallPanel({
       key={index}
       id={callId(step, index)}
       aria-label={`Your call: ${attentionLabel(attention)}`}
-      className="flex flex-col gap-2 border-l-2 border-warn pl-4"
+      className="flex max-w-reading flex-col gap-2 border-l-2 border-warn pl-4"
     >
       <p className="text-caption font-medium text-warn">
         Your call · {attentionLabel(attention)}
@@ -250,15 +250,16 @@ function FullDiff({
         </span>
       </button>
       {open && (
-        <ReviewCode
-          document={props}
-          entry={`review:step-${step}`}
-          code={code}
-          branch={branch}
-          eager={eager}
-          label={`Step ${step}`}
-          bleed=""
-        />
+        <div className="pt-2">
+          <ReviewCode
+            document={props}
+            entry={`review:step-${step}`}
+            code={code}
+            branch={branch}
+            eager={eager}
+            label={`Step ${step}`}
+          />
+        </div>
       )}
     </div>
   );
@@ -291,7 +292,7 @@ function StepCard({
 }) {
   const [diffOpen, setDiffOpen] = useState(false);
   return (
-    <li id={stepId(step)} className="border-t py-6 first:border-t-0 first:pt-5">
+    <li id={stepId(step)} className="border-t py-8 first:border-t-0 first:pt-6">
       <article
         aria-labelledby={`${stepId(step)}-title`}
         className="flex min-w-0 flex-col gap-4"
@@ -321,7 +322,7 @@ function StepCard({
               />
             </span>
           </div>
-          <p className="text-prose text-foreground-2">
+          <p className="max-w-reading text-prose text-foreground-2">
             <RichText text={stop.explanation} />
           </p>
         </header>
@@ -346,7 +347,9 @@ function StepCard({
             onOpen={setDiffOpen}
           />
         )}
-        {conversation?.({ step })}
+        {conversation && (
+          <div className="max-w-reading">{conversation({ step })}</div>
+        )}
       </article>
     </li>
   );

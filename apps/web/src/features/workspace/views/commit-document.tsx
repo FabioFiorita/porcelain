@@ -32,7 +32,10 @@ import {
 import { refLabel, shortOid, shownRefs } from '@porcelain/client/history/rules';
 import type { DocumentInteraction, OpenDocument } from '../rules/documents';
 import type { DiffContent, ReviewScope } from '@porcelain/client/changes/rules';
-import { CodeDocument } from './code-document';
+import type { LineCounts } from '../adapters/code-entries';
+import { ChangeCounts } from './change-counts';
+import { CodeDocument, CODE_GUTTERS } from './code-document';
+import { cn } from '@/shared/lib/utils';
 import { ReadMoreFiles } from './read-more-files';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import { counted, groupChangedFiles } from '@porcelain/client/changes/rules';
@@ -101,11 +104,17 @@ export function CommitDocument({
   const more = commit.files.length - reached.length;
   const subject = commit.commit.subject || `Commit ${shortOid(oid)}`;
   const counts = new Map(
-    entries.map((entry) => [entry.path, entry.lineCounts]),
+    entries.map((entry): [string, LineCounts] => [
+      entry.path,
+      {
+        additions: entry.lineCounts.added,
+        deletions: entry.lineCounts.removed,
+      },
+    ]),
   );
   for (const file of reached)
     if (patchOf(file)?.kind === 'metadata-only')
-      counts.set(commitPath(file), { added: 0, removed: 0 });
+      counts.set(commitPath(file), { additions: 0, deletions: 0 });
   const complete =
     more === 0 &&
     commit.files.every((file) => {
@@ -115,10 +124,10 @@ export function CommitDocument({
   const total = complete
     ? [...counts.values()].reduce(
         (sum, count) => ({
-          added: sum.added + count.added,
-          removed: sum.removed + count.removed,
+          additions: sum.additions + count.additions,
+          deletions: sum.deletions + count.deletions,
         }),
-        { added: 0, removed: 0 },
+        { additions: 0, deletions: 0 },
       )
     : undefined;
   const barActions = (
@@ -140,7 +149,7 @@ export function CommitDocument({
     <div className="flex min-h-0 flex-1 flex-col">
       <CodeDocument
         toolbar={(collapseControl) => (
-          <header className="mx-auto w-full max-w-commit px-7 pt-10">
+          <header className={cn('w-full pt-6', CODE_GUTTERS)}>
             {interaction.toolbarTarget ? (
               createPortal(barActions, interaction.toolbarTarget)
             ) : (
@@ -171,7 +180,7 @@ export function CommitDocument({
             <TruncatedText
               text={subject}
               render={<h1 />}
-              className="mt-3 text-2xl leading-tight font-semibold tracking-tight"
+              className="mt-2 max-w-reading text-subpage-title font-semibold"
             />
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               {commit.commit.parentOids.length > 1 && (
@@ -202,7 +211,7 @@ export function CommitDocument({
             </div>
           </header>
         )}
-        framed
+        column
         scope={scope}
         context={context}
         interaction={interaction}
@@ -245,8 +254,8 @@ function CommitHeader({
   total,
 }: {
   branch: string | undefined;
-  counts: ReadonlyMap<string, { added: number; removed: number }>;
-  total: { added: number; removed: number } | undefined;
+  counts: ReadonlyMap<string, LineCounts>;
+  total: LineCounts | undefined;
   commit: CommitFiles;
   files: readonly CommitFile[];
   omitted: readonly CommitFile[];
@@ -255,7 +264,7 @@ function CommitHeader({
   onRetry: () => void;
 }) {
   return (
-    <section className="mx-auto mt-1 mb-6 w-full max-w-commit min-w-0 px-7">
+    <section className="mt-1 mb-4 w-full min-w-0">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-ui leading-5 text-muted-foreground">
         <span
           aria-hidden="true"
@@ -294,7 +303,7 @@ function CommitHeader({
           ))}
       </div>
       {commit.commit.body !== null && commit.commit.body !== undefined && (
-        <p className="mt-3 whitespace-pre-wrap text-ui leading-relaxed wrap-anywhere text-muted-foreground">
+        <p className="mt-3 max-w-reading whitespace-pre-wrap text-ui leading-relaxed wrap-anywhere text-muted-foreground">
           {commit.commit.body}
         </p>
       )}
@@ -309,7 +318,7 @@ function CommitHeader({
           {total && (
             <>
               <span className="mx-2 font-normal text-muted-foreground">·</span>
-              <LineCounts count={total} />
+              <ChangeCounts counts={total} />
             </>
           )}
           {!total && commit.files.length > 0 && (
@@ -323,27 +332,32 @@ function CommitHeader({
             className="max-h-64 divide-y overflow-y-auto border-b"
             aria-label="Changed files"
           >
-            {files.map((file) => (
-              <li
-                key={pathKey(file)}
-                className="flex h-8 min-w-0 items-center gap-2.5 rounded-sm pr-1.5 pl-1 text-caption leading-4"
-              >
-                <span
-                  aria-label={file.status}
-                  className="w-4 shrink-0 text-center font-mono text-xs font-semibold text-brand"
+            {files.map((file) => {
+              const fileCounts = counts.get(commitPath(file));
+              return (
+                <li
+                  key={pathKey(file)}
+                  className="flex h-8 min-w-0 items-center gap-2.5 rounded-sm pr-1.5 pl-1 text-caption leading-4"
                 >
-                  {file.status.slice(0, 1).toUpperCase()}
-                </span>
-                <TruncatedText
-                  text={commitPaths(file).join(' → ')}
-                  className="flex-1 font-mono font-medium"
-                />
-                <LineCounts count={counts.get(commitPath(file))} />
-                {patchOf(file)?.kind === 'binary' && (
-                  <span className="text-xs text-muted-foreground">Binary</span>
-                )}
-              </li>
-            ))}
+                  <span
+                    aria-label={file.status}
+                    className="w-4 shrink-0 text-center font-mono text-xs font-semibold text-brand"
+                  >
+                    {file.status.slice(0, 1).toUpperCase()}
+                  </span>
+                  <TruncatedText
+                    text={commitPaths(file).join(' → ')}
+                    className="flex-1 font-mono font-medium"
+                  />
+                  {fileCounts && <ChangeCounts counts={fileCounts} />}
+                  {patchOf(file)?.kind === 'binary' && (
+                    <span className="text-xs text-muted-foreground">
+                      Binary
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
@@ -419,19 +433,5 @@ function OmittedCommitChanges({
         })}
       </ul>
     </>
-  );
-}
-
-function LineCounts({
-  count,
-}: {
-  count: { added: number; removed: number } | undefined;
-}) {
-  if (!count) return null;
-  return (
-    <span className="shrink-0 space-x-1 font-mono text-xs font-medium tabular-nums">
-      <span className="text-add-fg">+{count.added}</span>
-      <span className="text-del-fg">−{count.removed}</span>
-    </span>
   );
 }

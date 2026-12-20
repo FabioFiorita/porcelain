@@ -21,9 +21,14 @@ test('reviewing the branch lists the files committed since the default branch an
     const app = await render.route('/');
     const page = app.page;
     const search = () => new URL(app.location(), 'http://test').searchParams;
+    await expect
+      .element(
+        page.getByText('1 commit on feature since main', { exact: true }),
+      )
+      .toBeVisible();
     await page
-      .getByRole('navigation', { name: 'Side panel', exact: true })
-      .getByRole('button', { name: 'Changes', exact: true })
+      .getByRole('complementary', { name: 'Review sidebar', exact: true })
+      .getByRole('tab', { name: 'Uncommitted', exact: true })
       .click();
     await page
       .getByRole('complementary', { name: 'Review sidebar', exact: true })

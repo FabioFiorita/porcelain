@@ -9,12 +9,12 @@ import {
   type ReviewCode as ReviewCodeFiles,
 } from '@porcelain/client/walkthroughs/rules';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/shared/lib/utils';
 import {
   BranchDocument,
   StepReviewed,
   PlainChangesDocument,
   type DocumentHeading,
+  FoldButton,
   type WalkthroughCodeProps,
   type DocumentProps,
   BranchState,
@@ -103,6 +103,10 @@ export function WalkthroughCodeDocument({
   return <WalkthroughChangeDocument {...props} only={only} heading={heading} />;
 }
 
+type CodeScope = 'branch' | 'uncommitted';
+
+const SCOPE_TITLES = { branch: 'Branch', uncommitted: 'Uncommitted' } as const;
+
 export function ReviewCode({
   document,
   entry,
@@ -110,7 +114,6 @@ export function ReviewCode({
   label,
   branch,
   eager,
-  bleed = '-mx-5 @3xl:-mx-8',
 }: {
   document: DocumentProps;
   entry: string;
@@ -118,10 +121,10 @@ export function ReviewCode({
   label: string;
   branch: ComparedBranch | undefined;
   eager: boolean;
-  bleed?: string;
 }) {
   const [shown, setShown] = useState(DIFF_WINDOW_FILES);
   const [near, setNear] = useState(eager);
+  const [folded, setFolded] = useState<readonly CodeScope[]>([]);
   if (eager && !near) setNear(true);
   const committed = branch ? code.branch : [];
   if (committed.length === 0 && code.worktree.length === 0) return null;
@@ -131,13 +134,16 @@ export function ReviewCode({
         role="group"
         aria-label={`Code: ${label}`}
         ref={whenNear(() => setNear(true))}
-        className={cn('flex flex-col gap-2', bleed)}
+        className="flex flex-col gap-6"
       >
-        <FileNames title="Branch" paths={committed} />
-        <FileNames title="Uncommitted" paths={code.worktree.slice(0, shown)} />
+        <FileNames title={SCOPE_TITLES.branch} paths={committed} />
+        <FileNames
+          title={SCOPE_TITLES.uncommitted}
+          paths={code.worktree.slice(0, shown)}
+        />
       </div>
     );
-  const interaction = (scope: 'branch' | 'uncommitted') => ({
+  const interaction = (scope: CodeScope) => ({
     ...document.interaction,
     active: false,
     quiet: true,
@@ -145,11 +151,33 @@ export function ReviewCode({
     fileTarget: undefined,
     entry: `${entry}:${scope}`,
   });
+  const heading = (scope: CodeScope): DocumentHeading => {
+    const expanded = !folded.includes(scope);
+    return {
+      title: SCOPE_TITLES[scope],
+      titleLabel: `${label}: ${scope}`,
+      embedded: true,
+      folded: !expanded,
+      leading: (
+        <FoldButton
+          name={`${SCOPE_TITLES[scope].toLowerCase()} changes`}
+          expanded={expanded}
+          onClick={() =>
+            setFolded(
+              expanded
+                ? [...folded, scope]
+                : folded.filter((entry) => entry !== scope),
+            )
+          }
+        />
+      ),
+    };
+  };
   return (
     <div
       role="group"
       aria-label={`Code: ${label}`}
-      className={cn('flex flex-col gap-2', bleed)}
+      className="flex flex-col gap-6"
     >
       {committed.length > 0 && (
         <section aria-label={`${label}: branch`} className="flex flex-col">
@@ -159,7 +187,7 @@ export function ReviewCode({
             only={committed}
             fullHeight
             interaction={interaction('branch')}
-            heading={{ title: 'Branch', titleLabel: `${label}: branch` }}
+            heading={heading('branch')}
           />
         </section>
       )}
@@ -172,10 +200,7 @@ export function ReviewCode({
             onReadMore={() => setShown(shown + DIFF_WINDOW_FILES)}
             fullHeight
             interaction={interaction('uncommitted')}
-            heading={{
-              title: 'Uncommitted',
-              titleLabel: `${label}: uncommitted`,
-            }}
+            heading={heading('uncommitted')}
           />
         </section>
       )}
@@ -210,12 +235,14 @@ function FileNames({
   if (paths.length === 0) return null;
   return (
     <section className="flex flex-col">
-      <h3 className="border-b px-4 py-2.5 text-ui font-semibold">{title}</h3>
+      <h3 className="flex min-h-8 items-center text-section font-semibold">
+        {title}
+      </h3>
       <ul>
         {paths.slice(0, DIFF_WINDOW_FILES).map((path) => (
           <li
             key={path}
-            className="min-h-40 px-4 py-3 font-mono text-caption text-muted-foreground"
+            className="min-h-40 py-3 font-mono text-caption text-muted-foreground"
           >
             {path}
           </li>

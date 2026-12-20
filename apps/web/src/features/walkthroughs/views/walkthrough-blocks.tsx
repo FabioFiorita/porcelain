@@ -9,6 +9,7 @@ import {
   stepChecksCard,
 } from '@porcelain/client/projects/rules';
 import {
+  ChangeCounts,
   CheckResultIcon,
   type DocumentProps,
 } from '@/features/workspace/index';
@@ -25,27 +26,6 @@ import type { WalkthroughPull } from '../queries/pull';
 type Files = Extract<StepBlock, { kind: 'files' }>;
 type Checks = Extract<StepBlock, { kind: 'checks' }>;
 
-export function FileChangeSize({ size }: { size: FileSize }) {
-  return (
-    <span className="shrink-0 font-mono text-caption tabular-nums">
-      <span
-        className={
-          size.additions === 0 ? 'text-muted-foreground' : 'text-add-fg'
-        }
-      >
-        +{size.additions}
-      </span>{' '}
-      <span
-        className={
-          size.deletions === 0 ? 'text-muted-foreground' : 'text-del-fg'
-        }
-      >
-        −{size.deletions}
-      </span>
-    </span>
-  );
-}
-
 function FileChange({
   size,
   uncommitted,
@@ -55,7 +35,7 @@ function FileChange({
 }) {
   return (
     <span className="flex shrink-0 items-baseline gap-2">
-      {size && <FileChangeSize size={size} />}
+      {size && <ChangeCounts counts={size} />}
       {uncommitted && (
         <span className="text-caption text-muted-foreground">Uncommitted</span>
       )}

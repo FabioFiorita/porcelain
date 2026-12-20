@@ -142,8 +142,6 @@ export function ReviewWorkspace({
     open: navigatorOpen,
     openMobile: navigatorOpenMobile,
   } = useSidebar();
-  const surface =
-    search.surface ?? (firstDocument.guided ? 'changes' : 'files');
   const scope = { projectId, worktreeId: worktree.id };
   const {
     saved,
@@ -153,17 +151,40 @@ export function ReviewWorkspace({
   const overview = useReviewOverview(scope, context.connection);
   const pullBase = usePullRequestBase(scope, context.connection);
   const base = search.base ?? pullBase;
+  const awaitingChanges = awaitingResult(overview);
+  const uncommitted = Option.getOrUndefined(AsyncResult.value(overview))
+    ?.changes.length;
+  const [firstPanel, setFirstPanel] = useState<
+    { surface: Surface; scope: ChangeScope } | undefined
+  >();
+  const choosingPanel =
+    firstPanel === undefined &&
+    !firstDocument.guided &&
+    (search.surface === undefined ||
+      (search.surface === 'changes' && search.scope === undefined));
+  const readsBranch = firstDocument.guided
+    ? search.scope === undefined
+    : choosingPanel && uncommitted === 0;
   const branchChanges = useBranchChanges(
-    firstDocument.guided && search.scope === undefined ? scope : undefined,
+    readsBranch ? scope : undefined,
     context.connection,
     base,
   ).result;
-  const onlyUncommitted =
-    Option.getOrUndefined(AsyncResult.value(branchChanges))?.files.length ===
-      0 &&
-    (Option.getOrUndefined(AsyncResult.value(overview))?.changes.length ?? 0) >
-      0;
-  const awaitingChanges = awaitingOverview(overview);
+  const branchFiles = Option.getOrUndefined(AsyncResult.value(branchChanges))
+    ?.files.length;
+  if (
+    choosingPanel &&
+    !awaitingChanges &&
+    !(readsBranch && awaitingResult(branchChanges))
+  )
+    setFirstPanel({
+      surface: uncommitted || branchFiles ? 'changes' : 'files',
+      scope: branchFiles ? 'branch' : 'uncommitted',
+    });
+  const surface =
+    search.surface ??
+    (firstDocument.guided ? 'changes' : (firstPanel?.surface ?? 'changes'));
+  const onlyUncommitted = branchFiles === 0 && (uncommitted ?? 0) > 0;
   const needsDefault =
     !saved && !parseEntry(search.entry) && !parseEntry(search.side);
   const ready = !needsDefault || (!awaitingChanges && !firstDocument.pending);
@@ -256,9 +277,10 @@ export function ReviewWorkspace({
     browseTrigger.attach(trigger);
     showSurface(next);
   };
+  const guidedScope = onlyUncommitted ? 'uncommitted' : 'branch';
   const changeScope =
     search.scope ??
-    (firstDocument.guided && !onlyUncommitted ? 'branch' : 'uncommitted');
+    (firstDocument.guided ? guidedScope : (firstPanel?.scope ?? 'uncommitted'));
   const changes: PaneContext['changes'] = {
     scope: changeScope,
     baseInPanel:
@@ -498,15 +520,14 @@ type DocumentAreaProps = PaneContext & {
   needsDefault: boolean;
 };
 
-function awaitingOverview(overview: DocumentAreaProps['overview']) {
+function awaitingResult(result: AsyncResult.AsyncResult<unknown, unknown>) {
   return (
-    Option.isNone(AsyncResult.value(overview)) &&
-    !AsyncResult.isFailure(overview)
+    Option.isNone(AsyncResult.value(result)) && !AsyncResult.isFailure(result)
   );
 }
 
 function DocumentArea(props: DocumentAreaProps) {
-  const awaitingChanges = awaitingOverview(props.overview);
+  const awaitingChanges = awaitingResult(props.overview);
   if (props.needsDefault && (awaitingChanges || props.firstDocument.pending)) {
     return <StateSpinner label="Loading review" />;
   }
@@ -809,7 +830,7 @@ function PaneView({
             className={cn(
               'flex min-h-0 flex-1 flex-col overflow-hidden',
               !showing &&
-                'pointer-events-none invisible absolute opacity-0 inset-x-0 top-12 bottom-0',
+                'pointer-events-none invisible absolute opacity-0 inset-x-0 top-11 bottom-0',
             )}
           >
             <ReviewBoundary

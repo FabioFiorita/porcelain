@@ -42,5 +42,8 @@ export type { ReviewWorkspaceProps } from './views/review-workspace';
 
 export { BranchState } from './views/branch-state';
 export { DocumentToolbar } from './views/document-toolbar';
+export { CODE_GUTTERS } from './views/code-document';
+export { ChangeCounts } from './views/change-counts';
+export { FoldButton } from './views/fold-button';
 
 export { StepReviewed, StepReviewMenu } from './views/reviewed-control';

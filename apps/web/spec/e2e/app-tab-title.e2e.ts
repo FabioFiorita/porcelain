@@ -22,14 +22,18 @@ test('the browser tab follows the open surface, file and commit', async ({
   ).toHaveText(['Files', 'Changes', 'History']);
   const files = sidebar.getByRole('tab', { name: 'Files', exact: true });
   const changes = sidebar.getByRole('tab', { name: 'Changes', exact: true });
-  await expect(files).toHaveAttribute('aria-selected', 'true');
-  await pairedPage.screenshot({ path: testInfo.outputPath('files-first.png') });
-  await pairedPage.keyboard.press('Alt+2');
   await expect(changes).toHaveAttribute('aria-selected', 'true');
+  await pairedPage.screenshot({
+    path: testInfo.outputPath('changes-first.png'),
+  });
+  await pairedPage.keyboard.press('Alt+1');
+  await expect(files).toHaveAttribute('aria-selected', 'true');
   await app.reload();
   await pairedPage
     .getByRole('button', { name: 'Side panel', exact: true })
     .click();
+  await expect(files).toHaveAttribute('aria-selected', 'true');
+  await pairedPage.keyboard.press('Alt+2');
   await expect(changes).toHaveAttribute('aria-selected', 'true');
   await pairedPage.keyboard.press('Alt+1');
   await expect(files).toHaveAttribute('aria-selected', 'true');

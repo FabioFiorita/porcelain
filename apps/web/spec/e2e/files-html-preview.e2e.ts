@@ -143,6 +143,11 @@ for (const width of [1440, 414]) {
           .getByRole('button', { name: 'Side panel', exact: true })
           .click();
         await page.getByRole('tab', { name: 'Files', exact: true }).click();
+      } else {
+        await page
+          .getByRole('navigation', { name: 'Side panel', exact: true })
+          .getByRole('button', { name: 'Files', exact: true })
+          .click();
       }
       await expect((await initialDirectory).json()).resolves.toMatchObject({
         entries: [{ name: 'README.md', kind: 'file' }],

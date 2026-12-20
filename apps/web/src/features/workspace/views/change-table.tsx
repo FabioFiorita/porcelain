@@ -13,6 +13,7 @@ import {
 } from '@porcelain/client/changes/rules';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import type { CodeHeaderControls } from './code-document';
+import { lineCountsText } from '../adapters/code-entries';
 import { ChangeCounts } from './change-counts';
 import { ReviewedCheckbox } from './reviewed-control';
 
@@ -45,7 +46,7 @@ export function ChangeTable({
   return (
     <section aria-label={label} className="pb-3.25">
       <div className="flex min-h-6 flex-wrap items-center gap-x-3.5 gap-y-1 border-b pb-1.5 text-xs text-muted-foreground tabular-nums">
-        <h2 className="text-ui leading-4 font-medium text-foreground">
+        <h2 className="text-card-title font-semibold text-foreground">
           {label}
         </h2>
         <Popover open={actionsOpen} onOpenChange={onActionsOpenChange}>
@@ -92,7 +93,12 @@ export function ChangeTable({
                   renderTrigger={(_label, clip) => (
                     <button
                       type="button"
-                      aria-label={`${item.path}${counts ? ` +${counts.additions} −${counts.deletions}` : ''}`}
+                      aria-label={[
+                        item.path,
+                        counts ? lineCountsText(counts) : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
                       aria-current={
                         controls.current === item.path ? 'true' : undefined
                       }

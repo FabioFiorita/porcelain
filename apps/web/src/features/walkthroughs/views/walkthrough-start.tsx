@@ -1,6 +1,7 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
+import { counted } from '@porcelain/client/changes/rules';
 import { refLabel } from '@porcelain/client/history/rules';
 import {
   useBranchBases,
@@ -40,31 +41,34 @@ export function WalkthroughStart({
     ),
   );
   const uncommitted = useChanges(document.scope, connection).changes.length;
-  const reads = readsLine({
+  const summary = scopeSummary({
     base: base ? refLabel(base) : 'the default branch',
-    commits: branch?.commits,
-    files: branch?.files.length,
+    commits: branch?.commits ?? 0,
+    files: branch?.files.length ?? 0,
     uncommitted,
   });
   const checking = status === undefined && !failed && !noWriters;
   return (
     <section
       aria-labelledby="walkthrough-start"
-      className="flex flex-col gap-4"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border bg-muted/50 px-4 py-2.5"
     >
-      <header className="flex flex-col gap-1">
+      <header className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
         <h1
           id="walkthrough-start"
-          className="text-subpage-title font-semibold tracking-tight"
+          className="text-card-title font-semibold whitespace-nowrap"
         >
-          No walkthrough yet.
+          Changes to review
         </h1>
-        {reads && <p className="text-prose text-foreground-2">{reads}</p>}
+        {summary && (
+          <p className="text-caption text-muted-foreground tabular-nums">
+            {summary}
+          </p>
+        )}
       </header>
       <WalkthroughWriterRow
         document={document}
         writer={writer}
-        actionFirst
         action={{
           label: 'Write walkthrough',
           variant: 'default',
@@ -73,52 +77,27 @@ export function WalkthroughStart({
           onClick: onWrite,
         }}
       />
-      <dl
-        aria-label="What the walkthrough adds"
-        className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-caption"
-      >
-        {ADDS.map(([label, detail]) => (
-          <div key={label} className="contents">
-            <dt className="text-foreground-2">{label}</dt>
-            <dd className="text-muted-foreground">{detail}</dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }
 
-const ADDS = [
-  ['Your calls', 'Decisions only you can make, each linked to its step.'],
-  ['Verified', 'Pull request checks and screenshots at the commit it reads.'],
-  ['Steps', 'The change in reading order, every claim beside its lines.'],
-] as const;
-
-function count(value: number, one: string, many: string) {
-  return value === 1 ? `1 ${one}` : `${value} ${many}`;
-}
-
-function readsLine({
+function scopeSummary({
   base,
   commits,
   files,
   uncommitted,
 }: {
   base: string;
-  commits: number | undefined;
-  files: number | undefined;
+  commits: number;
+  files: number;
   uncommitted: number;
 }) {
-  if (commits === undefined || files === undefined) return undefined;
-  const parts = [
-    ...(commits > 0 ? [count(commits, 'commit', 'commits')] : []),
-    ...(files > 0 ? [count(files, 'changed file', 'changed files')] : []),
-    ...(uncommitted > 0
-      ? [count(uncommitted, 'uncommitted file', 'uncommitted files')]
-      : []),
-  ];
-  if (parts.length === 0) return undefined;
-  const last = parts.pop();
-  const list = parts.length > 0 ? `${parts.join(', ')} and ${last}` : last;
-  return `It reads ${list} since ${base}.`;
+  const committed = [
+    ...(commits > 0 ? [counted(commits, 'commit')] : []),
+    ...(files > 0 ? [counted(files, 'file')] : []),
+  ].join(' · ');
+  return [
+    ...(committed ? [`${committed} since ${base}`] : []),
+    ...(uncommitted > 0 ? [`${uncommitted} uncommitted`] : []),
+  ].join(' · ');
 }

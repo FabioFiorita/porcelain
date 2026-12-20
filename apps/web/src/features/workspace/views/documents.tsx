@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { CodeHeaderControls } from './code-document';
 import { useState } from 'react';
+import { cn } from '@/shared/lib/utils';
 import { useNavigate } from '@tanstack/react-router';
 import { usePullRequestCheckout } from '../queries/pull-request';
 
@@ -45,6 +46,7 @@ import {
 } from './branch-document';
 import { CommitDocument } from './commit-document';
 import { DocumentToolbar } from './document-toolbar';
+import { CODE_GUTTERS } from './code-document';
 import { ChangeTable } from './change-table';
 
 import { FileDocument } from './file-document';
@@ -399,7 +401,6 @@ export function PlainChangesDocument({
   const omitted =
     changes.length === allChanges.length ? list.omittedChanges : undefined;
   const shown = limit === undefined ? changes : changes.slice(0, limit);
-  const singleHeader = heading !== undefined;
   if (files !== 'supporting' && changes.length === 0 && actionsOpen)
     setActionsOpen(false);
   if (only && changes.length === 0)
@@ -442,25 +443,32 @@ export function PlainChangesDocument({
         {...(files || only || limit !== undefined
           ? { paths: shown.map((item) => item.path) }
           : {})}
-        column={!singleHeader}
-        {...(singleHeader
+        column
+        folded={heading?.folded}
+        gutters={heading?.embedded !== true}
+        {...(heading
           ? {
               toolbar: (collapse: ReactNode) => (
                 <DocumentToolbar
                   inline
-                  {...(heading
-                    ? { title: heading.title, titleLabel: heading.titleLabel }
-                    : { title: 'All changes' })}
-                  subtitle={changesLabel(files, changes.length, omitted)}
+                  title={heading.title}
+                  titleLabel={heading.titleLabel}
+                  embedded={heading.embedded}
+                  leading={heading.leading}
+                  subtitle={
+                    heading.embedded && omitted === undefined
+                      ? counted(changes.length, 'file')
+                      : changesLabel(files, changes.length, omitted)
+                  }
                 >
                   {collapse}
-                  {heading?.after}
+                  {heading.after}
                 </DocumentToolbar>
               ),
             }
           : {
               header: (controls: CodeHeaderControls) => (
-                <div className="pt-6">
+                <div className="pt-4">
                   <ChangeTable
                     scope={scope}
                     context={context}
@@ -482,7 +490,7 @@ export function PlainChangesDocument({
               ),
             })}
       />
-      {onReadMore && (
+      {onReadMore && !heading?.folded && (
         <ReadMoreFiles
           more={changes.length - shown.length}
           total={changes.length}
@@ -506,7 +514,7 @@ export function NoChanges({
 >) {
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-(--container-commit) px-4 py-6">
+      <div className={cn('w-full py-6', CODE_GUTTERS)}>
         <RecentHistory
           scope={scope}
           connection={context.connection}

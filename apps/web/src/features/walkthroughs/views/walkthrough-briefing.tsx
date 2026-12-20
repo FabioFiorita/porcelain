@@ -79,7 +79,7 @@ function BriefingRow({
         {label}
         {detail && <span className="tabular-nums">{detail}</span>}
       </dt>
-      <dd className="flex min-w-0 flex-col">{children}</dd>
+      <dd className="flex max-w-reading min-w-0 flex-col">{children}</dd>
     </div>
   );
 }

@@ -4,8 +4,11 @@ import { useState } from 'react';
 import { notify } from '@/shared/views/notify';
 import { DiscardButton } from '@/features/git-actions/index';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { TruncatedText } from '@/shared/views/truncated-text';
 import { type ChangeScope } from '@/shared/workspace/search';
 import { SegmentedTabs } from './segmented-tabs';
+import { BranchBasePicker } from './branch-base-picker';
+import { FileCodeIcon, GitBranchIcon } from 'lucide-react';
 import { useChanges } from '@/features/changes/index';
 import {
   ReviewedCount,
@@ -101,13 +104,22 @@ export function ReviewIndex({
   const branch = changeScope === 'branch';
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <SegmentedTabs
-        label="Changes to review"
-        className="px-2.5 pt-3"
-        value={changeScope}
-        onValue={onChangeScope}
-        options={CHANGE_SCOPES}
-      />
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-2.5 pt-2.5">
+        <SegmentedTabs
+          label="Changes to review"
+          value={changeScope}
+          onValue={onChangeScope}
+          options={CHANGE_SCOPES}
+        />
+        {branch && (
+          <BranchBasePicker
+            scope={scope}
+            connection={connection}
+            base={base}
+            onBase={onBase}
+          />
+        )}
+      </div>
       {branch && (
         <BranchIndex
           scope={scope}
@@ -116,7 +128,6 @@ export function ReviewIndex({
           activeEntry={activeEntry}
           onOpen={onOpen}
           sideLabel={sideLabel}
-          onBase={onBase}
           grouping={grouping?.branch}
         />
       )}
@@ -200,7 +211,11 @@ function LayersView({
           active={activeEntry === entryKey(ALL_CHANGES)}
           onOpen={() => onOpen(ALL_CHANGES)}
         >
-          All changes
+          <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <TruncatedText className="min-w-0 flex-1" text="All changes" />
+          <span className="ml-auto text-2xs text-muted-foreground tabular-nums">
+            {paths.length}
+          </span>
         </SidebarDocumentRow>
         {sections.length > 0 && (
           <SidebarDocumentRow
@@ -208,7 +223,11 @@ function LayersView({
             active={activeEntry === entryKey(CODE_CHANGES)}
             onOpen={() => onOpen(CODE_CHANGES)}
           >
-            Code changes
+            <FileCodeIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            <TruncatedText className="min-w-0 flex-1" text="Code changes" />
+            <span className="ml-auto text-2xs text-muted-foreground tabular-nums">
+              {code.length}
+            </span>
           </SidebarDocumentRow>
         )}
       </>

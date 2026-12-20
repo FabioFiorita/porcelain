@@ -62,10 +62,6 @@ test('marking a branch file reviewed keeps the mark in the branch review only', 
     const app = await render.route('/');
     const page = app.page;
     await page
-      .getByRole('navigation', { name: 'Side panel', exact: true })
-      .getByRole('button', { name: 'Changes', exact: true })
-      .click();
-    await page
       .getByRole('complementary', { name: 'Review sidebar', exact: true })
       .getByRole('tab', { name: 'Branch', exact: true })
       .click();
