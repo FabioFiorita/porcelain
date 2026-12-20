@@ -27,8 +27,13 @@ export {
   navigatorChecksLabel,
   navigatorEntryLabel,
   navigatorEntrySelected,
+  navigatorGroupSlots,
+  navigatorRowsBySource,
   navigatorRowTitle,
   navigatorRowTrailing,
+  movedNavigatorGroupOrder,
+  orderNavigatorGroups,
+  type NavigatorGroupPlace,
   type NavigatorFilterSection,
   type NavigatorEntry,
 } from './worktree-navigator.ts';

@@ -2,6 +2,7 @@ import type { EnvironmentIcon } from '@porcelain/client/access/rules';
 import { EnvironmentGlyph } from '@/features/access/index';
 import { Badge } from '@/components/ui/badge';
 import { TruncatedText } from '@/shared/views/truncated-text';
+import { cn } from '@/shared/lib/utils';
 
 export function ProjectReconnectingBadge({
   environmentName,
@@ -16,6 +17,30 @@ export function ProjectReconnectingBadge({
     >
       Reconnecting
     </Badge>
+  );
+}
+
+export function ComputerLabel({
+  name,
+  icon,
+  className,
+}: {
+  name: string;
+  icon: EnvironmentIcon;
+  className?: string | undefined;
+}) {
+  return (
+    <div
+      role="img"
+      aria-label={`Computer: ${name}`}
+      className={cn(
+        'flex min-w-0 items-center gap-1 text-2xs font-normal text-muted-foreground',
+        className,
+      )}
+    >
+      <EnvironmentGlyph icon={icon} className="size-3 shrink-0" />
+      <TruncatedText text={name} />
+    </div>
   );
 }
 
@@ -34,31 +59,27 @@ export function ProjectHeading({
 }) {
   return (
     <div
-      className="flex min-w-0 flex-1 flex-col gap-0.5 px-2 py-2"
+      className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2"
       aria-label={
         environmentName ? `${projectName} · ${environmentName}` : projectName
       }
     >
-      <div className="flex min-w-0 text-xs font-semibold">
-        <TruncatedText text={projectName} />
-      </div>
+      <TruncatedText
+        className={cn(
+          'min-w-0 text-ui font-semibold text-foreground',
+          showEnvironment && environmentName && 'max-w-3/4 shrink-0',
+        )}
+        text={projectName}
+      />
       {showEnvironment && environmentName && (
-        <div className="flex min-w-0 items-center gap-1 text-2xs text-muted-foreground">
-          <div
-            role="img"
-            aria-label={`Computer: ${environmentName}`}
-            className="flex min-w-0 items-center gap-1"
-          >
-            <EnvironmentGlyph
-              icon={environmentIcon}
-              className="size-3 shrink-0"
-            />
-            <TruncatedText text={environmentName} />
-          </div>
-          {reconnecting && (
-            <ProjectReconnectingBadge environmentName={environmentName} />
-          )}
-        </div>
+        <ComputerLabel
+          name={environmentName}
+          icon={environmentIcon}
+          className="flex-1"
+        />
+      )}
+      {reconnecting && environmentName && (
+        <ProjectReconnectingBadge environmentName={environmentName} />
       )}
     </div>
   );

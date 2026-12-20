@@ -12,7 +12,9 @@ import {
   type NavigatorPullRequest,
   navigatorFilterSections,
   navigatorEntrySelected,
+  movedNavigatorGroupOrder,
   nameEnd,
+  orderNavigatorGroups,
   navigatorWorktreeOrder,
   type NavigatorEntry,
 } from './worktree-navigator.ts';
@@ -307,11 +309,72 @@ it('keeps the main worktree first, then the most recent last commit, with undate
   ]);
 });
 
+const slot = (key: string, ...members: string[]) => ({
+  key,
+  members: (members.length ? members : [key]).map((member) => ({
+    key: member,
+  })),
+});
+const slots = [
+  slot('mac/porcelain'),
+  slot('beelink/quintal'),
+  slot('mac/soap-health'),
+];
+
+it('keeps a saved project order and lists projects added later after it', () => {
+  const saved = movedNavigatorGroupOrder(slots, [], 'mac/soap-health', 'top');
+  expect(saved).toEqual([
+    'mac/soap-health',
+    'mac/porcelain',
+    'beelink/quintal',
+  ]);
+  const added = [slot('beelink/alpha'), ...slots];
+  expect(orderNavigatorGroups(added, saved).map((group) => group.key)).toEqual([
+    'mac/soap-health',
+    'mac/porcelain',
+    'beelink/quintal',
+    'beelink/alpha',
+  ]);
+});
+
+it('keeps a project in place when it gains a copy on another computer', () => {
+  const saved = ['mac/soap-health', 'mac/porcelain', 'beelink/quintal'];
+  const grouped = [
+    slot('repository:porcelain', 'beelink/porcelain', 'mac/porcelain'),
+    slot('beelink/quintal'),
+    slot('mac/soap-health'),
+  ];
+  expect(
+    orderNavigatorGroups(grouped, saved).map((group) => group.key),
+  ).toEqual(['mac/soap-health', 'repository:porcelain', 'beelink/quintal']);
+  expect(
+    movedNavigatorGroupOrder(
+      grouped,
+      [...saved, 'offline/kept'],
+      'beelink/quintal',
+      {
+        before: 'mac/soap-health',
+      },
+    ),
+  ).toEqual([
+    'beelink/quintal',
+    'mac/soap-health',
+    'repository:porcelain',
+    'offline/kept',
+  ]);
+  expect(
+    movedNavigatorGroupOrder(grouped, saved, 'mac/soap-health', {
+      after: 'repository:porcelain',
+    }),
+  ).toEqual(['repository:porcelain', 'mac/soap-health', 'beelink/quintal']);
+});
+
 it.each([
   ['fix/interview-engine-persistence', '-persistence'],
   ['feature/note-search', '/note-search'],
   ['main', 'main'],
   ['averyveryverylongbranchname', 'rylongbranchname'],
+  ['fix/pin-github-write-targets', '-write-targets'],
 ])('keeps the distinguishing end of %s', (name, end) => {
   expect(nameEnd(name)).toBe(end);
   expect(name.endsWith(end)).toBe(true);

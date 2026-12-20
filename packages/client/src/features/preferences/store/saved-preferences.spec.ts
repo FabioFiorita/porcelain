@@ -36,6 +36,7 @@ it.each([null, '{}', 'not-json', 'null', '[]'])(
         archiveDeleteLocalBranch: true,
         archiveDeleteRemoteBranch: false,
       },
+      projectOrder: [],
     });
   },
 );
@@ -119,6 +120,7 @@ const upgraded = {
   lineOverflow: 'wrap',
   documentsDefault: 'source',
   reviewGitSettingsImportCandidate: legacyCandidate,
+  projectOrder: [],
 } as const;
 it('moves the old Reviews & Git choices into the import candidate and writes only the canonical shape', () => {
   const preferences = readPreferences(JSON.stringify(legacyRecord));
@@ -194,6 +196,7 @@ it.each([
   ['diffStyle', 'side-by-side'],
   ['lineOverflow', true],
   ['documentsDefault', 'preview'],
+  ['projectOrder', ['local/one', 2]],
 ] as const)(
   'repairs invalid %s without losing another valid field',
   (key, value) => {
