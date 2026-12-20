@@ -1,7 +1,13 @@
 import { CHANGED_PATHS, COMMITS_PER_PAGE } from '@porcelain/contracts/shared';
 import { listCommitsResponseSchema } from '@porcelain/contracts/changes';
-import { readChangesResponseSchema } from '@porcelain/contracts/changes';
-import { readWalkthroughResponseSchema } from '@porcelain/contracts/walkthroughs';
+import {
+  changesPayloadSchema,
+  COMPACT_CHANGES_ACCEPT,
+} from '@porcelain/contracts/changes';
+import {
+  readWalkthroughResponseSchema,
+  COMPACT_WALKTHROUGH_ACCEPT,
+} from '@porcelain/contracts/walkthroughs';
 import { Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 import {
@@ -16,8 +22,8 @@ import type { HttpRequest, Session } from '../kit/session.ts';
 
 const BUDGET_BYTES = {
   historyPage: { wire: 2_700, json: 28_500 },
-  walkthrough: { wire: 2_000, json: 21_000 },
-  changes: { wire: 147_000, json: 790_000 },
+  walkthrough: { wire: 2_000, json: 14_000 },
+  changes: { wire: 95_000, json: 390_000 },
 };
 const HISTORY_FIRST_PAGE = 50;
 
@@ -72,12 +78,23 @@ test('a ready walkthrough of a wide branch stays within its byte budget', async 
     )
     .toBe('ready');
 
-  const walkthrough = await transferred(session, { method: 'GET', path });
+  const walkthrough = await transferred(session, {
+    method: 'GET',
+    path,
+    headers: { accept: COMPACT_WALKTHROUGH_ACCEPT },
+  });
 
   expect(
     Schema.decodeUnknownSync(readWalkthroughResponseSchema)(walkthrough.body)
       .walkthrough?.state.status,
   ).toBe('ready');
+  expect(
+    Schema.decodeUnknownSync(readWalkthroughResponseSchema)(walkthrough.body),
+  ).toEqual(
+    Schema.decodeUnknownSync(readWalkthroughResponseSchema)(
+      await read(session, { method: 'GET', path }),
+    ),
+  );
   expect(walkthrough.wire).toBeLessThanOrEqual(BUDGET_BYTES.walkthrough.wire);
   expect(walkthrough.json).toBeLessThanOrEqual(BUDGET_BYTES.walkthrough.json);
 });
@@ -90,11 +107,10 @@ test('the changes list of a worktree with more changes than it lists stays withi
   const changes = await transferred(session, {
     method: 'GET',
     path: worktreePath(session, '/changes'),
+    headers: { accept: COMPACT_CHANGES_ACCEPT },
   });
 
-  const body = Schema.decodeUnknownSync(readChangesResponseSchema)(
-    changes.body,
-  );
+  const body = Schema.decodeUnknownSync(changesPayloadSchema)(changes.body);
   expect(body.changes).toHaveLength(CHANGED_PATHS);
   expect(body.omittedChanges).toBeDefined();
   expect(

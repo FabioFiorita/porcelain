@@ -1,8 +1,9 @@
-import { Schema } from 'effect';
+import { Schema, SchemaTransformation } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api';
 import {
   walkthroughRunSchema as domainRunSchema,
   walkthroughContentSchema,
+  walkthroughBlockSchema,
   writerSchema,
   walkthroughModelSchema,
   writerProfileSchema,
@@ -47,9 +48,57 @@ export const changeWriterProfileSchema = Schema.Union([
   }),
 ]);
 export type ChangeWriterProfile = typeof changeWriterProfileSchema.Type;
+export const COMPACT_WALKTHROUGH_ACCEPT =
+  'application/json, application/vnd.porcelain.compact-walkthrough+json';
+
+const fileList = walkthroughBlockSchema.members[2];
+const fileWire = Schema.Union([
+  fileList,
+  Schema.Struct({
+    kind: Schema.Literal('files'),
+    note: Schema.String,
+    paths: Schema.Array(Schema.String),
+  }),
+]);
+const fileView = Schema.Struct({
+  ...fileList.fields,
+  compact: Schema.optionalKey(Schema.Boolean),
+});
+const files = fileWire.pipe(
+  Schema.decodeTo(
+    fileView,
+    SchemaTransformation.transform<typeof fileView.Type, typeof fileWire.Type>({
+      decode: (block) =>
+        'paths' in block
+          ? {
+              kind: 'files',
+              files: block.paths.map((path) => ({ path, note: block.note })),
+            }
+          : block,
+      encode: ({ files, compact }) => {
+        const note = files[0]?.note;
+        return compact &&
+          note !== undefined &&
+          files.length > 1 &&
+          files.every((file) => file.note === note)
+          ? { kind: 'files', note, paths: files.map((file) => file.path) }
+          : { kind: 'files', files };
+      },
+    }),
+  ),
+);
+const stop = walkthroughContentSchema.fields.stops.value;
 const readySchema = Schema.Struct({
   status: Schema.Literal('ready'),
-  content: walkthroughContentSchema,
+  content: Schema.Struct({
+    ...walkthroughContentSchema.fields,
+    stops: Schema.Array(
+      Schema.Struct({
+        ...stop.fields,
+        blocks: Schema.Array(Schema.Union([files, walkthroughBlockSchema])),
+      }),
+    ),
+  }),
   writtenAt: Schema.String,
   durationMs: Schema.Number,
   costUsd: nullableAsUndefined(Schema.Number),

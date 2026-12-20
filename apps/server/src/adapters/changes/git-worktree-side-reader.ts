@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect';
+import { Clock, Effect, Layer } from 'effect';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
 import { readGitEffect } from '../../runtime/git-io.ts';
 import { type GitIoFailure } from '@porcelain/git/errors';
@@ -17,6 +17,7 @@ import {
   readWorktreeFiles,
   stampPath,
   type WorktreeReadOptions,
+  type PreviousFiles,
 } from './worktree-files.ts';
 
 export const gitWorktreeSideReaderLayer = (
@@ -27,6 +28,7 @@ export const gitWorktreeSideReaderLayer = (
     WorktreeSideReader,
     Effect.gen(function* () {
       const provideGit = yield* captureGitPlatform();
+      let previous: PreviousFiles | undefined;
       return {
         readEntries: Effect.fn('GitWorktreeSideReader.readEntries')(function* (
           input: WorktreeEntriesRequest,
@@ -39,12 +41,19 @@ export const gitWorktreeSideReaderLayer = (
             input.worktreeId,
             open(input.worktreeId).pipe(provideGit),
           );
-          return yield* readWorktreeFiles(
+          const before =
+            BigInt(Math.floor((yield* Clock.currentTimeMillis) / 1000)) *
+            1_000_000_000n;
+          const entries = yield* readWorktreeFiles(
             worktree.path,
             input.paths,
             input.maxDigestBytes,
             options,
+            input.listing ? previous : undefined,
           );
+          if (input.listing)
+            previous = { root: worktree.path, before, entries };
+          return entries;
         }),
         readSubmoduleHeads: Effect.fn(
           'GitWorktreeSideReader.readSubmoduleHeads',

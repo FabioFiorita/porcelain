@@ -38,6 +38,74 @@ const snapshot = {
 };
 const fixture = clientFixtures(environmentId);
 
+it('restores compact paths without inventing the missing side of an addition or deletion', async () => {
+  const subject = fixture(() =>
+    Promise.resolve(
+      Response.json({
+        ...snapshot,
+        changes: [
+          {
+            path: 'new',
+            fingerprint: null,
+            comparisons: [
+              {
+                scope: 'staged',
+                kind: 'added',
+                oldPath: null,
+                oldMode: '000000',
+              },
+            ],
+          },
+          {
+            path: 'gone',
+            fingerprint: null,
+            comparisons: [
+              {
+                scope: 'unstaged',
+                kind: 'deleted',
+                newPath: null,
+                newMode: '000000',
+              },
+            ],
+          },
+          {
+            path: 'moved',
+            fingerprint: null,
+            comparisons: [
+              {
+                scope: 'staged',
+                kind: 'renamed',
+                oldPath: 'previous',
+                newMode: '100755',
+              },
+            ],
+          },
+        ],
+      }),
+    ),
+  );
+  const answer = await visitClientRead(
+    subject.registry,
+    readChanges({ connection: subject.connection, scope }),
+  );
+  expect(answer.changes.flatMap((file) => file.comparisons)).toMatchObject([
+    {
+      oldPath: undefined,
+      newPath: 'new',
+      oldMode: '000000',
+      newMode: '100644',
+      supported: true,
+    },
+    {
+      oldPath: 'gone',
+      newPath: undefined,
+      oldMode: '100644',
+      newMode: '000000',
+    },
+    { oldPath: 'previous', newPath: 'moved', newMode: '100755' },
+  ]);
+});
+
 it('shows a visited worktree snapshot while revalidating without retaining its live subscription', async () => {
   const reads: string[] = [];
   const held = Promise.withResolvers<Response>();

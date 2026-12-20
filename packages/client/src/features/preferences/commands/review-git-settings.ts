@@ -40,6 +40,16 @@ export const saveReviewGitSettings = Atom.family(
                   }),
             ),
             (_, saved) => Option.some(saved),
+            (current) =>
+              input.kind === 'change' && current.kind === 'configured'
+                ? {
+                    ...current,
+                    preview: {
+                      ...(current.preview ?? current.settings),
+                      ...input.change,
+                    },
+                  }
+                : current,
           );
           return {
             answer,

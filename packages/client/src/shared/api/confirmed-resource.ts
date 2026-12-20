@@ -14,6 +14,7 @@ export type ConfirmedResource<A, E> = {
   readonly confirm: <B, F, R>(
     operation: Effect.Effect<B, F, R>,
     change: (previous: Option.Option<A>, answer: B) => Option.Option<A>,
+    preview?: (confirmed: A) => A,
   ) => Effect.Effect<B, F | ConnectionError | WriteNotSentError, R>;
 };
 
@@ -32,9 +33,11 @@ export function confirmedResource<A, E>(
     const reactivity = yield* Reactivity.Reactivity;
     const state = yield* SubscriptionRef.make<{
       readonly epoch: number;
+      readonly pending: readonly ((confirmed: A) => A)[];
       readonly result: AsyncResult.AsyncResult<A, E | ConnectionError>;
     }>({
       epoch: 0,
+      pending: [],
       result: Option.match(seed, {
         onNone: () => AsyncResult.initial<A, E | ConnectionError>(),
         onSome: (value) => AsyncResult.success<A, E | ConnectionError>(value),
@@ -69,8 +72,9 @@ export function confirmedResource<A, E>(
     function confirm<B, F, R>(
       operation: Effect.Effect<B, F, R>,
       change: (previous: Option.Option<A>, answer: B) => Option.Option<A>,
+      preview?: (confirmed: A) => A,
     ) {
-      return queues.run(
+      const write = queues.run(
         queryKeys.withIdentity(key, connection),
         Effect.gen(function* () {
           yield* currentAnswerEffect(connection);
@@ -81,7 +85,9 @@ export function confirmedResource<A, E>(
           const answer = yield* operation;
           yield* currentAnswerEffect(connection);
           yield* SubscriptionRef.update(state, (current) => ({
+            ...current,
             epoch: current.epoch + 1,
+            pending: current.pending.filter((update) => update !== preview),
             result: Option.match(
               change(AsyncResult.value(current.result), answer),
               {
@@ -92,6 +98,25 @@ export function confirmedResource<A, E>(
           }));
           return answer;
         }).pipe(Effect.ensuring(reactivity.invalidate([key]))),
+      );
+      if (!preview) return write;
+      return Effect.acquireUseRelease(
+        SubscriptionRef.update(state, (current) => ({
+          ...current,
+          pending: [...current.pending, preview],
+        })),
+        () => write,
+        () =>
+          SubscriptionRef.update(state, (current) =>
+            !current.pending.includes(preview)
+              ? current
+              : {
+                  ...current,
+                  pending: current.pending.filter(
+                    (update) => update !== preview,
+                  ),
+                },
+          ),
       );
     }
     return {
@@ -106,7 +131,15 @@ export function confirmedResource<A, E>(
         }),
       stream: Stream.merge(
         SubscriptionRef.changes(state).pipe(
-          Stream.map((current) => current.result),
+          Stream.map(({ result, pending }) =>
+            pending.length === 0
+              ? result
+              : AsyncResult.waiting(
+                  AsyncResult.map(result, (confirmed) =>
+                    pending.reduce((value, update) => update(value), confirmed),
+                  ),
+                ),
+          ),
         ),
         reactivity.stream(readKeys, observe()).pipe(Stream.drain),
       ),

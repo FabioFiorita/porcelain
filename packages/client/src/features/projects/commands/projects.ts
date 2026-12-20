@@ -4,6 +4,7 @@ import {
   type ChangeWriterProfile,
 } from '@porcelain/contracts/walkthroughs';
 import type {
+  ReadInventoryResponse,
   RegisterProjectRequest,
   WalkthroughSettings,
 } from '@porcelain/contracts/projects';
@@ -15,6 +16,19 @@ import { FileDrafts } from '../../files/store.ts';
 import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import { InventoryState, inventoryRuntime } from '../store/inventory.ts';
 import { refreshWalkthroughWriterCatalog } from '../queries/walkthrough-writer.ts';
+
+function updateProject(
+  inventory: ReadInventoryResponse,
+  projectId: string,
+  change: { name: string } | { walkthroughSettings: WalkthroughSettings },
+) {
+  return {
+    ...inventory,
+    projects: inventory.projects.map((project) =>
+      project.id === projectId ? { ...project, ...change } : project,
+    ),
+  };
+}
 
 function makeProjectCommands(connection: RuntimeConnection) {
   return Effect.gen(function* () {
@@ -70,14 +84,14 @@ function makeProjectCommands(connection: RuntimeConnection) {
                 payload: { mode: input.mode, writer: input.writer },
               }),
             ),
-            (inventory, walkthroughSettings) => ({
-              ...inventory,
-              projects: inventory.projects.map((project) =>
-                project.id === input.projectId
-                  ? { ...project, walkthroughSettings }
-                  : project,
-              ),
-            }),
+            (inventory, walkthroughSettings) =>
+              updateProject(inventory, input.projectId, {
+                walkthroughSettings,
+              }),
+            (inventory) =>
+              updateProject(inventory, input.projectId, {
+                walkthroughSettings: { mode: input.mode, writer: input.writer },
+              }),
           )
           .pipe(Effect.tapError(recoverUnsupportedEffort)),
       rename: (input: { projectId: string; name: string }) =>
@@ -88,14 +102,10 @@ function makeProjectCommands(connection: RuntimeConnection) {
               payload: { name: input.name },
             }),
           ),
-          (inventory, project) => ({
-            ...inventory,
-            projects: inventory.projects.map((entry) =>
-              entry.id === project.id
-                ? { ...entry, name: project.name }
-                : entry,
-            ),
-          }),
+          (inventory, project) =>
+            updateProject(inventory, input.projectId, { name: project.name }),
+          (inventory) =>
+            updateProject(inventory, input.projectId, { name: input.name }),
         ),
       remove: (projectId: string) =>
         inventory.confirm(

@@ -19,6 +19,10 @@ function changeLabel<A, E>(
     api: PorcelainApi['administration'],
     value: A,
   ) => Effect.Effect<RenameEnvironmentResponse, E>,
+  preview: (
+    environment: RenameEnvironmentResponse,
+    value: A,
+  ) => RenameEnvironmentResponse,
 ) {
   return Atom.family((connection: RuntimeConnection) =>
     inventoryRuntime(connection).fn(
@@ -29,6 +33,10 @@ function changeLabel<A, E>(
           return yield* inventory.confirm(
             client.request((api) => request(api.administration, value)),
             (current, environment) => ({ ...current, environment }),
+            (current) => ({
+              ...current,
+              environment: preview(current.environment, value),
+            }),
           );
         }),
       { concurrent: true },
@@ -36,11 +44,17 @@ function changeLabel<A, E>(
   );
 }
 
-export const renameEnvironment = changeLabel((api, name: string | null) =>
-  api.renameEnvironment({ payload: { name } }),
+export const renameEnvironment = changeLabel(
+  (api, name: string | null) => api.renameEnvironment({ payload: { name } }),
+  (environment, name) =>
+    name === null
+      ? environment
+      : { ...environment, name: name.trim(), custom: true },
 );
 
 export const setEnvironmentIcon = changeLabel(
   (api, icon: EnvironmentIcon | null) =>
     api.setEnvironmentIcon({ payload: { icon } }),
+  ({ name, custom }, icon) =>
+    icon === null ? { name, custom } : { name, custom, icon },
 );

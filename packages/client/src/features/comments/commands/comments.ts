@@ -96,20 +96,22 @@ export const commentCommands = Atom.family(
         Effect.fn('Comments.publish')(function* (
           payload: PublishReviewRequest,
         ) {
-          const answer = yield* requestApi(connection, (api) =>
+          return yield* requestApi(connection, (api) =>
             api.comments.publishCommentReview({
               params: { worktreeId },
               payload,
             }),
-          );
-          yield* Reactivity.invalidate([
-            commentsKey,
-            queryKeys.projectPullRequests(
-              connection.environmentId,
-              scope.projectId,
+          ).pipe(
+            Effect.tap(() => Reactivity.invalidate([commentsKey])),
+            Effect.ensuring(
+              Reactivity.invalidate([
+                queryKeys.projectPullRequests(
+                  connection.environmentId,
+                  scope.projectId,
+                ),
+              ]),
             ),
-          ]);
-          return answer;
+          );
         }),
       ),
     };

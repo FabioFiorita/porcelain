@@ -47,6 +47,7 @@ export class ReadChangesUseCase extends Context.Service<
                   readWorktreeStatusCapability,
                   readChangeFingerprintsCapability,
                   worktreeId,
+                  'listing',
                 );
                 return {
                   environmentId: (yield* readEnvironmentCapability.execute())

@@ -35,8 +35,12 @@ export class ReadWalkthroughUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadWalkthroughUseCase.execute')(
           function* (input, excerptOnly) {
-            return yield* access.read(input.worktreeId, () =>
-              store.execute({ ...input, excerptOnly }),
+            return yield* access.read(input.worktreeId, (worktree) =>
+              store.execute({
+                ...input,
+                worktreePath: worktree.path,
+                excerptOnly,
+              }),
             );
           },
         ),

@@ -1,5 +1,5 @@
 import { RepositoryUnavailableError } from '@porcelain/kernel/errors';
-import { Effect, Layer } from 'effect';
+import { Clock, Effect, FileSystem, Layer, RcMap } from 'effect';
 import { readMergeBase, readWorkingTree } from '@porcelain/git/inspection';
 import { captureGitPlatform } from '@porcelain/git/discovery';
 import type { Limits } from '../../config/limits.ts';
@@ -12,6 +12,14 @@ export const gitWalkthroughHeadReaderLayer = (limits: Limits['git']) =>
     Effect.gen(function* () {
       const status = yield* ChangeStatusReader;
       const provideGit = yield* captureGitPlatform();
+      const fs = yield* FileSystem.FileSystem;
+      const objects = yield* RcMap.make({
+        lookup: (_key: string) =>
+          fs.makeTempDirectoryScoped({
+            prefix: 'porcelain-walkthrough-objects-',
+          }),
+        idleTimeToLive: '10 seconds',
+      });
       return WalkthroughHeadReader.of({
         content: Effect.fn('WalkthroughHeadReader.content')(function* (input) {
           const [baseOid, snapshot] = yield* readGitEffect(
@@ -19,7 +27,23 @@ export const gitWalkthroughHeadReaderLayer = (limits: Limits['git']) =>
             Effect.all(
               [
                 readMergeBase(input.worktreePath, input.baseRef, limits),
-                readWorkingTree(input.worktreePath, undefined, limits),
+                Effect.scoped(
+                  Effect.gen(function* () {
+                    const minute = Math.floor(
+                      (yield* Clock.currentTimeMillis) / 60_000,
+                    );
+                    const directory = yield* RcMap.get(
+                      objects,
+                      `${input.worktreeId}:${minute}`,
+                    );
+                    return yield* readWorkingTree(
+                      input.worktreePath,
+                      undefined,
+                      limits,
+                      directory,
+                    );
+                  }),
+                ),
               ],
               { concurrency: 'unbounded' },
             ).pipe(

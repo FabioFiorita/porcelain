@@ -33,6 +33,35 @@ export const readChangesResponseSchema = Schema.Struct({
   omittedChanges: Schema.optional(omittedChangesSchema),
 });
 
+export const COMPACT_CHANGES_ACCEPT =
+  'application/json, application/vnd.porcelain.compact-changes+json';
+
+const [tracked, untracked, unmerged] = gitChangeSchema.members;
+const comparisonSchema = Schema.Union([
+  Schema.Struct({
+    ...tracked.fields,
+    oldPath: Schema.optionalKey(tracked.fields.oldPath),
+    newPath: Schema.optionalKey(tracked.fields.newPath),
+    oldMode: Schema.optionalKey(tracked.fields.oldMode),
+    newMode: Schema.optionalKey(tracked.fields.newMode),
+    oldOid: Schema.optionalKey(tracked.fields.oldOid),
+    newOid: Schema.optionalKey(tracked.fields.newOid),
+    supported: Schema.optionalKey(tracked.fields.supported),
+  }),
+  untracked,
+  unmerged,
+]);
+export const changesPayloadSchema = Schema.Struct({
+  ...readChangesResponseSchema.fields,
+  changes: Schema.Array(
+    Schema.Struct({
+      ...fileChangeSchema.fields,
+      comparisons: Schema.Array(comparisonSchema).check(Schema.isMinLength(1)),
+    }),
+  ).check(Schema.isMaxLength(CHANGED_PATHS)),
+});
+export type ChangesPayload = typeof changesPayloadSchema.Type;
+
 export const readChangeDiffsRequestSchema = Schema.Struct({
   expectedStatusToken: fingerprintSchema,
   expectedFiles: Schema.Array(

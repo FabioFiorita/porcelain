@@ -1,8 +1,13 @@
 import { requestBody } from '../../hooks/request-body.ts';
 import { handlerAudit } from '../../diagnostics.ts';
-import { ChangesApi } from '@porcelain/contracts/changes';
+import {
+  ChangesApi,
+  COMPACT_CHANGES_ACCEPT,
+  type ChangesPayload,
+  type ReadChangesResponse,
+} from '@porcelain/contracts/changes';
 import type { Context } from 'effect';
-import { Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
 import { type ListBranchBasesUseCase } from '../../../use-cases/changes/list-branch-bases.ts';
 import { type ListCommitsUseCase } from '../../../use-cases/changes/list-commits.ts';
@@ -68,6 +73,29 @@ type ChangesUseCases = {
   >;
 };
 
+function compactChanges(answer: ReadChangesResponse): ChangesPayload {
+  return {
+    ...answer,
+    changes: answer.changes.map(({ path, fingerprint, comparisons }) => ({
+      path,
+      fingerprint,
+      comparisons: comparisons.map((change) => {
+        if (change.scope === 'untracked' || change.scope === 'unmerged')
+          return change;
+        return {
+          scope: change.scope,
+          kind: change.kind,
+          ...(change.oldPath !== path && { oldPath: change.oldPath }),
+          ...(change.newPath !== path && { newPath: change.newPath }),
+          ...(change.oldMode !== '100644' && { oldMode: change.oldMode }),
+          ...(change.newMode !== '100644' && { newMode: change.newMode }),
+          ...(!change.supported && { supported: false }),
+        };
+      }),
+    })),
+  };
+}
+
 export function changesRoutes(useCases: ChangesUseCases) {
   const handlers = HttpApiBuilder.group(ChangesApi, 'changes', (handlers) =>
     handlers
@@ -95,8 +123,16 @@ export function changesRoutes(useCases: ChangesUseCases) {
       .handle('readChangeLines', ({ params, query }) =>
         useCases.readChangeLines.execute({ ...params, ...query }),
       )
-      .handle('readChanges', ({ params }) =>
-        useCases.readChanges.execute(params),
+      .handle('readChanges', ({ params, headers }) =>
+        useCases.readChanges
+          .execute(params)
+          .pipe(
+            Effect.map((answer) =>
+              headers.accept === COMPACT_CHANGES_ACCEPT
+                ? compactChanges(answer)
+                : answer,
+            ),
+          ),
       )
       .handle('readCommitDiffs', ({ params, payload }) =>
         useCases.readCommitDiffs.execute({ ...params, ...payload }),

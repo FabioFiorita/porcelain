@@ -257,7 +257,6 @@ export type ReviewedChange = {
   readonly fingerprint?: string;
 };
 export type ReviewedIntent = {
-  readonly id: symbol;
   readonly changes: readonly ReviewedChange[];
   readonly reviewedAt: string;
 };

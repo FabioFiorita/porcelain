@@ -12,12 +12,14 @@ export const readWorktreeFingerprints = Effect.fn(
     typeof ReadChangeFingerprintsService
   >,
   worktreeId: string,
+  purpose: 'listing' | 'review',
 ) {
   const status = yield* statusReader.execute({ worktreeId });
   const { changes } = yield* fingerprintReader.execute({
     worktreeId,
     comparisons: status.changes,
     paths: undefined,
+    listing: purpose === 'listing',
   });
   return { status, changes };
 });

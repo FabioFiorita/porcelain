@@ -7,7 +7,11 @@ import {
 } from '../../../../spec/kit/client-fixture.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import type { ReviewGitSettingsView } from '../rules/review-git-settings.ts';
-import { confirmedReviewGitSettings } from '../rules/review-git-settings.ts';
+import { saveReviewGitSettings } from '../commands/review-git-settings.ts';
+import {
+  confirmedReviewGitSettings,
+  shownReviewGitSettings,
+} from '../rules/review-git-settings.ts';
 import {
   readReviewGitSettingsView,
   reviewGitSettingsTrust,
@@ -201,6 +205,47 @@ it('a permission failure disables confirmed settings and a recovery read restore
     );
     expect(confirmedReviewGitSettings(await recovered)).toEqual(saved.settings);
   } finally {
+    stop();
+  }
+});
+
+it('previews an archive preference without applying it to actions before confirmation', async () => {
+  const held = Promise.withResolvers<Response>();
+  const { connection, registry } = create((_, init) =>
+    init?.method === 'PATCH'
+      ? held.promise
+      : Promise.resolve(Response.json(saved)),
+  );
+  const view = readReviewGitSettingsView(connection);
+  const save = saveReviewGitSettings(connection);
+  const stop = registry.mount(view);
+  const release = registry.mount(save);
+  try {
+    await nextView(registry, view, (value) => value.kind === 'configured');
+    registry.set(save, {
+      kind: 'change',
+      change: { archiveDeleteRemoteBranch: true },
+    });
+    await expect
+      .poll(
+        () =>
+          shownReviewGitSettings(registry.get(view), saved.settings)
+            ?.archiveDeleteRemoteBranch,
+      )
+      .toBe(true);
+    expect(confirmedReviewGitSettings(registry.get(view))).toEqual(
+      saved.settings,
+    );
+    held.resolve(new Response(null, { status: 403 }));
+    await expect
+      .poll(() => registry.get(save))
+      .toMatchObject({ _tag: 'Failure', waiting: false });
+    await expect
+      .poll(() => shownReviewGitSettings(registry.get(view), saved.settings))
+      .toEqual(saved.settings);
+  } finally {
+    held.resolve(Response.json(saved));
+    release();
     stop();
   }
 });
