@@ -1,10 +1,27 @@
+import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Stack } from 'expo-router';
 import { useState, type ComponentRef } from 'react';
 import type { TextInput } from 'react-native';
 import type { SearchBarCommands } from 'react-native-screens';
+import { Atom } from 'effect/reactivity';
 import { Input } from '../../components/ui/input';
+import { useShownUnderSheets } from './screen-shown';
 
 export type ListSearchPlacement = 'content' | 'top-bar';
+
+const topBarSearchOpen = Atom.make(false).pipe(Atom.keepAlive);
+
+const openTopBarSearch = Atom.make((get) => {
+  get.set(topBarSearchOpen, true);
+  const registry = get.registry;
+  get.addFinalizer(() => registry.set(topBarSearchOpen, false));
+}).pipe(Atom.setIdleTTL(0));
+
+const closedTopBarSearch = Atom.make(undefined);
+
+export function useTopBarSearchOpen() {
+  return useAtomValue(topBarSearchOpen);
+}
 
 function restoringSearchBar(query: string) {
   let bar: SearchBarCommands | null = null;
@@ -36,6 +53,13 @@ export function useListSearch({
   const [input] = useState(() => ({
     current: null as ComponentRef<typeof TextInput> | null,
   }));
+  const [open, setOpen] = useState(false);
+  const shown = useShownUnderSheets();
+  useAtomMount(
+    placement === 'top-bar' && open && shown
+      ? openTopBarSearch
+      : closedTopBarSearch,
+  );
   return {
     topBar:
       placement === 'top-bar' ? (
@@ -46,6 +70,8 @@ export function useListSearch({
           hideWhenScrolling={false}
           onChangeText={(event) => onQuery(event.nativeEvent.text)}
           onCancelButtonPress={() => onQuery('')}
+          onOpen={() => setOpen(true)}
+          onClose={() => setOpen(false)}
           onSearchButtonPress={() => onSubmit?.()}
         />
       ) : null,
