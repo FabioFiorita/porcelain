@@ -3,6 +3,7 @@ import { GitBranchIcon, GitMergeIcon, HouseIcon } from 'lucide-react';
 import { compactRelativeTime } from '@porcelain/client/history/rules';
 import type { EnvironmentIcon } from '@porcelain/client/access/rules';
 import {
+  nameEnd,
   navigatorCardChangesLabel,
   navigatorChecksLabel,
   navigatorEntryLabel,
@@ -155,7 +156,7 @@ export function NavigatorWorktreeRow({
                             ),
                         !project?.computer && 'flex-1',
                       ),
-                      'end',
+                      project || subtitle ? 'end' : { keep: nameEnd(name) },
                     )}
                     {project?.computer && (
                       <ComputerLabel

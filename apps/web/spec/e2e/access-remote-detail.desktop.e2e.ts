@@ -550,6 +550,7 @@ test('a dropped computer keeps the focused editor and refreshes the workspace on
   app,
   remote,
 }) => {
+  await remote.repo.worktree('reconnect-topic');
   const inventory = await remote.server.inventory();
   const project = await remote.server.project();
   const link = await app.remoteLink();
