@@ -33,9 +33,6 @@ export const readChangesResponseSchema = Schema.Struct({
   omittedChanges: Schema.optional(omittedChangesSchema),
 });
 
-export const COMPACT_CHANGES_ACCEPT =
-  'application/json, application/vnd.porcelain.compact-changes+json';
-
 const [tracked, untracked, unmerged] = gitChangeSchema.members;
 const comparisonSchema = Schema.Union([
   Schema.Struct({

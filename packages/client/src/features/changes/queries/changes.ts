@@ -1,7 +1,4 @@
-import {
-  COMPACT_CHANGES_ACCEPT,
-  type ReadChangesResponse,
-} from '@porcelain/contracts/changes';
+import type { ReadChangesResponse } from '@porcelain/contracts/changes';
 import { Effect } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
@@ -19,7 +16,6 @@ export const readChangesSnapshot = Effect.fn('Changes.readSnapshot')(
   function* ({ connection, scope }: WorktreeSelection) {
     const answer = yield* requestApi(connection, (api) =>
       api.changes.readChanges({
-        headers: { accept: COMPACT_CHANGES_ACCEPT },
         params: { worktreeId: scope.worktreeId },
       }),
     );

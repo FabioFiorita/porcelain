@@ -4,7 +4,6 @@ import { changesPayloadSchema } from '@porcelain/contracts/changes';
 import { readWalkthroughResponseSchema } from '@porcelain/contracts/walkthroughs';
 import { Schema } from 'effect';
 import { expect } from 'vite-plus/test';
-import { CLIENT_ACCEPT } from '../kit/client-accept.ts';
 import {
   LARGE_REPOSITORY,
   seedLargeBranch,
@@ -25,7 +24,7 @@ const HISTORY_FIRST_PAGE = 50;
 async function transferred(session: Session, request: HttpRequest) {
   const response = await session.read({
     ...request,
-    headers: { ...request.headers, 'accept-encoding': 'br, gzip' },
+    headers: { 'accept-encoding': 'br, gzip' },
   });
   expect(response.headers['content-encoding']).toBe('br');
   return {
@@ -76,18 +75,22 @@ test('a ready walkthrough of a wide branch stays within its byte budget', async 
   const walkthrough = await transferred(session, {
     method: 'GET',
     path,
-    headers: { accept: CLIENT_ACCEPT.walkthrough },
   });
 
-  expect(
-    Schema.decodeUnknownSync(readWalkthroughResponseSchema)(walkthrough.body)
-      .walkthrough?.state.status,
-  ).toBe('ready');
-  expect(
-    Schema.decodeUnknownSync(readWalkthroughResponseSchema)(walkthrough.body),
-  ).toEqual(
-    Schema.decodeUnknownSync(readWalkthroughResponseSchema)(
-      await read(session, { method: 'GET', path }),
+  const state = Schema.decodeUnknownSync(readWalkthroughResponseSchema)(
+    walkthrough.body,
+  ).walkthrough?.state;
+  if (state?.status !== 'ready')
+    throw new Error('Expected a ready Walkthrough');
+  const files = state.content.stops.flatMap((stop) =>
+    stop.blocks.flatMap((block) => (block.kind === 'files' ? block.files : [])),
+  );
+  expect(files).toEqual(
+    expect.arrayContaining(
+      Array.from({ length: LARGE_REPOSITORY.branchChanges }, (_, index) => ({
+        path: `feature/step-${index}/change.ts`,
+        note: 'Changed',
+      })),
     ),
   );
   expect(walkthrough.wire).toBeLessThanOrEqual(BUDGET_BYTES.walkthrough.wire);
@@ -102,7 +105,6 @@ test('the changes list of a worktree with more changes than it lists stays withi
   const changes = await transferred(session, {
     method: 'GET',
     path: worktreePath(session, '/changes'),
-    headers: { accept: CLIENT_ACCEPT.changes },
   });
 
   const body = Schema.decodeUnknownSync(changesPayloadSchema)(changes.body);

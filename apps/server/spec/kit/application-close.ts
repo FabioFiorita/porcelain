@@ -166,7 +166,6 @@ export async function closeRunningCommit(): Promise<CloseRunningCommit> {
     );
     const changes = await runtime.runPromise(
       api.changes.readChanges({
-        headers: {},
         params: { worktreeId: worktree.id },
       }),
     );

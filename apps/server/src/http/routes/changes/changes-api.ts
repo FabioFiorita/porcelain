@@ -2,7 +2,6 @@ import { requestBody } from '../../hooks/request-body.ts';
 import { handlerAudit } from '../../diagnostics.ts';
 import {
   ChangesApi,
-  COMPACT_CHANGES_ACCEPT,
   type ChangesPayload,
   type ReadChangesResponse,
 } from '@porcelain/contracts/changes';
@@ -123,16 +122,8 @@ export function changesRoutes(useCases: ChangesUseCases) {
       .handle('readChangeLines', ({ params, query }) =>
         useCases.readChangeLines.execute({ ...params, ...query }),
       )
-      .handle('readChanges', ({ params, headers }) =>
-        useCases.readChanges
-          .execute(params)
-          .pipe(
-            Effect.map((answer) =>
-              headers.accept === COMPACT_CHANGES_ACCEPT
-                ? compactChanges(answer)
-                : answer,
-            ),
-          ),
+      .handle('readChanges', ({ params }) =>
+        useCases.readChanges.execute(params).pipe(Effect.map(compactChanges)),
       )
       .handle('readCommitDiffs', ({ params, payload }) =>
         useCases.readCommitDiffs.execute({ ...params, ...payload }),

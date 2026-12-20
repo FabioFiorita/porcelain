@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Schema } from 'effect';
-import { CLIENT_ACCEPT } from '../apps/server/spec/kit/client-accept.ts';
 import {
   seedLargeBranch,
   seedLargeChanges,
@@ -43,11 +42,7 @@ const runSchema = Schema.Struct({
 });
 type RouteResult = typeof routeResultSchema.Type;
 
-const transferRoutes = [
-  { route: '/changes', accept: CLIENT_ACCEPT.changes },
-  { route: '/commits' },
-  { route: '/walkthrough', accept: CLIENT_ACCEPT.walkthrough },
-];
+const transferRoutes = ['/changes', '/commits', '/walkthrough'];
 
 function connection(path: string) {
   return Schema.decodeUnknownSync(connectionSchema)(
@@ -61,14 +56,7 @@ function client(path: string) {
     JSON.parse(readFileSync(card.credentialFiles.fixture, 'utf8')),
   );
   const worktree = `/api/worktrees/${card.fixtures.worktreeId}`;
-  const send = async (
-    method: string,
-    route: string,
-    {
-      accept = 'application/json',
-      body,
-    }: { accept?: string | undefined; body?: unknown },
-  ) => {
+  const send = async (method: string, route: string, body?: unknown) => {
     const started = performance.now();
     const response = await fetch(
       new URL(`${worktree}${route}`, card.serverUrl),
@@ -77,7 +65,6 @@ function client(path: string) {
         headers: {
           authorization: `Bearer ${credential}`,
           origin: card.requiredOrigin.http,
-          accept,
           'content-type': 'application/json',
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -125,7 +112,7 @@ async function readyWalkthrough(api: ReturnType<typeof client>) {
     })(await api.readJson('/walkthrough')).walkthrough?.state.status;
   if ((await status()) !== 'ready')
     await api.send('POST', '/walkthrough', {
-      body: { base: 'refs/heads/transfer-base' },
+      base: 'refs/heads/transfer-base',
     });
   const deadline = Date.now() + 60_000;
   while ((await status()) !== 'ready') {
@@ -144,20 +131,20 @@ async function run(path: string, rounds: number, out: string | undefined) {
   const api = client(path);
   await readyWalkthrough(api);
   const samples = new Map(
-    transferRoutes.map(({ route }) => [route, [] as number[]]),
+    transferRoutes.map((route) => [route, [] as number[]]),
   );
   const bytes = new Map<string, number>();
   for (let round = 0; round < rounds + 1; round += 1)
-    for (const { route, accept } of round % 2 === 0
+    for (const route of round % 2 === 0
       ? transferRoutes
       : transferRoutes.toReversed()) {
-      const answer = await api.send('GET', route, { accept });
+      const answer = await api.send('GET', route);
       bytes.set(route, answer.bytes);
       if (round > 0) samples.get(route)?.push(answer.ms);
     }
   const result = {
     rounds,
-    routes: transferRoutes.map(({ route }): RouteResult => ({
+    routes: transferRoutes.map((route): RouteResult => ({
       route,
       bytes: bytes.get(route) ?? 0,
       medianMs: median(samples.get(route) ?? []),

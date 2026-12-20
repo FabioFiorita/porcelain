@@ -12,7 +12,6 @@ export {
   readChangeDiffsResponseSchema,
   readChangeLinesResponseSchema,
   readChangesResponseSchema,
-  COMPACT_CHANGES_ACCEPT,
   changesPayloadSchema,
   type ChangesPayload,
   type ReadChangeDiffsRequest,

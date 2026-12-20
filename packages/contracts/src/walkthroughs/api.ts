@@ -48,9 +48,6 @@ export const changeWriterProfileSchema = Schema.Union([
   }),
 ]);
 export type ChangeWriterProfile = typeof changeWriterProfileSchema.Type;
-export const COMPACT_WALKTHROUGH_ACCEPT =
-  'application/json, application/vnd.porcelain.compact-walkthrough+json';
-
 const fileList = walkthroughBlockSchema.members[2];
 const fileWire = Schema.Union([
   fileList,
@@ -60,14 +57,10 @@ const fileWire = Schema.Union([
     paths: Schema.Array(Schema.String),
   }),
 ]);
-const fileView = Schema.Struct({
-  ...fileList.fields,
-  compact: Schema.optionalKey(Schema.Boolean),
-});
 const files = fileWire.pipe(
   Schema.decodeTo(
-    fileView,
-    SchemaTransformation.transform<typeof fileView.Type, typeof fileWire.Type>({
+    fileList,
+    SchemaTransformation.transform<typeof fileList.Type, typeof fileWire.Type>({
       decode: (block) =>
         'paths' in block
           ? {
@@ -75,12 +68,9 @@ const files = fileWire.pipe(
               files: block.paths.map((path) => ({ path, note: block.note })),
             }
           : block,
-      encode: ({ files, compact }) => {
+      encode: ({ files }) => {
         const note = files[0]?.note;
-        return compact &&
-          note !== undefined &&
-          files.length > 1 &&
-          files.every((file) => file.note === note)
+        return note !== undefined && files.every((file) => file.note === note)
           ? { kind: 'files', note, paths: files.map((file) => file.path) }
           : { kind: 'files', files };
       },
@@ -141,11 +131,6 @@ const readWalkthroughQuerySchema = Schema.Struct({
   excerptNode: Schema.optional(Schema.String),
 });
 export type ReadWalkthroughQuery = typeof readWalkthroughQuerySchema.Type;
-const readWalkthroughHeadersSchema = Schema.Struct({
-  accept: Schema.optional(Schema.String),
-});
-export const CAPTURED_EXCERPT_ACCEPT =
-  'application/json, application/vnd.porcelain.captured-excerpt+json';
 export const readWalkthroughResponseSchema = Schema.Struct({
   walkthrough: nullableAsUndefined(walkthroughRunSchema),
   attempt: Schema.optional(walkthroughRunSchema),
@@ -240,7 +225,6 @@ export class WalkthroughsApi extends porcelainApi.add(
           disableCodecs: true,
           params: worktreeParamsSchema,
           query: readWalkthroughQuerySchema.fields,
-          headers: readWalkthroughHeadersSchema.fields,
           success: readWalkthroughResponseSchema,
           error: [...worktreeFailures, ...gitReadFailures],
         },

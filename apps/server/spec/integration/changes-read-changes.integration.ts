@@ -1,18 +1,11 @@
-import { readChangesResponseSchema } from '@porcelain/contracts/changes';
+import { changesPayloadSchema } from '@porcelain/contracts/changes';
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CHANGED_PATHS } from '@porcelain/contracts/shared';
 import * as Schema from 'effect/Schema';
 import { expect } from 'vite-plus/test';
 import { apiError } from '../kit/answers.ts';
-import {
-  blobOf,
-  changes,
-  fingerprintOf,
-  head,
-  inventory,
-  workingBlobOf,
-} from '../kit/reads.ts';
+import { changes, fingerprintOf, head, inventory } from '../kit/reads.ts';
 import { read, worktreePath } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
 import {
@@ -21,25 +14,6 @@ import {
   type HttpRequest,
   type Session,
 } from '../kit/session.ts';
-
-function modified(
-  session: Session,
-  scope: 'staged' | 'unstaged',
-  oldOid: string,
-  newOid: string | null,
-) {
-  return {
-    scope,
-    kind: 'modified',
-    oldPath: session.fixture.readme.path,
-    newPath: session.fixture.readme.path,
-    oldMode: '100644',
-    newMode: '100644',
-    oldOid,
-    newOid,
-    supported: true,
-  };
-}
 
 function changesRead(session: Session): HttpRequest {
   return { method: 'GET', path: worktreePath(session, '/changes') };
@@ -64,10 +38,6 @@ test('reading the changes of the sample unstaged change returns its entry, the h
   session,
 }) => {
   const headOid = await head(session);
-  const committed = await blobOf(
-    session,
-    `HEAD:${session.fixture.readme.path}`,
-  );
   const environment = await inventory(session);
   const before = await changes(session);
 
@@ -76,7 +46,7 @@ test('reading the changes of the sample unstaged change returns its entry, the h
   expect(response.status).toBe(200);
   expect(response.body).toEqual(
     expect.schemaMatching(
-      Schema.toStandardSchemaV1(Schema.toEncoded(readChangesResponseSchema)),
+      Schema.toStandardSchemaV1(Schema.toEncoded(changesPayloadSchema)),
     ),
   );
   expect(response.body).toStrictEqual({
@@ -96,7 +66,7 @@ test('reading the changes of the sample unstaged change returns its entry, the h
       {
         path: session.fixture.readme.path,
         fingerprint: before.changes[0]?.fingerprint,
-        comparisons: [modified(session, 'unstaged', committed, null)],
+        comparisons: [{ scope: 'unstaged', kind: 'modified' }],
       },
     ],
   });
@@ -165,11 +135,6 @@ test('reading the changes lists an untracked file and a staged change, and stagi
   const unstaged = await fingerprintOf(session, session.fixture.readme.path);
   await session.git('add', session.fixture.readme.path);
   await session.writeFile('notes.txt', 'untracked\n');
-  const committed = await blobOf(
-    session,
-    `HEAD:${session.fixture.readme.path}`,
-  );
-  const staged = await workingBlobOf(session, session.fixture.readme.path);
 
   const response = await session.send(changesRead(session));
 
@@ -184,7 +149,7 @@ test('reading the changes lists an untracked file and a staged change, and stagi
   ]);
   expect(entries[0]?.fingerprint).toMatch(/^[0-9a-f]{64}$/);
   expect(entries[1]?.comparisons).toStrictEqual([
-    modified(session, 'staged', committed, staged),
+    { scope: 'staged', kind: 'modified' },
   ]);
   expect(entries[1]?.fingerprint).not.toStrictEqual(unstaged);
 });
@@ -207,7 +172,7 @@ test('reading the changes during a merge conflict reports the merge and the conf
   expect(response.status).toBe(200);
   expect(response.body).toEqual(
     expect.schemaMatching(
-      Schema.toStandardSchemaV1(Schema.toEncoded(readChangesResponseSchema)),
+      Schema.toStandardSchemaV1(Schema.toEncoded(changesPayloadSchema)),
     ),
   );
   expect(response.body).toMatchObject({
@@ -242,7 +207,7 @@ test('a conversion filter on a tracked file refuses the changes read wherever th
   await session.remove('nested/.gitattributes');
   expect(await read(session, changesRead(session))).toEqual(
     expect.schemaMatching(
-      Schema.toStandardSchemaV1(Schema.toEncoded(readChangesResponseSchema)),
+      Schema.toStandardSchemaV1(Schema.toEncoded(changesPayloadSchema)),
     ),
   );
   await session.writeFile(
