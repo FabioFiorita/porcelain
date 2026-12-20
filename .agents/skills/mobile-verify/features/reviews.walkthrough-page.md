@@ -2,7 +2,10 @@
 screen: /walkthrough
 selectors:
   - 'Walkthrough'
-  - 'No walkthrough yet.'
+  - 'Changes to review'
+  - 'No changes to review.'
+  - 'Branch'
+  - 'Uncommitted'
   - 'Write walkthrough'
   - 'Writing the walkthrough'
   - 'Before you merge'
@@ -81,7 +84,7 @@ On tablets with at least 700 units of content width the steps sit beside the pag
 
 ## How to get to it (user POV)
 
-- The Walkthrough tab of the selected worktree (the app opens on it). With no run yet it shows Write walkthrough.
+- The Walkthrough tab of the selected worktree (the app opens on it). With no run yet it shows one bordered bar, "Changes to review" with its scope ("1 commit · 1 file since main · 2 uncommitted", only the parts that exist), the writer button and Write walkthrough, over a "Branch" and an "Uncommitted" section (each only when it has files): All changes with its count, then each changed file, opening its diff. With no change since the base and no run it shows the one line "No changes to review." with a Files button.
 - The briefing's call rows, its Step N buttons and its screenshot row scroll to that call or step. A call row shows the attention label and question, a check and the chosen option once decided; the row label reads "x of y decided".
 - Each step draws its blocks in the writer's order under its explanation: an excerpt as `path · New line N`, the caption and the captured lines; a diagram as a framed drawing (it scrolls sideways when wider than the phone); a before/after pair as two thumbnails; files as rows with the writer's note that open the file on Branch (or Uncommitted when only local); checks as a card headed "Checks passing at <sha>" (failing, running), one row per check, "#N is now at <sha>" when the pull request moved. A step without evidence shows none.
 - Tap a diagram node: it is outlined, its neighbours and their edges stay lit, and below the diagram appear its facts and connections, its captured lines or Open file, its draft comments and "Comment on <node>", which opens [the comment sheet](reviews.comment.md). Tap it again to clear.
@@ -101,8 +104,8 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 
 ### 1. Writing and reading
 
-1. Open the worktree. With no run, Changes is selected; choose Walkthrough for "No walkthrough yet.", the writer button and "Write walkthrough".
-2. `printf hold > "$REPO/.git/porcelain-fake-walkthrough"`, press Write walkthrough. Expect "Writing the walkthrough" under the `written for <sha>` line. With a saved effort the connected computer reports as unsupported, Write, Update and Try again are disabled and the note names the model and effort. A failed check, missing writer or signed-out run shows one bordered notice ("Sign in to Claude Code or Codex on the connected computer." or "Could not check Claude Code or Codex on the connected computer.") with a single Check again button; on "No walkthrough yet." and a failed first write it replaces Write walkthrough / Try again as the page's one primary action.
+1. Open the worktree. With no run, Changes is selected; choose Walkthrough for the "Changes to review" bar reading "1 commit · 1 file since main", the writer button, "Write walkthrough" and the "Branch" section listing notes.md.
+2. `printf hold > "$REPO/.git/porcelain-fake-walkthrough"`, press Write walkthrough. Expect "Writing the walkthrough" under the `written for <sha>` line. With a saved effort the connected computer reports as unsupported, Write, Update and Try again are disabled and the note names the model and effort. A failed check, missing writer or signed-out run shows one bordered notice ("Sign in to Claude Code or Codex on the connected computer." or "Could not check Claude Code or Codex on the connected computer.") with a single Check again button; in "Changes to review" and on a failed first write it replaces Write walkthrough / Try again as the page's one primary action.
 3. `rm "$REPO/.git/porcelain-fake-walkthrough"`. Without leaving, expect the heading ending "One call is yours.", "Before you merge" with "Your call · 0 of 1 decided", "Verified" with "No checks or screenshots were captured for <sha>.", "Not verified", "Comments · No draft comments", then "How the system grew" and the steps. Tap the call row: the page scrolls to the call inside its step.
 
 ### 2. Out of date, failure and the short page
