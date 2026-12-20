@@ -66,17 +66,19 @@ export function WorktreeTabRoot({ tab }: { tab: WorktreeTab }) {
       <DrawerToolbar />
       <WorktreeTitleButton />
       <TopBar />
-      <WorkspaceGate frame="pane">
-        {() => (
-          <Screen layout="fixed">
-            <DemoNotice environmentId={selected?.environment} />
-            {tab === 'changes' ? <PullRequestRow /> : null}
-            <Box className="flex-1" collapsable={false}>
-              <TabBody tab={tab} mode={layout.mode} />
-            </Box>
-          </Screen>
-        )}
-      </WorkspaceGate>
+      <Screen layout="fixed">
+        <WorkspaceGate frame="pane">
+          {() => (
+            <>
+              <DemoNotice environmentId={selected?.environment} />
+              {tab === 'changes' ? <PullRequestRow /> : null}
+              <Box className="flex-1" collapsable={false}>
+                <TabBody tab={tab} mode={layout.mode} />
+              </Box>
+            </>
+          )}
+        </WorkspaceGate>
+      </Screen>
     </View>
   );
 }

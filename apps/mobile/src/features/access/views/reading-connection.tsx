@@ -10,18 +10,34 @@ import { useReadingConnectionNotice } from '../queries/environments';
 import { useEnvironments } from '../store';
 import { usePairComputerAgain } from '../pairing-sheet';
 
-export function ReadingConnection({ remote }: { remote: Remote }) {
-  return useIsFocused() ? <FocusedReadingConnection remote={remote} /> : null;
+type Placement = 'top' | 'inline';
+
+export function ReadingConnection({
+  remote,
+  placement = 'top',
+}: {
+  remote: Remote;
+  placement?: Placement;
+}) {
+  return useIsFocused() ? (
+    <FocusedReadingConnection remote={remote} placement={placement} />
+  ) : null;
 }
 
-function FocusedReadingConnection({ remote }: { remote: Remote }) {
+function FocusedReadingConnection({
+  remote,
+  placement,
+}: {
+  remote: Remote;
+  placement: Placement;
+}) {
   const notice = useReadingConnectionNotice(remote);
   const router = useRouter();
   const pairAgain = usePairComputerAgain();
   if (!notice) return null;
   return (
     <FloatingBar
-      placement="top"
+      placement={placement}
       testID="reading-connection"
       action={
         notice.repair ? (

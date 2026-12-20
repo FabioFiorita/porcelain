@@ -33,7 +33,13 @@ import { Separator } from '../../../components/ui/separator';
 import { Text } from '../../../components/ui/text';
 import { DraftComments, newCommentParams, useComments } from '../../comments';
 import type { Workspace } from '../../projects/index';
-import { reviewParams } from '../../workspace/index';
+import {
+  ReviewScopes,
+  reviewParams,
+  useReviewScopes,
+} from '../../workspace/index';
+import { Empty } from '../../../components/ui/empty';
+import { useOpenTab } from '../../../shared/application/open-tab';
 import { useCopyText } from '../../../shared/application/copy';
 import { useStartWalkthrough } from '../commands/start-walkthrough';
 import {
@@ -549,25 +555,63 @@ function Unwritten({
   writer: WalkthroughWriter;
   blocked: boolean;
 }) {
+  const scopes = useReviewScopes(workspace);
+  const openTab = useOpenTab();
+  if (scopes.nothing)
+    return (
+      <Empty
+        title="No changes to review."
+        action={{ label: 'Files', onPress: () => openTab('files') }}
+      />
+    );
+  const unavailable = walkthroughWriterUnavailable(writer);
+  const write = unavailable ? null : (
+    <Button
+      label="Write walkthrough"
+      size="sm"
+      pending={waiting}
+      disabled={!writer.status || blocked}
+      onPress={onWrite}
+    />
+  );
+  const choice = (
+    <WalkthroughWriterRow workspace={workspace} writer={writer} primary inset />
+  );
   return (
     <Column workspace={workspace}>
       {() => (
-        <Box gap={3} className="items-start">
-          <Text variant="largeTitle" weight="semibold">
-            No walkthrough yet.
-          </Text>
-          {!writer.status && !writer.failed && (
-            <Text tone="muted">Checking the connected computer…</Text>
-          )}
-          <WalkthroughWriterRow workspace={workspace} writer={writer} primary />
-          {walkthroughWriterUnavailable(writer) ? null : (
-            <Button
-              label="Write walkthrough"
-              pending={waiting}
-              disabled={!writer.status || blocked}
-              onPress={onWrite}
-            />
-          )}
+        <Box gap={6}>
+          <Card variant="notice" padding={4} gap={2}>
+            <Box gap={0.5}>
+              <Text
+                variant="headline"
+                weight="semibold"
+                accessibilityRole="header"
+              >
+                Changes to review
+              </Text>
+              {scopes.summary ? (
+                <Text variant="caption" tone="muted">
+                  {scopes.summary}
+                </Text>
+              ) : null}
+            </Box>
+            {unavailable || writer.failed ? (
+              <Box gap={2} className="items-start">
+                {choice}
+                {write}
+              </Box>
+            ) : (
+              <Box
+                className="flex-row flex-wrap items-center justify-between"
+                gap={2}
+              >
+                {choice}
+                {write}
+              </Box>
+            )}
+          </Card>
+          <ReviewScopes workspace={workspace} scopes={scopes} />
         </Box>
       )}
     </Column>

@@ -1,6 +1,7 @@
 export { ReviewPane } from './views/review-screen';
 export { ReviewFileScreen } from './views/review-file-screen';
 export { ChangesPage, ChangesPageScreen } from './views/changes-page';
+export { ReviewScopes, useReviewScopes } from './views/review-scopes';
 export { useFileReview } from './queries/review';
 export { PullRequestScreen } from './views/pull-request-screen';
 export { MergePullRequestSheet } from './views/merge-pull-request-sheet';

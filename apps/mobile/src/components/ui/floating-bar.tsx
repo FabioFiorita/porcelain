@@ -8,7 +8,7 @@ export function FloatingBar({
   testID,
   children,
 }: {
-  placement?: 'top' | 'bottom';
+  placement?: 'top' | 'bottom' | 'inline';
   action?: ReactNode;
   testID?: string;
   children: ReactNode;
@@ -21,6 +21,12 @@ export function FloatingBar({
       {action}
     </View>
   );
+  if (placement === 'inline')
+    return (
+      <View testID={testID} className="items-center px-4 pb-2">
+        {bar}
+      </View>
+    );
   if (placement === 'top')
     return (
       <View
