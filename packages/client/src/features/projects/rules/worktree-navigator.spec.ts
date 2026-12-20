@@ -13,6 +13,7 @@ import {
   navigatorFilterSections,
   navigatorEntrySelected,
   movedNavigatorGroupOrder,
+  nameEnd,
   orderNavigatorGroups,
   navigatorWorktreeOrder,
   type NavigatorEntry,
@@ -366,4 +367,15 @@ it('keeps a project in place when it gains a copy on another computer', () => {
       after: 'repository:porcelain',
     }),
   ).toEqual(['repository:porcelain', 'mac/soap-health', 'beelink/quintal']);
+});
+
+it.each([
+  ['fix/interview-engine-persistence', '-persistence'],
+  ['feature/note-search', '/note-search'],
+  ['main', 'main'],
+  ['averyveryverylongbranchname', 'rylongbranchname'],
+  ['fix/pin-github-write-targets', '-write-targets'],
+])('keeps the distinguishing end of %s', (name, end) => {
+  expect(nameEnd(name)).toBe(end);
+  expect(name.endsWith(end)).toBe(true);
 });
