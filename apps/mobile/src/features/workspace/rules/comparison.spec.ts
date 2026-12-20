@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   codeFirstSnapshot,
   fileReviewLabels,
-  reviewFiles,
   reviewRange,
   snapshotChangeMarks,
   type ReviewSnapshot,
@@ -278,19 +277,5 @@ describe('mobile review comparisons', () => {
       base: 'refs/heads/main',
       branch: 'feature',
     });
-  });
-  it('reports changed code as stale rather than reviewed', () => {
-    expect(
-      reviewFiles(worktree, {
-        worktreeId: 'tree',
-        marks: [
-          {
-            path: 'new.ts',
-            fingerprint: 'previous',
-            reviewedAt: '2026-10-10T00:00:00Z',
-          },
-        ],
-      })[0]?.reviewStatus,
-    ).toBe('stale');
   });
 });

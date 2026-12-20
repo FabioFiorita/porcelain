@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { WaysInCaller } from '../models/ways-in.ts';
-import {
-  changesRoute,
-  protectedRoute,
-  waysInFingerprint,
-  waysInUnchanged,
-} from './ways-in.ts';
+import { changesRoute, protectedRoute, waysInFingerprint } from './ways-in.ts';
 
 const device = (route: WaysInCaller['route'], local = false): WaysInCaller => ({
   viewer: { kind: 'device', deviceId: 'phone' },
@@ -69,36 +64,5 @@ describe('waysInFingerprint', () => {
       waysInFingerprint(off, { ...home, gatewayHardware: '02:00:5e:10:00:02' }),
     ).not.toBe(base);
     expect(waysInFingerprint(off, undefined)).not.toBe(base);
-  });
-});
-
-describe('waysInUnchanged', () => {
-  const offStates = {
-    lan: { kind: 'off' as const },
-    tailnet: { kind: 'off' as const },
-    cloudflare: { kind: 'off' as const },
-  };
-
-  it('is unchanged only when both the saved settings and every route state stay the same', () => {
-    const current = { settings: off, states: offStates };
-
-    expect(waysInUnchanged(current, current, home)).toBe(true);
-    expect(
-      waysInUnchanged(
-        current,
-        { settings: { ...off, lan: true }, states: offStates },
-        home,
-      ),
-    ).toBe(false);
-    expect(
-      waysInUnchanged(
-        current,
-        {
-          settings: off,
-          states: { ...offStates, tailnet: { kind: 'starting' } },
-        },
-        home,
-      ),
-    ).toBe(false);
   });
 });

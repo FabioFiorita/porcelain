@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { appDocument, localNavigation } from './navigation.ts';
+import { localNavigation } from './navigation.ts';
 
 describe('desktop navigation', () => {
   it('recognises the desktop origin even though Node represents custom origins as opaque', () => {
@@ -31,23 +31,9 @@ describe('desktop navigation', () => {
     'https://example.com',
     'file:///etc/passwd',
     'javascript:alert(1)',
+    'unparseable',
     'http://owner:secret@127.0.0.1:3000/',
   ])('refuses a different origin or a credentialed navigation: %s', (url) => {
     expect(localNavigation(url, 'http://127.0.0.1:3000')).toBe(false);
   });
-});
-
-describe('appDocument', () => {
-  it.each(['porcelain://app/', 'porcelain://app/remotes/computer/p/w?entry=x'])(
-    'is the app itself: %s',
-    (url) => {
-      expect(appDocument(url)).toBe(true);
-    },
-  );
-  it.each(['porcelain://elsewhere/', 'https://evil.example/', 'unparseable'])(
-    'is not the app when it shows another origin: %s',
-    (url) => {
-      expect(appDocument(url)).toBe(false);
-    },
-  );
 });

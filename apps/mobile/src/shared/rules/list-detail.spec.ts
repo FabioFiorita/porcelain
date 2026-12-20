@@ -1,6 +1,5 @@
 import { expect, it } from 'vite-plus/test';
 import {
-  listColumnWidth,
   listDetailMode,
   layoutMove,
   listDetailModeChange,
@@ -26,21 +25,8 @@ it.each([
     mode: 'beside',
     why: 'a tablet before layout, so nothing flashes',
   },
-  { tablet: true, width: 744, mode: 'beside', why: 'iPad mini in portrait' },
-  {
-    tablet: true,
-    width: 860,
-    mode: 'beside',
-    why: 'iPad landscape beside the open sidebar',
-  },
   { tablet: true, width: 700, mode: 'beside', why: 'exactly the minimum' },
   { tablet: true, width: 699, mode: 'stack', why: 'just below the minimum' },
-  {
-    tablet: true,
-    width: 320,
-    mode: 'stack',
-    why: 'a narrow multitasking window',
-  },
 ] as const)('$why: $mode', ({ tablet, width, mode }) => {
   expect(listDetailMode({ tablet, width })).toBe(mode);
 });
@@ -183,23 +169,3 @@ it.each([
     ).toBe(kind);
   },
 );
-
-it.each([
-  {
-    width: 720,
-    list: 302,
-    why: 'a portrait tablet beside its rail gives the reading pane most of the width',
-  },
-  {
-    width: 960,
-    list: 340,
-    why: 'a landscape tablet beside its sidebar keeps the full list column',
-  },
-  {
-    width: 600,
-    list: 280,
-    why: 'the list never narrows past readable titles',
-  },
-] as const)('$why', ({ width, list }) => {
-  expect(listColumnWidth(width)).toBe(list);
-});

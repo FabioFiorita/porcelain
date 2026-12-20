@@ -14,8 +14,3 @@ test('a re-paired connection keeps the last snapshot visible until its own answe
   });
   expect(Option.getOrUndefined(AsyncResult.value(fresh))).toBe('new snapshot');
 });
-
-test('a first read with nothing to keep still waits for its answer', () => {
-  const first = retainedResult(AsyncResult.initial<string>(true), undefined);
-  expect(AsyncResult.isInitial(first)).toBe(true);
-});

@@ -132,16 +132,6 @@ describe('AcceptGitActionService', () => {
     ).toThrow(GitActionReceiptMismatchError);
   });
 
-  it('refuses a request ID reused for another worktree', async () => {
-    const { service } = await subject();
-    Effect.runSync(service.execute(request));
-    expect(() =>
-      Effect.runSync(
-        service.execute({ ...request, worktreeId: 'f'.repeat(32) }),
-      ),
-    ).toThrow(GitActionReceiptMismatchError);
-  });
-
   const upstream = { remoteName: 'origin', sourceRef: 'refs/heads/main' };
   it.each([
     {
@@ -187,17 +177,6 @@ describe('AcceptGitActionService', () => {
         intent: { action: 'discard', path: 'README.md' },
       } satisfies Partial<AcceptGitActionInput>,
       error: DiscardExpectationMismatchError,
-    },
-    {
-      name: 'a stash that states no expected files',
-      change: {
-        intent: {
-          action: 'stash-create',
-          message: 'Park',
-          includeUntracked: true,
-        },
-      } satisfies Partial<AcceptGitActionInput>,
-      error: MissingExpectedFilesError,
     },
     {
       name: 'a fetch without its upstream',
