@@ -99,8 +99,8 @@ import { worktreeNavigatorViewport } from '../store';
 
 const ALL_COMPUTERS = 'all';
 const hoverReveal =
-  'opacity-0 transition-opacity group-hover/heading:opacity-100 group-focus-within/heading:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100';
-const menuReveal = `${hoverReveal} aria-expanded:opacity-100`;
+  'transition-opacity pointer-fine:opacity-0 group-hover/heading:opacity-100! group-focus-within/heading:opacity-100! focus-visible:opacity-100!';
+const menuReveal = `${hoverReveal} aria-expanded:opacity-100!`;
 
 type Props = {
   remotes: readonly RemoteConnection[] | undefined;
@@ -445,7 +445,10 @@ export function ProjectNavigator({
               }))
             }
           >
-            <TabsList aria-label="Computer" className="h-7! w-full">
+            <TabsList
+              aria-label="Computer"
+              className="h-7! w-full bg-selection"
+            >
               <TabsTrigger value={ALL_COMPUTERS} className="flex-none px-2">
                 All
               </TabsTrigger>
@@ -546,7 +549,7 @@ export function ProjectNavigator({
                                     className={cn(
                                       'relative top-0 right-0 w-6 cursor-pointer',
                                       hoverReveal,
-                                      'group-data-closed/project:opacity-100',
+                                      'group-data-closed/project:opacity-100!',
                                     )}
                                     aria-label={`${heading.expanded ? 'Collapse' : 'Expand'} ${heading.project.name}${grouped ? '' : ` · ${heading.environmentName}`}`}
                                   />
