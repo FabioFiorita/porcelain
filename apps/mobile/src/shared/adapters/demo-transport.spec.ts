@@ -527,7 +527,7 @@ test('a draft on demo lines is previewed inline on pull request #7 and published
     `${comments}/review`,
     request('POST', {
       pullRequest: preview.pullRequest,
-      headOid: preview.headOid,
+      comparison: preview.comparison,
       summary: '',
       bodies: { [id]: 'Trim earlier?' },
     }),

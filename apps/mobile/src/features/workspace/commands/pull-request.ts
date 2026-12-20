@@ -1,6 +1,11 @@
-import type { CommentOnPullRequestRequest } from '@porcelain/contracts/projects';
+import {
+  mergePullRequestRequestSchema,
+  type CommentOnPullRequestRequest,
+  type MergePullRequestRequest,
+} from '@porcelain/contracts/projects';
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
-import { Exit } from 'effect';
+import { pullRequestTargetSchema } from '../../../shared/rules/pull-request-target';
+import { Schema, Exit } from 'effect';
 import {
   pullRequestComment,
   pullRequestMerge,
@@ -18,6 +23,11 @@ import { notify as notifyCommand } from '../../../shared/application/notify';
 import { copyToClipboard } from '../../../shared/adapters/clipboard';
 import { useWriteAllowed } from '../../access';
 import type { PullRequestRef } from '../queries/pull-request';
+
+export const mergeTarget = Schema.Struct({
+  ...pullRequestTargetSchema.fields,
+  confirmed: mergePullRequestRequestSchema.fields.confirmed,
+});
 
 export function useRerunChecks(target: PullRequestRef) {
   const run = useAtomSet(rerunPullRequestJobs(target));
@@ -66,9 +76,12 @@ export function useMergePullRequest(
   const allowed = useWriteAllowed(target.connection.environmentId);
   return {
     ...useAtomValue(pullRequestMerge(target)),
-    submit: async (method: PullRequestMergeMethod, headSha: string) => {
+    submit: async (
+      method: PullRequestMergeMethod,
+      confirmed: MergePullRequestRequest['confirmed'],
+    ) => {
       if (!allowed()) return;
-      const exit = await run({ method, headSha });
+      const exit = await run({ method, confirmed });
       if (!Exit.isSuccess(exit)) return;
       onMerged();
       notify({ kind: 'notice', title: exit.value.title });

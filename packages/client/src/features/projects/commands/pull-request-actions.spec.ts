@@ -28,6 +28,8 @@ import {
 const create = clientFixtures();
 const path = '/api/projects/project/pull-requests/7';
 const headSha = 'a'.repeat(40);
+const repository = { owner: 'fixture', repo: 'project' };
+const confirmed = { repository, headSha };
 
 const refused = (message: string) =>
   Response.json(
@@ -36,6 +38,7 @@ const refused = (message: string) =>
   );
 
 const status = {
+  repository,
   number: 7,
   state: 'open',
   draft: false,
@@ -85,7 +88,7 @@ it('reports a merge as pending, then names the merged pull request', async () =>
   try {
     registry.set(submitPullRequestMerge(target), {
       method: 'squash',
-      headSha,
+      confirmed,
     });
     await expect
       .poll(() => registry.get(pullRequestMerge(target)))
@@ -115,7 +118,10 @@ it('shows people why GitHub refused a merge, until the merge sheet closes', asyn
   const page = registry.mount(mergePullRequest(target));
   const stop = registry.mount(pullRequestMerge(target));
   try {
-    registry.set(submitPullRequestMerge(target), { method: 'merge', headSha });
+    registry.set(submitPullRequestMerge(target), {
+      method: 'merge',
+      confirmed,
+    });
     await expect
       .poll(() => registry.get(pullRequestMerge(target)))
       .toEqual({
@@ -152,7 +158,7 @@ it('finishes a merge when the merge sheet closes before GitHub answers', async (
   });
   const target = { connection, projectId: 'project', number: 7 };
   const sheet = registry.mount(pullRequestMerge(target));
-  registry.set(mergePullRequest(target), { method: 'squash', headSha });
+  registry.set(mergePullRequest(target), { method: 'squash', confirmed });
   await expect.poll(() => merges).toBe(1);
   sheet();
   await expect
@@ -209,7 +215,7 @@ it('re-runs the job behind each check, and explains a refused re-run', async () 
     } as const;
     registry.set(rerun, request);
     await expect(readClientAtom(registry, rerun)).resolves.toBeUndefined();
-    expect(sent).toEqual({ headSha, target: { kind: 'job', jobId: 31 } });
+    expect(sent).toEqual({ confirmed, target: { kind: 'job', jobId: 31 } });
     expect(
       registry.get(
         requestedReruns({
@@ -248,7 +254,7 @@ it('asks to confirm a risky archive plan and hides it once archived', async () =
       deleteLocalBranch: true,
       deleteRemoteBranch: false,
     };
-    registry.set(archivePullRequest(target), { options });
+    registry.set(archivePullRequest(target), { cleanup: options, repository });
     await expect
       .poll(() => registry.get(pullRequestArchive(target)))
       .toMatchObject({ pending: false, plan, risky: true, failure: undefined });
@@ -256,7 +262,7 @@ it('asks to confirm a risky archive plan and hides it once archived', async () =
       '/work/feature',
     );
     archived = true;
-    registry.set(archivePullRequest(target), { options });
+    registry.set(archivePullRequest(target), { cleanup: options, repository });
     await expect
       .poll(() => registry.get(pullRequestArchive(target)).plan)
       .toBeUndefined();

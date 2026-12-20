@@ -142,6 +142,7 @@ export function PullRequestDocument({
         archive={
           pull.state === 'merged' || pull.state === 'closed' ? (
             <ArchivePullRequest
+              repository={pull.repository}
               context={context}
               projectId={projectId}
               number={number}
@@ -685,7 +686,7 @@ function PullRequestLive({
 }) {
   const { connection } = context;
   const { status, problem, reading, refresh, pendingReruns } =
-    usePullRequestStatus(connection, projectId, number);
+    usePullRequestStatus(connection, projectId, number, pull.repository);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string, value?: boolean) =>
     setOpen((current) => {

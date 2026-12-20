@@ -3,6 +3,8 @@ import { pullRequestActionRefusalSchema } from '../models/pull-request.ts';
 
 const refusals: Record<typeof pullRequestActionRefusalSchema.Type, string> = {
   refused: 'GitHub refused the request.',
+  'repository-changed':
+    'This checkout now points to a different GitHub repository. Reopen the pull request before re-running checks.',
   'head-changed':
     'The pull request has a newer head. Read it again before re-running.',
   'not-rerunnable': 'This check is no longer on the pull request’s head.',

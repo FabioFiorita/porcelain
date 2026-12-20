@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from 'effect';
 import type {
-  MergePullRequestRequest,
+  MergePullRequestPayload,
   MergePullRequestResponse,
   ProjectPullRequestParams,
 } from '@porcelain/contracts/projects';
@@ -12,7 +12,7 @@ export class MergePullRequestUseCase extends Context.Service<
   MergePullRequestUseCase,
   {
     readonly execute: (
-      input: ProjectPullRequestParams & MergePullRequestRequest,
+      input: ProjectPullRequestParams & MergePullRequestPayload,
     ) => Effect.Effect<
       MergePullRequestResponse,
       ProjectNotFoundError | PullRequestMergeRefusedError
@@ -27,11 +27,20 @@ export class MergePullRequestUseCase extends Context.Service<
       return {
         execute: Effect.fn('MergePullRequestUseCase.execute')(
           function* (input) {
-            yield* merge.execute({
-              target: yield* targets.execute(input),
-              method: input.method,
-              headSha: input.headSha,
-            });
+            yield* merge.execute(
+              !('confirmed' in input)
+                ? { kind: 'legacy' }
+                : {
+                    kind: 'confirmed',
+                    target: yield* targets.execute(input),
+                    method: input.method,
+                    displayed: {
+                      ...input.confirmed.repository,
+                      number: input.number,
+                    },
+                    headSha: input.confirmed.headSha,
+                  },
+            );
             return { merged: true as const };
           },
         ),

@@ -42,7 +42,10 @@ function subject(
           projectId: 'project-1',
           number: 412,
           method,
-          headSha: head,
+          confirmed: {
+            repository: { owner: 'example', repo: 'notes' },
+            headSha: head,
+          },
         }),
       ).pipe(Effect.result, Effect.provide(layer)),
     );

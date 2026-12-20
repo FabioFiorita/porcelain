@@ -1,6 +1,7 @@
 import { Cause, Effect } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 import type {
+  ArchivePullRequestRequest,
   CommentOnPullRequestRequest,
   MergePullRequestRequest,
   PullRequestRerunTarget,
@@ -119,7 +120,13 @@ export const rerunPullRequestJobs = Atom.family((target: Target) =>
     ) =>
       get
         .setResult(rerunPullRequestChecks(key(target)), {
-          payload: { headSha: request.status.headSha, target: request.target },
+          payload: {
+            confirmed: {
+              repository: request.status.repository,
+              headSha: request.status.headSha,
+            },
+            target: request.target,
+          },
           reruns: request.keys.map((rerun) => ({
             key: rerun,
             jobId: request.status.checks.find((check) => check.key === rerun)
@@ -144,6 +151,7 @@ export const rerunPullRequestJobs = Atom.family((target: Target) =>
 
 export type PullRequestArchive = {
   readonly pending: boolean;
+  readonly repository: ArchivePullRequestRequest['repository'] | undefined;
   readonly plan: WorktreeCleanupPlan | undefined;
   readonly risky: boolean;
   readonly description: string | undefined;
@@ -160,6 +168,7 @@ export const pullRequestArchive = Atom.family((target: Target) =>
     return {
       pending: result.waiting,
       plan,
+      repository: answer?.repository,
       risky: Boolean(plan && (plan.dirty || plan.unpushed)),
       description: answer
         ? archiveDescription(answer.plan)

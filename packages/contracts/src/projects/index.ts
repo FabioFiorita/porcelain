@@ -36,7 +36,6 @@ export * from './pull-requests.ts';
 export { PullRequestsApi } from './pull-requests-api.ts';
 
 export {
-  type ArchivePullRequestRequest,
   type ArchivePullRequestResponse,
   type OpenPullRequestWorktreeResponse,
 } from '@porcelain/projects/models';

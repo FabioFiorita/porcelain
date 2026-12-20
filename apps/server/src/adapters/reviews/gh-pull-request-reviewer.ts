@@ -17,10 +17,17 @@ import { lacksAccess, type GitHubAccessMemo } from './github-access-memo.ts';
 const FILES_PER_PAGE = 100;
 const MAX_FILE_PAGES = 30;
 
+const oid = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/));
+const compareSchema = Schema.fromJsonString(
+  Schema.Struct({ merge_base_commit: Schema.Struct({ sha: oid }) }),
+);
 const pullSchema = Schema.fromJsonString(
   Schema.Struct({
-    base: Schema.Struct({ sha: Schema.String }),
-    head: Schema.Struct({ sha: Schema.String }),
+    base: Schema.Struct({
+      sha: oid,
+      ref: Schema.String.check(Schema.isMinLength(1)),
+    }),
+    head: Schema.Struct({ sha: oid }),
   }),
 );
 const filesSchema = Schema.fromJsonString(
@@ -68,8 +75,19 @@ export const ghPullRequestReviewerLayer = (
       });
       return PullRequestReviewer.of({
         diff: Effect.fn('PullRequestReviewer.diff')(function* (input) {
-          const pull = `repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/pulls/${input.number}`;
+          const root = `repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}`;
+          const pull = `${root}/pulls/${input.number}`;
+          const mergeBase = (base: string, head: string) =>
+            read(
+              input,
+              `${root}/compare/${base}...${head}?per_page=1&page=2`,
+              compareSchema,
+            ).pipe(Effect.map((result) => result.merge_base_commit.sha));
           const before = yield* read(input, pull, pullSchema);
+          const mergeBaseOid = yield* mergeBase(
+            before.base.sha,
+            before.head.sha,
+          );
           const files: PullRequestFile[] = [];
           for (let page = 1; page <= MAX_FILE_PAGES; page += 1) {
             const batch = yield* read(
@@ -83,14 +101,24 @@ export const ghPullRequestReviewerLayer = (
           }
           const after = yield* read(input, pull, pullSchema);
           if (
-            before.base.sha !== after.base.sha ||
-            before.head.sha !== after.head.sha
+            before.base.ref !== after.base.ref ||
+            before.head.sha !== after.head.sha ||
+            (before.base.sha !== after.base.sha &&
+              (yield* mergeBase(after.base.sha, after.head.sha)) !==
+                mergeBaseOid)
           )
             return yield* new ReviewChangedError({
               message:
                 'The pull request changed while reading its files. Preview the review again.',
             });
-          return { headOid: before.head.sha, files };
+          return {
+            comparison: {
+              headOid: before.head.sha,
+              baseRef: before.base.ref,
+              mergeBaseOid,
+            },
+            files,
+          };
         }),
         post: (input) =>
           postGitHubPullRequestReview(input, limits).pipe(

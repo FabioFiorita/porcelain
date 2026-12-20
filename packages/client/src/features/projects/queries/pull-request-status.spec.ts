@@ -30,6 +30,7 @@ function fakeActivity() {
 const status = {
   kind: 'available',
   status: {
+    repository: { owner: 'fixture', repo: 'project' },
     number: 7,
     state: 'open',
     draft: false,
@@ -42,11 +43,23 @@ const status = {
   },
 };
 
-it('reads pull request status only while its page is active, and again on return', async () => {
+it('refreshes on return and keeps checks from a different repository out of the document', async () => {
   const reads: string[] = [];
   const subject = create((path) => {
     reads.push(path);
-    return Promise.resolve(Response.json(status));
+    return Promise.resolve(
+      Response.json(
+        reads.length === 1
+          ? status
+          : {
+              ...status,
+              status: {
+                ...status.status,
+                repository: { owner: 'mirror', repo: 'project' },
+              },
+            },
+      ),
+    );
   });
   const page = fakeActivity();
   const atom = watchPullStatusView({
@@ -54,6 +67,7 @@ it('reads pull request status only while its page is active, and again on return
     projectId: 'project',
     number: 7,
     activity: page.activity,
+    repository: status.status.repository,
   });
   const stop = subject.registry.mount(atom);
   try {
@@ -67,6 +81,11 @@ it('reads pull request status only while its page is active, and again on return
     expect(reads).toHaveLength(1);
     page.set(true);
     await expect.poll(() => reads.length).toBe(2);
+    await expect.poll(() => subject.registry.get(atom).problem).toBe('failed');
+    expect(subject.registry.get(atom).status?.repository).not.toEqual({
+      owner: 'mirror',
+      repo: 'project',
+    });
   } finally {
     stop();
   }

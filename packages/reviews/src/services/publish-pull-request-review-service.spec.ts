@@ -12,6 +12,11 @@ import { PublishPullRequestReviewService } from './publish-pull-request-review-s
 
 const worktreeId = 'w'.repeat(32);
 const HEAD = 'c'.repeat(40);
+const comparison = {
+  headOid: HEAD,
+  baseRef: 'main',
+  mergeBaseOid: 'b'.repeat(40),
+};
 const target = { owner: 'acme', repo: 'notes', account: 'dev', number: 7 };
 const PATCH = '@@ -0,0 +1,2 @@\n+export const a = 1;\n+export const b = 2;';
 
@@ -45,7 +50,10 @@ async function setup(headOid = HEAD) {
   const posted: Parameters<Reviewer['post']>[0][] = [];
   const reviewer: Reviewer = {
     diff: () =>
-      Effect.succeed({ headOid, files: [{ path: 'src/a.ts', patch: PATCH }] }),
+      Effect.succeed({
+        comparison: { ...comparison, headOid },
+        files: [{ path: 'src/a.ts', patch: PATCH }],
+      }),
     post: (input) =>
       Effect.sync(() => {
         posted.push(input);
@@ -73,7 +81,7 @@ async function setup(headOid = HEAD) {
   );
   const preview = {
     pullRequest: target,
-    headOid: HEAD,
+    comparison,
   };
   return { store, posted, service, comments, preview };
 }

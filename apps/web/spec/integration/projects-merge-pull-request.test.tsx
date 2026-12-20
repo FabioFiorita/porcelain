@@ -7,6 +7,7 @@ test('Merge opens its confirmation on an HTTP LAN address, where crypto.randomUU
   withoutRandomUUID(onTestFinished);
   const page = await render.mergePullRequest({
     number: 12,
+    repository: { owner: 'FabioFiorita', repo: 'porcelain' },
     title: 'Ship the merge confirmation',
     url: 'https://github.com/FabioFiorita/porcelain/pull/12',
     state: 'open',

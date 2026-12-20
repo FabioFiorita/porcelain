@@ -598,7 +598,11 @@ export function createDemoTransport(): Transport {
                 url: demoPullRequestUrl,
                 title: 'A warmer welcome for every visitor',
               },
-              headOid: demoHead,
+              comparison: {
+                headOid: demoHead,
+                baseRef: 'main',
+                mergeBaseOid: demoBase,
+              },
               inline: drafts().flatMap((comment) =>
                 comment.anchor.kind === 'lines'
                   ? [

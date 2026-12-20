@@ -23,7 +23,9 @@ export const pullRequestMergeMethodSchema = Schema.Literals([
 export type PullRequestMergeMethod = typeof pullRequestMergeMethodSchema.Type;
 export const pullRequestMergeRefusalSchema = Schema.Literals([
   'not-mergeable',
+  'confirmation-required',
   'head-changed',
+  'repository-changed',
   'gh-not-installed',
   'no-accounts',
   'no-access',
@@ -453,6 +455,7 @@ export type PullRequestRerunTarget = typeof pullRequestRerunTargetSchema.Type;
 export const pullRequestActionRefusalSchema = Schema.Literals([
   'refused',
   'head-changed',
+  'repository-changed',
   'not-rerunnable',
   'comment-target-required',
   'comment-target-changed',

@@ -197,7 +197,7 @@ export function reviewRequest(
   const { owner, repo, number } = preview.pullRequest;
   return {
     pullRequest: { owner, repo, number },
-    headOid: preview.headOid,
+    comparison: preview.comparison,
     summary: form.summary,
     bodies,
   };

@@ -57,6 +57,7 @@ export const watchProjectPullStatus = Atom.family(
     connection: RuntimeConnection;
     projectId: string;
     number: number;
+    repository: PullStatus['repository'] | undefined;
     activity?: PageActivity | undefined;
   }) =>
     clientRuntime(input.connection)
@@ -69,6 +70,7 @@ export const watchProjectPullStatus = Atom.family(
           }),
         );
         const query = readProjectPullStatus({
+          repository: input.repository,
           connection: input.connection,
           projectId: input.projectId,
           number: input.number,
