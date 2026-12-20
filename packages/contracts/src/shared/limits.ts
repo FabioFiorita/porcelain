@@ -35,5 +35,5 @@ export const LIVE_WORKTREES = 32;
 export const LIVE_PATHS_PER_WORKTREE = 64;
 export const TUNNEL_HOSTNAME_LENGTH = 253;
 export const ENVIRONMENT_NAME_LENGTH = 64;
-export const ENVIRONMENT_PROTOCOL = 4;
+export const ENVIRONMENT_PROTOCOL = 5;
 export const SERVICE_VERSION_LENGTH = 128;

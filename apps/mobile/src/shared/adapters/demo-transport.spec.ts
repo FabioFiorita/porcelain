@@ -81,6 +81,9 @@ test('a fresh demo exposes a navigable project and a complete sample Walkthrough
       )
     ).json(),
   );
+  expect(excerpt.walkthrough).toBeUndefined();
+  expect(excerpt.freshness).toBe('unknown');
+  expect(excerpt.capturedRunId).toBe(walkthrough.walkthrough?.id);
   expect(excerpt.capturedPatch).toContain('+  const trimmed = name.trim();');
 });
 

@@ -9,7 +9,7 @@ import { readWalkthroughResponseSchema } from '@porcelain/contracts/walkthroughs
 import {
   listCommitsResponseSchema,
   readBranchChangesResponseSchema,
-  readChangesResponseSchema,
+  changesPayloadSchema,
   readCommitFilesResponseSchema,
   readGitStatusResponseSchema,
 } from '@porcelain/contracts/changes';
@@ -130,7 +130,7 @@ export function serverReaders(transport: ServerTransport) {
         `/api/projects/${encodeURIComponent((await sampleProject()).id)}/file-preferences`,
       ),
     changes: async () =>
-      read(readChangesResponseSchema, await worktreePath('/changes')),
+      read(changesPayloadSchema, await worktreePath('/changes')),
     gitStatus: async () =>
       read(readGitStatusResponseSchema, await worktreePath('/git/status')),
     commits: async () =>

@@ -48,10 +48,6 @@ export async function blobOf(session: Session, revision: string) {
   return (await session.git('rev-parse', revision)).trim();
 }
 
-export async function workingBlobOf(session: Session, path: string) {
-  return (await session.git('hash-object', '--', path)).trim();
-}
-
 export async function head(session: Session) {
   return (await session.git('rev-parse', 'HEAD')).trim();
 }

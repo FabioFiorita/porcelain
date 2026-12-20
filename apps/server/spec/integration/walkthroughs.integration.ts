@@ -13,7 +13,6 @@ import { handlerCoverage } from '../kit/route-coverage.ts';
 import { expect } from 'vite-plus/test';
 import { Schema } from 'effect';
 import {
-  CAPTURED_EXCERPT_ACCEPT,
   readWalkthroughResponseSchema,
   walkthroughConversationsResponseSchema,
 } from '@porcelain/contracts/walkthroughs';
@@ -880,23 +879,21 @@ test('serves only the requested captured hunk when the client asks for excerpt m
     'First capture\nline two\nline three\n',
   );
   const first = await write();
-  const excerpt = (id: string, thin = true) =>
+  const excerpt = (id: string) =>
     read(session, {
       method: 'GET',
       path,
       query: { excerptRunId: id, excerptStep: 1, excerptBlock: 1 },
-      ...(thin ? { headers: { accept: CAPTURED_EXCERPT_ACCEPT } } : {}),
     });
-  const legacy = await excerpt(first.id, false);
-  expect(record(legacy.walkthrough).id).toBe(first.id);
-  expect(legacy.capturedPatch).toEqual(
+  const captured = await excerpt(first.id);
+  expect(captured.capturedPatch).toEqual(
     expect.stringContaining('+First capture'),
   );
-  expect(await excerpt(first.id)).toEqual({
+  expect(captured).toEqual({
     walkthrough: null,
     freshness: 'unknown',
     capturedRunId: first.id,
-    capturedPatch: legacy.capturedPatch,
+    capturedPatch: captured.capturedPatch,
   });
   await session.writeFile(
     'thin-excerpt.txt',
@@ -905,7 +902,7 @@ test('serves only the requested captured hunk when the client asks for excerpt m
   expect((await read(session, { method: 'GET', path })).freshness).toBe(
     'changed',
   );
-  expect((await excerpt(first.id)).capturedPatch).toBe(legacy.capturedPatch);
+  expect((await excerpt(first.id)).capturedPatch).toBe(captured.capturedPatch);
   const second = await write();
   expect(await excerpt(first.id)).toEqual({
     walkthrough: null,

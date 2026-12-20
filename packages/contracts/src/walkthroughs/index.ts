@@ -1,7 +1,5 @@
 export {
   WalkthroughsApi,
-  CAPTURED_EXCERPT_ACCEPT,
-  COMPACT_WALKTHROUGH_ACCEPT,
   readWalkthroughResponseSchema,
   type StartWalkthroughRequest,
   type ReadWalkthroughResult,

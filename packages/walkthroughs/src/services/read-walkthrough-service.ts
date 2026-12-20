@@ -19,7 +19,6 @@ export class ReadWalkthroughService extends Context.Service<
       excerptStep?: number | undefined;
       excerptBlock?: number | undefined;
       excerptNode?: string | undefined;
-      excerptOnly?: boolean | undefined;
     }) => Effect.Effect<
       {
         walkthrough: WalkthroughRun | undefined;
@@ -51,22 +50,20 @@ export class ReadWalkthroughService extends Context.Service<
                   (run) => run.branch === head.branch,
                 );
           const walkthrough = ready ?? latest;
-          const job =
-            walkthrough !== undefined &&
-            walkthrough.id === input.excerptRunId &&
-            input.excerptStep !== undefined
-              ? yield* store.readJob(walkthrough.id)
-              : undefined;
-          const capturedPatch =
-            job !== undefined && input.excerptStep !== undefined
-              ? capturedExcerpt(
-                  job,
-                  input.excerptStep,
-                  input.excerptBlock,
-                  input.excerptNode,
-                )
-              : undefined;
-          if (input.excerptOnly && input.excerptStep !== undefined) {
+          if (input.excerptStep !== undefined) {
+            const job =
+              walkthrough !== undefined && walkthrough.id === input.excerptRunId
+                ? yield* store.readJob(walkthrough.id)
+                : undefined;
+            const capturedPatch =
+              job === undefined
+                ? undefined
+                : capturedExcerpt(
+                    job,
+                    input.excerptStep,
+                    input.excerptBlock,
+                    input.excerptNode,
+                  );
             return {
               walkthrough: undefined,
               attempt: undefined,
@@ -88,7 +85,6 @@ export class ReadWalkthroughService extends Context.Service<
                   .pipe(Effect.catch(() => Effect.succeed(undefined)));
           return {
             walkthrough,
-            ...(capturedPatch === undefined ? {} : { capturedPatch }),
             freshness:
               walkthrough === undefined || identity === undefined
                 ? 'unknown'

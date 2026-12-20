@@ -8,11 +8,7 @@ import {
 import { Layer, Effect, type Context } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
 import { HttpServerResponse } from 'effect/http';
-import {
-  CAPTURED_EXCERPT_ACCEPT,
-  COMPACT_WALKTHROUGH_ACCEPT,
-  WalkthroughsApi,
-} from '@porcelain/contracts/walkthroughs';
+import { WalkthroughsApi } from '@porcelain/contracts/walkthroughs';
 import { RequestCaller } from '@porcelain/contracts/shared';
 import { requestBody } from '../../hooks/request-body.ts';
 import { handlerAudit } from '../../diagnostics.ts';
@@ -60,28 +56,20 @@ export function walkthroughsRoutes(useCases: {
             .execute({ ...params, ...payload })
             .pipe(Effect.map(presentWalkthrough)),
         )
-        .handle('readWalkthrough', ({ params, query, headers }) =>
-          useCases.read
-            .execute(
-              { ...params, ...query },
-              headers.accept === CAPTURED_EXCERPT_ACCEPT,
-            )
-            .pipe(
-              Effect.map((value) => ({
-                ...value,
-                attempt:
-                  value.attempt === undefined
-                    ? undefined
-                    : presentWalkthrough(value.attempt),
-                walkthrough:
-                  value.walkthrough === undefined
-                    ? undefined
-                    : presentWalkthrough(
-                        value.walkthrough,
-                        headers.accept === COMPACT_WALKTHROUGH_ACCEPT,
-                      ),
-              })),
-            ),
+        .handle('readWalkthrough', ({ params, query }) =>
+          useCases.read.execute({ ...params, ...query }).pipe(
+            Effect.map((value) => ({
+              ...value,
+              attempt:
+                value.attempt === undefined
+                  ? undefined
+                  : presentWalkthrough(value.attempt),
+              walkthrough:
+                value.walkthrough === undefined
+                  ? undefined
+                  : presentWalkthrough(value.walkthrough),
+            })),
+          ),
         )
         .handle(
           'readWalkthroughAsset',
