@@ -1,3 +1,4 @@
+import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { Schema } from 'effect';
 import { readServerHealth } from '../../verify-core/health.ts';
 import { disposableMacKeychain } from '@porcelain/desktop/kit/disposable-mac-keychain';
@@ -6,7 +7,7 @@ import { electronExecutable, stageDesktop } from '@porcelain/desktop/kit/stage';
 import { ownerStatus } from '@porcelain/server/kit/owner';
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verificationEnvironment } from '../../verify-core/environment.ts';
@@ -88,7 +89,7 @@ export async function startDesktop(input: {
   own?: (pid: number) => void;
   onStop?: (stop: () => Promise<void>) => void;
 }) {
-  const workspace = await realpath(await mkdtemp('/tmp/porcelain-desktop-'));
+  const workspace = await mkdtemp(join(temporaryRoot, 'porcelain-desktop-'));
   const stagedPath = join(workspace, 'app');
   const profilePath = join(workspace, 'profile');
   let electron: ElectronApp | undefined;
