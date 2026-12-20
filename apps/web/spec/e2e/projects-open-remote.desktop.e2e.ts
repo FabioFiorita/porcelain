@@ -149,6 +149,21 @@ test('matching Git remotes share one project heading and keep their checkout rou
   await collapse.click();
   await expect(localRow).not.toBeVisible();
   await expect(remoteRow).not.toBeVisible();
+  for (const [project, computer] of [
+    [localProject.name, local.environment.name],
+    [remoteProject.name, other.environment.name],
+  ]) {
+    const actions = sidebar.getByRole('button', {
+      name: `Project actions: ${project} · ${computer}`,
+      exact: true,
+    });
+    await expect(actions).toHaveCount(1);
+    await actions.click();
+    await expect(
+      page.getByRole('menuitem', { name: 'Move to top', exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+  }
   await expand.click();
   await remoteRow.click();
   await expect

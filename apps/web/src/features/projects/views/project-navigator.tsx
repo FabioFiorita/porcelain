@@ -283,6 +283,7 @@ export function ProjectNavigator({
     entry: (typeof groups)[number]['rows'][number],
     options: {
       showEnvironment: boolean;
+      reconnecting: boolean;
       project?:
         | Parameters<typeof NavigatorWorktreeRow>[0]['project']
         | undefined;
@@ -300,7 +301,7 @@ export function ProjectNavigator({
         }
         project={options.project}
         showEnvironment={options.showEnvironment}
-        reconnecting={reconnecting(source)}
+        reconnecting={options.reconnecting}
         unavailable={
           !entry.available && !source.saved && source.project.available
         }
@@ -492,6 +493,70 @@ export function ProjectNavigator({
                   className={menuReveal}
                 />
               );
+              const sourceDetails = (source: typeof owner) => (
+                <>
+                  {split && (
+                    <div className="group/heading mt-1 flex min-w-0 items-center gap-1 py-0.5 pr-0.5 pl-2">
+                      <ComputerLabel
+                        name={source.environmentName}
+                        icon={source.environmentIcon}
+                        className="flex-1"
+                      />
+                      {reconnecting(source) && (
+                        <ProjectReconnectingBadge
+                          environmentName={source.environmentName}
+                        />
+                      )}
+                      {actions(source)}
+                    </div>
+                  )}
+                  {source.saved && (
+                    <p
+                      role="status"
+                      className="px-2 py-1.5 text-2xs text-muted-foreground"
+                    >
+                      Computer unavailable
+                    </p>
+                  )}
+                  {!source.saved && !source.project.available && (
+                    <div className="flex flex-col gap-2 px-2 py-1.5">
+                      <p
+                        role="status"
+                        className="text-2xs text-muted-foreground"
+                      >
+                        {projectUnavailableMessage(source.project)}
+                      </p>
+                      <div className="flex flex-wrap gap-1">
+                        {['Reconnect', 'Choose folder'].map((label) => (
+                          <Button
+                            key={label}
+                            variant="outline"
+                            size="xs"
+                            onClick={() =>
+                              void openProjectDialog.open({
+                                payload: {
+                                  remote: remoteId(
+                                    source.connection.environmentId,
+                                  ),
+                                  project: source.project,
+                                  ...(label === 'Reconnect' &&
+                                  projectPath(source.project)
+                                    ? {
+                                        path: projectPath(source.project),
+                                      }
+                                    : {}),
+                                },
+                              })
+                            }
+                          >
+                            {label}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
               const computer =
                 showComputers && !split
                   ? { name: owner.environmentName, icon: owner.environmentIcon }
@@ -567,76 +632,20 @@ export function ProjectNavigator({
                         </Tooltip>
                       </div>
                     )}
+                    {!heading.expanded &&
+                      sections.map(({ source }) => (
+                        <div key={source.key}>{sourceDetails(source)}</div>
+                      ))}
                     <CollapsibleContent>
                       {sections.map(({ source, rows: sourceRows }) => (
                         <div key={source.key}>
-                          {split && (
-                            <div className="group/heading mt-1 flex min-w-0 items-center gap-1 py-0.5 pr-0.5 pl-2">
-                              <ComputerLabel
-                                name={source.environmentName}
-                                icon={source.environmentIcon}
-                                className="flex-1"
-                              />
-                              {reconnecting(source) && (
-                                <ProjectReconnectingBadge
-                                  environmentName={source.environmentName}
-                                />
-                              )}
-                              {actions(source)}
-                            </div>
-                          )}
-                          {source.saved && (
-                            <p
-                              role="status"
-                              className="px-2 py-1.5 text-2xs text-muted-foreground"
-                            >
-                              Computer unavailable
-                            </p>
-                          )}
-                          {!source.saved && !source.project.available && (
-                            <div className="flex flex-col gap-2 px-2 py-1.5">
-                              <p
-                                role="status"
-                                className="text-2xs text-muted-foreground"
-                              >
-                                {projectUnavailableMessage(source.project)}
-                              </p>
-                              <div className="flex flex-wrap gap-1">
-                                {['Reconnect', 'Choose folder'].map((label) => (
-                                  <Button
-                                    key={label}
-                                    variant="outline"
-                                    size="xs"
-                                    onClick={() =>
-                                      void openProjectDialog.open({
-                                        payload: {
-                                          remote: remoteId(
-                                            source.connection.environmentId,
-                                          ),
-                                          project: source.project,
-                                          ...(label === 'Reconnect' &&
-                                          projectPath(source.project)
-                                            ? {
-                                                path: projectPath(
-                                                  source.project,
-                                                ),
-                                              }
-                                            : {}),
-                                        },
-                                      })
-                                    }
-                                  >
-                                    {label}
-                                  </Button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
+                          {sourceDetails(source)}
                           {sourceRows.length > 0 && (
                             <SidebarMenu className="gap-0">
                               {sourceRows.map((entry) =>
                                 row(entry, {
                                   showEnvironment: grouped,
+                                  reconnecting: compact && reconnecting(source),
                                   project: compact
                                     ? {
                                         computer,
