@@ -68,6 +68,7 @@ export function ReviewCodeDocument({
   toolbar,
   footer,
   column = false,
+  folded = false,
   gutters,
   fullHeight = false,
   windowLimit,
@@ -82,6 +83,7 @@ export function ReviewCodeDocument({
   focus?: Readonly<Record<string, readonly LineSpan[]>>;
   header?: (controls: CodeHeaderControls) => ReactNode;
   column?: boolean;
+  folded?: boolean | undefined;
   fullHeight?: boolean | undefined;
   windowLimit?: number | undefined;
   headerActions?: ReactNode;
@@ -325,7 +327,12 @@ export function ReviewCodeDocument({
         )
       : undefined;
 
-  if (quiet && entries.length === 0 && (diffs.pending || untracked.pending))
+  if (
+    quiet &&
+    !folded &&
+    entries.length === 0 &&
+    (diffs.pending || untracked.pending)
+  )
     return <ReservedCode count={items.length} />;
   return (
     <CodeDocument
@@ -351,6 +358,7 @@ export function ReviewCodeDocument({
       listed={listed}
       paths={items.map((item) => item.path)}
       column={column}
+      folded={folded}
       {...(gutters === undefined ? {} : { gutters })}
       {...(footer ? { footer } : {})}
       {...(documentHeader ? { header: documentHeader } : {})}

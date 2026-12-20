@@ -61,6 +61,7 @@ export type DocumentHeading = {
   titleLabel: string;
   after?: ReactNode;
   embedded?: boolean;
+  folded?: boolean;
   leading?: ReactNode;
 };
 
@@ -353,7 +354,13 @@ function BranchDiffs({
   const uncommitted = overview?.changes.length ?? 0;
   const [first] = items;
   const singleHeader = heading !== undefined;
-  if (interaction.quiet === true && entries.length === 0 && diffs.pending)
+  const folded = heading?.folded === true;
+  if (
+    interaction.quiet === true &&
+    !folded &&
+    entries.length === 0 &&
+    diffs.pending
+  )
     return <ReservedCode count={reached.length} />;
 
   return (
@@ -363,6 +370,7 @@ function BranchDiffs({
         fullHeight={fullHeight}
         disableFileHeader={single}
         column={!single}
+        folded={folded}
         gutters={!single && heading?.embedded !== true}
         scope={scope}
         context={context}
@@ -448,12 +456,14 @@ function BranchDiffs({
           />
         )}
       />
-      <ReadMoreFiles
-        more={more}
-        total={items.length}
-        pending={diffs.pending}
-        onReadMore={() => setShown(shown + DIFF_WINDOW_FILES)}
-      />
+      {!folded && (
+        <ReadMoreFiles
+          more={more}
+          total={items.length}
+          pending={diffs.pending}
+          onReadMore={() => setShown(shown + DIFF_WINDOW_FILES)}
+        />
+      )}
     </div>
   );
 }

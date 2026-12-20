@@ -96,6 +96,7 @@ type Props = {
   collapsible?: boolean;
   range?: ReviewRange;
   column?: boolean;
+  folded?: boolean | undefined;
   gutters?: boolean;
   comments?: boolean;
 };
@@ -169,6 +170,7 @@ function CodeSurface({
   compactHeight = false,
   collapsible = false,
   column = false,
+  folded = false,
   gutters = column,
   range,
   onToggleReviewed,
@@ -471,7 +473,7 @@ function CodeSurface({
       {collapseLabel}
     </Button>
   );
-  const collapseControl = entries.length > 1 ? collapseButton : null;
+  const collapseControl = entries.length > 1 && !folded ? collapseButton : null;
   const paneFile =
     interaction.toolbarTarget !== undefined &&
     /^(file|review-file|review-change|change|branch):/.test(interaction.entry);
@@ -563,7 +565,7 @@ function CodeSurface({
           }}
         />
       )}
-      {staleSelection && (
+      {staleSelection && !folded && (
         <p
           role="status"
           className="absolute bottom-3 left-3 z-10 rounded-lg border bg-popover p-2 text-xs"
@@ -572,6 +574,7 @@ function CodeSurface({
         </p>
       )}
       {discard &&
+        !folded &&
         selectedEntry?.discardScope &&
         selectedEntry.current !== false && (
           <div className="absolute bottom-3 left-3 z-10 rounded-lg border bg-popover p-2">
@@ -595,28 +598,30 @@ function CodeSurface({
               {collapseControl}
             </div>
           )}
-      {entries.length === 0 && (header || headerActions || footer) && (
-        <div
-          className={cn(
-            'min-h-0 flex-1 overflow-auto',
-            gutters && CODE_GUTTERS,
-          )}
-          data-testid="empty-code-document"
-        >
-          {headerLeading && (
-            <div className="flex items-center gap-1 px-3.5 py-2">
-              {headerLeading}
-            </div>
-          )}
-          {renderHeader?.()}
-          {footer?.()}
-          {!paneFile && headerActions && (
-            <div className="flex justify-end px-3.5 py-2">
-              <ButtonGroup>{headerActions}</ButtonGroup>
-            </div>
-          )}
-        </div>
-      )}
+      {!folded &&
+        entries.length === 0 &&
+        (header || headerActions || footer) && (
+          <div
+            className={cn(
+              'min-h-0 flex-1 overflow-auto',
+              gutters && CODE_GUTTERS,
+            )}
+            data-testid="empty-code-document"
+          >
+            {headerLeading && (
+              <div className="flex items-center gap-1 px-3.5 py-2">
+                {headerLeading}
+              </div>
+            )}
+            {renderHeader?.()}
+            {footer?.()}
+            {!paneFile && headerActions && (
+              <div className="flex justify-end px-3.5 py-2">
+                <ButtonGroup>{headerActions}</ButtonGroup>
+              </div>
+            )}
+          </div>
+        )}
       {compactHeight && entries[0] && (
         <div className="flex min-h-10 shrink-0 items-center gap-2 border-b bg-muted px-2 py-1">
           <TruncatedText
@@ -625,7 +630,7 @@ function CodeSurface({
           />
         </div>
       )}
-      {entries.length > 0 && (
+      {!folded && entries.length > 0 && (
         <CodeView
           ref={(handle) => {
             if (!handle) return;

@@ -1197,3 +1197,49 @@ test('Review draws the changed files in view, the rest as the developer scrolls,
     await browserPage.viewport(414, 896);
   }
 });
+
+for (const scope of ['branch', 'uncommitted'])
+  test(`folding the ${scope} changes keeps an unsent comment and the keyboard on the fold button`, async ({
+    repo,
+    render,
+    reviewLayout,
+  }) => {
+    await browserPage.viewport(1280, 896);
+    try {
+      await repo.branch('fold-base');
+      await repo.branch('fold-feature');
+      await repo.switch('fold-feature');
+      await repo.write('folded.md', 'Folded line one\nFolded line two\n');
+      if (scope === 'branch') await repo.commit('Add the folded file');
+      const page = (await render.route('/?base=refs%2Fheads%2Ffold-base')).page;
+      const section = page.getByRole('region', {
+        name: `Every changed file: ${scope}`,
+        exact: true,
+      });
+      const line = section.getByText('Folded line two', { exact: true });
+      await line.hover();
+      await reviewLayout.pressGutterUtility();
+      const composer = section.getByRole('textbox', {
+        name: 'New comment',
+        exact: true,
+      });
+      await composer.fill('Keep this note while folded');
+      const collapse = section.getByRole('button', {
+        name: `Collapse ${scope} changes`,
+        exact: true,
+      });
+      await collapse.click();
+      const expand = section.getByRole('button', {
+        name: `Expand ${scope} changes`,
+        exact: true,
+      });
+      await expect.element(expand).toHaveFocus();
+      await expect.element(line).not.toBeInTheDocument();
+      await userEvent.keyboard('{Enter}');
+      await expect.element(line).toBeVisible();
+      await expect.element(composer).toHaveValue('Keep this note while folded');
+      await expect.element(collapse).toHaveFocus();
+    } finally {
+      await browserPage.viewport(414, 896);
+    }
+  });

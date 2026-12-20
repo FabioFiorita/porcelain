@@ -444,6 +444,7 @@ export function PlainChangesDocument({
           ? { paths: shown.map((item) => item.path) }
           : {})}
         column
+        folded={heading?.folded}
         gutters={heading?.embedded !== true}
         {...(heading
           ? {
@@ -489,7 +490,7 @@ export function PlainChangesDocument({
               ),
             })}
       />
-      {onReadMore && (
+      {onReadMore && !heading?.folded && (
         <ReadMoreFiles
           more={changes.length - shown.length}
           total={changes.length}
