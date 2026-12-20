@@ -1,3 +1,5 @@
+import { Schema } from 'effect';
+
 export type DeviceRoute = 'loopback' | 'lan' | 'tailnet' | 'tunnel';
 
 export type Device = {
@@ -38,3 +40,41 @@ export type DeviceManagementPermission = {
 };
 
 export type DeviceWaysInPermission = { device: StoredDevice; allowed: boolean };
+
+export type Viewer = { kind: 'owner' } | { kind: 'device'; deviceId: string };
+
+export type AuthenticateDeviceInput = {
+  credential: string;
+  route: DeviceRoute;
+  address?: string | undefined;
+};
+
+export type AuthenticatedDevice = { deviceId: string };
+
+export type AuthenticateDeviceResult =
+  | { kind: 'authenticated'; deviceId: string }
+  | { kind: 'refused' };
+
+export type AuthenticateDeviceOptions = { unusedLifetimeMs: number };
+
+export type RevokeDeviceInput = { id: string };
+
+export type RevokeDeviceResult = { kind: 'revoked' } | { kind: 'not-revoked' };
+
+export type SetDeviceTrustInput = { id: string; trusted: boolean };
+
+export type SetDeviceTrustResult = { id: string; trusted: boolean };
+
+const setManagementPermissionSchema = Schema.Struct({
+  id: Schema.String,
+  allowed: Schema.Boolean,
+});
+export type SetManagementPermissionInput =
+  typeof setManagementPermissionSchema.Type;
+export type SetManagementPermissionResult =
+  typeof setManagementPermissionSchema.Type;
+
+export type DesktopSession = {
+  deviceId: string;
+  secretHash: string;
+};

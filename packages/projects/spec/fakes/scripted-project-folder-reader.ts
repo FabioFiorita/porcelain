@@ -4,7 +4,7 @@ import type {
   ProjectFolderRead,
   ReadProjectFolderInput,
 } from '../../src/models/project-folder.ts';
-import type { ProjectFolderReader } from '../../src/ports/project-folder-reader.ts';
+import type { ProjectFolderReader } from '../../src/ports/project-folder.ts';
 
 export class ScriptedProjectFolderReader implements ProjectFolderReader {
   private readonly reads = new Map<string, ProjectFolderRead>();

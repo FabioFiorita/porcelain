@@ -3,8 +3,8 @@ import { DeviceNotFoundError } from '../errors/device-not-found-error.ts';
 import type {
   SetDeviceTrustInput,
   SetDeviceTrustResult,
-} from '../models/set-device-trust.ts';
-import { DeviceStore } from '../ports/device-store.ts';
+} from '../models/device.ts';
+import { DeviceStore } from '../ports/device.ts';
 import { deviceRevoked } from '../rules/device-activity.ts';
 
 export class SetDeviceTrustService extends Context.Service<

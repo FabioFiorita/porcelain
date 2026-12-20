@@ -5,7 +5,7 @@ import type {
   ConfiguredReviewGitSettings,
   SaveReviewGitSettingsInput,
 } from '../models/review-git-settings.ts';
-import { DeviceStore } from '../ports/device-store.ts';
+import { DeviceStore } from '../ports/device.ts';
 import { ReviewGitSettingsStore } from '../ports/review-git-settings-store.ts';
 import { deviceTrusted } from '../rules/device-activity.ts';
 import { savedReviewGitSettings } from '../rules/review-git-settings.ts';

@@ -1,19 +1,19 @@
-import { GenerateCommitDraftOptions } from '../ports/generate-commit-draft-options.ts';
+import {
+  GenerateCommitDraftOptions,
+  CommitDraftSource,
+} from '../ports/commit-draft.ts';
 import { Effect, Context, Layer } from 'effect';
 import { CommitGenerationFailedError } from '../errors/commit-generation-failed-error.ts';
 import { CommitGroupsMismatchError } from '../errors/commit-groups-mismatch-error.ts';
 import { CommitToolFailedError } from '../errors/commit-tool-failed-error.ts';
 import { CommitToolMissingError } from '../errors/commit-tool-missing-error.ts';
 import { UnsupportedCommitModelError } from '../errors/unsupported-commit-model-error.ts';
-import {
-  type CommitDraftGeneration,
-  type CommitGroup,
+import type {
+  CommitDraftGeneration,
+  CommitGroup,
+  GenerateCommitDraftInput,
+  GenerateCommitDraftResult,
 } from '../models/commit-draft.ts';
-import {
-  type GenerateCommitDraftInput,
-  type GenerateCommitDraftResult,
-} from '../models/generate-commit-draft.ts';
-import { CommitDraftSource } from '../ports/commit-draft-source.ts';
 import { commitGroupsCoverSelection } from '../rules/commit-groups-cover-selection.ts';
 
 export class GenerateCommitDraftService extends Context.Service<

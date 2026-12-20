@@ -1,4 +1,7 @@
-import { IssueLiveTicketOptions } from '../ports/issue-live-ticket-options.ts';
+import {
+  IssueLiveTicketOptions,
+  LiveTicketStore,
+} from '../ports/live-ticket.ts';
 import { Redacted, Effect, Context, Layer, Clock, DateTime } from 'effect';
 import { IdSource, SecretSource } from '@porcelain/kernel/ports';
 import { instantAfter, sha256Hex } from '@porcelain/kernel/rules';
@@ -7,8 +10,7 @@ import { TooManyLiveTicketsError } from '../errors/too-many-live-tickets-error.t
 import type {
   IssueLiveTicketInput,
   IssueLiveTicketResult,
-} from '../models/issue-live-ticket.ts';
-import { LiveTicketStore } from '../ports/live-ticket-store.ts';
+} from '../models/live-ticket.ts';
 import { credential } from '../rules/credential.ts';
 import { liveTicketIssued } from '../rules/live-tickets.ts';
 

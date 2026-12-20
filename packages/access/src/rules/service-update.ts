@@ -1,10 +1,9 @@
-import type { ServiceUpdateAuthority } from '../models/authorize-service-update.ts';
 import type {
+  ServiceUpdateAuthority,
   ServiceUpdateRefusal,
   ServiceUpdateState,
   ServiceUpdateTarget,
 } from '../models/service-update.ts';
-
 export function serviceUpdateRefusal(
   state: ServiceUpdateState,
   target: ServiceUpdateTarget | undefined,

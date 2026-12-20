@@ -4,8 +4,8 @@ import { RepositoryUnavailableError } from '@porcelain/kernel/errors';
 import {
   type InspectProjectRepositoryInput,
   type InspectProjectRepositoryResult,
-} from '../models/inspect-project-repository.ts';
-import { ProjectRepositoryReader } from '../ports/project-repository-reader.ts';
+} from '../models/project.ts';
+import { ProjectRepositoryReader } from '../ports/project.ts';
 
 export class InspectProjectRepositoryService extends Context.Service<
   InspectProjectRepositoryService,

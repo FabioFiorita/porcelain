@@ -1,9 +1,9 @@
 import { Effect } from 'effect';
 import { WorktreeNotFoundError } from '@porcelain/kernel/errors';
 import { WorktreeUnavailableError } from '../errors/worktree-unavailable-error.ts';
-import type { CheckWorktreeInput } from '../models/check-worktree.ts';
-import type { InventoryStore } from '../ports/inventory-store.ts';
-import type { WorktreeCatalogStore } from '../ports/worktree-catalog-store.ts';
+import type { CheckWorktreeInput } from '../models/worktree.ts';
+import type { InventoryStore } from '../ports/project.ts';
+import type { WorktreeCatalogStore } from '../ports/worktree.ts';
 import { checkedWorktree } from '../rules/checked-worktree.ts';
 
 export const lookupCheckedWorktree = Effect.fn(

@@ -2,8 +2,8 @@ import { Effect, Context, Layer } from 'effect';
 import {
   type ListKnownWorktreesInput,
   type ListKnownWorktreesResult,
-} from '../models/list-known-worktrees.ts';
-import { WorktreeCatalogStore } from '../ports/worktree-catalog-store.ts';
+} from '../models/worktree.ts';
+import { WorktreeCatalogStore } from '../ports/worktree.ts';
 import { unavailableWorktrees } from '../rules/unavailable-worktrees.ts';
 
 export class ListKnownWorktreesService extends Context.Service<

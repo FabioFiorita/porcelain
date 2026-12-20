@@ -11,10 +11,10 @@ import { MissingUpstreamExpectationError } from '../errors/missing-upstream-expe
 import {
   type AcceptGitActionInput,
   type AcceptGitActionResult,
-} from '../models/accept-git-action.ts';
-import { type GitActionProblem } from '../models/git-action-problem.ts';
+} from '../models/git-action-run.ts';
+import { type GitActionProblem } from '../models/git-action-outcome.ts';
 import { type GitActionReceipt } from '../models/git-action-receipt.ts';
-import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
+import { GitActionReceiptStore } from '../ports/git-action.ts';
 import { gitActionProblem } from '../rules/git-action-problem.ts';
 import { gitActionReceiptView } from '../rules/git-action-receipt-view.ts';
 import { gitActionTarget } from '../rules/git-action-target.ts';

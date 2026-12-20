@@ -1,7 +1,7 @@
 import { Effect, Context, Layer } from 'effect';
-import { type ForgetProjectRecordsInput } from '../models/find-project.ts';
-import { FilePreferenceStore } from '../ports/file-preference-store.ts';
-import { WorktreePresenceStore } from '../ports/worktree-presence-store.ts';
+import { type ForgetProjectRecordsInput } from '../models/project.ts';
+import { FilePreferenceStore } from '../ports/file-preference.ts';
+import { WorktreePresenceStore } from '../ports/worktree.ts';
 
 export class ForgetProjectRecordsService extends Context.Service<
   ForgetProjectRecordsService,

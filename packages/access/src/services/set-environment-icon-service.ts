@@ -2,9 +2,8 @@ import { Effect, Context, Layer } from 'effect';
 import type {
   ChosenEnvironmentLabel,
   EnvironmentLabel,
-} from '../models/environment-label.ts';
-import { EnvironmentLabelStore } from '../ports/environment-label-store.ts';
-import { HostNameReader } from '../ports/host-name-reader.ts';
+} from '../models/environment.ts';
+import { EnvironmentLabelStore, HostNameReader } from '../ports/environment.ts';
 import { environmentLabel } from '../rules/environment-label.ts';
 
 export class SetEnvironmentIconService extends Context.Service<

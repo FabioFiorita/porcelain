@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import type { Viewer } from './viewer.ts';
+import type { Viewer } from './device.ts';
 
 export const reviewGitSettingsSchema = Schema.Struct({
   pullStrategy: Schema.Literals(['merge', 'rebase']),

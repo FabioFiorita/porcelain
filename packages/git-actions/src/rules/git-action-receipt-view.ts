@@ -1,6 +1,7 @@
-import type { GitActionReceipt } from '../models/git-action-receipt.ts';
-import type { GitActionReceiptView } from '../models/git-action-receipt-view.ts';
-
+import type {
+  GitActionReceipt,
+  GitActionReceiptView,
+} from '../models/git-action-receipt.ts';
 export function gitActionReceiptView(
   receipt: GitActionReceipt,
 ): GitActionReceiptView {

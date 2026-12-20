@@ -2,13 +2,13 @@ import { Effect, Context, Layer } from 'effect';
 import { ProjectNotFoundError } from '../errors/project-not-found-error.ts';
 import { ProjectReconnectionRefusedError } from '../errors/project-reconnection-refused-error.ts';
 import { IdSource } from '@porcelain/kernel/ports';
-import {
-  type RegisterProjectInput,
-  type RegisterProjectResult,
-} from '../models/register-project.ts';
-import { type RegisteredProject } from '../models/project.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
-import { WorktreePresenceStore } from '../ports/worktree-presence-store.ts';
+import type {
+  RegisterProjectInput,
+  RegisterProjectResult,
+  RegisteredProject,
+} from '../models/project.ts';
+import { InventoryStore } from '../ports/project.ts';
+import { WorktreePresenceStore } from '../ports/worktree.ts';
 import { deriveProjectName } from '../rules/derive-project-name.ts';
 import { nextPosition } from '../rules/next-position.ts';
 import { parentFolder } from '../rules/parent-folder.ts';

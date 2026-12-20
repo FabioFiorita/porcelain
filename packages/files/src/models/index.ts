@@ -1,20 +1,26 @@
-export type { DirectoryEntry, EntryKind } from './directory-entry.ts';
-export type { DirectoryRead, DirectoryReadInput } from './directory-read.ts';
-export type { FileEdit } from './file-edit.ts';
-export type { ReadFailure, WriteFailure } from './file-failure.ts';
-export type { FileLocation } from './file-location.ts';
-export type { FileRead, FileReadInput, TextRead } from './file-read.ts';
 export type {
+  DirectoryEntry,
+  EntryKind,
+  DirectoryRead,
+  DirectoryReadInput,
+  IgnoredEntriesReadInput,
+} from './directory.ts';
+export type {
+  FileEdit,
+  ReadFailure,
+  WriteFailure,
+  FileLocation,
+  FileRead,
+  FileReadInput,
+  TextRead,
   EntryCopyInput,
   EntryCreateInput,
   EntryMoveInput,
   FileWrite,
   FileWriteInput,
-} from './file-write.ts';
-export type { IgnoredEntriesReadInput } from './ignored-entries-read.ts';
+} from './file.ts';
 export type {
   WorktreePathsRead,
   WorktreePathsReadInput,
-} from './worktree-paths-read.ts';
-export type { PreviewFile } from './preview-file.ts';
-export type { ReadPreviewAssetsResult } from './read-preview-assets.ts';
+} from './worktree-paths.ts';
+export type { PreviewFile, ReadPreviewAssetsResult } from './preview.ts';

@@ -1,4 +1,4 @@
-import type { RequestAuthority } from '../models/request-authority.ts';
+import type { RequestAuthority } from '../models/requests.ts';
 import { canonicalHostname } from './host-policy.ts';
 
 const DEFAULT_PORTS: Record<string, string> = { http: '80', https: '443' };

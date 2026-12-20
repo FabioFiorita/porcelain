@@ -1,4 +1,4 @@
-export type ProjectLocation = { name: string; path: string };
+type ProjectLocation = { name: string; path: string };
 
 export type FolderEntry = ProjectLocation & { symbolicLink: boolean };
 
@@ -17,3 +17,15 @@ export type ProjectFolderRead =
   | { kind: 'missing' }
   | { kind: 'unreadable' }
   | { kind: 'unsupported-name' };
+
+export type BrowseProjectFoldersInput = { path?: string | undefined };
+
+export type BrowseProjectFoldersResult = {
+  path: string;
+  parent: string | undefined;
+  directories: ProjectLocation[];
+  repository: boolean;
+  truncated: boolean;
+};
+
+export type BrowseProjectFoldersOptions = { home: string; maxEntries: number };

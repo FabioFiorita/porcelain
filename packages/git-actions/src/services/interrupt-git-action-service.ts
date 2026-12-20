@@ -3,8 +3,8 @@ import { GitActionNotFoundError } from '../errors/git-action-not-found-error.ts'
 import {
   type InterruptGitActionInput,
   type InterruptGitActionResult,
-} from '../models/interrupt-git-action.ts';
-import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
+} from '../models/git-action-receipt.ts';
+import { GitActionReceiptStore } from '../ports/git-action.ts';
 import { gitActionReceiptView } from '../rules/git-action-receipt-view.ts';
 import { interruptedReceipt } from '../rules/interrupted-receipt.ts';
 

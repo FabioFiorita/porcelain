@@ -1,5 +1,9 @@
 import { requireDeviceDetail } from './require-device-detail.ts';
-import { IssuePairingOptions } from '../ports/issue-pairing-options.ts';
+import {
+  IssuePairingOptions,
+  PairingGrantStore,
+  PairingReachReader,
+} from '../ports/pairing.ts';
 import { Redacted, Effect, Context, Layer, Clock, DateTime } from 'effect';
 import { IdSource, SecretSource } from '@porcelain/kernel/ports';
 import { instantAfter, sha256Hex } from '@porcelain/kernel/rules';
@@ -9,10 +13,8 @@ import type {
   IssuedPairingGrant,
   IssuePairingInput,
   IssuePairingResult,
-} from '../models/issue-pairing.ts';
-import type { PairingGrant } from '../models/pairing-grant.ts';
-import { PairingGrantStore } from '../ports/pairing-grant-store.ts';
-import { PairingReachReader } from '../ports/pairing-reach-reader.ts';
+  PairingGrant,
+} from '../models/pairing.ts';
 import { credential } from '../rules/credential.ts';
 import { validLabel } from '../rules/device-details.ts';
 import { pairingAddressReachable } from '../rules/host-policy.ts';

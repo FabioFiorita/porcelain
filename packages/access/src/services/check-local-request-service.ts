@@ -2,7 +2,7 @@ import { Effect, Context, Layer } from 'effect';
 import type {
   CheckLocalRequestInput,
   CheckLocalRequestResult,
-} from '../models/check-local-request.ts';
+} from '../models/requests.ts';
 import { localRequest } from '../rules/local-request.ts';
 
 export class CheckLocalRequestService extends Context.Service<

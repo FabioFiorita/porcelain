@@ -3,8 +3,8 @@ import { ProjectNotFoundError } from '../errors/project-not-found-error.ts';
 import {
   type RenameProjectInput,
   type RenameProjectResult,
-} from '../models/rename-project.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
+} from '../models/project.ts';
+import { InventoryStore } from '../ports/project.ts';
 
 export class RenameProjectService extends Context.Service<
   RenameProjectService,

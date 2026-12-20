@@ -2,8 +2,8 @@ import { Context, Effect, Layer } from 'effect';
 import type {
   BranchArchiveTarget,
   ArchivePullRequestResponse,
-} from '../models/archive-branch.ts';
-import { BranchArchiver } from '../ports/branch-archiver.ts';
+} from '../models/pull-request.ts';
+import { BranchArchiver } from '../ports/pull-request.ts';
 import { BranchArchiveRefusedError } from '../errors/branch-archive-refused-error.ts';
 type Input = Omit<
   BranchArchiveTarget,

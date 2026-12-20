@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import type { StoredDevice } from '../../src/models/device.ts';
-import type { DeviceStore } from '../../src/ports/device-store.ts';
+import type { DeviceStore } from '../../src/ports/device.ts';
 
 type Sighting = Pick<StoredDevice, 'lastSeenAt' | 'lastSeenAddress'>;
 

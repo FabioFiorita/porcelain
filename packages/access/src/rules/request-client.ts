@@ -2,7 +2,7 @@ import type { DeviceRoute } from '../models/device.ts';
 import type {
   IdentifyRequestClientInput,
   RequestClient,
-} from '../models/identify-request-client.ts';
+} from '../models/requests.ts';
 import type { TailnetProxy } from '../models/remote-access.ts';
 import {
   canonicalHostname,

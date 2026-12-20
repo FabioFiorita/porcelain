@@ -2,8 +2,8 @@ import { Effect } from 'effect';
 import type {
   ProjectRepository,
   RepositoryLocation,
-} from '../../src/models/project-repository.ts';
-import type { ProjectRepositoryReader } from '../../src/ports/project-repository-reader.ts';
+} from '../../src/models/project.ts';
+import type { ProjectRepositoryReader } from '../../src/ports/project.ts';
 
 export class ScriptedProjectRepositoryReader implements ProjectRepositoryReader {
   private readonly repositories: ReadonlyMap<string, ProjectRepository>;

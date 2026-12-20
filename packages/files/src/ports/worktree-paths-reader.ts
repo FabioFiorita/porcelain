@@ -3,7 +3,7 @@ import { type Effect, Context } from 'effect';
 import {
   type WorktreePathsRead,
   type WorktreePathsReadInput,
-} from '../models/worktree-paths-read.ts';
+} from '../models/worktree-paths.ts';
 
 export interface WorktreePathsReader {
   read(

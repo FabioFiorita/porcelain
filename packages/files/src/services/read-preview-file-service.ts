@@ -1,9 +1,11 @@
 import type { WorktreeRead } from '@porcelain/effects/worktree';
 import { isRelativePath } from '@porcelain/kernel/rules';
 import { Context, Effect, Layer, type Scope } from 'effect';
-import type { PreviewFile } from '../models/preview-file.ts';
-import { PreviewFileReader } from '../ports/preview-file-reader.ts';
-import { ReadPreviewAssetsOptions } from '../ports/read-preview-assets-options.ts';
+import type { PreviewFile } from '../models/preview.ts';
+import {
+  PreviewFileReader,
+  ReadPreviewAssetsOptions,
+} from '../ports/preview.ts';
 import { assetMediaType } from '../rules/asset-media-type.ts';
 
 export class ReadPreviewFileService extends Context.Service<

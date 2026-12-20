@@ -1,4 +1,4 @@
-import type { ListedWorktree } from '../models/listed-worktree.ts';
+import type { ListedWorktree } from '../models/worktree.ts';
 
 export function sameWorktree(
   checked: ListedWorktree,

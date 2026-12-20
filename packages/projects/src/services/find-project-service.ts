@@ -2,8 +2,8 @@ import { Effect, Context, Layer } from 'effect';
 import {
   type FindProjectInput,
   type FindProjectResult,
-} from '../models/find-project.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
+} from '../models/project.ts';
+import { InventoryStore } from '../ports/project.ts';
 
 export class FindProjectService extends Context.Service<
   FindProjectService,

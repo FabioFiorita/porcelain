@@ -1,10 +1,12 @@
-import { RecordGitActionProgressOptions } from '../ports/record-git-action-progress-options.ts';
+import {
+  RecordGitActionProgressOptions,
+  GitActionReceiptStore,
+} from '../ports/git-action.ts';
 import { Effect, Context, Layer } from 'effect';
 import {
   type RecordGitActionProgressInput,
   type RecordGitActionProgressResult,
-} from '../models/record-git-action-progress.ts';
-import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
+} from '../models/git-action-receipt.ts';
 import { gitActionReceiptView } from '../rules/git-action-receipt-view.ts';
 
 export class RecordGitActionProgressService extends Context.Service<

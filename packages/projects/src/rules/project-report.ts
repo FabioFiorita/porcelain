@@ -1,9 +1,10 @@
 import type {
   InventoryReport,
   ProjectReport,
-} from '../models/inventory-report.ts';
-import type { Inventory, ProjectName } from '../models/project.ts';
-import type { ProjectWorktrees } from '../models/project-worktrees.ts';
+  Inventory,
+  ProjectName,
+} from '../models/project.ts';
+import type { ProjectWorktrees } from '../models/worktree.ts';
 
 function projectReport(
   project: ProjectName,

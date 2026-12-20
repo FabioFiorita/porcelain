@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import type { SelectedDiffRequest } from '../../src/models/commit-draft-evidence.ts';
-import type { SelectedDiffReader } from '../../src/ports/selected-diff-reader.ts';
+import type { SelectedDiffReader } from '../../src/ports/commit-draft.ts';
 
 export class InMemorySelectedDiffReader implements SelectedDiffReader {
   private readonly patches: Readonly<Record<string, string>>;

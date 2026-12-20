@@ -2,8 +2,8 @@ import { Context, Effect, Layer } from 'effect';
 import type {
   PullRequestWorktree,
   PullRequestWorktreeTarget,
-} from '../models/pull-request-worktree.ts';
-import { PullRequestWorktreeCreator } from '../ports/pull-request-worktree-creator.ts';
+} from '../models/pull-request.ts';
+import { PullRequestWorktreeCreator } from '../ports/pull-request.ts';
 import { PullRequestWorktreeRefusedError } from '../errors/pull-request-worktree-refused-error.ts';
 type Input = Omit<PullRequestWorktreeTarget, 'branch' | 'baseBranch'> & {
   number: number;

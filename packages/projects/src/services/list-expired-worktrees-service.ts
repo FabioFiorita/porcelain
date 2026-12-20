@@ -1,8 +1,10 @@
-import { CollectAbsentWorktreesOptions } from '../ports/collect-absent-worktrees-options.ts';
+import {
+  CollectAbsentWorktreesOptions,
+  WorktreePresenceStore,
+} from '../ports/worktree.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
-import { type RecordedWorktreesResult } from '../models/collect-absent-worktrees.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
-import { WorktreePresenceStore } from '../ports/worktree-presence-store.ts';
+import { type RecordedWorktreesResult } from '../models/worktree.ts';
+import { InventoryStore } from '../ports/project.ts';
 import { expired, recordedWorktrees } from '../rules/worktree-presence.ts';
 
 export class ListExpiredWorktreesService extends Context.Service<

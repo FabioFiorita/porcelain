@@ -1,5 +1,5 @@
 import type { StoredDevice } from '../../src/models/device.ts';
-import type { DeviceSightingStore } from '../../src/ports/device-sighting-store.ts';
+import type { DeviceSightingStore } from '../../src/ports/device.ts';
 
 export class InMemoryDeviceSightingStore implements DeviceSightingStore {
   private readonly sightings = new Map<string, StoredDevice>();

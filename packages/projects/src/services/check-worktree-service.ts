@@ -1,13 +1,15 @@
-import { CheckWorktreeOptions } from '../ports/check-worktree-options.ts';
+import {
+  CheckWorktreeOptions,
+  WorktreeCatalogStore,
+} from '../ports/worktree.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import type { WorktreeNotFoundError } from '@porcelain/kernel/errors';
 import type { WorktreeUnavailableError } from '../errors/worktree-unavailable-error.ts';
 import {
   type CheckWorktreeInput,
   type CheckWorktreeResult,
-} from '../models/check-worktree.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
-import { WorktreeCatalogStore } from '../ports/worktree-catalog-store.ts';
+} from '../models/worktree.ts';
+import { InventoryStore } from '../ports/project.ts';
 import { lookupCheckedWorktree } from './lookup-checked-worktree.ts';
 
 export class CheckWorktreeService extends Context.Service<

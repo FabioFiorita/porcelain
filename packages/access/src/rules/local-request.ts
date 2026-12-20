@@ -1,5 +1,7 @@
-import type { CheckLocalRequestInput } from '../models/check-local-request.ts';
-import type { RequestAuthority } from '../models/request-authority.ts';
+import type {
+  CheckLocalRequestInput,
+  RequestAuthority,
+} from '../models/requests.ts';
 import { canonicalHostname, isLoopbackHostname } from './host-policy.ts';
 import { effectivePort, requestAuthority } from './request-authority.ts';
 

@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import type { ListableProject } from '../../src/models/project.ts';
-import type { WorktreeListing } from '../../src/models/worktree-listing.ts';
-import type { WorktreeListingReader } from '../../src/ports/worktree-listing-reader.ts';
+import type { WorktreeListing } from '../../src/models/worktree.ts';
+import type { WorktreeListingReader } from '../../src/ports/worktree.ts';
 
 export class ScriptedWorktreeListingReader implements WorktreeListingReader {
   private readonly listings = new Map<string, WorktreeListing>();

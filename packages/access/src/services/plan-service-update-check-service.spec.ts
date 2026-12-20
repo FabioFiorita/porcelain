@@ -1,7 +1,7 @@
 import { Clock, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 import { expect, it } from 'vite-plus/test';
-import { ServiceUpdateCheckOptions } from '../ports/service-update-check-options.ts';
+import { ServiceUpdateCheckOptions } from '../ports/service-update.ts';
 import { PlanServiceUpdateCheckService } from './plan-service-update-check-service.ts';
 
 it('accepts a ten-minute-old answer for an automatic check and none for a check a person asked for', async () => {

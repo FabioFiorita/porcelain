@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from 'effect';
 import type { WaysInCaller } from '../models/ways-in.ts';
-import { DeviceStore } from '../ports/device-store.ts';
+import { DeviceStore } from '../ports/device.ts';
 import { SharingManagementRequiredError } from '../errors/sharing-management-required-error.ts';
 import { deviceRevoked } from '../rules/device-activity.ts';
 

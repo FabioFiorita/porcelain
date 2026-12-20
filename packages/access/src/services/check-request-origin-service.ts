@@ -2,9 +2,8 @@ import { Effect, Context, Layer } from 'effect';
 import type {
   CheckRequestOriginInput,
   CheckRequestOriginResult,
-} from '../models/check-request-origin.ts';
-import { RemoteAccessStore } from '../ports/remote-access-store.ts';
-import { RouteStateStore } from '../ports/route-state-store.ts';
+} from '../models/requests.ts';
+import { RemoteAccessStore, RouteStateStore } from '../ports/remote-access.ts';
 import { httpsHosts } from '../rules/remote-access.ts';
 import { requestOriginCheck } from '../rules/request-origin-check.ts';
 

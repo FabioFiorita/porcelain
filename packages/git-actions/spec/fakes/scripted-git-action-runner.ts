@@ -3,7 +3,7 @@ import type {
   GitActionRunnerOutcome,
   GitActionRunRequest,
 } from '../../src/models/git-action-run.ts';
-import type { GitActionRunner } from '../../src/ports/git-action-runner.ts';
+import type { GitActionRunner } from '../../src/ports/git-action.ts';
 
 export class ScriptedGitActionRunner implements GitActionRunner {
   private readonly answer: GitActionRunnerOutcome;

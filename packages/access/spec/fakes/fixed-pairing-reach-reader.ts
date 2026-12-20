@@ -1,5 +1,5 @@
-import type { PairingReach } from '../../src/models/pairing-reach.ts';
-import type { PairingReachReader } from '../../src/ports/pairing-reach-reader.ts';
+import type { PairingReach } from '../../src/models/pairing.ts';
+import type { PairingReachReader } from '../../src/ports/pairing.ts';
 
 export class FixedPairingReachReader implements PairingReachReader {
   private readonly reach: PairingReach;

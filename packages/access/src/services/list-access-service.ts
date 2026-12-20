@@ -1,10 +1,7 @@
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
-import type {
-  ListAccessInput,
-  ListAccessResult,
-} from '../models/list-access.ts';
-import { DeviceStore } from '../ports/device-store.ts';
-import { PairingGrantStore } from '../ports/pairing-grant-store.ts';
+import type { ListAccessInput, ListAccessResult } from '../models/pairing.ts';
+import { DeviceStore } from '../ports/device.ts';
+import { PairingGrantStore } from '../ports/pairing.ts';
 import { deviceRevoked } from '../rules/device-activity.ts';
 import { pairingGrantPending } from '../rules/pairing-grant.ts';
 

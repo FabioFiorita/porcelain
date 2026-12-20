@@ -1,7 +1,7 @@
 import type {
   ChosenEnvironmentLabel,
   EnvironmentLabel,
-} from '../models/environment-label.ts';
+} from '../models/environment.ts';
 
 export function environmentLabel(
   chosen: ChosenEnvironmentLabel,

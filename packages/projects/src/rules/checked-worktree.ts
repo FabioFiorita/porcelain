@@ -2,7 +2,7 @@ import { instantAfter } from '@porcelain/kernel/rules';
 import type {
   CheckWorktreeInput,
   WorktreeCheckAnswer,
-} from '../models/check-worktree.ts';
+} from '../models/worktree.ts';
 import type { RegisteredProject } from '../models/project.ts';
 import type {
   CatalogEntry,
