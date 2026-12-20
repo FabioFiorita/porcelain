@@ -506,7 +506,11 @@ function serverResources(
           lanDisclosure: access.managedLan.lanDisclosure,
           network,
           owner: createOwnerServer({
-            application: { ...useCases, comments: { owner: comments.owner } },
+            application: {
+              ...useCases,
+              comments: { owner: comments.owner },
+              projects: { owner: projects.owner },
+            },
             logger,
             observability,
             limits,

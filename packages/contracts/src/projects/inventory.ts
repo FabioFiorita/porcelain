@@ -11,7 +11,7 @@ import {
 import { requestParseOptions } from '../shared/http-api.ts';
 import { PATH_LENGTH, PROJECT_NAME_LENGTH } from '../shared/limits.ts';
 
-const absolutePathSchema = Schema.String.check(
+export const absolutePathSchema = Schema.String.check(
   Schema.isMinLength(1),
   Schema.isMaxLength(PATH_LENGTH),
   Schema.makeFilter(

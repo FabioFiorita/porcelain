@@ -33,6 +33,7 @@ function agentCli(
     share: (input) => record('share', input).pipe(Effect.as(0)),
     service: (input) => record('service', input),
     comments: (input) => record('comments', input),
+    open: (input) => record('open', input).pipe(Effect.as(0)),
     traceSummary: (input) => record('traceSummary', input).pipe(Effect.as(0)),
   });
   const console: Console.Console = {
@@ -261,6 +262,41 @@ it.effect('prints review comments as Markdown, or JSON with a flag', () =>
       },
     ]);
   }),
+);
+
+it.effect(
+  'opens this folder by default, or the folder or pull request link given',
+  () =>
+    Effect.gen(function* () {
+      const here = yield* agentCli(['open']);
+      const pull = yield* agentCli([
+        'open',
+        'https://github.com/example/widgets/pull/42',
+        '--print-url',
+        '--desktop',
+      ]);
+      expect([here.code, pull.code]).toEqual([0, 0]);
+      expect([...here.calls, ...pull.calls]).toEqual([
+        {
+          operation: 'open',
+          input: {
+            dataDirectory: '/home/agent/.porcelain',
+            target: '.',
+            printUrl: false,
+            desktop: false,
+          },
+        },
+        {
+          operation: 'open',
+          input: {
+            dataDirectory: '/home/agent/.porcelain',
+            target: 'https://github.com/example/widgets/pull/42',
+            printUrl: true,
+            desktop: true,
+          },
+        },
+      ]);
+    }),
 );
 
 it.effect('removes trust through the same operation with trusted false', () =>

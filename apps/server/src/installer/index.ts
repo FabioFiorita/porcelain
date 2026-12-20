@@ -6,3 +6,4 @@ export { openAppManagedUpdateRunner } from './app-managed-update-runner.ts';
 export type { CommandOutcome } from './porcelain-command.ts';
 export type { ServiceStatus } from './status.ts';
 export { isInstallerError } from './errors/installer-error.ts';
+export { openLink } from './open-link.ts';

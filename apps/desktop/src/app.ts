@@ -12,6 +12,7 @@ import {
   Scope,
 } from 'effect';
 import { LiveUpdatesApi } from '@porcelain/contracts/access';
+import { workspaceRoute } from '@porcelain/contracts/projects';
 import { HttpApiClient } from 'effect/http-api';
 import {
   app,
@@ -20,6 +21,7 @@ import {
   ipcMain,
   Menu,
   nativeTheme,
+  net,
   powerMonitor,
   screen,
   safeStorage,
@@ -53,6 +55,8 @@ import { appDocument, desktopAddress } from './rules/navigation.ts';
 import { liveAddress, liveSocketHeaders } from './rules/live-socket.ts';
 import { trustedSender } from './rules/trusted-sender.ts';
 import { rendererReadyLine } from './renderer-readiness.ts';
+import { openLink, type OpenLink } from './rules/open-link.ts';
+import { resolveOpenLink } from './adapters/open-target.ts';
 
 registerDesktopScheme();
 app.setAppLogsPath(
@@ -76,6 +80,11 @@ let closed = false;
 let actionsReady = false;
 let started = false;
 let pendingAction: DesktopAction | undefined;
+const linkArgument = (argv: readonly string[]) =>
+  argv.find((argument) => argument.startsWith('porcelain:'));
+let pendingLink: OpenLink | undefined = openLink(
+  linkArgument(process.argv.slice(1)) ?? '',
+);
 let stopServing: (() => void) | undefined;
 const runtime = ManagedRuntime.make(NodeServices.layer);
 const quit = Deferred.makeUnsafe<BrowserWindow | undefined>();
@@ -331,11 +340,60 @@ app.on('activate', () => {
     ),
   );
 });
-app.on('second-instance', () => {
-  runtime.runFork(
-    openWindow().pipe(
-      Effect.catch((error) => Effect.sync(() => failure(error))),
+const showLink = Effect.fn('showLink')(function* (link: OpenLink) {
+  const local = server;
+  if (!started || local === undefined) {
+    pendingLink = link;
+    return;
+  }
+  yield* openWindow();
+  const target = yield* resolveOpenLink(link, local, (url, init) =>
+    net.fetch(url, init),
+  ).pipe(
+    Effect.catch((error) =>
+      Effect.gen(function* () {
+        const view = window;
+        if (view !== undefined && !view.isDestroyed())
+          yield* Effect.promise(() =>
+            dialog.showMessageBox(view, {
+              type: 'info',
+              message: 'Porcelain could not open that link',
+              detail: error.message,
+            }),
+          );
+        return undefined;
+      }),
     ),
+  );
+  const view = window;
+  if (target === undefined || view === undefined || view.isDestroyed()) return;
+  yield* Effect.tryPromise(() =>
+    view.loadURL(`${desktopAddress}${workspaceRoute(target)}`),
+  ).pipe(Effect.ignore);
+});
+
+const receiveLink = Effect.fn('receiveLink')(
+  function* (value: string) {
+    const link = openLink(value);
+    if (link !== undefined) return yield* showLink(link);
+    process.stderr.write('Porcelain: ignored a link it does not open\n');
+    yield* openWindow();
+  },
+  Effect.catch((error) => Effect.sync(() => failure(error))),
+);
+
+app.on('open-url', (event, url) => {
+  event.preventDefault();
+  runtime.runFork(receiveLink(url));
+});
+app.on('second-instance', (_event, argv) => {
+  const link = linkArgument(argv);
+  runtime.runFork(
+    link === undefined
+      ? openWindow().pipe(
+          Effect.catch((error) => Effect.sync(() => failure(error))),
+        )
+      : receiveLink(link),
   );
 });
 function beginQuit(unresponsiveWindow?: BrowserWindow) {
@@ -602,6 +660,12 @@ const start = Effect.fn('start')(function* () {
     window?.webContents.send('porcelain:action', pendingAction);
     pendingAction = undefined;
   }
+  const link = pendingLink;
+  pendingLink = undefined;
+  if (link !== undefined)
+    yield* showLink(link).pipe(
+      Effect.catch((error) => Effect.sync(() => failure(error))),
+    );
 });
 
 if (!app.requestSingleInstanceLock()) {

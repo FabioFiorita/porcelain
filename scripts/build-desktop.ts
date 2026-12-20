@@ -148,6 +148,7 @@ export async function buildDesktop(
     electronVersion,
     appBundleId: 'com.fabiofiorita.porcelain',
     appCategoryType: 'public.app-category.developer-tools',
+    protocols: [{ name: 'Porcelain', schemes: ['porcelain'] }],
     ...settings.packaging,
     prune: false,
     out: output,
