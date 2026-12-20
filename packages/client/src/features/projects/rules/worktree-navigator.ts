@@ -206,14 +206,6 @@ export function navigatorRowTrailing(
     };
   return undefined;
 }
-const KEPT_END = 16;
-
-export function nameEnd(name: string) {
-  const end = name.slice(-KEPT_END);
-  const at = end.search(/[/_.-]/);
-  return at === -1 || at === end.length - 1 ? end : end.slice(at);
-}
-
 export function navigatorCardChangesLabel(changes: NavigatorChanges) {
   if (changes.state === 'unavailable') return '—';
   if (changes.state === 'loading' || changes.count === 0) return '';
@@ -335,4 +327,72 @@ export function navigatorFilterSections(
       })),
     };
   });
+}
+
+type NavigatorGroupSlot = {
+  key: string;
+  members: readonly { key: string }[];
+};
+export type NavigatorGroupPlace =
+  | 'top'
+  | { before: string }
+  | { after: string };
+
+export function navigatorGroupSlots(
+  projects: readonly { key: string; groupKey: string }[],
+): NavigatorGroupSlot[] {
+  return [...navigatorGroupsBy(projects, (project) => project.groupKey)].map(
+    ([key, members]) => ({ key, members }),
+  );
+}
+
+export function orderNavigatorGroups<Group extends NavigatorGroupSlot>(
+  groups: readonly Group[],
+  saved: readonly string[],
+): Group[] {
+  const rank = (group: Group) => {
+    const ranks = [group.key, ...group.members.map(({ key }) => key)]
+      .map((key) => saved.indexOf(key))
+      .filter((index) => index !== -1);
+    return ranks.length ? Math.min(...ranks) : saved.length;
+  };
+  return groups
+    .map((group, index) => ({ group, index, rank: rank(group) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ group }) => group);
+}
+
+export function movedNavigatorGroupOrder(
+  groups: readonly NavigatorGroupSlot[],
+  saved: readonly string[],
+  key: string,
+  place: NavigatorGroupPlace,
+): string[] {
+  const keys = orderNavigatorGroups(groups, saved)
+    .map((group) => group.key)
+    .filter((candidate) => candidate !== key);
+  const at =
+    place === 'top'
+      ? 0
+      : 'before' in place
+        ? keys.indexOf(place.before)
+        : keys.indexOf(place.after) + 1;
+  keys.splice(Math.max(at, 0), 0, key);
+  const known = new Set(
+    groups.flatMap((group) => [
+      group.key,
+      ...group.members.map((member) => member.key),
+    ]),
+  );
+  return [...keys, ...saved.filter((candidate) => !known.has(candidate))];
+}
+
+export function navigatorRowsBySource<
+  Source extends { key: string },
+  Row extends { source: { key: string } },
+>(sources: readonly Source[], rows: readonly Row[]) {
+  return sources.map((source) => ({
+    source,
+    rows: rows.filter((row) => row.source.key === source.key),
+  }));
 }

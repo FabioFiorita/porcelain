@@ -1,4 +1,7 @@
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ArrowUpToLineIcon,
   CopyIcon,
   EllipsisIcon,
   FolderMinusIcon,
@@ -7,7 +10,6 @@ import {
   PencilIcon,
   SettingsIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -15,6 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuGroup,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import {
@@ -36,16 +39,26 @@ import {
   type Project,
 } from '@porcelain/client/projects/rules';
 
+export type ProjectOrderActions = {
+  top: (() => void) | undefined;
+  up: (() => void) | undefined;
+  down: (() => void) | undefined;
+};
+
 export function ProjectActions({
   environmentId,
   environmentName,
   project,
-  icon,
+  showComputer = false,
+  order,
+  className,
 }: {
   environmentId: string | null;
   environmentName: string;
   project: Project;
-  icon?: ReactNode;
+  showComputer?: boolean;
+  order?: ProjectOrderActions | undefined;
+  className?: string | undefined;
 }) {
   const target = { project, remote: environmentId };
   const actions = [
@@ -105,6 +118,35 @@ export function ProjectActions({
       destructive: true,
     },
   ];
+  const moves = order
+    ? [
+        { label: 'Move to top', icon: ArrowUpToLineIcon, run: order.top },
+        { label: 'Move up', icon: ArrowUpIcon, run: order.up },
+        { label: 'Move down', icon: ArrowDownIcon, run: order.down },
+      ]
+    : [];
+  const item = ({
+    label,
+    icon: Icon,
+    run,
+    destructive = false,
+  }: {
+    label: string;
+    icon: typeof CopyIcon;
+    run: (() => void) | undefined;
+    destructive?: boolean;
+  }) => (
+    <DropdownMenuItem
+      key={label}
+      className="cursor-pointer"
+      destructive={destructive}
+      disabled={!run}
+      onSelect={() => run?.()}
+    >
+      <Icon />
+      {label}
+    </DropdownMenuItem>
+  );
   return (
     <DropdownMenu>
       <Tooltip hoverable={false}>
@@ -115,16 +157,19 @@ export function ProjectActions({
                 <Button
                   variant="ghost"
                   size="icon-xs"
+                  className={className}
                   aria-label={`Project actions: ${project.name} · ${environmentName}`}
                 />
               }
             />
           }
         >
-          {icon ?? <EllipsisIcon />}
+          <EllipsisIcon />
         </TooltipTrigger>
         <TooltipContent>
-          {icon ? `Project actions · ${environmentName}` : 'Project actions'}
+          {showComputer
+            ? `Project actions · ${environmentName}`
+            : 'Project actions'}
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent>
@@ -134,17 +179,17 @@ export function ProjectActions({
               {projectUnavailableMessage(project)}
             </DropdownMenuLabel>
           )}
-          {actions.map(({ label, icon: Icon, run, destructive }) => (
-            <DropdownMenuItem
-              key={label}
-              className="cursor-pointer"
-              destructive={destructive}
-              onSelect={run}
-            >
-              <Icon />
-              {label}
-            </DropdownMenuItem>
-          ))}
+          {actions.filter(({ destructive }) => !destructive).map(item)}
+        </DropdownMenuGroup>
+        {moves.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>{moves.map(item)}</DropdownMenuGroup>
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          {actions.filter(({ destructive }) => destructive).map(item)}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

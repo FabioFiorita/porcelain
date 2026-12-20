@@ -111,22 +111,35 @@ test('matching Git remotes share one project heading and keep their checkout rou
       mainCheckoutPattern(remoteProject.name, other.environment.name),
     ),
   });
-  await expect(
-    localRow.getByText(local.environment.name, { exact: true }),
-  ).toBeVisible();
-  await expect(
-    remoteRow.getByText(other.environment.name, { exact: true }),
-  ).toBeVisible();
+  for (const computer of [local.environment.name, other.environment.name]) {
+    await expect(
+      sidebar.getByRole('img', { name: `Computer: ${computer}`, exact: true }),
+    ).toHaveCount(1);
+    await expect(localRow.getByText(computer, { exact: true })).toHaveCount(0);
+    await expect(remoteRow.getByText(computer, { exact: true })).toHaveCount(0);
+  }
   const checkouts = sidebar.getByRole('button', {
     name: /, Main worktree(?:,|$)|^grouped-topic-/,
   });
-  await expect(checkouts).toHaveCount(4);
-  await expect(checkouts.nth(0)).toHaveAccessibleName(/, Main worktree(?:,|$)/);
-  await expect(checkouts.nth(1)).toHaveAccessibleName(/, Main worktree(?:,|$)/);
-  await expect(checkouts.nth(2)).toHaveAccessibleName(
-    /^grouped-topic-recent, /,
+  const sections = [
+    [localProject.name, local.environment.name, 'grouped-topic-old'],
+    [remoteProject.name, other.environment.name, 'grouped-topic-recent'],
+  ].sort(
+    ([aProject = '', aComputer = ''], [bProject = '', bComputer = '']) =>
+      aProject.localeCompare(bProject) || aComputer.localeCompare(bComputer),
   );
-  await expect(checkouts.nth(3)).toHaveAccessibleName(/^grouped-topic-old, /);
+  await expect(checkouts).toHaveCount(4);
+  for (const [
+    index,
+    [project = '', computer = '', topic],
+  ] of sections.entries()) {
+    await expect(checkouts.nth(index * 2)).toHaveAccessibleName(
+      new RegExp(mainCheckoutPattern(project, computer)),
+    );
+    await expect(checkouts.nth(index * 2 + 1)).toHaveAccessibleName(
+      new RegExp(`^${topic}, `),
+    );
+  }
   const search = sidebar.getByRole('searchbox', {
     name: 'Search worktrees',
     exact: true,
