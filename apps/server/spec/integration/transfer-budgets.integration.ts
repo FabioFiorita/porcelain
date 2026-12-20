@@ -1,15 +1,10 @@
 import { CHANGED_PATHS, COMMITS_PER_PAGE } from '@porcelain/contracts/shared';
 import { listCommitsResponseSchema } from '@porcelain/contracts/changes';
-import {
-  changesPayloadSchema,
-  COMPACT_CHANGES_ACCEPT,
-} from '@porcelain/contracts/changes';
-import {
-  readWalkthroughResponseSchema,
-  COMPACT_WALKTHROUGH_ACCEPT,
-} from '@porcelain/contracts/walkthroughs';
+import { changesPayloadSchema } from '@porcelain/contracts/changes';
+import { readWalkthroughResponseSchema } from '@porcelain/contracts/walkthroughs';
 import { Schema } from 'effect';
 import { expect } from 'vite-plus/test';
+import { CLIENT_ACCEPT } from '../kit/client-accept.ts';
 import {
   LARGE_REPOSITORY,
   seedLargeBranch,
@@ -81,7 +76,7 @@ test('a ready walkthrough of a wide branch stays within its byte budget', async 
   const walkthrough = await transferred(session, {
     method: 'GET',
     path,
-    headers: { accept: COMPACT_WALKTHROUGH_ACCEPT },
+    headers: { accept: CLIENT_ACCEPT.walkthrough },
   });
 
   expect(
@@ -107,7 +102,7 @@ test('the changes list of a worktree with more changes than it lists stays withi
   const changes = await transferred(session, {
     method: 'GET',
     path: worktreePath(session, '/changes'),
-    headers: { accept: COMPACT_CHANGES_ACCEPT },
+    headers: { accept: CLIENT_ACCEPT.changes },
   });
 
   const body = Schema.decodeUnknownSync(changesPayloadSchema)(changes.body);

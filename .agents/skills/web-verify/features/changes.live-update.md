@@ -20,7 +20,7 @@ None before a full page load: every disk write below happens while the page is o
 1. Navigate to `/`
    Expect: title "Review — repository".
 2. Click button `Side panel`
-   Expect: tabs "Files" [selected], "Changes", "History".
+   Expect: tabs "Files", "Changes" [selected], "History".
 3. Click tab `Files`
    Expect: treeitem "README.md".
 4. Right-click treeitem `README.md`
