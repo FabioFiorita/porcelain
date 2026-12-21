@@ -24,7 +24,9 @@ import {
   movedNavigatorGroupOrder,
   navigatorComputerNotices,
   navigatorEntrySelected,
+  navigatorFilterState,
   navigatorComputerSections,
+  navigatorGroupMoves,
   navigatorGroupSlots,
   orderNavigatorGroups,
   type NavigatorEntry,
@@ -165,25 +167,14 @@ export function ProjectNavigator({
   const menuOpen = menu.pathname === location.pathname && menu.open;
   const setQuery = (query: string) =>
     setState((current) => ({ ...current, query }));
-  const computerName =
-    filter.environments?.length === 1
-      ? filters
-          .find((section) => section.key === 'environments')
-          ?.items.find((item) => item.id === filter.environments?.[0])?.label
-      : undefined;
-  const filtered =
-    filter.projects !== undefined || filter.environments !== undefined;
+  const { filtered, computerName } = navigatorFilterState(filter, filters);
   const emptyTitle =
     query.trim() || filtered ? 'No matching worktrees' : 'No projects yet';
   const { setOpenMobile, isMobile } = useSidebar();
   const remoteId = (environmentId: string) =>
     environmentId === connection.environmentId ? null : environmentId;
   const notices = navigatorComputerNotices(
-    allProjects.map((source) => ({
-      environmentId: source.connection.environmentId,
-      environmentName: source.environmentName,
-      saved: source.saved === true,
-    })),
+    allProjects,
     showRemoteNotice === true ? (selected?.remote ?? undefined) : undefined,
   );
   const setShowingAll = (key: string, showingAll: boolean) =>
@@ -212,14 +203,15 @@ export function ProjectNavigator({
       ),
     );
   const orderActions = (index: number): ProjectOrderActions => {
-    const key = ordered[index]?.key;
-    const previous = ordered[index - 1]?.key;
-    const next = ordered[index + 1]?.key;
-    return {
-      top: key && previous ? () => move(key, 'top') : undefined,
-      up: key && previous ? () => move(key, { before: previous }) : undefined,
-      down: key && next ? () => move(key, { after: next }) : undefined,
-    };
+    const moves = navigatorGroupMoves(
+      allProjects,
+      preferences.projectOrder,
+      ordered.map((group) => group.key),
+      index,
+    );
+    const save = (order: string[] | undefined) =>
+      order && (() => setPreference('projectOrder', order));
+    return { top: save(moves.top), up: save(moves.up), down: save(moves.down) };
   };
   const dragSource = (key: string, name: string) => ({
     draggable: true,

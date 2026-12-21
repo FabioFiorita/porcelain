@@ -1,27 +1,33 @@
-import { Button, Toggle } from '@expo/ui/swift-ui';
+import { Button, Section, Toggle } from '@expo/ui/swift-ui';
+import { disabled } from '@expo/ui/swift-ui/modifiers';
 import { ContentMenu } from '../../../components/ui/content-menu.ios';
-import type { NavigatorScopePickerProps } from './navigator-filter-props';
+import type { NavigatorFilterMenuProps } from './navigator-filter-props';
 
-export function NavigatorScopePicker({
-  section,
+export function NavigatorFilterMenu({
   label,
+  sections,
+  filtered,
   onChange,
-}: NavigatorScopePickerProps) {
+  onClear,
+}: NavigatorFilterMenuProps) {
   return (
-    <ContentMenu label={label}>
-      {section.items.map((option) => (
-        <Toggle
-          key={option.id}
-          label={option.label}
-          isOn={option.checked}
-          onIsOnChange={() => onChange(option.next)}
-        />
+    <ContentMenu label={label} icon="filter" indicator={filtered}>
+      {sections.map((section) => (
+        <Section key={section.key} title={section.label}>
+          {section.items.map((option) => (
+            <Toggle
+              key={option.id}
+              label={option.label}
+              isOn={option.checked}
+              onIsOnChange={() => onChange(section.key, option.next)}
+            />
+          ))}
+        </Section>
       ))}
       <Button
-        label={
-          section.key === 'environments' ? 'All environments' : 'All projects'
-        }
-        onPress={() => onChange(undefined)}
+        label="Clear filters"
+        modifiers={filtered ? [] : [disabled(true)]}
+        onPress={onClear}
       />
     </ContentMenu>
   );

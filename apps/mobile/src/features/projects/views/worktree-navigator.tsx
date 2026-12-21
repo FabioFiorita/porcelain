@@ -1,4 +1,4 @@
-import { useState, type ComponentRef } from 'react';
+import { useState, type ComponentRef, type ReactNode } from 'react';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
@@ -20,9 +20,14 @@ import {
   refreshWorktreeNavigator,
 } from '@porcelain/client/projects';
 import {
+  emptyNavigatorFilter,
+  navigatorComputerNotices,
+  navigatorComputerSections,
   navigatorEntrySelected,
+  navigatorFilterState,
+  navigatorGroupMoves,
+  orderNavigatorGroups,
   type NavigatorEntry,
-  type NavigatorFilterSection,
 } from '@porcelain/client/projects/rules';
 import { remoteConnectionState } from '../../../shared/application/store';
 import {
@@ -36,20 +41,22 @@ import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Empty } from '../../../components/ui/empty';
 import { ErrorState } from '../../../components/ui/error-state';
-import { Icon, type IconName } from '../../../components/ui/icon';
-import { ItemMenu } from '../../../components/ui/item-menu';
-import { NavigatorScopePicker } from './navigator-filter';
+import type { IconName } from '../../../components/ui/icon';
+import { NavigatorFilterMenu } from './navigator-filter';
 import { Spinner } from '../../../components/ui/spinner';
+import { StatusDot } from '../../../components/ui/status-dot';
 import { Text } from '../../../components/ui/text';
+import { usePreferences } from '../../preferences';
 import { useWorkspacePickerModel } from './workspace-picker-model';
 import { useOpenComputers } from './open-computers';
-import { worktreeChecksLabel, worktreeRow } from '../rules/worktree-row';
 import { useWorktreeNavigator } from '../store';
 import { useOpenPullRequest } from './open-pull-request';
 import { useWorktreeDrawer } from './worktree-drawer';
 import { PickerNotices } from './picker-notices';
 import { useCopyPath } from '../commands/clipboard';
-import { ProjectActions } from './project-actions';
+import { ProjectActions, type ProjectOrderActions } from './project-actions';
+import { NavigatorProjectHeader } from './navigator-project-header';
+import { NavigatorWorktreeRow } from './navigator-worktree-row';
 import { savedWorktrees } from '../queries/worktree-snapshot';
 
 const environmentGlyphs: Record<EnvironmentIcon, IconName> = {
@@ -58,10 +65,6 @@ const environmentGlyphs: Record<EnvironmentIcon, IconName> = {
   server: 'server',
   cloud: 'cloud',
 };
-
-function worktreeIcon(entry: NavigatorEntry): IconName {
-  return entry.main ? 'home' : 'branch';
-}
 
 export function WorktreeNavigator({
   onOpenWorktree,
@@ -78,8 +81,10 @@ export function WorktreeNavigator({
         snapshots: savedWorktrees(remotes),
         expandSingleCheckout: true,
         groupRepositories: true,
+        summarizeCollapsed: true,
       }),
     );
+  const { preferences, setPreferences } = usePreferences();
   const retry = useAtomSet(refreshWorktreeNavigator(connections));
   const clipboard = useCopyPath();
   const router = useRouter();
@@ -157,6 +162,7 @@ export function WorktreeNavigator({
   const projectActions = (
     source: (typeof allProjects)[number],
     computer: boolean,
+    order: ProjectOrderActions | undefined,
   ) => {
     if (source.saved)
       return (
@@ -177,11 +183,38 @@ export function WorktreeNavigator({
         {...(computer
           ? { environmentIcon: environmentGlyphs[source.environmentIcon] }
           : {})}
+        order={order}
         onCopy={clipboard.copy}
       />
     );
   };
-  const entries = groups.flatMap(({ rows }) => rows);
+  const { filtered, computerName } = navigatorFilterState(filter, filters);
+  const notices = navigatorComputerNotices(allProjects, undefined);
+  const ordered = orderNavigatorGroups(groups, preferences.projectOrder).map(
+    (group) => ({
+      ...group,
+      sections: navigatorComputerSections(
+        group.rows,
+        group.computers,
+        connections[0]?.environmentId,
+      ),
+    }),
+  );
+  const orderActions = (index: number): ProjectOrderActions | undefined => {
+    if (ordered.length < 2) return undefined;
+    const moves = navigatorGroupMoves(
+      allProjects,
+      preferences.projectOrder,
+      ordered.map((group) => group.key),
+      index,
+    );
+    const save = (projectOrder: string[] | undefined) =>
+      projectOrder && (() => setPreferences({ projectOrder }));
+    return { top: save(moves.top), up: save(moves.up), down: save(moves.down) };
+  };
+  const entries = ordered.flatMap(({ sections }) =>
+    sections.flatMap(({ rows }) => rows),
+  );
   const visibleEntries = entries.filter(({ source }) => !source.saved);
   const firstSaved = entries.find(({ source }) => source.saved)?.key;
   const reveal = useScrollReveal();
@@ -196,6 +229,50 @@ export function WorktreeNavigator({
     },
     onSearch: () => searchInput.current?.focus(),
   });
+  const row = (entry: (typeof entries)[number], compact: ReactNode) => {
+    const { source } = entry;
+    const review =
+      entry.pullRequest.state === 'available' ? entry.pullRequest : undefined;
+    const firstVisible = source.saved ? firstSaved : visibleEntries[0]?.key;
+    const timing =
+      entry.key === firstVisible
+        ? mobileWorktreeLayout(source.saved === true)
+        : undefined;
+    return (
+      <Box
+        key={timing ? `${entry.key}/${timing.name}` : entry.key}
+        collapsable={false}
+        onLayout={timing?.onLayout}
+        {...(cursor.highlighted === entry.key ? { ref: reveal.row } : {})}
+      >
+        <NavigatorWorktreeRow
+          entry={entry}
+          saved={source.saved === true}
+          project={compact ? { actions: compact } : undefined}
+          selected={navigatorEntrySelected(entry, selection)}
+          highlighted={cursor.highlighted === entry.key}
+          disabled={picker.disabled || !entry.available}
+          actions={source.saved ? [] : worktreeMenu(entry)}
+          onOpen={() => {
+            cursor.claim();
+            open(entry);
+          }}
+          onOpenPullRequest={
+            review
+              ? () => {
+                  drawer.close();
+                  openPullRequest({
+                    environmentId: entry.environmentId,
+                    number: review.number,
+                    projectId: entry.projectId,
+                  });
+                }
+              : undefined
+          }
+        />
+      </Box>
+    );
+  };
   if (storage.status === 'ready' && paired.length === 0)
     return (
       <ScrollView
@@ -227,230 +304,85 @@ export function WorktreeNavigator({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         accessibilityLabel="Worktrees by project"
-        contentContainerClassName="gap-2.5 px-4 pb-6"
+        contentContainerClassName="gap-3 px-3 pb-6"
       >
-        <Input
-          ref={searchInput}
-          accessibilityLabel="Search worktrees"
-          placeholder="Search worktrees"
-          value={query}
-          onChangeText={setQuery}
-          autoCapitalize="none"
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-        />
-        <Box className="flex-row items-center" gap={2}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerClassName="items-center gap-2"
-            keyboardShouldPersistTaps="handled"
-          >
-            {filters.map((section) => (
-              <NavigatorScopePicker
-                key={section.key}
-                section={section}
-                label={scopeLabel(section)}
-                onChange={(next) =>
-                  setFilter({ ...filter, [section.key]: next })
-                }
-              />
-            ))}
-          </ScrollView>
+        <Box className="flex-row items-center" gap={1}>
+          <Box className="min-w-0 flex-1">
+            <Input
+              ref={searchInput}
+              accessibilityLabel="Search worktrees"
+              placeholder={
+                computerName ? `Search on ${computerName}` : 'Search worktrees'
+              }
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+            />
+          </Box>
+          <NavigatorFilterMenu
+            label={
+              computerName
+                ? `Filter worktrees · ${computerName}`
+                : 'Filter worktrees'
+            }
+            sections={filters}
+            filtered={filtered}
+            onChange={(key, next) => setFilter({ ...filter, [key]: next })}
+            onClear={() => setFilter(emptyNavigatorFilter)}
+          />
         </Box>
         {loadingWithoutSavedRows ||
         (initializing && allProjects.length === 0) ? (
           <Spinner />
         ) : null}
-        {groups.map(({ key, members, rows }) => {
+        {ordered.map(({ key, members, sections, summary }, index) => {
           const heading = members[0];
           if (!heading) return null;
           const grouped = key !== heading.key;
           const compact = !grouped && heading.singleCheckout;
+          const order = orderActions(index);
+          const actions = grouped
+            ? members.map((source) => projectActions(source, true, order))
+            : projectActions(heading, false, order);
           return (
-            <Box key={key} gap={2}>
+            <Box key={key} gap={0.5}>
               {!compact && (
-                <Box className="flex-row items-center" gap={1}>
-                  <Box className="min-w-0 flex-1" gap={0.5}>
-                    <Text
-                      variant="secondary"
-                      weight="semibold"
-                      numberOfLines={1}
-                      accessibilityLabel={
-                        grouped
-                          ? heading.project.name
-                          : `${heading.project.name}, ${heading.environmentName}`
-                      }
-                    >
-                      {heading.project.name}
-                    </Text>
-                    {!grouped && connections.length > 1 && (
-                      <Box
-                        className="min-w-0 flex-row items-center"
-                        gap={1}
-                        accessible
-                        accessibilityLabel={`Computer: ${heading.environmentName}`}
-                      >
-                        <Icon
-                          name={environmentGlyphs[heading.environmentIcon]}
-                          tone="muted"
-                          size="caption"
-                        />
+                <NavigatorProjectHeader
+                  name={heading.project.name}
+                  identity={
+                    grouped
+                      ? heading.project.name
+                      : `${heading.project.name} · ${heading.environmentName}`
+                  }
+                  expanded={heading.expanded}
+                  summary={summary}
+                  actions={actions}
+                  onToggle={() => setExpanded(key, !heading.expanded)}
+                />
+              )}
+              {sections.map(
+                (section) =>
+                  section.rows.length > 0 && (
+                    <Box key={section.label ?? key} gap={0.5}>
+                      {section.label ? (
                         <Text
                           variant="caption"
+                          weight="medium"
                           tone="muted"
                           numberOfLines={1}
-                          className="min-w-0 flex-1"
+                          className="px-3 pt-1"
                         >
-                          {heading.environmentName}
+                          {section.label}
                         </Text>
-                      </Box>
-                    )}
-                  </Box>
-                  {grouped
-                    ? members.map((source) => projectActions(source, true))
-                    : projectActions(heading, false)}
-                  <IconButton
-                    icon={heading.expanded ? 'down' : 'chevron'}
-                    size="sm"
-                    expanded={heading.expanded}
-                    accessibilityLabel={`${heading.expanded ? 'Collapse' : 'Expand'} ${heading.project.name}${grouped ? '' : ` · ${heading.environmentName}`}`}
-                    onPress={() => setExpanded(key, !heading.expanded)}
-                  />
-                </Box>
-              )}
-              {rows.map((entry) => {
-                const { source: project } = entry;
-                const selected = navigatorEntrySelected(entry, selection);
-                const row = worktreeRow(entry, project.saved);
-                const review =
-                  entry.pullRequest.state === 'available'
-                    ? entry.pullRequest
-                    : undefined;
-                const number = review?.number;
-                const checks = review?.checks;
-                const failed =
-                  checks?.state === 'available' && checks.result === 'failed';
-                const firstVisible = project.saved
-                  ? firstSaved
-                  : visibleEntries[0]?.key;
-                const timing =
-                  entry.key === firstVisible
-                    ? mobileWorktreeLayout(project.saved === true)
-                    : undefined;
-                const pullRequest =
-                  review && number !== undefined ? (
-                    <ButtonSurface
-                      variant="plain"
-                      size="sm"
-                      className="self-end"
-                      disabled={picker.disabled}
-                      accessibilityLabel={[
-                        `Open pull request #${number}`,
-                        entry.projectName,
-                        entry.environmentName,
-                        worktreeChecksLabel(checks),
-                      ]
-                        .filter(Boolean)
-                        .join(', ')}
-                      onPress={() => {
-                        drawer.close();
-                        openPullRequest({
-                          environmentId: entry.environmentId,
-                          number,
-                          projectId: entry.projectId,
-                        });
-                      }}
-                    >
-                      <Text accessible={false} variant="caption" tone="muted">
-                        #{number}
-                      </Text>
-                    </ButtonSurface>
-                  ) : undefined;
-                return (
-                  <Box
-                    key={timing ? `${entry.key}/${timing.name}` : entry.key}
-                    gap={1}
-                    collapsable={false}
-                    onLayout={timing?.onLayout}
-                    {...(cursor.highlighted === entry.key
-                      ? { ref: reveal.row }
-                      : {})}
-                  >
-                    <ItemMenu
-                      actions={project.saved ? [] : worktreeMenu(entry)}
-                      title={compact ? entry.projectName : row.title}
-                      {...(entry.detached ? { detail: 'Detached' } : {})}
-                      titleNumberOfLines={1}
-                      size="compact"
-                      leading={
-                        <Icon
-                          name={
-                            compact
-                              ? environmentGlyphs[project.environmentIcon]
-                              : worktreeIcon(entry)
-                          }
-                          tone="muted"
-                        />
-                      }
-                      trailing={
-                        failed ? (
-                          <Icon name="warning" tone="destructive" />
-                        ) : undefined
-                      }
-                      action={
-                        compact ? (
-                          <Box className="flex-row items-center">
-                            {pullRequest}
-                            {projectActions(project, false)}
-                          </Box>
-                        ) : (
-                          pullRequest
-                        )
-                      }
-                      selected={selected}
-                      highlighted={cursor.highlighted === entry.key}
-                      selectionTone="neutral"
-                      disabled={picker.disabled || !entry.available}
-                      accessibilityLabel={[
-                        row.accessibilityLabel,
-                        number ? worktreeChecksLabel(checks) : undefined,
-                        selected ? 'current' : undefined,
-                      ]
-                        .filter(Boolean)
-                        .join(', ')}
-                      onPress={() => {
-                        cursor.claim();
-                        open(entry);
-                      }}
-                    >
-                      {!compact && (grouped || row.branch || row.changes) && (
-                        <>
-                          {row.branch ? (
-                            <Text variant="mono" tone="muted" numberOfLines={1}>
-                              {row.branch}
-                            </Text>
-                          ) : null}
-                          {grouped && (
-                            <Text
-                              variant="caption"
-                              tone="muted"
-                              numberOfLines={1}
-                            >
-                              {entry.environmentName}
-                            </Text>
-                          )}
-                          {row.changes ? (
-                            <Text variant="caption" tone="muted">
-                              {row.changes}
-                            </Text>
-                          ) : null}
-                        </>
+                      ) : null}
+                      {section.rows.map((entry) =>
+                        row(entry, compact ? actions : undefined),
                       )}
-                    </ItemMenu>
-                  </Box>
-                );
-              })}
+                    </Box>
+                  ),
+              )}
             </Box>
           );
         })}
@@ -475,6 +407,33 @@ export function WorktreeNavigator({
           />
         ) : null}
       </ScrollView>
+      {notices.length > 0 ? (
+        <Box className="flex-row flex-wrap px-3" gap={1}>
+          {notices.map((notice) => (
+            <ButtonSurface
+              key={notice.environmentId}
+              variant="plain"
+              size="sm"
+              accessibilityLabel={`${notice.name} ${notice.state}. Manage computers`}
+              onPress={openComputers}
+            >
+              <StatusDot
+                label={notice.state}
+                tone={notice.state === 'reconnecting' ? 'warning' : 'muted'}
+              />
+              <Text
+                accessible={false}
+                variant="secondary"
+                tone="muted"
+                numberOfLines={1}
+                className="shrink"
+              >
+                {`${notice.name} ${notice.state}`}
+              </Text>
+            </ButtonSurface>
+          ))}
+        </Box>
+      ) : null}
       {AsyncResult.isFailure(clipboard.result) && (
         <ErrorState
           message={connectionErrorMessage(Cause.squash(clipboard.result.cause))}
@@ -482,25 +441,4 @@ export function WorktreeNavigator({
       )}
     </Box>
   );
-}
-
-function scopeLabel(section: NavigatorFilterSection) {
-  const labels =
-    section.key === 'environments'
-      ? {
-          none: 'No environments',
-          all: 'All environments',
-          one: 'environment',
-          many: 'environments',
-        }
-      : {
-          none: 'No projects',
-          all: 'All projects',
-          one: 'project',
-          many: 'projects',
-        };
-  const checked = section.items.filter((option) => option.checked).length;
-  if (checked === 0) return labels.none;
-  if (checked === section.items.length) return labels.all;
-  return `${checked} ${checked === 1 ? labels.one : labels.many}`;
 }

@@ -7,6 +7,9 @@ const images = {
   'review-pull-request': 'arrow.triangle.pull',
   copy: 'document.on.clipboard',
   rename: 'pencil',
+  'move-top': 'arrow.up.to.line',
+  'move-up': 'arrow.up',
+  'move-down': 'arrow.down',
   remove: 'folder.badge.minus',
 } as const;
 

@@ -133,10 +133,26 @@ it('reports each offline or reconnecting computer once', () => {
   expect(
     navigatorComputerNotices(
       [
-        { environmentId: 'mac', environmentName: 'Mac', saved: true },
-        { environmentId: 'mac', environmentName: 'Mac', saved: true },
-        { environmentId: 'beelink', environmentName: 'beelink', saved: false },
-        { environmentId: 'nas', environmentName: 'nas', saved: false },
+        {
+          connection: { environmentId: 'mac' },
+          environmentName: 'Mac',
+          saved: true,
+        },
+        {
+          connection: { environmentId: 'mac' },
+          environmentName: 'Mac',
+          saved: true,
+        },
+        {
+          connection: { environmentId: 'beelink' },
+          environmentName: 'beelink',
+          saved: false,
+        },
+        {
+          connection: { environmentId: 'nas' },
+          environmentName: 'nas',
+          saved: false,
+        },
       ],
       'beelink',
     ),

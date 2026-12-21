@@ -281,11 +281,13 @@ export function Pressable({
       role={a11y.role ?? (onPress || onLongPress ? 'button' : undefined)}
       aria-disabled={unavailable || undefined}
       tabIndex={0}
-      onClick={() => {
+      onClick={(event) => {
+        if (onPress) event.stopPropagation();
         if (!unavailable) onPress?.();
       }}
       onContextMenu={(event) => {
         event.preventDefault();
+        if (onLongPress) event.stopPropagation();
         if (!unavailable) onLongPress?.();
       }}
     >

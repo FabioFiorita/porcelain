@@ -13,17 +13,25 @@ import type { IconName } from '../../../components/ui/icon';
 import { useRemoveProject } from '../commands/project-actions';
 import { useWritesBlocked } from '../../access';
 
+export type ProjectOrderActions = {
+  top: (() => void) | undefined;
+  up: (() => void) | undefined;
+  down: (() => void) | undefined;
+};
+
 export function ProjectActions({
   connection,
   project,
   environmentName,
   environmentIcon,
+  order,
   onCopy,
 }: {
   connection: RuntimeConnection;
   project: Project;
   environmentName: string;
   environmentIcon?: IconName;
+  order?: ProjectOrderActions | undefined;
   onCopy: (path: string) => void;
 }) {
   const router = useRouter();
@@ -67,6 +75,19 @@ export function ProjectActions({
               },
             }),
         },
+        ...(order
+          ? ([
+              ['move-top', 'Move to top', order.top],
+              ['move-up', 'Move up', order.up],
+              ['move-down', 'Move down', order.down],
+            ] as const)
+          : []
+        ).map(([id, label, run]) => ({
+          id,
+          label,
+          disabled: !run,
+          onPress: () => run?.(),
+        })),
         {
           id: 'remove',
           label: 'Remove from Porcelain',

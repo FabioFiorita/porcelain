@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import { Pressable, View, type ViewProps } from 'react-native';
+import {
+  Pressable,
+  View,
+  type PressableProps,
+  type ViewProps,
+} from 'react-native';
 import { hitHeight } from './hit-target';
 import { usePressRipple } from './press-ripple';
 import { PendingContent } from './pending-content';
@@ -15,6 +20,7 @@ const sizes = {
 };
 export type ItemProps = {
   title: string;
+  titleContent?: ReactNode;
   description?: string;
   titleNumberOfLines?: number;
   titleDecoration?: 'line-through' | undefined;
@@ -35,10 +41,13 @@ export type ItemProps = {
   onLayout?: ViewProps['onLayout'];
   onLongPress?: () => void;
   accessibilityLabel?: string;
+  accessibilityActions?: PressableProps['accessibilityActions'];
+  onAccessibilityAction?: PressableProps['onAccessibilityAction'];
   testID?: string;
 };
 export function Item({
   title,
+  titleContent,
   description,
   titleNumberOfLines,
   titleDecoration,
@@ -59,6 +68,8 @@ export function Item({
   onLayout,
   onLongPress,
   accessibilityLabel,
+  accessibilityActions,
+  onAccessibilityAction,
   testID,
 }: ItemProps) {
   const busy = pending === true;
@@ -88,7 +99,9 @@ export function Item({
         <PendingContent pending={busy}>{leading}</PendingContent>
       ) : null}
       <View className="w-0 min-w-0 flex-1 shrink gap-0.5">
-        {titleTrailing || detail ? (
+        {titleContent ? (
+          titleContent
+        ) : titleTrailing || detail ? (
           <View className="w-full min-w-0 flex-row items-center gap-2">
             <Text
               variant="body"
@@ -146,11 +159,19 @@ export function Item({
         description,
         accessibilityLabel,
         hasAdditionalContent: Boolean(
-          leading || trailing || titleTrailing || detail || children,
+          leading ||
+          trailing ||
+          titleTrailing ||
+          titleContent ||
+          detail ||
+          children,
         ),
         canBeBusy: pending !== undefined,
       })}
       accessibilityState={{ selected, disabled: unavailable, busy }}
+      {...(accessibilityActions
+        ? { accessibilityActions, onAccessibilityAction }
+        : {})}
       disabled={unavailable}
       onLayout={onLayout}
       onPress={onPress}

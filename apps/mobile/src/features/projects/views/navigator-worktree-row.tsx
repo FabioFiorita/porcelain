@@ -1,0 +1,183 @@
+import { compactRelativeTime } from '@porcelain/client/history/rules';
+import { Fragment, type ReactNode } from 'react';
+import {
+  navigatorBranchParts,
+  navigatorRowSubtitle,
+  navigatorRowSummary,
+  type NavigatorEntry,
+} from '@porcelain/client/projects/rules';
+import { Box } from '../../../components/ui/box';
+import { InlineLink } from '../../../components/ui/inline-link';
+import { ItemMenu } from '../../../components/ui/item-menu';
+import type { ItemMenuProps } from '../../../components/ui/item-menu-props';
+import { Text } from '../../../components/ui/text';
+import { worktreeChecksLabel, worktreeRow } from '../rules/worktree-row';
+
+type Props = {
+  entry: NavigatorEntry;
+  saved: boolean;
+  project?: { actions: ReactNode } | undefined;
+  selected: boolean;
+  highlighted: boolean;
+  disabled: boolean;
+  actions: ItemMenuProps['actions'];
+  onOpen: () => void;
+  onOpenPullRequest: (() => void) | undefined;
+  onLayout?: ItemMenuProps['onLayout'];
+};
+
+const openPullRequestAction = 'open-pull-request';
+
+export function NavigatorWorktreeRow({
+  entry,
+  saved,
+  project,
+  selected,
+  highlighted,
+  disabled,
+  actions,
+  onOpen,
+  onOpenPullRequest,
+  onLayout,
+}: Props) {
+  const row = worktreeRow(entry, saved);
+  const review =
+    entry.pullRequest.state === 'available' ? entry.pullRequest : undefined;
+  const subtitle = navigatorRowSubtitle(entry, {
+    compact: project !== undefined,
+  });
+  const summary = navigatorRowSummary(entry, {
+    compact: project !== undefined,
+    age:
+      entry.headCommittedAt &&
+      compactRelativeTime(entry.headCommittedAt, Date.now()),
+  });
+  const { prefix, slug } = navigatorBranchParts(entry.name);
+  const pullRequestLabel =
+    review &&
+    [
+      `Open pull request #${review.number}`,
+      entry.projectName,
+      entry.environmentName,
+      worktreeChecksLabel(review.checks),
+    ]
+      .filter(Boolean)
+      .join(', ');
+  const openPullRequest = disabled ? undefined : onOpenPullRequest;
+  return (
+    <ItemMenu
+      actions={actions}
+      title={project ? entry.projectName : row.title}
+      titleContent={
+        <Box className="w-full min-w-0 flex-row items-center gap-2">
+          {project ? (
+            <Text
+              variant="body"
+              weight="semibold"
+              numberOfLines={1}
+              className="w-0 min-w-0 flex-1"
+            >
+              {entry.projectName}
+            </Text>
+          ) : (
+            <Text
+              variant="body"
+              numberOfLines={1}
+              ellipsizeMode="middle"
+              className="w-0 min-w-0 flex-1"
+            >
+              {prefix ? <Text tone="muted">{prefix}</Text> : null}
+              {slug}
+            </Text>
+          )}
+          {summary ? (
+            <Text
+              variant="caption"
+              tone="muted"
+              numberOfLines={1}
+              className="shrink-0 tabular-nums"
+            >
+              {summary}
+            </Text>
+          ) : null}
+        </Box>
+      }
+      size="compact"
+      action={project?.actions}
+      selected={selected}
+      highlighted={highlighted}
+      selectionTone="neutral"
+      disabled={disabled}
+      accessibilityLabel={[
+        row.accessibilityLabel,
+        review ? worktreeChecksLabel(review.checks) : undefined,
+        selected ? 'current' : undefined,
+      ]
+        .filter(Boolean)
+        .join(', ')}
+      {...(review && openPullRequest
+        ? {
+            accessibilityActions: [
+              { name: openPullRequestAction, label: pullRequestLabel },
+            ],
+            onAccessibilityAction: (event) => {
+              if (event.nativeEvent.actionName === openPullRequestAction)
+                openPullRequest();
+            },
+          }
+        : {})}
+      onLayout={onLayout}
+      onPress={onOpen}
+    >
+      {subtitle.length > 0 ? (
+        <Box className="w-full min-w-0 flex-row items-center gap-1">
+          {subtitle.map((part, index) => (
+            <Fragment key={part.kind}>
+              {index > 0 ? (
+                <Text
+                  accessible={false}
+                  variant="caption"
+                  tone="muted"
+                  className="shrink-0"
+                >
+                  ·
+                </Text>
+              ) : null}
+              {part.kind === 'pull-request' ? (
+                <InlineLink
+                  accessibilityLabel={pullRequestLabel ?? part.text}
+                  disabled={!openPullRequest}
+                  onPress={() => openPullRequest?.()}
+                >
+                  <Text
+                    accessible={false}
+                    variant="caption"
+                    weight={part.failed ? 'medium' : 'normal'}
+                    tone={part.failed ? 'del' : 'muted'}
+                    numberOfLines={1}
+                    className="tabular-nums"
+                  >
+                    {part.text}
+                  </Text>
+                </InlineLink>
+              ) : (
+                <Text
+                  variant="caption"
+                  tone="muted"
+                  numberOfLines={1}
+                  className={
+                    part.kind === 'title'
+                      ? 'min-w-0 shrink'
+                      : 'shrink-0 tabular-nums'
+                  }
+                >
+                  {part.text}
+                </Text>
+              )}
+            </Fragment>
+          ))}
+        </Box>
+      ) : null}
+    </ItemMenu>
+  );
+}

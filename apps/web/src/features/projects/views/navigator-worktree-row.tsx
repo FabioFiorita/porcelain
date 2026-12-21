@@ -1,13 +1,13 @@
-import { Fragment, type ReactNode, type Ref } from 'react';
 import { compactRelativeTime } from '@porcelain/client/history/rules';
+import { Fragment, type ReactNode, type Ref } from 'react';
 import {
   navigatorBranchParts,
   navigatorCardChangesLabel,
   navigatorChecksLabel,
   navigatorEntryLabel,
   navigatorRowSubtitle,
+  navigatorRowSummary,
   navigatorRowTitle,
-  navigatorUncommittedLabel,
   type NavigatorEntry,
 } from '@porcelain/client/projects/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
@@ -57,13 +57,6 @@ export function NavigatorWorktreeRow({
   const failedLabel = failed
     ? `Checks failed${review ? ` on #${review.number}` : ''}`
     : undefined;
-  const changes =
-    entry.changes.state === 'available' && entry.changes.count > 0
-      ? entry.changes.count
-      : undefined;
-  const age = entry.headCommittedAt
-    ? compactRelativeTime(entry.headCommittedAt, Date.now())
-    : undefined;
   const { prefix, slug, end } = project
     ? { prefix: '', slug: entry.projectName, end: '' }
     : navigatorBranchParts(entry.name);
@@ -73,7 +66,7 @@ export function NavigatorWorktreeRow({
     title,
     entry.name !== title ? entry.name : undefined,
     entry.path,
-    project && changes !== undefined
+    project && entry.changes.state === 'available' && entry.changes.count > 0
       ? navigatorCardChangesLabel(entry.changes)
       : undefined,
     unavailable ? 'Unavailable' : undefined,
@@ -82,14 +75,12 @@ export function NavigatorWorktreeRow({
     .filter(Boolean)
     .join(' · ');
   const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${active ? ', Current' : ''}`;
-  const summary = project
-    ? [
-        changes === undefined ? undefined : navigatorUncommittedLabel(changes),
-        age,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : age;
+  const summary = navigatorRowSummary(entry, {
+    compact: project !== undefined,
+    age:
+      entry.headCommittedAt &&
+      compactRelativeTime(entry.headCommittedAt, Date.now()),
+  });
   const line = (piece: (part: (typeof subtitle)[number]) => ReactNode) => (
     <span
       className={cn(
