@@ -36,6 +36,7 @@ test('mounted worktree marks catch up after external writes and reconnect while 
   const liveUpdates: LiveUpdatePort = {
     state: liveSessionState(),
     retry: () => undefined,
+    observeRevision: () => undefined,
     connect: (options) =>
       Effect.sync(() => {
         callbacks = options;
@@ -80,7 +81,7 @@ test('mounted worktree marks catch up after external writes and reconnect while 
       ),
     });
     callbacks.onReconnect();
-    callbacks.onNotice({ type: 'ready' });
+    callbacks.onReady({ catchUp: true });
     await expect
       .poll(async () => (await readClientAtom(registry, marks)).marks)
       .toEqual([]);

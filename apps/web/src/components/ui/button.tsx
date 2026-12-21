@@ -14,7 +14,9 @@ const buttonVariants = cva(
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
         ghost:
-          'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50',
+          'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground aria-disabled:hover:bg-transparent dark:hover:bg-muted/50',
+        'ghost-muted':
+          'text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:text-foreground aria-disabled:hover:bg-transparent dark:hover:bg-muted/50',
         destructive:
           'bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30',
         link: 'text-primary underline-offset-4 hover:underline',
@@ -25,7 +27,7 @@ const buttonVariants = cva(
         xs: "h-5 gap-1 rounded-sm px-2 text-[0.625rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-2.5",
         sm: "h-6 gap-1 px-2 text-xs/relaxed has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         flush:
-          "h-6 gap-1 px-0 text-xs/relaxed [&_svg:not([class*='size-'])]:size-3",
+          "h-6 gap-1 px-0 text-xs/relaxed has-data-[icon=inline-end]:pr-0 has-data-[icon=inline-start]:pl-0 [&_svg:not([class*='size-'])]:size-3",
         lg: "h-8 gap-1 px-2.5 text-xs/relaxed has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-4",
         icon: "size-7 [&_svg:not([class*='size-'])]:size-3.5",
         'icon-xs': "size-5 rounded-sm [&_svg:not([class*='size-'])]:size-2.5",
@@ -51,16 +53,16 @@ function Button({
 }: Omit<
   React.ComponentProps<typeof ButtonPrimitive>,
   'className' | 'onClick' | 'children' | 'type' | 'disabled'
-> & {
-  className?: string | undefined;
-  onClick?: ((event: React.MouseEvent<HTMLElement>) => void) | undefined;
-  children?: React.ReactNode;
-  type?: 'button' | 'submit' | 'reset' | undefined;
-  disabled?: boolean | undefined;
-} & VariantProps<typeof buttonVariants>) {
+> &
+  VariantProps<typeof buttonVariants> & {
+    className?: string | undefined;
+    onClick?: ((event: React.MouseEvent<HTMLElement>) => void) | undefined;
+    children?: React.ReactNode;
+    type?: 'button' | 'submit' | 'reset' | undefined;
+    disabled?: boolean | undefined;
+  }) {
   return (
     <ButtonPrimitive
-      data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...(onClick
         ? {

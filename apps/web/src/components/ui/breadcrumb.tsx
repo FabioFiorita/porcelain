@@ -1,9 +1,9 @@
 import * as React from 'react';
 import {
   mergeProps,
-  renderPart,
-  type PartElementProps,
-} from '@/components/ui/render-part';
+  renderElement,
+  type RenderProp,
+} from '@ui-sdk/react/primitive';
 import { cn } from '@/shared/lib/utils';
 import { ChevronRightIcon } from 'lucide-react';
 
@@ -45,20 +45,18 @@ function BreadcrumbLink({
   className,
   render,
   ...props
-}: PartElementProps<'a'>) {
-  return renderPart({
-    defaultTagName: 'a',
-    props: mergeProps(
+}: React.ComponentProps<'a'> & { render?: RenderProp }) {
+  return renderElement(
+    'a',
+    mergeProps(
+      { 'data-slot': 'breadcrumb-link' },
       {
         className: cn('transition-colors hover:text-foreground', className),
       },
       props,
     ),
     render,
-    state: {
-      slot: 'breadcrumb-link',
-    },
-  });
+  );
 }
 
 function BreadcrumbPage({ className, ...props }: React.ComponentProps<'span'>) {

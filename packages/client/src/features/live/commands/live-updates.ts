@@ -103,14 +103,28 @@ export function createLiveUpdates<E>(
 ): LiveUpdatePort {
   const state = liveSessionState();
   const retry = liveRetrySignal();
+  let pristine = true;
+  let earliestRead: number | undefined;
+  let subscribedAt: number | undefined;
+  let staleRead: (() => void) | undefined;
   return {
     state,
     retry: () => retry.update((revision) => revision + 1),
+    observeRevision(revision) {
+      if (subscribedAt !== undefined) {
+        if (revision >= subscribedAt) return;
+        subscribedAt = undefined;
+        staleRead?.();
+      } else if (pristine)
+        earliestRead = Math.min(earliestRead ?? revision, revision);
+    },
     connect: Effect.fn('LiveUpdates.connect')(function* ({
       onNotice,
+      onReady,
       onReconnect,
       onUnauthorized,
     }) {
+      staleRead = () => onReady({ catchUp: true });
       const desired = yield* Ref.make<LiveSubscription>({
         projects: [],
         worktrees: [],
@@ -164,6 +178,7 @@ export function createLiveUpdates<E>(
           deadline = 'Ready timeout';
           const ready = yield* Deferred.make<void>();
           const announced = yield* Deferred.make<void>();
+          const subscribed = yield* Deferred.make<number | undefined>();
           const disconnected = yield* Deferred.make<
             never,
             Socket.SocketError
@@ -210,6 +225,8 @@ export function createLiveUpdates<E>(
                   yield* Deferred.succeed(announced, undefined);
                   return;
                 }
+                if (notice.type === 'subscribed')
+                  yield* Deferred.succeed(subscribed, notice.revision);
                 onNotice(notice);
               }),
             ),
@@ -219,13 +236,21 @@ export function createLiveUpdates<E>(
             deadline = 'Follow timeout';
             record({ event: 'Server ready' });
             yield* follow;
+            const revision = yield* Deferred.await(subscribed);
             if (readyCount > 0) refreshInPlace();
             record({ event: 'Connected' });
             readyCount += 1;
             retryMs = LIVE_RECONNECT_FIRST_MS;
             state.set('connected');
             yield* Deferred.succeed(ready, undefined);
-            onNotice({ type: 'ready' });
+            const catchUp =
+              !pristine ||
+              revision === undefined ||
+              (earliestRead !== undefined && earliestRead < revision);
+            subscribedAt = catchUp ? undefined : revision;
+            pristine = false;
+            earliestRead = undefined;
+            onReady({ catchUp });
           }).pipe(
             Effect.timeout(LIVE_CONNECT_TIMEOUT_MS),
             Effect.andThen(Effect.never),
@@ -278,8 +303,11 @@ export function createLiveUpdates<E>(
             const error = Exit.isFailure(result)
               ? Cause.squash(result.cause)
               : undefined;
-            if (Exit.isFailure(result))
+            if (Exit.isFailure(result)) {
+              pristine = false;
+              subscribedAt = undefined;
               record(disconnectDiagnostic(error, deadline, silent));
+            }
             if (unauthorized(error)) {
               if (
                 !(yield* (

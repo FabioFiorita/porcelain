@@ -1,16 +1,18 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Context, Deferred, Duration, Effect, Fiber, Layer } from 'effect';
+import { Context, Deferred, Duration, Effect, Fiber, Layer, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 import { InMemoryWorktreeWatcher } from '../../../spec/fakes/in-memory-worktree-watcher.ts';
 import { RecordingInventoryScan } from '../../../spec/fakes/recording-inventory-scan.ts';
 import { RecordingWorktreeChanges } from '../../../spec/fakes/recording-worktree-changes.ts';
 import { AnnounceWorktreeChangeUseCasePort } from '../../ports/announce-worktree-change-use-case-port.ts';
 import { InventoryScan } from '../../ports/inventory-scan.ts';
+import { LiveRevision } from '../../ports/live-revision.ts';
 import { Logger } from '../../ports/logger.ts';
 import { WorktreeWatcher } from '../../ports/worktree-watcher.ts';
 import { WatchWorktrees } from './watch-worktrees.ts';
 
 const PROJECT = 'project-a';
+const LINGER = Duration.millis(100);
 const OTHER_PROJECT = 'project-b';
 
 function wish(worktreeId: string, projectId = PROJECT) {
@@ -62,14 +64,21 @@ const subject = Effect.fn(function* (
   });
   const events = new RecordingWorktreeChanges();
   const refresh = new RecordingInventoryScan();
+  const counter = yield* Ref.make(0);
+  const revision = () => Ref.get(counter);
   const context = yield* Layer.build(
     WatchWorktrees.layer({
       ...limits,
       eventBuffer: limits.eventBuffer ?? 256,
       burst: Duration.millis(1),
+      linger: LINGER,
     }).pipe(
       Layer.provide(
         Layer.mergeAll(
+          Layer.succeed(LiveRevision, {
+            current: revision,
+            advance: () => Ref.update(counter, (value) => value + 1),
+          }),
           Layer.succeed(AnnounceWorktreeChangeUseCasePort, events),
           Layer.succeed(InventoryScan, refresh),
           Layer.succeed(WorktreeWatcher, watcher),
@@ -86,7 +95,7 @@ const subject = Effect.fn(function* (
   });
   const follow = (projects: string[], worktrees: ReturnType<typeof wish>[]) =>
     Effect.flatMap(open(), (demand) => demand.replace({ projects, worktrees }));
-  return { watches, watcher, events, refresh, follow, open };
+  return { watches, watcher, events, refresh, follow, open, revision };
 });
 
 describe('WatchWorktrees', () => {
@@ -142,6 +151,7 @@ describe('WatchWorktrees', () => {
           worktrees: ['one'],
         });
         yield* second.close();
+        yield* TestClock.adjust(LINGER);
         expect(watcher.watched()).toEqual({ projects: [], worktrees: [] });
       }),
   );
@@ -163,6 +173,7 @@ describe('WatchWorktrees', () => {
             });
           }),
         );
+        yield* TestClock.adjust(LINGER);
         expect(watcher.watched()).toEqual({ projects: [], worktrees: [] });
         const next = yield* watches.open();
         expect(next.kind).toBe('opened');
@@ -419,8 +430,109 @@ describe('WatchWorktrees', () => {
       const demand = yield* open();
       yield* demand.replace({ projects: [PROJECT], worktrees: [wish('one')] });
       yield* demand.replace({ projects: [], worktrees: [] });
-      yield* TestClock.adjust(1);
+      yield* TestClock.adjust(LINGER);
       expect(watcher.watched()).toEqual({ worktrees: [], projects: [] });
+    }),
+  );
+
+  it.effect(
+    'advances the live revision when it starts watching, and not when a client names what it already watches',
+    () =>
+      Effect.gen(function* () {
+        const { open, revision } = yield* subject();
+        const first = yield* open();
+        const second = yield* open();
+        yield* first.replace({ projects: [], worktrees: [wish('one')] });
+        const started = yield* revision();
+        expect(started).toBe(2);
+        yield* second.replace({
+          projects: [PROJECT],
+          worktrees: [wish('one')],
+        });
+        expect(yield* revision()).toBe(started);
+        yield* second.replace({
+          projects: [PROJECT],
+          worktrees: [{ ...wish('one'), paths: ['node_modules/pkg'] }],
+        });
+        expect(yield* revision()).toBe(started + 1);
+        yield* second.replace({
+          projects: [PROJECT],
+          worktrees: [{ ...wish('one'), paths: ['node_modules/pkg'] }],
+        });
+        yield* first.replace({ projects: [], worktrees: [wish('two')] });
+        expect(yield* revision()).toBe(started + 2);
+      }),
+  );
+
+  it.effect(
+    'keeps watching for a moment after the last client leaves, so a reload misses no change and starts nothing',
+    () =>
+      Effect.gen(function* () {
+        const { open, watcher, events, revision } = yield* subject();
+        const before = yield* open();
+        yield* before.replace({
+          projects: [PROJECT],
+          worktrees: [{ ...wish('one'), paths: ['node_modules/pkg'] }],
+        });
+        yield* before.close();
+        const left = yield* revision();
+        yield* TestClock.adjust(Duration.millis(50));
+        expect(watcher.watched()).toEqual({
+          projects: [PROJECT],
+          worktrees: ['one'],
+        });
+        expect(watcher.followed('one')).toEqual(['node_modules/pkg']);
+        watcher.changeFiles('one', ['src/during-reload.ts']);
+        yield* TestClock.adjust(1);
+        expect(events.announced('one')).toEqual({
+          worktreeId: 'one',
+          change: 'files',
+          paths: ['src/during-reload.ts'],
+        });
+        const after = yield* open();
+        yield* after.replace({
+          projects: [PROJECT],
+          worktrees: [{ ...wish('one'), paths: ['node_modules/pkg'] }],
+        });
+        expect(yield* revision()).toBe(left);
+        yield* TestClock.adjust(LINGER);
+        expect(watcher.watched()).toEqual({
+          projects: [PROJECT],
+          worktrees: ['one'],
+        });
+        yield* after.close();
+        yield* TestClock.adjust(LINGER);
+        expect(watcher.watched()).toEqual({ projects: [], worktrees: [] });
+      }),
+  );
+
+  it.effect('gives a lingering watch up to a worktree a client names', () =>
+    Effect.gen(function* () {
+      const { open, follow, watcher } = yield* subject({
+        maxConnections: 4,
+        maxWatchedWorktrees: 1,
+      });
+      const before = yield* open();
+      yield* before.replace({ projects: [], worktrees: [wish('one')] });
+      yield* before.close();
+      const targets = yield* follow([], [wish('two')]);
+      expect(targets.worktrees).toEqual([
+        { projectId: PROJECT, worktreeId: 'two' },
+      ]);
+      expect(watcher.watched().worktrees).toEqual(['two']);
+    }),
+  );
+
+  it.effect('stops lingering watches when it closes', () =>
+    Effect.gen(function* () {
+      const { open, watches, watcher } = yield* subject();
+      const demand = yield* open();
+      yield* demand.replace({ projects: [PROJECT], worktrees: [wish('one')] });
+      yield* demand.close();
+      yield* watches.close();
+      expect(watcher.watched()).toEqual({ projects: [], worktrees: [] });
+      yield* TestClock.adjust(LINGER);
+      expect(watcher.watched()).toEqual({ projects: [], worktrees: [] });
     }),
   );
 });

@@ -1,10 +1,5 @@
-import type * as React from 'react';
-import {
-  Tabs as TabsRoot,
-  TabsList as TabsListPrimitive,
-  TabsPanel,
-  TabsTab,
-} from '@ui-sdk/react/tabs';
+import * as React from 'react';
+import * as TabsPrimitive from '@ui-sdk/react/tabs';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
@@ -13,14 +8,11 @@ function Tabs({
   orientation = 'horizontal',
   activation = 'manual',
   ...props
-}: Omit<React.ComponentProps<typeof TabsRoot>, 'className'> & {
-  className?: string | undefined;
-}) {
+}: React.ComponentProps<typeof TabsPrimitive.Tabs>) {
   return (
-    <TabsRoot
+    <TabsPrimitive.Tabs
+      orientation={orientation}
       activation={activation}
-      data-slot="tabs"
-      data-orientation={orientation}
       className={cn(
         'group/tabs flex gap-2 data-horizontal:flex-col',
         className,
@@ -49,12 +41,10 @@ function TabsList({
   className,
   variant = 'default',
   ...props
-}: Omit<React.ComponentProps<typeof TabsListPrimitive>, 'className'> & {
-  className?: string | undefined;
-} & VariantProps<typeof tabsListVariants>) {
+}: React.ComponentProps<typeof TabsPrimitive.TabsList> &
+  VariantProps<typeof tabsListVariants>) {
   return (
-    <TabsListPrimitive
-      data-slot="tabs-list"
+    <TabsPrimitive.TabsList
       data-variant={variant}
       className={cn(tabsListVariants({ variant }), className)}
       {...props}
@@ -65,12 +55,9 @@ function TabsList({
 function TabsTrigger({
   className,
   ...props
-}: Omit<React.ComponentProps<typeof TabsTab>, 'className'> & {
-  className?: string | undefined;
-}) {
+}: React.ComponentProps<typeof TabsPrimitive.TabsTab>) {
   return (
-    <TabsTab
-      data-slot="tabs-trigger"
+    <TabsPrimitive.TabsTab
       className={cn(
         "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start group-data-vertical/tabs:py-[calc(--spacing(1.25))] hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         'group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[selected]:bg-transparent dark:group-data-[variant=line]/tabs-list:data-[selected]:border-transparent dark:group-data-[variant=line]/tabs-list:data-[selected]:bg-transparent',
@@ -86,13 +73,10 @@ function TabsTrigger({
 function TabsContent({
   className,
   ...props
-}: Omit<React.ComponentProps<typeof TabsPanel>, 'className'> & {
-  className?: string | undefined;
-}) {
+}: React.ComponentProps<typeof TabsPrimitive.TabsPanel>) {
   return (
-    <TabsPanel
+    <TabsPrimitive.TabsPanel
       tabIndex={0}
-      data-slot="tabs-content"
       className={cn('flex-1 text-xs/relaxed outline-none', className)}
       {...props}
     />

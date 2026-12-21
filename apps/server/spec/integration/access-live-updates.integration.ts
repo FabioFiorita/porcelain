@@ -1,4 +1,7 @@
-import { liveNoticeSchema } from '@porcelain/contracts/access';
+import {
+  LIVE_REVISION_HEADER,
+  liveNoticeSchema,
+} from '@porcelain/contracts/access';
 import * as Schema from 'effect/Schema';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -63,13 +66,54 @@ test('every subscription is confirmed, including an empty replacement', async ({
     const notice = await connection.next(
       (notice) => notice.type === 'subscribed',
     );
-    expect(notice).toStrictEqual({ type: 'subscribed' });
+    expect(notice).toStrictEqual({
+      type: 'subscribed',
+      revision: notice.revision,
+    });
+    expect(Number.isSafeInteger(notice.revision)).toBe(true);
     expect(notice).toEqual(
       expect.schemaMatching(
         Schema.toStandardSchemaV1(Schema.toEncoded(liveNoticeSchema)),
       ),
     );
   }
+});
+
+test('a paired read from another origin exposes the live revision, and starting a watch advances past it', async ({
+  session,
+}) => {
+  const read = await session.send({
+    method: 'GET',
+    path: '/api/inventory',
+    headers: { origin: 'http://app.example' },
+  });
+  expect(read.status).toBe(200);
+  const stamped = Number(read.headers[LIVE_REVISION_HEADER]);
+  expect(Number.isSafeInteger(stamped)).toBe(true);
+  expect(read.headers['access-control-expose-headers']).toBe(
+    LIVE_REVISION_HEADER,
+  );
+  const connection = await session.live();
+  await connection.next((notice) => notice.type === 'ready');
+  await connection.follow({ projects: [], worktrees: [] });
+  const quiet = record(
+    await connection.next((notice) => notice.type === 'subscribed'),
+  );
+  expect(quiet.revision).toBeGreaterThanOrEqual(stamped);
+  await connection.follow({
+    projects: [],
+    worktrees: [
+      {
+        projectId: session.projectId,
+        worktreeId: session.worktreeId,
+        paths: [],
+      },
+    ],
+  });
+  const watched = record(
+    await connection.next((notice) => notice.type === 'subscribed'),
+  );
+  expect(watched.revision).toBeGreaterThan(Number(quiet.revision));
 });
 
 test('a file changed immediately after confirmation is announced by its watcher', async ({
@@ -143,9 +187,14 @@ test('an explicitly followed ignored file is watched before its subscription is 
       },
     ],
   });
-  expect(
-    await connection.next((notice) => notice.type === 'subscribed'),
-  ).toStrictEqual({ type: 'subscribed' });
+  const subscribed = await connection.next(
+    (notice) => notice.type === 'subscribed',
+  );
+  expect(subscribed).toStrictEqual({
+    type: 'subscribed',
+    revision: subscribed.revision,
+  });
+  expect(Number.isSafeInteger(subscribed.revision)).toBe(true);
   await session.writeFile('agent-cache/state.txt', 'After confirmation\n');
   expect(await connection.next(isWorktree('files'))).toStrictEqual(
     worktreeNotice(session, 'files'),
@@ -310,9 +359,14 @@ test('RPC rejects a malformed subscription before following it and the viewer ca
     exit: { _tag: 'Failure', cause: [{ _tag: 'Die' }] },
   });
   await connection.follow({ projects: [], worktrees: [] });
-  expect(
-    await connection.next((notice) => notice.type === 'subscribed'),
-  ).toStrictEqual({ type: 'subscribed' });
+  const subscribed = await connection.next(
+    (notice) => notice.type === 'subscribed',
+  );
+  expect(subscribed).toStrictEqual({
+    type: 'subscribed',
+    revision: subscribed.revision,
+  });
+  expect(Number.isSafeInteger(subscribed.revision)).toBe(true);
   expect(response.status).toBe(200);
   expect(response.body).toStrictEqual(before);
 });

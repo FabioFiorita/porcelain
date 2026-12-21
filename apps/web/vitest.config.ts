@@ -19,6 +19,7 @@ export default defineConfig({
       '@ui-sdk/react/collapsible',
       '@ui-sdk/react/command',
       '@ui-sdk/react/dialog',
+      '@ui-sdk/react/input',
       '@ui-sdk/react/menu',
       '@ui-sdk/react/popover',
       '@ui-sdk/react/primitive',

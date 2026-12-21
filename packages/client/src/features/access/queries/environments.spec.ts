@@ -609,6 +609,7 @@ function statusFromLiveSession(
     liveUpdates: {
       state,
       retry: () => undefined,
+      observeRevision: () => undefined,
       connect: () => Effect.die('Reading status must not own a live session'),
     },
   });

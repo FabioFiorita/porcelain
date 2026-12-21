@@ -1,14 +1,14 @@
 import * as React from 'react';
 import {
   mergeProps,
-  renderPart,
-  type PartElementProps,
-} from '@/components/ui/render-part';
+  renderElement,
+  type RenderProp,
+} from '@ui-sdk/react/primitive';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
 const itemVariants = cva(
-  'group/item flex w-full flex-wrap items-center rounded-md border text-xs/relaxed transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted',
+  'group/item flex w-full flex-wrap items-center rounded-md border text-xs/relaxed transition-colors duration-fast outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted',
   {
     variants: {
       variant: {
@@ -19,7 +19,7 @@ const itemVariants = cva(
       size: {
         default: 'gap-2.5 px-3 py-2.5',
         sm: 'gap-2.5 px-3 py-2.5',
-        xs: 'gap-2.5 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0',
+        xs: 'gap-2.5 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0 in-data-[slot=menu-content]:p-0',
       },
     },
     defaultVariants: {
@@ -35,22 +35,20 @@ function Item({
   size = 'default',
   render,
   ...props
-}: PartElementProps<'div'> & VariantProps<typeof itemVariants>) {
-  return renderPart({
-    defaultTagName: 'div',
-    props: mergeProps(
+}: React.ComponentProps<'div'> & { render?: RenderProp } & VariantProps<
+    typeof itemVariants
+  >) {
+  return renderElement(
+    'div',
+    mergeProps(
+      { 'data-slot': 'item', 'data-variant': variant, 'data-size': size },
       {
         className: cn(itemVariants({ variant, size, className })),
       },
       props,
     ),
     render,
-    state: {
-      slot: 'item',
-      variant,
-      size,
-    },
-  });
+  );
 }
 
 const itemMediaVariants = cva(
@@ -103,7 +101,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="item-title"
       className={cn(
-        'flex w-fit max-w-full min-w-0 items-center gap-2 text-xs/relaxed wrap-anywhere leading-snug font-medium underline-offset-4',
+        'line-clamp-none flex w-fit max-w-full min-w-0 items-center gap-2 text-xs/relaxed leading-snug font-medium wrap-anywhere underline-offset-4',
         className,
       )}
       {...props}
@@ -116,7 +114,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {
     <p
       data-slot="item-description"
       className={cn(
-        'line-clamp-2 text-left text-xs/relaxed wrap-anywhere font-normal text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
+        'line-clamp-2 text-left text-xs/relaxed font-normal wrap-anywhere text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
         className,
       )}
       {...props}

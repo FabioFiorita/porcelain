@@ -1,9 +1,9 @@
 import * as React from 'react';
 import {
   mergeProps,
-  renderPart,
-  type PartElementProps,
-} from '@/components/ui/render-part';
+  renderElement,
+  type RenderProp,
+} from '@ui-sdk/react/primitive';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
@@ -15,7 +15,7 @@ const bubbleVariants = cva(
         default:
           '*:data-[slot=bubble-content]:bg-primary *:data-[slot=bubble-content]:text-primary-foreground [&>[data-slot=bubble-content]:is(button,a):hover]:bg-primary/80',
         secondary:
-          '*:data-[slot=bubble-content]:bg-secondary *:data-[slot=bubble-content]:text-secondary-foreground dark:*:data-[slot=bubble-content]:bg-input/30 [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]',
+          '*:data-[slot=bubble-content]:bg-secondary *:data-[slot=bubble-content]:text-secondary-foreground [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]',
         muted:
           '*:data-[slot=bubble-content]:bg-muted [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)]',
         tinted:
@@ -58,10 +58,11 @@ function BubbleContent({
   className,
   render,
   ...props
-}: PartElementProps<'div'>) {
-  return renderPart({
-    defaultTagName: 'div',
-    props: mergeProps(
+}: React.ComponentProps<'div'> & { render?: RenderProp }) {
+  return renderElement(
+    'div',
+    mergeProps(
+      { 'data-slot': 'bubble-content' },
       {
         className: cn(
           'w-fit max-w-full min-w-0 overflow-hidden rounded-lg border border-transparent px-2.5 py-1.5 text-xs/relaxed wrap-break-word group-data-[align=end]/bubble:self-end [button]:text-left [button,a]:transition-colors [button,a]:outline-none [button,a]:focus-visible:border-ring [button,a]:focus-visible:ring-2 [button,a]:focus-visible:ring-ring/30',
@@ -71,10 +72,7 @@ function BubbleContent({
       props,
     ),
     render,
-    state: {
-      slot: 'bubble-content',
-    },
-  });
+  );
 }
 
 export { Bubble, BubbleContent };

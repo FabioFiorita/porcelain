@@ -22,8 +22,7 @@ export function FoldButton({
         render={
           <Button
             size="icon-xs"
-            variant="ghost"
-            className="text-muted-foreground aria-expanded:bg-transparent"
+            variant="ghost-muted"
             aria-label={label}
             aria-expanded={expanded}
             onClick={onClick}

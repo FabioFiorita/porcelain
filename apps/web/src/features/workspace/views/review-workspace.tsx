@@ -407,7 +407,7 @@ export function ReviewWorkspace({
             <>
               <ResizableHandle
                 aria-label="Document panes and side panel"
-                className="w-2 bg-transparent after:w-2"
+                variant="gutter"
               />
               <ResizablePanel
                 id="review-sidebar"

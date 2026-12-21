@@ -18,6 +18,7 @@ export function openDemoConnection(remote: Remote, memoMap: Layer.MemoMap) {
       liveUpdates: {
         state,
         retry: () => undefined,
+        observeRevision: () => undefined,
         connect: () => Effect.succeed({ subscribe: () => undefined }),
       },
     },

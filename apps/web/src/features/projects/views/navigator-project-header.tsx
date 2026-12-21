@@ -4,7 +4,7 @@ import { navigatorUncommittedLabel } from '@porcelain/client/projects/rules';
 import { CollapsibleTrigger } from '@/components/ui/collapsible';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
-import { summaryReveal } from './navigator-worktree-row';
+import { actionsReveal, summaryReveal } from './navigator-worktree-row';
 
 export function NavigatorProjectHeader({
   name,
@@ -74,7 +74,12 @@ export function NavigatorProjectHeader({
           </CollapsibleTrigger>
         )}
       />
-      <span className="absolute inset-y-0 right-7 flex items-center">
+      <span
+        className={cn(
+          'absolute inset-y-0 right-7 flex items-center',
+          actionsReveal,
+        )}
+      >
         {actions}
       </span>
     </div>
