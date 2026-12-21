@@ -157,6 +157,32 @@ export default {
           'no-nested-ternary': 'error',
         },
       },
+      {
+        files: ['apps/web/src/**'],
+        excludeFiles: ['apps/web/src/components/ui/**'],
+        rules: {
+          'shadcn/no-restyle': [
+            'error',
+            {
+              allow: ['layout', 'max-w-*'],
+              contracts: [
+                {
+                  pattern: '^CollapsibleTrigger$',
+                  allow: [
+                    'layout',
+                    'color',
+                    'typography',
+                    'spacing',
+                    'shape',
+                    'effects',
+                    'motion',
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
     ],
   },
   fmt: { printWidth: 80, singleQuote: true },
