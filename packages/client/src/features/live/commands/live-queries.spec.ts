@@ -211,7 +211,7 @@ it('keeps pending operations subscribed within the server limit and retains thei
   }
 });
 
-it('settles a running action the restarted server no longer knows, and keeps one it never confirmed', async () => {
+it('settles a running action the restarted server no longer knows on a clean first connection, and keeps one it never confirmed', async () => {
   const subject = await setup((path) =>
     Promise.resolve(
       path.includes('/git/receipts/')
@@ -261,7 +261,7 @@ it('settles a running action the restarted server no longer knows, and keeps one
       if (operations.get(running)?.receipt?.state === 'interrupted')
         settled.resolve();
     });
-    subject.live()?.onNotice({ type: 'ready' });
+    subject.live()?.onReady({ catchUp: false });
     await settled.promise;
     expect(
       subject.operations.state.value.operations.get(unanswered)?.receipt,
@@ -270,6 +270,38 @@ it('settles a running action the restarted server no longer knows, and keeps one
     await subject.cleanup();
   }
 });
+
+it.each([
+  [false, 0],
+  [true, 1],
+] as const)(
+  'a ready connection asked to catch up %s refreshes connected reads %s times',
+  async (catchUp, expected) => {
+    const subject = await setup();
+    const reactivity = subject.connection.runtime.runSync(
+      Reactivity.Reactivity,
+    );
+    const inventoryRefreshed = Promise.withResolvers<void>();
+    let refreshes = 0;
+    const unregister = [
+      reactivity.registerUnsafe([queryKeys.environment(environmentId)], () => {
+        refreshes += 1;
+      }),
+      reactivity.registerUnsafe([queryKeys.inventory(environmentId)], () =>
+        inventoryRefreshed.resolve(),
+      ),
+    ];
+    try {
+      subject.live()?.onReady({ catchUp });
+      subject.live()?.onNotice({ type: 'inventory' });
+      await inventoryRefreshed.promise;
+      expect(refreshes).toBe(expected);
+    } finally {
+      for (const stop of unregister) stop();
+      await subject.cleanup();
+    }
+  },
+);
 
 it('releases queued subscription work when its native scope closes', async () => {
   const subject = await setup();
@@ -554,7 +586,7 @@ it('native file reads catch up when ready, refresh from notices and release thei
     await followed.promise;
     expect(await read()).toMatchObject({ text: 'First' });
     contents = 'After connection';
-    subject.live()?.onNotice({ type: 'ready' });
+    subject.live()?.onReady({ catchUp: true });
     expect(await read()).toMatchObject({ text: 'After connection' });
     contents = 'After';
     subject

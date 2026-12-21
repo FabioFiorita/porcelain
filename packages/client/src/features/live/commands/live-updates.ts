@@ -103,11 +103,13 @@ export function createLiveUpdates<E>(
 ): LiveUpdatePort {
   const state = liveSessionState();
   const retry = liveRetrySignal();
+  let pristine = true;
   return {
     state,
     retry: () => retry.update((revision) => revision + 1),
     connect: Effect.fn('LiveUpdates.connect')(function* ({
       onNotice,
+      onReady,
       onReconnect,
       onUnauthorized,
     }) {
@@ -225,7 +227,9 @@ export function createLiveUpdates<E>(
             retryMs = LIVE_RECONNECT_FIRST_MS;
             state.set('connected');
             yield* Deferred.succeed(ready, undefined);
-            onNotice({ type: 'ready' });
+            const catchUp = !pristine;
+            pristine = false;
+            onReady({ catchUp });
           }).pipe(
             Effect.timeout(LIVE_CONNECT_TIMEOUT_MS),
             Effect.andThen(Effect.never),
@@ -278,8 +282,10 @@ export function createLiveUpdates<E>(
             const error = Exit.isFailure(result)
               ? Cause.squash(result.cause)
               : undefined;
-            if (Exit.isFailure(result))
+            if (Exit.isFailure(result)) {
+              pristine = false;
               record(disconnectDiagnostic(error, deadline, silent));
+            }
             if (unauthorized(error)) {
               if (
                 !(yield* (
