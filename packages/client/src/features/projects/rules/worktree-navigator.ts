@@ -186,26 +186,6 @@ export function navigatorInventoryEntries(
     })
     .sort(navigatorWorktreeOrder);
 }
-export type NavigatorTrailing =
-  | { kind: 'pull-request'; number: number; merged: boolean; text: string }
-  | { kind: 'changes'; text: string };
-export function navigatorRowTrailing(
-  entry: Pick<NavigatorEntry, 'pullRequest' | 'changes'>,
-): NavigatorTrailing | undefined {
-  if (entry.pullRequest.state === 'available')
-    return {
-      kind: 'pull-request',
-      number: entry.pullRequest.number,
-      merged: entry.pullRequest.merged,
-      text: `#${entry.pullRequest.number}`,
-    };
-  if (entry.changes.state === 'available' && entry.changes.count > 0)
-    return {
-      kind: 'changes',
-      text: `${entry.changes.count} ${entry.changes.count === 1 ? 'file' : 'files'}`,
-    };
-  return undefined;
-}
 const KEPT_END = 16;
 
 export function nameEnd(name: string, kept = KEPT_END) {

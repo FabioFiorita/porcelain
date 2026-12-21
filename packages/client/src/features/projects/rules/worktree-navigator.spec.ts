@@ -5,11 +5,9 @@ import {
   navigatorEntryLabel,
   navigatorDisplayTitle,
   navigatorRowTitle,
-  navigatorRowTrailing,
   navigatorVisibleRows,
   navigatorCardChangesLabel,
   type NavigatorChanges,
-  type NavigatorPullRequest,
   navigatorFilterSections,
   navigatorEntrySelected,
   movedNavigatorGroupOrder,
@@ -85,49 +83,6 @@ it('names a row by its Walkthrough, else its pull request, else its branch or fo
     'Add sync',
   );
   expect(navigatorRowTitle({ name: 'topic' })).toBe('topic');
-});
-
-it.each<{
-  pullRequest: NavigatorPullRequest;
-  changes: NavigatorChanges;
-  text: string | undefined;
-}>([
-  {
-    pullRequest: { state: 'available', number: 771, merged: false },
-    changes: { state: 'available', count: 3 },
-    text: '#771',
-  },
-  {
-    pullRequest: { state: 'none' },
-    changes: { state: 'available', count: 1 },
-    text: '1 file',
-  },
-  {
-    pullRequest: { state: 'unavailable' },
-    changes: { state: 'available', count: 4 },
-    text: '4 files',
-  },
-  {
-    pullRequest: { state: 'none' },
-    changes: { state: 'available', count: 0 },
-    text: undefined,
-  },
-  {
-    pullRequest: { state: 'loading' },
-    changes: { state: 'unavailable' },
-    text: undefined,
-  },
-])('ends a row with one value: $text', ({ pullRequest, changes, text }) => {
-  expect(navigatorRowTrailing({ pullRequest, changes })?.text).toBe(text);
-});
-
-it('marks a merged pull request apart from its number so the branch keeps the room', () => {
-  expect(
-    navigatorRowTrailing({
-      pullRequest: { state: 'available', number: 770, merged: true },
-      changes: { state: 'available', count: 0 },
-    }),
-  ).toEqual({ kind: 'pull-request', number: 770, merged: true, text: '#770' });
 });
 
 it('keeps the branch, place and state in the accessible name while the row shows only its title', () => {

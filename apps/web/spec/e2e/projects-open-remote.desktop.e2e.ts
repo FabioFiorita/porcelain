@@ -125,29 +125,30 @@ test('matching Git remotes share one project heading and keep their checkout rou
   await expect(
     sidebar.getByRole('img', { name: /^Computer: / }),
   ).not.toBeAttached();
-  await expect(
-    localRow.getByText(local.environment.name, { exact: true }),
-  ).toBeVisible();
-  await expect(
-    remoteRow.getByText(other.environment.name, { exact: true }),
-  ).toBeVisible();
+  for (const [computer, project, row] of [
+    [local.environment.name, localProject.name, localRow],
+    [other.environment.name, remoteProject.name, remoteRow],
+  ] as const) {
+    const section = sidebar.getByRole('list', { name: computer, exact: true });
+    await expect(section.getByText(computer, { exact: true })).toBeVisible();
+    await expect(
+      section.getByRole('button', {
+        name: new RegExp(mainCheckoutPattern(project, computer)),
+      }),
+    ).toBeVisible();
+    await expect(row.getByText(computer, { exact: true })).not.toBeAttached();
+  }
   const checkouts = sidebar.getByRole('button', {
     name: /, Main worktree(?:,|$)|^grouped-topic-/,
   });
   await expect(checkouts).toHaveCount(4);
-  for (const index of [0, 1])
-    await expect(checkouts.nth(index)).toHaveAccessibleName(
-      /, Main worktree(?:,|$)/,
-    );
-  await expect(checkouts.nth(2)).toHaveAccessibleName(
-    new RegExp(`^grouped-topic-recent, .*, ${other.environment.name}(?:,|$)`),
-  );
-  await expect(checkouts.nth(3)).toHaveAccessibleName(
+  for (const [index, name] of [
+    new RegExp(`, ${local.environment.name}, Main worktree(?:,|$)`),
     new RegExp(`^grouped-topic-old, .*, ${local.environment.name}(?:,|$)`),
-  );
-  await expect(
-    checkouts.nth(3).getByText(local.environment.name, { exact: true }),
-  ).not.toBeAttached();
+    new RegExp(`, ${other.environment.name}, Main worktree(?:,|$)`),
+    new RegExp(`^grouped-topic-recent, .*, ${other.environment.name}(?:,|$)`),
+  ].entries())
+    await expect(checkouts.nth(index)).toHaveAccessibleName(name);
   const search = sidebar.getByRole('searchbox', {
     name: 'Search worktrees',
     exact: true,

@@ -2,24 +2,11 @@ import { expect, it } from 'vite-plus/test';
 import {
   navigatorBranchParts,
   navigatorComputerNotices,
+  navigatorComputerSections,
   navigatorGroupComputers,
-  navigatorRowComputers,
+  navigatorRowSubtitle,
 } from './navigator-rows.ts';
 import { emptyNavigatorFilter } from './worktree-navigator.ts';
-
-const row = (
-  key: string,
-  environmentId: string,
-  branch: string,
-  environmentIcon: 'desktop' | 'laptop' | 'server' = 'desktop',
-) => ({
-  key,
-  environmentId,
-  environmentName: environmentId,
-  environmentIcon,
-  branch,
-  detached: false,
-});
 
 it.each([
   ['feat/patient-intake-form', 'feat/', 'patient-intake-form', '-form'],
@@ -36,91 +23,111 @@ it.each([
   expect(navigatorBranchParts(name)).toEqual({ prefix, slug, end });
 });
 
-const computer = (
-  environmentId: string,
-  branches: readonly string[],
-  environmentIcon: 'desktop' | 'laptop' | 'server' = 'desktop',
-) => ({ environmentId, environmentIcon, branches });
-
-it('names both computers of a colliding branch and marks only other computers otherwise', () => {
-  const marks = navigatorRowComputers(
-    [
-      row('beelink/main', 'beelink', 'main'),
-      row('mac/main', 'mac', 'main', 'laptop'),
-      row('beelink/topic', 'beelink', 'feat/topic'),
-      row('mac/other', 'mac', 'feat/other', 'laptop'),
-    ],
-    {
-      primaryEnvironmentId: 'beelink',
-      computers: [
-        computer('beelink', ['main', 'feat/topic']),
-        computer('mac', ['main', 'feat/other'], 'laptop'),
-      ],
-    },
-  );
-  expect(Object.fromEntries(marks)).toEqual({
-    'beelink/main': { kind: 'name', name: 'beelink' },
-    'mac/main': { kind: 'name', name: 'mac' },
-    'mac/other': { kind: 'icon', name: 'mac', icon: 'laptop' },
-  });
+const row = (key: string, environmentId: string) => ({
+  key,
+  environmentId,
+  environmentName: environmentId === 'mac' ? 'Mac' : environmentId,
 });
 
-it('keeps a shared project’s marks when a search leaves rows from one computer', () => {
+it('splits a shared project into one labelled section per computer, this computer first and then by name', () => {
   const computers = navigatorGroupComputers(
     [
-      { key: 'beelink/p', ...computer('beelink', ['main', 'fix/invoice']) },
-      { key: 'mac/p', ...computer('mac', ['main', 'feat/invoice'], 'laptop') },
+      { key: 'beelink/p', environmentId: 'beelink' },
+      { key: 'mac/p', environmentId: 'mac' },
     ],
     emptyNavigatorFilter,
   );
-  const marks = navigatorRowComputers(
-    [
-      row('mac/invoice', 'mac', 'feat/invoice', 'laptop'),
-      row('mac/main', 'mac', 'main', 'laptop'),
-    ],
-    { primaryEnvironmentId: 'beelink', computers },
-  );
-  expect(Object.fromEntries(marks)).toEqual({
-    'mac/invoice': { kind: 'icon', name: 'mac', icon: 'laptop' },
-    'mac/main': { kind: 'name', name: 'mac' },
-  });
+  const rows = [
+    row('mac/main', 'mac'),
+    row('beelink/main', 'beelink'),
+    row('mac/topic', 'mac'),
+  ];
+  const shown = (primary?: string) =>
+    navigatorComputerSections(rows, computers, primary).map(
+      ({ label, rows }) => [label, rows.map(({ key }) => key)],
+    );
+  expect(shown()).toEqual([
+    ['beelink', ['beelink/main']],
+    ['Mac', ['mac/main', 'mac/topic']],
+  ]);
+  expect(shown('mac')).toEqual([
+    ['Mac', ['mac/main', 'mac/topic']],
+    ['beelink', ['beelink/main']],
+  ]);
+});
+
+it('labels no computer when a project lives on one or the filter narrows to one', () => {
   const narrowed = navigatorGroupComputers(
     [
-      { key: 'beelink/p', ...computer('beelink', ['main']) },
-      { key: 'mac/p', ...computer('mac', ['main'], 'laptop') },
+      { key: 'beelink/p', environmentId: 'beelink' },
+      { key: 'mac/p', environmentId: 'mac' },
     ],
     { ...emptyNavigatorFilter, environments: ['mac'] },
   );
-  expect(
-    navigatorRowComputers([row('mac/main', 'mac', 'main', 'laptop')], {
-      primaryEnvironmentId: 'beelink',
-      computers: narrowed,
-    }).size,
-  ).toBe(0);
+  expect(narrowed).toEqual(['mac']);
+  expect(navigatorComputerSections([row('mac/main', 'mac')], narrowed)).toEqual(
+    [{ label: undefined, rows: [row('mac/main', 'mac')] }],
+  );
 });
 
-it('marks nothing in a single-computer project and names remotes that share an icon', () => {
-  expect(
-    navigatorRowComputers(
-      [row('a/main', 'a', 'main'), row('a/topic', 'a', 'topic')],
-      { primaryEnvironmentId: 'a', computers: [computer('a', ['main'])] },
-    ).size,
-  ).toBe(0);
-  const marks = navigatorRowComputers(
-    [row('b/one', 'b', 'one', 'server'), row('c/two', 'c', 'two', 'server')],
+const subtitle = (
+  overrides: Partial<Parameters<typeof navigatorRowSubtitle>[0]>,
+) =>
+  navigatorRowSubtitle({
+    pullRequest: { state: 'none' },
+    changes: { state: 'available', count: 0 },
+    ...overrides,
+  })
+    .map(({ text }) => text)
+    .join(' · ');
+
+it.each([
+  [{}, ''],
+  [{ changes: { state: 'available', count: 3 } }, '3 uncommitted'],
+  [{ changes: { state: 'unavailable' } }, ''],
+  [
     {
-      primaryEnvironmentId: undefined,
-      computers: [
-        computer('b', ['one'], 'server'),
-        computer('c', ['two'], 'server'),
-      ],
+      changes: { state: 'available', count: 12 },
+      pullRequest: { state: 'available', number: 1252, merged: true },
     },
-  );
-  expect([...marks.values()].map((mark) => mark.kind)).toEqual([
-    'name',
-    'name',
-  ]);
-});
+    '12 uncommitted · #1252 merged',
+  ],
+  [
+    {
+      displayTitle: 'Find notes by title',
+      changes: { state: 'available', count: 1 },
+    },
+    'Find notes by title · 1 uncommitted',
+  ],
+  [
+    {
+      changes: { state: 'available', count: 4 },
+      pullRequest: {
+        state: 'available',
+        number: 1248,
+        merged: false,
+        checks: { state: 'available', result: 'failed' },
+      },
+    },
+    '#1248 failing · 4 uncommitted',
+  ],
+  [
+    {
+      pullRequest: {
+        state: 'available',
+        number: 1250,
+        merged: false,
+        checks: { state: 'available', result: 'passed' },
+      },
+    },
+    '#1250',
+  ],
+] as const)(
+  'says only what is present on the second line: %j',
+  (entry, text) => {
+    expect(subtitle(entry)).toBe(text);
+  },
+);
 
 it('reports each offline or reconnecting computer once', () => {
   expect(
