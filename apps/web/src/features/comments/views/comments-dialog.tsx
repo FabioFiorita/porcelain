@@ -48,7 +48,6 @@ function StepTitle({
     <DialogTitle
       ref={arrived ? focusOnArrival : undefined}
       tabIndex={-1}
-      className="outline-none"
       {...props}
     />
   );

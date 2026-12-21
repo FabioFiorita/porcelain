@@ -246,6 +246,26 @@ export async function checkStyle(
     'typescript/only-throw-error',
     'shadcn/no-raw-colors',
   ] as const;
+  const restyleRule = 'shadcn/no-restyle';
+  const restyleScope = {
+    files: ['apps/web/src/**'],
+    excludeFiles: ['apps/web/src/components/ui/**'],
+  };
+  const restyleAllow = ['layout', 'max-w-*'];
+  const lintOverrideSchema = Schema.Struct({
+    files: Schema.Array(Schema.String),
+    excludeFiles: Schema.optional(Schema.Array(Schema.String)),
+    rules: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+  });
+  const restyleSettingSchema = Schema.Tuple([
+    Schema.Literal('error'),
+    Schema.Struct({
+      allow: Schema.Array(Schema.String),
+      contracts: Schema.optional(
+        Schema.Array(Schema.Struct({ pattern: Schema.String })),
+      ),
+    }),
+  ]);
   const typesFreePackages = new Set<string>([
     ...domainPackages,
     'kernel',
@@ -377,6 +397,34 @@ export async function checkStyle(
           ),
         );
     }
+    const restyling = config.success.overrides.flatMap((entry) => {
+      const override = Schema.decodeUnknownResult(lintOverrideSchema)(entry);
+      return Result.isSuccess(override) &&
+        override.success.rules?.[restyleRule] !== undefined
+        ? [override.success]
+        : [];
+    });
+    const restyle = restyling[0];
+    const setting = Schema.decodeUnknownResult(restyleSettingSchema)(
+      restyle?.rules?.[restyleRule],
+    );
+    if (
+      restyleRule in rules ||
+      restyling.length !== 1 ||
+      !isDeepStrictEqual(restyle?.files, restyleScope.files) ||
+      !isDeepStrictEqual(restyle?.excludeFiles, restyleScope.excludeFiles) ||
+      !Result.isSuccess(setting) ||
+      !isDeepStrictEqual(setting.success[1].allow, restyleAllow) ||
+      (setting.success[1].contracts ?? []).some(
+        ({ pattern }) => !/^\^[A-Z][A-Za-z]*\$$/.test(pattern),
+      )
+    )
+      problems.push(
+        problem(
+          'lint-config',
+          `${configFile} lint keeps ${restyleRule} on as "error" in one override for ${restyleScope.files.join(', ')} that excludes only ${restyleScope.excludeFiles.join(', ')}, allowing ${restyleAllow.join(' and ')} (the shadcn grammar cannot read theme widths) and contracts that each name one component, because a primitive restyled at its call site drifts from every other use of it.`,
+        ),
+      );
     const tsconfigs = filesUnder('.').filter((path) =>
       /(?:^|\/)tsconfig[^/]*\.json$/.test(path),
     );

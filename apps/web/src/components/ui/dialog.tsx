@@ -175,7 +175,7 @@ function DialogTitle({
     <DialogTitlePrimitive
       data-slot="dialog-title"
       className={cn(
-        'font-heading text-sm font-medium [overflow-wrap:anywhere]',
+        'font-heading text-sm font-medium outline-none [overflow-wrap:anywhere]',
         className,
       )}
       {...props}

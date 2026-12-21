@@ -6377,6 +6377,60 @@ const styleConfigCases = [
     },
     tokens: configRequiredRules,
   })),
+  ...[
+    { name: 'off', edits: { 'rules.shadcn/no-restyle': 'off' } },
+    {
+      name: 'widened to color',
+      edits: {
+        'rules.shadcn/no-restyle': ['error', { allow: ['layout', 'color'] }],
+      },
+    },
+    {
+      name: 'contract for every component',
+      edits: {
+        'rules.shadcn/no-restyle': [
+          'error',
+          {
+            allow: ['layout', 'max-w-*'],
+            contracts: [{ pattern: '.*', allow: ['color'] }],
+          },
+        ],
+      },
+    },
+    {
+      name: 'narrowed to features',
+      edits: { files: ['apps/web/src/features/**'] },
+    },
+    {
+      name: 'excluding feature views',
+      edits: {
+        excludeFiles: [
+          'apps/web/src/components/ui/**',
+          'apps/web/src/features/**',
+        ],
+      },
+    },
+  ].map(({ name, edits }) => ({
+    name: `shadcn/no-restyle ${name}`,
+    status: 1,
+    rules: ['lint-config'],
+    json: {
+      'vite.config.ts': Object.fromEntries(
+        Object.entries(edits).map(([key, value]) => [
+          `lint.overrides.3.${key}`,
+          value,
+        ]),
+      ),
+    },
+    tokens: ['shadcn/no-restyle'],
+  })),
+  {
+    name: 'shadcn/no-restyle also set for every file',
+    status: 1,
+    rules: ['lint-config'],
+    json: { 'vite.config.ts': { 'lint.rules.shadcn/no-restyle': 'error' } },
+    tokens: ['shadcn/no-restyle'],
+  },
   ...['', 'export default {', 'export default {}'].map((source) => ({
     name: `invalid Vite+ config ${JSON.stringify(source)}`,
     files: { 'vite.config.ts': source },

@@ -171,12 +171,10 @@ export function ProjectActions({
   projectName,
   sources,
   order,
-  className,
 }: {
   projectName: string;
   sources: readonly ProjectSource[];
   order?: ProjectOrderActions | undefined;
-  className?: string | undefined;
 }) {
   const only = sources.length === 1 ? sources[0] : undefined;
   const moves: Action[] = order
@@ -196,7 +194,6 @@ export function ProjectActions({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  className={className}
                   aria-label={
                     only
                       ? `Project actions: ${projectName} · ${only.environmentName}`
