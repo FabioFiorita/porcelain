@@ -1,16 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { LaptopIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Bubble, BubbleContent } from '@/components/ui/bubble';
+import { Bubble, BubbleContent } from '@/components/ui/shadcn/bubble';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/shadcn/empty';
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+} from '@/components/ui/shadcn/field';
+import { Input } from '@/components/ui/shadcn/input';
 import {
   Item,
   ItemActions,
@@ -19,7 +19,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item';
-import { Message, MessageContent } from '@/components/ui/message';
+import { Message, MessageContent } from '@/components/ui/shadcn/message';
 import { cn } from '@/shared/lib/utils';
 import { PendingButton } from '@/shared/views/pending-button';
 import { RetryAlert } from '@/shared/views/retry-alert';

@@ -3,7 +3,7 @@ import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { useConnectedContext } from '../store';
 import { UnplugIcon } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
 import { ItemDescription, ItemTitle } from '@/components/ui/item';
 import { useDisconnect } from '../commands/disconnect';
 import { connectionErrorMessage } from '@porcelain/client/access/rules';

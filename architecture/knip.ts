@@ -150,6 +150,7 @@ export default {
       project: ['src/**/*.{ts,tsx,css}', 'spec/**/*.{ts,tsx}'],
       ignoreIssues: {
         'src/components/ui/**': [],
+        'src/components/ui/shadcn/**': ['exports', 'types'],
       },
     },
     'apps/mobile': {

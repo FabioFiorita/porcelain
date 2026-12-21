@@ -141,6 +141,15 @@ export default {
         },
       },
       {
+        files: ['apps/web/src/components/ui/shadcn/**'],
+        rules: {
+          eqeqeq: 'off',
+          'porcelain/no-comments': 'off',
+          'porcelain/web-motion-tokens': 'off',
+          'typescript/no-unsafe-type-assertion': 'off',
+        },
+      },
+      {
         files: ['apps/web/src/shared/workspace/copy.ts'],
         rules: {
           'typescript/no-deprecated': 'off',

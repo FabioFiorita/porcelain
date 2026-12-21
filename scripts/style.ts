@@ -19,6 +19,7 @@ import {
   serverDuplicateScope,
   toolingDuplicateScope,
 } from '../architecture/duplicate-policy.ts';
+import { shadcnProblems } from '../architecture/shadcn-generated.ts';
 
 export async function checkStyle(
   mode: string | undefined,
@@ -638,6 +639,9 @@ export async function checkStyle(
       ...codeOutsideLintRoots(files),
       ...mobileNativeSourceOwnership(files),
       ...config,
+      ...(target === 'web'
+        ? shadcnProblems('.').map((found) => problem('shadcn-generated', found))
+        : []),
     ];
     for (const { rule, message } of problems)
       process.stderr.write(`error style(${rule}): ${message}\n`);

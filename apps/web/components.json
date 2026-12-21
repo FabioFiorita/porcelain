@@ -1,6 +1,6 @@
 {
   "$schema": "https://ui.shadcn.com/schema.json",
-  "style": "base-mira",
+  "style": "ui-sdk-mira",
   "rsc": false,
   "tsx": true,
   "tailwind": {
@@ -14,10 +14,10 @@
   "rtl": false,
   "aliases": {
     "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/shared/hooks"
+    "utils": "@/shared/lib/utils",
+    "ui": "@/components/ui/shadcn",
+    "lib": "@/shared/lib",
+    "hooks": "@/components/ui/shadcn"
   },
   "menuColor": "default-translucent",
   "menuAccent": "subtle",

@@ -8,7 +8,7 @@ import { projectFolder } from '../store';
 import { useAtomSet } from '@effect/atom-react';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
 import {
   Dialog,
   DialogContent,

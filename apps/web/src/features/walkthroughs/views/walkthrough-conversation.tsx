@@ -13,14 +13,14 @@ import {
   type AgentMessage,
   type Conversation,
 } from '@porcelain/client/walkthroughs/rules';
-import { Bubble, BubbleContent } from '@/components/ui/bubble';
+import { Bubble, BubbleContent } from '@/components/ui/shadcn/bubble';
 import { Button } from '@/components/ui/button';
 import {
   Message,
   MessageContent,
   MessageGroup,
   MessageHeader,
-} from '@/components/ui/message';
+} from '@/components/ui/shadcn/message';
 import {
   InputGroup,
   InputGroupTextarea,

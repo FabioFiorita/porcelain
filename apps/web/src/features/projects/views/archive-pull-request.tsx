@@ -22,8 +22,8 @@ import {
 } from '@/components/ui/tooltip';
 import { useArchivePullRequest } from '../commands/archive-pull-request';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Switch } from '@/components/ui/shadcn/switch';
+import { Field, FieldLabel } from '@/components/ui/shadcn/field';
 import {
   AlertDialog,
   AlertDialogContent,

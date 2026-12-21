@@ -23,7 +23,7 @@ import type { Sheet } from '@/components/ui/sheet';
 import { StateNotice, StateSpinner } from '@/shared/views/state-notice';
 import { Sidebar, SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Kbd } from '@/components/ui/kbd';
+import { Kbd } from '@/components/ui/shadcn/kbd';
 import {
   Tooltip,
   TooltipContent,

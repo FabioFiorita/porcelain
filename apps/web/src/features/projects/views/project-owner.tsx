@@ -4,7 +4,7 @@ import {
   remoteStatusNote,
   remoteStatusText,
 } from '@porcelain/client/access/rules';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
 import { useRemoteConnection, useRemoteStatus } from '@/features/access/index';
 import { type Connection } from '@/shared/workspace/connection';
 

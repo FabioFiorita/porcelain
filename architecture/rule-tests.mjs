@@ -72,6 +72,7 @@ async function diagnosticFixture(entry) {
       'scripts/style.ts',
       'architecture/duplicate-policy.ts',
       'architecture/duplicate-ceilings.json',
+      'architecture/shadcn-generated.ts',
     ]) {
       mkdirSync(dirname(join(directory, path)), { recursive: true });
       cpSync(new URL(path, root), join(directory, path));
@@ -328,6 +329,7 @@ function checkLintMessages() {
     'architecture/web-rules.mjs',
     'architecture/mobile-rules.mjs',
     'architecture/hollow-tests.mjs',
+    'architecture/shadcn-generated.ts',
     'scripts/style.ts',
   ]) {
     const source = readFileSync(new URL(path, root), 'utf8');

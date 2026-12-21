@@ -10,7 +10,7 @@ import { type ReactNode, useId, useState } from 'react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Button } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
+import { ButtonGroup } from '@/components/ui/shadcn/button-group';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   useReviewOverview,

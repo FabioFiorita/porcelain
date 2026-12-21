@@ -16,7 +16,7 @@ import {
 } from '@/features/changes/index';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
-import { ButtonGroup } from '@/components/ui/button-group';
+import { ButtonGroup } from '@/components/ui/shadcn/button-group';
 import {
   Dialog,
   DialogContent,

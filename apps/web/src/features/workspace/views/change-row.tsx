@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { CheckIcon, MessageSquareIcon } from 'lucide-react';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Checkbox } from '@/components/ui/shadcn/checkbox';
 import {
   Tooltip,
   TooltipContent,

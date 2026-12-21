@@ -7,14 +7,14 @@ import { AsyncResult } from 'effect/reactivity';
 import { useState } from 'react';
 import { useGitStatus } from '@/features/changes/index';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Checkbox } from '@/components/ui/shadcn/checkbox';
 import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field, FieldLabel } from '@/components/ui/shadcn/field';
+import { Input } from '@/components/ui/shadcn/input';
 import {
   Select,
   SelectContent,
@@ -22,7 +22,7 @@ import {
   SelectValue,
   SelectItem,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
+import { Textarea } from '@/components/ui/shadcn/textarea';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { shortOid } from '@porcelain/client/history/rules';
 import { useActionForm } from '../commands/action-form';

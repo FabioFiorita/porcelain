@@ -26,7 +26,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip';
-import { Kbd } from '@/components/ui/kbd';
+import { Kbd } from '@/components/ui/shadcn/kbd';
 import { Button } from '@/components/ui/button';
 
 import {

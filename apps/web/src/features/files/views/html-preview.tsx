@@ -9,7 +9,7 @@ import {
 } from '@porcelain/client/files/rules';
 import { repositoryReference } from '@porcelain/client/links/rules';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@/components/ui/shadcn/switch';
 import {
   Tooltip,
   TooltipContent,

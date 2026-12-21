@@ -24,9 +24,9 @@ import {
 import type { Connection } from '@/shared/workspace/connection';
 import { useCommand } from '@/shared/lib/use-command';
 import { useWalkthroughWriterSave } from '../commands/walkthrough-writer';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
 import { Cause } from 'effect';
-import { Label } from '@/components/ui/label';
+import { Label } from '@/components/ui/shadcn/label';
 import {
   Select,
   SelectContent,

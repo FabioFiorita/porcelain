@@ -4,7 +4,7 @@ import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { cn } from '@/shared/lib/utils';
 import { pendingRegions } from '@/shared/store';
 import { PENDING_DELAY_MS, PENDING_GRACE_MS } from '@/config/limits';
-import { Spinner } from '@/components/ui/spinner';
+import { Spinner } from '@/components/ui/shadcn/spinner';
 import { Button } from '@/components/ui/button';
 
 export function PendingSpinner({

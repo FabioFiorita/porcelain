@@ -21,8 +21,8 @@ import {
   reviewGitSettingsBlock,
 } from '@porcelain/client/preferences/rules';
 import { useReviewGitSettings } from '@/features/preferences';
-import { Switch } from '@/components/ui/switch';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Switch } from '@/components/ui/shadcn/switch';
+import { Field, FieldLabel } from '@/components/ui/shadcn/field';
 import {
   AlertDialog,
   AlertDialogContent,

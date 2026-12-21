@@ -5,7 +5,7 @@ import {
 } from '@porcelain/client/projects/rules';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { formatForDisplay } from '@tanstack/react-hotkeys';
-import { Kbd } from '@/components/ui/kbd';
+import { Kbd } from '@/components/ui/shadcn/kbd';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { useState, type DragEvent } from 'react';
 
@@ -42,7 +42,10 @@ import {
 import { usePreferences } from '@/features/preferences/index';
 import type { RemoteConnection } from '@porcelain/client/access';
 import type { WorktreeTarget } from '../rules/worktree-target';
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import {
+  Collapsible,
+  CollapsibleContent,
+} from '@/components/ui/shadcn/collapsible';
 import {
   Tooltip,
   TooltipTrigger,
@@ -65,7 +68,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyContent,
-} from '@/components/ui/empty';
+} from '@/components/ui/shadcn/empty';
 
 import {
   DropdownMenu,
