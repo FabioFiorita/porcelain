@@ -1,11 +1,11 @@
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { useState } from 'react';
-import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Field, FieldDescription } from '@/components/ui/shadcn/field';
-import { Input } from '@/components/ui/shadcn/input';
-import { Label } from '@/components/ui/shadcn/label';
+import { Field, FieldDescription } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { ENVIRONMENT_NAME_MAX_LENGTH } from '@/config/limits';
 import { submitForm } from '@/shared/lib/submit-form';
 import { useRenameEnvironment } from '../commands/share';

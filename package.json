@@ -37,8 +37,7 @@
     "check:static": "node ci/check-plan.ts static",
     "check:unit": "node ci/check-plan.ts unit",
     "check:local": "vp run check:static",
-    "knip": "knip --config architecture/knip.ts --no-progress",
-    "shadcn:add": "node scripts/shadcn-add.ts"
+    "knip": "knip --config architecture/knip.ts --no-progress"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",

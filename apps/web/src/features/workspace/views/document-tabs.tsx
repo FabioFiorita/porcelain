@@ -37,7 +37,7 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-import { Kbd } from '@/components/ui/shadcn/kbd';
+import { Kbd } from '@/components/ui/kbd';
 import {
   DropdownMenu,
   DropdownMenuContent,

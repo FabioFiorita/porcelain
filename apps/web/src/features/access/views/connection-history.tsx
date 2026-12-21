@@ -4,7 +4,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from '@/components/ui/shadcn/collapsible';
+} from '@/components/ui/collapsible';
 import type { HistoryEntry } from '../adapters/connection-history';
 import { connectionHistory } from '../store';
 

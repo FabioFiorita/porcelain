@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Input as InputPrimitive } from '@ui-sdk/react/input';
-import { cn } from 'cn';
+import { cn } from '@/shared/lib/utils';
 
 function Input({
   className,

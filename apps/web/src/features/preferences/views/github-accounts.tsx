@@ -12,10 +12,10 @@ import { useGitHubAccountProjects } from '../queries/review-git-settings';
 import type { Connection } from '@/shared/workspace/connection';
 import { copyText } from '@/shared/workspace/copy';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { FieldDescription } from '@/components/ui/shadcn/field';
+import { FieldDescription } from '@/components/ui/field';
 import {
   Item,
   ItemActions,

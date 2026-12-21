@@ -1,20 +1,94 @@
-import type * as React from 'react';
+import * as React from 'react';
 import {
-  Item,
-  ItemActions,
-  ItemContent as ShadcnItemContent,
-  ItemDescription as ShadcnItemDescription,
-  ItemFooter,
-  ItemMedia,
-  ItemTitle as ShadcnItemTitle,
-} from '@/components/ui/shadcn/item';
+  mergeProps,
+  renderElement,
+  type RenderProp,
+} from '@ui-sdk/react/primitive';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
-function ItemTitle({ className, ...props }: React.ComponentProps<'div'>) {
+const itemVariants = cva(
+  'group/item flex w-full flex-wrap items-center rounded-md border text-xs/relaxed transition-colors duration-fast outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted',
+  {
+    variants: {
+      variant: {
+        default: 'border-transparent',
+        outline: 'border-border',
+        muted: 'border-transparent bg-muted/50',
+      },
+      size: {
+        default: 'gap-2.5 px-3 py-2.5',
+        sm: 'gap-2.5 px-3 py-2.5',
+        xs: 'gap-2.5 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0 in-data-[slot=menu-content]:p-0',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+      size: 'default',
+    },
+  },
+);
+
+function Item({
+  className,
+  variant = 'default',
+  size = 'default',
+  render,
+  ...props
+}: React.ComponentProps<'div'> & { render?: RenderProp } & VariantProps<
+    typeof itemVariants
+  >) {
+  return renderElement(
+    'div',
+    mergeProps(
+      { 'data-slot': 'item', 'data-variant': variant, 'data-size': size },
+      {
+        className: cn(itemVariants({ variant, size, className })),
+      },
+      props,
+    ),
+    render,
+  );
+}
+
+const itemMediaVariants = cva(
+  'flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none',
+  {
+    variants: {
+      variant: {
+        default: 'bg-transparent',
+        icon: "[&_svg:not([class*='size-'])]:size-4",
+        image:
+          'size-8 overflow-hidden rounded-sm group-data-[size=sm]/item:size-8 group-data-[size=xs]/item:size-6 [&_img]:size-full [&_img]:object-cover',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+    },
+  },
+);
+
+function ItemMedia({
+  className,
+  variant = 'default',
+  ...props
+}: React.ComponentProps<'div'> & VariantProps<typeof itemMediaVariants>) {
   return (
-    <ShadcnItemTitle
+    <div
+      data-slot="item-media"
+      data-variant={variant}
+      className={cn(itemMediaVariants({ variant, className }))}
+      {...props}
+    />
+  );
+}
+
+function ItemContent({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="item-content"
       className={cn(
-        'line-clamp-none flex max-w-full min-w-0 wrap-anywhere',
+        'flex min-w-0 flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0.5 [&+[data-slot=item-content]]:flex-none',
         className,
       )}
       {...props}
@@ -22,14 +96,50 @@ function ItemTitle({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-function ItemContent({ className, ...props }: React.ComponentProps<'div'>) {
-  return <ShadcnItemContent className={cn('min-w-0', className)} {...props} />;
+function ItemTitle({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="item-title"
+      className={cn(
+        'line-clamp-none flex w-fit max-w-full min-w-0 items-center gap-2 text-xs/relaxed leading-snug font-medium wrap-anywhere underline-offset-4',
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {
   return (
-    <ShadcnItemDescription
-      className={cn('wrap-anywhere', className)}
+    <p
+      data-slot="item-description"
+      className={cn(
+        'line-clamp-2 text-left text-xs/relaxed font-normal wrap-anywhere text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function ItemActions({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="item-actions"
+      className={cn('flex items-center gap-2', className)}
+      {...props}
+    />
+  );
+}
+
+function ItemFooter({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="item-footer"
+      className={cn(
+        'flex basis-full items-center justify-between gap-2',
+        className,
+      )}
       {...props}
     />
   );
@@ -37,10 +147,10 @@ function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {
 
 export {
   Item,
-  ItemActions,
+  ItemMedia,
   ItemContent,
+  ItemActions,
+  ItemTitle,
   ItemDescription,
   ItemFooter,
-  ItemMedia,
-  ItemTitle,
 };

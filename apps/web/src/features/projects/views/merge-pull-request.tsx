@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Label } from '@/components/ui/shadcn/label';
+import { Label } from '@/components/ui/label';
 import {
   AlertDialog,
   AlertDialogCancel,

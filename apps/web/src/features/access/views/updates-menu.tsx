@@ -6,11 +6,7 @@ import {
   settingsUpdateBatchProgress,
   type SettingsUpdateEntry,
 } from '@porcelain/client/access';
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from '@/components/ui/shadcn/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';

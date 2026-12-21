@@ -9,7 +9,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@/components/ui/shadcn/breadcrumb';
+} from '@/components/ui/breadcrumb';
 import { useProjectFolder } from '../queries/project-locations';
 import { projectFolder } from '../store';
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
