@@ -145,3 +145,19 @@ it('reports each offline or reconnecting computer once', () => {
     { environmentId: 'beelink', name: 'beelink', state: 'reconnecting' },
   ]);
 });
+
+it('keeps a compact project’s title and pull request on its second line and leaves the count to its summary', () => {
+  expect(
+    navigatorRowSubtitle(
+      {
+        displayTitle: 'Find notes by title',
+        changes: { state: 'available', count: 2 },
+        pullRequest: { state: 'available', number: 1250, merged: false },
+      },
+      { compact: true },
+    ).map(({ kind, text }) => [kind, text]),
+  ).toEqual([
+    ['title', 'Find notes by title'],
+    ['pull-request', '#1250'],
+  ]);
+});

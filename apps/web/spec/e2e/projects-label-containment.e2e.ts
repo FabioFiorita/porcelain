@@ -3,7 +3,7 @@ import { archiveFixture } from '../kit/archive-fixture.ts';
 import { navigatorLabelIsContained } from '../kit/navigator.ts';
 
 for (const width of [1440, 414]) {
-  test(`a titled worktree keeps its branch on the first line and its title on a second line inside its card at ${width}px`, async ({
+  test(`a titled worktree keeps its branch on the first line and its title on a second line that opens it at ${width}px`, async ({
     pairedPage: page,
     server,
     app,
@@ -30,16 +30,14 @@ for (const width of [1440, 414]) {
     const title = card.getByText('Completed archive fixture', { exact: true });
     await expect(name).toBeVisible();
     await expect(title).toBeVisible();
-    await expect.poll(async () => (await row.boundingBox())?.height).toBe(28);
-    await expect
-      .poll(async () => (await card.boundingBox())?.height)
-      .toBeGreaterThan(28);
+    await expect.poll(async () => (await row.boundingBox())?.height).toBe(44);
+    await expect.poll(async () => (await card.boundingBox())?.height).toBe(44);
     await expect(
       card.getByRole('button', { name: /^Open PR #423 · / }),
     ).toBeVisible();
     for (const selected of [false, true]) {
       if (selected) {
-        await row.click();
+        await title.click();
         if (width === 414) await toggle.click();
         await expect(row).toHaveAttribute('aria-current', 'page');
       } else await expect(row).not.toHaveAttribute('aria-current');
@@ -58,5 +56,9 @@ for (const width of [1440, 414]) {
         name: new RegExp(`^Completed archive fixture · ${branch} · /`),
       }),
     ).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(
+      card.getByRole('button', { name: /^Open PR #423 · / }),
+    ).toBeFocused();
   });
 }

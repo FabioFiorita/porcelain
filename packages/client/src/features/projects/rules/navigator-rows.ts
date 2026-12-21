@@ -87,6 +87,7 @@ export function navigatorUncommittedLabel(count: number) {
 
 export function navigatorRowSubtitle(
   entry: Pick<NavigatorEntry, 'displayTitle' | 'changes' | 'pullRequest'>,
+  options: { compact: boolean } = { compact: false },
 ): NavigatorSubtitlePart[] {
   const parts: NavigatorSubtitlePart[] = [];
   if (entry.displayTitle)
@@ -103,7 +104,11 @@ export function navigatorRowSubtitle(
     text: `#${review.number}${failed ? ' failing' : review.merged ? ' merged' : ''}`,
   };
   if (pullRequest?.failed) parts.push(pullRequest);
-  if (entry.changes.state === 'available' && entry.changes.count > 0)
+  if (
+    !options.compact &&
+    entry.changes.state === 'available' &&
+    entry.changes.count > 0
+  )
     parts.push({
       kind: 'changes',
       text: navigatorUncommittedLabel(entry.changes.count),
