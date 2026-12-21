@@ -11,11 +11,13 @@ export function ContentMenu({
   maximumWidth,
   children,
   icon,
+  indicator = false,
   size = 'default',
 }: {
   label: string;
   maximumWidth?: number | undefined;
   icon?: IconName;
+  indicator?: boolean;
   size?: 'default' | 'sm';
   children: ReactNode;
 }) {
@@ -53,6 +55,12 @@ export function ContentMenu({
                   <Icon name="down" size="small" tone="brand" />
                 </>
               )}
+              {indicator ? (
+                <View
+                  pointerEvents="none"
+                  className="absolute top-2 right-2 size-2 rounded-full bg-brand"
+                />
+              ) : null}
             </View>
           </RNHostView>
         }

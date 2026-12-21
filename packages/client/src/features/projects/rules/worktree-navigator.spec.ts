@@ -11,6 +11,7 @@ import {
   navigatorFilterSections,
   navigatorEntrySelected,
   movedNavigatorGroupOrder,
+  navigatorGroupMoves,
   nameEnd,
   orderNavigatorGroups,
   navigatorWorktreeOrder,
@@ -322,6 +323,32 @@ it('keeps a project in place when it gains a copy on another computer', () => {
       after: 'repository:porcelain',
     }),
   ).toEqual(['repository:porcelain', 'mac/soap-health', 'beelink/quintal']);
+});
+
+it('offers only the moves that change a project’s place and builds the order when one is chosen', () => {
+  const projects = ['mac/porcelain', 'beelink/quintal', 'mac/soap-health'].map(
+    (key) => ({ key, groupKey: key }),
+  );
+  const keys = projects.map(({ key }) => key);
+  const first = navigatorGroupMoves(projects, [], keys, 0);
+  expect([first.top, first.up]).toEqual([undefined, undefined]);
+  expect(first.down?.()).toEqual([
+    'beelink/quintal',
+    'mac/porcelain',
+    'mac/soap-health',
+  ]);
+  const last = navigatorGroupMoves(projects, [], keys, 2);
+  expect(last.down).toBeUndefined();
+  expect(last.top?.()).toEqual([
+    'mac/soap-health',
+    'mac/porcelain',
+    'beelink/quintal',
+  ]);
+  expect(last.up?.()).toEqual([
+    'mac/porcelain',
+    'mac/soap-health',
+    'beelink/quintal',
+  ]);
 });
 
 it.each([

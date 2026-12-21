@@ -52,6 +52,10 @@ type Accessible = {
     max?: number;
   };
   accessibilityElementsHidden?: boolean;
+  accessibilityActions?: readonly { name: string; label?: string }[];
+  onAccessibilityAction?: (event: {
+    nativeEvent: { actionName: string };
+  }) => void;
   importantForAccessibility?: string;
   'aria-hidden'?: boolean;
   testID?: string;
@@ -101,6 +105,32 @@ function accessible(props: Accessible) {
     'data-testid': props.testID,
     id: props.nativeID,
   };
+}
+
+function AccessibilityActions({
+  accessibilityActions,
+  onAccessibilityAction,
+}: Accessible) {
+  if (!accessibilityActions?.length) return null;
+  return (
+    <div role="menu" aria-label="Accessibility actions">
+      {accessibilityActions.map((action) => (
+        <button
+          key={action.name}
+          type="button"
+          role="menuitem"
+          onClick={(event) => {
+            event.stopPropagation();
+            onAccessibilityAction?.({
+              nativeEvent: { actionName: action.name },
+            });
+          }}
+        >
+          {action.label ?? action.name}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function measured(node: Element) {
@@ -173,6 +203,7 @@ export function View({
   return (
     <div ref={hostRef(ref, props.onLayout)} {...accessible(props)}>
       {props.children}
+      <AccessibilityActions {...props} />
     </div>
   );
 }
@@ -281,15 +312,18 @@ export function Pressable({
       role={a11y.role ?? (onPress || onLongPress ? 'button' : undefined)}
       aria-disabled={unavailable || undefined}
       tabIndex={0}
-      onClick={() => {
+      onClick={(event) => {
+        if (onPress) event.stopPropagation();
         if (!unavailable) onPress?.();
       }}
       onContextMenu={(event) => {
         event.preventDefault();
+        if (onLongPress) event.stopPropagation();
         if (!unavailable) onLongPress?.();
       }}
     >
       {typeof children === 'function' ? children({ pressed: false }) : children}
+      <AccessibilityActions {...props} />
     </div>
   );
 }

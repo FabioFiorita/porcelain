@@ -376,3 +376,44 @@ export function movedNavigatorGroupOrder(
   );
   return [...keys, ...saved.filter((candidate) => !known.has(candidate))];
 }
+
+export function navigatorGroupMoves(
+  projects: readonly { key: string; groupKey: string }[],
+  saved: readonly string[],
+  keys: readonly string[],
+  index: number,
+) {
+  const key = keys[index];
+  const previous = keys[index - 1];
+  const next = keys[index + 1];
+  const move = (place: NavigatorGroupPlace) =>
+    key === undefined
+      ? undefined
+      : () =>
+          movedNavigatorGroupOrder(
+            navigatorGroupSlots(projects),
+            saved,
+            key,
+            place,
+          );
+  return {
+    top: previous === undefined ? undefined : move('top'),
+    up: previous === undefined ? undefined : move({ before: previous }),
+    down: next === undefined ? undefined : move({ after: next }),
+  };
+}
+
+export function navigatorFilterState(
+  filter: NavigatorFilter,
+  sections: readonly NavigatorFilterSection[],
+) {
+  const only =
+    filter.environments?.length === 1 ? filter.environments[0] : undefined;
+  return {
+    filtered:
+      filter.projects !== undefined || filter.environments !== undefined,
+    computerName: sections
+      .find((section) => section.key === 'environments')
+      ?.items.find((item) => item.id === only)?.label,
+  };
+}

@@ -1028,57 +1028,70 @@ it('reads status and checks when an older checkout is shown', async () => {
   }
 });
 
-it('keeps an older selected worktree’s changes and failed checks in a collapsed project summary', async () => {
-  const snapshot = inventory();
-  snapshot.projects[0]?.worktrees.push(...recentWorktrees);
-  const subject = create(
-    (path) => {
-      if (path.endsWith('/checks'))
+it.each([
+  [
+    'the selected one of a short list',
+    {
+      selected: {
+        kind: 'worktree' as const,
+        environmentId,
+        worktreeId: topicId,
+      },
+    },
+  ],
+  ['every worktree when the list shows them all', undefined],
+])(
+  'keeps an older worktree’s changes and failed checks in a collapsed project summary: %s',
+  async (_, compact) => {
+    const snapshot = inventory();
+    snapshot.projects[0]?.worktrees.push(...recentWorktrees);
+    const subject = create(
+      (path) => {
+        if (path.endsWith('/checks'))
+          return Promise.resolve(
+            Response.json({ kind: 'available', number: 42, checks: 'failed' }),
+          );
+        if (!path.endsWith('/git/status'))
+          return navigatorResponse(path, snapshot);
+        const worktreeId = path.split('/')[3];
         return Promise.resolve(
-          Response.json({ kind: 'available', number: 42, checks: 'failed' }),
+          Response.json({
+            ...status(path),
+            worktreeId,
+            changes:
+              worktreeId === topicId
+                ? [
+                    { scope: 'untracked', path: 'notes.md' },
+                    { scope: 'untracked', path: 'draft.md' },
+                  ]
+                : [],
+          }),
         );
-      if (!path.endsWith('/git/status'))
-        return navigatorResponse(path, snapshot);
-      const worktreeId = path.split('/')[3];
-      return Promise.resolve(
-        Response.json({
-          ...status(path),
-          worktreeId,
-          changes:
-            worktreeId === topicId
-              ? [
-                  { scope: 'untracked', path: 'notes.md' },
-                  { scope: 'untracked', path: 'draft.md' },
-                ]
-              : [],
-        }),
-      );
-    },
-    undefined,
-    1000,
-    environmentId,
-  );
-  subject.registry.set(worktreeNavigatorState, {
-    query: '',
-    filter: emptyNavigatorFilter,
-    expanded: { [projectKey]: false },
-    showingAll: {},
-  });
-  const list = readWorktreeNavigatorWithSnapshots({
-    connections: [subject.connection],
-    snapshots: Atom.make([]),
-    compact: {
-      selected: { kind: 'worktree', environmentId, worktreeId: topicId },
-    },
-    summarizeCollapsed: true,
-  });
-  const unmount = subject.registry.mount(list);
-  try {
-    await expect
-      .poll(() => subject.registry.get(list).groups[0]?.summary)
-      .toEqual({ changes: 2, failing: true });
-    expect(subject.registry.get(list).groups[0]?.rows).toEqual([]);
-  } finally {
-    unmount();
-  }
-});
+      },
+      undefined,
+      1000,
+      environmentId,
+    );
+    subject.registry.set(worktreeNavigatorState, {
+      query: '',
+      filter: emptyNavigatorFilter,
+      expanded: { [projectKey]: false },
+      showingAll: {},
+    });
+    const list = readWorktreeNavigatorWithSnapshots({
+      connections: [subject.connection],
+      snapshots: Atom.make([]),
+      ...(compact ? { compact } : {}),
+      summarizeCollapsed: true,
+    });
+    const unmount = subject.registry.mount(list);
+    try {
+      await expect
+        .poll(() => subject.registry.get(list).groups[0]?.summary)
+        .toEqual({ changes: 2, failing: true });
+      expect(subject.registry.get(list).groups[0]?.rows).toEqual([]);
+    } finally {
+      unmount();
+    }
+  },
+);

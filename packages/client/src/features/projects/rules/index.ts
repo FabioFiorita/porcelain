@@ -26,6 +26,8 @@ export {
   navigatorChecksLabel,
   navigatorEntryLabel,
   navigatorEntrySelected,
+  navigatorFilterState,
+  navigatorGroupMoves,
   navigatorGroupSlots,
   navigatorRowTitle,
   movedNavigatorGroupOrder,
@@ -40,6 +42,7 @@ export {
   navigatorComputerNotices,
   navigatorComputerSections,
   navigatorRowSubtitle,
+  navigatorRowSummary,
   navigatorUncommittedLabel,
 } from './navigator-rows.ts';
 

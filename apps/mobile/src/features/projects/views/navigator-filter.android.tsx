@@ -1,45 +1,49 @@
+import { View } from 'react-native';
 import { NativeDropdownMenu } from '../../../components/ui/dropdown-menu.android';
-import { Button } from '../../../components/ui/button';
-import type { NavigatorScopePickerProps } from './navigator-filter-props';
+import { IconButton } from '../../../components/ui/icon-button';
+import type { NavigatorFilterMenuProps } from './navigator-filter-props';
 
-export function NavigatorScopePicker({
-  section,
+export function NavigatorFilterMenu({
   label,
+  sections,
+  filtered,
   onChange,
-}: NavigatorScopePickerProps) {
+  onClear,
+}: NavigatorFilterMenuProps) {
   return (
-    <NavigatorMenu
-      label={label}
+    <NativeDropdownMenu
       actions={[
-        ...section.items.map((option) => ({
-          id: option.id,
-          label: `${option.checked ? '✓ ' : ''}${option.label}`,
-          onPress: () => onChange(option.next),
-        })),
+        ...sections.flatMap((section) => [
+          {
+            id: `${section.key}-heading`,
+            label: section.label,
+            disabled: true,
+            onPress: (): void => undefined,
+          },
+          ...section.items.map((option) => ({
+            id: `${section.key}-${option.id}`,
+            label: `${option.checked ? '✓ ' : ''}${option.label}`,
+            onPress: () => onChange(section.key, option.next),
+          })),
+        ]),
         {
-          id: 'all',
-          label:
-            section.key === 'environments'
-              ? 'All environments'
-              : 'All projects',
-          onPress: () => onChange(undefined),
+          id: 'clear',
+          label: 'Clear filters',
+          disabled: !filtered,
+          onPress: onClear,
         },
       ]}
-    />
-  );
-}
-
-function NavigatorMenu({
-  label,
-  actions,
-}: {
-  label: string;
-  actions: readonly { id: string; label: string; onPress: () => void }[];
-}) {
-  return (
-    <NativeDropdownMenu actions={actions}>
+    >
       {(open) => (
-        <Button label={label} variant="tonal" size="sm" onPress={open} />
+        <View>
+          <IconButton icon="filter" accessibilityLabel={label} onPress={open} />
+          {filtered && (
+            <View
+              pointerEvents="none"
+              className="absolute top-2.5 right-2.5 size-2 rounded-full bg-brand"
+            />
+          )}
+        </View>
       )}
     </NativeDropdownMenu>
   );

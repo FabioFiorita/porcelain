@@ -85,6 +85,19 @@ export function navigatorUncommittedLabel(count: number) {
   return `${count} uncommitted`;
 }
 
+export function navigatorRowSummary(
+  entry: Pick<NavigatorEntry, 'changes'>,
+  options: { compact: boolean; age: string | undefined },
+) {
+  const { age } = options;
+  if (!options.compact) return age ?? '';
+  const changes =
+    entry.changes.state === 'available' && entry.changes.count > 0
+      ? navigatorUncommittedLabel(entry.changes.count)
+      : undefined;
+  return [changes, age].filter(Boolean).join(' · ');
+}
+
 export function navigatorRowSubtitle(
   entry: Pick<NavigatorEntry, 'displayTitle' | 'changes' | 'pullRequest'>,
   options: { compact: boolean } = { compact: false },
@@ -141,23 +154,24 @@ type NavigatorComputerNotice = {
 
 export function navigatorComputerNotices(
   sources: readonly {
-    environmentId: string;
+    connection: { environmentId: string };
     environmentName: string;
-    saved: boolean;
+    saved?: boolean | undefined;
   }[],
   reconnecting: string | undefined,
 ): NavigatorComputerNotice[] {
   const notices = new Map<string, NavigatorComputerNotice>();
   for (const source of sources) {
+    const { environmentId } = source.connection;
     const state =
-      source.environmentId === reconnecting
+      environmentId === reconnecting
         ? 'reconnecting'
         : source.saved
           ? 'offline'
           : undefined;
-    if (state && !notices.has(source.environmentId))
-      notices.set(source.environmentId, {
-        environmentId: source.environmentId,
+    if (state && !notices.has(environmentId))
+      notices.set(environmentId, {
+        environmentId,
         name: source.environmentName,
         state,
       });
