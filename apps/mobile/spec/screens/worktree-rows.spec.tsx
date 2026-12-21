@@ -124,7 +124,13 @@ describe('Worktree rows', () => {
   it('keeps a saved row announced as saved while a tap opens nothing', async () => {
     await show(
       <Row
-        entry={{ ...busy, available: false, pullRequest: { state: 'none' } }}
+        entry={{
+          ...busy,
+          path: undefined,
+          available: false,
+          pullRequest: { state: 'none' },
+          changes: { state: 'loading' },
+        }}
         saved
       />,
       { computer: 'demo' },
