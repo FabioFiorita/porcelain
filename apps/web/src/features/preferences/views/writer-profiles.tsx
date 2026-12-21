@@ -12,7 +12,7 @@ import {
   type ChangeWriterProfile,
 } from '@porcelain/client/projects/rules';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/shadcn/input';
+import { Input } from '@/components/ui/input';
 import {
   Item,
   ItemContent,
@@ -20,7 +20,7 @@ import {
   ItemTitle,
   ItemDescription,
 } from '@/components/ui/item';
-import { Label } from '@/components/ui/shadcn/label';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,

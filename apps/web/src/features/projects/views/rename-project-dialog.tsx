@@ -9,9 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/shadcn/input';
-import { Label } from '@/components/ui/shadcn/label';
-import { Field, FieldError } from '@/components/ui/shadcn/field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Field, FieldError } from '@/components/ui/field';
 import { submitForm } from '@/shared/lib/submit-form';
 import {
   renameProjectValidator,

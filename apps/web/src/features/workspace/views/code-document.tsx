@@ -15,7 +15,7 @@ import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
-import { ButtonGroup } from '@/components/ui/shadcn/button-group';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { notify } from '@/shared/views/notify';
 import { DiscardButton } from '@/features/git-actions/index';
 import {

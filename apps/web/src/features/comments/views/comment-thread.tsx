@@ -12,7 +12,7 @@ import type {
   DraftComment,
 } from '@porcelain/client/comments/rules';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/shadcn/textarea';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Tooltip,
   TooltipContent,

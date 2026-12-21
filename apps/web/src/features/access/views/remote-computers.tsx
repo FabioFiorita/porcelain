@@ -11,14 +11,10 @@ import {
   type Remote,
   type RemoteStatus,
 } from '@porcelain/client/access/rules';
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from '@/components/ui/shadcn/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/shadcn/input';
+import { Input } from '@/components/ui/input';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { Item, ItemContent } from '@/components/ui/item';
 import { submitForm } from '@/shared/lib/submit-form';

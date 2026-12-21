@@ -9,17 +9,9 @@ import {
 import { archiveSettings } from '@porcelain/client/projects/rules';
 import type { PreferenceChange } from '@porcelain/client/preferences';
 import type { ReviewGitSettings } from '@porcelain/client/preferences';
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from '@/components/ui/shadcn/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from '@/components/ui/shadcn/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -46,7 +38,7 @@ import {
   ItemTitle,
 } from '@/components/ui/item';
 import { useState, type ReactNode } from 'react';
-import { Switch } from '@/components/ui/shadcn/switch';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   SettingsGroup,

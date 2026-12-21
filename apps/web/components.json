@@ -15,9 +15,9 @@
   "aliases": {
     "components": "@/components",
     "utils": "@/shared/lib/utils",
-    "ui": "@/components/ui/shadcn",
+    "ui": "@/components/ui",
     "lib": "@/shared/lib",
-    "hooks": "@/components/ui/shadcn"
+    "hooks": "@/shared/hooks"
   },
   "menuColor": "default-translucent",
   "menuAccent": "subtle",

@@ -16,16 +16,16 @@ import {
 } from '@/components/ui/item';
 import { ChevronDownIcon, CopyIcon, ShieldAlertIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from '@/components/ui/shadcn/collapsible';
-import { Input } from '@/components/ui/shadcn/input';
-import { Switch } from '@/components/ui/shadcn/switch';
+} from '@/components/ui/collapsible';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { copyText } from '@/shared/workspace/copy';
 import { SettingsGroup } from '@/shared/views/settings-section';
 import { submitForm } from '@/shared/lib/submit-form';

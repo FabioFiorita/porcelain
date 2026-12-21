@@ -30,7 +30,7 @@ import {
   LoaderCircleIcon,
   RotateCcwIcon,
 } from 'lucide-react';
-import { Checkbox } from '@/components/ui/shadcn/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import {

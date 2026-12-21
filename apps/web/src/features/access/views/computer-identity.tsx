@@ -3,7 +3,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { PencilIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Item, ItemActions, ItemContent } from '@/components/ui/item';
-import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   chosenEnvironmentIcon,

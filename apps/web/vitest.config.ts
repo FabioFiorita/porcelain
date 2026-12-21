@@ -25,7 +25,6 @@ export default defineConfig({
       '@ui-sdk/react/primitive',
       '@ui-sdk/react/scroll-area',
       '@ui-sdk/react/select',
-      '@ui-sdk/react/separator',
       '@ui-sdk/react/switch',
       '@ui-sdk/react/tabs',
       '@ui-sdk/react/toast',

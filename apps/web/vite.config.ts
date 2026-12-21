@@ -24,9 +24,6 @@ const fontFiles = [
   require.resolve('@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2'),
 ];
 const webRoot = fileURLToPath(new URL('.', import.meta.url));
-const sharedClassMerge = fileURLToPath(
-  new URL('./src/shared/lib/utils.ts', import.meta.url),
-);
 
 const fontDirectories = new Set(fontFiles.map((file) => dirname(file)));
 
@@ -60,11 +57,6 @@ export default defineConfig({
     'import.meta.env.PORCELAIN_VERSION': JSON.stringify(packageInfo.version),
   },
   plugins: [
-    {
-      name: 'porcelain-shadcn-class-merge',
-      enforce: 'pre',
-      resolveId: (source) => (source === 'cn' ? sharedClassMerge : null),
-    },
     {
       name: 'porcelain-font-preloads',
       transformIndexHtml: {

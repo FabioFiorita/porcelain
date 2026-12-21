@@ -3,7 +3,7 @@ import { RetryAlert } from '@/shared/views/retry-alert';
 import { AsyncResult } from 'effect/reactivity';
 import { type ReactNode } from 'react';
 import { Item, ItemContent } from '@/components/ui/item';
-import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   SettingsGroup,
   SettingsSection,

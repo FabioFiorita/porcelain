@@ -5,13 +5,13 @@ import { AsyncResult } from 'effect/reactivity';
 import { Option } from 'effect';
 import { PlusIcon, SparklesIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/shadcn/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Field, FieldLabel } from '@/components/ui/shadcn/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -22,7 +22,7 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Textarea } from '@/components/ui/shadcn/textarea';
+import { Textarea } from '@/components/ui/textarea';
 import { FileTreeIcon } from '@/features/files/index';
 import {
   groupedCommitModels,

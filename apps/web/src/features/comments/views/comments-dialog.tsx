@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/shadcn/textarea';
+import { Textarea } from '@/components/ui/textarea';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { copyText } from '@/shared/workspace/copy';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';

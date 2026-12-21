@@ -24,11 +24,7 @@ import {
   type PullRequestRerunTarget,
 } from '@porcelain/client/projects/rules';
 import { Badge } from '@/components/ui/badge';
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from '@/components/ui/shadcn/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useTheme } from '@/features/preferences/index';
 import { PIERRE_THEME, PIERRE_HIGHLIGHTER } from '@/shared/lib/pierre';
 import { Button } from '@/components/ui/button';
