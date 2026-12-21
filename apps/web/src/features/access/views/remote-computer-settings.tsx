@@ -11,7 +11,7 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/shadcn/alert';
 import {
   Item,
   ItemContent,
@@ -36,7 +36,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+} from '@/components/ui/shadcn/collapsible';
 import { ComputerIdentity } from './computer-identity';
 import { ConnectionHistory } from './connection-history';
 import { WaysIn } from './ways-in';

@@ -1,6 +1,6 @@
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/shadcn/empty';
 import { useFileTimeline } from '../queries/file-timeline';
 import { timelineChange } from '@porcelain/client/history/rules';
 import type { HistoryScope } from '@porcelain/client/history/rules';

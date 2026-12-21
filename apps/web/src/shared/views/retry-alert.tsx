@@ -1,4 +1,8 @@
-import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from '@/components/ui/shadcn/alert';
 import { Button } from '@/components/ui/button';
 
 export function RetryAlert({

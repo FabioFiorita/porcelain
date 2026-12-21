@@ -6,7 +6,7 @@ import {
   pullRequestCommentBlock,
   type PullRequestCommentDraft,
 } from '@porcelain/client/projects/rules';
-import { Textarea } from '@/components/ui/textarea';
+import { Textarea } from '@/components/ui/shadcn/textarea';
 import { PendingButton } from '@/shared/views/pending-button';
 import {
   useWorkspaceWriteBlock,

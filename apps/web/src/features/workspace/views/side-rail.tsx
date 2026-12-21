@@ -2,7 +2,7 @@ import { formatForDisplay } from '@tanstack/react-hotkeys';
 import { PanelRightIcon } from 'lucide-react';
 import type { RefCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Kbd } from '@/components/ui/kbd';
+import { Kbd } from '@/components/ui/shadcn/kbd';
 import {
   Tooltip,
   TooltipContent,

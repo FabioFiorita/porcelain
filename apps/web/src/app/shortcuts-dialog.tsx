@@ -6,7 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Kbd, KbdGroup } from '@/components/ui/kbd';
+import { Kbd, KbdGroup } from '@/components/ui/shadcn/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SHORTCUT_GROUPS } from '@/shared/workspace/shortcuts';
 

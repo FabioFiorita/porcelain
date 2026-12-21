@@ -1,7 +1,7 @@
 import type { DragEvent, ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import { navigatorUncommittedLabel } from '@porcelain/client/projects/rules';
-import { CollapsibleTrigger } from '@/components/ui/collapsible';
+import { CollapsibleTrigger } from '@/components/ui/shadcn/collapsible';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
 import { summaryReveal } from './navigator-worktree-row';

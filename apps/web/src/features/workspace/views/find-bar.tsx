@@ -17,7 +17,7 @@ import {
   InputGroupButton,
   InputGroupInput,
   InputGroupText,
-} from '@/components/ui/input-group';
+} from '@/components/ui/shadcn/input-group';
 import {
   findMatches,
   matchCountLabel,

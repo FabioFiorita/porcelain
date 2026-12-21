@@ -58,7 +58,7 @@ import { diffFilesShown } from '../store';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import { MarkAllReviewed } from './reviewed-control';
 import { formatForDisplay } from '@tanstack/react-hotkeys';
-import { Kbd } from '@/components/ui/kbd';
+import { Kbd } from '@/components/ui/shadcn/kbd';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { StateNotice } from '@/shared/views/state-notice';
 import { PullRequestDocument } from './pull-request-document';

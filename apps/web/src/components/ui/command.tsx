@@ -17,7 +17,10 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
 
-import { InputGroup, InputGroupAddon } from '@/components/ui/input-group';
+import {
+  InputGroup,
+  InputGroupAddon,
+} from '@/components/ui/shadcn/input-group';
 import { SearchIcon, CheckIcon } from 'lucide-react';
 
 const listKeys: Readonly<Record<string, string>> = {

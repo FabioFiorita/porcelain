@@ -19,7 +19,7 @@ import {
   ItemTitle,
 } from '@/components/ui/item';
 import { SettingsGroup } from '@/shared/views/settings-section';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@/components/ui/shadcn/switch';
 import {
   useRevokeAccess,
   useSetDeviceTrust,
@@ -36,7 +36,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+} from '@/components/ui/shadcn/collapsible';
 import { type Connection } from '@/shared/workspace/connection';
 
 const deviceIcons: Record<DeviceKind, ReactNode> = {

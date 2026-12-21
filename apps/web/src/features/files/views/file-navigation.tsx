@@ -27,7 +27,7 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from '@/components/ui/input-group';
+} from '@/components/ui/shadcn/input-group';
 import {
   Tooltip,
   TooltipContent,
