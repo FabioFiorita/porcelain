@@ -77,6 +77,7 @@ async function setup(
   const liveUpdates: LiveUpdatePort = {
     state: liveSessionState(),
     retry: () => undefined,
+    observeRevision: () => undefined,
     connect: Effect.fn(function* (options) {
       live = options;
       yield* Effect.addFinalizer(() => Effect.sync(() => stopped.resolve()));

@@ -13,6 +13,7 @@ import type { LiveNotice } from '@porcelain/contracts/access';
 import type { FollowedTargets } from '../../ports/followed-targets.ts';
 import type { LiveChannel } from '../../ports/live-channel.ts';
 import type { LiveConnector } from '../../ports/live-connector.ts';
+import type { LiveRevision } from '../../ports/live-revision.ts';
 import { Logger } from '../../ports/logger.ts';
 import { ApplicationClosedError } from '../errors/application-closed-error.ts';
 
@@ -90,6 +91,7 @@ export class LiveConnections extends Context.Service<
       notice: LiveNotice,
     ) => Effect.Effect<void>;
     readonly heartbeat: () => Effect.Effect<void>;
+    readonly revision: LiveRevision;
     readonly ping: () => Effect.Effect<void>;
     readonly close: () => Effect.Effect<void>;
   }
@@ -105,6 +107,11 @@ export class LiveConnections extends Context.Service<
           active: new Map(),
         });
         const admissions = yield* Semaphore.make(1);
+        const counter = yield* Ref.make(0);
+        const revision: LiveRevision = {
+          current: () => Ref.get(counter),
+          advance: () => Ref.update(counter, (value) => value + 1),
+        };
         const report = (cause: Cause.Cause<never>) =>
           Cause.hasInterruptsOnly(cause)
             ? Effect.interrupt
@@ -144,6 +151,8 @@ export class LiveConnections extends Context.Service<
         const broadcast = Effect.fn('LiveConnections.broadcast')(function* (
           event: Broadcast,
         ) {
+          if (event.kind !== 'everyone' || event.notice.type !== 'heartbeat')
+            yield* revision.advance();
           const connections = yield* Ref.get(registry).pipe(
             Effect.map((state) => [...state.active.values()]),
           );
@@ -262,7 +271,11 @@ export class LiveConnections extends Context.Service<
                         },
                       ] as const),
                 );
-                if (active) yield* channel.send({ type: 'subscribed' });
+                if (active)
+                  yield* channel.send({
+                    type: 'subscribed',
+                    revision: yield* revision.current(),
+                  });
               }),
               answered: () =>
                 Ref.update(connection.state, (state) => ({
@@ -293,6 +306,7 @@ export class LiveConnections extends Context.Service<
             }),
           heartbeat: () =>
             broadcast({ kind: 'everyone', notice: { type: 'heartbeat' } }),
+          revision,
           ping: Effect.fn('LiveConnections.ping')(function* () {
             const connections = yield* Ref.get(registry).pipe(
               Effect.map((state) => [...state.active.values()]),

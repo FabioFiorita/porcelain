@@ -18,6 +18,7 @@ export type LiveSessionState =
 export type LiveUpdatePort = {
   readonly state: AtomRef.ReadonlyRef<LiveSessionState>;
   retry(): void;
+  observeRevision(revision: number): void;
   connect(options: {
     onNotice: (notice: LiveNotice) => void;
     onReady: (ready: { readonly catchUp: boolean }) => void;

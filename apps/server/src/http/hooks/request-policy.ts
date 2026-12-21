@@ -2,10 +2,11 @@ import { Effect } from 'effect';
 import type { HttpServerResponse } from 'effect/http';
 import { HttpRouter } from 'effect/http';
 
-export function requestPolicy<E, R>(
-  before: Effect.Effect<void, E, R>,
+export function requestPolicy<A, E, R>(
+  before: Effect.Effect<A, E, R>,
   after: (
     response: HttpServerResponse.HttpServerResponse,
+    admitted: A,
   ) => Effect.Effect<
     HttpServerResponse.HttpServerResponse,
     E,
@@ -14,8 +15,8 @@ export function requestPolicy<E, R>(
 ) {
   return HttpRouter.middleware((app) =>
     Effect.gen(function* () {
-      yield* before;
-      return yield* after(yield* app);
+      const admitted = yield* before;
+      return yield* after(yield* app, admitted);
     }),
   );
 }

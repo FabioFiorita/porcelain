@@ -18,7 +18,8 @@ import {
   type SharingManagementOptions,
 } from '../hooks/sharing-management.ts';
 import type { PreviewFileTickets } from '../hooks/preview-file-ticket.ts';
-import { requestPolicy } from '../hooks/request-policy.ts';
+import { stampLiveRevision } from '../hooks/live-revision.ts';
+import type { LiveRevision } from '../../ports/live-revision.ts';
 
 export type PairedUseCases = {
   access: LocalDeviceOptions['access'] &
@@ -39,6 +40,7 @@ export type PairedUseCases = {
     | HttpRouter.Request<'Requires', RequestContext>
   >;
   previewFileTickets: PreviewFileTickets;
+  liveRevision: Pick<LiveRevision, 'current'>;
   changes: HttpApplication;
   reviews: HttpApplication;
   gitActions: HttpApplication;
@@ -60,7 +62,8 @@ export function pairedScope(options: {
   return Layer.mergeAll(
     application.access.routes.sharing.pipe(
       Layer.provide(
-        requestPolicy(
+        stampLiveRevision(
+          application.liveRevision,
           authenticated.pipe(
             Effect.andThen(recognizeLocalRequest(application)),
             Effect.andThen(requireSharingManagement(application)),
@@ -74,7 +77,8 @@ export function pairedScope(options: {
       application.access.routes.reviewGitSettings,
     ).pipe(
       Layer.provide(
-        requestPolicy(
+        stampLiveRevision(
+          application.liveRevision,
           authenticated.pipe(
             Effect.andThen(recognizeLocalRequest(application)),
           ),
@@ -83,7 +87,9 @@ export function pairedScope(options: {
     ),
     application.access.routes.session.pipe(
       Layer.provide(
-        requestPolicy(authenticated).combine(options.boundary).layer,
+        stampLiveRevision(application.liveRevision, authenticated).combine(
+          options.boundary,
+        ).layer,
       ),
     ),
     Layer.mergeAll(
@@ -96,7 +102,9 @@ export function pairedScope(options: {
     ).pipe(
       Layer.provide(compressReads.layer),
       Layer.provide(
-        requestPolicy(authenticated).combine(options.boundary).layer,
+        stampLiveRevision(application.liveRevision, authenticated).combine(
+          options.boundary,
+        ).layer,
       ),
     ),
   );

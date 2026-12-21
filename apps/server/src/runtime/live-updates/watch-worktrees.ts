@@ -20,6 +20,7 @@ import type {
   WatchRequest,
 } from '../../ports/followed-targets.ts';
 import { InventoryScan } from '../../ports/inventory-scan.ts';
+import { LiveRevision } from '../../ports/live-revision.ts';
 import { Logger } from '../../ports/logger.ts';
 import {
   WorktreeWatcher,
@@ -35,6 +36,7 @@ type WatchWorktreesOptions = {
   maxWatchedWorktrees: number;
   eventBuffer: number;
   burst: Duration.Duration;
+  linger: Duration.Duration;
 };
 
 type Demand = {
@@ -48,8 +50,10 @@ type WorktreeEntry = {
   scope: Scope.Closeable;
   watch: FileWatch;
   demands: Map<Demand, ReadonlySet<string>>;
+  followed: ReadonlySet<string>;
   pendingPaths: Set<string>;
   timer: Fiber.Fiber<void> | undefined;
+  released: symbol | undefined;
 };
 
 type ProjectEntry = {
@@ -58,13 +62,19 @@ type ProjectEntry = {
   demands: Set<Demand>;
   pending: RepositoryChange | undefined;
   timer: Fiber.Fiber<void> | undefined;
+  released: symbol | undefined;
 };
 
 type WatchEvent =
   | { kind: 'files'; entry: WorktreeEntry; paths: readonly string[] }
   | { kind: 'repository'; entry: ProjectEntry; change: RepositoryChange }
   | { kind: 'flush-files'; entry: WorktreeEntry }
-  | { kind: 'flush-repository'; entry: ProjectEntry };
+  | { kind: 'flush-repository'; entry: ProjectEntry }
+  | {
+      kind: 'linger-ended';
+      entry: WorktreeEntry | ProjectEntry;
+      release: symbol;
+    };
 
 type Registry = {
   stopped: boolean;
@@ -112,6 +122,7 @@ export class WatchWorktrees extends Context.Service<
         const announceCapability = yield* AnnounceWorktreeChangeUseCasePort;
         const scanCapability = yield* InventoryScan;
         const loggerCapability = yield* Logger;
+        const revision = yield* LiveRevision;
         const workerScope = yield* Scope.make();
         const events = yield* Queue.bounded<WatchEvent>(options.eventBuffer);
         const overflowed = yield* Ref.make(false);
@@ -180,6 +191,26 @@ export class WatchWorktrees extends Context.Service<
           ).pipe(Effect.asVoid);
         const stop = (entry: WorktreeEntry | ProjectEntry) =>
           guarded(Scope.close(entry.scope, Exit.void));
+        const linger = (entry: WorktreeEntry | ProjectEntry) => {
+          const release = Symbol('linger');
+          entry.released = release;
+          return later(options.linger, {
+            kind: 'linger-ended',
+            entry,
+            release,
+          }).pipe(Effect.asVoid);
+        };
+        const followPaths = Effect.fn('WatchWorktrees.followPaths')(function* (
+          entry: WorktreeEntry,
+          started: boolean,
+        ) {
+          const paths = followedPaths(entry);
+          const grew =
+            started || paths.some((path) => !entry.followed.has(path));
+          yield* entry.watch.follow(paths);
+          entry.followed = new Set(paths);
+          if (grew) yield* revision.advance();
+        });
         const removeWorktree = Effect.fn('WatchWorktrees.removeWorktree')(
           function* (state: Registry, demand: Demand, worktreeId: string) {
             demand.worktrees.delete(worktreeId);
@@ -187,11 +218,8 @@ export class WatchWorktrees extends Context.Service<
             if (!entry) return;
             entry.demands.delete(demand);
             if (entry.demands.size > 0)
-              yield* guarded(entry.watch.follow(followedPaths(entry)));
-            else {
-              state.worktrees.delete(worktreeId);
-              yield* stop(entry);
-            }
+              yield* guarded(followPaths(entry, false));
+            else yield* linger(entry);
           },
         );
         const removeProject = Effect.fn('WatchWorktrees.removeProject')(
@@ -200,10 +228,7 @@ export class WatchWorktrees extends Context.Service<
             const entry = state.projects.get(projectId);
             if (!entry) return;
             entry.demands.delete(demand);
-            if (entry.demands.size === 0) {
-              state.projects.delete(projectId);
-              yield* stop(entry);
-            }
+            if (entry.demands.size === 0) yield* linger(entry);
           },
         );
         const release = (demand: Demand) =>
@@ -322,6 +347,23 @@ export class WatchWorktrees extends Context.Service<
                     yield* refreshIgnoreRules(state, watched);
                   return;
                 }
+                case 'linger-ended': {
+                  const { entry } = event;
+                  if (entry.released !== event.release) return;
+                  if ('worktree' in entry) {
+                    if (
+                      state.worktrees.get(entry.worktree.worktreeId) !== entry
+                    )
+                      return;
+                    state.worktrees.delete(entry.worktree.worktreeId);
+                  } else {
+                    if (state.projects.get(entry.project.projectId) !== entry)
+                      return;
+                    state.projects.delete(entry.project.projectId);
+                  }
+                  yield* stop(entry);
+                  return;
+                }
               }
             }),
           );
@@ -413,6 +455,7 @@ export class WatchWorktrees extends Context.Service<
                 if (demand.projects.has(projectId)) continue;
                 const existing = state.projects.get(projectId);
                 if (existing) {
+                  existing.released = undefined;
                   existing.demands.add(demand);
                   demand.projects.add(projectId);
                   continue;
@@ -428,6 +471,7 @@ export class WatchWorktrees extends Context.Service<
                   demands: new Set(),
                   pending: undefined,
                   timer: undefined,
+                  released: undefined,
                 };
                 const opened = yield* Effect.exit(
                   watcherCapability
@@ -451,6 +495,7 @@ export class WatchWorktrees extends Context.Service<
                 entry.demands.add(demand);
                 demand.projects.add(projectId);
                 state.projects.set(projectId, entry);
+                yield* revision.advance();
               }
               for (const worktreeId of [...demand.worktrees.keys()])
                 if (!wanted.has(worktreeId))
@@ -459,13 +504,12 @@ export class WatchWorktrees extends Context.Service<
                 const existing = state.worktrees.get(worktreeId);
                 if (existing) {
                   if (existing.worktree.projectId !== wish.projectId) continue;
+                  existing.released = undefined;
                   existing.demands.set(demand, wish.paths);
                   demand.worktrees.set(worktreeId, wish.paths);
-                  yield* existing.watch.follow(followedPaths(existing));
+                  yield* followPaths(existing, false);
                   continue;
                 }
-                if (state.worktrees.size >= options.maxWatchedWorktrees)
-                  continue;
                 const worktree = yield* watcherCapability.findWorktree({
                   worktreeId,
                 });
@@ -475,6 +519,14 @@ export class WatchWorktrees extends Context.Service<
                   worktree.projectId !== wish.projectId
                 )
                   continue;
+                if (state.worktrees.size >= options.maxWatchedWorktrees) {
+                  const idle = [...state.worktrees.values()].find(
+                    (entry) => entry.demands.size === 0,
+                  );
+                  if (!idle) continue;
+                  state.worktrees.delete(idle.worktree.worktreeId);
+                  yield* stop(idle);
+                }
                 const scope = yield* Scope.fork(workerScope);
                 let entry: WorktreeEntry | undefined;
                 const earlyPaths: string[] = [];
@@ -508,12 +560,14 @@ export class WatchWorktrees extends Context.Service<
                   scope,
                   watch: opened.value,
                   demands: new Map([[demand, wish.paths]]),
+                  followed: new Set(),
                   pendingPaths: new Set(),
                   timer: undefined,
+                  released: undefined,
                 };
                 demand.worktrees.set(worktreeId, wish.paths);
                 state.worktrees.set(worktreeId, entry);
-                yield* entry.watch.follow(followedPaths(entry));
+                yield* followPaths(entry, true);
                 if (changedEarly) yield* queueFiles(entry, earlyPaths);
               }
               return followed(state, demand);

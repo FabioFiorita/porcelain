@@ -87,6 +87,7 @@ import { Lanes } from '../runtime/lanes.ts';
 import { LiveConnections } from '../runtime/live-updates/live-connections.ts';
 import type { LiveConnector } from '../ports/live-connector.ts';
 import { WatchWorktrees } from '../runtime/live-updates/watch-worktrees.ts';
+import { LiveRevision } from '../ports/live-revision.ts';
 import { AnnounceWorktreeChangeUseCase } from '../use-cases/files/announce-worktree-change.ts';
 import type { ServerSettings } from '../config/server-settings.ts';
 import { type ServerHost } from '../ports/server-host.ts';
@@ -342,6 +343,7 @@ function serverResources(
             Layer.provide(
               Layer.mergeAll(
                 Layer.succeed(AnnounceWorktreeChangeUseCasePort, announcements),
+                Layer.succeed(LiveRevision, liveConnections.revision),
                 Layer.succeed(InventoryScan, projects.scanInventory),
                 Layer.succeed(Logger, logger),
                 parcelWorktreeWatcherLayer({
@@ -492,6 +494,7 @@ function serverResources(
           application: {
             ...useCases,
             liveUpdates: liveConnector(liveConnections),
+            liveRevision: liveConnections.revision,
             worktreeWatches,
             deviceConnections,
             tunnelConnections,

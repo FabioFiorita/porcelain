@@ -7,7 +7,49 @@ import { AtomRegistry } from 'effect/reactivity';
 import { FileDrafts, retainFileDraft } from '@porcelain/client/files';
 import { operationKey } from '@porcelain/client/git-actions';
 import type { AccessPlatformValue } from '@porcelain/client/access';
+import { LIVE_REVISION_HEADER } from '@porcelain/contracts/access';
 import { openLiveConnection, openRemoteConnection } from './live-connection.ts';
+
+it('tells its live session the revision each answer was stamped with', async () => {
+  const input = idleLiveConnectionInput(
+    'environment',
+    'https://machine.example',
+  );
+  const stamps = ['7', undefined, 'not-a-revision', '-1'];
+  const observed: number[] = [];
+  const connection = openLiveConnection(
+    {
+      ...input,
+      transport: () => {
+        const stamp = stamps.shift();
+        return Promise.resolve(
+          Response.json(
+            {},
+            stamp === undefined
+              ? undefined
+              : { headers: { [LIVE_REVISION_HEADER]: stamp } },
+          ),
+        );
+      },
+      liveUpdates: {
+        ...input.liveUpdates,
+        observeRevision: (revision) => observed.push(revision),
+      },
+    },
+    Layer.succeed(
+      SecureRandom.SecureRandom,
+      SecureRandom.make((length) => new Uint8Array(length)),
+    ),
+    ManagedRuntime.make(FileDrafts.layer).memoMap,
+  );
+  try {
+    for (let index = 0; index < 4; index += 1)
+      await connection.transport('/api/inventory');
+    expect(observed).toEqual([7]);
+  } finally {
+    await connection.close();
+  }
+});
 
 it('adopts a replacement remote connection without releasing application drafts or reusing its operations', async () => {
   const application = ManagedRuntime.make(FileDrafts.layer);

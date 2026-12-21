@@ -3,7 +3,12 @@ import type { AtomRef } from 'effect/reactivity';
 import type { StatusActivity } from '../../access/ports/status-activity.ts';
 import { createRouteTransport } from '../../access/store/route-transport.ts';
 import type { ConnectionRoute } from '../../access/rules/remotes.ts';
-import { Equal, Layer } from 'effect';
+import { Equal, Layer, Option, Schema } from 'effect';
+import {
+  LIVE_REVISION_HEADER,
+  liveRevisionHeaderSchema,
+} from '@porcelain/contracts/access';
+import type { Transport } from '../../../shared/api/transport.ts';
 import type { SecureRandom } from 'effect/crypto';
 import { OperationStore } from '../../git-actions/ports/operation-store.ts';
 import { FileDrafts } from '../../files/store.ts';
@@ -14,6 +19,22 @@ import type { Remote } from '../../access/rules/remotes.ts';
 import type { AccessPlatformValue } from '../../access/ports/access-platform.ts';
 import type { LiveDiagnostic } from '../rules/diagnostics.ts';
 import { remoteLiveUpdates } from './remote-live-updates.ts';
+
+const decodeRevision = Schema.decodeUnknownOption(liveRevisionHeaderSchema);
+
+function observingRevisions(
+  transport: Transport,
+  liveUpdates: LiveConnection['liveUpdates'],
+): Transport {
+  return (path, init) =>
+    transport(path, init).then((response) => {
+      const revision = decodeRevision(
+        response.headers.get(LIVE_REVISION_HEADER),
+      );
+      if (Option.isSome(revision)) liveUpdates.observeRevision(revision.value);
+      return response;
+    });
+}
 
 export function openLiveConnection(
   input: Omit<WorktreeConnection, 'request' | 'scope' | 'isClosed'> & {
@@ -31,7 +52,10 @@ export function openLiveConnection(
     FileDrafts.layer,
   ).pipe(Layer.provideMerge(platform));
   const { connection: requests } = createWorktreeConnection(
-    input,
+    {
+      ...input,
+      transport: observingRevisions(input.transport, input.liveUpdates),
+    },
     memoMap,
     services,
   );

@@ -1,5 +1,6 @@
 import { Effect } from 'effect';
 import { HttpRouter, HttpServerResponse } from 'effect/http';
+import { LIVE_REVISION_HEADER } from '@porcelain/contracts/access';
 import { RequestError } from '../../runtime/errors/request-error.ts';
 import { RequestContext } from '../request-context.ts';
 import { bearerCredential } from './authenticate.ts';
@@ -72,11 +73,10 @@ export function crossOriginHeaders(
           (route.path !== '/api/environment' ||
             !context.crossOrigin ||
             context.principal?.kind === 'device')))
-      ? HttpServerResponse.setHeader(
-          response,
-          'Access-Control-Allow-Origin',
-          '*',
-        )
+      ? HttpServerResponse.setHeaders(response, {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Expose-Headers': LIVE_REVISION_HEADER,
+        })
       : response;
   });
 }
