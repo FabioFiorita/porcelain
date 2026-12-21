@@ -162,6 +162,9 @@ export function Item({
       {trailing}
     </>
   );
+  const actions = accessibilityActions
+    ? { accessibilityActions, onAccessibilityAction }
+    : {};
   const row = pressable ? (
     <Pressable
       {...(ripple ? { android_ripple: ripple } : {})}
@@ -182,9 +185,7 @@ export function Item({
         canBeBusy: pending !== undefined,
       })}
       accessibilityState={{ selected, disabled: unavailable, busy }}
-      {...(accessibilityActions
-        ? { accessibilityActions, onAccessibilityAction }
-        : {})}
+      {...actions}
       disabled={unavailable}
       onLayout={onLayout}
       onPress={onPress}
@@ -194,7 +195,19 @@ export function Item({
       {content}
     </Pressable>
   ) : (
-    <View testID={testID} className={inner} onLayout={onLayout}>
+    <View
+      testID={testID}
+      className={inner}
+      onLayout={onLayout}
+      {...(accessibilityLabel || accessibilityActions
+        ? {
+            accessible: true,
+            accessibilityLabel,
+            accessibilityState: { selected, disabled: unavailable, busy },
+            ...actions,
+          }
+        : {})}
+    >
       {content}
     </View>
   );

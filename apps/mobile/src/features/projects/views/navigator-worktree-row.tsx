@@ -7,9 +7,9 @@ import {
   type NavigatorEntry,
 } from '@porcelain/client/projects/rules';
 import { Box } from '../../../components/ui/box';
-import { InlineLink } from '../../../components/ui/inline-link';
 import { ItemMenu } from '../../../components/ui/item-menu';
 import type { ItemMenuProps } from '../../../components/ui/item-menu-props';
+import { RowLink } from '../../../components/ui/row-link';
 import { Text } from '../../../components/ui/text';
 import { worktreeChecksLabel, worktreeRow } from '../rules/worktree-row';
 
@@ -43,9 +43,11 @@ export function NavigatorWorktreeRow({
   const row = worktreeRow(entry, saved);
   const review =
     entry.pullRequest.state === 'available' ? entry.pullRequest : undefined;
-  const subtitle = navigatorRowSubtitle(entry, {
+  const parts = navigatorRowSubtitle(entry, {
     compact: project !== undefined,
   });
+  const subtitle = parts.filter((part) => part.kind !== 'pull-request');
+  const badge = parts.find((part) => part.kind === 'pull-request');
   const summary = navigatorRowSummary(entry, {
     compact: project !== undefined,
     age:
@@ -77,7 +79,7 @@ export function NavigatorWorktreeRow({
               weight="semibold"
               tone={unavailable ? 'muted' : 'default'}
               numberOfLines={1}
-              className="w-0 min-w-0 flex-1"
+              className="min-w-0 shrink grow"
             >
               {entry.projectName}
             </Text>
@@ -98,7 +100,11 @@ export function NavigatorWorktreeRow({
               variant="caption"
               tone="muted"
               numberOfLines={1}
-              className="shrink-0 tabular-nums"
+              className={
+                project
+                  ? 'min-w-0 shrink-[100] tabular-nums'
+                  : 'shrink-0 tabular-nums'
+              }
             >
               {summary}
             </Text>
@@ -106,6 +112,26 @@ export function NavigatorWorktreeRow({
         </Box>
       }
       size="compact"
+      trailing={
+        badge ? (
+          <RowLink
+            accessibilityLabel={pullRequestLabel ?? badge.text}
+            disabled={!openPullRequest}
+            onPress={() => openPullRequest?.()}
+          >
+            <Text
+              accessible={false}
+              variant="caption"
+              weight={badge.failed ? 'medium' : 'normal'}
+              tone={badge.failed ? 'del' : 'muted'}
+              numberOfLines={1}
+              className="tabular-nums"
+            >
+              {badge.text}
+            </Text>
+          </RowLink>
+        ) : undefined
+      }
       action={project?.actions}
       selected={selected}
       highlighted={highlighted}
@@ -147,37 +173,18 @@ export function NavigatorWorktreeRow({
                   ·
                 </Text>
               ) : null}
-              {part.kind === 'pull-request' ? (
-                <InlineLink
-                  accessibilityLabel={pullRequestLabel ?? part.text}
-                  disabled={!openPullRequest}
-                  onPress={() => openPullRequest?.()}
-                >
-                  <Text
-                    accessible={false}
-                    variant="caption"
-                    weight={part.failed ? 'medium' : 'normal'}
-                    tone={part.failed ? 'del' : 'muted'}
-                    numberOfLines={1}
-                    className="tabular-nums"
-                  >
-                    {part.text}
-                  </Text>
-                </InlineLink>
-              ) : (
-                <Text
-                  variant="caption"
-                  tone="muted"
-                  numberOfLines={1}
-                  className={
-                    part.kind === 'title'
-                      ? 'min-w-0 shrink'
-                      : 'shrink-0 tabular-nums'
-                  }
-                >
-                  {part.text}
-                </Text>
-              )}
+              <Text
+                variant="caption"
+                tone="muted"
+                numberOfLines={1}
+                className={
+                  part.kind === 'title'
+                    ? 'min-w-0 shrink'
+                    : 'shrink-0 tabular-nums'
+                }
+              >
+                {part.text}
+              </Text>
             </Fragment>
           ))}
         </Box>

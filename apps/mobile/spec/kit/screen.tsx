@@ -56,7 +56,7 @@ export function usePhoneScreen() {
     const worktree = page.getByRole('button', {
       name: /^A warmer welcome for every visitor, feat\/welcome-message/,
     });
-    await worktree.click();
+    await worktree.getByText('Hello Garden', { exact: true }).click();
     await expect.element(worktree).toHaveAttribute('aria-selected', 'true');
   }
 

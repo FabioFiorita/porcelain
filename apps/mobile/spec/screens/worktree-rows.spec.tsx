@@ -44,21 +44,29 @@ describe('Worktree rows', () => {
   function Row({
     entry,
     project = false,
+    saved = false,
+    menu = false,
   }: {
     entry: NavigatorEntry;
     project?: boolean;
+    saved?: boolean;
+    menu?: boolean;
   }) {
     const [opened, setOpened] = useState('nothing');
     return (
       <>
         <NavigatorWorktreeRow
           entry={entry}
-          saved={false}
+          saved={saved}
           project={project ? { actions: null } : undefined}
           selected={false}
           highlighted={false}
           disabled={false}
-          actions={[]}
+          actions={
+            menu
+              ? [{ id: 'copy', label: 'Copy path', onPress: () => undefined }]
+              : []
+          }
           onOpen={() => setOpened('the worktree')}
           onOpenPullRequest={() => setOpened('the pull request')}
         />
@@ -91,12 +99,39 @@ describe('Worktree rows', () => {
       .toBeVisible();
   });
 
-  it('opens an available pull request while its checkout folder is unavailable', async () => {
-    await show(<Row entry={{ ...busy, available: false }} />, {
+  it.each([
+    ['an unavailable checkout', false, /, Unavailable, Checks failed$/],
+    ['a saved row', true, /, Saved, .*Unavailable, Checks failed$/],
+  ])(
+    'keeps %s announced with its pull request while a tap opens nothing',
+    async (_, saved, label) => {
+      await show(
+        <Row entry={{ ...busy, available: false }} saved={saved} menu />,
+        { computer: 'demo' },
+      );
+      await page.getByText('feat/', { exact: true }).click();
+      await expect.element(page.getByText('Opened nothing')).toBeVisible();
+      await expect
+        .element(
+          page.getByLabelText(
+            /^Keep edits while offline, feat\/offline-sync, Porcelain/,
+          ),
+        )
+        .toHaveAccessibleName(label);
+      await page
+        .getByRole('menu', { name: 'Accessibility actions' })
+        .getByRole('menuitem', { name: /^Open pull request #1248, Porcelain/ })
+        .click();
+      await expect
+        .element(page.getByText('Opened the pull request'))
+        .toBeVisible();
+    },
+  );
+
+  it('opens an unavailable checkout’s pull request from its badge', async () => {
+    await show(<Row entry={{ ...busy, available: false }} menu />, {
       computer: 'demo',
     });
-    await page.getByText('feat/', { exact: true }).click();
-    await expect.element(page.getByText('Opened nothing')).toBeVisible();
     await page
       .getByRole('button', { name: /^Open pull request #1248, Porcelain/ })
       .click();

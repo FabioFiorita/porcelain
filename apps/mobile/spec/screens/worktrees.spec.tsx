@@ -27,7 +27,7 @@ describe('Worktrees on a phone', () => {
     await expect
       .element(demoWorktree)
       .toHaveAttribute('aria-selected', 'false');
-    await demoWorktree.click();
+    await demoWorktree.getByText('Hello Garden', { exact: true }).click();
     await expect.element(demoWorktree).toHaveAttribute('aria-selected', 'true');
   });
 
