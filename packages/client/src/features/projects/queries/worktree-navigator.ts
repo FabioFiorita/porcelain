@@ -364,17 +364,18 @@ function navigator(
           (source.hidden ?? []).map((entry) => ({ ...entry, source })),
         )
         .sort(navigatorWorktreeOrder);
+      const summarized = compact
+        ? navigatorVisibleRows(hidden, {
+            selectedKey: hidden.find((entry) =>
+              navigatorEntrySelected(entry, compact.selected),
+            )?.key,
+            showAll: state.showingAll[key] === true,
+            searching: false,
+          }).rows
+        : hidden;
       const summary = hidden.length
         ? navigatorGroupSummary(
-            navigatorVisibleRows(hidden, {
-              selectedKey: compact
-                ? hidden.find((entry) =>
-                    navigatorEntrySelected(entry, compact.selected),
-                  )?.key
-                : undefined,
-              showAll: state.showingAll[key] === true,
-              searching: false,
-            }).rows.map(({ source, ...entry }) =>
+            summarized.map(({ source, ...entry }) =>
               source.saved
                 ? entry
                 : readEntryDetails(get, source.connection, entry),

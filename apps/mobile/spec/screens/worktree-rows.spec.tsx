@@ -91,6 +91,20 @@ describe('Worktree rows', () => {
       .toBeVisible();
   });
 
+  it('opens an available pull request while its checkout folder is unavailable', async () => {
+    await show(<Row entry={{ ...busy, available: false }} />, {
+      computer: 'demo',
+    });
+    await page.getByText('feat/', { exact: true }).click();
+    await expect.element(page.getByText('Opened nothing')).toBeVisible();
+    await page
+      .getByRole('button', { name: /^Open pull request #1248, Porcelain/ })
+      .click();
+    await expect
+      .element(page.getByText('Opened the pull request'))
+      .toBeVisible();
+  });
+
   it('shows a single checkout by its project with its changes and pull request', async () => {
     await show(<Row entry={busy} project />, { computer: 'demo' });
     await expect

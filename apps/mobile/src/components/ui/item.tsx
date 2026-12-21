@@ -11,9 +11,15 @@ import { PendingContent } from './pending-content';
 import { Text } from './text';
 import { itemAccessibilityLabel } from '../../shared/rules/item-label.ts';
 const sizes = {
-  default: { row: 'gap-3 px-4 py-3', oneLine: 'min-h-12', twoLine: 'min-h-16' },
+  default: {
+    inline: 'gap-3 px-4',
+    block: 'py-3',
+    oneLine: 'min-h-12',
+    twoLine: 'min-h-16',
+  },
   compact: {
-    row: 'gap-2.5 px-3 py-2',
+    inline: 'gap-2.5 px-3',
+    block: 'py-2',
     oneLine: hitHeight,
     twoLine: 'min-h-14',
   },
@@ -76,10 +82,13 @@ export function Item({
   const unavailable = disabled || busy;
   const ripple = usePressRipple('bounded');
   const pressable = Boolean(onPress || onLongPress);
-  const className = [
-    'flex-row items-center',
-    sizes[size].row,
+  const block = [
+    sizes[size].block,
     description || children ? sizes[size].twoLine : sizes[size].oneLine,
+  ].join(' ');
+  const frame = [
+    'flex-row items-center',
+    sizes[size].inline,
     highlighted ? 'rounded-md bg-accent' : '',
     selected && !highlighted && selectionTone === 'brand'
       ? 'bg-brand-soft'
@@ -93,6 +102,10 @@ export function Item({
   ]
     .filter(Boolean)
     .join(' ');
+  const className = `${frame} ${block}`;
+  const inner = action
+    ? `min-w-0 flex-1 flex-row items-center gap-3 self-stretch ${block}`
+    : className;
   const content = (
     <>
       {busy || leading ? (
@@ -176,19 +189,17 @@ export function Item({
       onLayout={onLayout}
       onPress={onPress}
       onLongPress={onLongPress}
-      className={
-        action ? 'min-w-0 flex-1 flex-row items-center gap-3' : className
-      }
+      className={inner}
     >
       {content}
     </Pressable>
   ) : (
-    <View testID={testID} className={className} onLayout={onLayout}>
+    <View testID={testID} className={inner} onLayout={onLayout}>
       {content}
     </View>
   );
   return action ? (
-    <View className={className}>
+    <View className={frame}>
       {row}
       {action}
     </View>

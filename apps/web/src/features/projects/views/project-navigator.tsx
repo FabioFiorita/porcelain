@@ -202,15 +202,16 @@ export function ProjectNavigator({
         place,
       ),
     );
+  const orderKeys = ordered.map((group) => group.key);
   const orderActions = (index: number): ProjectOrderActions => {
     const moves = navigatorGroupMoves(
       allProjects,
       preferences.projectOrder,
-      ordered.map((group) => group.key),
+      orderKeys,
       index,
     );
-    const save = (order: string[] | undefined) =>
-      order && (() => setPreference('projectOrder', order));
+    const save = (order: (() => string[]) | undefined) =>
+      order && (() => setPreference('projectOrder', order()));
     return { top: save(moves.top), up: save(moves.up), down: save(moves.down) };
   };
   const dragSource = (key: string, name: string) => ({

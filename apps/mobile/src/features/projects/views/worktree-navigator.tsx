@@ -200,16 +200,17 @@ export function WorktreeNavigator({
       ),
     }),
   );
+  const orderKeys = ordered.map((group) => group.key);
   const orderActions = (index: number): ProjectOrderActions | undefined => {
     if (ordered.length < 2) return undefined;
     const moves = navigatorGroupMoves(
       allProjects,
       preferences.projectOrder,
-      ordered.map((group) => group.key),
+      orderKeys,
       index,
     );
-    const save = (projectOrder: string[] | undefined) =>
-      projectOrder && (() => setPreferences({ projectOrder }));
+    const save = (order: (() => string[]) | undefined) =>
+      order && (() => setPreferences({ projectOrder: order() }));
     return { top: save(moves.top), up: save(moves.up), down: save(moves.down) };
   };
   const entries = ordered.flatMap(({ sections }) =>
@@ -251,7 +252,7 @@ export function WorktreeNavigator({
           project={compact ? { actions: compact } : undefined}
           selected={navigatorEntrySelected(entry, selection)}
           highlighted={cursor.highlighted === entry.key}
-          disabled={picker.disabled || !entry.available}
+          disabled={picker.disabled}
           actions={source.saved ? [] : worktreeMenu(entry)}
           onOpen={() => {
             cursor.claim();

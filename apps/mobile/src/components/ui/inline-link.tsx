@@ -18,9 +18,8 @@ export function InlineLink({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
       onPress={onPress}
-      className="shrink-0 active:opacity-50"
+      className="-mt-5 -mb-2 min-h-11 min-w-11 shrink-0 items-start justify-end pb-2 active:opacity-50"
     >
       {children}
     </Pressable>

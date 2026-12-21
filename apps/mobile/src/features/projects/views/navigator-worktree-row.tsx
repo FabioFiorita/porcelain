@@ -64,6 +64,7 @@ export function NavigatorWorktreeRow({
       .filter(Boolean)
       .join(', ');
   const openPullRequest = disabled ? undefined : onOpenPullRequest;
+  const unavailable = !entry.available;
   return (
     <ItemMenu
       actions={actions}
@@ -74,6 +75,7 @@ export function NavigatorWorktreeRow({
             <Text
               variant="body"
               weight="semibold"
+              tone={unavailable ? 'muted' : 'default'}
               numberOfLines={1}
               className="w-0 min-w-0 flex-1"
             >
@@ -82,6 +84,7 @@ export function NavigatorWorktreeRow({
           ) : (
             <Text
               variant="body"
+              tone={unavailable ? 'muted' : 'default'}
               numberOfLines={1}
               ellipsizeMode="middle"
               className="w-0 min-w-0 flex-1"
@@ -110,6 +113,7 @@ export function NavigatorWorktreeRow({
       disabled={disabled}
       accessibilityLabel={[
         row.accessibilityLabel,
+        unavailable ? 'Unavailable' : undefined,
         review ? worktreeChecksLabel(review.checks) : undefined,
         selected ? 'current' : undefined,
       ]
@@ -127,7 +131,7 @@ export function NavigatorWorktreeRow({
           }
         : {})}
       onLayout={onLayout}
-      onPress={onOpen}
+      {...(unavailable ? {} : { onPress: onOpen })}
     >
       {subtitle.length > 0 ? (
         <Box className="w-full min-w-0 flex-row items-center gap-1">

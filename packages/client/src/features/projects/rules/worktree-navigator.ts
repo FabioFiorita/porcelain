@@ -386,19 +386,20 @@ export function navigatorGroupMoves(
   const key = keys[index];
   const previous = keys[index - 1];
   const next = keys[index + 1];
-  const moved = (place: NavigatorGroupPlace) =>
+  const move = (place: NavigatorGroupPlace) =>
     key === undefined
       ? undefined
-      : movedNavigatorGroupOrder(
-          navigatorGroupSlots(projects),
-          saved,
-          key,
-          place,
-        );
+      : () =>
+          movedNavigatorGroupOrder(
+            navigatorGroupSlots(projects),
+            saved,
+            key,
+            place,
+          );
   return {
-    top: previous === undefined ? undefined : moved('top'),
-    up: previous === undefined ? undefined : moved({ before: previous }),
-    down: next === undefined ? undefined : moved({ after: next }),
+    top: previous === undefined ? undefined : move('top'),
+    up: previous === undefined ? undefined : move({ before: previous }),
+    down: next === undefined ? undefined : move({ after: next }),
   };
 }
 
