@@ -4,8 +4,8 @@ import type {
   RemoveWorktreePresenceInput,
   SaveWorktreePresenceInput,
   WorktreePresence,
-} from '../../src/models/worktree-presence.ts';
-import type { WorktreePresenceStore } from '../../src/ports/worktree-presence-store.ts';
+} from '../../src/models/worktree.ts';
+import type { WorktreePresenceStore } from '../../src/ports/worktree.ts';
 
 export class InMemoryWorktreePresenceStore implements WorktreePresenceStore {
   private rows = new Map<string, WorktreePresence>();

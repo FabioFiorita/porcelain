@@ -8,11 +8,7 @@ import { PathNotReadableError } from '../errors/path-not-readable-error.ts';
 import { TrashUnavailableError } from '../errors/trash-unavailable-error.ts';
 import { UnsupportedEntryNameError } from '../errors/unsupported-entry-name-error.ts';
 import { UnsupportedTextError } from '../errors/unsupported-text-error.ts';
-import type {
-  ListFailure,
-  TextFailure,
-  WriteFailure,
-} from '../models/file-failure.ts';
+import type { ListFailure, TextFailure, WriteFailure } from '../models/file.ts';
 
 export const fileFailure = {
   missing: () => new PathNotFoundError(),

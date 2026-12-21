@@ -1,4 +1,4 @@
-import { ServiceUpdateCheckOptions } from '../ports/service-update-check-options.ts';
+import { ServiceUpdateCheckOptions } from '../ports/service-update.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import type { ServiceUpdateCheck } from '../models/service-update.ts';
 import { serviceUpdateCheck } from '../rules/service-update-check.ts';

@@ -42,7 +42,7 @@ export type NavigatorFilterSection = {
     label: string;
     icon?: EnvironmentIcon;
     checked: boolean;
-    next: readonly string[];
+    next: readonly string[] | undefined;
   }[];
 };
 export type NavigatorPullRequest =
@@ -186,30 +186,10 @@ export function navigatorInventoryEntries(
     })
     .sort(navigatorWorktreeOrder);
 }
-export type NavigatorTrailing =
-  | { kind: 'pull-request'; number: number; merged: boolean; text: string }
-  | { kind: 'changes'; text: string };
-export function navigatorRowTrailing(
-  entry: Pick<NavigatorEntry, 'pullRequest' | 'changes'>,
-): NavigatorTrailing | undefined {
-  if (entry.pullRequest.state === 'available')
-    return {
-      kind: 'pull-request',
-      number: entry.pullRequest.number,
-      merged: entry.pullRequest.merged,
-      text: `#${entry.pullRequest.number}`,
-    };
-  if (entry.changes.state === 'available' && entry.changes.count > 0)
-    return {
-      kind: 'changes',
-      text: `${entry.changes.count} ${entry.changes.count === 1 ? 'file' : 'files'}`,
-    };
-  return undefined;
-}
 const KEPT_END = 16;
 
-export function nameEnd(name: string) {
-  const end = name.slice(-KEPT_END);
+export function nameEnd(name: string, kept = KEPT_END) {
+  const end = name.slice(-kept);
   const at = end.search(/[/_.-]/);
   return at === -1 || at === end.length - 1 ? end : end.slice(at);
 }
@@ -298,7 +278,7 @@ export function navigatorFilterSections(
   const sections = [
     {
       key: 'environments' as const,
-      label: 'Environments',
+      label: 'Computers',
       options: [
         ...new Map(
           projects.map((source) => [
@@ -323,6 +303,8 @@ export function navigatorFilterSections(
   ];
   return sections.map(({ key, label, options }) => {
     const selected = filter[key] ?? options.map((option) => option.id);
+    const everything = (next: readonly string[]) =>
+      options.every((option) => next.includes(option.id)) ? undefined : next;
     return {
       key,
       label,
@@ -331,8 +313,107 @@ export function navigatorFilterSections(
         checked: selected.includes(option.id),
         next: selected.includes(option.id)
           ? selected.filter((value) => value !== option.id)
-          : [...selected, option.id],
+          : everything([...selected, option.id]),
       })),
     };
   });
+}
+
+type NavigatorGroupSlot = {
+  key: string;
+  members: readonly { key: string }[];
+};
+export type NavigatorGroupPlace =
+  | 'top'
+  | { before: string }
+  | { after: string };
+
+export function navigatorGroupSlots(
+  projects: readonly { key: string; groupKey: string }[],
+): NavigatorGroupSlot[] {
+  return [...navigatorGroupsBy(projects, (project) => project.groupKey)].map(
+    ([key, members]) => ({ key, members }),
+  );
+}
+
+export function orderNavigatorGroups<Group extends NavigatorGroupSlot>(
+  groups: readonly Group[],
+  saved: readonly string[],
+): Group[] {
+  const rank = (group: Group) => {
+    const ranks = [group.key, ...group.members.map(({ key }) => key)]
+      .map((key) => saved.indexOf(key))
+      .filter((index) => index !== -1);
+    return ranks.length ? Math.min(...ranks) : saved.length;
+  };
+  return groups
+    .map((group, index) => ({ group, index, rank: rank(group) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ group }) => group);
+}
+
+export function movedNavigatorGroupOrder(
+  groups: readonly NavigatorGroupSlot[],
+  saved: readonly string[],
+  key: string,
+  place: NavigatorGroupPlace,
+): string[] {
+  const keys = orderNavigatorGroups(groups, saved)
+    .map((group) => group.key)
+    .filter((candidate) => candidate !== key);
+  const at =
+    place === 'top'
+      ? 0
+      : 'before' in place
+        ? keys.indexOf(place.before)
+        : keys.indexOf(place.after) + 1;
+  keys.splice(Math.max(at, 0), 0, key);
+  const known = new Set(
+    groups.flatMap((group) => [
+      group.key,
+      ...group.members.map((member) => member.key),
+    ]),
+  );
+  return [...keys, ...saved.filter((candidate) => !known.has(candidate))];
+}
+
+export function navigatorGroupMoves(
+  projects: readonly { key: string; groupKey: string }[],
+  saved: readonly string[],
+  keys: readonly string[],
+  index: number,
+) {
+  const key = keys[index];
+  const previous = keys[index - 1];
+  const next = keys[index + 1];
+  const move = (place: NavigatorGroupPlace) =>
+    key === undefined
+      ? undefined
+      : () =>
+          movedNavigatorGroupOrder(
+            navigatorGroupSlots(projects),
+            saved,
+            key,
+            place,
+          );
+  return {
+    top: previous === undefined ? undefined : move('top'),
+    up: previous === undefined ? undefined : move({ before: previous }),
+    down: next === undefined ? undefined : move({ after: next }),
+  };
+}
+
+export function navigatorFilterState(
+  filter: NavigatorFilter,
+  sections: readonly NavigatorFilterSection[],
+) {
+  const only =
+    filter.environments?.length === 1 ? filter.environments[0] : undefined;
+  return {
+    filtered:
+      filter.projects !== undefined || filter.environments !== undefined,
+    computerName: sections
+      .find((section) => section.key === 'environments')
+      ?.items.find((item) => item.id === only)?.label,
+  };
 }

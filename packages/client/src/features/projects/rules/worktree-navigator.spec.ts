@@ -5,14 +5,15 @@ import {
   navigatorEntryLabel,
   navigatorDisplayTitle,
   navigatorRowTitle,
-  navigatorRowTrailing,
   navigatorVisibleRows,
   navigatorCardChangesLabel,
   type NavigatorChanges,
-  type NavigatorPullRequest,
   navigatorFilterSections,
   navigatorEntrySelected,
+  movedNavigatorGroupOrder,
+  navigatorGroupMoves,
   nameEnd,
+  orderNavigatorGroups,
   navigatorWorktreeOrder,
   type NavigatorEntry,
 } from './worktree-navigator.ts';
@@ -83,49 +84,6 @@ it('names a row by its Walkthrough, else its pull request, else its branch or fo
     'Add sync',
   );
   expect(navigatorRowTitle({ name: 'topic' })).toBe('topic');
-});
-
-it.each<{
-  pullRequest: NavigatorPullRequest;
-  changes: NavigatorChanges;
-  text: string | undefined;
-}>([
-  {
-    pullRequest: { state: 'available', number: 771, merged: false },
-    changes: { state: 'available', count: 3 },
-    text: '#771',
-  },
-  {
-    pullRequest: { state: 'none' },
-    changes: { state: 'available', count: 1 },
-    text: '1 file',
-  },
-  {
-    pullRequest: { state: 'unavailable' },
-    changes: { state: 'available', count: 4 },
-    text: '4 files',
-  },
-  {
-    pullRequest: { state: 'none' },
-    changes: { state: 'available', count: 0 },
-    text: undefined,
-  },
-  {
-    pullRequest: { state: 'loading' },
-    changes: { state: 'unavailable' },
-    text: undefined,
-  },
-])('ends a row with one value: $text', ({ pullRequest, changes, text }) => {
-  expect(navigatorRowTrailing({ pullRequest, changes })?.text).toBe(text);
-});
-
-it('marks a merged pull request apart from its number so the branch keeps the room', () => {
-  expect(
-    navigatorRowTrailing({
-      pullRequest: { state: 'available', number: 770, merged: true },
-      changes: { state: 'available', count: 0 },
-    }),
-  ).toEqual({ kind: 'pull-request', number: 770, merged: true, text: '#770' });
 });
 
 it('keeps the branch, place and state in the accessible name while the row shows only its title', () => {
@@ -244,7 +202,7 @@ it('offers both same-named projects as scoped choices and keeps an empty review 
         id: 'desk/project',
         label: 'Porcelain · Desk',
         checked: false,
-        next: ['laptop/project', 'desk/project'],
+        next: undefined,
       },
       {
         id: 'laptop/project',
@@ -307,11 +265,98 @@ it('keeps the main worktree first, then the most recent last commit, with undate
   ]);
 });
 
+const slot = (key: string, ...members: string[]) => ({
+  key,
+  members: (members.length ? members : [key]).map((member) => ({
+    key: member,
+  })),
+});
+const slots = [
+  slot('mac/porcelain'),
+  slot('beelink/quintal'),
+  slot('mac/soap-health'),
+];
+
+it('keeps a saved project order and lists projects added later after it', () => {
+  const saved = movedNavigatorGroupOrder(slots, [], 'mac/soap-health', 'top');
+  expect(saved).toEqual([
+    'mac/soap-health',
+    'mac/porcelain',
+    'beelink/quintal',
+  ]);
+  const added = [slot('beelink/alpha'), ...slots];
+  expect(orderNavigatorGroups(added, saved).map((group) => group.key)).toEqual([
+    'mac/soap-health',
+    'mac/porcelain',
+    'beelink/quintal',
+    'beelink/alpha',
+  ]);
+});
+
+it('keeps a project in place when it gains a copy on another computer', () => {
+  const saved = ['mac/soap-health', 'mac/porcelain', 'beelink/quintal'];
+  const grouped = [
+    slot('repository:porcelain', 'beelink/porcelain', 'mac/porcelain'),
+    slot('beelink/quintal'),
+    slot('mac/soap-health'),
+  ];
+  expect(
+    orderNavigatorGroups(grouped, saved).map((group) => group.key),
+  ).toEqual(['mac/soap-health', 'repository:porcelain', 'beelink/quintal']);
+  expect(
+    movedNavigatorGroupOrder(
+      grouped,
+      [...saved, 'offline/kept'],
+      'beelink/quintal',
+      {
+        before: 'mac/soap-health',
+      },
+    ),
+  ).toEqual([
+    'beelink/quintal',
+    'mac/soap-health',
+    'repository:porcelain',
+    'offline/kept',
+  ]);
+  expect(
+    movedNavigatorGroupOrder(grouped, saved, 'mac/soap-health', {
+      after: 'repository:porcelain',
+    }),
+  ).toEqual(['repository:porcelain', 'mac/soap-health', 'beelink/quintal']);
+});
+
+it('offers only the moves that change a project’s place and builds the order when one is chosen', () => {
+  const projects = ['mac/porcelain', 'beelink/quintal', 'mac/soap-health'].map(
+    (key) => ({ key, groupKey: key }),
+  );
+  const keys = projects.map(({ key }) => key);
+  const first = navigatorGroupMoves(projects, [], keys, 0);
+  expect([first.top, first.up]).toEqual([undefined, undefined]);
+  expect(first.down?.()).toEqual([
+    'beelink/quintal',
+    'mac/porcelain',
+    'mac/soap-health',
+  ]);
+  const last = navigatorGroupMoves(projects, [], keys, 2);
+  expect(last.down).toBeUndefined();
+  expect(last.top?.()).toEqual([
+    'mac/soap-health',
+    'mac/porcelain',
+    'beelink/quintal',
+  ]);
+  expect(last.up?.()).toEqual([
+    'mac/porcelain',
+    'mac/soap-health',
+    'beelink/quintal',
+  ]);
+});
+
 it.each([
   ['fix/interview-engine-persistence', '-persistence'],
   ['feature/note-search', '/note-search'],
   ['main', 'main'],
   ['averyveryverylongbranchname', 'rylongbranchname'],
+  ['fix/pin-github-write-targets', '-write-targets'],
 ])('keeps the distinguishing end of %s', (name, end) => {
   expect(nameEnd(name)).toBe(end);
   expect(name.endsWith(end)).toBe(true);

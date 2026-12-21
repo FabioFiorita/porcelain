@@ -1,5 +1,5 @@
 import { fileFailure } from './file-failure.ts';
-import { EditFileOptions } from '../ports/edit-file-options.ts';
+import { EditFileOptions, FileReader, FileWriter } from '../ports/file.ts';
 import {
   type WorktreeRead,
   type WorktreeWrite,
@@ -16,15 +16,13 @@ import type { PathNotFoundError } from '../errors/path-not-found-error.ts';
 import type { PathNotReadableError } from '../errors/path-not-readable-error.ts';
 import type { TrashUnavailableError } from '../errors/trash-unavailable-error.ts';
 import type { UnsupportedTextError } from '../errors/unsupported-text-error.ts';
-import {
-  type EditFileInput,
-  type EditFileResult,
-} from '../models/edit-file.ts';
-import { type FileEdit } from '../models/file-edit.ts';
-import { type FileLocation } from '../models/file-location.ts';
-import { type FileWrite } from '../models/file-write.ts';
-import { FileReader } from '../ports/file-reader.ts';
-import { FileWriter } from '../ports/file-writer.ts';
+import type {
+  EditFileInput,
+  EditFileResult,
+  FileEdit,
+  FileLocation,
+  FileWrite,
+} from '../models/file.ts';
 import { moveProblem } from '../rules/move-problem.ts';
 
 export type EditFileFailure =

@@ -1,20 +1,32 @@
 import type { ReactNode } from 'react';
-import { Pressable, View, type ViewProps } from 'react-native';
+import {
+  Pressable,
+  View,
+  type PressableProps,
+  type ViewProps,
+} from 'react-native';
 import { hitHeight } from './hit-target';
 import { usePressRipple } from './press-ripple';
 import { PendingContent } from './pending-content';
 import { Text } from './text';
 import { itemAccessibilityLabel } from '../../shared/rules/item-label.ts';
 const sizes = {
-  default: { row: 'gap-3 px-4 py-3', oneLine: 'min-h-12', twoLine: 'min-h-16' },
+  default: {
+    inline: 'gap-3 px-4',
+    block: 'py-3',
+    oneLine: 'min-h-12',
+    twoLine: 'min-h-16',
+  },
   compact: {
-    row: 'gap-2.5 px-3 py-2',
+    inline: 'gap-2.5 px-3',
+    block: 'py-2',
     oneLine: hitHeight,
     twoLine: 'min-h-14',
   },
 };
 export type ItemProps = {
   title: string;
+  titleContent?: ReactNode;
   description?: string;
   titleNumberOfLines?: number;
   titleDecoration?: 'line-through' | undefined;
@@ -35,10 +47,13 @@ export type ItemProps = {
   onLayout?: ViewProps['onLayout'];
   onLongPress?: () => void;
   accessibilityLabel?: string;
+  accessibilityActions?: PressableProps['accessibilityActions'];
+  onAccessibilityAction?: PressableProps['onAccessibilityAction'];
   testID?: string;
 };
 export function Item({
   title,
+  titleContent,
   description,
   titleNumberOfLines,
   titleDecoration,
@@ -54,20 +69,26 @@ export function Item({
   highlighted = false,
   selectionTone = 'brand',
   disabled = false,
-  pending = false,
+  pending,
   onPress,
   onLayout,
   onLongPress,
   accessibilityLabel,
+  accessibilityActions,
+  onAccessibilityAction,
   testID,
 }: ItemProps) {
-  const unavailable = disabled || pending;
+  const busy = pending === true;
+  const unavailable = disabled || busy;
   const ripple = usePressRipple('bounded');
   const pressable = Boolean(onPress || onLongPress);
-  const className = [
-    'flex-row items-center',
-    sizes[size].row,
+  const block = [
+    sizes[size].block,
     description || children ? sizes[size].twoLine : sizes[size].oneLine,
+  ].join(' ');
+  const frame = [
+    'flex-row items-center',
+    sizes[size].inline,
     highlighted ? 'rounded-md bg-accent' : '',
     selected && !highlighted && selectionTone === 'brand'
       ? 'bg-brand-soft'
@@ -81,13 +102,19 @@ export function Item({
   ]
     .filter(Boolean)
     .join(' ');
+  const className = `${frame} ${block}`;
+  const inner = action
+    ? `min-w-0 flex-1 flex-row items-center gap-3 self-stretch ${block}`
+    : className;
   const content = (
     <>
-      {pending || leading ? (
-        <PendingContent pending={pending}>{leading}</PendingContent>
+      {busy || leading ? (
+        <PendingContent pending={busy}>{leading}</PendingContent>
       ) : null}
       <View className="w-0 min-w-0 flex-1 shrink gap-0.5">
-        {titleTrailing || detail ? (
+        {titleContent ? (
+          titleContent
+        ) : titleTrailing || detail ? (
           <View className="w-full min-w-0 flex-row items-center gap-2">
             <Text
               variant="body"
@@ -135,6 +162,9 @@ export function Item({
       {trailing}
     </>
   );
+  const actions = accessibilityActions
+    ? { accessibilityActions, onAccessibilityAction }
+    : {};
   const row = pressable ? (
     <Pressable
       {...(ripple ? { android_ripple: ripple } : {})}
@@ -145,27 +175,44 @@ export function Item({
         description,
         accessibilityLabel,
         hasAdditionalContent: Boolean(
-          leading || trailing || titleTrailing || detail || children,
+          leading ||
+          trailing ||
+          titleTrailing ||
+          titleContent ||
+          detail ||
+          children,
         ),
+        canBeBusy: pending !== undefined,
       })}
-      accessibilityState={{ selected, disabled: unavailable, busy: pending }}
+      accessibilityState={{ selected, disabled: unavailable, busy }}
+      {...actions}
       disabled={unavailable}
       onLayout={onLayout}
       onPress={onPress}
       onLongPress={onLongPress}
-      className={
-        action ? 'min-w-0 flex-1 flex-row items-center gap-3' : className
-      }
+      className={inner}
     >
       {content}
     </Pressable>
   ) : (
-    <View testID={testID} className={className} onLayout={onLayout}>
+    <View
+      testID={testID}
+      className={inner}
+      onLayout={onLayout}
+      {...(accessibilityLabel || accessibilityActions
+        ? {
+            accessible: true,
+            accessibilityLabel,
+            accessibilityState: { selected, disabled: unavailable, busy },
+            ...actions,
+          }
+        : {})}
+    >
       {content}
     </View>
   );
   return action ? (
-    <View className={className}>
+    <View className={frame}>
       {row}
       {action}
     </View>

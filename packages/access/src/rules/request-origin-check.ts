@@ -2,8 +2,8 @@ import type {
   CheckRequestOriginInput,
   CheckRequestOriginResult,
   RequestOriginRefusal,
-} from '../models/check-request-origin.ts';
-import type { RequestAuthority } from '../models/request-authority.ts';
+  RequestAuthority,
+} from '../models/requests.ts';
 import { canonicalHostname, hostnameAllowed } from './host-policy.ts';
 import { effectivePort, requestAuthority } from './request-authority.ts';
 

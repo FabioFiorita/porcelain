@@ -2,7 +2,7 @@ import type { SaveWalkthroughSettingsUseCase } from '../../../use-cases/projects
 import type { DeleteWorktreeUseCase } from '../../../use-cases/projects/delete-worktree.ts';
 import { requestBody } from '../../hooks/request-body.ts';
 import { handlerAudit } from '../../diagnostics.ts';
-import { ProjectsApi } from '@porcelain/contracts/projects';
+import { OwnerProjectsApi, ProjectsApi } from '@porcelain/contracts/projects';
 import type { Context } from 'effect';
 import { Layer } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
@@ -14,6 +14,7 @@ import { type RegisterProjectUseCase } from '../../../use-cases/projects/registe
 import { type RemoveProjectUseCase } from '../../../use-cases/projects/remove-project.ts';
 import { type RenameProjectUseCase } from '../../../use-cases/projects/rename-project.ts';
 import { type SetFilePreferenceUseCase } from '../../../use-cases/projects/set-file-preference.ts';
+import { type ResolveOpenTargetUseCase } from '../../../use-cases/projects/resolve-open-target.ts';
 
 type ProjectsUseCases = {
   saveWalkthroughSettings: Context.Service.Shape<
@@ -30,6 +31,7 @@ type ProjectsUseCases = {
   removeProject: Context.Service.Shape<typeof RemoveProjectUseCase>;
   renameProject: Context.Service.Shape<typeof RenameProjectUseCase>;
   setFilePreference: Context.Service.Shape<typeof SetFilePreferenceUseCase>;
+  resolveOpenTarget: Context.Service.Shape<typeof ResolveOpenTargetUseCase>;
 };
 
 export function projectsRoutes(useCases: ProjectsUseCases) {
@@ -45,6 +47,9 @@ export function projectsRoutes(useCases: ProjectsUseCases) {
         useCases.listFilePreferences.execute(params),
       )
       .handle('readInventory', () => useCases.readInventory.execute())
+      .handle('resolveOpenTarget', ({ query }) =>
+        useCases.resolveOpenTarget.execute(query),
+      )
       .handle('refreshInventory', () => useCases.refreshInventory.execute())
       .handle('registerProject', ({ payload }) =>
         useCases.registerProject.execute(payload),
@@ -66,5 +71,22 @@ export function projectsRoutes(useCases: ProjectsUseCases) {
     Layer.provide(handlers),
     Layer.provide(handlerAudit.layer),
     Layer.provide(requestBody.layer),
+  );
+}
+
+export function ownerProjectsRoutes(
+  useCases: Pick<ProjectsUseCases, 'resolveOpenTarget'>,
+) {
+  const handlers = HttpApiBuilder.group(
+    OwnerProjectsApi,
+    'ownerProjects',
+    (handlers) =>
+      handlers.handle('resolveOpenTarget', ({ query }) =>
+        useCases.resolveOpenTarget.execute(query),
+      ),
+  );
+  return HttpApiBuilder.layer(OwnerProjectsApi).pipe(
+    Layer.provide(handlers),
+    Layer.provide(handlerAudit.layer),
   );
 }

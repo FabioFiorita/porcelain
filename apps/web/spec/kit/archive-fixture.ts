@@ -33,6 +33,8 @@ export async function archiveFixture(
     description?: string;
     branch?: string;
     commentRepository?: string;
+    open?: boolean;
+    onMain?: boolean;
   } = {},
 ) {
   const branch = options.branch ?? 'archive-fixture';
@@ -66,11 +68,15 @@ export async function archiveFixture(
   mkdirSync(join(tree, 'node_modules'));
   writeFileSync(join(tree, 'node_modules/ignored.js'), 'Ignored dependency');
   const head = git('rev-parse', branch);
+  if (options.onMain) {
+    git('worktree', 'remove', '--force', tree);
+    git('checkout', '-q', branch);
+  }
   const pr = {
     number: 423,
     title: 'Completed archive fixture',
     url: 'https://github.com/FabioFiorita/porcelain/pull/423',
-    state: 'MERGED',
+    state: options.open ? 'OPEN' : 'MERGED',
     isDraft: false,
     author: { login: 'fixture' },
     headRefName: branch,

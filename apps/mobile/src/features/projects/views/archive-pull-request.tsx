@@ -1,3 +1,4 @@
+import type { PullRepository } from '@porcelain/client/projects/rules';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Cause } from 'effect';
@@ -35,8 +36,12 @@ type SheetOpening = 'navigate' | 'replace';
 
 function ArchivePullRequest({
   opening,
+  repository,
   ...props
-}: ArchiveTarget & { opening: SheetOpening }) {
+}: ArchiveTarget & {
+  opening: SheetOpening;
+  repository: NonNullable<PullRepository>;
+}) {
   const router = useRouter();
   const view = useReviewGitSettings(props.connection);
   const settings = confirmedReviewGitSettings(view);
@@ -52,7 +57,7 @@ function ArchivePullRequest({
         pending={result.waiting}
         onPress={() => {
           if (settings)
-            prepare(archiveOptions(settings), () =>
+            prepare(archiveOptions(settings), repository, () =>
               router[opening]({
                 pathname: '/archive-pull-request',
                 params: {
@@ -120,7 +125,7 @@ function ArchiveConfirmation({
   const { result, archive, submit } = useArchivePullRequest(target);
   const blocked = useWritesBlocked(target.connection.environmentId);
   const [acknowledged, setAcknowledged] = useState(false);
-  const { plan, risky } = archive;
+  const { plan, risky, repository } = archive;
   const failure =
     archive.failure ??
     (AsyncResult.isFailure(result)
@@ -156,10 +161,11 @@ function ArchiveConfirmation({
         pending={result.waiting}
         disabled={!plan || !settings || (risky && !acknowledged) || blocked}
         onPress={() => {
-          if (plan && settings)
+          if (plan && settings && repository)
             void submit(
               {
-                options: archiveOptions(settings),
+                cleanup: archiveOptions(settings),
+                repository,
                 confirmation: { plan, discardChanges: acknowledged },
               },
               onClose,
@@ -175,11 +181,13 @@ export function PullRequestArchive({
   number,
   connection,
   opening = 'navigate',
+  repository,
 }: {
   projectId: string;
   number: number;
   connection: RuntimeConnection;
   opening?: SheetOpening;
+  repository: PullRepository;
 }) {
   const inventory = useInventory(connection);
   if (!AsyncResult.isSuccess(inventory.result)) return null;
@@ -189,9 +197,10 @@ export function PullRequestArchive({
   const main = project?.worktrees.find(
     (entry) => entry.main && entry.available,
   );
-  return main ? (
+  return main && repository ? (
     <ArchivePullRequest
       opening={opening}
+      repository={repository}
       connection={connection}
       number={number}
       projectId={projectId}

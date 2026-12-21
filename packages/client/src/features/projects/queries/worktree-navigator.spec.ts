@@ -215,6 +215,59 @@ it('keeps project groups and scope choices when saved rows give way to live rows
   }
 });
 
+it('keeps a computer on saved rows in a shared project while a search hides that computer’s rows', async () => {
+  const shared = (identity: string, name: string) => {
+    const value = inventory(identity, name);
+    value.projects = value.projects.map((project) => ({
+      ...project,
+      repositoryKey: 'github.com/example/porcelain',
+    }));
+    return value;
+  };
+  const deskInventory = shared(environmentId, 'Desk');
+  const studioInventory = shared(secondEnvironmentId, 'Studio');
+  const desk = create(
+    (path) => identityResponse(path, environmentId, deskInventory),
+    undefined,
+    1000,
+    environmentId,
+  );
+  const studio = create(
+    (path) =>
+      path.startsWith('/api/inventory')
+        ? new Promise<Response>(() => {})
+        : identityResponse(path, secondEnvironmentId, studioInventory),
+    undefined,
+    1000,
+    secondEnvironmentId,
+  );
+  const snapshot = projectWorktreeSnapshot(studioInventory, '["phone"]', 5);
+  const { registry } = desk;
+  registry.set(worktreeNavigatorState, {
+    ...registry.get(worktreeNavigatorState),
+    query: 'Desk main',
+  });
+  const list = readWorktreeNavigatorWithSnapshots({
+    connections: [desk.connection, studio.connection],
+    snapshots: Atom.make([{ environmentId: secondEnvironmentId, snapshot }]),
+    groupRepositories: true,
+  });
+  const stop = registry.mount(list);
+  try {
+    await expect
+      .poll(() =>
+        registry.get(list).groups[0]?.rows.map((row) => row.environmentName),
+      )
+      .toEqual(['Desk']);
+    expect(registry.get(list).groups[0]?.computers).toEqual([
+      environmentId,
+      secondEnvironmentId,
+    ]);
+  } finally {
+    stop();
+  }
+});
+
 it('keeps loading visible for a computer without saved rows beside another computer’s projects', async () => {
   const opened = Promise.withResolvers<Response>();
   const desk = create(
@@ -912,16 +965,17 @@ it('marks a computer whose first inventory read fails, until a read succeeds', a
   }
 });
 
+const recentWorktrees = Array.from({ length: 6 }, (_, index) => ({
+  id: String(index + 1).repeat(32),
+  path: `/code/recent-${index + 1}`,
+  branch: `recent-${index + 1}`,
+  main: false,
+  available: true,
+}));
+
 it('reads status and checks when an older checkout is shown', async () => {
   const snapshot = inventory();
-  const extras = Array.from({ length: 6 }, (_, index) => ({
-    id: String(index + 1).repeat(32),
-    path: `/code/recent-${index + 1}`,
-    branch: `recent-${index + 1}`,
-    main: false,
-    available: true,
-  }));
-  snapshot.projects[0]?.worktrees.push(...extras);
+  snapshot.projects[0]?.worktrees.push(...recentWorktrees);
   const paths: string[] = [];
   const subject = create(
     (path) => {
@@ -955,7 +1009,7 @@ it('reads status and checks when an older checkout is shown', async () => {
       )
       .toBe('available');
     expect(paths.filter((path) => path.endsWith('/git/status')).sort()).toEqual(
-      [mainId, ...extras.slice(0, 5).map(({ id }) => id)]
+      [mainId, ...recentWorktrees.slice(0, 5).map(({ id }) => id)]
         .map((id) => `/api/worktrees/${id}/git/status`)
         .sort(),
     );
@@ -973,3 +1027,71 @@ it('reads status and checks when an older checkout is shown', async () => {
     unmount();
   }
 });
+
+it.each([
+  [
+    'the selected one of a short list',
+    {
+      selected: {
+        kind: 'worktree' as const,
+        environmentId,
+        worktreeId: topicId,
+      },
+    },
+  ],
+  ['every worktree when the list shows them all', undefined],
+])(
+  'keeps an older worktree’s changes and failed checks in a collapsed project summary: %s',
+  async (_, compact) => {
+    const snapshot = inventory();
+    snapshot.projects[0]?.worktrees.push(...recentWorktrees);
+    const subject = create(
+      (path) => {
+        if (path.endsWith('/checks'))
+          return Promise.resolve(
+            Response.json({ kind: 'available', number: 42, checks: 'failed' }),
+          );
+        if (!path.endsWith('/git/status'))
+          return navigatorResponse(path, snapshot);
+        const worktreeId = path.split('/')[3];
+        return Promise.resolve(
+          Response.json({
+            ...status(path),
+            worktreeId,
+            changes:
+              worktreeId === topicId
+                ? [
+                    { scope: 'untracked', path: 'notes.md' },
+                    { scope: 'untracked', path: 'draft.md' },
+                  ]
+                : [],
+          }),
+        );
+      },
+      undefined,
+      1000,
+      environmentId,
+    );
+    subject.registry.set(worktreeNavigatorState, {
+      query: '',
+      filter: emptyNavigatorFilter,
+      expanded: { [projectKey]: false },
+      showingAll: {},
+    });
+    const list = readWorktreeNavigatorWithSnapshots({
+      connections: [subject.connection],
+      snapshots: Atom.make([]),
+      ...(compact ? { compact } : {}),
+      summarizeCollapsed: true,
+    });
+    const unmount = subject.registry.mount(list);
+    try {
+      await expect
+        .poll(() => subject.registry.get(list).groups[0]?.summary)
+        .toEqual({ changes: 2, failing: true });
+      expect(subject.registry.get(list).groups[0]?.rows).toEqual([]);
+    } finally {
+      unmount();
+    }
+  },
+);

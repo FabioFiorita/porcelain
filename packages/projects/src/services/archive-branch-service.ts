@@ -2,8 +2,8 @@ import { Context, Effect, Layer } from 'effect';
 import type {
   BranchArchiveTarget,
   ArchivePullRequestResponse,
-} from '../models/archive-branch.ts';
-import { BranchArchiver } from '../ports/branch-archiver.ts';
+} from '../models/pull-request.ts';
+import { BranchArchiver } from '../ports/pull-request.ts';
 import { BranchArchiveRefusedError } from '../errors/branch-archive-refused-error.ts';
 type Input = Omit<
   BranchArchiveTarget,
@@ -39,7 +39,7 @@ export class ArchiveBranchService extends Context.Service<
           if (!pull || pull.number !== input.number)
             return yield* new BranchArchiveRefusedError({
               message:
-                'The pull request could not be confirmed. Nothing was deleted. Refresh it and retry.',
+                'The pull request or repository could not be confirmed. Nothing was deleted. Reopen the pull request and preview the archive again.',
             });
           if (pull.state === 'open')
             return yield* new BranchArchiveRefusedError({

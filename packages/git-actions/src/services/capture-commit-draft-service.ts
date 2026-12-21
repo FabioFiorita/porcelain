@@ -1,4 +1,8 @@
-import { CaptureCommitDraftOptions } from '../ports/capture-commit-draft-options.ts';
+import {
+  CaptureCommitDraftOptions,
+  SelectedDiffReader,
+  UntrackedFileReader,
+} from '../ports/commit-draft.ts';
 import { type GitIoFailure } from '@porcelain/git/errors';
 import { Effect, Context, Layer } from 'effect';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
@@ -9,14 +13,12 @@ import { CommitDraftTooLargeError } from '../errors/commit-draft-too-large-error
 import {
   type CaptureCommitDraftInput,
   type CaptureCommitDraftResult,
-} from '../models/capture-commit-draft.ts';
+} from '../models/commit-draft.ts';
 import {
   type CommitDraftEvidence,
   type CommitDraftUntrackedContent,
 } from '../models/commit-draft-evidence.ts';
-import { type FingerprintedFile } from '../models/fingerprinted-file.ts';
-import { SelectedDiffReader } from '../ports/selected-diff-reader.ts';
-import { UntrackedFileReader } from '../ports/untracked-file-reader.ts';
+import { type FingerprintedFile } from '../models/git-action-expectation.ts';
 import { changedPaths } from '../rules/changed-paths.ts';
 import { untrackedEvidence } from '../rules/untracked-evidence.ts';
 

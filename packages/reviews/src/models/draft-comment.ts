@@ -66,8 +66,13 @@ export type PullRequestFile = {
   readonly patch: string | undefined;
 };
 
-export type PullRequestDiff = {
+export type PullRequestComparison = {
   readonly headOid: string;
+  readonly mergeBaseOid: string;
+  readonly baseRef: string;
+};
+export type PullRequestDiff = {
+  readonly comparison: PullRequestComparison;
   readonly files: readonly PullRequestFile[];
 };
 

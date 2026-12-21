@@ -1,7 +1,7 @@
 import { Effect, Context, Layer } from 'effect';
 import { ProjectNotFoundError } from '../errors/project-not-found-error.ts';
-import { type UpdateProjectAvailabilityInput } from '../models/update-project-availability.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
+import { type UpdateProjectAvailabilityInput } from '../models/worktree.ts';
+import { InventoryStore } from '../ports/project.ts';
 
 export class UpdateProjectAvailabilityService extends Context.Service<
   UpdateProjectAvailabilityService,

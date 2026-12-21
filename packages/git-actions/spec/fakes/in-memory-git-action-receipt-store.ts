@@ -1,6 +1,6 @@
 import { Effect, Option } from 'effect';
 import type { GitActionReceipt } from '../../src/models/git-action-receipt.ts';
-import type { GitActionReceiptStore } from '../../src/ports/git-action-receipt-store.ts';
+import type { GitActionReceiptStore } from '../../src/ports/git-action.ts';
 
 export class InMemoryGitActionReceiptStore implements GitActionReceiptStore {
   private readonly rows: Map<string, GitActionReceipt>;

@@ -1,25 +1,27 @@
 export type {
   CheckWorktreeInput,
   ConfirmWorktreeInput,
-} from './check-worktree.ts';
+  ListedWorktree,
+  ProjectWorktrees,
+  WorktreeListing,
+  WorktreePresence,
+} from './worktree.ts';
 
-export type { ListedWorktree } from './listed-worktree.ts';
 export type {
   FolderEntry,
   ProjectFolderContents,
   ProjectFolderRead,
   ReadProjectFolderInput,
 } from './project-folder.ts';
-export type {
-  ProjectRepository,
-  RepositoryLocation,
-} from './project-repository.ts';
-export type { ProjectWorktrees } from './project-worktrees.ts';
-export type {
-  Inventory,
-  ListableProject,
-  ProjectKey,
-  RegisteredProject,
+export {
+  type ProjectRepository,
+  type RepositoryLocation,
+  type Inventory,
+  type ListableProject,
+  type ProjectKey,
+  type RegisteredProject,
+  projectUnavailableReasonSchema,
+  type ProjectUnavailableReason,
 } from './project.ts';
 export type {
   CatalogEntry,
@@ -27,13 +29,5 @@ export type {
   CatalogProject,
   CatalogSnapshot,
 } from './worktree-catalog.ts';
-export type { WorktreeListing } from './worktree-listing.ts';
-export type { WorktreePresence } from './worktree-presence.ts';
-
-export {
-  projectUnavailableReasonSchema,
-  type ProjectUnavailableReason,
-} from './project-unavailable-reason.ts';
-
-export * from './archive-branch.ts';
-export * from './pull-request-worktree.ts';
+export * from './pull-request.ts';
+export * from './pull-request.ts';

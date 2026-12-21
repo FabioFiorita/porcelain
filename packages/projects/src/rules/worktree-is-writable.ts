@@ -1,4 +1,4 @@
-import type { ListedWorktree } from '../models/listed-worktree.ts';
+import type { ListedWorktree } from '../models/worktree.ts';
 import type { RegisteredProject } from '../models/project.ts';
 
 export function worktreeIsWritable(

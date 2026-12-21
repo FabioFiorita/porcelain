@@ -1,12 +1,12 @@
 import type { WorktreeKey } from '@porcelain/kernel/models';
-import type { ListedWorktree } from '../../src/models/listed-worktree.ts';
+import type { ListedWorktree } from '../../src/models/worktree.ts';
 import type { ProjectKey } from '../../src/models/project.ts';
 import type {
   CatalogEntry,
   CatalogObservation,
   CatalogSnapshot,
 } from '../../src/models/worktree-catalog.ts';
-import type { WorktreeCatalogStore } from '../../src/ports/worktree-catalog-store.ts';
+import type { WorktreeCatalogStore } from '../../src/ports/worktree.ts';
 
 export class InMemoryWorktreeCatalogStore implements WorktreeCatalogStore {
   private snapshot: CatalogSnapshot = { projects: [] };

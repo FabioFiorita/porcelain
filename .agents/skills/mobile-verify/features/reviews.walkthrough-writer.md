@@ -20,7 +20,7 @@ The writer for this worktree's next Walkthrough run, chosen in a sheet: each pro
 
 ## How to get to it (user POV)
 
-- [Walkthrough](reviews.walkthrough-page.md) → the writer button under the status, beside No walkthrough yet, or above Try again (it reads "<provider> / <model> · <effort>").
+- [Walkthrough](reviews.walkthrough-page.md) → the writer button under the status, beside Write walkthrough in Changes to review, or above Try again (it reads "<provider> / <model> · <effort>").
 - Close returns; the choice is kept for this worktree until the app quits.
 
 ## Driving it with agent-device

@@ -37,8 +37,12 @@ export function usePullRequestRead(target: PullRequestRef) {
   return { result, refresh: useAtomRefresh(query) };
 }
 
-function usePullRequestStatus(target: PullRequestRef, activity: PageActivity) {
-  const input = { ...target, activity };
+function usePullRequestStatus(
+  target: PullRequestRef,
+  activity: PageActivity,
+  repository: AvailablePull['repository'],
+) {
+  const input = { ...target, activity, repository };
   return {
     ...useAtomValue(watchPullStatusView(input)),
     refresh: useAtomRefresh(watchProjectPullStatus(input)),
@@ -59,7 +63,7 @@ export function usePullRequestMerge(
   pull: AvailablePull,
   activity: PageActivity,
 ) {
-  const live = usePullRequestStatus(target, activity);
+  const live = usePullRequestStatus(target, activity, pull.repository);
   const inventory = Option.getOrUndefined(
     AsyncResult.value(useInventory(target.connection).result),
   );

@@ -2,9 +2,8 @@ import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import type {
   RevokeDeviceInput,
   RevokeDeviceResult,
-} from '../models/revoke-device.ts';
-import { DeviceSightingStore } from '../ports/device-sighting-store.ts';
-import { DeviceStore } from '../ports/device-store.ts';
+} from '../models/device.ts';
+import { DeviceSightingStore, DeviceStore } from '../ports/device.ts';
 import { deviceRevoked } from '../rules/device-activity.ts';
 
 export class RevokeDeviceService extends Context.Service<

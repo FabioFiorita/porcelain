@@ -1,4 +1,7 @@
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ArrowUpToLineIcon,
   CopyIcon,
   EllipsisIcon,
   FolderMinusIcon,
@@ -7,7 +10,6 @@ import {
   PencilIcon,
   SettingsIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -15,7 +17,13 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuGroup,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
+import type { EnvironmentIcon } from '@porcelain/client/access/rules';
+import { EnvironmentGlyph } from '@/features/access/index';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -36,19 +44,29 @@ import {
   type Project,
 } from '@porcelain/client/projects/rules';
 
-export function ProjectActions({
-  environmentId,
-  environmentName,
-  project,
-  icon,
-}: {
+export type ProjectOrderActions = {
+  top: (() => void) | undefined;
+  up: (() => void) | undefined;
+  down: (() => void) | undefined;
+};
+
+export type ProjectSource = {
   environmentId: string | null;
   environmentName: string;
+  environmentIcon: EnvironmentIcon;
   project: Project;
-  icon?: ReactNode;
-}) {
+};
+
+type Action = {
+  label: string;
+  icon: typeof CopyIcon;
+  run: (() => void) | undefined;
+  destructive?: boolean;
+};
+
+function sourceActions({ project, environmentId }: ProjectSource): Action[] {
   const target = { project, remote: environmentId };
-  const actions = [
+  return [
     ...(!project.available
       ? [
           {
@@ -63,7 +81,6 @@ export function ProjectActions({
                     : {}),
                 },
               }),
-            destructive: false,
           },
         ]
       : []),
@@ -76,7 +93,6 @@ export function ProjectActions({
               void reviewPullRequestDialog.open({
                 payload: { ...target, requestId: crypto.randomUUID() },
               }),
-            destructive: false,
           },
         ]
       : []),
@@ -84,19 +100,16 @@ export function ProjectActions({
       label: 'Copy path',
       icon: CopyIcon,
       run: () => copyText(projectPath(project), 'project path'),
-      destructive: false,
     },
     {
       label: 'Rename project',
       icon: PencilIcon,
       run: () => void renameProjectDialog.open({ payload: target }),
-      destructive: false,
     },
     {
       label: 'Walkthrough settings',
       icon: SettingsIcon,
       run: () => void walkthroughSettingsDialog.open({ payload: target }),
-      destructive: false,
     },
     {
       label: 'Remove from Porcelain',
@@ -105,6 +118,74 @@ export function ProjectActions({
       destructive: true,
     },
   ];
+}
+
+function item({ label, icon: Icon, run, destructive = false }: Action) {
+  return (
+    <DropdownMenuItem
+      key={label}
+      className="cursor-pointer"
+      destructive={destructive}
+      disabled={!run}
+      onSelect={() => run?.()}
+    >
+      <Icon />
+      {label}
+    </DropdownMenuItem>
+  );
+}
+
+function SourceItems({
+  source,
+  moves = [],
+}: {
+  source: ProjectSource;
+  moves?: readonly Action[];
+}) {
+  const actions = sourceActions(source);
+  return (
+    <>
+      <DropdownMenuGroup>
+        {!source.project.available && (
+          <DropdownMenuLabel>
+            {projectUnavailableMessage(source.project)}
+          </DropdownMenuLabel>
+        )}
+        {actions.filter(({ destructive }) => !destructive).map(item)}
+      </DropdownMenuGroup>
+      {moves.length > 0 && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>{moves.map(item)}</DropdownMenuGroup>
+        </>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        {actions.filter(({ destructive }) => destructive).map(item)}
+      </DropdownMenuGroup>
+    </>
+  );
+}
+
+export function ProjectActions({
+  projectName,
+  sources,
+  order,
+  className,
+}: {
+  projectName: string;
+  sources: readonly ProjectSource[];
+  order?: ProjectOrderActions | undefined;
+  className?: string | undefined;
+}) {
+  const only = sources.length === 1 ? sources[0] : undefined;
+  const moves: Action[] = order
+    ? [
+        { label: 'Move to top', icon: ArrowUpToLineIcon, run: order.top },
+        { label: 'Move up', icon: ArrowUpIcon, run: order.up },
+        { label: 'Move down', icon: ArrowDownIcon, run: order.down },
+      ]
+    : [];
   return (
     <DropdownMenu>
       <Tooltip hoverable={false}>
@@ -115,37 +196,47 @@ export function ProjectActions({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={`Project actions: ${project.name} · ${environmentName}`}
+                  className={className}
+                  aria-label={
+                    only
+                      ? `Project actions: ${projectName} · ${only.environmentName}`
+                      : `Project actions: ${projectName}`
+                  }
                 />
               }
             />
           }
         >
-          {icon ?? <EllipsisIcon />}
+          <EllipsisIcon />
         </TooltipTrigger>
-        <TooltipContent>
-          {icon ? `Project actions · ${environmentName}` : 'Project actions'}
-        </TooltipContent>
+        <TooltipContent>Project actions</TooltipContent>
       </Tooltip>
       <DropdownMenuContent>
-        <DropdownMenuGroup>
-          {!project.available && (
-            <DropdownMenuLabel>
-              {projectUnavailableMessage(project)}
-            </DropdownMenuLabel>
-          )}
-          {actions.map(({ label, icon: Icon, run, destructive }) => (
-            <DropdownMenuItem
-              key={label}
-              className="cursor-pointer"
-              destructive={destructive}
-              onSelect={run}
-            >
-              <Icon />
-              {label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
+        {only ? (
+          <SourceItems source={only} moves={moves} />
+        ) : (
+          <>
+            <DropdownMenuGroup>
+              {sources.map((source) => (
+                <DropdownMenuSub key={source.environmentId ?? 'this'}>
+                  <DropdownMenuSubTrigger className="cursor-pointer">
+                    <EnvironmentGlyph icon={source.environmentIcon} />
+                    {source.environmentName}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <SourceItems source={source} />
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              ))}
+            </DropdownMenuGroup>
+            {moves.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>{moves.map(item)}</DropdownMenuGroup>
+              </>
+            )}
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

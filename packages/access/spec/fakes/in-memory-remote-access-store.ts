@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import type { RemoteAccessSettings } from '../../src/models/remote-access.ts';
-import type { RemoteAccessStore } from '../../src/ports/remote-access-store.ts';
+import type { RemoteAccessStore } from '../../src/ports/remote-access.ts';
 
 export class InMemoryRemoteAccessStore implements RemoteAccessStore {
   private settings: RemoteAccessSettings = {

@@ -2,8 +2,8 @@ import { Effect, Context, Layer } from 'effect';
 import type {
   AuthorizeServiceUpdateInput,
   ServiceUpdateAuthority,
-} from '../models/authorize-service-update.ts';
-import { DeviceStore } from '../ports/device-store.ts';
+} from '../models/service-update.ts';
+import { DeviceStore } from '../ports/device.ts';
 import { deviceTrusted } from '../rules/device-activity.ts';
 
 export class AuthorizeServiceUpdateService extends Context.Service<

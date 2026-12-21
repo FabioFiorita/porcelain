@@ -25,7 +25,7 @@ function age(elapsed: number, calendarDays: number): [number, string] {
   return [Math.round(calendarDays / RELATIVE_TIME_DAYS_PER_YEAR), 'y'];
 }
 
-export function relativeTime(iso: string, now: number): string {
+function distance(iso: string, now: number) {
   const instant = Date.parse(iso);
   const future = instant > now;
   const [earlier, later] = future ? [now, instant] : [instant, now];
@@ -33,7 +33,17 @@ export function relativeTime(iso: string, now: number): string {
   const calendarDays =
     (elapsed + localOffset(later) - localOffset(earlier)) / DAY;
   const [amount, unit] = age(elapsed, calendarDays);
-  return future ? `in ${amount}${unit}` : `${amount}${unit} ago`;
+  return { future, age: `${amount}${unit}` };
+}
+
+export function relativeTime(iso: string, now: number): string {
+  const { future, age } = distance(iso, now);
+  return future ? `in ${age}` : `${age} ago`;
+}
+
+export function compactRelativeTime(iso: string, now: number): string {
+  const { future, age } = distance(iso, now);
+  return future ? `in ${age}` : age;
 }
 
 export function absoluteTime(iso: string): string {

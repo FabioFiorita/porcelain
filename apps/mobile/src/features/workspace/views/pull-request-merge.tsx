@@ -90,6 +90,7 @@ export function PullRequestMergeArea({
       ) : null}
       {!open ? (
         <PullRequestArchive
+          repository={pull.repository}
           projectId={target.projectId}
           number={target.number}
           connection={target.connection}
@@ -165,6 +166,9 @@ export function PullRequestMergeArea({
               router.push({
                 pathname: '/merge-pull-request',
                 params: {
+                  owner: pull.repository?.owner,
+                  repo: pull.repository?.repo,
+                  headSha: pull.headSha,
                   environment: target.connection.environmentId,
                   projectId: target.projectId,
                   number: String(target.number),

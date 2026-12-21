@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { StoredDevice } from '../../src/models/device.ts';
-import type { DeviceSightingStore } from '../../src/ports/device-sighting-store.ts';
+import type { DeviceSightingStore } from '../../src/ports/device.ts';
 
 function seen(id: string, lastSeenAt: string): StoredDevice {
   return {

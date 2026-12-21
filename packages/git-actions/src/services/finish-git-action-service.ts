@@ -1,11 +1,11 @@
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import { GitActionNotFoundError } from '../errors/git-action-not-found-error.ts';
-import {
-  type FinishGitActionInput,
-  type FinishGitActionResult,
-} from '../models/finish-git-action.ts';
-import { type GitActionReceipt } from '../models/git-action-receipt.ts';
-import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
+import type {
+  FinishGitActionInput,
+  FinishGitActionResult,
+  GitActionReceipt,
+} from '../models/git-action-receipt.ts';
+import { GitActionReceiptStore } from '../ports/git-action.ts';
 import { gitActionReceiptView } from '../rules/git-action-receipt-view.ts';
 
 export class FinishGitActionService extends Context.Service<

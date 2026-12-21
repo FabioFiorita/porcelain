@@ -3,6 +3,7 @@ import { AsyncResult, Atom, Reactivity } from 'effect/reactivity';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
+import { WALKTHROUGH_WRITER_IDLE_MS } from '../../../config/limits.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import {
   walkthroughWriterChoiceStatus,
@@ -37,7 +38,7 @@ const writerSettings = Atom.family((connection: RuntimeConnection) =>
           queryKeys.inventory(connection.environmentId),
           queryKeys.walkthroughWriterCatalog(connection.environmentId),
         ]),
-        Atom.setIdleTTL(0),
+        Atom.setIdleTTL(WALKTHROUGH_WRITER_IDLE_MS),
       ),
   ),
 );

@@ -499,16 +499,28 @@ export function pullRequestRepository(url: string): string | undefined {
   return /^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\//.exec(url)?.[1];
 }
 
-type CommentRepository = LinkedPullRequest['repository'];
+export type PullRepository = LinkedPullRequest['repository'];
+
+export function samePullRepository(
+  displayed: PullRepository,
+  repository: PullRepository,
+) {
+  return (
+    displayed !== undefined &&
+    repository !== undefined &&
+    displayed.owner.toLowerCase() === repository.owner.toLowerCase() &&
+    displayed.repo.toLowerCase() === repository.repo.toLowerCase()
+  );
+}
 
 export type PullRequestCommentDraft = {
-  readonly repository: CommentRepository;
+  readonly repository: PullRepository;
   readonly body: string;
 };
 
 export function editPullRequestCommentDraft(
   draft: PullRequestCommentDraft | undefined,
-  repository: CommentRepository,
+  repository: PullRepository,
   body: string,
 ): PullRequestCommentDraft | undefined {
   if (body === '') return undefined;
@@ -517,14 +529,9 @@ export function editPullRequestCommentDraft(
 
 export function pullRequestCommentBlock(
   draft: PullRequestCommentDraft | undefined,
-  repository: NonNullable<CommentRepository>,
+  repository: NonNullable<PullRepository>,
 ): string | undefined {
-  if (
-    draft &&
-    (!draft.repository ||
-      draft.repository.owner.toLowerCase() !== repository.owner.toLowerCase() ||
-      draft.repository.repo.toLowerCase() !== repository.repo.toLowerCase())
-  )
+  if (draft && !samePullRepository(draft.repository, repository))
     return 'This draft belongs to a different repository. Copy or clear it before commenting here.';
   return undefined;
 }

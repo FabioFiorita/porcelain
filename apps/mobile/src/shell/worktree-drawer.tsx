@@ -28,9 +28,11 @@ export function WorktreeDrawer() {
           Worktrees
         </Text>
       </Box>
+      {listComputer ? (
+        <ReadingConnection remote={listComputer} placement="inline" />
+      ) : null}
       <View className="flex-1" collapsable={false}>
         <WorktreesScreen />
-        {listComputer ? <ReadingConnection remote={listComputer} /> : null}
       </View>
       <Separator />
       <Box>

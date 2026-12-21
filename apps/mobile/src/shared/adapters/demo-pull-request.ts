@@ -136,6 +136,7 @@ export function demoPullRequests() {
     preview,
   ];
   const status = (): Status => ({
+    repository: { owner, repo },
     number,
     state,
     draft: false,

@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Option, Schema } from 'effect';
 import {
+  samePullRepository,
   mergeConfirmation,
   pullRequestMergeMethods,
   type PullRequestMergeMethod,
@@ -18,17 +19,13 @@ import { Sheet } from '../../../components/ui/sheet';
 import { StateIcon } from '../../../components/ui/state-icon';
 import { Text } from '../../../components/ui/text';
 import { useStayWhileSending } from '../../../components/ui/leave-guard';
-import {
-  pullRequestTargetSchema,
-  type PullRequestTarget,
-} from '../../../shared/rules/pull-request-target';
 import { ComputerConnectionNotice } from '../../access';
 import {
   PullRequestArchive,
   useComputerConnection,
 } from '../../projects/index';
 import { useScreenActivity } from '../adapters/page-activity';
-import { useMergePullRequest } from '../commands/pull-request';
+import { mergeTarget, useMergePullRequest } from '../commands/pull-request';
 import {
   usePullRequestMerge,
   type PullRequestRef,
@@ -43,9 +40,20 @@ type PullRequest = Extract<
 export function MergePullRequestSheet({
   params,
 }: {
-  params: { environment?: unknown; projectId?: unknown; number?: unknown };
+  params: {
+    environment?: unknown;
+    projectId?: unknown;
+    number?: unknown;
+    owner?: unknown;
+    repo?: unknown;
+    headSha?: unknown;
+  };
 }) {
-  const target = Schema.decodeUnknownOption(pullRequestTargetSchema)({
+  const target = Schema.decodeUnknownOption(mergeTarget)({
+    confirmed: {
+      repository: { owner: params.owner, repo: params.repo },
+      headSha: params.headSha,
+    },
     environmentId: params.environment,
     projectId: params.projectId,
     number: Number(params.number),
@@ -68,11 +76,12 @@ export function MergePullRequestSheet({
   );
 }
 
-function ConnectedMerge({ target }: { target: PullRequestTarget }) {
+function ConnectedMerge({ target }: { target: typeof mergeTarget.Type }) {
   const connection = useComputerConnection(target.environmentId);
   if (!connection) return <Empty title="Pull request unavailable" />;
   return (
     <ReadMerge
+      confirmed={target.confirmed}
       target={{
         connection,
         projectId: target.projectId,
@@ -82,28 +91,43 @@ function ConnectedMerge({ target }: { target: PullRequestTarget }) {
   );
 }
 
-function ReadMerge({ target }: { target: PullRequestRef }) {
+function ReadMerge({
+  target,
+  confirmed,
+}: {
+  target: PullRequestRef;
+  confirmed: (typeof mergeTarget.Type)['confirmed'];
+}) {
   return (
     <PullRequestReadState target={target}>
-      {(pull) => <MergeConfirmation target={target} pull={pull} />}
+      {(pull) =>
+        samePullRepository(pull.repository, confirmed.repository) ? (
+          <MergeConfirmation
+            target={target}
+            pull={pull}
+            confirmed={confirmed}
+          />
+        ) : (
+          <Empty title="The repository changed. Reopen the pull request." />
+        )
+      }
     </PullRequestReadState>
   );
 }
 
 function MergeConfirmation({
+  confirmed,
   target,
   pull,
 }: {
   target: PullRequestRef;
   pull: PullRequest;
+  confirmed: (typeof mergeTarget.Type)['confirmed'];
 }) {
   const router = useRouter();
   const activity = useScreenActivity();
   const merge = usePullRequestMerge(target, pull, activity);
-  const [pin, setPin] = useState<string>();
-  if (pin === undefined && (merge.status || merge.problem))
-    setPin(merge.pull.headSha);
-  const pinned = pin ?? merge.pull.headSha;
+  const pinned = confirmed.headSha;
   const [done, setDone] = useState(false);
   const options = pullRequestMergeMethods(merge.pull);
   const [method, setMethod] = useState<PullRequestMergeMethod | undefined>(
@@ -121,6 +145,7 @@ function MergeConfirmation({
           <Text className="flex-1">{`Merged #${pull.number} into ${pull.baseBranch}.`}</Text>
         </Box>
         <PullRequestArchive
+          repository={confirmed.repository}
           opening="replace"
           projectId={target.projectId}
           number={target.number}
@@ -129,7 +154,8 @@ function MergeConfirmation({
         <Button label="Done" variant="tonal" onPress={() => router.back()} />
       </>
     );
-  const moved = pin !== undefined && merge.pull.headSha !== pin;
+  const moved = merge.pull.headSha !== pinned;
+  const ready = Boolean(merge.status || merge.problem);
   const block = moved
     ? `New commits arrived (${merge.pull.headSha.slice(0, 7)}) after this opened. Close it and review them first.`
     : merge.block;
@@ -179,10 +205,10 @@ function MergeConfirmation({
       <Button
         label={chosen?.label ?? 'Merge'}
         pending={command.pending}
-        disabled={block !== undefined || !chosen || pin === undefined}
+        disabled={block !== undefined || !chosen || !ready}
         onPress={() => {
-          if (chosen && block === undefined && pin !== undefined)
-            void command.submit(chosen.method, pin);
+          if (chosen && block === undefined && ready)
+            void command.submit(chosen.method, confirmed);
         }}
       />
       {command.failure ? (

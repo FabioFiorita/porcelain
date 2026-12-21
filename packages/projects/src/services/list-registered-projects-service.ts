@@ -1,6 +1,6 @@
 import { Effect, Context, Layer } from 'effect';
-import { type ListRegisteredProjectsResult } from '../models/list-registered-projects.ts';
-import { InventoryStore } from '../ports/inventory-store.ts';
+import { type ListRegisteredProjectsResult } from '../models/project.ts';
+import { InventoryStore } from '../ports/project.ts';
 
 export class ListRegisteredProjectsService extends Context.Service<
   ListRegisteredProjectsService,

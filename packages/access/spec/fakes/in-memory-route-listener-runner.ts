@@ -4,7 +4,7 @@ import type {
   RouteAddresses,
   RouteKey,
 } from '../../src/models/remote-access.ts';
-import type { RouteListenerRunner } from '../../src/ports/route-listener-runner.ts';
+import type { RouteListenerRunner } from '../../src/ports/remote-access.ts';
 
 export class InMemoryRouteListenerRunner implements RouteListenerRunner {
   private readonly ports: Record<string, number>;

@@ -18,6 +18,10 @@ import {
   navigatorVisibleRows,
   type NavigatorEntry,
 } from '../rules/worktree-navigator.ts';
+import {
+  navigatorGroupComputers,
+  navigatorGroupSummary,
+} from '../rules/navigator-rows.ts';
 import { worktreePullRequest } from '../rules/pull-request.ts';
 import type { Project } from '../rules/inventory.ts';
 import { worktreeNavigatorState } from '../store/worktree-navigator.ts';
@@ -41,6 +45,7 @@ type NavigatorProject = {
   singleCheckout: boolean;
   expanded: boolean;
   entries: readonly NavigatorEntry[];
+  hidden?: readonly NavigatorEntry[];
   saved?: true;
 };
 type NavigatorSnapshots = Atom.Atom<
@@ -218,6 +223,7 @@ function navigator(
   expandSingleCheckout = false,
   groupRepositories = false,
   compact?: CompactNavigator,
+  summarizeCollapsed = false,
 ) {
   return Atom.readable((get) => {
     const state = get(worktreeNavigatorState);
@@ -309,7 +315,17 @@ function navigator(
       )
         continue;
       if (!source.expanded) {
-        projects.push({ ...source, entries: [] });
+        const hidden = !summarizeCollapsed
+          ? []
+          : source.saved
+            ? source.entries
+            : get(
+                readMatchingProjectEntries({
+                  connection: source.connection,
+                  projectId: source.project.id,
+                }),
+              );
+        projects.push({ ...source, entries: [], hidden });
         continue;
       }
       if (source.saved) {
@@ -343,10 +359,42 @@ function navigator(
             searching: query.trim().length > 0,
           })
         : { rows, more: 0, less: false };
+      const hidden = sources
+        .flatMap((source) =>
+          (source.hidden ?? []).map((entry) => ({ ...entry, source })),
+        )
+        .sort(navigatorWorktreeOrder);
+      const summarized = compact
+        ? navigatorVisibleRows(hidden, {
+            selectedKey: hidden.find((entry) =>
+              navigatorEntrySelected(entry, compact.selected),
+            )?.key,
+            showAll: state.showingAll[key] === true,
+            searching: false,
+          }).rows
+        : hidden;
+      const summary = hidden.length
+        ? navigatorGroupSummary(
+            summarized.map(({ source, ...entry }) =>
+              source.saved
+                ? entry
+                : readEntryDetails(get, source.connection, entry),
+            ),
+          )
+        : undefined;
+      const computers = navigatorGroupComputers(
+        (members.get(key) ?? sources).map((member) => ({
+          key: member.key,
+          environmentId: member.connection.environmentId,
+        })),
+        state.filter,
+      );
       return {
         key,
         sources,
         members: members.get(key) ?? sources,
+        computers,
+        summary,
         more: shown.more,
         less: shown.less,
         rows: shown.rows.map((row) => {
@@ -384,12 +432,14 @@ export const readWorktreeNavigatorWithSnapshots = Atom.family(
     expandSingleCheckout,
     groupRepositories,
     compact,
+    summarizeCollapsed,
   }: {
     connections: readonly RuntimeConnection[];
     snapshots: NavigatorSnapshots;
     expandSingleCheckout?: boolean;
     groupRepositories?: boolean;
     compact?: CompactNavigator;
+    summarizeCollapsed?: boolean;
   }) =>
     navigator(
       connections,
@@ -397,5 +447,6 @@ export const readWorktreeNavigatorWithSnapshots = Atom.family(
       expandSingleCheckout,
       groupRepositories,
       compact,
+      summarizeCollapsed,
     ),
 );

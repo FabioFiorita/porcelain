@@ -235,6 +235,8 @@
   --trees-fg-muted-override: var(--muted-foreground);
   --trees-bg-muted-override: var(--muted);
   --trees-accent-override: var(--accent);
+  --trees-selected-bg-override: var(--selection);
+  --trees-selected-fg-override: var(--foreground);
   --trees-input-bg-override: var(--muted);
   --trees-search-fg-override: var(--foreground);
   --trees-focus-ring-color-override: var(--ring);

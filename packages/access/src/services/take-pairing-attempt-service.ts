@@ -1,9 +1,11 @@
-import { TakePairingAttemptOptions } from '../ports/take-pairing-attempt-options.ts';
-import { PairingAttemptBudgetStore } from '../ports/pairing-attempt-budget-store.ts';
+import {
+  TakePairingAttemptOptions,
+  PairingAttemptBudgetStore,
+} from '../ports/pairing.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import { TooManyPairingAttemptsError } from '../errors/too-many-pairing-attempts-error.ts';
 
-import type { TakePairingAttemptInput } from '../models/take-pairing-attempt.ts';
+import type { TakePairingAttemptInput } from '../models/pairing.ts';
 import { takePairingAttempt } from '../rules/pairing-attempts.ts';
 
 export class TakePairingAttemptService extends Context.Service<

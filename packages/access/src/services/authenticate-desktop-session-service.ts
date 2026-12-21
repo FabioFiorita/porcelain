@@ -1,9 +1,9 @@
-import { DesktopSession } from '../ports/desktop-session.ts';
+import { DesktopSession } from '../ports/device.ts';
 import { Redacted, Effect, Context, Layer } from 'effect';
 import type {
   AuthenticateDeviceInput,
   AuthenticateDeviceResult,
-} from '../models/authenticate-device.ts';
+} from '../models/device.ts';
 
 import { secretMatches } from '../rules/credential.ts';
 

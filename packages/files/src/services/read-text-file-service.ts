@@ -1,5 +1,9 @@
 import { fileFailure } from './file-failure.ts';
-import { ReadTextFileOptions } from '../ports/read-text-file-options.ts';
+import {
+  ReadTextFileOptions,
+  FileReader,
+  HeadTextReader,
+} from '../ports/file.ts';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
 import { sha256Hex, utf8ByteLength } from '@porcelain/kernel/rules';
 import { Effect, Context, Layer } from 'effect';
@@ -11,10 +15,7 @@ import type { UnsupportedTextError } from '../errors/unsupported-text-error.ts';
 import {
   type ReadTextFileInput,
   type ReadTextFileResult,
-} from '../models/read-text-file.ts';
-import { FileReader } from '../ports/file-reader.ts';
-import { HeadTextReader } from '../ports/head-text-reader.ts';
-
+} from '../models/file.ts';
 type TextFailureError =
   | PathNotFoundError
   | PathNotReadableError

@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { IgnoredEntriesReader } from '../../src/ports/ignored-entries-reader.ts';
+import type { IgnoredEntriesReader } from '../../src/ports/directory.ts';
 
 export class InMemoryIgnoredEntriesReader implements IgnoredEntriesReader {
   private readonly ignored: ReadonlySet<string>;

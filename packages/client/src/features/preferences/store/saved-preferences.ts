@@ -15,6 +15,7 @@ const fields = Schema.Struct({
   lineOverflow: Schema.Literals(['scroll', 'wrap']),
   documentsDefault: Schema.Literals(['rendered', 'source']),
   reviewGitSettingsImportCandidate: reviewGitSettingsSchema,
+  projectOrder: Schema.Array(Schema.String),
 });
 export type Preferences = typeof fields.Type;
 export type PreferenceChange = Partial<
@@ -27,6 +28,7 @@ export const defaultPreferences: Preferences = {
   lineOverflow: 'scroll',
   documentsDefault: 'rendered',
   reviewGitSettingsImportCandidate: defaultReviewGitSettings,
+  projectOrder: [],
 };
 function legacyReviewGitSettings(
   saved: Record<string, unknown>,
@@ -120,6 +122,11 @@ export const preferencesSchema = Schema.Unknown.pipe(
             ),
             collapseSpecs: defaultReviewGitSettings.collapseSpecs,
           },
+          projectOrder: savedField(
+            fields.fields.projectOrder,
+            saved.projectOrder,
+            defaultPreferences.projectOrder,
+          ),
         };
       },
       encode: (preferences) => preferences,

@@ -20,7 +20,6 @@ export type {
   GitHubRepository,
   GitHubAccountResult,
   PullRequestMergeMethod,
-  PullRequestStatus,
   PullCheckDetail,
   CheckLogLine,
   PullRequestRerunTarget,

@@ -5,7 +5,10 @@ import {
   watchProjectPullStatus,
   watchPullStatusView,
 } from '@porcelain/client/projects';
-import { checkCitations } from '@porcelain/client/projects/rules';
+import {
+  checkCitations,
+  type PullStatus,
+} from '@porcelain/client/projects/rules';
 import { readWalkthrough } from '@porcelain/client/walkthroughs';
 import { walkthroughPhase } from '@porcelain/client/walkthroughs/rules';
 import { readReviewedFiles } from '@porcelain/client/changes';
@@ -28,8 +31,15 @@ export function usePullRequestStatus(
   connection: Connection,
   projectId: string,
   number: number,
+  repository: PullStatus['repository'] | undefined,
 ) {
-  const input = { connection, projectId, number, activity: pageActivity };
+  const input = {
+    connection,
+    projectId,
+    number,
+    repository,
+    activity: pageActivity,
+  };
   return {
     ...useAtomValue(watchPullStatusView(input)),
     refresh: useAtomRefresh(watchProjectPullStatus(input)),

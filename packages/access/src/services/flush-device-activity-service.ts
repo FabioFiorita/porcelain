@@ -1,7 +1,5 @@
 import { Effect, Context, Layer } from 'effect';
-import { DeviceSightingStore } from '../ports/device-sighting-store.ts';
-import { DeviceStore } from '../ports/device-store.ts';
-
+import { DeviceSightingStore, DeviceStore } from '../ports/device.ts';
 export class FlushDeviceActivityService extends Context.Service<
   FlushDeviceActivityService,
   { readonly execute: () => Effect.Effect<void, never> }

@@ -60,7 +60,7 @@ else if (args.includes('graphql') && args.some(arg => arg.includes('PullRequestR
 else if (args.includes('graphql') && args.some(arg => arg.includes('PullRequestStatus'))) console.log(JSON.stringify({ data: { repository: { viewerPermission: 'WRITE', pullRequest: status } } }));
 else if (endpoint.endsWith('/actions/jobs/61004/logs')) process.stdout.write(${JSON.stringify(JOB_LOG)});
 else if (endpoint.includes('/actions/jobs/') && endpoint.endsWith('/logs')) refuse('gh: Not Found (HTTP 404)');
-else if (endpoint.endsWith('/actions/jobs/61004/rerun')) write(stdin());
+else if (endpoint.endsWith('/actions/jobs/61004/rerun') || endpoint.endsWith('/actions/runs/9001/rerun-failed-jobs')) write(stdin());
 else if (['repos/fixture/project/issues/7/comments', 'repos/fixture/replacement/issues/7/comments', 'repos/old_owner/legacy-name/issues/7/comments'].includes(endpoint)) {
   const input = JSON.parse(stdin());
   if (input.body === 'GitHub offline') refuse('Post "https://api.github.com/": dial tcp: lookup api.github.com: no such host');
@@ -107,6 +107,7 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
     ).toMatchObject({
       kind: 'available',
       status: {
+        repository: { owner: 'fixture', repo: 'project' },
         number: 7,
         state: 'open',
         headSha: HEAD,
@@ -151,6 +152,33 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
       'origin',
       'https://github.com/fixture/replacement.git',
     );
+    const job = { kind: 'job', jobId: 61004 };
+    const failedJobs = { kind: 'failed-jobs', runId: 9001 };
+    const confirmed = { repository: displayed.repository, headSha: HEAD };
+    for (const [action, body] of [
+      ['merge', { method: 'squash', headSha: HEAD }],
+      ['rerun', { target: job, headSha: HEAD }],
+      ['rerun', { target: failedJobs, headSha: HEAD }],
+    ] as const) {
+      const path = `${pull}/${action}`;
+      if (action === 'merge')
+        await refusal(
+          path,
+          body,
+          'Update Porcelain on this device and reopen the pull request before merging.',
+        );
+      else
+        expect(
+          (await session.send({ method: 'POST', path, body })).status,
+        ).toBe(400);
+      const { headSha: _head, ...selection } = body;
+      await refusal(
+        path,
+        { ...selection, confirmed },
+        `This checkout now points to a different GitHub repository. Reopen the pull request before ${action === 'merge' ? 'merging' : 're-running checks'}.`,
+      );
+    }
+    expect(await writes()).toEqual([]);
     const draft = 'Looks good once the browser tests pass.';
     await refusal(
       `${pull}/comments`,
@@ -173,25 +201,6 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
     );
     expect(await writes()).toEqual([]);
 
-    await refusal(
-      `${pull}/rerun`,
-      { headSha: OTHER, target: { kind: 'job', jobId: 61004 } },
-      'The pull request has a newer head. Read it again before re-running.',
-    );
-    await refusal(
-      `${pull}/rerun`,
-      { headSha: HEAD, target: { kind: 'job', jobId: 5 } },
-      'This check is no longer on the pull request’s head.',
-    );
-    expect(await writes()).toEqual([]);
-    expect(
-      await read(session, {
-        method: 'POST',
-        path: `${pull}/rerun`,
-        body: { headSha: HEAD, target: { kind: 'job', jobId: 61004 } },
-      }),
-    ).toEqual({ requested: true });
-
     const reopened = record(
       (await read(session, { method: 'GET', path: pull })).pullRequest,
     );
@@ -200,6 +209,27 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
       url: 'https://github.com/fixture/replacement/pull/7',
       repository: { owner: 'fixture', repo: 'replacement' },
     });
+    const current = { repository: reopened.repository, headSha: HEAD };
+    await refusal(
+      `${pull}/rerun`,
+      { confirmed: { ...current, headSha: OTHER }, target: job },
+      'The pull request has a newer head. Read it again before re-running.',
+    );
+    await refusal(
+      `${pull}/rerun`,
+      { confirmed: current, target: { kind: 'job', jobId: 5 } },
+      'This check is no longer on the pull request’s head.',
+    );
+    expect(await writes()).toEqual([]);
+    for (const target of [job, failedJobs])
+      expect(
+        await read(session, {
+          method: 'POST',
+          path: `${pull}/rerun`,
+          body: { confirmed: current, target },
+        }),
+      ).toEqual({ requested: true });
+
     expect(
       await read(session, {
         method: 'POST',
@@ -215,14 +245,14 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
 
     await refusal(
       `${pull}/merge`,
-      { method: 'squash', headSha: OTHER },
+      { method: 'squash', confirmed: { ...current, headSha: OTHER } },
       'The pull request changed since it was read. Read it again before merging.',
     );
     state.blocked = true;
     await save();
     await refusal(
       `${pull}/merge`,
-      { method: 'squash', headSha: HEAD },
+      { method: 'squash', confirmed: current },
       'GitHub refused the merge: Required status check "Browser tests" is failing.',
     );
     state.blocked = false;
@@ -231,13 +261,18 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
       await read(session, {
         method: 'POST',
         path: `${pull}/merge`,
-        body: { method: 'squash', headSha: HEAD },
+        body: { method: 'squash', confirmed: current },
       }),
     ).toEqual({ merged: true });
 
     expect(await writes()).toEqual([
       {
         endpoint: 'repos/fixture/replacement/actions/jobs/61004/rerun',
+        input: '',
+      },
+      {
+        endpoint:
+          'repos/fixture/replacement/actions/runs/9001/rerun-failed-jobs',
         input: '',
       },
       {

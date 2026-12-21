@@ -5,7 +5,7 @@ import type {
   ProjectFilePreference,
 } from '../../src/models/file-preference.ts';
 import type { ProjectKey } from '../../src/models/project.ts';
-import type { FilePreferenceStore } from '../../src/ports/file-preference-store.ts';
+import type { FilePreferenceStore } from '../../src/ports/file-preference.ts';
 
 type Row = ProjectFilePreference;
 

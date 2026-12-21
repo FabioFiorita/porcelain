@@ -2,8 +2,8 @@ import { Effect } from 'effect';
 import type {
   DirectoryRead,
   DirectoryReadInput,
-} from '../../src/models/directory-read.ts';
-import type { DirectoryReader } from '../../src/ports/directory-reader.ts';
+} from '../../src/models/directory.ts';
+import type { DirectoryReader } from '../../src/ports/directory.ts';
 
 const missing: DirectoryRead = { kind: 'failed', failure: 'missing' };
 

@@ -23,7 +23,13 @@ export {
   type RenameProjectResponse,
   type SetFilePreferenceParams,
 } from './inventory.ts';
-export { ProjectsApi } from './api.ts';
+export { OwnerProjectsApi, ProjectsApi } from './api.ts';
+export {
+  openTargetResponseSchema,
+  workspaceRoute,
+  type OpenTarget,
+  type OpenTargetQuery,
+} from './open-target.ts';
 
 export {
   type DeleteWorktreeRequest,
@@ -36,7 +42,6 @@ export * from './pull-requests.ts';
 export { PullRequestsApi } from './pull-requests-api.ts';
 
 export {
-  type ArchivePullRequestRequest,
   type ArchivePullRequestResponse,
   type OpenPullRequestWorktreeResponse,
 } from '@porcelain/projects/models';

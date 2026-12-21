@@ -35,7 +35,7 @@ export function NavigatorRowMenu({
   const worktreeId = entry.worktreeId;
   return (
     <ContextMenu>
-      <ContextMenuTrigger render={<div className="min-w-0 flex-1 py-0.5" />}>
+      <ContextMenuTrigger render={<div className="min-w-0 flex-1" />}>
         {children}
       </ContextMenuTrigger>
       <ContextMenuContent>

@@ -550,6 +550,7 @@ test('a dropped computer keeps the focused editor and refreshes the workspace on
   app,
   remote,
 }) => {
+  await remote.repo.worktree('reconnect-topic');
   const inventory = await remote.server.inventory();
   const project = await remote.server.project();
   const link = await app.remoteLink();
@@ -595,7 +596,7 @@ test('a dropped computer keeps the focused editor and refreshes the workspace on
   const indicator = page
     .getByRole('navigation', { name: 'Projects and worktrees', exact: true })
     .getByRole('status')
-    .filter({ hasText: /^Reconnecting$/ });
+    .filter({ hasText: `${inventory.environment.name} reconnecting` });
   const outage = await app.dropRemoteComputer(link);
   try {
     await expect(done).toBeDisabled();

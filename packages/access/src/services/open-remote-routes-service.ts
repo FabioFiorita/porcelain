@@ -1,4 +1,12 @@
-import { RemoteRouteOptions } from '../ports/remote-route-options.ts';
+import {
+  RemoteRouteOptions,
+  NetworkAddressReader,
+  ManagedLanStatusReporter,
+  RemoteAccessStore,
+  RouteListenerRunner,
+  RouteStateStore,
+  TunnelProbe,
+} from '../ports/remote-access.ts';
 import { Effect, Context, Layer, Ref } from 'effect';
 import type {
   NetworkAddress,
@@ -8,12 +16,6 @@ import type {
   RouteStates,
   TailnetProxy,
 } from '../models/remote-access.ts';
-import { NetworkAddressReader } from '../ports/network-address-reader.ts';
-import { ManagedLanStatusReporter } from '../ports/managed-lan-status-reporter.ts';
-import { RemoteAccessStore } from '../ports/remote-access-store.ts';
-import { RouteListenerRunner } from '../ports/route-listener-runner.ts';
-import { RouteStateStore } from '../ports/route-state-store.ts';
-import { TunnelProbe } from '../ports/tunnel-probe.ts';
 import { localNetwork, sameNetwork } from '../rules/local-network.ts';
 import {
   listenedState,

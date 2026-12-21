@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from 'effect';
-import { type BeginGitActionInput } from '../models/begin-git-action.ts';
-import { type ReadQueuedGitActionResult } from '../models/read-queued-git-action.ts';
-import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
+import { type BeginGitActionInput } from '../models/git-action-run.ts';
+import { type ReadQueuedGitActionResult } from '../models/git-action-receipt.ts';
+import { GitActionReceiptStore } from '../ports/git-action.ts';
 
 export class ReadQueuedGitActionService extends Context.Service<
   ReadQueuedGitActionService,

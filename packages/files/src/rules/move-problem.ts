@@ -1,4 +1,4 @@
-import type { MoveProblem } from '../models/move-problem.ts';
+import type { MoveProblem } from '../models/file.ts';
 
 export function moveProblem(
   path: string,

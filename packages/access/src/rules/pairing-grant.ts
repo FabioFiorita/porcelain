@@ -1,4 +1,4 @@
-import type { StoredPairingGrant } from '../models/pairing-grant.ts';
+import type { StoredPairingGrant } from '../models/pairing.ts';
 
 export function pairingGrantRevocable(grant: StoredPairingGrant): boolean {
   return grant.redeemedAt === undefined && grant.revokedAt === undefined;

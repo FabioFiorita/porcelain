@@ -2,8 +2,8 @@ import { Effect, Context, Layer } from 'effect';
 import {
   type ListFilePreferencesInput,
   type ListFilePreferencesResult,
-} from '../models/list-file-preferences.ts';
-import { FilePreferenceStore } from '../ports/file-preference-store.ts';
+} from '../models/file-preference.ts';
+import { FilePreferenceStore } from '../ports/file-preference.ts';
 
 export class ListFilePreferencesService extends Context.Service<
   ListFilePreferencesService,

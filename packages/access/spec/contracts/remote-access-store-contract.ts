@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RemoteAccessStore } from '../../src/ports/remote-access-store.ts';
+import type { RemoteAccessStore } from '../../src/ports/remote-access.ts';
 
 export type RemoteAccessStoreSubject = {
   store: RemoteAccessStore;

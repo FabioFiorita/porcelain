@@ -3,8 +3,8 @@ import { GitActionNotFoundError } from '../errors/git-action-not-found-error.ts'
 import {
   type ReadGitActionReceiptInput,
   type ReadGitActionReceiptResult,
-} from '../models/read-git-action-receipt.ts';
-import { GitActionReceiptStore } from '../ports/git-action-receipt-store.ts';
+} from '../models/git-action-receipt.ts';
+import { GitActionReceiptStore } from '../ports/git-action.ts';
 import { gitActionReceiptView } from '../rules/git-action-receipt-view.ts';
 
 export class ReadGitActionReceiptService extends Context.Service<

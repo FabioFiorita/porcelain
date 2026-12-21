@@ -3,7 +3,7 @@ import type {
   CommitDraftGeneration,
   CommitDraftRequest,
 } from '../../src/models/commit-draft.ts';
-import type { CommitDraftSource } from '../../src/ports/commit-draft-source.ts';
+import type { CommitDraftSource } from '../../src/ports/commit-draft.ts';
 
 export class ScriptedCommitDraftSource implements CommitDraftSource {
   private readonly generations: Readonly<Record<string, CommitDraftGeneration>>;

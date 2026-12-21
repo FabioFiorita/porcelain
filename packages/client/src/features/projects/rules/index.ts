@@ -23,15 +23,28 @@ export {
 export {
   emptyNavigatorFilter,
   navigatorCardChangesLabel,
-  nameEnd,
   navigatorChecksLabel,
   navigatorEntryLabel,
   navigatorEntrySelected,
+  navigatorFilterState,
+  navigatorGroupMoves,
+  navigatorGroupSlots,
   navigatorRowTitle,
-  navigatorRowTrailing,
+  movedNavigatorGroupOrder,
+  orderNavigatorGroups,
+  type NavigatorGroupPlace,
   type NavigatorFilterSection,
   type NavigatorEntry,
 } from './worktree-navigator.ts';
+
+export {
+  navigatorBranchParts,
+  navigatorComputerNotices,
+  navigatorComputerSections,
+  navigatorRowSubtitle,
+  navigatorRowSummary,
+  navigatorUncommittedLabel,
+} from './navigator-rows.ts';
 
 export {
   archiveSettings,

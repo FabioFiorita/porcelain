@@ -4,7 +4,7 @@ import type {
   SetWaysInPermissionInput,
   SetWaysInPermissionResult,
 } from '../models/ways-in.ts';
-import { DeviceStore } from '../ports/device-store.ts';
+import { DeviceStore } from '../ports/device.ts';
 import { deviceRevoked } from '../rules/device-activity.ts';
 
 export class SetWaysInPermissionService extends Context.Service<

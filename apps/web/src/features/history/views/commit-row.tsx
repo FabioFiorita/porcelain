@@ -109,12 +109,14 @@ export function CommitRow({
               {subject}
               <span
                 style={{ left: inset }}
-                className="absolute inset-x-2 mt-0.5 flex min-w-0 gap-1.5 text-xs text-muted-foreground"
+                className="absolute inset-x-2 mt-0.5 flex min-w-0 items-baseline gap-1.5 text-caption leading-4 text-muted-foreground"
               >
-                <code className="font-mono">{shortOid(commit.oid)}</code>
+                <code className="shrink-0 font-mono text-2xs text-foreground-2">
+                  {shortOid(commit.oid)}
+                </code>
                 <TruncatedText text={commit.author.name} />
                 <span aria-hidden="true">·</span>
-                <span className="shrink-0">{age}</span>
+                <span className="shrink-0 tabular-nums">{age}</span>
               </span>
               <span aria-hidden="true" className="mt-0.5 block h-4" />
               {children !== undefined && (
@@ -133,7 +135,7 @@ export function CommitRow({
           </div>
         ) : (
           <>
-            <code className="hidden w-16 shrink-0 font-mono text-xs text-muted-foreground @md/graph:block">
+            <code className="hidden w-16 shrink-0 font-mono text-2xs text-muted-foreground @md/graph:block">
               {shortOid(commit.oid)}
             </code>
             <div className="flex min-w-0 flex-1 items-center gap-2">

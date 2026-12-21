@@ -1,12 +1,13 @@
-import { RedeemLiveTicketOptions } from '../ports/redeem-live-ticket-options.ts';
+import {
+  RedeemLiveTicketOptions,
+  LiveTicketStore,
+} from '../ports/live-ticket.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import type {
   RedeemLiveTicketInput,
   RedeemLiveTicketResult,
-} from '../models/redeem-live-ticket.ts';
-import { DeviceSightingStore } from '../ports/device-sighting-store.ts';
-import { DeviceStore } from '../ports/device-store.ts';
-import { LiveTicketStore } from '../ports/live-ticket-store.ts';
+} from '../models/live-ticket.ts';
+import { DeviceSightingStore, DeviceStore } from '../ports/device.ts';
 import { parseCredential, secretMatches } from '../rules/credential.ts';
 import { deviceUsable } from '../rules/device-activity.ts';
 import { liveTicketTaken } from '../rules/live-tickets.ts';

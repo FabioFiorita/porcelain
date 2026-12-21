@@ -1,7 +1,7 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { counted } from '@porcelain/client/changes/rules';
+import { reviewScopeSummary } from '@porcelain/client/changes/rules';
 import { refLabel } from '@porcelain/client/history/rules';
 import {
   useBranchBases,
@@ -41,7 +41,7 @@ export function WalkthroughStart({
     ),
   );
   const uncommitted = useChanges(document.scope, connection).changes.length;
-  const summary = scopeSummary({
+  const summary = reviewScopeSummary({
     base: base ? refLabel(base) : 'the default branch',
     commits: branch?.commits ?? 0,
     files: branch?.files.length ?? 0,
@@ -79,25 +79,4 @@ export function WalkthroughStart({
       />
     </section>
   );
-}
-
-function scopeSummary({
-  base,
-  commits,
-  files,
-  uncommitted,
-}: {
-  base: string;
-  commits: number;
-  files: number;
-  uncommitted: number;
-}) {
-  const committed = [
-    ...(commits > 0 ? [counted(commits, 'commit')] : []),
-    ...(files > 0 ? [counted(files, 'file')] : []),
-  ].join(' · ');
-  return [
-    ...(committed ? [`${committed} since ${base}`] : []),
-    ...(uncommitted > 0 ? [`${uncommitted} uncommitted`] : []),
-  ].join(' · ');
 }

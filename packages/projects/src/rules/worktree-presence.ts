@@ -1,6 +1,6 @@
 import type { Worktree } from '@porcelain/kernel/models';
 import type { RegisteredProject } from '../models/project.ts';
-import type { WorktreePresence } from '../models/worktree-presence.ts';
+import type { WorktreePresence } from '../models/worktree.ts';
 
 export function sighted(
   rows: readonly WorktreePresence[],

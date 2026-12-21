@@ -1,6 +1,9 @@
 import { Effect, Option } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
-import type { ReadCheckLogResponse } from '@porcelain/contracts/projects';
+import type {
+  ReadCheckLogResponse,
+  PullRequestStatus,
+} from '@porcelain/contracts/projects';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
 import { requestApi, type PorcelainApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
@@ -8,7 +11,7 @@ import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import { retainRead } from '../../../shared/api/worktree-read.ts';
 import { checkLogUnavailable } from '../rules/pull-request-checks.ts';
-import { pullRequestBase } from '../rules/pull-request.ts';
+import { pullRequestBase, samePullRepository } from '../rules/pull-request.ts';
 
 type ProjectInput = { connection: RuntimeConnection; projectId: string };
 type PullInput = ProjectInput & { number: number };
@@ -37,12 +40,23 @@ function query<A, E>(
       Atom.setIdleTTL(0),
     );
 }
-export const readProjectPullStatus = Atom.family((input: PullInput) =>
-  query(input, (api) =>
-    api.pullRequests.readProjectPullStatus({
-      params: { projectId: input.projectId, number: input.number },
-    }),
-  ),
+export const readProjectPullStatus = Atom.family(
+  (
+    input: PullInput & {
+      repository: PullRequestStatus['repository'] | undefined;
+    },
+  ) =>
+    query(
+      input,
+      (api) =>
+        api.pullRequests.readProjectPullStatus({
+          params: { projectId: input.projectId, number: input.number },
+        }),
+      (answer) =>
+        answer.kind !== 'available' ||
+        (answer.status.number === input.number &&
+          samePullRepository(input.repository, answer.status.repository)),
+    ),
 );
 
 export const readProjectPullRequest = Atom.family((input: PullInput) =>

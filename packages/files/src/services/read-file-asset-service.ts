@@ -1,5 +1,5 @@
 import { fileFailure } from './file-failure.ts';
-import { ReadFileAssetOptions } from '../ports/read-file-asset-options.ts';
+import { ReadFileAssetOptions } from '../ports/preview.ts';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
 import { encodeBase64 } from '@porcelain/kernel/rules';
 import { Effect, Context, Layer } from 'effect';
@@ -11,8 +11,8 @@ import { UnsupportedAssetTypeError } from '../errors/unsupported-asset-type-erro
 import {
   type ReadFileAssetInput,
   type ReadFileAssetResult,
-} from '../models/read-file-asset.ts';
-import { FileReader } from '../ports/file-reader.ts';
+} from '../models/preview.ts';
+import { FileReader } from '../ports/file.ts';
 import { assetMediaType } from '../rules/asset-media-type.ts';
 
 type ReadFailureError =

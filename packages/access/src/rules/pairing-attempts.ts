@@ -3,7 +3,7 @@ import type {
   PairingAttemptLimits,
   PairingAttempts,
   PairingAttemptTaken,
-} from '../models/pairing-attempts.ts';
+} from '../models/pairing.ts';
 
 function elapsedMs(since: string, now: string): number {
   return Date.parse(now) - Date.parse(since);

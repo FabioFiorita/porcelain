@@ -11,7 +11,7 @@ import {
   CopyIcon,
   GitBranchIcon,
   GitCommitHorizontalIcon,
-  UserRoundIcon,
+  HashIcon,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Option } from 'effect';
@@ -134,8 +134,15 @@ export function CommitDocument({
     <>
       <BarAction
         label="Copy hash"
-        icon={CopyIcon}
+        icon={HashIcon}
+        iconOnly
         onClick={() => copyText(oid, 'commit id')}
+      />
+      <BarAction
+        label="Copy message"
+        icon={CopyIcon}
+        iconOnly
+        onClick={() => copyText(commitMessage(commit.commit), 'commit message')}
       />
       <BarAction
         label="Open in graph"
@@ -180,9 +187,9 @@ export function CommitDocument({
             <TruncatedText
               text={subject}
               render={<h1 />}
-              className="mt-2 max-w-reading text-subpage-title font-semibold"
+              className="mt-2 max-w-reading text-subpage-title font-semibold text-balance"
             />
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
               {commit.commit.parentOids.length > 1 && (
                 <Tabs
                   value={String(parent)}
@@ -200,13 +207,6 @@ export function CommitDocument({
                   </TabsList>
                 </Tabs>
               )}
-              <BarAction
-                label="Copy message"
-                icon={CopyIcon}
-                onClick={() =>
-                  copyText(commitMessage(commit.commit), 'commit message')
-                }
-              />
               {collapseControl}
             </div>
           </header>
@@ -264,14 +264,8 @@ function CommitHeader({
   onRetry: () => void;
 }) {
   return (
-    <section className="mt-1 mb-4 w-full min-w-0">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-ui leading-5 text-muted-foreground">
-        <span
-          aria-hidden="true"
-          className="grid size-5 shrink-0 place-items-center rounded-sm border border-border-strong text-foreground"
-        >
-          <UserRoundIcon className="size-3" />
-        </span>
+    <section className="mt-2 mb-4 w-full min-w-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-caption leading-5 text-muted-foreground">
         <TruncatedText
           text={commit.commit.author.name}
           className="font-medium text-foreground"
@@ -281,7 +275,7 @@ function CommitHeader({
         {commit.comparison.kind === 'parent' ? (
           <span>
             <span aria-hidden="true">· </span>parent{' '}
-            <span className="font-mono text-caption leading-5 text-foreground">
+            <span className="font-mono text-foreground">
               {shortOid(commit.comparison.baseOid)}
             </span>
             {commit.commit.parentOids.length > 1 &&
@@ -312,8 +306,8 @@ function CommitHeader({
           Commit message truncated
         </p>
       )}
-      <section aria-label="Files changed" className="mt-7">
-        <p className="border-b pb-1.5 text-xs font-medium tabular-nums">
+      <section aria-label="Files changed" className="mt-6">
+        <p className="border-b pb-2 text-caption font-medium tabular-nums">
           <span>{counted(commit.files.length, 'file')} changed</span>
           {total && (
             <>

@@ -1,5 +1,5 @@
 import type { OwnerStatus } from '@porcelain/kernel/models';
-import type { RuntimeStatusReader } from '../../src/ports/runtime-status-reader.ts';
+import type { RuntimeStatusReader } from '../../src/ports/service-update.ts';
 
 export class FixedRuntimeStatusReader implements RuntimeStatusReader {
   private readonly status: OwnerStatus;
