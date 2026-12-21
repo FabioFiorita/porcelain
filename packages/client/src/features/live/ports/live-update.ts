@@ -20,6 +20,7 @@ export type LiveUpdatePort = {
   retry(): void;
   connect(options: {
     onNotice: (notice: LiveNotice) => void;
+    onReady: (ready: { readonly catchUp: boolean }) => void;
     onReconnect: () => void;
     onUnauthorized: () => void;
   }): Effect.Effect<

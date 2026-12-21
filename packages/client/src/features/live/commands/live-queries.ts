@@ -108,10 +108,6 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
         }),
         notice.activity,
       );
-    if (notice.type === 'ready')
-      return yield* reactivity.invalidate([
-        queryKeys.environment(connection.environmentId),
-      ]);
     if (notice.type === 'inventory')
       yield* reactivity.invalidate([
         queryKeys.inventory(connection.environmentId),
@@ -164,7 +160,6 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
       onNotice: (notice) => {
         if (connection.isClosed() || scope.state._tag === 'Closed') return;
         if (notice.type === 'inventory') connection.onStatusChange?.();
-        if (notice.type === 'ready') recoverPending();
         run(
           Symbol(),
           Effect.gen(function* () {
@@ -185,6 +180,17 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
             Effect.asVoid,
           ),
         );
+      },
+      onReady: ({ catchUp }) => {
+        if (connection.isClosed() || scope.state._tag === 'Closed') return;
+        recoverPending();
+        if (catchUp)
+          run(
+            Symbol(),
+            reactivity.invalidate([
+              queryKeys.environment(connection.environmentId),
+            ]),
+          );
       },
       onReconnect: () => {
         if (!connection.isClosed() && scope.state._tag !== 'Closed')

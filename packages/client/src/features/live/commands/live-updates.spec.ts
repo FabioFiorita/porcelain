@@ -170,7 +170,7 @@ it.effect(
     Effect.gen(function* () {
       const openings =
         yield* Queue.make<Effect.Success<ReturnType<typeof socketPort>>>();
-      const notices = yield* Queue.make<LiveNotice>();
+      const readies = yield* Queue.make<boolean>();
       let reconnects = 0;
       let revoked = 0;
       const scope = yield* Scope.fork(yield* Scope.Scope, 'sequential');
@@ -183,8 +183,9 @@ it.effect(
       );
       const live = yield* port
         .connect({
-          onNotice: (notice) => {
-            Queue.offerUnsafe(notices, notice);
+          onNotice: () => {},
+          onReady: ({ catchUp }) => {
+            Queue.offerUnsafe(readies, catchUp);
           },
           onReconnect: () => {
             reconnects += 1;
@@ -200,7 +201,7 @@ it.effect(
       } as const;
       live.subscribe(subscription);
       const first = yield* Queue.take(openings);
-      expect((yield* Queue.take(notices)).type).toBe('ready');
+      expect(yield* Queue.take(readies)).toBe(false);
       expect(yield* Queue.take(first.followed)).toStrictEqual(subscription);
       first.disconnect(1006);
       yield* Queue.take(first.closed);
@@ -208,8 +209,7 @@ it.effect(
       expect(yield* Queue.size(openings)).toBe(0);
       yield* TestClock.adjust(1);
       const second = yield* Queue.take(openings);
-      let next = yield* Queue.take(notices);
-      while (next.type !== 'ready') next = yield* Queue.take(notices);
+      expect(yield* Queue.take(readies)).toBe(true);
       expect(yield* Queue.take(second.followed)).toStrictEqual(subscription);
       expect(reconnects).toBe(1);
       expect(revoked).toBe(0);
@@ -284,6 +284,7 @@ const recordedSocket = Effect.fn(function* (
 function revocationCallbacks(revoked: Queue.Queue<void>) {
   return {
     onNotice: () => {},
+    onReady: () => {},
     onReconnect: () => {},
     onUnauthorized: () => {
       Queue.offerUnsafe(revoked, undefined);
@@ -426,6 +427,7 @@ const routedSession = Effect.fn(function* (
   )
     .connect({
       onNotice() {},
+      onReady() {},
       onReconnect() {},
       onUnauthorized() {
         unauthorized++;
@@ -575,6 +577,7 @@ it.effect(
       )
         .connect({
           onNotice: () => {},
+          onReady: () => {},
           onReconnect: () => {
             reconnects++;
           },
@@ -616,6 +619,7 @@ it.effect(
       )
         .connect({
           onNotice: () => {},
+          onReady: () => {},
           onReconnect: () => {},
           onUnauthorized: () => {
             revoked++;
@@ -658,6 +662,7 @@ it.effect(
       )
         .connect({
           onNotice: () => {},
+          onReady: () => {},
           onReconnect: () => {},
           onUnauthorized: () => {},
         })
@@ -676,7 +681,7 @@ it.effect(
 const observedSession = Effect.fn(function* (silentAttempts: number = 0) {
   const fixture = yield* reconnectionFixture;
   const activity = activityFixture();
-  const ready = yield* Queue.make<void>();
+  const ready = yield* Queue.make<boolean>();
   const refreshed = yield* Queue.make<void>();
   const context = yield* Effect.context();
   const diagnostics: LiveDiagnostic[] = [];
@@ -696,8 +701,9 @@ const observedSession = Effect.fn(function* (silentAttempts: number = 0) {
   );
   const live = yield* port
     .connect({
-      onNotice(notice) {
-        if (notice.type === 'ready') Queue.offerUnsafe(ready, undefined);
+      onNotice() {},
+      onReady({ catchUp }) {
+        Queue.offerUnsafe(ready, catchUp);
       },
       onReconnect() {
         refreshes++;
@@ -942,6 +948,55 @@ it.effect('lets Try again abandon a first attempt that is still silent', () =>
 );
 
 it.effect(
+  'keeps the reads that started with the page on a clean first connection and asks them to catch up after a reconnection',
+  () =>
+    Effect.gen(function* () {
+      const subject = yield* observedSession();
+      const first = yield* Queue.take(subject.openings);
+      const clean = yield* Queue.take(subject.ready);
+      first.disconnect(1006);
+      yield* TestClock.adjust(500);
+      const reconnected = yield* Queue.take(subject.ready);
+      expect([clean, reconnected]).toEqual([false, true]);
+      yield* Scope.close(subject.scope, Exit.void);
+    }),
+);
+
+it.effect(
+  'a first connection that arrives only after a failed attempt asks reads to catch up',
+  () =>
+    Effect.gen(function* () {
+      const subject = yield* unavailableAfterSilence(1);
+      subject.port.retry();
+      expect(yield* Queue.take(subject.ready)).toBe(true);
+      yield* Scope.close(subject.scope, Exit.void);
+    }),
+);
+
+it.effect(
+  'a later live session on the same connection asks reads to catch up',
+  () =>
+    Effect.gen(function* () {
+      const subject = yield* connectedSession;
+      yield* Scope.close(subject.scope, Exit.void);
+      const later = yield* Scope.fork(subject.serverScope, 'sequential');
+      const ready = yield* Queue.make<boolean>();
+      yield* subject.port
+        .connect({
+          onNotice() {},
+          onReady({ catchUp }) {
+            Queue.offerUnsafe(ready, catchUp);
+          },
+          onReconnect() {},
+          onUnauthorized() {},
+        })
+        .pipe(Effect.provideService(Scope.Scope, later));
+      expect(yield* Queue.take(ready)).toBe(true);
+      yield* Scope.close(later, Exit.void);
+    }),
+);
+
+it.effect(
   'reaches a healthy fifth route after four bounded unreachable routes',
   () =>
     Effect.gen(function* () {
@@ -979,7 +1034,12 @@ it.effect(
         routing,
       );
       yield* port
-        .connect({ onNotice() {}, onReconnect() {}, onUnauthorized() {} })
+        .connect({
+          onNotice() {},
+          onReady() {},
+          onReconnect() {},
+          onUnauthorized() {},
+        })
         .pipe(Effect.provideService(Scope.Scope, scope));
       const seen: string[] = [];
       for (let index = 0; index < 4; index++) {
