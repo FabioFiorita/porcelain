@@ -99,34 +99,49 @@ describe('Worktree rows', () => {
       .toBeVisible();
   });
 
-  it.each([
-    ['an unavailable checkout', false, /, Unavailable, Checks failed$/],
-    ['a saved row', true, /, Saved, .*Unavailable, Checks failed$/],
-  ])(
-    'keeps %s announced with its pull request while a tap opens nothing',
-    async (_, saved, label) => {
-      await show(
-        <Row entry={{ ...busy, available: false }} saved={saved} menu />,
-        { computer: 'demo' },
-      );
-      await page.getByText('feat/', { exact: true }).click();
-      await expect.element(page.getByText('Opened nothing')).toBeVisible();
-      await expect
-        .element(
-          page.getByLabelText(
-            /^Keep edits while offline, feat\/offline-sync, Porcelain/,
-          ),
-        )
-        .toHaveAccessibleName(label);
-      await page
-        .getByRole('menu', { name: 'Accessibility actions' })
-        .getByRole('menuitem', { name: /^Open pull request #1248, Porcelain/ })
-        .click();
-      await expect
-        .element(page.getByText('Opened the pull request'))
-        .toBeVisible();
-    },
-  );
+  it('keeps an unavailable checkout announced with its pull request while a tap opens nothing', async () => {
+    await show(<Row entry={{ ...busy, available: false }} menu />, {
+      computer: 'demo',
+    });
+    await page.getByText('feat/', { exact: true }).click();
+    await expect.element(page.getByText('Opened nothing')).toBeVisible();
+    await expect
+      .element(
+        page.getByLabelText(
+          /^Keep edits while offline, feat\/offline-sync, Porcelain/,
+        ),
+      )
+      .toHaveAccessibleName(/, Unavailable, Checks failed$/);
+    await page
+      .getByRole('menu', { name: 'Accessibility actions' })
+      .getByRole('menuitem', { name: /^Open pull request #1248, Porcelain/ })
+      .click();
+    await expect
+      .element(page.getByText('Opened the pull request'))
+      .toBeVisible();
+  });
+
+  it('keeps a saved row announced as saved while a tap opens nothing', async () => {
+    await show(
+      <Row
+        entry={{ ...busy, available: false, pullRequest: { state: 'none' } }}
+        saved
+      />,
+      { computer: 'demo' },
+    );
+    await page.getByText('feat/', { exact: true }).click();
+    await expect.element(page.getByText('Opened nothing')).toBeVisible();
+    await expect
+      .element(
+        page.getByLabelText(
+          /^Keep edits while offline, feat\/offline-sync, Porcelain, beelink, Saved, .*Unavailable$/,
+        ),
+      )
+      .toBeVisible();
+    await expect
+      .element(page.getByRole('button', { name: /Saved/ }))
+      .not.toBeInTheDocument();
+  });
 
   it('opens an unavailable checkout’s pull request from its badge', async () => {
     await show(<Row entry={{ ...busy, available: false }} menu />, {
