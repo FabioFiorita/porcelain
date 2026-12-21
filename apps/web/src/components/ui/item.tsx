@@ -2,7 +2,7 @@ import type * as React from 'react';
 import {
   Item,
   ItemActions,
-  ItemContent,
+  ItemContent as ShadcnItemContent,
   ItemDescription as ShadcnItemDescription,
   ItemFooter,
   ItemMedia,
@@ -14,12 +14,16 @@ function ItemTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <ShadcnItemTitle
       className={cn(
-        'line-clamp-none max-w-full min-w-0 wrap-anywhere',
+        'line-clamp-none flex max-w-full min-w-0 wrap-anywhere',
         className,
       )}
       {...props}
     />
   );
+}
+
+function ItemContent({ className, ...props }: React.ComponentProps<'div'>) {
+  return <ShadcnItemContent className={cn('min-w-0', className)} {...props} />;
 }
 
 function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {

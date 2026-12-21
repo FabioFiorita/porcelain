@@ -137,6 +137,16 @@ export default defineConfig({
       },
       {
         resolve: { alias: { '@': join(root, 'apps/web/src') } },
+        plugins: [
+          {
+            name: 'porcelain-shadcn-class-merge',
+            enforce: 'pre',
+            resolveId: (source: string) =>
+              source === 'cn'
+                ? join(root, 'apps/web/src/shared/lib/utils.ts')
+                : null,
+          },
+        ],
         test: {
           name: '@porcelain/web',
           root,

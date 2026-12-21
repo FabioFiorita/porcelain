@@ -4,7 +4,7 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from '@/components/ui/shadcn/input-group';
+} from '@/components/ui/input-group';
 
 export function SearchField({
   label,

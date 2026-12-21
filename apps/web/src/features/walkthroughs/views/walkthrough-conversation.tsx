@@ -26,7 +26,7 @@ import {
   InputGroupTextarea,
   InputGroupAddon,
   InputGroupButton,
-} from '@/components/ui/shadcn/input-group';
+} from '@/components/ui/input-group';
 import { useRetryAnswer, useSendMessage } from '../commands/conversations';
 import {
   useConversations,
