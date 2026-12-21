@@ -108,6 +108,42 @@ test('posts to a renamed repository using the identity supplied by the PR read',
     ]);
 });
 
+test('a single-checkout project keeps its pull request one click away', async ({
+  pairedPage: page,
+  server,
+  app,
+}) => {
+  const project = await server.project();
+  const main = project.worktrees.find((row) => row.main)?.path;
+  if (!main) throw new Error('Missing main checkout');
+  await archiveFixture(main, { open: true, onMain: true });
+  await page.setViewportSize({ width: 1440, height: 896 });
+  await app.reload();
+  const sidebar = page.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
+  });
+  const checkout = sidebar.getByRole('button', {
+    name: /, Main worktree(?:,|$)/,
+  });
+  await expect(checkout).toHaveCount(1);
+  await expect(
+    sidebar.getByRole('button', {
+      name: new RegExp(`^Collapse ${project.name}`),
+    }),
+  ).not.toBeAttached();
+  const openPullRequest = sidebar.getByRole('button', {
+    name: /^Open PR #423 · /,
+  });
+  await expect(openPullRequest).toHaveText('#423');
+  const original = app.address().path;
+  await openPullRequest.click();
+  await expect(
+    page.getByRole('tab', { name: 'PR #423', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => app.address().path).toBe(original);
+});
+
 for (const width of [1440, 414]) {
   test(`a PR opens in the current workspace and unavailable GitHub state retries without moving its card at ${width}px`, async ({
     pairedPage: page,
@@ -138,7 +174,7 @@ for (const width of [1440, 414]) {
         name: /^Open PR #423/,
       });
       await expect(openPullRequest).toBeVisible();
-      await expect(openPullRequest).toHaveText('#423');
+      await expect(openPullRequest).toHaveText('#423 merged');
       await expect(openPullRequest).toHaveAttribute('data-merged', '');
       fixture.setGitHubFailure('rate-limited');
       const original = app.address().path;

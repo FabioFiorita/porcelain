@@ -28,7 +28,6 @@ export {
   navigatorEntrySelected,
   navigatorGroupSlots,
   navigatorRowTitle,
-  navigatorRowTrailing,
   movedNavigatorGroupOrder,
   orderNavigatorGroups,
   type NavigatorGroupPlace,
@@ -39,8 +38,9 @@ export {
 export {
   navigatorBranchParts,
   navigatorComputerNotices,
-  navigatorRowComputers,
-  type NavigatorRowComputer,
+  navigatorComputerSections,
+  navigatorRowSubtitle,
+  navigatorUncommittedLabel,
 } from './navigator-rows.ts';
 
 export {

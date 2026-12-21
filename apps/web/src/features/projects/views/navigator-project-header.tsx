@@ -1,5 +1,6 @@
 import type { DragEvent, ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
+import { navigatorUncommittedLabel } from '@porcelain/client/projects/rules';
 import { CollapsibleTrigger } from '@/components/ui/collapsible';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
@@ -49,19 +50,13 @@ export function NavigatorProjectHeader({
             {clip(name, 'flex-1 text-ui font-semibold text-foreground')}
             <span
               className={cn(
-                'flex min-w-5 shrink-0 items-center justify-end gap-1 text-2xs text-muted-foreground tabular-nums',
+                'flex min-w-5 shrink-0 items-center justify-end gap-1.5 text-2xs text-muted-foreground tabular-nums',
                 summaryReveal,
               )}
             >
-              {shown && summary.changes > 0 && (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="size-1.25 rounded-full bg-warn"
-                  />
-                  {summary.changes}
-                </>
-              )}
+              {shown &&
+                summary.changes > 0 &&
+                navigatorUncommittedLabel(summary.changes)}
               {shown && summary.failing && (
                 <span
                   aria-hidden="true"

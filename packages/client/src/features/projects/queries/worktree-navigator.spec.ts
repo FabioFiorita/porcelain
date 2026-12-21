@@ -215,7 +215,7 @@ it('keeps project groups and scope choices when saved rows give way to live rows
   }
 });
 
-it('keeps a branch collision with a computer on saved rows while a search hides that computer’s rows', async () => {
+it('keeps a computer on saved rows in a shared project while a search hides that computer’s rows', async () => {
   const shared = (identity: string, name: string) => {
     const value = inventory(identity, name);
     value.projects = value.projects.map((project) => ({
@@ -259,16 +259,9 @@ it('keeps a branch collision with a computer on saved rows while a search hides 
         registry.get(list).groups[0]?.rows.map((row) => row.environmentName),
       )
       .toEqual(['Desk']);
-    expect(
-      registry
-        .get(list)
-        .groups[0]?.computers.map(({ environmentId: id, branches }) => [
-          id,
-          [...branches].sort(),
-        ]),
-    ).toEqual([
-      [environmentId, ['main', 'topic']],
-      [secondEnvironmentId, ['main', 'topic']],
+    expect(registry.get(list).groups[0]?.computers).toEqual([
+      environmentId,
+      secondEnvironmentId,
     ]);
   } finally {
     stop();

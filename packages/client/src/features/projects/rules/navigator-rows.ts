@@ -1,4 +1,3 @@
-import type { EnvironmentIcon } from '@porcelain/contracts/access';
 import {
   nameEnd,
   navigatorProjectVisible,
@@ -32,87 +31,90 @@ export function navigatorBranchParts(name: string) {
   return { ...parts, end: nameEnd(parts.slug, ROW_KEPT_END) };
 }
 
-type ComputerRow = Pick<
-  NavigatorEntry,
-  'key' | 'environmentId' | 'environmentName' | 'branch' | 'detached'
-> & { environmentIcon: EnvironmentIcon };
-
-export type NavigatorGroupComputer = {
-  environmentId: string;
-  environmentIcon: EnvironmentIcon;
-  branches: readonly string[];
-};
-
 export function navigatorGroupComputers(
-  members: readonly {
-    key: string;
-    environmentId: string;
-    environmentIcon: EnvironmentIcon;
-    branches: readonly string[];
-  }[],
+  members: readonly { key: string; environmentId: string }[],
   filter: NavigatorFilter,
-): NavigatorGroupComputer[] {
-  const computers = new Map<string, NavigatorGroupComputer>();
-  for (const member of members) {
-    if (!navigatorProjectVisible(member.key, member.environmentId, filter))
-      continue;
-    const known = computers.get(member.environmentId);
-    computers.set(member.environmentId, {
-      environmentId: member.environmentId,
-      environmentIcon: member.environmentIcon,
-      branches: [...(known?.branches ?? []), ...member.branches],
-    });
-  }
-  return [...computers.values()];
+) {
+  const computers = new Set<string>();
+  for (const member of members)
+    if (navigatorProjectVisible(member.key, member.environmentId, filter))
+      computers.add(member.environmentId);
+  return [...computers];
 }
 
-export type NavigatorRowComputer =
-  | { kind: 'name'; name: string }
-  | { kind: 'icon'; name: string; icon: EnvironmentIcon };
-
-export function navigatorRowComputers(
-  rows: readonly ComputerRow[],
-  options: {
-    primaryEnvironmentId: string | undefined;
-    computers: readonly NavigatorGroupComputer[];
-  },
+export function navigatorComputerSections<
+  Row extends Pick<NavigatorEntry, 'environmentId' | 'environmentName'>,
+>(
+  rows: readonly Row[],
+  computers: readonly string[],
+  primaryEnvironmentId?: string,
 ) {
-  const marks = new Map<string, NavigatorRowComputer>();
-  if (options.computers.length < 2) return marks;
-  const branchComputers = new Map<string, Set<string>>();
-  for (const computer of options.computers)
-    for (const branch of computer.branches) {
-      const seen = branchComputers.get(branch) ?? new Set<string>();
-      seen.add(computer.environmentId);
-      branchComputers.set(branch, seen);
-    }
-  const remoteIcons = options.computers
-    .filter(
-      ({ environmentId }) => environmentId !== options.primaryEnvironmentId,
-    )
-    .map(({ environmentIcon }) => environmentIcon);
+  if (computers.length < 2) return [{ label: undefined, rows }];
+  const sections = new Map<string, { label: string; rows: Row[] }>();
   for (const row of rows) {
-    const colliding =
-      !row.detached && (branchComputers.get(row.branch)?.size ?? 0) > 1;
-    if (colliding) {
-      marks.set(row.key, { kind: 'name', name: row.environmentName });
-      continue;
-    }
-    if (row.environmentId === options.primaryEnvironmentId) continue;
-    const sharedIcon =
-      remoteIcons.filter((icon) => icon === row.environmentIcon).length > 1;
-    marks.set(
-      row.key,
-      sharedIcon
-        ? { kind: 'name', name: row.environmentName }
-        : {
-            kind: 'icon',
-            name: row.environmentName,
-            icon: row.environmentIcon,
-          },
-    );
+    const section = sections.get(row.environmentId) ?? {
+      label: row.environmentName,
+      rows: [],
+    };
+    section.rows.push(row);
+    sections.set(row.environmentId, section);
   }
-  return marks;
+  return [...sections]
+    .sort(
+      ([left, a], [right, b]) =>
+        Number(right === primaryEnvironmentId) -
+          Number(left === primaryEnvironmentId) ||
+        a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }) ||
+        left.localeCompare(right),
+    )
+    .map(([, section]) => section);
+}
+
+type NavigatorSubtitlePart =
+  | { kind: 'title'; text: string }
+  | { kind: 'changes'; text: string }
+  | {
+      kind: 'pull-request';
+      text: string;
+      number: number;
+      failed: boolean;
+      merged: boolean;
+    };
+
+export function navigatorUncommittedLabel(count: number) {
+  return `${count} uncommitted`;
+}
+
+export function navigatorRowSubtitle(
+  entry: Pick<NavigatorEntry, 'displayTitle' | 'changes' | 'pullRequest'>,
+  options: { compact: boolean } = { compact: false },
+): NavigatorSubtitlePart[] {
+  const parts: NavigatorSubtitlePart[] = [];
+  if (entry.displayTitle)
+    parts.push({ kind: 'title', text: entry.displayTitle });
+  const review =
+    entry.pullRequest.state === 'available' ? entry.pullRequest : undefined;
+  const failed =
+    review?.checks?.state === 'available' && review.checks.result === 'failed';
+  const pullRequest = review && {
+    kind: 'pull-request' as const,
+    number: review.number,
+    failed,
+    merged: review.merged,
+    text: `#${review.number}${failed ? ' failing' : review.merged ? ' merged' : ''}`,
+  };
+  if (pullRequest?.failed) parts.push(pullRequest);
+  if (
+    !options.compact &&
+    entry.changes.state === 'available' &&
+    entry.changes.count > 0
+  )
+    parts.push({
+      kind: 'changes',
+      text: navigatorUncommittedLabel(entry.changes.count),
+    });
+  if (pullRequest && !pullRequest.failed) parts.push(pullRequest);
+  return parts;
 }
 
 export function navigatorGroupSummary(

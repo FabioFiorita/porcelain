@@ -24,8 +24,8 @@ import {
   movedNavigatorGroupOrder,
   navigatorComputerNotices,
   navigatorEntrySelected,
+  navigatorComputerSections,
   navigatorGroupSlots,
-  navigatorRowComputers,
   orderNavigatorGroups,
   type NavigatorEntry,
   type NavigatorGroupPlace,
@@ -191,7 +191,16 @@ export function ProjectNavigator({
       ...current,
       showingAll: { ...current.showingAll, [key]: showingAll },
     }));
-  const ordered = orderNavigatorGroups(groups, preferences.projectOrder);
+  const ordered = orderNavigatorGroups(groups, preferences.projectOrder).map(
+    (group) => ({
+      ...group,
+      sections: navigatorComputerSections(
+        group.rows,
+        group.computers,
+        connection.environmentId,
+      ),
+    }),
+  );
   const move = (key: string, place: NavigatorGroupPlace) =>
     setPreference(
       'projectOrder',
@@ -243,7 +252,7 @@ export function ProjectNavigator({
     },
   });
   const visibleEntries = ordered
-    .flatMap(({ rows }) => rows)
+    .flatMap(({ sections }) => sections.flatMap(({ rows }) => rows))
     .filter(
       (entry) => entry.available || entry.pullRequest.state === 'available',
     );
@@ -262,7 +271,6 @@ export function ProjectNavigator({
     entry: (typeof groups)[number]['rows'][number],
     options: {
       showEnvironment: boolean;
-      computer: Parameters<typeof NavigatorWorktreeRow>[0]['computer'];
       project?:
         | Parameters<typeof NavigatorWorktreeRow>[0]['project']
         | undefined;
@@ -280,7 +288,6 @@ export function ProjectNavigator({
         }
         project={options.project}
         showEnvironment={options.showEnvironment}
-        computer={options.computer}
         unavailable={
           !entry.available && !source.saved && source.project.available
         }
@@ -323,7 +330,6 @@ export function ProjectNavigator({
             data-autofocus={isMobile ? '' : undefined}
             label="Search worktrees"
             placeholder={computerName ? `Search on ${computerName}` : 'Search'}
-            className="min-w-0 flex-1 border-transparent bg-transparent dark:bg-transparent"
             value={query}
             onValueChange={setQuery}
             onKeyDown={(event) => {
@@ -427,7 +433,7 @@ export function ProjectNavigator({
         >
           {ordered.map(
             (
-              { key, sources, members, computers, rows, more, less, summary },
+              { key, sources, members, sections, rows, more, less, summary },
               index,
             ) => {
               const heading = members[0];
@@ -450,13 +456,6 @@ export function ProjectNavigator({
                   order={orderActions(index)}
                   className={menuReveal}
                 />
-              );
-              const marks = navigatorRowComputers(
-                rows.map((entry) => ({
-                  ...entry,
-                  environmentIcon: entry.source.environmentIcon,
-                })),
-                { primaryEnvironmentId: connection.environmentId, computers },
               );
               const missing = sources.filter(
                 (source) => !source.saved && !source.project.available,
@@ -503,7 +502,7 @@ export function ProjectNavigator({
                       {missing.map((source) => (
                         <div
                           key={source.key}
-                          className="flex flex-col gap-2 py-1.5 pr-2 pl-7.5"
+                          className="flex flex-col gap-2 py-1.5 pr-2 pl-3"
                         >
                           <p
                             role="status"
@@ -541,18 +540,31 @@ export function ProjectNavigator({
                           </div>
                         </div>
                       ))}
-                      {rows.length > 0 && (
-                        <SidebarMenu>
-                          {rows.map((entry) =>
-                            row(entry, {
-                              showEnvironment: grouped,
-                              computer: marks.get(entry.key),
-                              project: compact
-                                ? { actions, identity }
-                                : undefined,
-                            }),
-                          )}
-                        </SidebarMenu>
+                      {sections.map(
+                        (section) =>
+                          section.rows.length > 0 && (
+                            <SidebarMenu
+                              key={section.label ?? key}
+                              aria-label={section.label}
+                            >
+                              {section.label && (
+                                <li
+                                  aria-hidden="true"
+                                  className="flex h-6 items-end px-2 pb-0.5 text-2xs font-medium text-muted-foreground"
+                                >
+                                  <TruncatedText text={section.label} />
+                                </li>
+                              )}
+                              {section.rows.map((entry) =>
+                                row(entry, {
+                                  showEnvironment: grouped,
+                                  project: compact
+                                    ? { actions, identity }
+                                    : undefined,
+                                }),
+                              )}
+                            </SidebarMenu>
+                          ),
                       )}
                       {(more > 0 || less) && (
                         <SidebarMenu>
@@ -560,7 +572,7 @@ export function ProjectNavigator({
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="w-full cursor-pointer justify-start pl-7.5"
+                              className="w-full cursor-pointer justify-start pl-3"
                               onClick={() => setShowingAll(key, more > 0)}
                             >
                               <span className="text-2xs text-muted-foreground">
@@ -573,7 +585,7 @@ export function ProjectNavigator({
                       {rows.length === 0 &&
                         missing.length === 0 &&
                         !loading && (
-                          <p className="py-2 pr-2 pl-7.5 text-2xs text-muted-foreground">
+                          <p className="py-2 pr-2 pl-3 text-2xs text-muted-foreground">
                             No matching worktrees
                           </p>
                         )}

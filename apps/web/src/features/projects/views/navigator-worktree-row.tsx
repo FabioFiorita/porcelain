@@ -1,17 +1,15 @@
-import type { ReactNode, Ref } from 'react';
-import { GitMergeIcon, HouseIcon } from 'lucide-react';
+import { Fragment, type ReactNode, type Ref } from 'react';
 import { compactRelativeTime } from '@porcelain/client/history/rules';
 import {
   navigatorBranchParts,
   navigatorCardChangesLabel,
   navigatorChecksLabel,
   navigatorEntryLabel,
+  navigatorRowSubtitle,
   navigatorRowTitle,
-  navigatorRowTrailing,
+  navigatorUncommittedLabel,
   type NavigatorEntry,
-  type NavigatorRowComputer,
 } from '@porcelain/client/projects/rules';
-import { EnvironmentGlyph } from '@/features/access/index';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { Button } from '@/components/ui/button';
@@ -23,7 +21,6 @@ type Props = {
   entry: NavigatorEntry;
   active: boolean;
   project?: { actions: ReactNode; identity: string } | undefined;
-  computer: NavigatorRowComputer | undefined;
   showEnvironment: boolean;
   unavailable: boolean;
   attach: Ref<HTMLButtonElement> | undefined;
@@ -33,61 +30,14 @@ type Props = {
   onRetryChanges: () => void;
 };
 
-const quiet =
-  'text-2xs leading-5 font-normal text-muted-foreground tabular-nums';
+const quiet = 'text-2xs font-normal text-muted-foreground tabular-nums';
 export const summaryReveal =
   'not-pointer-fine:mr-6 pointer-fine:group-hover/heading:invisible pointer-fine:group-focus-within/heading:invisible pointer-fine:group-has-[[aria-haspopup=menu][aria-expanded=true]]/heading:invisible';
-
-function ChangesColumn({
-  changes,
-  className,
-}: {
-  changes: number | undefined;
-  className?: string | undefined;
-}) {
-  return (
-    <span
-      className={cn(
-        'flex w-8 shrink-0 items-center justify-end gap-1 pr-1.5',
-        quiet,
-        className,
-      )}
-    >
-      {changes !== undefined && changes > 0 && (
-        <>
-          <span aria-hidden="true" className="size-1.25 rounded-full bg-warn" />
-          {changes}
-        </>
-      )}
-    </span>
-  );
-}
-
-function ComputerMark({
-  computer,
-  clip,
-}: {
-  computer: NavigatorRowComputer;
-  clip: (value: string, className?: string) => ReactNode;
-}) {
-  return computer.kind === 'name' ? (
-    <span aria-hidden="true" className="flex max-w-2/5 min-w-0 shrink-0">
-      {clip(computer.name, quiet)}
-    </span>
-  ) : (
-    <EnvironmentGlyph
-      aria-hidden="true"
-      icon={computer.icon}
-      className="size-3 shrink-0 text-muted-foreground"
-    />
-  );
-}
 
 export function NavigatorWorktreeRow({
   entry,
   active,
   project,
-  computer,
   showEnvironment,
   unavailable,
   attach,
@@ -99,12 +49,13 @@ export function NavigatorWorktreeRow({
   const review =
     entry.pullRequest.state === 'available' ? entry.pullRequest : undefined;
   const title = navigatorRowTitle(entry);
-  const trailing = navigatorRowTrailing(entry);
-  const pullRequest = trailing?.kind === 'pull-request' ? trailing : undefined;
+  const subtitle = navigatorRowSubtitle(entry, {
+    compact: project !== undefined,
+  });
   const failed =
     review?.checks?.state === 'available' && review.checks.result === 'failed';
   const failedLabel = failed
-    ? `Checks failed${pullRequest ? ` on #${pullRequest.number}` : ''}`
+    ? `Checks failed${review ? ` on #${review.number}` : ''}`
     : undefined;
   const changes =
     entry.changes.state === 'available' && entry.changes.count > 0
@@ -118,9 +69,7 @@ export function NavigatorWorktreeRow({
     : navigatorBranchParts(entry.name);
   const disclosure = [
     project?.identity,
-    !project && (showEnvironment || computer)
-      ? entry.environmentName
-      : undefined,
+    !project && showEnvironment ? entry.environmentName : undefined,
     title,
     entry.name !== title ? entry.name : undefined,
     entry.path,
@@ -133,6 +82,36 @@ export function NavigatorWorktreeRow({
     .filter(Boolean)
     .join(' · ');
   const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${active ? ', Current' : ''}`;
+  const summary = project
+    ? [
+        changes === undefined ? undefined : navigatorUncommittedLabel(changes),
+        age,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : age;
+  const line = (piece: (part: (typeof subtitle)[number]) => ReactNode) => (
+    <span
+      className={cn(
+        '-mt-1 flex h-5 min-w-0 items-center gap-1 pr-2 pb-1 leading-4',
+        quiet,
+        project ? 'pl-2' : 'pl-3',
+      )}
+    >
+      {subtitle.map((part, index) => (
+        <Fragment key={part.kind}>
+          {index > 0 && (
+            <span aria-hidden="true" className="shrink-0">
+              ·
+            </span>
+          )}
+          {piece(part)}
+        </Fragment>
+      ))}
+    </span>
+  );
+  const linked = subtitle.some((part) => part.kind === 'pull-request');
+  const firstLine = project ? 'h-8 pl-2' : 'h-7 pl-3';
   return (
     <SidebarMenuItem className={project ? 'group/heading' : undefined}>
       <NavigatorRowMenu
@@ -143,8 +122,7 @@ export function NavigatorWorktreeRow({
         <div
           data-navigator-card=""
           className={cn(
-            'flex min-w-0 items-center rounded-md',
-            project ? 'h-8' : 'h-7',
+            'grid min-w-0 rounded-md',
             active ? 'bg-selection' : 'hover:bg-accent',
           )}
         >
@@ -160,28 +138,20 @@ export function NavigatorWorktreeRow({
                 aria-label={label}
                 aria-current={active ? 'page' : undefined}
                 onClick={onOpen}
-                className={cn(
-                  'flex h-full min-w-0 flex-1 cursor-pointer items-center rounded-md pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default disabled:opacity-50',
-                  !pullRequest && 'pr-1',
-                )}
+                className="col-start-1 row-start-1 flex min-w-0 cursor-pointer flex-col rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default disabled:opacity-50"
               >
-                {!project && (
-                  <span className="mr-1.5 flex w-4 shrink-0 items-center justify-center">
-                    {entry.main && (
-                      <HouseIcon
-                        aria-hidden="true"
-                        className="size-3.5 text-muted-foreground"
-                      />
-                    )}
-                  </span>
-                )}
-                <span className="flex min-w-0 flex-1 items-center gap-1.5 pr-1">
+                <span
+                  className={cn(
+                    'flex min-w-0 items-center gap-2 pr-2',
+                    firstLine,
+                  )}
+                >
                   <span
                     className={cn(
-                      'flex min-w-0 leading-5',
+                      'flex min-w-0 flex-1 leading-5',
                       project
                         ? 'text-ui font-semibold text-foreground'
-                        : 'text-caption',
+                        : 'text-ui',
                     )}
                   >
                     {prefix && (
@@ -199,48 +169,86 @@ export function NavigatorWorktreeRow({
                       project ? 'end' : { keep: end },
                     )}
                   </span>
-                  {computer && <ComputerMark computer={computer} clip={clip} />}
+                  {summary && (
+                    <span
+                      className={cn(
+                        'shrink-0 leading-5',
+                        quiet,
+                        project && summaryReveal,
+                      )}
+                    >
+                      {summary}
+                    </span>
+                  )}
                 </span>
-                <ChangesColumn
-                  changes={changes}
-                  className={project ? summaryReveal : undefined}
-                />
-                {!pullRequest && (
-                  <span className={cn('w-12 shrink-0 text-right', quiet)}>
-                    {age}
-                  </span>
-                )}
+                {subtitle.length > 0 &&
+                  line((part) =>
+                    part.kind === 'title' ? (
+                      clip(part.text, 'min-w-0')
+                    ) : (
+                      <span
+                        data-text={part.text}
+                        className={cn(
+                          'shrink-0',
+                          part.kind === 'pull-request' &&
+                            cn(
+                              pullRequestText(part),
+                              'invisible before:content-[attr(data-text)]',
+                            ),
+                        )}
+                      >
+                        {part.kind === 'changes' && part.text}
+                      </span>
+                    ),
+                  )}
               </button>
             )}
           />
-          {pullRequest && (
-            <Button
-              variant="ghost"
-              size="xs"
-              className="mr-1 h-5 w-12 shrink-0 cursor-pointer justify-end px-0.5"
-              aria-label={`Open PR #${pullRequest.number} · ${entry.projectName} · ${entry.environmentName} · ${navigatorChecksLabel(review?.checks)}${pullRequest.merged ? ' · Merged' : ''}`}
-              data-merged={pullRequest.merged ? '' : undefined}
-              onClick={onOpenPullRequest}
-            >
-              <span className="flex items-center gap-0.5 text-2xs text-muted-foreground tabular-nums">
-                {failed && (
+          {linked && (
+            <span className="pointer-events-none invisible col-start-1 row-start-1 flex min-w-0 flex-col">
+              <span className={firstLine} />
+              {line((part) =>
+                part.kind === 'pull-request' ? (
+                  <Button
+                    variant="link"
+                    size="flush"
+                    className={cn(
+                      'pointer-events-auto visible h-4 cursor-pointer border-0 text-2xs tabular-nums underline-offset-2',
+                      pullRequestText(part),
+                    )}
+                    aria-label={`Open PR #${part.number} · ${entry.projectName} · ${entry.environmentName} · ${navigatorChecksLabel(review?.checks)}${part.merged ? ' · Merged' : ''}`}
+                    data-merged={part.merged ? '' : undefined}
+                    onClick={onOpenPullRequest}
+                  >
+                    {part.text}
+                  </Button>
+                ) : (
                   <span
-                    aria-hidden="true"
-                    className="size-1.5 shrink-0 rounded-full bg-del-fg"
+                    data-text={part.text}
+                    className={cn(
+                      'whitespace-nowrap before:content-[attr(data-text)]',
+                      part.kind === 'title'
+                        ? 'min-w-0 overflow-hidden'
+                        : 'shrink-0',
+                    )}
                   />
-                )}
-                {pullRequest.merged && <GitMergeIcon aria-hidden="true" />}
-                {pullRequest.text}
-              </span>
-            </Button>
+                ),
+              )}
+            </span>
           )}
         </div>
       </NavigatorRowMenu>
       {project && (
-        <span className="absolute inset-y-0 right-13 flex w-8 items-center justify-end">
+        <span className="absolute top-0 right-1 flex h-8 w-6 items-center justify-end">
           {project.actions}
         </span>
       )}
     </SidebarMenuItem>
   );
+}
+
+function pullRequestText(part: { failed: boolean }) {
+  return part.failed
+    ? 'font-medium text-del-fg'
+    : 'font-normal text-muted-foreground';
 }
