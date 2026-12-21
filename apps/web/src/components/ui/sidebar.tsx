@@ -274,20 +274,6 @@ function SidebarContent({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-function SidebarGroup({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="sidebar-group"
-      data-sidebar="group"
-      className={cn(
-        'relative flex w-full min-w-0 flex-col px-2 py-1',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 function SidebarGroupAction({
   className,
   render,
@@ -337,7 +323,6 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<'li'>) {
 export {
   Sidebar,
   SidebarContent,
-  SidebarGroup,
   SidebarGroupAction,
   SidebarMenu,
   SidebarMenuItem,

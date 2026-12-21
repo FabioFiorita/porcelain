@@ -12,7 +12,6 @@ import {
 } from '@porcelain/client/projects/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { Button } from '@/components/ui/button';
 import { SidebarMenuItem } from '@/components/ui/sidebar';
 import { cn } from '@/shared/lib/utils';
 import { NavigatorRowMenu } from './navigator-row-menu';
@@ -31,6 +30,8 @@ type Props = {
 };
 
 const quiet = 'text-2xs font-normal text-muted-foreground tabular-nums';
+export const actionsReveal =
+  'transition-opacity pointer-fine:opacity-0 group-hover/heading:opacity-100! group-focus-within/heading:opacity-100! has-aria-expanded:opacity-100!';
 export const summaryReveal =
   'not-pointer-fine:mr-6 pointer-fine:group-hover/heading:invisible pointer-fine:group-focus-within/heading:invisible pointer-fine:group-has-[[aria-haspopup=menu][aria-expanded=true]]/heading:invisible';
 
@@ -200,11 +201,10 @@ export function NavigatorWorktreeRow({
               <span className={firstLine} />
               {line((part) =>
                 part.kind === 'pull-request' ? (
-                  <Button
-                    variant="link"
-                    size="flush"
+                  <button
+                    type="button"
                     className={cn(
-                      'pointer-events-auto visible h-4 cursor-pointer border-0 text-2xs tabular-nums underline-offset-2',
+                      'pointer-events-auto visible inline-flex h-4 shrink-0 cursor-pointer items-center rounded-md text-2xs whitespace-nowrap tabular-nums underline-offset-2 outline-none select-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                       pullRequestText(part),
                     )}
                     aria-label={`Open PR #${part.number} · ${entry.projectName} · ${entry.environmentName} · ${navigatorChecksLabel(review?.checks)}${part.merged ? ' · Merged' : ''}`}
@@ -212,7 +212,7 @@ export function NavigatorWorktreeRow({
                     onClick={onOpenPullRequest}
                   >
                     {part.text}
-                  </Button>
+                  </button>
                 ) : (
                   <span
                     data-text={part.text}
@@ -230,7 +230,12 @@ export function NavigatorWorktreeRow({
         </div>
       </NavigatorRowMenu>
       {project && (
-        <span className="absolute top-0 right-1 flex h-8 w-6 items-center justify-end">
+        <span
+          className={cn(
+            'absolute top-0 right-1 flex h-8 w-6 items-center justify-end',
+            actionsReveal,
+          )}
+        >
           {project.actions}
         </span>
       )}

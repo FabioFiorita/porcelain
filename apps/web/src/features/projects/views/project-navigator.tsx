@@ -54,7 +54,6 @@ import { SearchField } from '@/shared/views/search-field';
 import {
   Sidebar,
   SidebarContent,
-  SidebarGroup,
   SidebarGroupAction,
   SidebarMenu,
   SidebarMenuItem,
@@ -85,9 +84,6 @@ import { NavigatorProjectHeader } from './navigator-project-header';
 import { NavigatorWorktreeRow } from './navigator-worktree-row';
 import { OpenProjectMenu } from './open-project-menu';
 import { worktreeNavigatorViewport } from '../store';
-
-const menuReveal =
-  'transition-opacity pointer-fine:opacity-0 group-hover/heading:opacity-100! group-focus-within/heading:opacity-100! focus-visible:opacity-100! aria-expanded:opacity-100!';
 
 type Props = {
   remotes: readonly RemoteConnection[] | undefined;
@@ -421,7 +417,6 @@ export function ProjectNavigator({
           </DropdownMenu>
         </div>
         <SidebarContent
-          className="pt-1"
           ref={loadingWithoutSavedRows ? undefined : attachViewport}
         >
           {ordered.map(
@@ -447,18 +442,17 @@ export function ProjectNavigator({
                     environmentIcon: source.environmentIcon,
                   }))}
                   order={orderActions(index)}
-                  className={menuReveal}
                 />
               );
               const missing = sources.filter(
                 (source) => !source.saved && !source.project.available,
               );
               return (
-                <SidebarGroup
+                <div
                   key={key}
                   data-navigator-group={key}
                   data-dragging={drag?.key === key ? '' : undefined}
-                  className="relative py-0 pt-3 first:pt-0 data-dragging:opacity-50"
+                  className="relative flex w-full min-w-0 flex-col px-2 pt-3 first:pt-1 data-dragging:opacity-50"
                   {...dropTarget(key)}
                   {...(compact ? dragSource(key, heading.project.name) : {})}
                 >
@@ -468,7 +462,7 @@ export function ProjectNavigator({
                       className={cn(
                         'pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-brand',
                         drop === 'after' && '-bottom-2',
-                        drop === 'before' && (index ? 'top-1' : 'top-0'),
+                        drop === 'before' && 'top-1',
                       )}
                     />
                   )}
@@ -565,10 +559,10 @@ export function ProjectNavigator({
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="w-full cursor-pointer justify-start pl-3"
+                              className="w-full cursor-pointer justify-start"
                               onClick={() => setShowingAll(key, more > 0)}
                             >
-                              <span className="text-2xs text-muted-foreground">
+                              <span className="pl-1 text-2xs text-muted-foreground">
                                 {more > 0 ? `Show ${more} more` : 'Show less'}
                               </span>
                             </Button>
@@ -584,12 +578,12 @@ export function ProjectNavigator({
                         )}
                     </CollapsibleContent>
                   </Collapsible>
-                </SidebarGroup>
+                </div>
               );
             },
           )}
           {!loading && groups.length === 0 && neverRead && (
-            <Empty>
+            <Empty className="mt-1">
               <EmptyHeader>
                 <EmptyTitle>Couldn’t reach Porcelain</EmptyTitle>
               </EmptyHeader>
@@ -601,7 +595,7 @@ export function ProjectNavigator({
             </Empty>
           )}
           {!loading && groups.length === 0 && !neverRead && (
-            <p className="px-4 py-3 text-xs text-muted-foreground">
+            <p className="px-4 pt-4 pb-3 text-xs text-muted-foreground">
               {emptyTitle}
             </p>
           )}

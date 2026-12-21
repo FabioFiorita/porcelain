@@ -30,7 +30,7 @@ export function StepButton({
             aria-label={label}
             aria-keyshortcuts={shortcut}
             aria-disabled={disabled || undefined}
-            className="aria-disabled:cursor-default aria-disabled:hover:bg-transparent"
+            className="aria-disabled:cursor-default"
             onClick={disabled ? undefined : onClick}
           />
         }

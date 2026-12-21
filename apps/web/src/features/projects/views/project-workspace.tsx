@@ -82,7 +82,7 @@ export function ProjectWorkspace({
             </ResizablePanel>
             <ResizableHandle
               aria-label="Worktree navigator and document panes"
-              className="w-2 bg-transparent after:w-2"
+              variant="gutter"
             />
           </>
         )}
