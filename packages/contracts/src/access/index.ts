@@ -15,6 +15,8 @@ export {
 export { readHealthResponseSchema, type ReadHealthResponse } from './health.ts';
 export {
   issueLiveTicketResponseSchema,
+  LIVE_REVISION_HEADER,
+  liveRevisionHeaderSchema,
   liveNoticeSchema,
   liveUpdatesQuerySchema,
   liveSubscriptionSchema,

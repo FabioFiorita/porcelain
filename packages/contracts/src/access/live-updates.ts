@@ -27,9 +27,22 @@ export const liveSubscriptionSchema = Schema.Struct({
   ).check(Schema.isMaxLength(LIVE_WORKTREES)),
 }).annotate({ parseOptions: { onExcessProperty: 'error' } });
 
+export const LIVE_REVISION_HEADER = 'x-porcelain-live-revision';
+
+const liveRevisionSchema = Schema.Number.check(Schema.isInt()).check(
+  Schema.isGreaterThanOrEqualTo(0),
+);
+
+export const liveRevisionHeaderSchema = Schema.NumberFromString.check(
+  Schema.isInt(),
+).check(Schema.isGreaterThanOrEqualTo(0));
+
 export const liveNoticeSchema = Schema.Union([
   Schema.Struct({ type: Schema.Literal('ready') }),
-  Schema.Struct({ type: Schema.Literal('subscribed') }),
+  Schema.Struct({
+    type: Schema.Literal('subscribed'),
+    revision: Schema.optional(liveRevisionSchema),
+  }),
   Schema.Struct({ type: Schema.Literal('heartbeat') }),
   Schema.Struct({ type: Schema.Literal('inventory') }),
   Schema.Struct({

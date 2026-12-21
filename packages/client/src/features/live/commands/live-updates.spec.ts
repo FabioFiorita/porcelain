@@ -26,7 +26,7 @@ const decodeFrameTag = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ _tag: Schema.String })),
 );
 
-const socketPort = (sendReady = true) =>
+const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
   Effect.gen(function* () {
     let silent = false;
     let holdNextReply = false;
@@ -116,7 +116,14 @@ const socketPort = (sendReady = true) =>
         ),
       follow: (value) =>
         Queue.offer(followed, value).pipe(
-          Effect.andThen(Queue.offer(notices, { type: 'subscribed' })),
+          Effect.andThen(
+            Queue.offer(
+              notices,
+              revision === 'unreported'
+                ? { type: 'subscribed' }
+                : { type: 'subscribed', revision },
+            ),
+          ),
           Effect.asVoid,
         ),
     });
@@ -274,8 +281,9 @@ const recordedSocket = Effect.fn(function* (
   serverScope: Scope.Scope,
   openings: Queue.Queue<Effect.Success<ReturnType<typeof socketPort>>>,
   sendReady: boolean = true,
+  revision: number | 'unreported' = 0,
 ) {
-  const opened = yield* socketPort(sendReady).pipe(
+  const opened = yield* socketPort(sendReady, revision).pipe(
     Effect.provideService(Scope.Scope, serverScope),
   );
   yield* Queue.offer(openings, opened);
@@ -973,6 +981,84 @@ it.effect(
     }),
 );
 
+const readiness = Effect.fn(function* (
+  port: ReturnType<typeof createLiveUpdates>,
+  scope: Scope.Scope,
+) {
+  const ready = yield* Queue.make<boolean>();
+  yield* port
+    .connect({
+      onNotice() {},
+      onReady({ catchUp }) {
+        Queue.offerUnsafe(ready, catchUp);
+      },
+      onReconnect() {},
+      onUnauthorized() {},
+    })
+    .pipe(Effect.provideService(Scope.Scope, scope));
+  return ready;
+});
+
+const firstConnection = Effect.fn(function* (
+  serverRevision: number | 'unreported',
+  readRevisions: readonly number[],
+) {
+  const { scope, serverScope, openings } = yield* reconnectionFixture;
+  const port = createLiveUpdates(
+    recordedSocket(serverScope, openings, true, serverRevision),
+    yield* Effect.context(),
+  );
+  for (const revision of readRevisions) port.observeRevision(revision);
+  return { port, scope, ready: yield* readiness(port, scope) };
+});
+
+const firstCatchUp = Effect.fn(function* (
+  serverRevision: number | 'unreported',
+  readRevisions: readonly number[],
+) {
+  const subject = yield* firstConnection(serverRevision, readRevisions);
+  const catchUp = yield* Queue.take(subject.ready);
+  yield* Scope.close(subject.scope, Exit.void);
+  return catchUp;
+});
+
+it.effect(
+  'a first connection keeps reads answered at the revision it subscribes at and catches up after one answered earlier',
+  () =>
+    Effect.gen(function* () {
+      expect([
+        yield* firstCatchUp(5, [5, 5]),
+        yield* firstCatchUp(5, []),
+        yield* firstCatchUp(5, [5, 4]),
+      ]).toEqual([false, false, true]);
+    }),
+);
+
+it.effect(
+  'a first connection to a server that reports no revision asks reads to catch up',
+  () =>
+    Effect.gen(function* () {
+      expect(yield* firstCatchUp('unreported', [5])).toBe(true);
+    }),
+);
+
+it.effect(
+  'a read answered before the first subscription but delivered after it asks reads to catch up once',
+  () =>
+    Effect.gen(function* () {
+      const subject = yield* firstConnection(5, []);
+      expect(yield* Queue.take(subject.ready)).toBe(false);
+      subject.port.observeRevision(5);
+      subject.port.observeRevision(6);
+      expect(yield* Queue.size(subject.ready)).toBe(0);
+      subject.port.observeRevision(4);
+      subject.port.observeRevision(3);
+      expect(yield* Queue.take(subject.ready)).toBe(true);
+      expect(yield* Queue.size(subject.ready)).toBe(0);
+      yield* Scope.close(subject.scope, Exit.void);
+    }),
+);
+
 it.effect(
   'a later live session on the same connection asks reads to catch up',
   () =>
@@ -980,17 +1066,7 @@ it.effect(
       const subject = yield* connectedSession;
       yield* Scope.close(subject.scope, Exit.void);
       const later = yield* Scope.fork(subject.serverScope, 'sequential');
-      const ready = yield* Queue.make<boolean>();
-      yield* subject.port
-        .connect({
-          onNotice() {},
-          onReady({ catchUp }) {
-            Queue.offerUnsafe(ready, catchUp);
-          },
-          onReconnect() {},
-          onUnauthorized() {},
-        })
-        .pipe(Effect.provideService(Scope.Scope, later));
+      const ready = yield* readiness(subject.port, later);
       expect(yield* Queue.take(ready)).toBe(true);
       yield* Scope.close(later, Exit.void);
     }),
