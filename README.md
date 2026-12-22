@@ -2,13 +2,13 @@
 
 Your agent built it. A fresh one explains it.
 
-Porcelain hands a change to an agent that has never seen it. That agent reads the work and writes a **Walkthrough**: one page with what changed, how the system grew, and the few calls only you can make. Ask it anything. The agent that built the feature keeps working.
+Porcelain hands a change to an agent that has never seen it. That agent reads the work and writes a **Walkthrough**: a guide to what changed and why, one step at a time, and the few calls only you can make. Ask it anything. The agent that built the feature keeps working.
 
 [Website](https://porcelain.fabiofiorita.com) · [Mac app](https://github.com/FabioFiorita/porcelain/releases) · [App Store](https://apps.apple.com/app/id6796720233) · [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain) · [npm](https://www.npmjs.com/package/@fabiofiorita/porcelain)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/src/assets/walkthrough-top-dark.webp">
-  <img alt="A Porcelain walkthrough: one product call, how the system grew and the first step, with the changed files grouped by step" src="apps/marketing/src/assets/walkthrough-top-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/src/assets/walkthrough-overview-dark.webp">
+  <img alt="The first screen of a Porcelain walkthrough: a short summary, what to know first and the change as connected cards, with the changed files grouped by step" src="apps/marketing/src/assets/walkthrough-overview-light.webp">
 </picture>
 
 ## Why
@@ -21,11 +21,11 @@ Porcelain does not run your coding agent. It sits beside the one you already use
 
 ## What it does
 
-- **One page per change.** The calls that need you first, then how the system grew, then one step per decision. When nothing needs you, it says so in one line.
-- **What the code doesn't say.** The agent reads the pull request, the diff and the repository first. Then it reads only your own messages to the builder, and writes down whatever only those explained.
+- **One step at a time.** The whole change on one screen, then short steps that open with something to look at: a situation played before and after, a diagram, or screenshots. The detail and the code are one press away.
+- **Who chose what.** The agent reads the pull request, the diff and the repository first. Then it reads your conversations with the builder, and credits a choice to you only when your own words say so.
 - **Proof where it belongs.** Screenshots from the pull request sit on the step they prove. The agent never edits code and never makes evidence up: no proof, nothing shown.
-- **Ask, then publish.** Comment on a call or a step and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent when there is no pull request.
-- **Code by step.** The Changes panel groups committed and uncommitted work by step. Reviewed checkboxes stay on plain Changes.
+- **Ask, then publish.** Ask about a call or a step and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent when there is no pull request.
+- **Code by step.** The Changes panel groups committed and uncommitted work by step. Its checkboxes keep track of the files you reviewed.
 - **Made for big repositories.** Pin the files you read, hide the ones you never open, and browse History as a commit graph with a timeline for each file, with commit, pull and push in the same place.
 - **Every machine, one place.** Run a server where each repository lives and reach all of them from one Porcelain, locally, over your network or remotely.
 
@@ -55,17 +55,17 @@ npx @fabiofiorita/porcelain@latest service install
 
 Porcelain writes walkthroughs through the Claude Code (`claude`) or Codex (`codex`) CLI on the machine that runs the server. Install one and sign in; there is no API key to set up. Choose the writer's model and effort under **Walkthroughs** in Settings. A project's **Walkthrough settings**, in its menu, can choose another writer for that project and turn on automatic walkthroughs.
 
-Choose **Write walkthrough** on a worktree with work to explain, or let the project write one when a pull request opens; automatic writing is off until you turn it on. New commits or edits mark the page out of date and offer **Update**.
+Choose **Write walkthrough** on a worktree with work to explain, or let the project write one when a pull request is ready for review; automatic writing is off until you turn it on. New commits or edits mark the page out of date and offer **Update**.
 
 The walkthrough agent runs read-only in the worktree: it reads and searches, and never edits. Your hooks and the MCP servers in your own agent configuration are switched off for it.
 
 ### Getting the most out of it
 
-A walkthrough is only as rich as what its agent can read: your own words to your coding agent, a pull request that says what changed and how it was verified, and screenshots uploaded into that pull request's description. The [guide](https://porcelain.fabiofiorita.com/guide) shows what the agent reads and the habits that make a repository agent-ready, with instructions you can paste into your `AGENTS.md`.
+A walkthrough is only as rich as what its agent can read: your conversations with your coding agent, a pull request that says what changed and how it was verified, and screenshots uploaded into that pull request's description. The [guide](https://porcelain.fabiofiorita.com/guide) shows what the agent reads and the habits that make a repository agent-ready, with instructions you can paste into your `AGENTS.md`.
 
 ## Privacy
 
-Porcelain has no account, no analytics and no server of its own. Your code stays on your machine, with one exception you choose: the walkthrough agent, and commit message generation if you use it, run through your own Claude Code or Codex sign-in, so what they read goes to Anthropic or OpenAI under your account, as in any session you run yourself. That includes your own messages from the coding sessions in that worktree, which Porcelain reads locally to explain intent. Porcelain reads your pull requests through the GitHub CLI, signed in as you, and downloads the screenshots in a pull request's description from GitHub's image hosts. It posts a comment only when you click. The [privacy page](https://porcelain.fabiofiorita.com/privacy) has the details, and the source is right here.
+Porcelain has no account, no analytics and no server of its own. Your code stays on your machine, with one exception you choose: the walkthrough agent, and commit message generation if you use it, run through your own Claude Code or Codex sign-in, so what they read goes to Anthropic or OpenAI under your account, as in any session you run yourself. That includes what you typed in the coding sessions in that worktree, even about other work, some of the agent's replies, and the parts of recent Claude Code sessions elsewhere that are about the pull request. Porcelain reads your pull requests through the GitHub CLI, signed in as you, and downloads the screenshots in a pull request's description from GitHub's image hosts. It posts a comment only when you click. The [privacy page](https://porcelain.fabiofiorita.com/privacy) has the details, and the source is right here.
 
 ## Contributing
 
