@@ -6,7 +6,7 @@ import { ReadInventoryUseCasePort } from '../../ports/read-inventory-use-case-po
 import { ListProjectPullRequestsUseCasePort } from '../../ports/list-project-pull-requests-use-case-port.ts';
 import { QueueWalkthroughUseCasePort } from '../../ports/queue-walkthrough-use-case-port.ts';
 import { PollAutomaticWalkthroughsUseCase } from './poll-automatic-walkthroughs.ts';
-it('makes no GitHub read by default, catches up open PRs, skips closed and merged PRs and quietly accepts unavailable GitHub', async () => {
+it('makes no GitHub read by default, catches up open PRs, skips draft, closed and merged PRs and quietly accepts unavailable GitHub', async () => {
   let calls = 0;
   const queued: string[] = [];
   const inventory: ReadInventoryResponse = {
@@ -30,13 +30,13 @@ it('makes no GitHub read by default, catches up open PRs, skips closed and merge
     ],
   };
   let available = true;
-  const states = ['open', 'closed', 'merged'] as const;
+  const states = ['open', 'closed', 'merged', 'open'] as const;
   const pulls = states.map((state, index) => ({
     number: index + 1,
     title: state,
     url: `https://github.com/fixture/project/pull/${index + 1}`,
     state,
-    draft: false,
+    draft: index === 3,
     headBranch: 'topic',
     baseBranch: 'release/fixture',
     updatedAt: '2026-11-09T00:00:00.000Z',
@@ -106,8 +106,12 @@ it('makes no GitHub read by default, catches up open PRs, skips closed and merge
   });
   await Effect.runPromise(poll);
   expect(queued).toEqual(['https://github.com/fixture/project/pull/1']);
-  available = false;
+  Object.assign(pulls[3] ?? {}, { draft: false });
   await Effect.runPromise(poll);
-  expect(calls).toBe(2);
-  expect(queued).toHaveLength(1);
+  expect(queued.at(-1)).toBe('https://github.com/fixture/project/pull/4');
+  available = false;
+  queued.length = 0;
+  await Effect.runPromise(poll);
+  expect(calls).toBe(3);
+  expect(queued).toHaveLength(0);
 });

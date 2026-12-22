@@ -86,6 +86,8 @@ export class WriteWalkthroughService extends Context.Service<
                 ? yield* evidenceReader.read({
                     projectId: run.projectId,
                     headOid: run.headOid,
+                    baseRef: run.baseRef,
+                    worktreePath: job.worktreePath,
                     number: run.pullRequestNumber,
                     repository: run.pullRequestRepository,
                   })
@@ -131,7 +133,18 @@ export class WriteWalkthroughService extends Context.Service<
                   'The selected profile was removed. Choose another writer in walkthrough settings.',
               });
             const transcript = yield* transcripts.read(
-              job.worktreePath,
+              {
+                worktreePath: job.worktreePath,
+                branch: run.branch,
+                pullRequest:
+                  run.pullRequestNumber === undefined ||
+                  run.pullRequestRepository === undefined
+                    ? undefined
+                    : {
+                        ...run.pullRequestRepository,
+                        number: run.pullRequestNumber,
+                      },
+              },
               profile,
             );
             yield* record(
@@ -150,9 +163,14 @@ export class WriteWalkthroughService extends Context.Service<
             });
             yield* record(
               'validating',
-              'Checking the written walkthrough against captured files and evidence.',
+              'Checking the written walkthrough against captured files, evidence and what you said.',
             );
-            const content = qualifyWalkthrough(result.content, job, evidence);
+            const content = qualifyWalkthrough(
+              result.content,
+              job,
+              evidence,
+              transcript,
+            );
             run = {
               ...run,
               sessionId: result.sessionId,

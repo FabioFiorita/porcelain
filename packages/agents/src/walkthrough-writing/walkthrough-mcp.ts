@@ -30,6 +30,8 @@ const blockTools = {
     'Place a decision or risk as text. Supply a question and why it matters. Use a short two-column comparison when it helps, naming the column the captured change already implements.',
   diagram:
     'Draw how changed parts relate, as nodes and edges, only when a call path, data flow or responsibility changed. Anchor nodes to changed files and captured lines. Draw nothing the diff does not show; in a sequence, edge order is time.',
+  scenario:
+    'Let the reader play a situation step by step, with this change and without it. Supply a title, 2 to 8 moments after the change and up to 8 before it, in the same order. Anchor moments to captured lines. Show only what the code does.',
 } satisfies Record<WalkthroughBlockRequest['kind'], string>;
 
 export const openWalkthroughMcp = Effect.fn('WalkthroughWriter.openMcp')(

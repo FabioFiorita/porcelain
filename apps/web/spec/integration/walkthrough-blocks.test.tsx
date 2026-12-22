@@ -1,13 +1,11 @@
 import { page as browserPage, userEvent } from 'vite-plus/test/browser';
 import { blocksFixture, expect, test } from './fixtures.tsx';
+import { openStep, showView } from '../kit/walkthrough-tour.ts';
 
 const LABEL_LINE = "export const EMPTY_LABEL = 'No notes yet';";
 const FILTER_LINE = 'return notes.filter((note) => note.includes(query));';
 
 type Page = typeof browserPage;
-
-const stepItem = (page: Page, title: string) =>
-  page.getByRole('listitem').filter({ hasText: title });
 
 async function ready(page: Page) {
   await expect
@@ -27,6 +25,7 @@ test('a call shows its comparison as a table, and each excerpt opens its own sav
   await blocksFixture();
   await browserPage.viewport(1280, 896);
   const page = await ready((await render.route('/')).page);
+  const first = await openStep(page, 'Choose the empty search behavior');
   const calls = page.getByRole('table');
   await expect
     .element(
@@ -75,37 +74,31 @@ test('a call shows its comparison as a table, and each excerpt opens its own sav
     )
     .toBeVisible();
 
-  const first = stepItem(page, 'Choose the empty search behavior');
   const labels = 'src/labels.ts · New line 1';
-  const search = 'src/search.ts · New line 2';
   const labelLine = first.getByText(LABEL_LINE, { exact: true });
   const filterLine = first.getByText(FILTER_LINE, { exact: true });
-  const hide = (location: string) =>
-    first.getByRole('button', {
-      name: `Hide the lines: ${location}`,
-      exact: true,
-    });
-  const show = (location: string) =>
-    first.getByRole('button', {
-      name: `Show the lines: ${location}`,
-      exact: true,
-    });
+  await showView(first, /^labels\.ts/);
   await expect.element(labelLine).toBeVisible();
-  await expect.element(filterLine).toBeVisible();
   await expect
     .element(
       first.getByText('An empty list gets its own words.', { exact: true }),
     )
     .toBeVisible();
-  await hide(labels).click();
+  await expect.element(filterLine).not.toBeVisible();
+  await first
+    .getByRole('button', { name: `Hide the lines: ${labels}`, exact: true })
+    .click();
   await expect.element(labelLine).not.toBeInTheDocument();
+  await expect
+    .element(
+      first.getByRole('button', {
+        name: `Show the lines: ${labels}`,
+        exact: true,
+      }),
+    )
+    .toHaveFocus();
+  await showView(first, /^search\.ts/);
   await expect.element(filterLine).toBeVisible();
-  await expect.element(show(labels)).toHaveFocus();
-  await hide(search).click();
-  await expect.element(filterLine).not.toBeInTheDocument();
-  await show(labels).click();
-  await expect.element(labelLine).toBeVisible();
-  await expect.element(filterLine).not.toBeInTheDocument();
 });
 
 test('files open the file, checks list their results, and screenshots come as a before and after pair', async ({
@@ -115,7 +108,8 @@ test('files open the file, checks list their results, and screenshots come as a 
   await browserPage.viewport(1280, 896);
   const app = await render.route('/');
   const page = await ready(app.page);
-  const second = stepItem(page, 'Describe the result count');
+  const second = await openStep(page, 'Describe the result count');
+  await showView(second, /^Checks/);
 
   const checks = second.getByRole('region', {
     name: `Checks failing at ${head.slice(0, 7)}`,
@@ -149,6 +143,7 @@ test('files open the file, checks list their results, and screenshots come as a 
     )
     .toBeVisible();
 
+  await showView(second, /^Before and after/);
   await second
     .getByRole('button', { name: 'Enlarge after screenshot', exact: true })
     .click();
@@ -181,6 +176,7 @@ test('files open the file, checks list their results, and screenshots come as a 
     .not.toBeInTheDocument();
   await userEvent.keyboard('{Escape}');
 
+  await showView(second, /^Files/);
   await second
     .getByRole('list', { name: 'Files', exact: true })
     .getByRole('button', {
@@ -204,7 +200,9 @@ test('a deleted file opens the comparison that shows its deletion', async ({
     `${app.location().split('?')[0]}?base=refs%2Fheads%2Fwalkthrough-blocks-base&entry=review`,
   );
   const page = await ready(app.page);
-  const files = stepItem(page, 'Retire the old helpers').getByRole('list', {
+  const retired = await openStep(page, 'Retire the old helpers');
+  await showView(retired, /^Files/);
+  const files = retired.getByRole('list', {
     name: 'Files',
     exact: true,
   });
@@ -236,7 +234,9 @@ test('a file trimmed in the index and then deleted opens on its deletion', async
   await browserPage.viewport(1280, 896);
   const app = await render.route('/');
   const page = await ready(app.page);
-  await stepItem(page, 'Retire the old helpers')
+  const retired = await openStep(page, 'Retire the old helpers');
+  await showView(retired, /^Files/);
+  await retired
     .getByRole('list', { name: 'Files', exact: true })
     .getByRole('button', {
       name: /^src\/drafts\.ts\b/,
@@ -267,7 +267,9 @@ test('a cited local file opens while the branch is still being compared', async 
     const app = await render.route('/');
     const page = await ready(app.page);
     await held.requested;
-    const files = stepItem(page, 'Retire the old helpers').getByRole('list', {
+    const retired = await openStep(page, 'Retire the old helpers');
+    await showView(retired, /^Files/);
+    const files = retired.getByRole('list', {
       name: 'Files',
       exact: true,
     });

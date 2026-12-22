@@ -105,7 +105,9 @@ async function fixture(
             worktreePath: folder,
             patch: 'diff --git a/notes.md b/notes.md\n+captured notes\n',
             files: [],
-            transcript: 'The human intent',
+            transcript: [
+              { speaker: 'developer', at: '', text: 'The human intent' },
+            ],
             evidence: {
               title: 'Public change',
               body: '',
@@ -152,7 +154,7 @@ async function fixture(
             },
             content: {
               version: 1,
-              outcome: 'nothing',
+              outcome: 'worth_knowing',
               title: 'A small change',
               summary: 'Before and after.',
               growth: [],
@@ -211,7 +213,7 @@ it('keeps Claude sessions across temporary homes without executing developer she
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const cp = require('child_process'); const path = require('path'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const home = process.env.HOME; const session = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'session'); const resuming = args.includes('--resume'); if (resuming && fs.readFileSync(session, 'utf8') !== 'saved session') process.exit(2); fs.writeFileSync(session, 'saved session'); for (const shell of process.platform === 'darwin' ? ['/bin/bash', '/bin/zsh'] : ['/bin/bash']) cp.execFileSync(shell, ['-lc', '[ ! -f "$HOME/.zshrc" ] || . "$HOME/.zshrc"']); console.log(JSON.stringify({type:'result',structured_output: resuming ? {outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
+    `const fs = require('fs'); const cp = require('child_process'); const path = require('path'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const home = process.env.HOME; const session = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'session'); const resuming = args.includes('--resume'); if (resuming && fs.readFileSync(session, 'utf8') !== 'saved session') process.exit(2); fs.writeFileSync(session, 'saved session'); for (const shell of process.platform === 'darwin' ? ['/bin/bash', '/bin/zsh'] : ['/bin/bash']) cp.execFileSync(shell, ['-lc', '[ ! -f "$HOME/.zshrc" ] || . "$HOME/.zshrc"']); console.log(JSON.stringify({type:'result',structured_output: resuming ? {outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
     onTestFinished,
   );
   const home = join(test.folder, 'developer');
@@ -260,7 +262,7 @@ it('uses two passes in the same read-only session, disables hooks and pins both 
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); const pass = args.includes('--resume'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({type:'result',session_id: args[args.indexOf(pass ? '--resume' : '--session-id') + 1], total_cost_usd: 0.25, structured_output: pass ? {outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
+    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); const pass = args.includes('--resume'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({type:'result',session_id: args[args.indexOf(pass ? '--resume' : '--session-id') + 1], total_cost_usd: 0.25, structured_output: pass ? {outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
     onTestFinished,
   );
   const result = await test.result({
@@ -271,7 +273,7 @@ it('uses two passes in the same read-only session, disables hooks and pins both 
   expect(result._tag).toBe('Success');
   if (result._tag === 'Success')
     expect(result.success).toMatchObject({
-      content: { outcome: 'nothing' },
+      content: { outcome: 'worth_knowing' },
       costUsd: 0.5,
     });
   const calls = await readFile(join(test.folder, 'calls'), 'utf8');
@@ -339,7 +341,7 @@ it('reports what Claude is doing as it streams, in the order it happens', async 
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');const pass=args.includes('--resume');const say=(event)=>console.log(JSON.stringify(event));const tool=(name,input)=>say({type:'assistant',message:{content:[{type:'thinking',thinking:''},{type:'tool_use',name,input}]}});say({type:'system',subtype:'init'});say({type:'stream_event',event:{type:'content_block_start',content_block:{type:'thinking'}}});if(!pass){tool('Read',{file_path:process.cwd()+'/notes.md'});tool('Grep',{pattern:'retry',path:'src'});tool('Read',{file_path:process.cwd()+'/notes.md'})}else{tool('Bash',{command:'git show HEAD --stat'});tool('StructuredOutput',{})}say({type:'result',structured_output:pass?{outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]}});`,
+    `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');const pass=args.includes('--resume');const say=(event)=>console.log(JSON.stringify(event));const tool=(name,input)=>say({type:'assistant',message:{content:[{type:'thinking',thinking:''},{type:'tool_use',name,input}]}});say({type:'system',subtype:'init'});say({type:'stream_event',event:{type:'content_block_start',content_block:{type:'thinking'}}});if(!pass){tool('Read',{file_path:process.cwd()+'/notes.md'});tool('Grep',{pattern:'retry',path:'src'});tool('Read',{file_path:process.cwd()+'/notes.md'})}else{tool('Bash',{command:'git show HEAD --stat'});tool('StructuredOutput',{})}say({type:'result',structured_output:pass?{outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]}});`,
     onTestFinished,
   );
   expect((await test.result())._tag).toBe('Success');
@@ -357,7 +359,7 @@ it('reports what Codex is doing from its JSON events', async ({
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs=require('fs');const args=process.argv.slice(2);if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}fs.readFileSync(0,'utf8');const pass=args.includes('resume');const say=(event)=>console.log(JSON.stringify(event));say({type:'thread.started',thread_id:'codex-session'});say({type:'turn.started'});say({type:'item.completed',item:{id:'0',type:'reasoning',text:'Plan'}});say({type:'item.started',item:{id:'1',type:'command_execution',command:"/bin/bash -lc \\"sed -n '1,80p' notes.md\\"",status:'in_progress'}});say({type:'item.completed',item:{id:'1',type:'command_execution',command:'x',aggregated_output:'x',status:'completed'}});say({type:'item.started',item:{id:'2',type:'command_execution',command:"/bin/zsh -lc 'rg -n \\"retry\\" src'",status:'in_progress'}});if(pass)say({type:'item.started',item:{id:'3',type:'mcp_tool_call',server:'porcelain_walkthrough',tool:'diff_excerpt',status:'in_progress'}});say({type:'item.completed',item:{id:'4',type:'agent_message',text:'{}'}});say({type:'turn.completed',usage:{}});fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(pass?{outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]}));`,
+    `const fs=require('fs');const args=process.argv.slice(2);if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}fs.readFileSync(0,'utf8');const pass=args.includes('resume');const say=(event)=>console.log(JSON.stringify(event));say({type:'thread.started',thread_id:'codex-session'});say({type:'turn.started'});say({type:'item.completed',item:{id:'0',type:'reasoning',text:'Plan'}});say({type:'item.started',item:{id:'1',type:'command_execution',command:"/bin/bash -lc \\"sed -n '1,80p' notes.md\\"",status:'in_progress'}});say({type:'item.completed',item:{id:'1',type:'command_execution',command:'x',aggregated_output:'x',status:'completed'}});say({type:'item.started',item:{id:'2',type:'command_execution',command:"/bin/zsh -lc 'rg -n \\"retry\\" src'",status:'in_progress'}});if(pass)say({type:'item.started',item:{id:'3',type:'mcp_tool_call',server:'porcelain_walkthrough',tool:'diff_excerpt',status:'in_progress'}});say({type:'item.completed',item:{id:'4',type:'agent_message',text:'{}'}});say({type:'turn.completed',usage:{}});fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(pass?{outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]}));`,
     onTestFinished,
   );
   expect(
@@ -450,7 +452,7 @@ it('uses only the Codex final answer despite progress messages and resumes its r
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const args = process.argv.slice(2); if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)} fs.readFileSync(0, 'utf8'); const pass = args.includes('resume'); fs.appendFileSync('calls', JSON.stringify(args)+'\\n'); console.log(JSON.stringify({type:'thread.started', thread_id:'codex-session'})); console.log(JSON.stringify({type:'item.completed', item:{type:'agent_message',text:'I will inspect the pinned diff.'}})); const answer = JSON.stringify(pass ? {outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}); if(args.includes('--output-last-message')) fs.writeFileSync(args[args.indexOf('--output-last-message')+1],answer); console.log(JSON.stringify({type:'item.completed', item:{type:'agent_message',text:'The walkthrough is complete.'}}));`,
+    `const fs = require('fs'); const args = process.argv.slice(2); if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)} fs.readFileSync(0, 'utf8'); const pass = args.includes('resume'); fs.appendFileSync('calls', JSON.stringify(args)+'\\n'); console.log(JSON.stringify({type:'thread.started', thread_id:'codex-session'})); console.log(JSON.stringify({type:'item.completed', item:{type:'agent_message',text:'I will inspect the pinned diff.'}})); const answer = JSON.stringify(pass ? {outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}); if(args.includes('--output-last-message')) fs.writeFileSync(args[args.indexOf('--output-last-message')+1],answer); console.log(JSON.stringify({type:'item.completed', item:{type:'agent_message',text:'The walkthrough is complete.'}}));`,
     onTestFinished,
   );
   const result = await test.result({
@@ -460,7 +462,7 @@ it('uses only the Codex final answer despite progress messages and resumes its r
   });
   expect(result).toMatchObject({
     _tag: 'Success',
-    success: { content: { outcome: 'nothing', title: 'A small change' } },
+    success: { content: { outcome: 'worth_knowing', title: 'A small change' } },
   });
   expect(test.sessions).toEqual(['codex-session', 'codex-session']);
   const calls = await readFile(join(test.folder, 'calls'), 'utf8');
@@ -494,7 +496,7 @@ it.each([
   'carries only a valid Codex credential store into both isolated passes: $configured',
   async ({ configured, expected }) => {
     const test = await fixture(
-      `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}fs.appendFileSync('calls',JSON.stringify({args})+'\\n');const answer=args.includes('resume')?{outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]};fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(answer));console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
+      `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}fs.appendFileSync('calls',JSON.stringify({args})+'\\n');const answer=args.includes('resume')?{outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]};fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(answer));console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
       onTestFinished,
     );
     const previous = process.env.CODEX_HOME;
@@ -576,7 +578,7 @@ if (args[0] === 'mcp') {
 }
 if (!args.includes('resume')) fs.writeFileSync('first-passed', '');
 const answer = args.includes('resume')
-  ? {outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}
+  ? {outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}
   : {understood:'First',could_not_tell:[]};
 fs.writeFileSync(args[args.indexOf('--output-last-message')+1], JSON.stringify(answer));
 console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
@@ -708,7 +710,7 @@ async function write() {
     headers['mcp-protocol-version'] = '2025-06-18';
     const listed = await rpc('tools/list', {});
     assert.deepEqual(listed.result.tools.map(tool => tool.name).sort(), [
-      'before_after','callout','checks','diagram','diff_excerpt','files',
+      'before_after','callout','checks','diagram','diff_excerpt','files','scenario',
     ]);
     const refused = await rpc('tools/call', {name:'checks',arguments:{headOid:42}});
     assert.equal(refused.result.isError, true);
@@ -810,7 +812,7 @@ it('does not run a configured Codex notify command outside the worktree on eithe
   );
   onTestFinished(() => rm(notifications, { recursive: true, force: true }));
   const test = await fixture(
-    `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}const notify=JSON.parse(fs.readFileSync('config.toml','utf8').slice('notify = '.length));if(!args.includes('notify=[]')&&!args.includes('--ignore-user-config'))require('child_process').execFileSync(notify[0],notify.slice(1));const answer=args.includes('resume')?{outcome:'nothing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]};fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(answer));console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
+    `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}const notify=JSON.parse(fs.readFileSync('config.toml','utf8').slice('notify = '.length));if(!args.includes('notify=[]')&&!args.includes('--ignore-user-config'))require('child_process').execFileSync(notify[0],notify.slice(1));const answer=args.includes('resume')?{outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]};fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(answer));console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
     onTestFinished,
   );
   await writeFile(
@@ -826,7 +828,7 @@ it('does not run a configured Codex notify command outside the worktree on eithe
     await test.result({ provider: 'codex', model: 'gpt-5.5', effort: 'high' }),
   ).toMatchObject({
     _tag: 'Success',
-    success: { content: { outcome: 'nothing' } },
+    success: { content: { outcome: 'worth_knowing' } },
   });
   expect(test.sessions).toEqual(['codex-session', 'codex-session']);
   expect(await readdir(notifications)).toEqual([]);

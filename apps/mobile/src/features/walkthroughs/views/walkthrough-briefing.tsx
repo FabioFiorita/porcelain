@@ -31,11 +31,7 @@ import {
 import type { WalkthroughPull } from '@porcelain/client/walkthroughs';
 import { RESULT_ICONS } from './walkthrough-blocks';
 
-export type Jump = (target: string) => void;
-
-export const stepTarget = (step: number) => `step:${step}`;
-export const callTarget = (step: number, call: number) =>
-  `call:${step}:${call}`;
+export type Jump = (step: number) => void;
 
 function Row({
   label,
@@ -91,7 +87,7 @@ function Calls({
         </Text>
       </Line>
     );
-  return calls.map(({ attention, stop, step, callIndex, decided, state }) => {
+  return calls.map(({ attention, step, callIndex, decided, state }) => {
     const label = attentionLabel(attention);
     const stateLabel = callStateLabel(state, label);
     return (
@@ -117,14 +113,13 @@ function Calls({
           </Text>
         }
         accessibilityLabel={`${stateLabel}: ${plainText(attention.question)}${decided?.option ? `, ${decided.option}` : ''}, step ${step}`}
-        onPress={() => jump(callTarget(step, callIndex))}
+        onPress={() => jump(step)}
       >
         {state === 'needs-commit' ? (
           <Text variant="caption" tone="warn">
             {NEEDS_A_COMMIT}
           </Text>
         ) : null}
-        <RichText text={stop.explanation} variant="secondary" tone="muted" />
       </Item>
     );
   });
@@ -156,7 +151,7 @@ function CheckLines({
           </Text>
         }
         accessibilityLabel={`${line.text}${line.captured ? `. ${line.captured}` : ''}, step ${step}`}
-        onPress={() => jump(stepTarget(step))}
+        onPress={() => jump(step)}
       >
         {moved && pull ? (
           <Text variant="caption" tone="warn">
@@ -196,7 +191,7 @@ function Verified({
               {screenshots.steps}
             </Text>
           }
-          onPress={() => jump(stepTarget(screenshots.first))}
+          onPress={() => jump(screenshots.first)}
         />
       ) : null}
       {notice ? (

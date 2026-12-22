@@ -97,7 +97,7 @@ test('project automation stays editable when no writers are available and checki
   await mode.click();
   await navigator
     .getByRole('option', {
-      name: 'Automatic for open pull requests with a worktree',
+      name: 'Automatic for pull requests ready for review, with a worktree',
       exact: true,
     })
     .click();

@@ -85,3 +85,6 @@ export function latestWalkthroughWriter(
         profile: writer.profile,
       };
 }
+
+export const notForReview = (title: string) =>
+  /\bnot for review\b/i.test(title);

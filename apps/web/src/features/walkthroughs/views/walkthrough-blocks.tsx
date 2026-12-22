@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type {
-  StepBlock,
+  StepBlock as Block,
   WalkthroughComparison,
   WalkthroughRun,
 } from '@porcelain/client/walkthroughs/rules';
@@ -17,14 +17,15 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { RichText } from './rich-text';
 import { WalkthroughExcerpt } from './walkthrough-excerpt';
 import { WalkthroughDiagram } from './walkthrough-diagram';
+import { WalkthroughScenario } from './walkthrough-scenario';
 import { WalkthroughProof } from './walkthrough-evidence';
 import { useCitedFiles, type FileSize } from './cited-files';
 import { EvidenceBox } from './evidence-box';
 import { ShortOid } from './short-oid';
 import type { WalkthroughPull } from '../queries/pull';
 
-type Files = Extract<StepBlock, { kind: 'files' }>;
-type Checks = Extract<StepBlock, { kind: 'checks' }>;
+type Files = Extract<Block, { kind: 'files' }>;
+type Checks = Extract<Block, { kind: 'checks' }>;
 
 function FileChange({
   size,
@@ -156,63 +157,64 @@ function CheckList({ block, pull }: { block: Checks; pull: WalkthroughPull }) {
   );
 }
 
-export function StepBlocks({
-  blocks,
+export function StepBlock({
+  block,
   step,
   title,
   run,
   document,
   pull,
-  linesInFullDiff = false,
 }: {
   pull: WalkthroughPull;
-  blocks: readonly StepBlock[];
+  block: Block;
   step: number;
   title: string;
   run: WalkthroughRun;
   document: DocumentProps;
-  linesInFullDiff?: boolean;
 }) {
-  return blocks.map((block, index) => {
-    switch (block.kind) {
-      case 'excerpt':
-        return (
-          <WalkthroughExcerpt
-            key={index}
-            document={document}
-            runId={run.id}
-            step={step}
-            excerpt={block.excerpt}
-            inFullDiff={linesInFullDiff}
-          />
-        );
-      case 'images':
-        return (
-          <WalkthroughProof
-            key={index}
-            scope={document.scope}
-            context={document.context}
-            run={run}
-            items={block.screenshots}
-          />
-        );
-      case 'files':
-        return <FileList key={index} block={block} document={document} />;
-      case 'checks':
-        return <CheckList key={index} block={block} pull={pull} />;
-      case 'diagram':
-        return (
-          <WalkthroughDiagram
-            key={index}
-            diagram={block.diagram}
-            document={document}
-            runId={run.id}
-            step={step}
-            title={title}
-          />
-        );
-    }
-  });
+  switch (block.kind) {
+    case 'excerpt':
+      return (
+        <WalkthroughExcerpt
+          document={document}
+          runId={run.id}
+          step={step}
+          excerpt={block.excerpt}
+        />
+      );
+    case 'images':
+      return (
+        <WalkthroughProof
+          scope={document.scope}
+          context={document.context}
+          run={run}
+          items={block.screenshots}
+        />
+      );
+    case 'files':
+      return <FileList block={block} document={document} />;
+    case 'checks':
+      return <CheckList block={block} pull={pull} />;
+    case 'scenario':
+      return (
+        <WalkthroughScenario
+          scenario={block.scenario}
+          document={document}
+          runId={run.id}
+          step={step}
+        />
+      );
+    case 'diagram':
+      return (
+        <WalkthroughDiagram
+          diagram={block.diagram}
+          document={document}
+          runId={run.id}
+          step={step}
+          title={title}
+        />
+      );
+  }
 }
 
 export function ComparisonTable({

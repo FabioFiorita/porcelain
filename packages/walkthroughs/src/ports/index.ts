@@ -1,7 +1,10 @@
 export { WalkthroughSourceReader } from './walkthrough-source-reader.ts';
 export { WalkthroughStore } from './walkthrough-store.ts';
 export { WalkthroughWriter } from './walkthrough-writer.ts';
-export { TranscriptReader } from './transcript-reader.ts';
+export {
+  TranscriptReader,
+  type TranscriptTarget,
+} from './transcript-reader.ts';
 export { EvidenceReader } from './evidence-reader.ts';
 
 export { WalkthroughModelReader } from './walkthrough-model-reader.ts';

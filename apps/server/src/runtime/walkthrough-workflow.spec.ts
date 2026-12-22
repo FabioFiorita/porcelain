@@ -122,7 +122,14 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
           Layer.provide(NodeServices.layer),
         ),
         Layer.succeed(TranscriptReader, {
-          read: () => Effect.succeed('Intent stays in memory'),
+          read: () =>
+            Effect.succeed([
+              {
+                speaker: 'developer' as const,
+                at: '',
+                text: 'Intent stays in memory',
+              },
+            ]),
         }),
         Layer.succeed(EvidenceReader, {
           read: () =>
@@ -304,7 +311,7 @@ it.each(['signed_out', 'other'] as const)(
     await writeFile(
       command,
       '#!/usr/bin/env node\n' +
-        `const fs = require('fs'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const resumed = args.includes('--resume'); const session = args[args.indexOf(resumed ? '--resume' : '--session-id') + 1]; fs.appendFileSync('calls', resumed ? 'second\\n' : 'first\\n'); console.log(JSON.stringify({type:'result',session_id:session,structured_output:resumed ? {outcome:'nothing',title:'A small change',summary:'The retry finished.',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'A small change',could_not_tell:[]}}));`,
+        `const fs = require('fs'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const resumed = args.includes('--resume'); const session = args[args.indexOf(resumed ? '--resume' : '--session-id') + 1]; fs.appendFileSync('calls', resumed ? 'second\\n' : 'first\\n'); console.log(JSON.stringify({type:'result',session_id:session,structured_output:resumed ? {outcome:'worth_knowing',title:'A small change',summary:'The retry finished.',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'A small change',could_not_tell:[]}}));`,
       { mode: 0o700 },
     );
     const runtime = ManagedRuntime.make(
@@ -335,7 +342,7 @@ it.each(['signed_out', 'other'] as const)(
               ),
               Layer.provide(NodeServices.layer),
             ),
-            Layer.succeed(TranscriptReader, { read: () => Effect.succeed('') }),
+            Layer.succeed(TranscriptReader, { read: () => Effect.succeed([]) }),
             Layer.succeed(EvidenceReader, {
               read: () =>
                 Effect.succeed({
@@ -445,7 +452,7 @@ it.each(['signed_out', 'other'] as const)(
     expect(ready.latest?.id).toBe('retry');
     expect(ready.latest?.state).toMatchObject({
       status: 'ready',
-      content: { outcome: 'nothing', summary: 'The retry finished.' },
+      content: { outcome: 'worth_knowing', summary: 'The retry finished.' },
     });
     expect(ready.repeated.id).toBe('retry');
     expect(ready.repeated.state.status).toBe('ready');
