@@ -24,18 +24,25 @@ export class ReadCommitProfileModelsService extends Context.Service<
             models: [],
           });
           if (writer.profile === undefined) return undefined;
-          const models = yield* reader.read(writer.profile);
-          return models
-            .filter(
-              (entry) =>
-                entry.profile === writer.profile &&
-                entry.provider === writer.provider &&
-                entry.family !== 'Opus',
-            )
-            .map((entry) => ({
-              id: `${entry.provider}:${entry.model}:${entry.profile}`,
-              label: `${entry.profileName} / ${entry.label}`,
-            }));
+          const models = (yield* reader.read(writer.profile)).filter(
+            (entry) =>
+              entry.profile === writer.profile &&
+              entry.provider === writer.provider,
+          );
+          if (writer.provider === 'claude')
+            return ['Sonnet', 'Haiku'].flatMap((family) => {
+              const newest = models.find((entry) => entry.family === family);
+              return newest
+                ? {
+                    id: `claude:${family.toLowerCase()}:${newest.profile}`,
+                    label: `${newest.profileName} / ${family}`,
+                  }
+                : [];
+            });
+          return models.map((entry) => ({
+            id: `${entry.provider}:${entry.model}:${entry.profile}`,
+            label: `${entry.profileName} / ${entry.label}`,
+          }));
         }),
       };
     }),

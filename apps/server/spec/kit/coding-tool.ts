@@ -35,6 +35,21 @@ const valued = new Set([
   '--model',
 ]);
 
+const effortLevels = ['low', 'medium', 'high', 'xhigh', 'max'];
+const listedModels = [
+  ['default', 'claude-opus-5-6', 'Default (recommended)'],
+  ['opus', 'claude-opus-5-6', 'Opus 5.6'],
+  ['sonnet', 'claude-sonnet-5-6', 'Sonnet 5.6'],
+  ['haiku', 'claude-haiku-5-5', 'Haiku 5.5'],
+  ['claude-opus-5-5', 'claude-opus-5-5', 'Opus 5.5'],
+].map(([value, resolvedModel, displayName]) => ({
+  value,
+  resolvedModel,
+  displayName,
+  supportsEffort: true,
+  supportedEffortLevels: effortLevels,
+}));
+
 function refused(reason: string): Answer {
   return { stdout: '', stderr: `${reason}\n`, exitCode: 1 };
 }
@@ -285,6 +300,15 @@ export function runCodingTool(): void {
     return;
   }
   const prompt = readFileSync(0, 'utf8');
+  if (args[args.indexOf('--input-format') + 1] === 'stream-json') {
+    process.stdout.write(
+      `${JSON.stringify({
+        type: 'control_response',
+        response: { subtype: 'success', response: { models: listedModels } },
+      })}\n`,
+    );
+    return;
+  }
   const answer =
     args[0] === '-p'
       ? answerWalkthrough(args, prompt)

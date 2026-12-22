@@ -349,7 +349,7 @@ test('a removed work profile never resolves to the personal login or a same-name
     body: { mode: 'automatic', writer },
   });
   expect(await settings()).toMatchObject({
-    writer: { ...writer, model: 'opus' },
+    writer: { ...writer, model: 'claude-opus-5-6' },
     availability: 'ready',
   });
   const commits = async () =>

@@ -19,6 +19,7 @@ export {
 
 export { writerSchema } from '@porcelain/walkthroughs/models';
 export {
+  claudeAliasFamily,
   latestWalkthroughWriter,
   unsupportedWalkthroughEffortMessage,
   walkthroughWriterAvailability,

@@ -29,7 +29,7 @@ test('an unwritten walkthrough offers one action: checking writers until one is 
   await expect
     .element(
       page.getByRole('button', {
-        name: 'Writer: Claude / Opus · high',
+        name: 'Writer: Claude / Opus 5.6 · high',
         exact: true,
       }),
     )
@@ -162,7 +162,7 @@ test('an unavailable project override opens its own settings and clearing it ena
     .click();
   await page
     .getByRole('option', {
-      name: 'Use the default · Claude / Opus · high',
+      name: 'Use the default · Claude / Opus 5.6 · high',
       exact: true,
     })
     .click();
@@ -174,7 +174,7 @@ test('an unavailable project override opens its own settings and clearing it ena
   await expect
     .element(
       page.getByRole('button', {
-        name: 'Writer: Claude / Opus · high',
+        name: 'Writer: Claude / Opus 5.6 · high',
         exact: true,
       }),
     )
@@ -440,13 +440,18 @@ test('choosing the writer that is already selected keeps the chosen effort', asy
     name: 'Walkthrough effort',
     exact: true,
   });
-  await expect.element(writer).toHaveTextContent('Claude / Opus');
+  await expect
+    .element(writer)
+    .toHaveTextContent('Claude / Latest Opus · Opus 5.6');
   await effort.click();
   await page.getByRole('option', { name: 'low', exact: true }).click();
   await expect.element(effort).toHaveTextContent('low');
   await writer.click();
   await page
-    .getByRole('option', { name: 'Claude / Opus', exact: true })
+    .getByRole('option', {
+      name: 'Claude / Latest Opus · Opus 5.6',
+      exact: true,
+    })
     .click();
   await expect.element(page.getByRole('listbox')).not.toBeInTheDocument();
   await expect.element(effort).toHaveTextContent('low');
