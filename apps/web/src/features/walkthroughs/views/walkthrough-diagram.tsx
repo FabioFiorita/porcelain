@@ -29,8 +29,7 @@ import {
 import type { DocumentProps } from '@/features/workspace/index';
 import { cn } from '@/shared/lib/utils';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { useCitedFiles } from './cited-files';
-import { WalkthroughExcerpt } from './walkthrough-excerpt';
+import { CitedCode } from './cited-anchor';
 
 const MEASURE = diagramTextMeasure({
   label: 8.1,
@@ -63,36 +62,6 @@ function useFrameWidth() {
     return () => observer.disconnect();
   });
   return { frame, width };
-}
-
-function DiagramFile({
-  document,
-  path,
-  note,
-}: {
-  document: DocumentProps;
-  path: string;
-  note: string | undefined;
-}) {
-  const cited = useCitedFiles(document, [path]);
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      {note && <p className="text-ui text-foreground-2">{note}</p>}
-      <div className="flex min-h-8 min-w-0 items-center gap-1 rounded-md border bg-muted/50 pr-1 pl-3">
-        <span className="min-w-0 flex-1 font-mono text-caption text-foreground wrap-anywhere">
-          {path}
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={cited.opening(path) === undefined}
-          onClick={() => cited.open(path)}
-        >
-          Open file
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 function NodeComments({
@@ -451,22 +420,14 @@ export function WalkthroughDiagram({
       </div>
       {chosenNode?.anchor && (
         <div id={detail} className="flex min-w-0 flex-col gap-2">
-          {chosenNode.anchor.kind === 'lines' ? (
-            <WalkthroughExcerpt
-              key={chosenNode.id}
-              document={document}
-              runId={runId}
-              step={step}
-              excerpt={chosenNode.anchor.excerpt}
-            />
-          ) : (
-            <DiagramFile
-              key={chosenNode.id}
-              document={document}
-              path={chosenNode.anchor.path}
-              note={chosenNode.note}
-            />
-          )}
+          <CitedCode
+            key={chosenNode.id}
+            anchor={chosenNode.anchor}
+            document={document}
+            runId={runId}
+            step={step}
+            note={chosenNode.note}
+          />
           <NodeComments
             key={`comments:${chosenNode.id}`}
             document={document}

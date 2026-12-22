@@ -1,8 +1,9 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
-import { type ReactNode, useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
+  careLabel,
   failureCopy,
   foldedGrowth,
   foldedNotSaid,
@@ -26,6 +27,7 @@ import {
   plainText,
 } from '@porcelain/client/walkthroughs/rules';
 import { Button } from '@/components/ui/button';
+import { Fold, Folds } from '@/components/ui/folds';
 import {
   CODE_GUTTERS,
   NoChanges,
@@ -49,10 +51,13 @@ import {
   WalkthroughFailureLine,
   WalkthroughStatus,
 } from './walkthrough-status';
-import { Briefing, scrollToTarget } from './walkthrough-briefing';
+import { Briefing } from './walkthrough-briefing';
+import { WalkthroughTour, type GoTo } from './walkthrough-tour';
+import { WalkthroughMap } from './walkthrough-map';
+import { WalkthroughPictures } from './walkthrough-evidence';
 import { CommentsSummary } from '@/features/comments/index';
 import {
-  WalkthroughSteps,
+  StepScreen,
   type Conversation,
   type Decision,
 } from './walkthrough-steps';
@@ -122,7 +127,11 @@ function Meta({
 
 function Headline({ content }: { content: WalkthroughContent }) {
   return (
-    <h1 className="max-w-reading text-subpage-title font-semibold text-balance @3xl:text-page-title">
+    <h1
+      tabIndex={-1}
+      data-screen-title=""
+      className="max-w-reading outline-none text-subpage-title font-semibold text-balance @3xl:text-page-title"
+    >
       <RichText text={content.title.replace(/\.$/, '')} />
     </h1>
   );
@@ -159,8 +168,7 @@ function FoldedLink({
 function Growth({ content }: { content: WalkthroughContent }) {
   const { shown, more } = useFolded((open) => foldedGrowth(content, open));
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-section font-semibold">How the system grew</h2>
+    <>
       <ul className="flex max-w-reading flex-col gap-1.5">
         {shown.map((item, index) => (
           <li
@@ -190,7 +198,39 @@ function Growth({ content }: { content: WalkthroughContent }) {
         ))}
       </ul>
       {more}
-    </section>
+    </>
+  );
+}
+
+function OverviewFolds({ content }: { content: WalkthroughContent }) {
+  const { story, care, headsUp = [], growth } = content;
+  return (
+    <Folds aria-label="Before you start">
+      {headsUp.map(({ title, text }) => (
+        <Fold key={title} value={title} label={<RichText text={title} />} warns>
+          <RichText text={text} />
+        </Fold>
+      ))}
+      {care && (
+        <Fold
+          value="care"
+          label={careLabel(care)}
+          warns={care.level === 'close'}
+        >
+          <RichText text={care.why} />
+        </Fold>
+      )}
+      {story && (
+        <Fold value="story" label="The whole story">
+          <RichText text={story} />
+        </Fold>
+      )}
+      {growth.length > 0 && (
+        <Fold value="growth" label="How the system grew">
+          <Growth content={content} />
+        </Fold>
+      )}
+    </Folds>
   );
 }
 
@@ -326,26 +366,28 @@ function Written({
       )}
     />
   );
-  const header = (
-    <header className="flex flex-col gap-4">
+  const headline = (
+    <div className="flex flex-col gap-4">
       <Headline content={content} />
       <p className="max-w-reading text-lead text-pretty text-foreground-2">
         <RichText text={content.summary} />
       </p>
-      {status}
-    </header>
+    </div>
   );
   if (content.outcome === 'nothing')
     return (
       <Column>
-        {header}
+        <header className="flex flex-col gap-4">
+          {headline}
+          {status}
+        </header>
         <Briefing
           run={run}
           content={content}
           owner={owner}
           pull={pull}
           notSaid={notSaid}
-          onJump={scrollToTarget}
+          onJump={() => undefined}
           comments={<CommentsSummary owner={props} />}
         />
         <ReviewCode
@@ -360,32 +402,67 @@ function Written({
         <WalkthroughMerge document={props} run={run} content={content} />
       </Column>
     );
-  return (
-    <Column>
-      {header}
+  const calm =
+    freshness !== 'changed' &&
+    !requesting &&
+    !updateFailure &&
+    progressRun.state.status === 'ready';
+  const overview: ComponentProps<typeof WalkthroughTour>['overview'] = ({
+    start,
+    goTo,
+  }) => (
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col items-start gap-5">
+        {headline}
+        <OverviewFolds content={content} />
+        {start}
+      </header>
+      {!calm && status}
+      {content.map && <WalkthroughMap map={content.map} onOpen={goTo} />}
+      {content.pictures && (
+        <WalkthroughPictures
+          scope={props.scope}
+          context={props.context}
+          run={run}
+          pictures={content.pictures}
+        />
+      )}
+      {calm && status}
+    </div>
+  );
+  const step = (number: number) => (
+    <StepScreen
+      stop={content.stops[number - 1]!}
+      step={number}
+      total={content.stops.length}
+      run={run}
+      props={props}
+      code={code.sections.steps[number - 1]}
+      branch={code.branch}
+      eager={code.eager.steps[number - 1] ?? true}
+      conversation={conversation}
+      decision={decision}
+      pull={pull}
+    />
+  );
+  const wrapUp = (goTo: GoTo) => (
+    <div className="flex flex-col gap-8">
+      <h2
+        tabIndex={-1}
+        data-screen-title=""
+        className="text-subpage-title font-semibold outline-none"
+      >
+        Before you merge
+      </h2>
       <Briefing
         run={run}
         content={content}
         owner={owner}
         pull={pull}
         notSaid={notSaid}
-        onJump={scrollToTarget}
+        onJump={goTo}
         comments={<CommentsSummary owner={props} />}
         scope={{ uncommitted: code.uncommitted, uncovered }}
-      />
-      {content.growth.length > 0 && <Growth content={content} />}
-      <WalkthroughSteps
-        content={content}
-        run={run}
-        props={props}
-        code={code.sections.steps}
-        branch={code.branch}
-        eager={code.eager.steps}
-        outside={outsideCount}
-        conversation={conversation}
-        decision={decision}
-        pull={pull}
-        onJump={scrollToTarget}
       />
       <EarlierComments
         owner={owner}
@@ -413,7 +490,19 @@ function Written({
         </details>
       )}
       <WalkthroughMerge document={props} run={run} content={content} />
-    </Column>
+    </div>
+  );
+  return (
+    <div className={cn('pb-10', CODE_GUTTERS)}>
+      <WalkthroughTour
+        run={run.id}
+        stops={content.stops}
+        props={props}
+        overview={overview}
+        step={step}
+        wrapUp={wrapUp}
+      />
+    </div>
   );
 }
 

@@ -204,7 +204,7 @@ it.each(['start', 'ask', 'retry'] as const)(
           Layer.succeed(WalkthroughSourceReader, {
             read: () => Effect.succeed(snapshot),
           }),
-          Layer.succeed(TranscriptReader, { read: () => Effect.succeed('') }),
+          Layer.succeed(TranscriptReader, { read: () => Effect.succeed([]) }),
           Layer.succeed(EvidenceReader, {
             read: () => Effect.die('No captured pull request repository'),
           }),

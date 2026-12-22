@@ -6,12 +6,13 @@ import type {
   WalkthroughJob,
   WalkthroughRun,
 } from '../models/walkthrough.ts';
+import type { ConversationMessage } from '../models/coding-conversation.ts';
 import type { WalkthroughFailedError } from '../errors/walkthrough-failed-error.ts';
 export interface WalkthroughWriter {
   readonly write: (
     input: WalkthroughJob & {
       readonly evidence: WalkthroughEvidence;
-      readonly transcript: string;
+      readonly transcript: readonly ConversationMessage[];
       readonly recordSession: (id: string) => Effect.Effect<void>;
       readonly reportActivity: (message: string) => Effect.Effect<void>;
     },

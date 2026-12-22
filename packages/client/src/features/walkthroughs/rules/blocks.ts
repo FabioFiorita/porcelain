@@ -9,6 +9,8 @@ type Images = Extract<WalkthroughBlock, { kind: 'before_after' }>;
 type Checks = Extract<WalkthroughBlock, { kind: 'checks' }>;
 type Callout = Extract<WalkthroughBlock, { kind: 'callout' }>;
 type Diagram = Extract<WalkthroughBlock, { kind: 'diagram' }>;
+type Scenario = Extract<WalkthroughBlock, { kind: 'scenario' }>;
+type Anchor = NonNullable<Diagram['nodes'][number]['anchor']>;
 
 export type WalkthroughEvidence = Images['before'];
 export type WalkthroughScreenshot = WalkthroughEvidence & {
@@ -26,11 +28,19 @@ export type WalkthroughExcerpt = Pick<
   readonly node?: string | undefined;
 };
 
+export type CitedAnchor =
+  | { readonly kind: 'lines'; readonly excerpt: WalkthroughExcerpt }
+  | { readonly kind: 'file'; readonly path: string };
 export type DiagramNode = Omit<Diagram['nodes'][number], 'anchor'> & {
-  readonly anchor:
-    | { readonly kind: 'lines'; readonly excerpt: WalkthroughExcerpt }
-    | { readonly kind: 'file'; readonly path: string }
-    | undefined;
+  readonly anchor: CitedAnchor | undefined;
+};
+export type ScenarioMoment = Omit<Scenario['after'][number], 'anchor'> & {
+  readonly anchor: CitedAnchor | undefined;
+};
+export type StepScenario = {
+  readonly title: string;
+  readonly before: readonly ScenarioMoment[];
+  readonly after: readonly ScenarioMoment[];
 };
 export type DiagramEdge = Diagram['edges'][number];
 export type StepDiagram = {
@@ -65,12 +75,17 @@ export type StepBlock =
       readonly kind: 'checks';
       readonly checks: Omit<Checks, 'kind'>;
     }
-  | { readonly kind: 'diagram'; readonly diagram: StepDiagram };
+  | { readonly kind: 'diagram'; readonly diagram: StepDiagram }
+  | { readonly kind: 'scenario'; readonly scenario: StepScenario };
 
 export type WalkthroughStop = {
   readonly paths?: readonly string[];
   readonly title: string;
   readonly explanation: string;
+  readonly detail?: string | undefined;
+  readonly choice?: WireStop['choice'];
+  readonly watch?: string | undefined;
+  readonly untested?: string | undefined;
   readonly blocks: readonly StepBlock[];
   readonly callouts: readonly WalkthroughCallout[];
 };
@@ -80,6 +95,65 @@ function excerptLines(excerpt: Pick<Excerpt, 'side' | 'start' | 'end'>) {
   return excerpt.start === excerpt.end
     ? `${side} line ${excerpt.start}`
     : `${side} lines ${excerpt.start}–${excerpt.end}`;
+}
+
+function readAnchor(
+  anchor: Anchor,
+  position: number,
+  node: string,
+  caption: string,
+): CitedAnchor {
+  if (anchor.lines === undefined) return { kind: 'file', path: anchor.path };
+  return {
+    kind: 'lines',
+    excerpt: {
+      path: anchor.path,
+      ...anchor.lines,
+      caption,
+      position,
+      node,
+      lines: excerptLines(anchor.lines),
+      span: { startLine: anchor.lines.start, endLine: anchor.lines.end },
+    },
+  };
+}
+
+const scenarioNode = (side: 'before' | 'after', index: number) =>
+  `${side}:${index + 1}`;
+
+function readScenario(block: Scenario, position: number): StepScenario {
+  const moments = (side: 'before' | 'after') =>
+    block[side].map(({ anchor, ...moment }, index) => ({
+      ...moment,
+      anchor:
+        anchor === undefined
+          ? undefined
+          : readAnchor(anchor, position, scenarioNode(side, index), ''),
+    }));
+  return {
+    title: block.title,
+    before: moments('before'),
+    after: moments('after'),
+  };
+}
+
+function firstDifference(
+  { before, after }: StepScenario,
+  fields: readonly ('who' | 'does' | 'result' | 'state')[],
+) {
+  const index = after.findIndex((moment, position) => {
+    const other = before[position];
+    return fields.some((field) => other?.[field] !== moment[field]);
+  });
+  return index === -1 ? undefined : index;
+}
+
+export function scenarioParting(scenario: StepScenario): number | undefined {
+  if (scenario.before.length === 0) return undefined;
+  return (
+    firstDifference(scenario, ['who', 'does', 'result']) ??
+    firstDifference(scenario, ['state'])
+  );
 }
 
 function readDiagram(block: Diagram, position: number): StepDiagram {
@@ -92,23 +166,7 @@ function readDiagram(block: Diagram, position: number): StepDiagram {
       anchor:
         anchor === undefined
           ? undefined
-          : anchor.lines === undefined
-            ? { kind: 'file', path: anchor.path }
-            : {
-                kind: 'lines',
-                excerpt: {
-                  path: anchor.path,
-                  ...anchor.lines,
-                  caption: node.note ?? '',
-                  position,
-                  node: node.id,
-                  lines: excerptLines(anchor.lines),
-                  span: {
-                    startLine: anchor.lines.start,
-                    endLine: anchor.lines.end,
-                  },
-                },
-              },
+          : readAnchor(anchor, position, node.id, node.note ?? ''),
     })),
   };
 }
@@ -116,8 +174,12 @@ function readDiagram(block: Diagram, position: number): StepDiagram {
 export function readStop({
   title,
   explanation,
+  detail,
   blocks,
   paths,
+  choice,
+  watch,
+  untested,
 }: WireStop): WalkthroughStop {
   const shown: StepBlock[] = [];
   const callouts: WalkthroughCallout[] = [];
@@ -177,6 +239,12 @@ export function readStop({
       case 'diagram':
         shown.push({ kind: 'diagram', diagram: readDiagram(block, index + 1) });
         return;
+      case 'scenario':
+        shown.push({
+          kind: 'scenario',
+          scenario: readScenario(block, index + 1),
+        });
+        return;
       case 'callout':
         callouts.push({
           attention: block.attention,
@@ -188,7 +256,11 @@ export function readStop({
   return {
     title,
     explanation,
+    detail,
     ...(paths ? { paths } : {}),
+    choice,
+    watch,
+    untested,
     blocks: shown,
     callouts,
   };
@@ -205,8 +277,11 @@ export function stepScreenshots(
 export function stepCitedPaths(stop: WalkthroughStop): readonly string[] {
   if (stop.paths !== undefined) return stop.paths;
   const evidence = stop.blocks.flatMap((block) =>
-    block.kind === 'diagram'
-      ? block.diagram.nodes.flatMap(({ anchor }) =>
+    block.kind === 'diagram' || block.kind === 'scenario'
+      ? (block.kind === 'diagram'
+          ? block.diagram.nodes
+          : block.scenario.after
+        ).flatMap(({ anchor }) =>
           anchor
             ? [anchor.kind === 'file' ? anchor.path : anchor.excerpt.path]
             : [],

@@ -5,7 +5,6 @@ import { AsyncResult } from 'effect/reactivity';
 import type {
   WalkthroughEvidence,
   WalkthroughRun,
-  WalkthroughScreenshot,
 } from '@porcelain/client/walkthroughs/rules';
 import { Box } from '../../../components/ui/box';
 import { ErrorState } from '../../../components/ui/error-state';
@@ -63,7 +62,10 @@ export function WalkthroughProof({
   workspace: Workspace;
   run: WalkthroughRun;
   step: number;
-  items: readonly WalkthroughScreenshot[];
+  items: readonly (WalkthroughEvidence & {
+    readonly label: string;
+    readonly enlarge: string;
+  })[];
   first: number;
 }) {
   const router = useRouter();

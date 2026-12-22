@@ -7,8 +7,10 @@ import {
   failureCopy,
   foldedGrowth,
   growthSign,
+  nextScreenLabel,
   plainText,
   readyUpdate,
+  screenPlace,
   stepMarkdown,
   initialWriteFailure,
   stopPaths,
@@ -28,6 +30,8 @@ import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
 import type { KeyboardScroller } from '../../../components/ui/keyboard-reveal';
+import { IconButton } from '../../../components/ui/icon-button';
+import { Progress } from '../../../components/ui/progress';
 import { RichText } from '../../../components/ui/rich-text';
 import { Separator } from '../../../components/ui/separator';
 import { Text } from '../../../components/ui/text';
@@ -56,20 +60,16 @@ import {
   useWalkthroughWriter,
   type WalkthroughWriter,
 } from '../queries/writer';
-import { useWalkthroughOffset } from '../store';
+import { useWalkthroughOffset, useWalkthroughScreen } from '../store';
 import {
   EarlierComments,
   WalkthroughConversation,
 } from './walkthrough-conversation';
 import { WalkthroughStatus } from './walkthrough-status';
 import { StepBlocks } from './walkthrough-blocks';
-import {
-  Briefing,
-  callTarget,
-  stepTarget,
-  type Jump,
-} from './walkthrough-briefing';
+import { Briefing } from './walkthrough-briefing';
 import { CallDecision } from './walkthrough-decision';
+import { GuideOpening, StopNotes } from './walkthrough-guide';
 import { WalkthroughMerge } from './walkthrough-merge';
 import { WalkthroughStanding } from './walkthrough-standing';
 import {
@@ -91,31 +91,17 @@ const GROWTH_TONES = {
   changed: 'muted',
 } as const;
 
-type Place = (target: string, parent?: string) => (y: number) => void;
-
 function Column({
-  workspace,
+  place,
   children,
 }: {
-  workspace: Workspace;
-  children: (jump: Jump, place: Place, scroller: KeyboardScroller) => ReactNode;
+  place: string;
+  children: (scroller: KeyboardScroller) => ReactNode;
 }) {
-  const { initial, remember } = useWalkthroughOffset(workspace.key);
+  const { initial, remember } = useWalkthroughOffset(place);
   const [scroll, setScroll] = useState<ComponentRef<typeof ScrollView> | null>(
     null,
   );
-  const [places] = useState(
-    () => new Map<string, { y: number; parent: string | undefined }>(),
-  );
-  const jump: Jump = (target) => {
-    const place = places.get(target);
-    if (place === undefined) return;
-    const y = place.y + (place.parent ? (places.get(place.parent)?.y ?? 0) : 0);
-    scroll?.scrollTo({ y: Math.max(0, y - 12), animated: true });
-  };
-  const place: Place = (target, parent) => (y) => {
-    places.set(target, { y, parent });
-  };
   return (
     <Box className="flex-1" surface="background" collapsable={false}>
       <ScrollView
@@ -130,7 +116,7 @@ function Column({
         onScroll={(event) => remember(event.nativeEvent.contentOffset.y)}
         contentContainerClassName="w-full max-w-3xl self-center gap-8 px-4 pt-5 pb-10"
       >
-        {children(jump, place, scroll)}
+        {children(scroll)}
       </ScrollView>
     </Box>
   );
@@ -238,12 +224,10 @@ function CallPanels({
   owner,
   stop,
   step,
-  place,
 }: {
   owner: ConversationOwner;
   stop: WalkthroughStop;
   step: number;
-  place: Place;
 }) {
   return stop.callouts.map(({ attention, comparison }, index) => (
     <Card
@@ -252,12 +236,6 @@ function CallPanels({
       gap={2}
       padding={4}
       accessibilityLabel={`Your call: ${attentionLabel(attention)}`}
-      onLayout={(event) =>
-        place(
-          callTarget(step, index),
-          stepTarget(step),
-        )(event.nativeEvent.layout.y)
-      }
     >
       <Text variant="caption" weight="medium" tone="warn">
         Your call · {attentionLabel(attention)}
@@ -299,7 +277,6 @@ function StepSection({
   step,
   total,
   pull,
-  place,
   scroller,
 }: {
   owner: ConversationOwner & { run: WalkthroughRun };
@@ -307,7 +284,6 @@ function StepSection({
   step: number;
   total: number;
   pull: WalkthroughPull;
-  place: Place;
   scroller: KeyboardScroller;
 }) {
   const router = useRouter();
@@ -316,25 +292,13 @@ function StepSection({
   const { view } = useConversations(owner);
   const copy = useCopyText('step', 'The step could not be copied.');
   return (
-    <Box
-      gap={3}
-      onLayout={(event) => place(stepTarget(step))(event.nativeEvent.layout.y)}
-    >
-      <Separator />
-      <Box className="flex-row" gap={2}>
-        <Text
-          variant="headline"
-          tone="muted"
-          accessibilityLabel={`Step ${step}`}
-        >
-          {step}
-        </Text>
-        <Box className="min-w-0 flex-1">
-          <RichText text={stop.title} variant="headline" />
-        </Box>
+    <Box gap={4}>
+      <Box gap={2}>
+        <RichText text={stop.title} variant="title" />
+        <RichText text={stop.explanation} />
       </Box>
-      <RichText text={stop.explanation} />
-      <CallPanels owner={owner} stop={stop} step={step} place={place} />
+      <CallPanels owner={owner} stop={stop} step={step} />
+      <StopNotes stop={stop} />
       <StepBlocks
         workspace={workspace}
         run={run}
@@ -434,6 +398,7 @@ function Written({
   writer: WalkthroughWriter;
   blocked: boolean;
 }) {
+  const [screen, setScreen] = useWalkthroughScreen(run.id);
   const router = useRouter();
   const owner = { workspace, run };
   const pull = useWalkthroughPull(workspace, run);
@@ -447,17 +412,14 @@ function Written({
         walkthrough: 'true',
       },
     });
-  const header = (
+  const status = (
     <Box gap={3}>
-      <Meta run={run} content={content} writer={writer} files={scope.files} />
-      <Headline content={content} />
       <WalkthroughStanding
         workspace={workspace}
         run={run}
         content={content}
         pull={pull}
       />
-      <RichText text={content.summary} />
       <WalkthroughStatus
         run={progressRun}
         activity={activity}
@@ -477,68 +439,154 @@ function Written({
           />
         }
       />
+      <Meta run={run} content={content} writer={writer} files={scope.files} />
     </Box>
   );
+  const headline = (
+    <Box gap={3}>
+      <Headline content={content} />
+      <RichText text={content.summary} />
+    </Box>
+  );
+  const stops = content.outcome === 'nothing' ? [] : content.stops;
+  const total = stops.length;
+  const wrapUp = (
+    <>
+      <Briefing
+        workspace={workspace}
+        owner={owner}
+        run={run}
+        content={content}
+        pull={pull}
+        jump={setScreen}
+        scope={total === 0 ? undefined : scope}
+        onUncovered={seeChange}
+      />
+      <EarlierComments owner={owner} titles={stops.map((stop) => stop.title)} />
+      <Box gap={2}>
+        <Separator />
+        <LinkButton
+          label={total === 0 ? 'See the change' : 'See every changed file'}
+          onPress={seeChange}
+        />
+      </Box>
+      <WalkthroughMerge
+        workspace={workspace}
+        run={run}
+        content={content}
+        pull={pull}
+      />
+    </>
+  );
+  if (total === 0)
+    return (
+      <Column place={workspace.key}>
+        {() => (
+          <>
+            {headline}
+            {status}
+            {wrapUp}
+          </>
+        )}
+      </Column>
+    );
+  const stop = stops[screen - 1];
   return (
-    <Column workspace={workspace}>
-      {(jump, place, scroller) => (
-        <>
-          {header}
-          <Briefing
-            workspace={workspace}
-            owner={owner}
-            run={run}
-            content={content}
-            pull={pull}
-            jump={jump}
-            scope={content.outcome === 'nothing' ? undefined : scope}
-            onUncovered={seeChange}
-          />
-          {content.outcome !== 'nothing' && content.growth.length > 0 ? (
-            <Growth content={content} />
-          ) : null}
-          {content.outcome === 'nothing'
-            ? null
-            : content.stops.map((stop, index) => (
+    <Box className="flex-1" surface="background">
+      <TourBar screen={screen} total={total} onScreen={setScreen} />
+      <Column key={screen} place={`${run.id}:${screen}`}>
+        {(scroller) => (
+          <>
+            {screen === 0 ? (
+              <>
+                {headline}
+                <GuideOpening
+                  workspace={workspace}
+                  run={run}
+                  content={content}
+                  jump={setScreen}
+                  start={
+                    <Button
+                      label={nextScreenLabel(0, stops)}
+                      onPress={() => setScreen(1)}
+                    />
+                  }
+                />
+                {content.growth.length > 0 ? (
+                  <Growth content={content} />
+                ) : null}
+                {status}
+              </>
+            ) : null}
+            {stop ? (
+              <>
                 <StepSection
-                  key={`${index}:${stop.title}`}
                   owner={owner}
                   stop={stop}
-                  step={index + 1}
-                  total={content.stops.length}
+                  step={screen}
+                  total={total}
                   pull={pull}
-                  place={place}
                   scroller={scroller}
                 />
-              ))}
-          <EarlierComments
-            owner={owner}
-            titles={
-              content.outcome === 'nothing'
-                ? []
-                : content.stops.map((stop) => stop.title)
-            }
-          />
-          <Box gap={2}>
-            <Separator />
-            <LinkButton
-              label={
-                content.outcome === 'nothing'
-                  ? 'See the change'
-                  : 'See every changed file'
-              }
-              onPress={seeChange}
-            />
-          </Box>
-          <WalkthroughMerge
-            workspace={workspace}
-            run={run}
-            content={content}
-            pull={pull}
-          />
-        </>
-      )}
-    </Column>
+                <Button
+                  label={nextScreenLabel(screen, stops)}
+                  onPress={() => setScreen(screen + 1)}
+                />
+              </>
+            ) : null}
+            {screen > total ? wrapUp : null}
+          </>
+        )}
+      </Column>
+    </Box>
+  );
+}
+
+function TourBar({
+  screen,
+  total,
+  onScreen,
+}: {
+  screen: number;
+  total: number;
+  onScreen: (screen: number) => void;
+}) {
+  const place = screenPlace(screen, total);
+  return (
+    <Box
+      className="w-full max-w-3xl flex-row items-center self-center"
+      paddingX={4}
+      paddingY={1}
+      gap={3}
+    >
+      <Text variant="caption" tone="muted">
+        {place}
+      </Text>
+      <Box className="flex-1">
+        <Progress
+          value={screen + 1}
+          total={total + 2}
+          label={place}
+          accessibilityLabel="Walkthrough progress"
+        />
+      </Box>
+      <Box className="flex-row">
+        <IconButton
+          icon="previous"
+          size="sm"
+          accessibilityLabel="Previous step"
+          disabled={screen === 0}
+          onPress={() => onScreen(screen - 1)}
+        />
+        <IconButton
+          icon="chevron"
+          size="sm"
+          accessibilityLabel="Next step"
+          disabled={screen > total}
+          onPress={() => onScreen(screen + 1)}
+        />
+      </Box>
+    </Box>
   );
 }
 
@@ -578,7 +626,7 @@ function Unwritten({
     <WalkthroughWriterRow workspace={workspace} writer={writer} primary inset />
   );
   return (
-    <Column workspace={workspace}>
+    <Column place={workspace.key}>
       {() => (
         <Box gap={6}>
           <Card variant="notice" padding={4} gap={2}>
@@ -627,7 +675,7 @@ function Writing({
 }) {
   const activity = useWalkthroughActivity(workspace);
   return (
-    <Column workspace={workspace}>
+    <Column place={workspace.key}>
       {() => (
         <Box gap={3}>
           <Meta run={run} />
@@ -657,7 +705,7 @@ function Failed({
 }) {
   const copy = failureCopy(failure, run);
   return (
-    <Column workspace={workspace}>
+    <Column place={workspace.key}>
       {() => (
         <Box gap={3} className="items-start">
           {run && <WalkthroughStatus run={run} requesting={waiting} />}

@@ -38,31 +38,11 @@ type Decided = {
   readonly option?: string | undefined;
 };
 
-export type Jump = (id: string) => void;
+export type Jump = (step: number) => void;
 
-const STEP_RAIL_HEIGHT = 52;
-
-export function scrollToTarget(
-  id: string,
-  behavior: ScrollBehavior = 'smooth',
-) {
-  const target = document.getElementById(id);
-  const root = target?.closest<HTMLElement>('[data-review-scroll]');
-  if (!target || !root) return;
-  const offset = id.startsWith('walkthrough-') ? STEP_RAIL_HEIGHT : 16;
-  root.scrollTo({
-    top:
-      root.scrollTop +
-      target.getBoundingClientRect().top -
-      root.getBoundingClientRect().top -
-      offset,
-    behavior,
-  });
+function scrollToTarget(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 }
-
-export const stepId = (step: number) => `walkthrough-step-${step}`;
-export const callId = (step: number, index: number) =>
-  `walkthrough-call-${step}-${index}`;
 
 function BriefingRow({
   label,
@@ -130,12 +110,12 @@ function Calls({
         Nothing needs your decision.
       </p>
     );
-  return calls.map(({ attention, stop, step, callIndex, decided, state }) => {
+  return calls.map(({ attention, step, callIndex, decided, state }) => {
     return (
       <Line
         key={`${step}:${callIndex}`}
         target={`Step ${step}`}
-        onClick={() => onJump(callId(step, callIndex))}
+        onClick={() => onJump(step)}
       >
         <span className="flex min-w-0 flex-col gap-0.5 @md:flex-row @md:items-baseline @md:gap-2">
           <span
@@ -173,9 +153,6 @@ function Calls({
             {state === 'needs-commit' && (
               <span className="text-caption text-warn">{NEEDS_A_COMMIT}</span>
             )}
-            <span className="text-pretty text-foreground-2">
-              <RichText text={stop.explanation} />
-            </span>
           </span>
         </span>
       </Line>
@@ -237,7 +214,7 @@ function StepLink({ step, onJump }: { step: number; onJump: Jump }) {
   return (
     <button
       type="button"
-      onClick={() => onJump(stepId(step))}
+      onClick={() => onJump(step)}
       className="shrink-0 rounded-sm text-caption leading-5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       Step {step}
@@ -346,7 +323,7 @@ function Verified({
           key={`images:${step}:${index}`}
           target={`Step ${step}`}
           centered
-          onClick={() => onJump(stepId(step))}
+          onClick={() => onJump(step)}
         >
           <span className="flex min-w-0 flex-1 items-center gap-3">
             <EvidenceThumbnails
@@ -483,8 +460,8 @@ export function Briefing({
           )}
           {notes.uncovered && (
             <Line
-              target="Below the steps"
-              onClick={() => onJump('review-not-covered')}
+              target="Below"
+              onClick={() => scrollToTarget('review-not-covered')}
             >
               <span className="max-w-reading min-w-0 text-pretty">
                 {notes.uncovered}

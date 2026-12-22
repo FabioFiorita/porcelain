@@ -112,7 +112,7 @@ export function composeWalkthroughs(
       profiles: stores.walkthroughs.readProfiles,
       processGroup: context.settings.limits.agents.processGroup,
     }).pipe(Layer.provide(modelReader)),
-    githubEvidenceReaderLayer.pipe(
+    githubEvidenceReaderLayer(context.settings.limits.git).pipe(
       Layer.provide(
         Layer.mergeAll(
           githubReader(context.settings.limits.git, context.githubAccess),

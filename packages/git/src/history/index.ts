@@ -6,3 +6,4 @@ export { readBranchRange } from './commands/read-branch-range.ts';
 export { readBranchDiffs } from './commands/read-branch-diffs.ts';
 export { listBranchBases } from './commands/list-branch-bases.ts';
 export type { CommitSummary } from './dtos/commit-history.ts';
+export { isHistoryAncestor } from './commands/is-ancestor.ts';

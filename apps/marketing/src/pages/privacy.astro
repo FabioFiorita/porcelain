@@ -26,12 +26,12 @@ const answers = [
   {
     question: 'Who writes the walkthrough?',
     answer:
-      'An agent running on your computer, through the Claude Code or Codex CLI you already installed and signed in to. Porcelain starts it read-only, in the worktree, when you press Write walkthrough, when a pull request opens on a project where you turned that on, or when you comment on the page. It reads the change, any file in the repository it needs, the pull request’s text and screenshots, and your own messages from the coding sessions in that worktree. Like any session you run yourself, the CLI sends what it reads to Anthropic or OpenAI under your account and their terms. Porcelain sends it to nobody else, and there is no API key to set up.',
+      'An agent running on your computer, through the Claude Code or Codex CLI you already installed and signed in to. Porcelain starts it read-only, in the worktree, when you press Write walkthrough, when a pull request is ready for review on a project where you turned that on, or when you ask it something on the page. It reads the change, any file in the repository it needs, the pull request’s text, screenshots and check results, the titles of other open pull requests that already contain the change, and your coding conversations, described next. Like any session you run yourself, the CLI sends what it reads to Anthropic or OpenAI under your account and their terms. Porcelain sends it to nobody else, and there is no API key to set up.',
   },
   {
-    question: 'It reads my messages to my coding agent?',
+    question: 'It reads my conversations with my coding agent?',
     answer:
-      'Only yours, and only from that worktree. Porcelain reads the Claude Code and Codex session files already on your computer, keeps the messages you typed and drops the agent’s side, then gives them to the walkthrough agent so it can say what the code alone doesn’t. They go to the provider you chose for walkthroughs, the same way the change does, and nowhere else.',
+      'Yes, some of them. Porcelain reads the Claude Code and Codex session files already on your computer. From the sessions that ran in that worktree, even for a while, it takes what you typed, including messages about other work, the newest first up to a size limit. It also takes instructions one agent gave another and, in Claude Code, the agent’s replies that lead to a message of yours or name the pull request or branch. When there is a pull request, it also searches your Claude Code sessions from the last three weeks in other folders, and takes the parts about it from up to eight that contain its address. The walkthrough agent uses them to say what the code alone doesn’t, and which choices were yours. They go to the provider you chose for walkthroughs, the same way the change does, and nowhere else.',
   },
   {
     question: 'Anything else that uses the CLI?',

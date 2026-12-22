@@ -56,7 +56,72 @@ export const sampleWalkthroughDraft: WalkthroughDraft = {
   version: 1 as const,
   outcome: 'needs_you',
   title: 'Find notes by title',
-  summary: 'Title search and a result count are ready. One call is yours.',
+  summary:
+    'People can now type part of a title and see the matching notes, with a count above them.',
+  story:
+    'Until now the only way to find a note was to scroll, and long lists hid the one they wanted. Titles are matched in any case. An empty search still shows every note, and that call is yours.',
+  care: {
+    level: 'normal',
+    why: 'Nothing is saved or deleted, but every search goes through one small function.',
+  },
+  headsUp: [
+    {
+      title: 'Already inside #12',
+      text: '#12 is “Search inside notes”. Merging that one brings all of this in too.',
+    },
+  ],
+  pictures: [
+    {
+      assetId: 'sample-after',
+      label: 'Search results',
+      shows: 'The matches with “3 notes found” above them',
+    },
+  ],
+  map: {
+    cards: [
+      {
+        id: 'lost',
+        kind: 'cause',
+        title: 'Notes were hard to find',
+        text: 'The list had no search, so finding a note meant scrolling.',
+      },
+      {
+        id: 'match',
+        kind: 'change',
+        title: 'Titles are matched as you type',
+        text: '`findNotes` keeps the notes whose title holds the words, in any case.',
+        step: 1,
+      },
+      {
+        id: 'count',
+        kind: 'change',
+        title: 'The count has its own function',
+        text: '`resultLabel` writes the heading, apart from the matching.',
+        step: 2,
+      },
+      {
+        id: 'found',
+        kind: 'result',
+        title: 'Matches appear with a count',
+        text: 'The page shows how many notes matched and lists them.',
+        step: 2,
+      },
+      {
+        id: 'empty',
+        kind: 'worry',
+        title: 'An empty search shows everything',
+        text: 'An empty text matches every title, which may not be what you want.',
+        step: 1,
+      },
+    ],
+    links: [
+      { from: 'lost', to: 'match' },
+      { from: 'lost', to: 'count' },
+      { from: 'match', to: 'found' },
+      { from: 'count', to: 'found' },
+      { from: 'match', to: 'empty' },
+    ],
+  },
   growth: [
     {
       change: 'added',
@@ -72,8 +137,17 @@ export const sampleWalkthroughDraft: WalkthroughDraft = {
   stops: [
     {
       title: 'Choose the empty search behavior',
-      explanation:
-        'Search matches a title when it contains the query. An empty query currently returns every note.',
+      explanation: 'With nothing typed, the search keeps every note.',
+      detail:
+        '`findNotes` keeps a title when it contains the query, and every title contains an empty text. Nothing special was written for this case.',
+      choice: {
+        by: 'you',
+        text: 'Search titles only, not the text of each note.',
+        quote: 'titles are enough for now',
+      },
+      watch:
+        'Accents: “café” and “cafe” are different to this function, so one will not find the other.',
+      untested: 'No test covers an empty search.',
       blocks: [
         {
           kind: 'callout',
@@ -149,9 +223,54 @@ export const sampleWalkthroughDraft: WalkthroughDraft = {
     },
     {
       title: 'Describe the result count',
-      explanation:
-        'The result label lives separately from matching so presentation can change without changing which notes appear.',
+      explanation: 'The page counts the matches before it lists them.',
+      detail:
+        '`resultLabel` writes the words and `findNotes` does the matching, so the wording can change without changing which notes appear.',
+      choice: {
+        by: 'agent',
+        text: 'Keep the wording in its own file instead of inside the view.',
+      },
       blocks: [
+        {
+          kind: 'scenario',
+          title: 'Someone looks for a note called “Groceries”',
+          before: [
+            { who: 'Person', does: 'Opens the list of notes.' },
+            {
+              who: 'Person',
+              does: 'Scrolls through every note.',
+              state: 'All 240 notes are on the page',
+            },
+            {
+              who: 'Page',
+              does: 'Shows nothing about how many match.',
+              state: 'The person cannot tell if the note exists',
+              result: 'bad',
+            },
+          ],
+          after: [
+            { who: 'Person', does: 'Opens the list of notes.' },
+            {
+              who: 'Search',
+              does: 'Keeps the titles that hold “groc”, in any case.',
+              state: '3 of 240 notes are left',
+              anchor: {
+                path: 'src/search.ts',
+                lines: { side: 'new', start: 1, end: 3 },
+              },
+            },
+            {
+              who: 'Page',
+              does: 'Puts the count above the matches.',
+              state: 'The heading says “3 notes found”',
+              result: 'good',
+              anchor: {
+                path: 'src/search-view.ts',
+                lines: { side: 'new', start: 4, end: 7 },
+              },
+            },
+          ],
+        },
         {
           kind: 'diagram',
           title: 'Matching and wording stay apart',

@@ -8,6 +8,8 @@ export interface EvidenceReader {
   readonly read: (target: {
     projectId: string;
     headOid: string;
+    baseRef: string;
+    worktreePath: string;
     number: number;
     repository: NonNullable<WalkthroughRun['pullRequestRepository']>;
   }) => Effect.Effect<WalkthroughEvidence, WalkthroughFailedError>;

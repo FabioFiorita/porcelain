@@ -1,5 +1,6 @@
 import { page as browserPage, userEvent } from 'vite-plus/test/browser';
 import { expect, test, conversationFixture } from './fixtures.tsx';
+import { openStep } from '../kit/walkthrough-tour.ts';
 
 const reply =
   'Keep the retry beside its owner. The local boundary is deliberate.';
@@ -10,6 +11,7 @@ test('asks, preserves a draft through an answer, and adds the answer to the revi
   await conversationFixture('pr');
   await browserPage.viewport(1280, 896);
   const { page } = await render.route('/');
+  await openStep(page, 'Retry boundary');
   const composer = page
     .getByRole('textbox', {
       name: 'Comment on this step, or ask the agent',
@@ -127,6 +129,7 @@ test('a failed answer can be retried', async ({ render }) => {
   await conversationFixture('no-pr');
   await conversationFixture('fail');
   const { page } = await render.route('/');
+  await openStep(page, 'Retry boundary');
   const composer = page
     .getByRole('textbox', {
       name: 'Comment on this step, or ask the agent',
@@ -202,7 +205,10 @@ for (const { scenario, notice } of [
       .toBeVisible();
     await expect
       .element(
-        page.getByText('Keep the original boundary.', { exact: true }).first(),
+        (await openStep(page, 'Retry boundary')).getByText(
+          'Keep the original boundary.',
+          { exact: true },
+        ),
       )
       .toBeVisible();
     await expect
@@ -254,6 +260,7 @@ test('switching branches shows the displayed walkthrough conversations and never
   await conversationFixture('two-branches');
   await browserPage.viewport(1280, 896);
   const { page } = await render.route('/');
+  await openStep(page, 'Retry boundary');
   await expect
     .element(page.getByText('Only branch A', { exact: true }).first())
     .toBeVisible();
@@ -271,6 +278,7 @@ test('switching branches shows the displayed walkthrough conversations and never
   await expect
     .element(page.getByRole('heading', { name: /^Decisions on branch B/ }))
     .toBeVisible();
+  await openStep(page, 'Retry boundary');
   await expect.element(composer).toHaveValue('');
   await expect
     .element(page.getByText('Only branch B', { exact: true }).first())
@@ -279,11 +287,6 @@ test('switching branches shows the displayed walkthrough conversations and never
     .element(page.getByText('Only branch A', { exact: true }))
     .not.toBeInTheDocument();
   await repo.switch('main');
-  await expect
-    .element(
-      page.getByRole('heading', { name: /^Keep retries beside their owner/ }),
-    )
-    .toBeVisible();
   await expect.element(composer).toHaveValue(question);
 });
 
@@ -310,14 +313,10 @@ test('keeps a question in its original step and worktree', async ({
     name: 'Projects and worktrees',
     exact: true,
   });
-  const step = (title: string) =>
-    page
-      .getByRole('article', { name: new RegExp(`Step [0-9]+.*${title}$`) })
-      .getByRole('textbox', {
-        name: 'Comment on this step, or ask the agent',
-        exact: true,
-      });
-  const originalStep = step('Failure handling');
+  const composer = page.getByRole('textbox', {
+    name: 'Comment on this step, or ask the agent',
+    exact: true,
+  });
 
   await sidebar.getByRole('button', { name: /Main worktree/ }).click();
   await expect
@@ -325,18 +324,22 @@ test('keeps a question in its original step and worktree', async ({
       page.getByRole('heading', { name: /^Keep retries beside their owner/ }),
     )
     .toBeVisible();
-  await originalStep.fill(question);
-  await expect.element(originalStep).toHaveValue(question);
-  await expect.element(step('Retry boundary')).toHaveValue('');
+  await openStep(page, 'Failure handling');
+  await composer.fill(question);
+  await expect.element(composer).toHaveValue(question);
+  await openStep(page, 'Retry boundary');
+  await expect.element(composer).toHaveValue('');
+  await openStep(page, 'Failure handling');
   await sidebar.getByRole('button', { name: /other-draft-worktree/ }).click();
   await expect
     .element(
       page.getByRole('heading', { name: /^Questions on the other worktree/ }),
     )
     .toBeVisible();
-  await expect.element(originalStep).toHaveValue('');
+  await openStep(page, 'Failure handling');
+  await expect.element(composer).toHaveValue('');
   await sidebar.getByRole('button', { name: /Main worktree/ }).click();
-  await expect.element(originalStep).toHaveValue(question);
+  await expect.element(composer).toHaveValue(question);
 });
 
 test('keeps a step draft when a new walkthrough retains its title', async ({
@@ -346,6 +349,7 @@ test('keeps a step draft when a new walkthrough retains its title', async ({
 }) => {
   await conversationFixture('pr');
   const { page } = await render.route('/');
+  await openStep(page, 'Failure handling');
   const step = page
     .getByRole('textbox', {
       name: 'Comment on this step, or ask the agent',
@@ -370,6 +374,7 @@ test('keeps a step draft when a new walkthrough retains its title', async ({
   await expect
     .element(page.getByRole('heading', { name: /^The revised retry guidance/ }))
     .toBeVisible();
+  await openStep(page, 'Failure handling');
   await expect.element(step).toHaveValue(question);
   await expect.element(error).not.toBeInTheDocument();
 });
@@ -396,6 +401,7 @@ test('keeps a send error with its draft after switching worktrees', async ({
     exact: true,
   });
   await sidebar.getByRole('button', { name: /Main worktree/ }).click();
+  await openStep(page, 'Failure handling');
   await step.fill(question);
   await conversationFixture('reject-send');
   await userEvent.keyboard('{Enter}');
@@ -418,6 +424,7 @@ test('an empty question keeps Ask reachable and says it is unavailable', async (
   await conversationFixture('pr');
   await browserPage.viewport(1280, 896);
   const { page } = await render.route('/');
+  await openStep(page, 'Retry boundary');
   const composer = page
     .getByRole('textbox', {
       name: 'Comment on this step, or ask the agent',

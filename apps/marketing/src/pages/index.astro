@@ -4,16 +4,16 @@ import Site from '../layouts/site.astro';
 import Command from '../components/command.astro';
 import StoreLinks from '../components/store-links.astro';
 import GithubMark from '../components/github-mark.astro';
-import topLight from '../assets/walkthrough-top-light.webp';
-import topDark from '../assets/walkthrough-top-dark.webp';
-import stepsLight from '../assets/walkthrough-steps-light.webp';
-import stepsDark from '../assets/walkthrough-steps-dark.webp';
-import stepLight from '../assets/walkthrough-step-light.webp';
-import stepDark from '../assets/walkthrough-step-dark.webp';
+import overviewLight from '../assets/walkthrough-overview-light.webp';
+import overviewDark from '../assets/walkthrough-overview-dark.webp';
+import callLight from '../assets/walkthrough-call-light.webp';
+import callDark from '../assets/walkthrough-call-dark.webp';
+import scenarioLight from '../assets/walkthrough-scenario-light.webp';
+import scenarioDark from '../assets/walkthrough-scenario-dark.webp';
 import icon from '../../../../apps/web/public/icon-512.png';
 
 const description =
-  'Porcelain gives what your coding agent changed to a fresh, read-only agent that writes one page: what changed, how the system grew, and the few calls only you can make. Ask it anything while your coding agent keeps working.';
+  'Porcelain gives what your coding agent changed to a fresh, read-only agent that writes a guide to it: what changed and why, one step at a time, and the few calls only you can make. Ask it anything while your coding agent keeps working.';
 const serve = 'npx @fabiofiorita/porcelain@latest serve';
 const github = 'https://github.com/FabioFiorita/porcelain';
 /* Search and answer engines read what the product is from this, not from the page layout. Keep it to what the page says. */
@@ -37,28 +37,28 @@ const headline = [
 
 /* Points on the walkthrough picture, as fractions of its width and height. */
 const callouts = [
-  { n: 1, label: 'The calls only you can make', side: 'left', y: 0.458, x: 0.232 },
-  { n: 2, label: 'How the system grew', side: 'left', y: 0.601, x: 0.232 },
-  { n: 3, label: 'One step per decision', side: 'left', y: 0.746, x: 0.232 },
-  { n: 4, label: 'Decide, or ask the agent', side: 'right', y: 0.525, x: 0.688 },
+  { n: 1, label: 'What to know first', side: 'left', y: 0.247, x: 0.212 },
+  { n: 2, label: 'The change on one screen', side: 'left', y: 0.435, x: 0.212 },
+  { n: 3, label: 'One step at a time', side: 'right', y: 0.069, x: 0.695 },
+  { n: 4, label: 'Worth a look', side: 'right', y: 0.473, x: 0.695 },
 ] as const;
 
 /* Light and dark captures of one screen share their size, so the crop maths reads the light one. */
 const shots: readonly { light: ImageMetadata; dark: ImageMetadata; alt: string }[] = [
   {
-    light: topLight,
-    dark: topDark,
-    alt: 'A walkthrough titled Find notes by title: one product call, how the system grew, and its steps, with the changed files grouped by step',
+    light: overviewLight,
+    dark: overviewDark,
+    alt: 'The first screen of a walkthrough titled Find notes by title: a short summary, what to know first and the change as connected cards, with the changed files grouped by step',
   },
   {
-    light: stepsLight,
-    dark: stepsDark,
-    alt: 'The steps of a walkthrough, each with what changed and why, then what the code does not say',
+    light: callLight,
+    dark: callDark,
+    alt: 'Step 1 of 2: a product call with its two options side by side, notes that open on demand and a sequence diagram',
   },
   {
-    light: stepLight,
-    dark: stepDark,
-    alt: 'Step 1 of 2 opened as its own tab, showing only that step’s diff, beside the Changes panel grouped by step',
+    light: scenarioLight,
+    dark: scenarioDark,
+    alt: 'Step 2 of 2: a situation played moment by moment, with a switch between before and now and the lines behind it',
   },
 ];
 
@@ -67,37 +67,37 @@ const stops = [
   {
     id: 'walkthrough',
     shot: 0,
-    region: [0.225, 0.4, 0.695, 0.567],
+    region: [0.207, 0.325, 0.7, 0.522],
+    title: 'The change on one screen',
+    body: 'Why it was needed, what changed and what that means, as cards you can press. The ones marked “Worth a look” are where it could go wrong.',
+  },
+  {
+    id: 'scenario',
+    shot: 2,
+    region: [0.207, 0.27, 0.7, 0.72],
+    title: 'See what happens',
+    body: 'A step opens with something to look at: a situation you play before and after the change, a diagram, or screenshots from the pull request. The code is one tab away.',
+  },
+  {
+    id: 'calls',
+    shot: 1,
+    region: [0.207, 0.19, 0.7, 0.467],
     title: 'The calls only you can make',
-    body: 'A product or architecture question the code cannot settle, with the trade-off in one line. Decide right there, or ask about it.',
+    body: 'A product or architecture question the code cannot settle, with what each option means. Decide right there, or ask about it.',
   },
   {
-    id: 'grew',
-    shot: 0,
-    region: [0.225, 0.585, 0.695, 0.67],
-    title: 'How the system grew',
-    body: 'New pieces and moved boundaries, a sentence each. You keep a picture of the system even when you did not write a line of it.',
-  },
-  {
-    id: 'steps',
+    id: 'depth',
     shot: 1,
-    region: [0.225, 0.395, 0.695, 0.795],
-    title: 'One step per decision',
-    body: 'Each step says what changed and why. Screenshots from the pull request sit on the step they prove; a step with no proof shows none, because the agent never makes any up.',
-  },
-  {
-    id: 'unsaid',
-    shot: 1,
-    region: [0.225, 0.815, 0.695, 0.885],
-    title: 'What the code doesn’t say',
-    body: 'The agent reads the code first. Then it reads your own messages to the builder, and whatever only those explained is written down here, where the next reader will find it.',
+    region: [0.207, 0.464, 0.7, 0.514],
+    title: 'More, when you want it',
+    body: 'How it works, who chose it, what to watch for and what nobody tested wait behind a press. A choice is credited to you only when your own words say so.',
   },
   {
     id: 'by-step',
-    shot: 2,
-    region: [0.185, 0.045, 0.965, 0.375],
+    shot: 0,
+    region: [0.707, 0.165, 0.962, 0.44],
     title: 'Read the code by step',
-    body: 'Open a step beside the Walkthrough or in its own tab and read only its files. The Changes panel groups committed and uncommitted work by step, marks the step with your call, and keeps reviewed checkboxes on plain changes.',
+    body: 'The Changes panel groups committed and uncommitted work by step, marks the step with your call, and keeps track of the files you reviewed.',
   },
 ] as const;
 
@@ -134,7 +134,7 @@ const runs = [
   },
   {
     title: 'On a button, or on its own',
-    body: 'Press Write walkthrough, or let Porcelain write one when a pull request opens. Automatic is off until you turn it on for a project.',
+    body: 'Press Write walkthrough, or let Porcelain write one when a pull request is ready for review. Automatic is off until you turn it on for a project.',
   },
   {
     title: 'Out of date, and it says so',
@@ -222,8 +222,8 @@ const treeRows = [
 
         <div class="mt-9 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,42rem)_auto] lg:items-end lg:justify-between">
           <p data-reveal class="text-lg leading-relaxed text-muted-foreground lg:text-xl lg:leading-relaxed">
-            Porcelain hands a change to an agent that has never seen it. It writes one page: what changed, how the
-            system grew, and the few calls only you can make. Ask it anything. The agent that built it keeps working.
+            Porcelain hands a change to an agent that has never seen it. It writes a guide: what changed and why,
+            one step at a time, and the few calls only you can make. Ask it anything. The agent that built it keeps working.
           </p>
 
           <div data-reveal class="flex min-w-0 flex-col items-start gap-4 lg:items-end">
@@ -261,12 +261,12 @@ const treeRows = [
             <div class="rounded-[1.4rem] bg-muted/80 p-1.5 shadow-[inset_0_0_0_1px_var(--border),0_40px_120px_-40px_rgb(0_0_0/0.35)] backdrop-blur lg:p-2">
               <div class="relative overflow-hidden rounded-2xl shadow-[0_0_0_1px_var(--border)]">
                 <picture>
-                  <source srcset={topDark.src} media="(prefers-color-scheme: dark)" />
+                  <source srcset={overviewDark.src} media="(prefers-color-scheme: dark)" />
                   <img
                     class="block w-full"
-                    src={topLight.src}
-                    width={topLight.width}
-                    height={topLight.height}
+                    src={overviewLight.src}
+                    width={overviewLight.width}
+                    height={overviewLight.height}
                     alt={shots[0]!.alt}
                     fetchpriority="high"
                   />
@@ -390,8 +390,8 @@ const treeRows = [
         </h2>
         <p data-reveal class="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground">
           Porcelain gives the change to an agent that was not there when it was built. It reads the pull request, the
-          diff and the repository first. Only then does it read your side of the conversation with the builder, and
-          whatever only those messages explained goes on the page. It never edits your code.
+          diff and the repository first. Only then does it read your conversations with the builder, to say which
+          choices were yours and which were an agent’s. It never edits your code.
         </p>
       </div>
 
@@ -407,7 +407,7 @@ const treeRows = [
           <span data-packet="right" class="absolute top-[34%] right-5 left-3 h-0"><span class="absolute left-0 size-2 -translate-y-1/2 rounded-full bg-graph-1 shadow-[0_0_12px_var(--graph-1)]"></span></span>
           <span data-packet="right" class="absolute top-[66%] right-5 left-3 h-0"><span class="absolute left-0 size-2 -translate-y-1/2 rounded-full bg-graph-3 shadow-[0_0_12px_var(--graph-3)]"></span></span>
           <span class="absolute top-0 left-1/2 -translate-x-1/2 font-mono text-[0.68rem] whitespace-nowrap text-muted-foreground">the change</span>
-          <span class="absolute bottom-0 left-1/2 -translate-x-1/2 font-mono text-[0.68rem] whitespace-nowrap text-muted-foreground">your messages</span>
+          <span class="absolute bottom-0 left-1/2 -translate-x-1/2 font-mono text-[0.68rem] whitespace-nowrap text-muted-foreground">the conversations</span>
         </div>
         <div class="relative rounded-2xl bg-foreground p-7 text-background shadow-[0_30px_80px_-30px_rgb(0_0_0/0.5)]">
           <span class="absolute top-6 right-6 rounded-full border border-background/20 px-2 py-0.5 font-mono text-[0.68rem] text-background/70">read-only</span>
@@ -460,11 +460,10 @@ const treeRows = [
       <div class="max-w-3xl">
         <p data-reveal class="font-mono text-xs tracking-[0.18em] text-muted-foreground uppercase">The walkthrough</p>
         <h2 data-reveal class="mt-5 text-[clamp(2.4rem,4.6vw,4.5rem)] leading-[0.98] font-semibold tracking-[-0.05em]">
-          One page, in the order you need it.
+          One step at a time, in the order you need it.
         </h2>
         <p data-reveal class="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground">
-          The calls first, then how the system grew, then the steps. When nothing needs you, it says so in one line.
-          Scroll through one.
+          The whole change on one screen, then short steps with something to look at in each. Scroll through one.
         </p>
       </div>
 
@@ -565,7 +564,7 @@ const treeRows = [
             <span class="text-muted-foreground">Not the one still building.</span>
           </h2>
           <p data-reveal class="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground">
-            Comment on a call or a step and the walkthrough agent answers, with the change in front of it. When you want
+            Ask about a call or a step and the walkthrough agent answers, with the change in front of it. When you want
             something changed, add the answer to the review as a draft comment. Publish sends every draft as one review on
             the pull request. No pull request yet? Copy them as Markdown for your coding agent.
           </p>

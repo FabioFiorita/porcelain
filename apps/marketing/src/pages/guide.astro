@@ -37,7 +37,7 @@ const passes = [
     name: 'Second pass',
     note: 'Intent and proof',
     sources: [
-      { label: 'Your messages', detail: 'What you typed to Claude Code or Codex in this worktree' },
+      { label: 'The conversations', detail: 'What you typed to Claude Code or Codex in this worktree, and some of Claude’s replies' },
       { label: 'Screenshots', detail: 'Images uploaded to the pull request description' },
       { label: 'CI results', detail: 'The checks recorded on the pull request' },
     ],
@@ -47,7 +47,7 @@ const passes = [
 const habits = [
   {
     title: 'Say what and why',
-    body: 'What only your words explain ends up under “What the code doesn’t say”.',
+    body: 'A step says “You chose this” only when your own words do.',
     art: 'say',
   },
   {
@@ -160,8 +160,8 @@ const card = 'rounded-2xl border border-border bg-card shadow-[0_30px_80px_-50px
           Code first.{' '}<span class="text-muted-foreground">Then you.</span>
         </h2>
         <p data-reveal class={caption}>
-          The walkthrough agent reads the change the way a new teammate would. Then it reads your messages, and writes
-          down what only they explained.
+          The walkthrough agent reads the change the way a new teammate would. Then it reads your conversations with
+          the builder, and tells your choices from an agent’s.
         </p>
       </div>
 
@@ -233,8 +233,8 @@ const card = 'rounded-2xl border border-border bg-card shadow-[0_30px_80px_-50px
               <p class="mt-1 text-sm font-medium">Should an empty search show every note?</p>
             </div>
             <div data-fill="grew" class="rounded-xl border border-border bg-background p-3">
-              <p class="text-xs font-semibold">How the system grew</p>
-              <p class="mt-1 text-xs text-muted-foreground">+ Title search&ensp;+ Result label</p>
+              <p class="text-xs font-semibold">The change on one screen</p>
+              <p class="mt-1 text-xs text-muted-foreground">Hard to find&ensp;→&ensp;Title search&ensp;→&ensp;A count above</p>
             </div>
             <div data-fill="steps" class="rounded-xl border border-border bg-background p-3">
               <p class="font-mono text-[0.7rem] text-muted-foreground">Step 1 · Step 2</p>
@@ -247,8 +247,8 @@ const card = 'rounded-2xl border border-border bg-card shadow-[0_30px_80px_-50px
               </div>
             </div>
             <div data-fill="unsaid" class="rounded-xl border border-border bg-background p-3">
-              <p class="text-xs font-semibold">What the code doesn’t say</p>
-              <p class="mt-1 text-xs text-muted-foreground">Empty search: you wanted a quiet first view</p>
+              <p class="text-xs font-semibold">You chose this</p>
+              <p class="mt-1 text-xs text-muted-foreground">“Keep the first view quiet”</p>
             </div>
           </div>
         </div>
@@ -261,7 +261,7 @@ const card = 'rounded-2xl border border-border bg-card shadow-[0_30px_80px_-50px
         </div>
         <div class="bg-background p-6">
           <p class="font-semibold tracking-[-0.02em]">Stay in the worktree</p>
-          <p class="mt-1 text-sm leading-relaxed text-muted-foreground">Sessions are matched by the worktree’s folder.</p>
+          <p class="mt-1 text-sm leading-relaxed text-muted-foreground">Its sessions are the first ones read. Recent Claude sessions elsewhere are read when they contain the pull request’s address.</p>
         </div>
       </div>
     </section>
@@ -361,7 +361,7 @@ const card = 'rounded-2xl border border-border bg-card shadow-[0_30px_80px_-50px
                     <div class="ml-auto w-fit rounded-2xl bg-background px-3 py-1.5 text-[0.7rem] leading-snug shadow-[inset_0_0_0_1px_var(--border)]">
                       Show none until someone types. The full list is noise.
                     </div>
-                    <p class="mt-2 text-[0.65rem] text-muted-foreground">→ What the code doesn’t say</p>
+                    <p class="mt-2 text-[0.65rem] text-muted-foreground">→ You chose this</p>
                   </div>
                 )}
                 {habit.art === 'run' && (
@@ -583,7 +583,7 @@ const card = 'rounded-2xl border border-border bg-card shadow-[0_30px_80px_-50px
           <div class="rounded-xl border border-border bg-background p-4 text-sm" aria-hidden="true">
             <p class="text-xs text-muted-foreground">Write walkthroughs</p>
             <ul data-mode class="mt-2 flex flex-col gap-1 rounded-lg border border-border p-1">
-              {['Manual', 'Automatic for open pull requests with a worktree'].map((option, index) => (
+              {['Manual', 'Automatic for pull requests ready for review, with a worktree'].map((option, index) => (
                 <li data-mode-option={index} class="flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5">
                   {option}
                   <svg data-mode-check viewBox="0 0 24 24" class:list={['size-4 shrink-0', index === 1 && 'opacity-0']} fill="none" stroke="currentColor" stroke-width="2.2">
@@ -595,7 +595,7 @@ const card = 'rounded-2xl border border-border bg-card shadow-[0_30px_80px_-50px
           </div>
           <h3 class="mt-6 text-xl font-semibold tracking-[-0.03em]">Manual or automatic</h3>
           <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Manual waits for Write walkthrough. Automatic writes one when a pull request opens for a branch checked out in Porcelain.
+            Manual waits for Write walkthrough. Automatic writes one when a pull request is ready for review and its branch is checked out in Porcelain.
           </p>
         </article>
 

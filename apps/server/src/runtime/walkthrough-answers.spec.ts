@@ -132,7 +132,7 @@ async function fixture(
             ),
             Layer.provide(NodeServices.layer),
           ),
-          Layer.succeed(TranscriptReader, { read: () => Effect.succeed('') }),
+          Layer.succeed(TranscriptReader, { read: () => Effect.succeed([]) }),
           Layer.succeed(EvidenceReader, {
             read: () =>
               Effect.succeed({

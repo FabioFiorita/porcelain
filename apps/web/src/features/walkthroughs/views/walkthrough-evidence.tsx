@@ -116,7 +116,11 @@ export function EvidenceThumbnails({
   );
 }
 
-function Caption({ item }: { item: WalkthroughScreenshot }) {
+function Caption({
+  item,
+}: {
+  item: WalkthroughEvidence & { readonly label: string };
+}) {
   return (
     <span className="text-caption text-muted-foreground">
       <span className="font-medium text-foreground">{item.label}</span>{' '}
@@ -202,6 +206,104 @@ function Overlay({
   );
 }
 
+type Enlargeable = WalkthroughEvidence & { readonly label: string };
+
+function EnlargedEvidence({
+  source,
+  items,
+  open,
+  onOpen,
+}: {
+  source: Source;
+  items: readonly Enlargeable[];
+  open: number | null;
+  onOpen: (index: number | null) => void;
+}) {
+  const shown = open === null ? undefined : items[open];
+  return (
+    <Dialog
+      open={shown !== undefined}
+      onOpenChange={(next) => {
+        if (!next) onOpen(null);
+      }}
+    >
+      <DialogContent className="max-h-[92vh] overflow-auto sm:max-w-[min(92vw,52rem)]">
+        <DialogTitle>
+          {shown && (
+            <>
+              {shown.label} · <RichText text={shown.shows} />
+            </>
+          )}
+        </DialogTitle>
+        {shown && (
+          <EvidenceImage
+            {...source}
+            item={shown}
+            className="mx-auto max-h-[72vh] rounded-lg border"
+            opened
+          />
+        )}
+        {items.length > 1 && open !== null && (
+          <div className="flex items-center justify-center gap-3 text-caption text-muted-foreground">
+            <StepButton
+              label="Previous screenshot"
+              icon={<ChevronLeftIcon />}
+              disabled={open === 0}
+              onClick={() => onOpen(open - 1)}
+            />
+            {open + 1} of {items.length}
+            <StepButton
+              label="Next screenshot"
+              icon={<ChevronRightIcon />}
+              disabled={open === items.length - 1}
+              onClick={() => onOpen(open + 1)}
+            />
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function WalkthroughPictures({
+  scope,
+  context,
+  run,
+  pictures,
+}: Source & { pictures: readonly Enlargeable[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const source = { scope, context, run };
+  return (
+    <section
+      aria-label="Pictures"
+      className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4"
+    >
+      {pictures.map((picture, index) => (
+        <button
+          key={picture.assetId}
+          type="button"
+          aria-label={`Enlarge ${picture.label}`}
+          onClick={() => setOpen(index)}
+          className="group flex min-w-0 flex-col gap-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <EvidenceImage
+            {...source}
+            item={picture}
+            className="max-h-80 w-auto max-w-full self-start rounded-md border group-hover:opacity-90"
+          />
+          <Caption item={picture} />
+        </button>
+      ))}
+      <EnlargedEvidence
+        source={source}
+        items={pictures}
+        open={open}
+        onOpen={setOpen}
+      />
+    </section>
+  );
+}
+
 export function WalkthroughProof({
   scope,
   context,
@@ -210,7 +312,6 @@ export function WalkthroughProof({
 }: EvidenceProps) {
   const [open, setOpen] = useState<number | null>(null);
   const [mode, setMode] = useState<'side' | 'overlay'>('side');
-  const shown = open === null ? undefined : items[open];
   const source = { scope, context, run };
   const [before, after] = items;
   return (
@@ -242,47 +343,12 @@ export function WalkthroughProof({
           <SideBySide source={source} items={items} onEnlarge={setOpen} />
         )}
       </EvidenceBox>
-      <Dialog
-        open={shown !== undefined}
-        onOpenChange={(next) => {
-          if (!next) setOpen(null);
-        }}
-      >
-        <DialogContent className="max-h-[92vh] overflow-auto sm:max-w-[min(92vw,52rem)]">
-          <DialogTitle>
-            {shown && (
-              <>
-                {shown.label} · <RichText text={shown.shows} />
-              </>
-            )}
-          </DialogTitle>
-          {shown && (
-            <EvidenceImage
-              {...source}
-              item={shown}
-              className="mx-auto max-h-[72vh] rounded-lg border"
-              opened
-            />
-          )}
-          {items.length > 1 && open !== null && (
-            <div className="flex items-center justify-center gap-3 text-caption text-muted-foreground">
-              <StepButton
-                label="Previous screenshot"
-                icon={<ChevronLeftIcon />}
-                disabled={open === 0}
-                onClick={() => setOpen(open - 1)}
-              />
-              {open + 1} of {items.length}
-              <StepButton
-                label="Next screenshot"
-                icon={<ChevronRightIcon />}
-                disabled={open === items.length - 1}
-                onClick={() => setOpen(open + 1)}
-              />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <EnlargedEvidence
+        source={source}
+        items={items}
+        open={open}
+        onOpen={setOpen}
+      />
     </>
   );
 }
