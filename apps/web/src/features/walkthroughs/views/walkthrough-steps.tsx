@@ -157,7 +157,7 @@ function StepViews({
       defaultValue={first}
       onValueChange={(view) => setVisited([...visited, view])}
     >
-      <div className="min-w-0 overflow-x-auto">
+      <div className="min-w-0 overflow-x-auto overflow-y-hidden pb-px">
         <TabsList variant="line" aria-label="What this step shows">
           {views.map(({ label }, index) => (
             <TabsTrigger key={index} value={String(index)}>
