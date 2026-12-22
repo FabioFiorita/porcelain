@@ -7,7 +7,7 @@ import {
 const isClaudeEffort = Schema.is(claudeEffortSchema);
 export const builtInWalkthroughWriter: WalkthroughWriterChoice = {
   provider: 'claude',
-  model: 'claude-opus-5-5',
+  model: 'opus',
   effort: 'high',
 };
 

@@ -256,7 +256,7 @@ it('resolves every comment answer from request, project, changed default and bui
     };
     expect((await answer('built-in'))?.writer).toEqual({
       provider: 'claude',
-      model: 'claude-opus-5-5',
+      model: 'opus',
       effort: 'high',
     });
     expect(seen.at(-1)?.sessionId).toBeUndefined();
