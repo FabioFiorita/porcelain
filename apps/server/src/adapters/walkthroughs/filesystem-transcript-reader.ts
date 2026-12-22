@@ -17,6 +17,7 @@ import {
 
 const RECENT_MS = 21 * 24 * 60 * 60 * 1000;
 const SEARCHES = 4;
+const MAX_OTHER_SESSIONS = 8;
 const MAX_TRANSCRIPT_LENGTH = 60_000;
 const MAX_MESSAGE_LENGTH: Record<ConversationMessage['speaker'], number> = {
   developer: 6000,
@@ -70,20 +71,27 @@ async function recentSessions(projects: string, now: number) {
   return files;
 }
 
-async function mentions(file: string, needles: readonly Buffer[]) {
+async function countMentions(file: string, needles: readonly Buffer[]) {
   const overlap = Math.max(...needles.map((needle) => needle.length)) - 1;
   const input = createReadStream(file, { highWaterMark: 1024 * 1024 });
   let tail = Buffer.alloc(0);
+  let count = 0;
   try {
     for await (const chunk of input) {
       if (!Buffer.isBuffer(chunk)) continue;
       const window = Buffer.concat([tail, chunk]);
-      if (needles.some((needle) => window.includes(needle))) return true;
+      for (const needle of needles)
+        for (
+          let at = window.indexOf(needle);
+          at !== -1;
+          at = window.indexOf(needle, at + needle.length)
+        )
+          count++;
       tail = Buffer.from(window.subarray(Math.max(0, window.length - overlap)));
     }
-    return false;
+    return count;
   } catch {
-    return false;
+    return 0;
   } finally {
     input.destroy();
   }
@@ -233,16 +241,24 @@ export const filesystemTranscriptReaderLayer = (
         const needles = targetNeedles(target).map((needle) =>
           Buffer.from(needle),
         );
-        const elsewhere =
+        const counted =
           needles.length === 0
             ? []
-            : yield* Effect.filter(
+            : yield* Effect.forEach(
                 (yield* attempt(() => recentSessions(projects, now))).filter(
                   (file) => !own.has(file),
                 ),
-                (file) => attempt(() => mentions(file, needles)),
+                (file) =>
+                  attempt(() => countMentions(file, needles)).pipe(
+                    Effect.map((count) => ({ file, count })),
+                  ),
                 { concurrency: SEARCHES },
               );
+        const elsewhere = counted
+          .filter(({ count }) => count > 0)
+          .sort((one, other) => other.count - one.count)
+          .slice(0, MAX_OTHER_SESSIONS)
+          .map(({ file }) => file);
         for (const file of [...own, ...elsewhere])
           messages.push(
             ...aboutTarget(

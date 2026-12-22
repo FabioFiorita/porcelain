@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   type currentWalkthroughChecks,
   recordedCheckNow,
@@ -6,11 +6,13 @@ import {
   type RecordedCheck,
 } from '@porcelain/client/projects/rules';
 import {
+  stepViews,
   type StepBlock,
   type WalkthroughComparison,
   type WalkthroughRun,
 } from '@porcelain/client/walkthroughs/rules';
 import { Box } from '../../../components/ui/box';
+import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
 import { Icon } from '../../../components/ui/icon';
 import { Item } from '../../../components/ui/item';
@@ -157,13 +159,70 @@ function StepChecks({ block, pull }: { block: Checks; pull: WalkthroughPull }) {
   );
 }
 
-export function StepBlocks({
+function StepBlockView({
   workspace,
   run,
   step,
   title,
-  blocks,
+  block,
   pull,
+}: {
+  workspace: Workspace;
+  run: WalkthroughRun;
+  step: number;
+  title: string;
+  block: StepBlock;
+  pull: WalkthroughPull;
+}) {
+  switch (block.kind) {
+    case 'excerpt':
+      return (
+        <CapturedExcerpt
+          workspace={workspace}
+          runId={run.id}
+          step={step}
+          excerpt={block.excerpt}
+        />
+      );
+    case 'images':
+      return (
+        <WalkthroughProof
+          workspace={workspace}
+          run={run}
+          step={step}
+          items={block.screenshots}
+          first={block.first}
+        />
+      );
+    case 'files':
+      return <FileList workspace={workspace} block={block} />;
+    case 'checks':
+      return <StepChecks block={block} pull={pull} />;
+    case 'diagram':
+      return (
+        <WalkthroughDiagram
+          workspace={workspace}
+          run={run}
+          step={step}
+          title={title}
+          diagram={block.diagram}
+        />
+      );
+    case 'scenario':
+      return (
+        <WalkthroughScenario
+          scenario={block.scenario}
+          workspace={workspace}
+          runId={run.id}
+          step={step}
+        />
+      );
+  }
+}
+
+export function StepBlocks({
+  blocks,
+  ...place
 }: {
   workspace: Workspace;
   run: WalkthroughRun;
@@ -172,56 +231,31 @@ export function StepBlocks({
   blocks: readonly StepBlock[];
   pull: WalkthroughPull;
 }) {
-  return blocks.map((block, index) => {
-    switch (block.kind) {
-      case 'excerpt':
-        return (
-          <CapturedExcerpt
-            key={index}
-            workspace={workspace}
-            runId={run.id}
-            step={step}
-            excerpt={block.excerpt}
-          />
-        );
-      case 'images':
-        return (
-          <WalkthroughProof
-            key={index}
-            workspace={workspace}
-            run={run}
-            step={step}
-            items={block.screenshots}
-            first={block.first}
-          />
-        );
-      case 'files':
-        return <FileList key={index} workspace={workspace} block={block} />;
-      case 'checks':
-        return <StepChecks key={index} block={block} pull={pull} />;
-      case 'diagram':
-        return (
-          <WalkthroughDiagram
-            key={index}
-            workspace={workspace}
-            run={run}
-            step={step}
-            title={title}
-            diagram={block.diagram}
-          />
-        );
-      case 'scenario':
-        return (
-          <WalkthroughScenario
-            key={index}
-            scenario={block.scenario}
-            workspace={workspace}
-            runId={run.id}
-            step={step}
-          />
-        );
-    }
-  });
+  const [chosen, setChosen] = useState(0);
+  const views = stepViews(blocks);
+  const view = views[chosen];
+  if (!view) return null;
+  return (
+    <Box gap={3}>
+      {views.length > 1 ? (
+        <Box className="flex-row flex-wrap" gap={1}>
+          {views.map(({ label }, index) => (
+            <Button
+              key={label}
+              label={label}
+              variant={index === chosen ? 'tonal' : 'plain'}
+              size="sm"
+              onPress={() => setChosen(index)}
+              accessibilityLabel={
+                index === chosen ? `${label}, shown` : `Show ${label}`
+              }
+            />
+          ))}
+        </Box>
+      ) : null}
+      <StepBlockView {...place} block={view.block} />
+    </Box>
+  );
 }
 
 function TableRow({

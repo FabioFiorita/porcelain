@@ -10,13 +10,13 @@ import {
   type WalkthroughStop,
 } from '@porcelain/client/walkthroughs/rules';
 import { Box } from '../../../components/ui/box';
-import { Card, CardRows } from '../../../components/ui/card';
+import { CardRows } from '../../../components/ui/card';
 import { Item } from '../../../components/ui/item';
-import { RichText } from '../../../components/ui/rich-text';
 import { Text } from '../../../components/ui/text';
 import type { Workspace } from '../../projects/index';
-import { stepTarget, type Jump } from './walkthrough-briefing';
+import type { Jump } from './walkthrough-briefing';
 import { WalkthroughProof } from './walkthrough-evidence';
+import { Folds, type FoldedNote } from './walkthrough-folds';
 
 function ChangeMapList({ map, jump }: { map: ChangeMap; jump: Jump }) {
   return changeMapColumns(map).map((column) => (
@@ -30,7 +30,7 @@ function ChangeMapList({ map, jump }: { map: ChangeMap; jump: Jump }) {
             key={id}
             size="compact"
             title={plainText(title)}
-            description={plainText(text)}
+            accessibilityLabel={`${plainText(title)}. ${plainText(text)}`}
             trailing={
               step === undefined ? undefined : (
                 <Text variant="caption" tone="muted">
@@ -38,9 +38,7 @@ function ChangeMapList({ map, jump }: { map: ChangeMap; jump: Jump }) {
                 </Text>
               )
             }
-            {...(step === undefined
-              ? {}
-              : { onPress: () => jump(stepTarget(step)) })}
+            {...(step === undefined ? {} : { onPress: () => jump(step) })}
           >
             {kind === 'worry' ? (
               <Text variant="caption" tone="warn">
@@ -54,30 +52,36 @@ function ChangeMapList({ map, jump }: { map: ChangeMap; jump: Jump }) {
   ));
 }
 
+function openingNotes({
+  headsUp = [],
+  care,
+  story,
+}: WalkthroughContent): readonly FoldedNote[] {
+  return [
+    ...headsUp.map(({ title, text }) => ({ label: plainText(title), text })),
+    ...(care ? [{ label: careLabel(care), text: care.why }] : []),
+    ...(story ? [{ label: 'The whole story', text: story }] : []),
+  ];
+}
+
 export function GuideOpening({
   workspace,
   run,
   content,
+  start,
   jump,
 }: {
   workspace: Workspace;
   run: WalkthroughRun;
   content: WalkthroughContent;
+  start: ReactNode;
   jump: Jump;
 }) {
-  const { headsUp = [], pictures = [], map } = content;
+  const { pictures = [], map } = content;
   return (
     <>
-      {headsUp.length > 0 ? (
-        <Card variant="warning" gap={2} padding={4}>
-          <Text variant="caption" weight="medium" tone="warn">
-            Before you spend time here
-          </Text>
-          {headsUp.map((note) => (
-            <RichText key={note} text={note} variant="secondary" />
-          ))}
-        </Card>
-      ) : null}
+      <Folds notes={openingNotes(content)} />
+      {start}
       {map ? (
         <Box gap={4}>
           <ChangeMapList map={map} jump={jump} />
@@ -99,71 +103,24 @@ export function GuideOpening({
   );
 }
 
-export function Care({
-  care,
-}: {
-  care: NonNullable<WalkthroughContent['care']>;
-}) {
-  return (
-    <Text variant="secondary">
-      <Text
-        variant="secondary"
-        weight="medium"
-        tone={care.level === 'close' ? 'warn' : 'default'}
-      >
-        {careLabel(care)}.
-      </Text>{' '}
-      <RichText text={care.why} variant="secondary" tone="muted" />
-    </Text>
-  );
-}
-
-function StopNote({
-  label,
-  warn = false,
-  children,
-}: {
-  label: string;
-  warn?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Box gap={1}>
-      <Text variant="caption" weight="medium" tone={warn ? 'warn' : 'muted'}>
-        {label}
-      </Text>
-      {children}
-    </Box>
-  );
-}
-
 export function StopNotes({ stop }: { stop: WalkthroughStop }) {
-  const { choice, watch, untested } = stop;
+  const { detail, choice, watch, untested } = stop;
   return (
-    <>
-      {choice ? (
-        <StopNote
-          label={choiceLabel(choice)}
-          warn={choice.by === 'unconfirmed'}
-        >
-          <RichText text={choice.text} variant="secondary" />
-          {choice.quote ? (
-            <Text variant="secondary" tone="muted">
-              “{choice.quote}”
-            </Text>
-          ) : null}
-        </StopNote>
-      ) : null}
-      {watch ? (
-        <StopNote label="Watch for">
-          <RichText text={watch} variant="secondary" />
-        </StopNote>
-      ) : null}
-      {untested ? (
-        <StopNote label="Not tested" warn>
-          <RichText text={untested} variant="secondary" />
-        </StopNote>
-      ) : null}
-    </>
+    <Folds
+      notes={[
+        ...(detail ? [{ label: 'How it works', text: detail }] : []),
+        ...(choice
+          ? [
+              {
+                label: choiceLabel(choice),
+                text: choice.text,
+                quote: choice.quote,
+              },
+            ]
+          : []),
+        ...(watch ? [{ label: 'Watch for', text: watch }] : []),
+        ...(untested ? [{ label: 'Not tested', text: untested }] : []),
+      ]}
+    />
   );
 }

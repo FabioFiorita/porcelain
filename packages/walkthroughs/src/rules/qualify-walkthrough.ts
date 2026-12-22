@@ -344,12 +344,14 @@ export function qualifyWalkthrough(
         }
       }
     }
+    const detail = written(stop.detail);
     const choice = qualifyChoice(stop.choice, said);
     const watch = written(stop.watch);
     const untested = written(stop.untested);
     return {
       title: stop.title,
       explanation: stop.explanation,
+      ...(detail && { detail }),
       ...(choice && { choice }),
       ...(watch && { watch }),
       ...(untested && { untested }),
@@ -359,7 +361,8 @@ export function qualifyWalkthrough(
       blocks: qualified.map((item) => item.block),
     };
   });
-  const { map: drawn, pictures, headsUp, ...prose } = content;
+  const { map: drawn, pictures, headsUp, story: told, ...prose } = content;
+  const story = written(told);
   const map = qualifyMap(drawn, stops.length);
   const shown = (pictures ?? [])
     .filter((picture) =>
@@ -367,10 +370,11 @@ export function qualifyWalkthrough(
     )
     .slice(0, 3);
   const notes = [...(evidence.facts ?? []), ...(headsUp ?? [])]
-    .filter((note) => note.trim())
-    .slice(0, 5);
+    .filter((note) => note.title.trim())
+    .slice(0, 3);
   return {
     ...prose,
+    ...(story && { story }),
     ...(map && { map }),
     ...(shown.length > 0 && { pictures: shown }),
     ...(notes.length > 0 && { headsUp: notes }),

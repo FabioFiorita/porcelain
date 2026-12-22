@@ -168,8 +168,13 @@ export function WalkthroughScenario({
   const [side, setSide] = useState<Side>('after');
   const moments = scenario[side];
   const last = moments.length - 1;
+  const parting = scenarioParting(scenario);
   return (
-    <ScenarioPlayer moments={moments.length} aria-label={scenario.title}>
+    <ScenarioPlayer
+      moments={moments.length}
+      opensAt={parting ?? 0}
+      aria-label={scenario.title}
+    >
       {({ current }) => {
         const shown = Math.min(current, last);
         const moment = moments[shown];
@@ -206,7 +211,7 @@ export function WalkthroughScenario({
             }
           >
             <div className="grid min-w-0 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <Moments moments={moments} parting={scenarioParting(scenario)} />
+              <Moments moments={moments} parting={parting} />
               {moment && (
                 <MomentDetail
                   key={`${side}:${shown}`}

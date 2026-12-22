@@ -1,5 +1,6 @@
 import { page as browserPage, userEvent } from 'vite-plus/test/browser';
 import { expect, test, type Repo } from './fixtures.tsx';
+import { openScreen, openStep, showView } from '../kit/walkthrough-tour.ts';
 
 const SCENARIO = '.git/porcelain-fake-walkthrough';
 
@@ -78,30 +79,29 @@ test('a developer writes a walkthrough, watches it run and reads each step with 
       }),
     )
     .toBeVisible();
+  await page
+    .getByRole('button', { name: 'The glossary is kept by hand', exact: true })
+    .click();
   await expect
     .element(
-      page.getByText('The glossary is kept by hand for now.', { exact: true }),
+      page.getByText('Nothing checks that its terms are still used.', {
+        exact: true,
+      }),
     )
     .toBeVisible();
   await expect
     .element(page.getByRole('button', { name: /^Notes beside the code/ }))
     .toBeVisible();
   await expect
-    .element(page.getByText('Not verified', { exact: true }))
-    .toBeVisible();
-  await expect
-    .element(page.getByText('Whether the notes should move.', { exact: true }))
-    .toBeVisible();
-  await expect
     .element(page.getByText('notes', { exact: true }).first())
     .toBeVisible();
   await expect.poll(() => app.title()).toMatch(/^Teach the sample/);
-  const notesStep = page
-    .getByRole('listitem')
-    .filter({ hasText: 'Step about notes.md' });
-  await notesStep
-    .getByRole('button', { name: /^Full diff of this step/ })
-    .click();
+  await page.getByRole('button', { name: /^Start/ }).click();
+  await expect
+    .element(page.getByRole('article', { name: /^Step 1: / }))
+    .toBeVisible();
+  const notesStep = await openStep(page, 'notes.md');
+  await showView(notesStep, /^Full diff/);
   await expect
     .element(
       notesStep
@@ -120,18 +120,21 @@ test('a developer writes a walkthrough, watches it run and reads each step with 
       }),
     )
     .toBeVisible();
-  const readmeStep = page
-    .getByRole('listitem')
-    .filter({ hasText: 'Step about README.md' });
-  await readmeStep
-    .getByRole('button', { name: /^Full diff of this step/ })
-    .click();
+  const readmeStep = await openStep(page, 'README.md');
+  await showView(readmeStep, /^Full diff/);
   await expect
     .element(
       readmeStep
         .getByRole('region', { name: /^Step \d: branch$/ })
         .getByText('A change to review.', { exact: true }),
     )
+    .toBeVisible();
+  await openScreen(page, 'Wrap-up');
+  await expect
+    .element(page.getByText('Not verified', { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(page.getByText('Whether the notes should move.', { exact: true }))
     .toBeVisible();
   await expect
     .element(page.getByText(/^Other changed files \(/))
@@ -202,7 +205,9 @@ test('a developer writes a walkthrough, watches it run and reads each step with 
     .toBeVisible();
   await page.getByRole('tab', { name: 'Review', exact: true }).click();
   await expect
-    .element(page.getByRole('heading', { name: /^Teach the sample/ }))
+    .element(
+      page.getByRole('heading', { name: 'Before you merge', exact: true }),
+    )
     .toBeVisible();
 
   await expect
@@ -331,6 +336,7 @@ test('a later commit lists its file outside the steps, and a refused Update says
       sidebar.getByRole('button', { name: 'later.md · added', exact: true }),
     )
     .toBeVisible();
+  await openScreen(page, 'Wrap-up');
   await page
     .getByRole('tabpanel', { name: 'Review', exact: true })
     .getByText(/^Other changed files \(/)
@@ -353,6 +359,7 @@ test('a later commit lists its file outside the steps, and a refused Update says
   await app.navigate(
     `${app.location().split('?')[0]}?base=refs%2Fheads%2Fmissing`,
   );
+  await openScreen(page, 'Overview');
   await page
     .getByRole('button', { name: 'Update walkthrough', exact: true })
     .click();
@@ -674,10 +681,7 @@ for (const state of ['uncommitted', 'mixed', 'committed'] as const) {
         }),
       )
       .toBeVisible();
-    await page
-      .getByRole('article', { name: /^Step 1.*README\.md/ })
-      .getByRole('button', { name: /^Full diff of this step/ })
-      .click();
+    await showView(await openStep(page, 'README.md'), /^Full diff/);
     const branch = page.getByRole('region', {
       name: 'Step 1: branch',
       exact: true,
@@ -703,6 +707,7 @@ for (const state of ['uncommitted', 'mixed', 'committed'] as const) {
         )
         .toBeVisible();
     else await expect.element(working).not.toBeInTheDocument();
+    await openScreen(page, 'Wrap-up');
     await expect
       .element(page.getByText(/^Other changed files \(/))
       .not.toBeInTheDocument();
@@ -876,10 +881,8 @@ test('a step citing a staged rename shows the committed file and its local edit 
   await page
     .getByRole('button', { name: 'Write walkthrough', exact: true })
     .click();
-  const step = page
-    .getByRole('listitem')
-    .filter({ hasText: 'Step about new-name.md' });
-  await step.getByRole('button', { name: /^Full diff of this step/ }).click();
+  const step = await openStep(page, 'new-name.md');
+  await showView(step, /^Full diff/);
   await expect
     .element(
       step
@@ -894,6 +897,7 @@ test('a step citing a staged rename shows the committed file and its local edit 
         .getByText('Local line', { exact: true }),
     )
     .toBeVisible();
+  await openScreen(page, 'Wrap-up');
   await expect
     .element(
       page.getByRole('region', {
@@ -935,9 +939,7 @@ for (const side of ['old', 'new'] as const) {
     await page
       .getByRole('button', { name: 'Write walkthrough', exact: true })
       .click();
-    const step = page
-      .getByRole('listitem')
-      .filter({ hasText: 'Step about renamed notes.txt' });
+    const step = await openStep(page, 'renamed notes.txt');
     const location =
       side === 'old'
         ? 'original notes.txt · Old line 10'
@@ -975,12 +977,13 @@ for (const side of ['old', 'new'] as const) {
       .getByRole('region', { name: 'Walkthrough status', exact: true })
       .getByRole('status');
     const stale = status.filter({ hasText: 'Behind the current work' });
-    await expect.element(stale).toBeVisible();
     await show.click();
     await expect.element(qualifiedLine).toBeVisible();
     await expect
       .element(step.getByText('Rule in the current worktree', { exact: true }))
       .not.toBeInTheDocument();
+    await openScreen(page, 'Overview');
+    await expect.element(stale).toBeVisible();
     await repo.write(SCENARIO, 'hold');
     await page
       .getByRole('button', { name: 'Update walkthrough', exact: true })
@@ -995,6 +998,7 @@ for (const side of ['old', 'new'] as const) {
     await expect.element(stale).not.toBeInTheDocument();
     await expect.poll(savedId).toBeTypeOf('string');
     await expect.poll(savedId).not.toBe(firstRunId);
+    await openStep(page, 'renamed notes.txt');
     await expect
       .element(
         step.getByRole('button', {
@@ -1034,62 +1038,14 @@ test('a long walkthrough loads code when a distant step diff is opened', async (
   await page
     .getByRole('button', { name: 'Write walkthrough', exact: true })
     .click();
-  await page
-    .getByRole('article', { name: /step-01\.md/ })
-    .getByRole('button', { name: /^Full diff of this step/ })
-    .click();
-  const distantStep = page.getByRole('article', { name: /step-30\.md/ });
-  const distantDiff = distantStep.getByRole('button', {
-    name: /^Full diff of this step/,
-  });
-  await expect.element(distantDiff).toHaveAttribute('aria-expanded', 'false');
+  const distantStep = await openStep(page, 'step-30.md');
   await expect
     .element(distantStep.getByText('Step 30 line 1', { exact: true }))
     .not.toBeInTheDocument();
-  await distantDiff.click();
+  await showView(distantStep, /^Full diff/);
   await expect
     .element(distantStep.getByText('Step 30 line 1', { exact: true }))
     .toBeVisible();
-});
-
-test('a newly visible distant step keeps its diff collapsed until opened', async ({
-  repo,
-  codingTool,
-  render,
-}) => {
-  await browserPage.viewport(1280, 896);
-  try {
-    await repo.branch('wide-base');
-    await repo.branch('wide-feature');
-    await repo.switch('wide-feature');
-    for (let file = 1; file <= 26; file += 1) {
-      const name = String(file).padStart(2, '0');
-      await repo.write(`wide-${name}.md`, `Wide ${name} line\n`);
-    }
-    await repo.commit('Add many small step files');
-    await codingTool.install();
-    const app = await render.route('/?base=refs%2Fheads%2Fwide-base');
-    const page = app.page;
-    await page
-      .getByRole('button', { name: 'Write walkthrough', exact: true })
-      .click();
-    const distantStep = page.getByRole('article', { name: /wide-26\.md/ });
-    const distantDiff = distantStep.getByRole('button', {
-      name: /^Full diff of this step/,
-    });
-    await expect.element(distantDiff).toHaveAttribute('aria-expanded', 'false');
-    await browserPage.viewport(1280, 30000);
-    await expect.element(distantDiff).toBeInViewport();
-    await expect
-      .element(distantStep.getByText('Wide 26 line', { exact: true }))
-      .not.toBeInTheDocument();
-    await distantDiff.click();
-    await expect
-      .element(distantStep.getByText('Wide 26 line', { exact: true }))
-      .toBeVisible();
-  } finally {
-    await browserPage.viewport(414, 896);
-  }
 });
 
 test('Review draws the changed files in view, the rest as the developer scrolls, and keeps unsent comment text', async ({

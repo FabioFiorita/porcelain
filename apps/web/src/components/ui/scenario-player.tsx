@@ -5,13 +5,13 @@ import { cn } from '@/shared/lib/utils';
 
 const MOMENT_MS = 2600;
 
-type ScenarioPlayerOptions = { moments?: number };
+type ScenarioPlayerOptions = { moments?: number; opensAt?: number };
 
 const scenarioPlayer = definePrimitive({
   name: 'scenario-player',
-  options: { moments: 'number' },
-  state: (_options: ScenarioPlayerOptions) => ({
-    current: 0,
+  options: { moments: 'number', opensAt: 'number' },
+  state: (options: ScenarioPlayerOptions) => ({
+    current: options.opensAt ?? 0,
     playing: false,
     focused: null as string | null,
   }),

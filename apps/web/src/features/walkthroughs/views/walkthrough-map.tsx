@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   changeMapColumns,
+  plainText,
   type ChangeMap,
   type ChangeMapCard,
 } from '@porcelain/client/walkthroughs/rules';
@@ -83,18 +84,11 @@ function Card({
         <span className="min-w-0 flex-1 text-ui font-semibold text-pretty">
           <RichText text={card.title} />
         </span>
-        {card.step && (
-          <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-            Step {card.step}
-          </span>
-        )}
       </span>
       {card.kind === 'worry' && (
         <span className="text-caption font-medium text-warn">Worth a look</span>
       )}
-      <span className="text-ui text-pretty text-foreground-2">
-        <RichText text={card.text} />
-      </span>
+      <span className="sr-only">{plainText(card.text)}</span>
       {leadsTo.length > 0 && (
         <span className="sr-only">Leads to {leadsTo.join(', ')}</span>
       )}
@@ -134,53 +128,73 @@ export function WalkthroughMap({
           if (active === null) return 'none';
           return near.has(id) ? 'lit' : 'dim';
         };
+        const shown = map.cards.find((card) => card.id === active);
         return (
-          <div
-            ref={frame}
-            className="relative grid gap-x-10 gap-y-6 @3xl:grid-flow-col @3xl:auto-cols-fr"
-          >
-            <svg
-              aria-hidden
-              className="pointer-events-none absolute inset-0 hidden size-full overflow-visible @3xl:block"
+          <>
+            <div
+              ref={frame}
+              className="relative grid gap-x-10 gap-y-6 @3xl:grid-flow-col @3xl:auto-cols-fr"
             >
-              {links.map(({ from, to, path }) => {
-                const lit = from === active || to === active;
-                return (
-                  <path
-                    key={`${from}:${to}`}
-                    d={path}
-                    fill="none"
-                    className={cn(
-                      'transition-opacity',
-                      lit ? 'stroke-foreground' : 'stroke-muted-foreground/50',
-                      active !== null && !lit && 'opacity-25',
-                    )}
-                    strokeWidth={1.25}
-                  />
-                );
-              })}
-            </svg>
-            {columns.map((column) => (
-              <section key={column.title} className="flex flex-col gap-2">
-                <h2 className="text-caption font-medium text-muted-foreground">
-                  {column.title}
-                </h2>
-                <div className="flex flex-1 flex-col justify-center gap-4">
-                  {column.cards.map((card) => (
-                    <Card
-                      key={card.id}
-                      card={card}
-                      first={card.id === first}
-                      emphasis={emphasisOf(card.id)}
-                      leadsTo={map.links
-                        .filter((link) => link.from === card.id)
-                        .map((link) => title(link.to))}
+              <svg
+                aria-hidden
+                className="pointer-events-none absolute inset-0 hidden size-full overflow-visible @3xl:block"
+              >
+                {links.map(({ from, to, path }) => {
+                  const lit = from === active || to === active;
+                  return (
+                    <path
+                      key={`${from}:${to}`}
+                      d={path}
+                      fill="none"
+                      className={cn(
+                        'transition-opacity',
+                        lit
+                          ? 'stroke-foreground'
+                          : 'stroke-muted-foreground/50',
+                        active !== null && !lit && 'opacity-25',
+                      )}
+                      strokeWidth={1.25}
                     />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+                  );
+                })}
+              </svg>
+              {columns.map((column) => (
+                <section key={column.title} className="flex flex-col gap-2">
+                  <h2 className="text-caption font-medium text-muted-foreground">
+                    {column.title}
+                  </h2>
+                  <div className="flex flex-1 flex-col justify-center gap-4">
+                    {column.cards.map((card) => (
+                      <Card
+                        key={card.id}
+                        card={card}
+                        first={card.id === first}
+                        emphasis={emphasisOf(card.id)}
+                        leadsTo={map.links
+                          .filter((link) => link.from === card.id)
+                          .map((link) => title(link.to))}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            <p
+              aria-hidden
+              className="mt-5 min-h-12 max-w-reading text-ui text-pretty text-muted-foreground"
+            >
+              {shown ? (
+                <>
+                  <span className="text-foreground-2">
+                    <RichText text={shown.text} />
+                  </span>
+                  {shown.step && ` Step ${shown.step}.`}
+                </>
+              ) : (
+                'Point at a card to read more. Press it to open its step.'
+              )}
+            </p>
+          </>
         );
       }}
     </LinkedCards>

@@ -124,7 +124,12 @@ function walkthroughContent(files: readonly string[], outcome: string) {
     summary:
       'The sample now carries `notes` beside its code, so a reader sees why.',
     care: { level: 'light', why: 'Only the sample changes.' },
-    headsUp: ['The glossary is kept by hand for now.'],
+    headsUp: [
+      {
+        title: 'The glossary is kept by hand',
+        text: 'Nothing checks that its terms are still used.',
+      },
+    ],
     map: {
       cards: [
         {

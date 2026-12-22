@@ -1,8 +1,8 @@
 import { Context, Effect, Layer } from 'effect';
+import { notForReview } from '@porcelain/walkthroughs/rules';
 import { ReadInventoryUseCasePort } from '../../ports/read-inventory-use-case-port.ts';
 import { ListProjectPullRequestsUseCasePort } from '../../ports/list-project-pull-requests-use-case-port.ts';
 import { QueueWalkthroughUseCasePort } from '../../ports/queue-walkthrough-use-case-port.ts';
-const NOT_FOR_REVIEW = /\bnot for review\b/i;
 
 export class PollAutomaticWalkthroughsUseCase extends Context.Service<
   PollAutomaticWalkthroughsUseCase,
@@ -35,7 +35,7 @@ export class PollAutomaticWalkthroughsUseCase extends Context.Service<
                 if (
                   pull.state !== 'open' ||
                   pull.draft ||
-                  NOT_FOR_REVIEW.test(pull.title)
+                  notForReview(pull.title)
                 )
                   continue;
                 const worktree = project.worktrees.find(

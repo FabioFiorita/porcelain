@@ -78,6 +78,11 @@ const careSchema = Schema.Struct({
   level: Schema.Literals(['light', 'normal', 'close']),
   why: Schema.String,
 });
+const headsUpSchema = Schema.Struct({
+  title: Schema.String,
+  text: Schema.String,
+});
+type HeadsUp = typeof headsUpSchema.Type;
 const pictureSchema = Schema.Struct({
   assetId: Schema.String,
   label: Schema.String,
@@ -110,8 +115,9 @@ export const walkthroughContentSchema = Schema.Struct({
   outcome: Schema.Literals(['needs_you', 'worth_knowing', 'nothing']),
   title: Schema.String,
   summary: Schema.String,
+  story: Schema.optional(Schema.String),
   care: Schema.optional(careSchema),
-  headsUp: Schema.optional(Schema.Array(Schema.String)),
+  headsUp: Schema.optional(Schema.Array(headsUpSchema)),
   pictures: Schema.optional(Schema.Array(pictureSchema)),
   map: Schema.optional(changeMapSchema),
   growth: Schema.Array(
@@ -126,6 +132,7 @@ export const walkthroughContentSchema = Schema.Struct({
     Schema.Struct({
       title: Schema.String,
       explanation: Schema.String,
+      detail: Schema.optional(Schema.String),
       paths: Schema.optional(Schema.Array(Schema.String)),
       choice: Schema.optional(choiceSchema),
       watch: Schema.optional(Schema.String),
@@ -262,7 +269,7 @@ export type WalkthroughEvidence = {
   readonly body: string;
   readonly checks: WalkthroughChecks | undefined;
   readonly assets: readonly EvidenceAsset[];
-  readonly facts?: readonly string[] | undefined;
+  readonly facts?: readonly HeadsUp[] | undefined;
 };
 
 export const walkthroughSettingsSchema = Schema.Struct({

@@ -57,13 +57,18 @@ export const sampleWalkthroughDraft: WalkthroughDraft = {
   outcome: 'needs_you',
   title: 'Find notes by title',
   summary:
-    'People could only scroll to find a note, and long lists hid the one they wanted. Now they type part of a title and see the matches with a count above them. An empty search still shows every note, and that call is yours.',
+    'People can now type part of a title and see the matching notes, with a count above them.',
+  story:
+    'Until now the only way to find a note was to scroll, and long lists hid the one they wanted. Titles are matched in any case. An empty search still shows every note, and that call is yours.',
   care: {
     level: 'normal',
     why: 'Nothing is saved or deleted, but every search goes through one small function.',
   },
   headsUp: [
-    'Everything here is already inside #12 (Search inside notes). Merging that one brings this in too.',
+    {
+      title: 'Already inside #12',
+      text: '#12 is “Search inside notes”. Merging that one brings all of this in too.',
+    },
   ],
   pictures: [
     {
@@ -132,8 +137,9 @@ export const sampleWalkthroughDraft: WalkthroughDraft = {
   stops: [
     {
       title: 'Choose the empty search behavior',
-      explanation:
-        'Search matches a title when it contains the query. An empty query currently returns every note.',
+      explanation: 'With nothing typed, the search keeps every note.',
+      detail:
+        '`findNotes` keeps a title when it contains the query, and every title contains an empty text. Nothing special was written for this case.',
       choice: {
         by: 'you',
         text: 'Search titles only, not the text of each note.',
@@ -217,8 +223,9 @@ export const sampleWalkthroughDraft: WalkthroughDraft = {
     },
     {
       title: 'Describe the result count',
-      explanation:
-        'The result label lives separately from matching so presentation can change without changing which notes appear.',
+      explanation: 'The page counts the matches before it lists them.',
+      detail:
+        '`resultLabel` writes the words and `findNotes` does the matching, so the wording can change without changing which notes appear.',
       choice: {
         by: 'agent',
         text: 'Keep the wording in its own file instead of inside the view.',

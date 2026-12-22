@@ -282,7 +282,7 @@ it('keeps map cards and pictures that point at something real, and leads with fa
     {
       ...content,
       stops: [stop('One owner')],
-      headsUp: ['Soon replaced.'],
+      headsUp: [{ title: 'Soon replaced', text: 'By another change.' }],
       pictures: [
         { assetId: 'before', label: 'Screen', shows: 'The screen' },
         { assetId: 'invented', label: 'Fake', shows: 'Nothing' },
@@ -296,9 +296,15 @@ it('keeps map cards and pictures that point at something real, and leads with fa
       },
     },
     job,
-    { ...evidence, facts: ['Already inside #2.'] },
+    {
+      ...evidence,
+      facts: [{ title: 'Already inside #2', text: 'It brings this in.' }],
+    },
   );
-  expect(result.headsUp).toEqual(['Already inside #2.', 'Soon replaced.']);
+  expect(result.headsUp?.map(({ title }) => title)).toEqual([
+    'Already inside #2',
+    'Soon replaced',
+  ]);
   expect(result.pictures?.map(({ assetId }) => assetId)).toEqual(['before']);
   expect(result.map?.cards.map(({ step }) => step)).toEqual([1, undefined]);
   expect(result.map?.links).toEqual([{ from: 'a', to: 'b' }]);

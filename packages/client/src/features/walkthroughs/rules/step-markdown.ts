@@ -139,6 +139,7 @@ export function stepMarkdown(input: {
     locator(input.run),
     '',
     stop.explanation.trim(),
+    ...(stop.detail ? ['', stop.detail.trim()] : []),
     ...(stop.watch ? ['', `Watch for: ${stop.watch.trim()}`] : []),
     ...(stop.untested ? ['', `Not tested: ${stop.untested.trim()}`] : []),
   ];

@@ -8,6 +8,7 @@ import {
 } from '@porcelain/reviews/rules';
 import { EvidenceReader } from '@porcelain/walkthroughs/ports';
 import { WalkthroughFailedError } from '@porcelain/walkthroughs/errors';
+import { notForReview } from '@porcelain/walkthroughs/rules';
 import { captureGitPlatform } from '@porcelain/git/discovery';
 import { isHistoryAncestor } from '@porcelain/git/history';
 import type { Limits } from '../../config/limits.ts';
@@ -200,6 +201,7 @@ export const githubEvidenceReaderLayer = (limits: Limits['git']) =>
                         (other) =>
                           other.number !== number &&
                           other.headRefName !== branch &&
+                          !notForReview(other.title) &&
                           other.isCrossRepository !== true,
                       )
                       .sort(
@@ -224,14 +226,22 @@ export const githubEvidenceReaderLayer = (limits: Limits['git']) =>
               containing.length === 0
                 ? []
                 : [
-                    `Everything here is already inside ${containing
-                      .slice(0, OTHER_PULLS_SHOWN)
-                      .map((other) => `#${other.number} (${other.title})`)
-                      .join(', ')}${
-                      containing.length > OTHER_PULLS_SHOWN
-                        ? ` and ${containing.length - OTHER_PULLS_SHOWN} more`
-                        : ''
-                    }. Merging one of those brings this in too.`,
+                    {
+                      title: `Already inside ${containing
+                        .slice(0, OTHER_PULLS_SHOWN)
+                        .map((other) => `#${other.number}`)
+                        .join(', ')}${
+                        containing.length > OTHER_PULLS_SHOWN
+                          ? ` and ${containing.length - OTHER_PULLS_SHOWN} more`
+                          : ''
+                      }`,
+                      text: `${containing
+                        .slice(0, OTHER_PULLS_SHOWN)
+                        .map((other) => `#${other.number} is “${other.title}”.`)
+                        .join(
+                          ' ',
+                        )} Merging one of those brings all of this in too.`,
+                    },
                   ];
             return { title: pr.title, body: pr.body, checks, assets, facts };
           },

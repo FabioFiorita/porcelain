@@ -82,6 +82,7 @@ export type WalkthroughStop = {
   readonly paths?: readonly string[];
   readonly title: string;
   readonly explanation: string;
+  readonly detail?: string | undefined;
   readonly choice?: WireStop['choice'];
   readonly watch?: string | undefined;
   readonly untested?: string | undefined;
@@ -136,18 +137,23 @@ function readScenario(block: Scenario, position: number): StepScenario {
   };
 }
 
+function firstDifference(
+  { before, after }: StepScenario,
+  fields: readonly ('who' | 'does' | 'result' | 'state')[],
+) {
+  const index = after.findIndex((moment, position) => {
+    const other = before[position];
+    return fields.some((field) => other?.[field] !== moment[field]);
+  });
+  return index === -1 ? undefined : index;
+}
+
 export function scenarioParting(scenario: StepScenario): number | undefined {
   if (scenario.before.length === 0) return undefined;
-  const parting = scenario.after.findIndex((moment, index) => {
-    const other = scenario.before[index];
-    return (
-      other === undefined ||
-      other.who !== moment.who ||
-      other.does !== moment.does ||
-      other.state !== moment.state
-    );
-  });
-  return parting === -1 ? undefined : parting;
+  return (
+    firstDifference(scenario, ['who', 'does', 'result']) ??
+    firstDifference(scenario, ['state'])
+  );
 }
 
 function readDiagram(block: Diagram, position: number): StepDiagram {
@@ -168,6 +174,7 @@ function readDiagram(block: Diagram, position: number): StepDiagram {
 export function readStop({
   title,
   explanation,
+  detail,
   blocks,
   paths,
   choice,
@@ -249,6 +256,7 @@ export function readStop({
   return {
     title,
     explanation,
+    detail,
     ...(paths ? { paths } : {}),
     choice,
     watch,

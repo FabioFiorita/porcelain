@@ -49,6 +49,9 @@ export {
   careLabel,
   changeMapColumns,
   choiceLabel,
+  nextScreenLabel,
+  screenPlace,
+  stepViews,
   type ChangeMap,
   type ChangeMapCard,
 } from './guide.ts';
