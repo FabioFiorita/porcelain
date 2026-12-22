@@ -133,11 +133,11 @@ export function WalkthroughMap({
           <>
             <div
               ref={frame}
-              className="relative grid gap-x-10 gap-y-6 @3xl:grid-flow-col @3xl:auto-cols-fr"
+              className="relative grid gap-x-8 gap-y-6 @xl:grid-flow-col @xl:auto-cols-fr"
             >
               <svg
                 aria-hidden
-                className="pointer-events-none absolute inset-0 hidden size-full overflow-visible @3xl:block"
+                className="pointer-events-none absolute inset-0 hidden size-full overflow-visible @xl:block"
               >
                 {links.map(({ from, to, path }) => {
                   const lit = from === active || to === active;
