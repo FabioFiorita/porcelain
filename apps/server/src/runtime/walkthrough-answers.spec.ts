@@ -44,7 +44,7 @@ const ready: WalkthroughJob = {
     contentTreeOid: 'a'.repeat(40),
     includesUncommitted: false,
     headOid: 'b'.repeat(40),
-    writer: { provider: 'claude', model: 'claude-opus-5-5', effort: 'high' },
+    writer: { provider: 'claude', model: 'opus', effort: 'high' },
     sessionId: 'writer-session',
     createdAt: '2026-11-09T00:00:00.000Z',
     state: { status: 'queued' },
@@ -122,7 +122,7 @@ async function fixture(
                   Effect.succeed([
                     {
                       provider: 'claude',
-                      model: 'claude-opus-5-5',
+                      model: 'opus',
                       label: 'Opus',
                       efforts: ['high'],
                       defaultEffort: 'high',
