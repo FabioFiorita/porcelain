@@ -7,7 +7,6 @@ import { TranscriptReader } from '@porcelain/walkthroughs/ports';
 import { filesystemTranscriptReaderLayer } from './filesystem-transcript-reader.ts';
 
 const worktree = '/repo/worktree';
-const separator = '\n\n---\n\n';
 const claudeSession = '.claude/projects/-repo-worktree/session.jsonl';
 const codexSession = '.codex/sessions/2026/01/01';
 
@@ -25,14 +24,23 @@ async function readTranscript(
     return await Effect.runPromise(
       Effect.gen(function* () {
         const reader = yield* TranscriptReader;
-        return yield* reader.read(worktree, profile);
-      }).pipe(Effect.provide(filesystemTranscriptReaderLayer(home))),
+        return yield* reader.read(
+          {
+            worktreePath: worktree,
+            branch: 'feat/header',
+            pullRequest: { owner: 'acme', repo: 'shop', number: 71 },
+          },
+          profile,
+        );
+      }).pipe(Effect.provide(filesystemTranscriptReaderLayer(home, {}))),
     );
   } finally {
     await rm(home, { recursive: true, force: true });
   }
 }
 
+const texts = (messages: Awaited<ReturnType<typeof readTranscript>>) =>
+  messages.map((message) => message.text);
 const jsonl = (entries: readonly unknown[]) =>
   entries.map((entry) => JSON.stringify(entry)).join('\n');
 const meta = (cwd: string, source: unknown = 'cli') => ({
@@ -58,7 +66,7 @@ const modern = (id: string, ...texts: string[]) => ({
   },
 });
 
-it('reads only Claude user text from the exact worktree, skipping sidechains, meta, tool results and session scaffolding', async () => {
+it('skips sidechains, meta, tool results and session scaffolding in a worktree conversation', async () => {
   const entry = {
     type: 'user',
     cwd: worktree,
@@ -67,7 +75,6 @@ it('reads only Claude user text from the exact worktree, skipping sidechains, me
   const transcript = await readTranscript({
     [claudeSession]: jsonl([
       entry,
-      { ...entry, cwd: '/repo/other' },
       { ...entry, isMeta: true },
       { ...entry, isSidechain: true },
       { ...entry, type: 'assistant' },
@@ -83,10 +90,10 @@ it('reads only Claude user text from the exact worktree, skipping sidechains, me
       { ...entry, message: { content: '<task-notification>agent output' } },
     ]),
   });
-  expect(transcript).toBe(`Keep it simple${separator}Use the short label`);
+  expect(texts(transcript)).toEqual(['Keep it simple']);
 });
 
-it('reads modern Codex user text from the exact worktree and skips marked orchestration messages', async () => {
+it('tells the developer from another agent in Codex conversations of the exact worktree', async () => {
   const nonUser = modern('assistant', 'Assistant output');
   const incomplete = modern('started', 'Incomplete user input');
   const transcript = await readTranscript({
@@ -131,9 +138,11 @@ it('reads modern Codex user text from the exact worktree and skips marked orches
       modern('other', 'Other worktree'),
     ]),
   });
-  expect(transcript).toBe(
-    `Use blue for the header.${separator}Keep the footer.`,
-  );
+  expect(transcript.map(({ speaker, text }) => [speaker, text])).toEqual([
+    ['developer', 'Use blue for the header.'],
+    ['brief', 'Paint it green.'],
+    ['developer', 'Keep the footer.'],
+  ]);
 });
 
 it('keeps Codex user input after more than two megabytes of unrelated events', async () => {
@@ -149,12 +158,13 @@ it('keeps Codex user input after more than two megabytes of unrelated events', a
       modern('follow-up', 'Keep the footer.'),
     ]),
   });
-  expect(transcript).toBe(
-    `Use blue for the header.${separator}Keep the footer.`,
-  );
+  expect(texts(transcript)).toEqual([
+    'Use blue for the header.',
+    'Keep the footer.',
+  ]);
 });
 
-it('combines matching legacy and modern records once while keeping requests repeated in separate Codex turns', async () => {
+it('keeps a request once however many records and turns repeat it', async () => {
   const text = 'Use blue for the header.';
   const transcript = await readTranscript({
     [`${codexSession}/session.jsonl`]: jsonl([
@@ -176,39 +186,88 @@ it('combines matching legacy and modern records once while keeping requests repe
       modern('follow-up', 'Keep the footer.'),
     ]),
   });
-  expect(transcript).toBe(
-    [text, text, text, 'Keep the footer.'].join(separator),
-  );
+  expect(texts(transcript)).toEqual([text, 'Keep the footer.']);
 });
 
-it('preserves the line, message and transcript limits and skips malformed or missing transcripts', async () => {
-  const messages = Array.from({ length: 20 }, () => legacy('x'.repeat(6500)));
-  const transcript = await readTranscript({
-    [`${codexSession}/session.jsonl`]: `{\n{}\n${jsonl([
-      meta(worktree),
-      legacy('y'.repeat(256000)),
-      ...messages,
-    ])}`,
-  });
-  expect(transcript).toBe(
-    Array.from({ length: 7 }, () => 'x'.repeat(6000))
-      .join(separator)
-      .slice(0, 40000),
+it('stays within its budget, cuts long messages and skips malformed or missing conversations', async () => {
+  const messages = Array.from({ length: 20 }, (_, index) =>
+    legacy(`${index} ${'x'.repeat(6500)}`),
   );
-  expect(await readTranscript({})).toBe('');
+  const transcript = await readTranscript({
+    [`${codexSession}/session.jsonl`]: `{\n{}\n${jsonl([meta(worktree), ...messages])}`,
+  });
+  const lengths = transcript.map((message) => message.text.length);
+  expect(Math.max(...lengths)).toBe(6001);
+  expect(lengths.reduce((sum, length) => sum + length, 0)).toBeLessThanOrEqual(
+    60_000,
+  );
+  expect(await readTranscript({})).toEqual([]);
+});
+
+const said = (type: 'user' | 'assistant', content: string, minute: number) => ({
+  type,
+  cwd: '/repo/main',
+  timestamp: `2026-01-01T10:${minute}:00.000Z`,
+  message: { content: [{ type: 'text', text: content }] },
+});
+
+it('finds the pull request in conversations held elsewhere and never credits an agent’s words to the developer', async () => {
+  const transcript = await readTranscript({
+    '.claude/projects/-repo-main/orchestrator.jsonl': jsonl([
+      said('user', 'Plan the week', 10),
+      said('assistant', 'Should the header stay blue?', 11),
+      said(
+        'user',
+        '[assistant-quote-1]\n\n<assistant_citations>\n[{"id":"assistant-quote-1","citation":{"text":"stay blue?","comment":"Yes, blue. https://github.com/acme/shop/pull/71"}}]\n</assistant_citations>',
+        12,
+      ),
+      said('assistant', 'Merged #710.', 13),
+      said('user', 'Good', 14),
+      said(
+        'user',
+        '[T3 Code: scheduled task "x" sent this prompt, not the user typing in this chat.]\n\nCheck #71 again',
+        15,
+      ),
+      said('assistant', '#71 is ready to merge.', 16),
+      {
+        type: 'attachment',
+        timestamp: '2026-01-01T10:17:00.000Z',
+        attachment: {
+          type: 'queued_command',
+          commandMode: 'prompt',
+          prompt: 'Hold it until Monday',
+        },
+      },
+    ]),
+    '.claude/projects/-repo-main/unrelated.jsonl': jsonl([
+      said('user', 'Fix #71 in another repository', 10),
+    ]),
+  });
+  expect(transcript.map(({ speaker, text }) => [speaker, text])).toEqual([
+    ['agent', 'Should the header stay blue?'],
+    [
+      'developer',
+      "(about the agent's words “stay blue?”) Yes, blue. https://github.com/acme/shop/pull/71",
+    ],
+    ['brief', 'Check #71 again'],
+    ['agent', '#71 is ready to merge.'],
+    ['developer', 'Hold it until Monday'],
+  ]);
 });
 
 it('reads only the selected profile’s coding conversation for the same worktree', async () => {
   const message = (content: string) =>
     jsonl([{ type: 'user', cwd: worktree, message: { content } }]);
   expect(
-    await readTranscript(
-      {
-        [claudeSession]: message('Personal conversation'),
-        '.claude-work/projects/-repo-worktree/session.jsonl':
-          message('Work conversation'),
-      },
-      { provider: 'claude', home: '~/.claude-work' },
+    texts(
+      await readTranscript(
+        {
+          [claudeSession]: message('Personal conversation'),
+          '.claude-work/projects/-repo-worktree/session.jsonl':
+            message('Work conversation'),
+        },
+        { provider: 'claude', home: '~/.claude-work' },
+      ),
     ),
-  ).toBe('Work conversation');
+  ).toEqual(['Work conversation']);
 });

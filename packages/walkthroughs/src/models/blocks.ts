@@ -62,6 +62,10 @@ const diagramLinesSchema = Schema.Struct({
   start: Schema.Int,
   end: Schema.Int,
 });
+const anchorSchema = Schema.Struct({
+  path: Schema.String,
+  lines: Schema.optional(diagramLinesSchema),
+});
 const diagramNodeSchema = Schema.Struct({
   id: Schema.String,
   label: Schema.String,
@@ -81,12 +85,7 @@ const diagramNodeSchema = Schema.Struct({
   mark: Schema.optional(
     Schema.Literals(['added', 'changed', 'removed', 'unchanged']),
   ),
-  anchor: Schema.optional(
-    Schema.Struct({
-      path: Schema.String,
-      lines: Schema.optional(diagramLinesSchema),
-    }),
-  ),
+  anchor: Schema.optional(anchorSchema),
 });
 const diagramEdgeSchema = Schema.Struct({
   from: Schema.String,
@@ -102,6 +101,20 @@ const diagramSchema = Schema.Struct({
   edges: Schema.Array(diagramEdgeSchema),
 });
 
+const momentSchema = Schema.Struct({
+  who: Schema.String,
+  does: Schema.String,
+  state: Schema.optional(Schema.String),
+  result: Schema.optional(Schema.Literals(['good', 'bad'])),
+  anchor: Schema.optional(anchorSchema),
+});
+const scenarioSchema = Schema.Struct({
+  kind: Schema.Literal('scenario'),
+  title: Schema.String,
+  before: Schema.Array(momentSchema),
+  after: Schema.Array(momentSchema),
+});
+
 export const walkthroughBlockRequestSchema = Schema.Union([
   diffExcerptSchema,
   imagesSchema,
@@ -109,6 +122,7 @@ export const walkthroughBlockRequestSchema = Schema.Union([
   checksRequestSchema,
   walkthroughCalloutSchema,
   diagramSchema,
+  scenarioSchema,
 ]);
 
 export const walkthroughBlockSchema = Schema.Union([
@@ -125,6 +139,7 @@ export const walkthroughBlockSchema = Schema.Union([
   }),
   walkthroughCalloutSchema,
   diagramSchema,
+  scenarioSchema,
 ]);
 export type WalkthroughBlock = typeof walkthroughBlockSchema.Type;
 export type WalkthroughBlockRequest = typeof walkthroughBlockRequestSchema.Type;

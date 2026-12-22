@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
+  careLabel,
   failureCopy,
   foldedGrowth,
   foldedNotSaid,
@@ -49,7 +50,9 @@ import {
   WalkthroughFailureLine,
   WalkthroughStatus,
 } from './walkthrough-status';
-import { Briefing, scrollToTarget } from './walkthrough-briefing';
+import { Briefing, scrollToTarget, stepId } from './walkthrough-briefing';
+import { WalkthroughMap } from './walkthrough-map';
+import { WalkthroughPictures } from './walkthrough-evidence';
 import { CommentsSummary } from '@/features/comments/index';
 import {
   WalkthroughSteps,
@@ -125,6 +128,45 @@ function Headline({ content }: { content: WalkthroughContent }) {
     <h1 className="max-w-reading text-subpage-title font-semibold text-balance @3xl:text-page-title">
       <RichText text={content.title.replace(/\.$/, '')} />
     </h1>
+  );
+}
+
+function Care({ care }: { care: NonNullable<WalkthroughContent['care']> }) {
+  return (
+    <p className="max-w-reading text-ui text-pretty text-foreground-2">
+      <span
+        className={cn(
+          'font-medium text-foreground',
+          care.level === 'close' && 'text-warn',
+        )}
+      >
+        {careLabel(care)}.
+      </span>{' '}
+      <RichText text={care.why} />
+    </p>
+  );
+}
+
+function HeadsUp({ notes }: { notes: readonly string[] }) {
+  return (
+    <section
+      aria-labelledby="walkthrough-heads-up"
+      className="flex flex-col gap-1.5 rounded-lg border border-warn/40 px-4 py-3"
+    >
+      <h2
+        id="walkthrough-heads-up"
+        className="text-caption font-medium text-warn"
+      >
+        Before you spend time here
+      </h2>
+      <ul className="flex max-w-reading flex-col gap-1.5 text-ui">
+        {notes.map((note) => (
+          <li key={note} className="text-pretty">
+            <RichText text={note} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -332,6 +374,7 @@ function Written({
       <p className="max-w-reading text-lead text-pretty text-foreground-2">
         <RichText text={content.summary} />
       </p>
+      {content.care && <Care care={content.care} />}
       {status}
     </header>
   );
@@ -363,16 +406,21 @@ function Written({
   return (
     <Column>
       {header}
-      <Briefing
-        run={run}
-        content={content}
-        owner={owner}
-        pull={pull}
-        notSaid={notSaid}
-        onJump={scrollToTarget}
-        comments={<CommentsSummary owner={props} />}
-        scope={{ uncommitted: code.uncommitted, uncovered }}
-      />
+      {content.headsUp && <HeadsUp notes={content.headsUp} />}
+      {content.map && (
+        <WalkthroughMap
+          map={content.map}
+          onOpen={(step) => scrollToTarget(stepId(step))}
+        />
+      )}
+      {content.pictures && (
+        <WalkthroughPictures
+          scope={props.scope}
+          context={props.context}
+          run={run}
+          pictures={content.pictures}
+        />
+      )}
       {content.growth.length > 0 && <Growth content={content} />}
       <WalkthroughSteps
         content={content}
@@ -386,6 +434,16 @@ function Written({
         decision={decision}
         pull={pull}
         onJump={scrollToTarget}
+      />
+      <Briefing
+        run={run}
+        content={content}
+        owner={owner}
+        pull={pull}
+        notSaid={notSaid}
+        onJump={scrollToTarget}
+        comments={<CommentsSummary owner={props} />}
+        scope={{ uncommitted: code.uncommitted, uncovered }}
       />
       <EarlierComments
         owner={owner}

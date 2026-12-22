@@ -105,16 +105,6 @@ function pause(ms: number): void {
 }
 
 function walkthroughContent(files: readonly string[], outcome: string) {
-  if (outcome === 'nothing')
-    return {
-      outcome: 'nothing',
-      title: 'A small routine change',
-      summary: 'Nothing here needs a reader.',
-      growth: [],
-      stops: [],
-      onlyInTranscript: [],
-      stillUnclear: [],
-    };
   const groups =
     outcome === 'grouped'
       ? [files.slice(0, 2), ...files.slice(2).map((path) => [path])]
@@ -133,13 +123,26 @@ function walkthroughContent(files: readonly string[], outcome: string) {
     title: 'Teach the sample to explain itself',
     summary:
       'The sample now carries `notes` beside its code, so a reader sees why.',
-    growth: [
-      { change: 'added', what: 'Notes', note: 'The reader sees them first.' },
-      { change: 'changed', what: 'Readme', note: 'It links the notes.' },
-      { change: 'removed', what: 'Old hint', note: 'Nothing used it.' },
-      { change: 'added', what: 'Glossary', note: 'Terms live in one place.' },
-      { change: 'added', what: 'Changelog', note: 'Kept by hand for now.' },
-    ],
+    care: { level: 'light', why: 'Only the sample changes.' },
+    headsUp: ['The glossary is kept by hand for now.'],
+    map: {
+      cards: [
+        {
+          id: 'why',
+          kind: 'cause',
+          title: 'The sample had no notes',
+          text: 'A reader could not see why it changed.',
+        },
+        {
+          id: 'notes',
+          kind: 'change',
+          title: 'Notes beside the code',
+          text: 'The reader sees them first.',
+          step: 1,
+        },
+      ],
+      links: [{ from: 'why', to: 'notes' }],
+    },
     stops: stops.map((paths, index) => ({
       title: `Step about \`${paths[0]}\``,
       explanation: 'A file changed here, and this explains why it did.',
@@ -188,11 +191,6 @@ function walkthroughContent(files: readonly string[], outcome: string) {
         },
       ],
     })),
-    onlyInTranscript: [
-      { point: 'Why notes exist.', answer: 'The owner asked for them.' },
-      { point: 'Why by hand.', answer: 'Tooling can wait.' },
-      { point: 'Why now.', answer: 'A release needs them.' },
-    ],
     stillUnclear: ['Whether the notes should move.', 'Who updates them.'],
   };
 }

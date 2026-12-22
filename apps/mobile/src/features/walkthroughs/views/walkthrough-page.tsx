@@ -70,6 +70,7 @@ import {
   type Jump,
 } from './walkthrough-briefing';
 import { CallDecision } from './walkthrough-decision';
+import { Care, GuideOpening, StopNotes } from './walkthrough-guide';
 import { WalkthroughMerge } from './walkthrough-merge';
 import { WalkthroughStanding } from './walkthrough-standing';
 import {
@@ -334,6 +335,7 @@ function StepSection({
         </Box>
       </Box>
       <RichText text={stop.explanation} />
+      <StopNotes stop={stop} />
       <CallPanels owner={owner} stop={stop} step={step} place={place} />
       <StepBlocks
         workspace={workspace}
@@ -458,6 +460,7 @@ function Written({
         pull={pull}
       />
       <RichText text={content.summary} />
+      {content.care ? <Care care={content.care} /> : null}
       <WalkthroughStatus
         run={progressRun}
         activity={activity}
@@ -484,15 +487,11 @@ function Written({
       {(jump, place, scroller) => (
         <>
           {header}
-          <Briefing
+          <GuideOpening
             workspace={workspace}
-            owner={owner}
             run={run}
             content={content}
-            pull={pull}
             jump={jump}
-            scope={content.outcome === 'nothing' ? undefined : scope}
-            onUncovered={seeChange}
           />
           {content.outcome !== 'nothing' && content.growth.length > 0 ? (
             <Growth content={content} />
@@ -511,6 +510,16 @@ function Written({
                   scroller={scroller}
                 />
               ))}
+          <Briefing
+            workspace={workspace}
+            owner={owner}
+            run={run}
+            content={content}
+            pull={pull}
+            jump={jump}
+            scope={content.outcome === 'nothing' ? undefined : scope}
+            onUncovered={seeChange}
+          />
           <EarlierComments
             owner={owner}
             titles={

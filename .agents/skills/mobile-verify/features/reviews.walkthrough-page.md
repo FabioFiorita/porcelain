@@ -23,7 +23,14 @@ selectors:
   - 'Publish review'
   - 'Shown in the before and after screenshots'
   - 'In this change'
-  - 'How the system grew'
+  - 'Before you spend time here'
+  - 'What changed'
+  - 'Worth a look'
+  - 'Watch for'
+  - 'Not tested'
+  - 'See how it was before'
+  - 'See how it is now'
+  - 'Different from here'
   - 'Mark decided'
   - 'Undo'
   - 'Decisions could not be read.'
@@ -78,7 +85,7 @@ api:
 
 # reviews.walkthrough-page
 
-The Walkthrough tab, the first of the four worktree tabs, shows the page a fresh agent wrote about the change. It reads like the web's Walkthrough: the meta line, the title and verdict, the merge status line (from the same shared rule as the pull request's Merge: "Ready to merge" or "Not ready to merge: <reasons>", or only "n calls open" when there is no pull request or its status cannot be read) with a "#n · Open" button that opens the pull request, the summary, then a one-line status (Saved · freshness, the writer, Update walkthrough, Writing log; the full stage list only while writing or after a failure), then the briefing "Before you merge" (Your call(s) with each call's step explanation, Checks when GitHub now disagrees with what was written, Verified, Scope, Not verified, Comments), "How the system grew", one section per step and, when the branch has a pull request, the merge footer. Each call sits in its step; its comparison table names each option once, as a column header, and while undecided the table's last row holds "Choose" under each column (accessible name "Choose <option>"), with "In this change" and what choosing means beneath it (or Mark decided when there is no comparison); each step carries its evidence (excerpts, diagrams, files, checks, screenshots), its draft comments, See the code, Comment, Copy (accessible name "Copy step N for an agent"; copies the same Markdown as the web's step copy; "Copied step" shows except on Android 13 and later, where the system shows its own copy notice) and Ask about this. Without a current-branch run, every worktree opens on Changes regardless of commits, with Walkthrough one tap away. The wording follows the web map [reviews.walkthrough-page](../../web-verify/features/reviews.walkthrough-page.md).
+The Walkthrough tab, the first of the four worktree tabs, shows the page a fresh agent wrote about the change. It reads like the web's Walkthrough: the meta line, the title and verdict, the merge status line (from the same shared rule as the pull request's Merge: "Ready to merge" or "Not ready to merge: <reasons>", or only "n calls open" when there is no pull request or its status cannot be read) with a "#n · Open" button that opens the pull request, the summary with its care line ("A light read.", "A normal read.", "Read this one closely."), then a one-line status (Saved · freshness, the writer, Update walkthrough, Writing log; the full stage list only while writing or after a failure), then "Before you spend time here", the change as rows under "Why", "What changed" and "What that means" (a row marked Step N scrolls there), pictures, one section per step, and the briefing "Before you merge" (Your call(s) with each call's step explanation, Checks when GitHub now disagrees with what was written, Verified, Scope, Not verified, Comments) and, when the branch has a pull request, the merge footer. Each call sits in its step; its comparison table names each option once, as a column header, and while undecided the table's last row holds "Choose" under each column (accessible name "Choose <option>"), with "In this change" and what choosing means beneath it (or Mark decided when there is no comparison); each step carries its evidence (excerpts, diagrams, files, checks, screenshots), its draft comments, See the code, Comment, Copy (accessible name "Copy step N for an agent"; copies the same Markdown as the web's step copy; "Copied step" shows except on Android 13 and later, where the system shows its own copy notice) and Ask about this. Without a current-branch run, every worktree opens on Changes regardless of commits, with Walkthrough one tap away. The wording follows the web map [reviews.walkthrough-page](../../web-verify/features/reviews.walkthrough-page.md).
 
 On tablets with at least 700 units of content width the steps sit beside the page: All changes with its count, By step with each step's file count and a Your call dot, then Not in the walkthrough yet. Empty step groups and their By step heading are hidden.
 
@@ -86,7 +93,7 @@ On tablets with at least 700 units of content width the steps sit beside the pag
 
 - The Walkthrough tab of the selected worktree (the app opens on it). With no run yet it shows one bordered bar, "Changes to review" with its scope ("1 commit · 1 file since main · 2 uncommitted", only the parts that exist), the writer button and Write walkthrough, over a "Branch" and an "Uncommitted" section (each only when it has files): All changes with its count, then each changed file, opening its diff. With no change since the base and no run it shows the one line "No changes to review." with a Files button.
 - The briefing's call rows, its Step N buttons and its screenshot row scroll to that call or step. A call row shows the attention label and question, a check and the chosen option once decided; the row label reads "x of y decided".
-- Each step draws its blocks in the writer's order under its explanation: an excerpt as `path · New line N`, the caption and the captured lines; a diagram as a framed drawing (it scrolls sideways when wider than the phone); a before/after pair as two thumbnails; files as rows with the writer's note that open the file on Branch (or Uncommitted when only local); checks as a card headed "Checks passing at <sha>" (failing, running), one row per check, "#N is now at <sha>" when the pull request moved. A step without evidence shows none.
+- Each step draws its blocks in the writer's order under its explanation: an excerpt as `path · New line N`, the caption and the captured lines; a diagram as a framed drawing (it scrolls sideways when wider than the phone); a before/after pair as two thumbnails; files as rows with the writer's note that open the file on Branch (or Uncommitted when only local); checks as a card headed "Checks passing at <sha>" (failing, running), one row per check, "#N is now at <sha>" when the pull request moved. A step without evidence shows none. A scenario is a list of moments with "See how it was before" / "See how it is now", "Different from here" where the two part, and "See the code" under a moment that cites lines. Under the explanation a step may say "You chose this" with your quoted words, "The agent chose this", "Watch for" and "Not tested".
 - Tap a diagram node: it is outlined, its neighbours and their edges stay lit, and below the diagram appear its facts and connections, its captured lines or Open file, its draft comments and "Comment on <node>", which opens [the comment sheet](reviews.comment.md). Tap it again to clear.
 - Comment (step) opens [the comment sheet](reviews.comment.md); a draft under a step or node has Edit comment (the same sheet) and Delete comment. Comments → Publish review opens [Publish review](reviews.publish-comments.md).
 - The writer button under the status (for example "Claude / Opus 5.5 · high") opens [the writer sheet](reviews.walkthrough-writer.md); the next Write, Update or Try again uses its choice.
@@ -94,7 +101,7 @@ On tablets with at least 700 units of content width the steps sit beside the pag
 
 ## Driving it with agent-device
 
-Preconditions: [surface baseline](README.md), started with `$C start --fixture focused --coding-tool`, which installs the fake writer. It answers from `$REPO/.git/porcelain-fake-walkthrough`: no file writes a ready walkthrough; `hold` waits until the file changes; `signed-out` fails signed out; `nothing` writes the short page.
+Preconditions: [surface baseline](README.md), started with `$C start --fixture focused --coding-tool`, which installs the fake writer. It answers from `$REPO/.git/porcelain-fake-walkthrough`: no file writes a ready walkthrough; `hold` waits until the file changes; `signed-out` fails signed out.
 
 ```sh
 git -C "$REPO" switch -c feature
@@ -106,13 +113,12 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 
 1. Open the worktree. With no run, Changes is selected; choose Walkthrough for the "Changes to review" bar reading "1 commit · 1 file since main", the writer button, "Write walkthrough" and the "Branch" section listing notes.md.
 2. `printf hold > "$REPO/.git/porcelain-fake-walkthrough"`, press Write walkthrough. Expect "Writing the walkthrough" under the `written for <sha>` line. With a saved effort the connected computer reports as unsupported, Write, Update and Try again are disabled and the note names the model and effort. A failed check, missing writer or signed-out run shows one bordered notice ("Sign in to Claude Code or Codex on the connected computer." or "Could not check Claude Code or Codex on the connected computer.") with a single Check again button; in "Changes to review" and on a failed first write it replaces Write walkthrough / Try again as the page's one primary action.
-3. `rm "$REPO/.git/porcelain-fake-walkthrough"`. Without leaving, expect the heading ending "One call is yours.", "Before you merge" with "Your call · 0 of 1 decided", "Verified" with "No checks or screenshots were captured for <sha>.", "Not verified", "Comments · No draft comments", then "How the system grew" and the steps. Tap the call row: the page scrolls to the call inside its step.
+3. `rm "$REPO/.git/porcelain-fake-walkthrough"`. Without leaving, expect the heading ending "One call is yours.", the note about the glossary, the two rows of the change, the steps, then "Before you merge" with "Your call · 0 of 1 decided", "Verified" with "No checks or screenshots were captured for <sha>.", "Not verified", "Comments · No draft comments". Tap the call row: the page scrolls to the call inside its step.
 
-### 2. Out of date, failure and the short page
+### 2. Out of date and failure
 
 4. Commit another change in `$REPO`. Expect "The work changed after this walkthrough’s snapshot. Update to include the latest changes." with Update walkthrough. With `hold`, press it: the page stays with "Writing the walkthrough"; remove the file and the new page arrives.
 5. `printf signed-out > …`, Update walkthrough: the page stays, with "Sign in to Claude again with claude auth login, then try again." and Try again.
-6. `printf nothing > …`, write again. Expect a heading ending "Nothing needs you.", the briefing with "Nothing needs your decision." and See the change.
 
 ### 3. The full sample: calls, diagrams, evidence, comments
 
@@ -130,7 +136,7 @@ Automated coverage: `briefing.spec.ts` (pull request choice, verified rows, deci
 
 ## Gotchas
 
-- The stock fake never produces evidence and has no pull request; `$C walkthrough sample` replaces the writer with the scripted one, so run the hold, signed-out and nothing journeys first or restart the instance.
+- The stock fake never produces evidence and has no pull request; `$C walkthrough sample` replaces the writer with the scripted one, so run the hold and signed-out journeys first or restart the instance.
 - The fixture's fake GitHub does not list pull request #423 for the branch nor answer review previews, so the merge footer, live check results and "Post as one pull request review" are not drivable with it; the bundled demo answers previews with "no pull request".
 - Notices are one short line; a comment or answer never appears in one.
 - The driver's helper input method draws no soft keyboard. To see the composer above a real keyboard, switch the emulator to its stock keyboard with `adb shell ime set`, focus the last step's field, capture, then switch back.

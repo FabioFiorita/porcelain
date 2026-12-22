@@ -17,6 +17,7 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { RichText } from './rich-text';
 import { WalkthroughExcerpt } from './walkthrough-excerpt';
 import { WalkthroughDiagram } from './walkthrough-diagram';
+import { WalkthroughScenario } from './walkthrough-scenario';
 import { WalkthroughProof } from './walkthrough-evidence';
 import { useCitedFiles, type FileSize } from './cited-files';
 import { EvidenceBox } from './evidence-box';
@@ -200,6 +201,16 @@ export function StepBlocks({
         return <FileList key={index} block={block} document={document} />;
       case 'checks':
         return <CheckList key={index} block={block} pull={pull} />;
+      case 'scenario':
+        return (
+          <WalkthroughScenario
+            key={index}
+            scenario={block.scenario}
+            document={document}
+            runId={run.id}
+            step={step}
+          />
+        );
       case 'diagram':
         return (
           <WalkthroughDiagram

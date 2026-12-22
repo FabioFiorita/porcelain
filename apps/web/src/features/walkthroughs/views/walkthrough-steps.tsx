@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import {
   attentionLabel,
+  choiceLabel,
   plainText,
   reviewCodeCount,
   stepMarkdown,
@@ -181,6 +182,62 @@ function CopyStep({
   );
 }
 
+function StepNote({
+  label,
+  warn = false,
+  children,
+}: {
+  label: string;
+  warn?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid max-w-reading gap-x-4 gap-y-0.5 text-ui @xl:grid-cols-[9rem_minmax(0,1fr)]">
+      <dt
+        className={cn(
+          'text-caption leading-5 font-medium',
+          warn ? 'text-warn' : 'text-muted-foreground',
+        )}
+      >
+        {label}
+      </dt>
+      <dd className="text-pretty text-foreground-2">{children}</dd>
+    </div>
+  );
+}
+
+function StepNotes({ stop }: { stop: WalkthroughStop }) {
+  const { choice, watch, untested } = stop;
+  if (!choice && !watch && !untested) return null;
+  return (
+    <dl className="flex flex-col gap-2">
+      {choice && (
+        <StepNote
+          label={choiceLabel(choice)}
+          warn={choice.by === 'unconfirmed'}
+        >
+          <RichText text={choice.text} />
+          {choice.quote && (
+            <q className="mt-0.5 block text-foreground italic">
+              {choice.quote}
+            </q>
+          )}
+        </StepNote>
+      )}
+      {watch && (
+        <StepNote label="Watch for">
+          <RichText text={watch} />
+        </StepNote>
+      )}
+      {untested && (
+        <StepNote label="Not tested" warn>
+          <RichText text={untested} />
+        </StepNote>
+      )}
+    </dl>
+  );
+}
+
 function CallPanel({
   stop,
   step,
@@ -326,6 +383,7 @@ function StepCard({
             <RichText text={stop.explanation} />
           </p>
         </header>
+        <StepNotes stop={stop} />
         <CallPanel stop={stop} step={step} decision={decision} />
         <StepBlocks
           blocks={stop.blocks}

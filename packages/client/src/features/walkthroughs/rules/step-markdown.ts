@@ -91,6 +91,13 @@ function citedLines(block: StepBlock): string[] {
           ];
         return [];
       });
+    case 'scenario':
+      return block.scenario.after.flatMap(({ anchor, who, does }) => {
+        const label = `${who}: ${does}`;
+        if (anchor?.kind === 'lines')
+          return [excerptLine(anchor.excerpt, label)];
+        return anchor ? [`- \`${anchor.path}\`: ${label}`] : [];
+      });
     case 'images':
     case 'checks':
       return [];
@@ -132,6 +139,8 @@ export function stepMarkdown(input: {
     locator(input.run),
     '',
     stop.explanation.trim(),
+    ...(stop.watch ? ['', `Watch for: ${stop.watch.trim()}`] : []),
+    ...(stop.untested ? ['', `Not tested: ${stop.untested.trim()}`] : []),
   ];
   stop.callouts.forEach((callout, index) =>
     lines.push(

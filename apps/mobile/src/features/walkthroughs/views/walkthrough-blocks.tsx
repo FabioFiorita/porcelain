@@ -24,6 +24,7 @@ import type { WalkthroughPull } from '@porcelain/client/walkthroughs';
 import { WalkthroughDiagram } from './walkthrough-diagram';
 import { WalkthroughProof } from './walkthrough-evidence';
 import { CapturedExcerpt } from './walkthrough-excerpt';
+import { WalkthroughScenario } from './walkthrough-scenario';
 
 type Files = Extract<StepBlock, { kind: 'files' }>;
 type Checks = Extract<StepBlock, { kind: 'checks' }>;
@@ -207,6 +208,16 @@ export function StepBlocks({
             step={step}
             title={title}
             diagram={block.diagram}
+          />
+        );
+      case 'scenario':
+        return (
+          <WalkthroughScenario
+            key={index}
+            scenario={block.scenario}
+            workspace={workspace}
+            runId={run.id}
+            step={step}
           />
         );
     }

@@ -2,6 +2,7 @@ import type {
   WalkthroughBlock,
   WalkthroughBlockRequest,
 } from '../models/blocks.ts';
+import type { ConversationMessage } from '../models/coding-conversation.ts';
 import type {
   WalkthroughContent,
   WalkthroughDraft,
@@ -108,6 +109,12 @@ function qualifyBlock(
       const diagram = qualifyDiagram(block, job);
       return diagram === undefined ? undefined : { block: diagram, paths: [] };
     }
+    case 'scenario': {
+      const scenario = qualifyScenario(block, job);
+      return scenario === undefined
+        ? undefined
+        : { block: scenario, paths: [] };
+    }
   }
 }
 
@@ -188,6 +195,94 @@ function qualifyDiagram(
   };
 }
 
+type Scenario = Extract<WalkthroughBlockRequest, { kind: 'scenario' }>;
+
+const SCENARIO_LIMITS = {
+  moments: 8,
+  title: 90,
+  who: 24,
+  does: 160,
+  state: 90,
+} as const;
+
+function qualifyScenario(
+  block: Scenario,
+  job: WalkthroughJob,
+): Scenario | undefined {
+  const moments = [...block.before, ...block.after];
+  if (
+    !fits(block.title, SCENARIO_LIMITS.title) ||
+    block.after.length < 2 ||
+    block.after.length > SCENARIO_LIMITS.moments ||
+    block.before.length > SCENARIO_LIMITS.moments ||
+    !moments.every(
+      (moment) =>
+        fits(moment.who, SCENARIO_LIMITS.who) &&
+        fits(moment.does, SCENARIO_LIMITS.does) &&
+        fits(moment.state, SCENARIO_LIMITS.state),
+    )
+  )
+    return undefined;
+  const anchored = ({ anchor, ...moment }: Scenario['after'][number]) => {
+    const kept = anchor === undefined ? undefined : capturedAnchor(anchor, job);
+    return kept === undefined ? moment : { ...moment, anchor: kept };
+  };
+  return {
+    ...block,
+    before: block.before.map(anchored),
+    after: block.after.map(anchored),
+  };
+}
+
+const MAP_LIMITS = { cards: 9, links: 14 } as const;
+
+function qualifyMap(
+  map: WalkthroughDraft['map'],
+  steps: number,
+): WalkthroughContent['map'] {
+  if (map === undefined) return undefined;
+  const cards = [
+    ...new Map(map.cards.map((card) => [card.id, card])).values(),
+  ].slice(0, MAP_LIMITS.cards);
+  if (cards.length < 2) return undefined;
+  const ids = new Set(cards.map((card) => card.id));
+  return {
+    cards: cards.map(({ step, ...card }) =>
+      step !== undefined && step >= 1 && step <= steps
+        ? { ...card, step }
+        : card,
+    ),
+    links: map.links
+      .filter(({ from, to }) => from !== to && ids.has(from) && ids.has(to))
+      .slice(0, MAP_LIMITS.links),
+  };
+}
+
+const spoken = (text: string) =>
+  text
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+const SHORTEST_QUOTE = 8;
+
+type Choice = NonNullable<WalkthroughDraft['stops'][number]['choice']>;
+
+function qualifyChoice(
+  choice: Choice | undefined,
+  said: readonly string[],
+): Choice | undefined {
+  if (choice === undefined || !choice.text.trim()) return undefined;
+  const quote = spoken(choice.quote ?? '');
+  const found =
+    quote.length >= SHORTEST_QUOTE && said.some((text) => text.includes(quote));
+  if (choice.by === 'you' && !found)
+    return { by: 'unconfirmed', text: choice.text };
+  return choice.by === 'you' ? choice : { by: choice.by, text: choice.text };
+}
+
+const written = (text: string | undefined) =>
+  text === undefined || !text.trim() ? undefined : text;
+
 function fileOwner(owners: ReadonlyMap<string, Set<string>>, path: string) {
   let key = path;
   while (key) {
@@ -202,9 +297,11 @@ export function qualifyWalkthrough(
   content: WalkthroughDraft,
   job: WalkthroughJob,
   evidence: WalkthroughEvidence,
+  conversation: readonly ConversationMessage[],
 ): WalkthroughContent {
-  if (content.outcome === 'nothing')
-    return { ...content, stops: [], stillUnclear: [] };
+  const said = conversation
+    .filter((message) => message.speaker === 'developer')
+    .map((message) => spoken(message.text));
   const covered = new Set<string>();
   const excerptedHunks = new Set<string>();
   const owners = new Map<string, Set<string>>();
@@ -237,7 +334,9 @@ export function qualifyWalkthrough(
           ? block.nodes.flatMap((node) =>
               node.anchor ? [node.anchor.path] : [],
             )
-          : [];
+          : block.kind === 'scenario'
+            ? block.after.flatMap(({ anchor }) => (anchor ? [anchor.path] : []))
+            : [];
       for (const path of [...cited, ...anchors]) {
         if (!assigned.has(path)) {
           paths?.add(path);
@@ -245,17 +344,36 @@ export function qualifyWalkthrough(
         }
       }
     }
+    const choice = qualifyChoice(stop.choice, said);
+    const watch = written(stop.watch);
+    const untested = written(stop.untested);
     return {
       title: stop.title,
       explanation: stop.explanation,
+      ...(choice && { choice }),
+      ...(watch && { watch }),
+      ...(untested && { untested }),
       ...(owners.size > 0 || stop.paths !== undefined
         ? { paths: [...(paths ?? [])] }
         : {}),
       blocks: qualified.map((item) => item.block),
     };
   });
+  const { map: drawn, pictures, headsUp, ...prose } = content;
+  const map = qualifyMap(drawn, stops.length);
+  const shown = (pictures ?? [])
+    .filter((picture) =>
+      evidence.assets.some((asset) => asset.id === picture.assetId),
+    )
+    .slice(0, 3);
+  const notes = [...(evidence.facts ?? []), ...(headsUp ?? [])]
+    .filter((note) => note.trim())
+    .slice(0, 5);
   return {
-    ...content,
+    ...prose,
+    ...(map && { map }),
+    ...(shown.length > 0 && { pictures: shown }),
+    ...(notes.length > 0 && { headsUp: notes }),
     outcome:
       content.outcome === 'needs_you' &&
       !stops.some((stop) =>

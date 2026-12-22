@@ -80,22 +80,18 @@ test('a developer writes a walkthrough, watches it run and reads each step with 
     .toBeVisible();
   await expect
     .element(
-      page.getByRole('heading', { name: 'How the system grew', exact: true }),
+      page.getByText('The glossary is kept by hand for now.', { exact: true }),
     )
     .toBeVisible();
   await expect
-    .element(page.getByText('Kept by hand for now.', { exact: true }))
-    .not.toBeInTheDocument();
-  await page.getByRole('button', { name: '1 more', exact: true }).click();
-  await expect
-    .element(page.getByText('Kept by hand for now.', { exact: true }))
+    .element(page.getByRole('button', { name: /^Notes beside the code/ }))
     .toBeVisible();
   await expect
     .element(page.getByText('Not verified', { exact: true }))
     .toBeVisible();
   await expect
     .element(page.getByText('Whether the notes should move.', { exact: true }))
-    .not.toBeInTheDocument();
+    .toBeVisible();
   await expect
     .element(page.getByText('notes', { exact: true }).first())
     .toBeVisible();
@@ -500,36 +496,6 @@ test('a signed-out writer names the sign-in command and Try again runs it again'
       page.getByRole('heading', {
         name: /^Teach the sample to explain itself$/,
       }),
-    )
-    .toBeVisible();
-});
-
-test('a walkthrough with nothing to say shows the short page above every changed file', async ({
-  repo,
-  codingTool,
-  render,
-}) => {
-  await branchWithTwoFiles(repo);
-  await codingTool.install();
-  await repo.write(SCENARIO, 'nothing');
-  const app = await render.route('/');
-  const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Write walkthrough', exact: true })
-    .click();
-  await expect
-    .element(
-      page.getByRole('heading', {
-        name: /^A small routine change$/,
-      }),
-    )
-    .toBeVisible();
-  await expect
-    .element(
-      page
-        .getByRole('group', { name: 'Code: Every changed file', exact: true })
-        .getByText('first line', { exact: true }),
     )
     .toBeVisible();
 });

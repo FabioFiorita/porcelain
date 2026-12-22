@@ -583,6 +583,9 @@ importers:
       '@tanstack/react-router':
         specifier: 1.170.33
         version: 1.170.33(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@ui-sdk/core':
+        specifier: 0.1.0-beta.14
+        version: 0.1.0-beta.14(patch_hash=a31585659b93f84388497e6ed0dcf44d1da72a2657366dd775585143a0fddaf6)
       '@ui-sdk/react':
         specifier: 0.1.0-beta.14
         version: 0.1.0-beta.14(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.14(patch_hash=a31585659b93f84388497e6ed0dcf44d1da72a2657366dd775585143a0fddaf6))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)

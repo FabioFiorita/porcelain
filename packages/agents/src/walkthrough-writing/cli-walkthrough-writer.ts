@@ -173,7 +173,12 @@ export const cliWalkthroughWriterLayer = (options: {
                     })),
                   );
             return {
-              content: { ...content, version: 1 as const },
+              content: {
+                ...content,
+                growth: [],
+                onlyInTranscript: [],
+                version: 1 as const,
+              },
               sessionId,
               durationMs: (yield* Clock.currentTimeMillis) - started,
               costUsd,

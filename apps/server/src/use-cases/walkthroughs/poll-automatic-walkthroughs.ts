@@ -2,6 +2,8 @@ import { Context, Effect, Layer } from 'effect';
 import { ReadInventoryUseCasePort } from '../../ports/read-inventory-use-case-port.ts';
 import { ListProjectPullRequestsUseCasePort } from '../../ports/list-project-pull-requests-use-case-port.ts';
 import { QueueWalkthroughUseCasePort } from '../../ports/queue-walkthrough-use-case-port.ts';
+const NOT_FOR_REVIEW = /\bnot for review\b/i;
+
 export class PollAutomaticWalkthroughsUseCase extends Context.Service<
   PollAutomaticWalkthroughsUseCase,
   {
@@ -30,7 +32,12 @@ export class PollAutomaticWalkthroughsUseCase extends Context.Service<
               if (result._tag === 'None' || result.value.kind !== 'available')
                 continue;
               for (const pull of result.value.pullRequests) {
-                if (pull.state !== 'open') continue;
+                if (
+                  pull.state !== 'open' ||
+                  pull.draft ||
+                  NOT_FOR_REVIEW.test(pull.title)
+                )
+                  continue;
                 const worktree = project.worktrees.find(
                   (worktree) =>
                     worktree.available && worktree.branch === pull.headBranch,

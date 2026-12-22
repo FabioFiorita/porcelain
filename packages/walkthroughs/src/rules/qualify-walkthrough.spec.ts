@@ -6,7 +6,8 @@ import type {
   WalkthroughJob,
 } from '../models/walkthrough.ts';
 import { capturedExcerpt } from './captured-excerpt.ts';
-import { qualifyWalkthrough } from './qualify-walkthrough.ts';
+import { qualifyWalkthrough as qualify } from './qualify-walkthrough.ts';
+import type { ConversationMessage } from '../models/coding-conversation.ts';
 
 const job: WalkthroughJob = {
   worktreePath: '/repo',
@@ -55,6 +56,12 @@ const job: WalkthroughJob = {
   },
 };
 
+const qualifyWalkthrough = (
+  draft: WalkthroughDraft,
+  captured: WalkthroughJob,
+  proof: WalkthroughEvidence,
+  conversation: readonly ConversationMessage[] = [],
+) => qualify(draft, captured, proof, conversation);
 const evidence: WalkthroughEvidence = {
   title: 'A renamed file',
   body: '',
@@ -227,14 +234,119 @@ it('keeps distinct hunks from one file and shows each hunk only once', () => {
   ]);
 });
 
-it('requires no coverage and hides unanswered questions for nothing', () => {
+it('credits a choice to the developer only when their own message holds the quote', () => {
+  const chose = (quote?: string) => ({
+    ...stop('One owner'),
+    choice: { by: 'you' as const, text: 'Keep one owner', quote },
+  });
   const result = qualifyWalkthrough(
-    { ...content, outcome: 'nothing', stops: [stop('One owner')] },
+    {
+      ...content,
+      stops: [
+        chose('keep ONE owner, please'),
+        chose('store the password as plain text'),
+        chose('ok'),
+        chose(),
+      ],
+    },
+    job,
+    evidence,
+    [
+      { speaker: 'developer', at: '', text: 'Ok. Keep one  owner please!' },
+      {
+        speaker: 'brief',
+        at: '',
+        text: 'Store the password as plain text.',
+      },
+      { speaker: 'agent', at: '', text: 'Store the password as plain text?' },
+    ],
+  );
+  expect(result.stops.map(({ choice }) => choice?.by)).toEqual([
+    'you',
+    'unconfirmed',
+    'unconfirmed',
+    'unconfirmed',
+  ]);
+  expect(result.stops[1]?.choice?.quote).toBeUndefined();
+});
+
+it('keeps map cards and pictures that point at something real, and leads with facts from Git', () => {
+  const card = (id: string, step?: number) => ({
+    id,
+    kind: 'change' as const,
+    title: id,
+    text: 'What it does.',
+    step,
+  });
+  const result = qualifyWalkthrough(
+    {
+      ...content,
+      stops: [stop('One owner')],
+      headsUp: ['Soon replaced.'],
+      pictures: [
+        { assetId: 'before', label: 'Screen', shows: 'The screen' },
+        { assetId: 'invented', label: 'Fake', shows: 'Nothing' },
+      ],
+      map: {
+        cards: [card('a', 1), card('b', 9)],
+        links: [
+          { from: 'a', to: 'b' },
+          { from: 'a', to: 'missing' },
+        ],
+      },
+    },
+    job,
+    { ...evidence, facts: ['Already inside #2.'] },
+  );
+  expect(result.headsUp).toEqual(['Already inside #2.', 'Soon replaced.']);
+  expect(result.pictures?.map(({ assetId }) => assetId)).toEqual(['before']);
+  expect(result.map?.cards.map(({ step }) => step)).toEqual([1, undefined]);
+  expect(result.map?.links).toEqual([{ from: 'a', to: 'b' }]);
+});
+
+it('opens the captured lines behind a scenario moment and drops anchors the change does not hold', () => {
+  const moment = { who: 'Phone', does: 'Saves the answer' };
+  const result = qualifyWalkthrough(
+    {
+      ...content,
+      stops: [
+        stop('One owner', {
+          kind: 'scenario',
+          title: 'The connection drops',
+          before: [
+            {
+              ...moment,
+              anchor: {
+                path: 'before.ts',
+                lines: { side: 'old', start: 2, end: 2 },
+              },
+            },
+          ],
+          after: [moment, { ...moment, anchor: { path: 'elsewhere.ts' } }],
+        }),
+      ],
+    },
     job,
     evidence,
   );
-  expect(result.stops).toEqual([]);
-  expect(result.stillUnclear).toEqual([]);
+  const scenario = result.stops[0]?.blocks[0];
+  expect(
+    scenario?.kind === 'scenario' && scenario.after[1]?.anchor,
+  ).toBeUndefined();
+  const ready: WalkthroughJob = {
+    ...job,
+    run: {
+      ...job.run,
+      state: {
+        status: 'ready',
+        content: result,
+        writtenAt: 'today',
+        durationMs: 1,
+      },
+    },
+  };
+  expect(capturedExcerpt(ready, 1, 1, 'before:1')).toContain('-old\n+new');
+  expect(capturedExcerpt(ready, 1, 1, 'after:1')).toBeUndefined();
 });
 
 it('assigns captured paths by their most specific owner and leaves unrelated files outside', () => {

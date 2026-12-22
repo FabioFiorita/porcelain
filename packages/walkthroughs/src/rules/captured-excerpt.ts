@@ -16,14 +16,28 @@ export function capturedExcerpt(
     block === undefined
       ? blocks?.find((item) => item.kind === 'diff_excerpt')
       : blocks?.[block - 1];
-  if (excerpt?.kind === 'diagram') {
-    const anchor = excerpt.nodes.find((item) => item.id === node)?.anchor;
+  if (excerpt?.kind === 'diagram' || excerpt?.kind === 'scenario') {
+    const anchor =
+      excerpt.kind === 'diagram'
+        ? excerpt.nodes.find((item) => item.id === node)?.anchor
+        : scenarioAnchor(excerpt, node);
     return anchor?.lines === undefined
       ? undefined
       : capturedDiffHunk(job.patch, { path: anchor.path, ...anchor.lines });
   }
   if (excerpt?.kind !== 'diff_excerpt') return undefined;
   return capturedDiffHunk(job.patch, excerpt);
+}
+
+function scenarioAnchor(
+  scenario: Extract<WalkthroughBlock, { kind: 'scenario' }>,
+  node: string | undefined,
+) {
+  const [, side, number] = /^(before|after):(\d+)$/.exec(node ?? '') ?? [];
+  return side === undefined
+    ? undefined
+    : scenario[side === 'before' ? 'before' : 'after'][Number(number) - 1]
+        ?.anchor;
 }
 
 export function capturedDiffHunk(

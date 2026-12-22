@@ -1,3 +1,4 @@
+import { NodeServices } from '@effect/platform-node';
 import { GitHubReadError } from '@porcelain/reviews/errors';
 import type { githubPullRequestSchema } from '@porcelain/reviews/models';
 import { expect, it } from 'vite-plus/test';
@@ -5,6 +6,7 @@ import { Effect, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { GitHubReader, GitHubAccountStore } from '@porcelain/reviews/ports';
 import { EvidenceReader } from '@porcelain/walkthroughs/ports';
+import { LIMITS } from '../../config/limits.ts';
 import { githubEvidenceReaderLayer } from './github-evidence-reader.ts';
 
 const source =
@@ -17,12 +19,14 @@ const target = {
   number: 702,
   headOid: 'b'.repeat(40),
   repository: { owner: 'example', repo: 'porcelain' },
+  baseRef: 'refs/remotes/origin/main',
+  worktreePath: '/nowhere',
 };
 const githubReader = GitHubReader.of({
   accounts: () => Effect.succeed(['fixture']),
   canRead: () => Effect.succeed(true),
   checks: () => Effect.die('Unexpected checks read'),
-  list: () => Effect.die('Unexpected pull request list'),
+  list: () => Effect.succeed({ open: [], recent: [], truncated: false }),
   read: () =>
     Effect.succeed({
       number: 702,
@@ -67,9 +71,10 @@ const readEvidence = (
     return yield* reader.read(input);
   }).pipe(
     Effect.provide(
-      githubEvidenceReaderLayer.pipe(
+      githubEvidenceReaderLayer(LIMITS.git).pipe(
         Layer.provide(Layer.mergeAll(readerLayer, accountsLayer)),
         Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetch)),
+        Layer.provide(NodeServices.layer),
       ),
     ),
   );
@@ -275,7 +280,7 @@ it('reads matching images and checks but never fetches images at another commit 
         outage
           ? Effect.fail(new GitHubReadError({ reason: 'invalid-response' }))
           : Effect.succeed({ ...pr, headRefOid: head }),
-      list: () => Effect.die('Unused'),
+      list: () => Effect.succeed({ open: [], recent: [], truncated: false }),
       checks: () => Effect.die('Unused'),
     }),
   );
@@ -287,10 +292,15 @@ it('reads matching images and checks but never fetches images at another commit 
           number: 42,
           headOid: 'local',
           repository: { owner: 'o', repo: 'r' },
+          baseRef: 'refs/remotes/origin/main',
+          worktreePath: '/nowhere',
         });
       }).pipe(
         Effect.provide(
-          githubEvidenceReaderLayer.pipe(Layer.provide(dependencies)),
+          githubEvidenceReaderLayer(LIMITS.git).pipe(
+            Layer.provide(dependencies),
+            Layer.provide(NodeServices.layer),
+          ),
         ),
       ),
     );

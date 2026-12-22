@@ -20,10 +20,14 @@ export {
   type WalkthroughRun,
 } from './walkthrough.ts';
 export {
+  scenarioParting,
   stepScreenshots,
+  type CitedAnchor,
   type DiagramNode,
+  type ScenarioMoment,
   type StepBlock,
   type StepDiagram,
+  type StepScenario,
   type WalkthroughComparison,
   type WalkthroughEvidence,
   type WalkthroughExcerpt,
@@ -41,6 +45,13 @@ export {
   type Conversation,
   type WalkthroughAnchor,
 } from './conversations.ts';
+export {
+  careLabel,
+  changeMapColumns,
+  choiceLabel,
+  type ChangeMap,
+  type ChangeMapCard,
+} from './guide.ts';
 export { stepMarkdown } from './step-markdown.ts';
 export { worktreeOpening, type WorktreeOpening } from './opening.ts';
 export {
