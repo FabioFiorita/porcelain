@@ -30,6 +30,7 @@ function ChangeMapList({ map, jump }: { map: ChangeMap; jump: Jump }) {
             key={id}
             size="compact"
             title={plainText(title)}
+            {...(step === undefined ? { description: plainText(text) } : {})}
             accessibilityLabel={`${plainText(title)}. ${plainText(text)}`}
             trailing={
               step === undefined ? undefined : (

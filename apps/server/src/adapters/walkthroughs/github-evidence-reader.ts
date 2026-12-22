@@ -192,15 +192,15 @@ export const githubEvidenceReaderLayer = (limits: Limits['git']) =>
               .list({ ...repository, account: account.value })
               .pipe(
                 Effect.flatMap(({ open }) => {
-                  const branch = open.find(
-                    (pull) => pull.number === number,
-                  )?.headRefName;
+                  const own = open.find((pull) => pull.number === number);
+                  if (own === undefined) return Effect.succeed([]);
                   return Effect.filter(
                     open
                       .filter(
                         (other) =>
                           other.number !== number &&
-                          other.headRefName !== branch &&
+                          other.headRefName !== own.headRefName &&
+                          other.baseRefName === own.baseRefName &&
                           !notForReview(other.title) &&
                           other.isCrossRepository !== true,
                       )

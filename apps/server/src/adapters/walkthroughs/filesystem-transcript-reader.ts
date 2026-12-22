@@ -62,7 +62,7 @@ async function recentSessions(projects: string, now: number) {
     throw error;
   }
   for (const folder of folders)
-    for (const name of await readdir(folder)) {
+    for (const name of await readdir(folder).catch(() => [])) {
       if (!name.endsWith('.jsonl')) continue;
       const file = join(folder, name);
       const info = await stat(file).catch(() => undefined);
@@ -71,8 +71,11 @@ async function recentSessions(projects: string, now: number) {
   return files;
 }
 
-async function countMentions(file: string, needles: readonly Buffer[]) {
-  const overlap = Math.max(...needles.map((needle) => needle.length)) - 1;
+const isDigit = (byte: number | undefined) =>
+  byte !== undefined && byte >= 0x30 && byte <= 0x39;
+
+async function countMentions(file: string, address: Buffer) {
+  const overlap = address.length - 1;
   const input = createReadStream(file, { highWaterMark: 1024 * 1024 });
   let tail = Buffer.alloc(0);
   let count = 0;
@@ -80,13 +83,12 @@ async function countMentions(file: string, needles: readonly Buffer[]) {
     for await (const chunk of input) {
       if (!Buffer.isBuffer(chunk)) continue;
       const window = Buffer.concat([tail, chunk]);
-      for (const needle of needles)
-        for (
-          let at = window.indexOf(needle);
-          at !== -1;
-          at = window.indexOf(needle, at + needle.length)
-        )
-          count++;
+      for (
+        let at = window.indexOf(address);
+        at !== -1;
+        at = window.indexOf(address, at + address.length)
+      )
+        if (!isDigit(window[at + address.length])) count++;
       tail = Buffer.from(window.subarray(Math.max(0, window.length - overlap)));
     }
     return count;
@@ -97,25 +99,16 @@ async function countMentions(file: string, needles: readonly Buffer[]) {
   }
 }
 
-function targetNeedles({ branch, pullRequest }: TranscriptTarget) {
-  return [
-    ...(pullRequest === undefined
-      ? []
-      : [
-          `${pullRequest.owner}/${pullRequest.repo}/pull/${pullRequest.number}`,
-        ]),
-    ...(branch !== undefined && branch.includes('/') ? [branch] : []),
-  ];
-}
-
 function mentionsTarget({ branch, pullRequest }: TranscriptTarget) {
   const number =
     pullRequest === undefined
       ? undefined
       : new RegExp(`(?:#|pull/)${pullRequest.number}(?!\\d)`);
+  const name = branch?.includes('/')
+    ? new RegExp(`(?<![\\w-])${branch.replaceAll(/\W/g, '\\$&')}(?![\\w/-])`)
+    : undefined;
   return (text: string) =>
-    number?.test(text) === true ||
-    (branch !== undefined && branch.includes('/') && text.includes(branch));
+    number?.test(text) === true || name?.test(text) === true;
 }
 
 function aboutTarget(
@@ -238,20 +231,23 @@ export const filesystemTranscriptReaderLayer = (
             ),
           ),
         );
-        const needles = targetNeedles(target).map((needle) =>
-          Buffer.from(needle),
-        );
+        const { pullRequest } = target;
         const counted =
-          needles.length === 0
+          pullRequest === undefined
             ? []
             : yield* Effect.forEach(
                 (yield* attempt(() => recentSessions(projects, now))).filter(
                   (file) => !own.has(file),
                 ),
                 (file) =>
-                  attempt(() => countMentions(file, needles)).pipe(
-                    Effect.map((count) => ({ file, count })),
-                  ),
+                  attempt(() =>
+                    countMentions(
+                      file,
+                      Buffer.from(
+                        `${pullRequest.owner}/${pullRequest.repo}/pull/${pullRequest.number}`,
+                      ),
+                    ),
+                  ).pipe(Effect.map((count) => ({ file, count }))),
                 { concurrency: SEARCHES },
               );
         const elsewhere = counted
@@ -259,14 +255,16 @@ export const filesystemTranscriptReaderLayer = (
           .sort((one, other) => other.count - one.count)
           .slice(0, MAX_OTHER_SESSIONS)
           .map(({ file }) => file);
-        for (const file of [...own, ...elsewhere])
+        const session = (file: string) =>
+          attempt(() => readClaudeSession(file, target.worktreePath));
+        for (const file of own)
+          messages.push(...aboutTarget(yield* session(file), about));
+        for (const file of elsewhere)
           messages.push(
-            ...aboutTarget(
-              yield* attempt(() =>
-                readClaudeSession(file, target.worktreePath),
-              ),
-              about,
-            ),
+            ...(yield* session(file).pipe(
+              Effect.map((found) => aboutTarget(found, about)),
+              Effect.orElseSucceed(() => []),
+            )),
           );
       }
       return withinBudget(messages);

@@ -191,7 +191,12 @@ export function WalkthroughMap({
                   {shown.step && ` Step ${shown.step}.`}
                 </>
               ) : (
-                'Point at a card to read more. Press it to open its step.'
+                <>
+                  <span className="pointer-coarse:hidden">
+                    Point at a card to read more.{' '}
+                  </span>
+                  Press a card to open its step.
+                </>
               )}
             </p>
           </>

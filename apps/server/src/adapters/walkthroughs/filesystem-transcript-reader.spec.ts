@@ -240,7 +240,8 @@ it('finds the pull request in conversations held elsewhere and never credits an 
       },
     ]),
     '.claude/projects/-repo-main/unrelated.jsonl': jsonl([
-      said('user', 'Fix #71 in another repository', 10),
+      said('user', 'Fix #71 on feat/header in another repository', 10),
+      said('assistant', 'https://github.com/acme/shop/pull/710', 11),
     ]),
   });
   expect(transcript.map(({ speaker, text }) => [speaker, text])).toEqual([

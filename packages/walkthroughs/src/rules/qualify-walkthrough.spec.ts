@@ -203,7 +203,7 @@ it('leaves a step readable with no evidence when the patch and PR cannot confirm
   expect(result.stops[0]).toEqual(stop('One owner'));
 });
 
-it('keeps distinct hunks from one file and shows each hunk only once', () => {
+it('keeps different lines of one file and drops a repeat of the same lines', () => {
   const behavior = {
     ...oldExcerpt,
     path: 'owner.ts',
@@ -230,7 +230,16 @@ it('keeps distinct hunks from one file and shows each hunk only once', () => {
   );
   expect(result.stops.slice(0, 2).map((step) => step.blocks)).toEqual([
     [{ ...oldExcerpt, headOid: 'head', contentTreeOid: 'tree' }],
-    [{ ...behavior, headOid: 'head', contentTreeOid: 'tree' }],
+    [
+      { ...behavior, headOid: 'head', contentTreeOid: 'tree' },
+      {
+        ...oldExcerpt,
+        path: 'owner.ts',
+        side: 'new',
+        headOid: 'head',
+        contentTreeOid: 'tree',
+      },
+    ],
   ]);
 });
 

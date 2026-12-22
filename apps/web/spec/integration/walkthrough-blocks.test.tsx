@@ -84,7 +84,7 @@ test('a call shows its comparison as a table, and each excerpt opens its own sav
       first.getByText('An empty list gets its own words.', { exact: true }),
     )
     .toBeVisible();
-  await expect.element(filterLine).not.toBeInTheDocument();
+  await expect.element(filterLine).not.toBeVisible();
   await first
     .getByRole('button', { name: `Hide the lines: ${labels}`, exact: true })
     .click();

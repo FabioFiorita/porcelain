@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CopyIcon } from 'lucide-react';
 import {
   attentionLabel,
@@ -149,9 +149,14 @@ function StepViews({
     code === undefined
       ? 0
       : reviewCodeCount(branch ? code : { ...code, branch: [] });
+  const first = views.length > 0 ? '0' : FULL_DIFF;
+  const [visited, setVisited] = useState<readonly unknown[]>([first]);
   if (views.length === 0 && files === 0) return null;
   return (
-    <Tabs defaultValue={views.length > 0 ? '0' : FULL_DIFF}>
+    <Tabs
+      defaultValue={first}
+      onValueChange={(view) => setVisited([...visited, view])}
+    >
       <div className="min-w-0 overflow-x-auto">
         <TabsList variant="line" aria-label="What this step shows">
           {views.map(({ label }, index) => (
@@ -167,7 +172,11 @@ function StepViews({
         </TabsList>
       </div>
       {views.map(({ block }, index) => (
-        <TabsContent key={index} value={String(index)}>
+        <TabsContent
+          key={index}
+          value={String(index)}
+          keepMounted={visited.includes(String(index))}
+        >
           <StepBlock
             block={block}
             step={step}
@@ -179,7 +188,10 @@ function StepViews({
         </TabsContent>
       ))}
       {code && files > 0 && (
-        <TabsContent value={FULL_DIFF}>
+        <TabsContent
+          value={FULL_DIFF}
+          keepMounted={visited.includes(FULL_DIFF)}
+        >
           <ReviewCode
             document={props}
             entry={`review:step-${step}`}

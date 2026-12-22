@@ -34,7 +34,7 @@ function qualifyBlock(
   job: WalkthroughJob,
   evidence: WalkthroughEvidence,
   covered: ReadonlySet<string>,
-  excerptedHunks: Set<string>,
+  shownLines: Set<string>,
 ): { block: WalkthroughBlock; paths: readonly string[] } | undefined {
   switch (block.kind) {
     case 'diff_excerpt': {
@@ -44,9 +44,13 @@ function qualifyBlock(
           block.path,
       );
       if (file === undefined) return undefined;
-      const hunk = capturedDiffHunk(job.patch, block);
-      if (hunk === undefined || excerptedHunks.has(hunk)) return undefined;
-      excerptedHunks.add(hunk);
+      const lines = [block.path, block.side, block.start, block.end].join(':');
+      if (
+        shownLines.has(lines) ||
+        capturedDiffHunk(job.patch, block) === undefined
+      )
+        return undefined;
+      shownLines.add(lines);
       return {
         block: {
           ...block,
@@ -303,7 +307,7 @@ export function qualifyWalkthrough(
     .filter((message) => message.speaker === 'developer')
     .map((message) => spoken(message.text));
   const covered = new Set<string>();
-  const excerptedHunks = new Set<string>();
+  const shownLines = new Set<string>();
   const owners = new Map<string, Set<string>>();
   const members = content.stops.map((stop) => {
     const files = new Set<string>();
@@ -322,7 +326,7 @@ export function qualifyWalkthrough(
   }
   const stops = content.stops.map((stop, index) => {
     const qualified = stop.blocks.flatMap((block) => {
-      const match = qualifyBlock(block, job, evidence, covered, excerptedHunks);
+      const match = qualifyBlock(block, job, evidence, covered, shownLines);
       return match === undefined ? [] : [match];
     });
     for (const item of qualified)

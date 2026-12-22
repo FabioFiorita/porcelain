@@ -22,19 +22,48 @@ import { StepButton } from './step-button';
 
 export type GoTo = (step: number) => void;
 
+function scrollsSideways(target: Element, root: Element) {
+  for (
+    let element: Element | null = target;
+    element && element !== root;
+    element = element.parentElement
+  )
+    if (
+      element.scrollWidth > element.clientWidth &&
+      /auto|scroll/.test(getComputedStyle(element).overflowX)
+    )
+      return true;
+  return false;
+}
+
 function TourKeys({
+  root,
   onMove,
   onComment,
 }: {
+  root: HTMLElement | null;
   onMove: (delta: 1 | -1) => void;
   onComment: () => void;
 }) {
   const arrow = (delta: 1 | -1) => (event: KeyboardEvent) => {
-    if (!event.defaultPrevented) onMove(delta);
+    const { target } = event;
+    if (event.defaultPrevented || !(target instanceof Element)) return;
+    const reading =
+      target === document.body ||
+      (root?.contains(target) === true && !scrollsSideways(target, root));
+    if (reading) onMove(delta);
   };
+  const letter =
+    (delta: 1 | -1) =>
+    ({ target }: KeyboardEvent) => {
+      const popup =
+        target instanceof Element &&
+        target.closest('[role="dialog"], [role="menu"]');
+      if (!popup) onMove(delta);
+    };
   const quiet = { ignoreInputs: true, preventDefault: false };
-  useHotkey('J', () => onMove(1), { ignoreInputs: true });
-  useHotkey('K', () => onMove(-1), { ignoreInputs: true });
+  useHotkey('J', letter(1), { ignoreInputs: true });
+  useHotkey('K', letter(-1), { ignoreInputs: true });
   useHotkey('ArrowRight', arrow(1), quiet);
   useHotkey('ArrowLeft', arrow(-1), quiet);
   useHotkey(SHORTCUTS.comment, onComment, {
@@ -60,23 +89,29 @@ export function WalkthroughTour({
   wrapUp: (goTo: GoTo) => ReactNode;
 }) {
   const [current, setCurrent] = useWalkthroughScreen(run);
+  const [visited, setVisited] = useState<readonly number[]>([]);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const total = stops.length;
   const last = total + 1;
   const show = (screen: number) => {
-    flushSync(() => setCurrent(Math.min(Math.max(screen, 0), last)));
+    flushSync(() => {
+      setVisited([...visited, current]);
+      setCurrent(Math.min(Math.max(screen, 0), last));
+    });
     root?.closest('[data-review-scroll]')?.scrollTo({ top: 0 });
   };
   const goTo = (screen: number) => {
     show(screen);
     root
-      ?.querySelector<HTMLElement>('[data-screen-title]')
+      ?.querySelector<HTMLElement>(
+        '[data-screen]:not([hidden]) [data-screen-title]',
+      )
       ?.focus({ preventScroll: true });
   };
   const comment = () => {
     if (current === 0) goTo(1);
     const box = root?.querySelector<HTMLTextAreaElement>(
-      'article textarea[aria-label^="Comment on this step"]',
+      '[data-screen]:not([hidden]) article textarea[aria-label^="Comment on this step"]',
     );
     box?.scrollIntoView({ block: 'center' });
     box?.focus();
@@ -105,6 +140,7 @@ export function WalkthroughTour({
     >
       {hotkeys && (
         <TourKeys
+          root={root}
           onMove={(delta) => goTo(current + delta)}
           onComment={comment}
         />
@@ -152,12 +188,19 @@ export function WalkthroughTour({
           />
         </span>
       </nav>
-      <TourScreen key={current} value={String(current)}>
-        <div className="pt-8">{screens[current]}</div>
-        {current > 0 && current < last && (
-          <div className="flex justify-end pt-6">{next}</div>
-        )}
-      </TourScreen>
+      {screens.map((screen, index) => (
+        <TourScreen
+          key={`${run}:${index}`}
+          value={String(index)}
+          data-screen=""
+          keepMounted={visited.includes(index)}
+        >
+          <div className="pt-8">{screen}</div>
+          {index > 0 && index < last && (
+            <div className="flex justify-end pt-6">{next}</div>
+          )}
+        </TourScreen>
+      ))}
     </Tour>
   );
 }

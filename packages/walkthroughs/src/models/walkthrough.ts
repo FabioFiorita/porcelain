@@ -102,7 +102,6 @@ const changeMapSchema = Schema.Struct({
     Schema.Struct({
       from: Schema.String,
       to: Schema.String,
-      label: Schema.optional(Schema.String),
     }),
   ),
 });
