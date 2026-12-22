@@ -22,12 +22,14 @@ export function walkthroughWriterAvailability(
   writer: WalkthroughWriterChoice,
   models: readonly WalkthroughModel[],
 ) {
-  const model = models.find(
+  const offered = models.filter(
     (model) =>
-      model.profile === writer.profile &&
-      model.provider === writer.provider &&
-      model.model === writer.model,
+      model.profile === writer.profile && model.provider === writer.provider,
   );
+  const alias = claudeAliasFamily(writer);
+  const model =
+    offered.find((model) => model.model === writer.model) ??
+    offered.find((model) => alias !== undefined && model.family === alias);
   if (!model) return { kind: 'missing-model' } as const;
   return {
     kind: model.efforts.includes(writer.effort)
@@ -49,21 +51,40 @@ export function unsupportedWalkthroughEffort(
     };
 }
 
+const familyName = (family: string | undefined) =>
+  family && `${family.charAt(0).toUpperCase()}${family.slice(1)}`;
+
 export function codexModelFamily(slug: string) {
-  const family = /^gpt-\d+(?:\.\d+)*-([a-z]+)$/.exec(slug)?.[1];
-  return family && `${family.charAt(0).toUpperCase()}${family.slice(1)}`;
+  return familyName(/^gpt-\d+(?:\.\d+)*-([a-z]+)$/.exec(slug)?.[1]);
 }
+
+export function claudeModelFamily(slug: string) {
+  return familyName(/(?:^|\.)claude-([a-z]+)-/.exec(slug)?.[1]);
+}
+
+export function claudeAliasFamily(
+  writer: Pick<WalkthroughWriterChoice, 'provider' | 'model'>,
+) {
+  return writer.provider === 'claude' &&
+    /^(?:opus|sonnet|haiku)$/.test(writer.model)
+    ? familyName(writer.model)
+    : undefined;
+}
+
+export const followedWalkthroughFamily = (writer: WalkthroughWriterChoice) =>
+  writer.latest ?? claudeAliasFamily(writer);
 
 export function latestWalkthroughWriter(
   writer: WalkthroughWriterChoice,
   models: readonly WalkthroughModel[],
 ): WalkthroughWriterChoice {
-  if (writer.latest === undefined) return writer;
+  const latest = followedWalkthroughFamily(writer);
+  if (latest === undefined) return writer;
   const newest = models.find(
     (model) =>
       model.profile === writer.profile &&
       model.provider === writer.provider &&
-      model.family === writer.latest,
+      model.family === latest,
   );
   if (!newest) return writer;
   const effort = newest.efforts.includes(writer.effort)
@@ -74,14 +95,14 @@ export function latestWalkthroughWriter(
         provider: 'claude',
         model: newest.model,
         effort: isClaudeEffort(effort) ? effort : 'high',
-        latest: writer.latest,
+        latest,
         profile: writer.profile,
       }
     : {
         provider: 'codex',
         model: newest.model,
         effort,
-        latest: writer.latest,
+        latest,
         profile: writer.profile,
       };
 }

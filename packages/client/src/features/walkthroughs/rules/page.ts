@@ -1,4 +1,7 @@
-import type { WalkthroughWriterSettings } from '@porcelain/contracts/walkthroughs';
+import {
+  claudeAliasFamily,
+  type WalkthroughWriterSettings,
+} from '@porcelain/contracts/walkthroughs';
 import {
   walkthroughCalls,
   walkthroughFailureCopy,
@@ -227,7 +230,7 @@ export function walkthroughModelLabel(
   const name =
     model?.profileName ??
     settings?.profiles?.find((entry) => entry.id === writer.profile)?.name;
-  const label = model?.label ?? writer.model;
+  const label = model?.label ?? claudeAliasFamily(writer) ?? writer.model;
   return name ? name + ' / ' + label : label;
 }
 export function walkthroughMeta(

@@ -70,7 +70,7 @@ async function automaticFixture(
     await writeFile(
       join(bin, 'claude'),
       `#!${process.execPath}\n` +
-        `if(process.env.CLAUDE_CONFIG_DIR!==${JSON.stringify(claudeHome)}){console.error('The fixture CLI received a foreign configuration directory');process.exit(1)}if(process.argv[2]==='auth'){console.log(JSON.stringify({loggedIn:true}));process.exit(0)}require('fs').writeFileSync(${JSON.stringify(join(root, 'writer-started'))},String(process.pid));require('fs').appendFileSync(${JSON.stringify(join(root, 'writer-calls'))},'called'+String.fromCharCode(10));${writer === 'hold' ? 'setInterval(()=>{},1000);' : "console.error('Fixture writer failed');process.exit(1);"}`,
+        `if(process.env.CLAUDE_CONFIG_DIR!==${JSON.stringify(claudeHome)}){console.error('The fixture CLI received a foreign configuration directory');process.exit(1)}if(process.argv[2]==='auth'){console.log(JSON.stringify({loggedIn:true}));process.exit(0)}if(process.argv.includes('--input-format'))process.exit(1);require('fs').writeFileSync(${JSON.stringify(join(root, 'writer-started'))},String(process.pid));require('fs').appendFileSync(${JSON.stringify(join(root, 'writer-calls'))},'called'+String.fromCharCode(10));${writer === 'hold' ? 'setInterval(()=>{},1000);' : "console.error('Fixture writer failed');process.exit(1);"}`,
       { mode: 0o700 },
     );
   const fixturePath = `${bin}:${process.env.PATH ?? '/usr/bin:/bin'}`;
