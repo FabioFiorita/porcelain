@@ -74,6 +74,14 @@ export const installedModels = Effect.fn('Agents.installedModels')(
       return [
         {
           provider,
+          model: 'opus',
+          label: 'Opus',
+          family: 'Opus',
+          efforts: claudeEffortSchema.literals,
+          defaultEffort: 'high' as const,
+        },
+        {
+          provider,
           model: 'claude-opus-5-5',
           label: 'Opus 5.5',
           family: 'Opus',

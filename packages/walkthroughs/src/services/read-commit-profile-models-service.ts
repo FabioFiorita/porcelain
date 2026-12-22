@@ -30,7 +30,7 @@ export class ReadCommitProfileModelsService extends Context.Service<
               (entry) =>
                 entry.profile === writer.profile &&
                 entry.provider === writer.provider &&
-                entry.model !== 'claude-opus-5-5',
+                entry.family !== 'Opus',
             )
             .map((entry) => ({
               id: `${entry.provider}:${entry.model}:${entry.profile}`,

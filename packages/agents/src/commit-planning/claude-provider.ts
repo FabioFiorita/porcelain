@@ -27,7 +27,7 @@ export class ClaudeProvider extends Context.Service<ClaudeProvider, Provider>()(
         } = yield* captureProviderRuntime();
         const models = Effect.fn('ClaudeProvider.models')(function* () {
           return (yield* installedModels('claude', limits, false))
-            .filter((model) => model.model !== 'claude-opus-5-5')
+            .filter((model) => model.family !== 'Opus')
             .map((model) => ({
               id: `${model.provider}:${model.model}`,
               label: model.label,
