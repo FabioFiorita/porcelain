@@ -57,10 +57,10 @@ it('lists signed-in installed writers, includes Opus, and uses each Codex modelâ
   try {
     const reader = await runtime.runPromise(WalkthroughModelReader);
     const listed = await runtime.runPromise(reader.read());
-    expect(listed.find((model) => model.model === 'claude-opus-5-5')).toEqual({
+    expect(listed.find((model) => model.family === 'Opus')).toEqual({
       provider: 'claude',
-      model: 'claude-opus-5-5',
-      label: 'Opus 5.5',
+      model: 'opus',
+      label: 'Opus',
       family: 'Opus',
       efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
       defaultEffort: 'high',
@@ -80,7 +80,7 @@ it('lists signed-in installed writers, includes Opus, and uses each Codex modelâ
     await chmod(join(root, 'codex'), 0o600);
     expect(
       (await runtime.runPromise(reader.read())).map((model) => model.provider),
-    ).toEqual(['claude', 'claude', 'claude']);
+    ).toEqual(['claude', 'claude', 'claude', 'claude']);
   } finally {
     await runtime.dispose();
     await rm(root, { recursive: true, force: true });
