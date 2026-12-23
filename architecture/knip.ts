@@ -143,6 +143,7 @@ export default {
     'apps/web': {
       entry: [
         'src/main.tsx',
+        'src/app/startup.ts',
         'src/**/*.spec.ts',
         'spec/**/*.{test,e2e}.tsx',
         'spec/**/*.e2e.ts',

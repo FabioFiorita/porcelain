@@ -2,6 +2,7 @@ import type { RemoteConnection } from '@porcelain/client/access';
 import type { ReactNode } from 'react';
 import {
   useLocalConnection,
+  useLocalConnectionNotice,
   useRestoreEnvironments,
   useRemoteConnections,
   useSignOutWhenUnauthorized,
@@ -30,6 +31,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
   const reportUnauthorized = useSignOutWhenUnauthorized();
   useLiveQueries(connection, reportUnauthorized);
+  useLocalConnectionNotice();
   return (
     <>
       {connection &&
