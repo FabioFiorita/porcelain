@@ -11,7 +11,7 @@ import {
   HotkeysProvider,
   useDefaultHotkeysOptions,
 } from '@tanstack/react-hotkeys';
-import { useAtomValue } from '@effect/atom-react';
+import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { useState } from 'react';
 import { remoteWorkspaceNotice } from '@porcelain/client/access';
 import { remoteWorktreeInterrupted } from '@porcelain/client/access/rules';
@@ -21,7 +21,12 @@ import {
   useConnectedContext,
   useRemoteConnection,
 } from '@/features/access/index';
-import { useInventory } from '@/features/projects/index';
+import {
+  forgetMissingWorktree,
+  useInventory,
+  useLastWorktree,
+  worktreeLocation,
+} from '@/features/projects/index';
 import { desktopShell } from '@/shared/shell';
 import type { WorkspaceSearch } from '@/shared/workspace/search';
 import { ConnectedWorkspace } from './connected-workspace';
@@ -197,13 +202,21 @@ function WorkspaceHome({
 }) {
   const { connection } = useConnectedContext();
   const inventory = useInventory(connection);
+  const last = useLastWorktree();
+  const lastRemote = useRemoteConnection(last?.remote ?? '');
+  const lastHere = selectedWorktreeInProject(inventory, last?.worktreeId);
   const target =
     worktree === undefined
-      ? selectedWorktreeInProject(
+      ? ((lastHere?.worktree.available ? lastHere : undefined) ??
+        selectedWorktreeInProject(
           inventory,
           firstAvailableWorktree(inventory)?.id,
-        )
+        ))
       : selectedWorktreeInProject(inventory, worktree);
+  const missing = worktree !== undefined && settled && !target;
+  useAtomMount(forgetMissingWorktree(missing ? worktree : undefined));
+  if (worktree === undefined && last && desktopShell && lastRemote && settled)
+    return <Navigate {...worktreeLocation(last)} replace />;
   if (target && settled)
     return (
       <Navigate
@@ -215,9 +228,7 @@ function WorkspaceHome({
     );
   return (
     <ConnectedWorkspace
-      notice={
-        worktree !== undefined && settled ? 'missing-worktree' : undefined
-      }
+      notice={missing ? 'missing-worktree' : undefined}
       background={background}
     />
   );
