@@ -336,6 +336,23 @@ describe('commitPaths', () => {
     });
   });
 
+  it('leaves nothing staged for a file a commit hook reformatted', async () => {
+    const hook = join(checkout, '.git', 'hooks', 'pre-commit');
+    writeFileSync(hook, '#!/bin/sh\necho formatted >> a.txt\ngit add a.txt\n');
+    chmodSync(hook, 0o755);
+    write('a.txt', 'a changed\n');
+    write('b.txt', 'b staged\n');
+    git('add', 'b.txt');
+    await commit(['a.txt']);
+    expect({
+      committed: git('show', 'HEAD:a.txt'),
+      status: git('status', '--porcelain'),
+    }).toEqual({
+      committed: 'a changed\nformatted\n',
+      status: 'M  b.txt\n',
+    });
+  });
+
   it('leaves no index lock or temporary index behind after git rejects the commit', async () => {
     const hook = join(checkout, '.git', 'hooks', 'pre-commit');
     writeFileSync(hook, '#!/bin/sh\nexit 1\n');
@@ -418,6 +435,45 @@ describe('commitPaths', () => {
       parents: `${head()} ${main} ${side}`,
       merging: false,
     });
+  });
+
+  it('refuses to finish a merge while a file still has conflict markers, and finishes it once resolved', async () => {
+    git('switch', '-q', '-c', 'side');
+    write('a.txt', 'side\n');
+    git('commit', '-q', '-am', 'side');
+    const side = head();
+    git('switch', '-q', 'main');
+    write('a.txt', 'main\n');
+    git('commit', '-q', '-am', 'main');
+    const main = head();
+    spawnSync('git', ['-C', checkout, 'merge', '-q', 'side']);
+    const seen = {
+      ...preview(),
+      inProgress: 'merge' as const,
+      mergeHeadOid: side,
+    };
+    const refused = await commit(['a.txt'], { text: 'merged', seen });
+    expect({
+      refused,
+      head: head(),
+      status: git('status', '--porcelain'),
+    }).toEqual({
+      refused: {
+        state: 'rejected',
+        reason: 'GIT_REJECTED',
+        message:
+          'Conflict markers are still in a.txt. Resolve them, then commit.',
+        refreshRequired: false,
+      },
+      head: main,
+      status: 'UU a.txt\n',
+    });
+    write('a.txt', 'both\n');
+    await commit(['a.txt'], { text: 'merged', seen });
+    expect({
+      committed: git('show', 'HEAD:a.txt'),
+      parents: git('rev-list', '--parents', '-n', '1', 'HEAD').trim(),
+    }).toEqual({ committed: 'both\n', parents: `${head()} ${main} ${side}` });
   });
 });
 

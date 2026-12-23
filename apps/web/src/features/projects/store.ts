@@ -1,7 +1,75 @@
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
+import { worktreeNavigatorState } from '@porcelain/client/projects';
+import { storageRuntime } from '@/shared/adapters/storage';
+import type { WorktreeTarget } from './rules/worktree-target';
 
 export const projectFolder = Atom.make<string | undefined>(undefined);
+
+const lastWorktree = Atom.kvs({
+  runtime: storageRuntime,
+  key: 'porcelain.last-worktree',
+  schema: Schema.NullOr(
+    Schema.Struct({
+      remote: Schema.NullOr(Schema.String),
+      projectId: Schema.String,
+      worktreeId: Schema.String,
+    }),
+  ),
+  defaultValue: () => null,
+}).pipe(Atom.keepAlive);
+export function useLastWorktree() {
+  return useAtomValue(lastWorktree);
+}
+export const rememberWorktree = Atom.family((target: WorktreeTarget) =>
+  Atom.make((get) => get.set(lastWorktree, target)),
+);
+export const forgetMissingWorktree = Atom.family(
+  (worktreeId: string | undefined) =>
+    Atom.make((get) => {
+      if (get.once(lastWorktree)?.worktreeId === worktreeId)
+        get.set(lastWorktree, null);
+    }),
+);
+
+const navigatorOpen = Atom.kvs({
+  runtime: storageRuntime,
+  key: 'porcelain.worktree-navigator.open',
+  schema: Schema.Boolean,
+  defaultValue: () => true,
+}).pipe(Atom.keepAlive);
+export function useNavigatorOpen() {
+  return [useAtomValue(navigatorOpen), useAtomSet(navigatorOpen)] as const;
+}
+
+const navigatorWidth = Atom.kvs({
+  runtime: storageRuntime,
+  key: 'porcelain.worktree-navigator.width',
+  schema: Schema.Finite,
+  defaultValue: () => 248,
+}).pipe(Atom.keepAlive);
+export function useNavigatorWidth() {
+  return [useAtomValue(navigatorWidth), useAtomSet(navigatorWidth)] as const;
+}
+
+const expandedProjects = Atom.kvs({
+  runtime: storageRuntime,
+  key: 'porcelain.worktree-navigator.expanded',
+  schema: Schema.Record(Schema.String, Schema.Boolean),
+  defaultValue: () => ({}),
+}).pipe(Atom.keepAlive);
+export const rememberExpandedProjects = Atom.make((get) => {
+  const expanded = get.once(expandedProjects);
+  get.set(worktreeNavigatorState, {
+    ...get.once(worktreeNavigatorState),
+    expanded,
+  });
+  get.subscribe(worktreeNavigatorState, (state) => {
+    if (state.expanded !== get.once(expandedProjects))
+      get.set(expandedProjects, state.expanded);
+  });
+}).pipe(Atom.keepAlive);
 
 const navigatorPosition = Schema.fromJsonString(
   Schema.Struct({ group: Schema.String, offset: Schema.Finite }),
