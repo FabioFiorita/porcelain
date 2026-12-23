@@ -163,8 +163,24 @@ export const readRemoteRoutes = Effect.fn('Environments.readRoutes')(function* (
   };
 });
 
+type CheckedConnection = Pick<
+  EnvironmentConnection,
+  'liveUpdates' | 'routeChecks'
+>;
+
 const statusAtoms = Atom.family(
-  ({ platform, remote }: { platform: AccessPlatformValue; remote: Remote }) => {
+  ({
+    platform,
+    remote,
+    connection,
+  }: {
+    platform: AccessPlatformValue;
+    remote: Remote;
+    connection: CheckedConnection | undefined;
+  }) => {
+    const settled = () =>
+      connection?.liveUpdates.state.value === 'connected' &&
+      connection.routeChecks?.preferred() === true;
     const { send, statusActivity } = platform;
     return statusRuntime(platform)(Layer.empty)
       .atom(() => {
@@ -214,6 +230,7 @@ const statusAtoms = Atom.family(
             routes,
             send,
           );
+          connection?.routeChecks?.checked(matched?.route);
           const answer = matched?.answer ??
             routes
               .map((route) => answers.get(route))
@@ -231,18 +248,20 @@ const statusAtoms = Atom.family(
           ),
         );
         return activity.pipe(
-          Stream.switchMap((active) =>
-            active
-              ? Stream.suspend(() =>
-                  previous?.kind === 'unreachable'
-                    ? Stream.concat(
-                        Stream.make({ kind: 'reconnecting' } as const),
-                        Stream.fromEffect(probe),
-                      )
-                    : Stream.fromEffect(probe),
-                ).pipe(Stream.repeat(Schedule.spaced(REMOTE_STATUS_REFRESH_MS)))
-              : Stream.never,
-          ),
+          Stream.switchMap((active) => {
+            if (!active) return Stream.never;
+            let asked = false;
+            return Stream.suspend(() => {
+              if (asked && settled()) return Stream.empty;
+              asked = true;
+              return previous?.kind === 'unreachable'
+                ? Stream.concat(
+                    Stream.make({ kind: 'reconnecting' } as const),
+                    Stream.fromEffect(probe),
+                  )
+                : Stream.fromEffect(probe);
+            }).pipe(Stream.repeat(Schedule.spaced(REMOTE_STATUS_REFRESH_MS)));
+          }),
         );
       })
       .pipe(Atom.setIdleTTL(0));
@@ -252,8 +271,9 @@ const statusAtoms = Atom.family(
 export function readRemoteStatus(
   platform: AccessPlatformValue,
   remote: Remote,
+  connection?: CheckedConnection,
 ) {
-  return statusAtoms({ platform, remote });
+  return statusAtoms({ platform, remote, connection });
 }
 
 const connectionStatusAtoms = Atom.family(
@@ -264,14 +284,14 @@ const connectionStatusAtoms = Atom.family(
   }: {
     platform: AccessPlatformValue;
     remote: Remote;
-    connection: Pick<EnvironmentConnection, 'liveUpdates'> | undefined;
+    connection: CheckedConnection | undefined;
   }) =>
     Atom.readable((get): RemoteStatus => {
       const state = connection?.liveUpdates.state;
       if (state) get.addFinalizer(state.subscribe(() => get.refreshSelf()));
       const status = remoteStatusResult(
         remote,
-        get(readRemoteStatus(platform, remote)),
+        get(readRemoteStatus(platform, remote, connection)),
       );
       if (state?.value === 'outdated')
         return { kind: 'incompatible', update: 'app' };
@@ -293,7 +313,7 @@ const connectionStatusAtoms = Atom.family(
 export function readRemoteConnectionStatus(
   platform: AccessPlatformValue,
   remote: Remote,
-  connection: Pick<EnvironmentConnection, 'liveUpdates'> | undefined,
+  connection: CheckedConnection | undefined,
 ) {
   return connectionStatusAtoms({ platform, remote, connection });
 }
