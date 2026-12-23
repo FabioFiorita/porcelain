@@ -1,5 +1,5 @@
 import { testClock } from '@porcelain/kernel/test-kit';
-import { Clock, Effect, Exit } from 'effect';
+import { Clock, Effect, Exit, Layer } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 import type { DraftCommentView } from '../models/draft-comment.ts';
 import { DraftCommentStore } from '../ports/draft-comment-store.ts';
@@ -8,6 +8,7 @@ import {
   type PullRequestReviewer as Reviewer,
 } from '../ports/pull-request-reviewer.ts';
 import { InMemoryDraftCommentStore } from '../../spec/fakes/in-memory-draft-comment-store.ts';
+import { PreparePullRequestReviewService } from './prepare-pull-request-review-service.ts';
 import { PublishPullRequestReviewService } from './publish-pull-request-review-service.ts';
 
 const worktreeId = 'w'.repeat(32);
@@ -63,8 +64,20 @@ async function setup(headOid = HEAD) {
       }),
   };
   const service = Effect.runSync(
-    PublishPullRequestReviewService.pipe(
-      Effect.provide(PublishPullRequestReviewService.layer),
+    Effect.gen(function* () {
+      const prepare = yield* PreparePullRequestReviewService;
+      const publish = yield* PublishPullRequestReviewService;
+      return {
+        execute: (input: Parameters<typeof prepare.execute>[0]) =>
+          Effect.flatMap(prepare.execute(input), publish.execute),
+      };
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          PreparePullRequestReviewService.layer,
+          PublishPullRequestReviewService.layer,
+        ),
+      ),
       Effect.provideService(DraftCommentStore, store),
       Effect.provideService(PullRequestReviewer, reviewer),
       Effect.provideService(
@@ -86,7 +99,7 @@ async function setup(headOid = HEAD) {
   return { store, posted, service, comments, preview };
 }
 
-describe('PublishPullRequestReviewService', () => {
+describe('preparing and publishing a review', () => {
   it('posts one review with the confirmed text and marks every draft published', async () => {
     const { store, posted, service, comments, preview } = await setup();
     const result = await Effect.runPromise(

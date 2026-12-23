@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { applyStash } from './apply-stash.ts';
 import { discardPath } from './discard-path.ts';
 import { gitLimits } from '../../../spec/fixtures/git-limits.ts';
 
@@ -67,6 +68,25 @@ const discard = (path: string, hunk?: Hunk) =>
         untrackedCount: 0,
       },
     }),
+  );
+
+const restore = (stashOid = '') =>
+  run(
+    applyStash(
+      runner,
+      {
+        id: 'req-2',
+        intent: { action: 'stash-apply', stashOid, restoreIndex: true },
+        preview: {
+          headOid: git('rev-parse', 'HEAD').trim(),
+          branch: 'refs/heads/main',
+          staged: false,
+          trackedChanges: false,
+          untrackedCount: 0,
+        },
+      },
+      '',
+    ),
   );
 
 const write = (path: string, content: string) => {
@@ -198,6 +218,34 @@ describe('discardPath', () => {
       recorded: 'blob',
     });
   });
+
+  it.each([
+    ['diff.external', 'echo'],
+    ['diff.noprefix', 'true'],
+    ['color.ui', 'always'],
+  ])(
+    'gives back a discarded rename and a discarded hunk when %s is set',
+    async (key, value) => {
+      git('config', key, value);
+      const changed = LINES.replace('two', 'TWO');
+      git('mv', 'notes.txt', 'renamed.txt');
+      write('renamed.txt', changed);
+      const rename = await discard('renamed.txt');
+      await restore(rename.result?.restoreStashOid);
+      expect(read('renamed.txt')).toBe(changed);
+      git('update-ref', '-d', 'refs/porcelain/discarded/req-1');
+      git('commit', '-q', '-am', 'renamed');
+      write('renamed.txt', changed.replace('eight', 'EIGHT'));
+      const hunk = await discard('renamed.txt', {
+        scope: 'unstaged',
+        startLine: 8,
+        endLine: 8,
+      });
+      expect(read('renamed.txt')).toBe(changed);
+      await restore(hunk.result?.restoreStashOid);
+      expect(read('renamed.txt')).toBe(changed.replace('eight', 'EIGHT'));
+    },
+  );
 
   it('discards only the selected unstaged change and records it for recovery', async () => {
     write('notes.txt', LINES.replace('two', 'TWO').replace('eight', 'EIGHT'));

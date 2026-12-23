@@ -37,7 +37,9 @@ export const commentReviewTarget = Effect.fn('Comments.reviewTarget')(
     if (listed.kind !== 'available') return unavailable(listed.reason);
     const pull = listed.pullRequests.find(
       (candidate) =>
-        candidate.state === 'open' && candidate.headBranch === input.branch,
+        candidate.state === 'open' &&
+        candidate.crossRepository !== true &&
+        candidate.headBranch === input.branch,
     );
     if (!pull) return unavailable('no-pull-request');
     return {
