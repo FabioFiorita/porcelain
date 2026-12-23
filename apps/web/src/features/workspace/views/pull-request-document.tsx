@@ -460,7 +460,7 @@ function PullRequestConversation({
           No comments or reviews on GitHub yet.
         </p>
       )}
-      {problem}
+      {problem && <div className="@min-3xl/pr:ml-7.5">{problem}</div>}
       <PullRequestComposer
         context={context}
         projectId={projectId}
