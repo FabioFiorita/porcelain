@@ -1051,8 +1051,23 @@ ${reuse.run}`;
     deepStrictEqual(workflow.env, {
       RELEASE_LANE:
         "${{ github.event_name == 'push' || github.base_ref == 'release' }}",
-      DIFF_BASE: '${{ github.event.pull_request.base.sha }}',
     });
+    const planner = workflow.jobs.affected;
+    strictEqual(
+      planner.steps.find((step) => step.id === 'base')?.run,
+      'echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"',
+    );
+    strictEqual(planner.outputs.base, '${{ steps.base.outputs.sha }}');
+    strictEqual(
+      planner.steps.find((step) => step.id === 'affected')?.env?.DIFF_BASE,
+      '${{ steps.base.outputs.sha }}',
+    );
+    for (const job of ['static', 'units'])
+      strictEqual(
+        workflow.jobs[job].env?.DIFF_BASE,
+        '${{ needs.affected.outputs.base }}',
+        `${job}: compares with the commit the pull request is merged onto`,
+      );
     deepStrictEqual(workflow.concurrency, {
       group:
         '${{ github.workflow }}-${{ github.event.pull_request.number || github.ref_name }}',

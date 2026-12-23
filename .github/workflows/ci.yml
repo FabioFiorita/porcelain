@@ -9,7 +9,6 @@ on:
 
 env:
   RELEASE_LANE: ${{ github.event_name == 'push' || github.base_ref == 'release' }}
-  DIFF_BASE: ${{ github.event.pull_request.base.sha }}
 
 permissions:
   contents: read
@@ -26,6 +25,7 @@ jobs:
       contents: read
       actions: read
     outputs:
+      base: ${{ steps.base.outputs.sha }}
       reused-run: ${{ steps.reuse.outputs.run }}
       server: ${{ steps.affected.outputs.server }}
       web-integration: ${{ steps.affected.outputs.web-integration }}
@@ -43,6 +43,11 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      # The event's base.sha can be many commits behind the merge commit under test, and every change on main since then would count as this pull request's.
+      - name: Find the commit this pull request is merged onto
+        id: base
+        if: github.event_name == 'pull_request'
+        run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
       - name: Reuse full CI from main
         id: reuse
         if: github.base_ref == 'release'
@@ -84,6 +89,8 @@ jobs:
       - name: Select checks for this lane
         id: affected
         if: steps.reuse.outputs.run == ''
+        env:
+          DIFF_BASE: ${{ steps.base.outputs.sha }}
         run: |
           node ci/runtime-plan.ts >> "$GITHUB_OUTPUT"
 
@@ -92,6 +99,8 @@ jobs:
     if: needs.affected.outputs.reused-run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DIFF_BASE: ${{ needs.affected.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -111,6 +120,8 @@ jobs:
     if: needs.affected.outputs.reused-run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DIFF_BASE: ${{ needs.affected.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
