@@ -7137,7 +7137,7 @@ export const guardrailCases = [
   {
     rule: 'ci-task-inputs',
     requiredImports: {
-      'test:rules': ['packages/changes/src/models/index.ts'],
+      'test:rules': ['packages/changes/src/errors/index.ts'],
       'web-integration': ['apps/server/spec/kit/coding-tool.ts'],
       server: ['apps/server/spec/kit/coding-tool.ts'],
       'web-e2e': ['apps/server/spec/kit/coding-tool.ts'],
@@ -7189,7 +7189,7 @@ export const guardrailCases = [
     },
     negative: {
       task: 'test:rules',
-      path: 'packages/changes/src/models/index.ts',
+      path: 'packages/changes/src/errors/index.ts',
     },
   },
   {

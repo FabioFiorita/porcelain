@@ -95,7 +95,6 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
       preview: {
         headOid,
         branch,
-        staged: false,
         trackedChanges: changes.some((change) => change.scope !== 'untracked'),
         untrackedCount: changes.filter((change) => change.scope === 'untracked')
           .length,

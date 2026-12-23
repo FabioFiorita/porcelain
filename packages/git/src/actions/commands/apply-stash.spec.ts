@@ -72,7 +72,6 @@ const apply = (
         preview: {
           headOid: git('rev-parse', 'HEAD').trim(),
           branch: 'refs/heads/main',
-          staged: false,
           trackedChanges: false,
           untrackedCount: 0,
           stashOid,
