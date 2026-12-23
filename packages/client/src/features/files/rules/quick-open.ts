@@ -3,20 +3,25 @@ import { relativePathSchema } from '@porcelain/contracts/shared';
 import * as Schema from 'effect/Schema';
 
 export function quickOpenPath(query: string): string | null {
-  const path = query.trim();
+  const path = withoutLineNumber(query);
   if (!path.includes('/') && !path.startsWith('.')) return null;
   const decoded = Schema.decodeUnknownOption(relativePathSchema)(path);
   return decoded._tag === 'Some' ? decoded.value : null;
 }
+
+const withoutLineNumber = (query: string) =>
+  query.trim().replace(/(?::\d+){1,2}$/, '');
 
 export function quickOpenMatches(paths: readonly string[], query: string) {
   return fileSearchMatches(paths, query).slice(0, FILE_QUICK_OPEN_MAX);
 }
 
 export function fileSearchMatches(paths: readonly string[], query: string) {
-  const needle = query.trim().toLowerCase();
+  const needle = withoutLineNumber(query).toLowerCase();
+  const words = needle.split(/\s+/);
+  const matches = (text: string) => words.every((word) => text.includes(word));
   return paths
-    .filter((path) => path.toLowerCase().includes(needle))
+    .filter((path) => matches(path.toLowerCase()))
     .map((path) => {
       const name = path.slice(path.lastIndexOf('/') + 1).toLowerCase();
       const rank =
@@ -24,7 +29,7 @@ export function fileSearchMatches(paths: readonly string[], query: string) {
           ? 0
           : name.startsWith(needle)
             ? 1
-            : name.includes(needle)
+            : matches(name)
               ? 2
               : 3;
       return { path, rank };
