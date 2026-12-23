@@ -13,7 +13,7 @@ $C doctor
 $C start
 ```
 
-Run `$C` for help. Use `PORCELAIN_DEV_TIMING=production $C start` for CPU and background Git measurements. The default scans inventory every 250 ms. For UI work use web-verify because the server fixture serves a minimal SPA shell.
+Run `$C --help` for the commands. Use `PORCELAIN_DEV_TIMING=production $C start` for CPU and background Git measurements. The default scans inventory every 250 ms. For UI work use web-verify because the server fixture serves a minimal SPA shell.
 
 Read the card and private `connection.json` for origins, fixture IDs and paths, credentials, socket, RPC examples and lifecycle commands. Use `--instance <id>` with several instances. Keep credentials and one-time pairing links private.
 

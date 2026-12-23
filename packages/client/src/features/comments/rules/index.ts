@@ -12,6 +12,8 @@ export {
   postedComments,
   quotedAnswer,
   reviewForm,
+  reviewFormFrom,
   type CommentAnchor,
   type DraftComment,
+  type ReviewForm,
 } from './comments.ts';

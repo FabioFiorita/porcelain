@@ -15,8 +15,9 @@ import {
 } from '../../../shared/api/request-error.ts';
 import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import { commentFailureText } from '../rules/comments.ts';
+import { keptReview, unconfirmedReview } from '../store/review-writing.ts';
 
-const REVIEW_MAY_HAVE_POSTED =
+export const REVIEW_MAY_HAVE_POSTED =
   'GitHub may have received this review. Check the pull request before posting again.';
 
 const NOT_SENT = 'Porcelain did not send this review to GitHub';
@@ -84,25 +85,47 @@ export const commentCommands = Atom.family(
       scope,
       ['comments'],
     );
+    const key = { environmentId: connection.environmentId, worktreeId };
     return {
       preview: runtime.fn(
-        Effect.fn('Comments.preview')(function* () {
-          return yield* requestApi(connection, (api) =>
+        Effect.fn('Comments.preview')(function* (_: void, get: Atom.FnContext) {
+          const answer = yield* requestApi(connection, (api) =>
             api.comments.previewCommentReview({ params: { worktreeId } }),
           );
+          if (answer.kind === 'available') {
+            const open = new Set(
+              [...answer.inline, ...answer.general].map(({ id }) => id),
+            );
+            get.set(
+              unconfirmedReview(key),
+              get(unconfirmedReview(key)).filter((id) => open.has(id)),
+            );
+          }
+          return answer;
         }),
       ),
       publish: runtime.fn(
         Effect.fn('Comments.publish')(function* (
           payload: PublishReviewRequest,
+          get: Atom.FnContext,
         ) {
-          return yield* requestApi(connection, (api) =>
+          const answer = yield* requestApi(connection, (api) =>
             api.comments.publishCommentReview({
               params: { worktreeId },
               payload,
             }),
           ).pipe(
             Effect.tap(() => Reactivity.invalidate([commentsKey])),
+            Effect.tapError((error) =>
+              Effect.sync(() =>
+                get.set(
+                  unconfirmedReview(key),
+                  postReviewFailure(error).message === REVIEW_MAY_HAVE_POSTED
+                    ? Object.keys(payload.bodies)
+                    : [],
+                ),
+              ),
+            ),
             Effect.ensuring(
               Reactivity.invalidate([
                 queryKeys.projectPullRequests(
@@ -112,6 +135,9 @@ export const commentCommands = Atom.family(
               ]),
             ),
           );
+          get.set(keptReview(key), undefined);
+          get.set(unconfirmedReview(key), []);
+          return answer;
         }),
       ),
     };
