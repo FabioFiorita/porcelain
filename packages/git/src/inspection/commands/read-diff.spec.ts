@@ -278,9 +278,17 @@ describe('a batch past the size limit', () => {
         limits,
       ),
     );
-    expect(sections.get('huge.txt')).toEqual(omitted);
-    for (const key of ['b.txt', 'c.txt', 'd.txt', 'old.txt\0new.txt'])
-      expect(sections.get(key)).toMatchObject({ kind: 'text' });
+    expect(
+      Object.fromEntries(
+        [...sections].map(([key, section]) => [key, section.kind]),
+      ),
+    ).toEqual({
+      'b.txt': 'text',
+      'huge.txt': 'omitted',
+      'c.txt': 'text',
+      'd.txt': 'text',
+      'old.txt\0new.txt': 'text',
+    });
   });
 
   it('keeps the whole answer within the limit when many files add up past it', async () => {

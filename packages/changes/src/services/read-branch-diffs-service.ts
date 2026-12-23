@@ -3,7 +3,6 @@ import { Effect, Context, Layer } from 'effect';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
 import { CommitNotFoundError } from '../errors/commit-not-found-error.ts';
 import { IncompleteDiffReadError } from '../errors/incomplete-diff-read-error.ts';
-import { type ChangeDiffContent } from '../models/change-diff.ts';
 import {
   type ReadBranchDiffsInput,
   type ReadBranchDiffsResult,
