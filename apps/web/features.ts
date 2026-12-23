@@ -558,7 +558,10 @@ export const features = {
       tests: ['apps/web/spec/integration/files-image-preview.test.tsx'],
       api: [
         'GET /api/worktrees/:worktreeId/asset',
+        'GET /api/worktrees/:worktreeId/directory',
+        'GET /api/worktrees/:worktreeId/preview-file',
         'GET /api/worktrees/:worktreeId/text',
+        'POST /api/worktrees/:worktreeId/preview-assets',
       ],
     },
     'files.markdown-preview': {

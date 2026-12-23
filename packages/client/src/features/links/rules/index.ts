@@ -3,3 +3,4 @@ export {
   repositoryReference,
   type RepositoryReference,
 } from './repository-reference.ts';
+export { symlinkDestination } from './symlink-destination.ts';
