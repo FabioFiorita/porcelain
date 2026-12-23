@@ -98,7 +98,7 @@ test.for<{ credential: string; auth: NonNullable<HttpRequest['auth']> }>([
         'GET /api/worktrees/:worktreeId/walkthrough/:runId/conversations',
         'POST /api/worktrees/:worktreeId/walkthrough/:runId/conversations/messages',
         'POST /api/worktrees/:worktreeId/walkthrough/:runId/conversations/messages/:messageId/retry',
-        'PUT /api/worktrees/:worktreeId/walkthrough/:runId/calls/:step/:call/decision',
+        'PUT /api/worktrees/:worktreeId/walkthrough/:runId/steps/:step/decision',
         'GET /api/worktrees/:worktreeId/comments',
         'POST /api/worktrees/:worktreeId/comments',
         'PATCH /api/worktrees/:worktreeId/comments/:commentId',

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type {
-  WalkthroughEvidence,
+  WalkthroughPicture,
   WalkthroughRun,
 } from '@porcelain/client/walkthroughs/rules';
 import { Box } from '../../../components/ui/box';
@@ -24,7 +24,7 @@ export function EvidenceImage({
 }: {
   workspace: Workspace;
   runId: string;
-  item: WalkthroughEvidence;
+  item: WalkthroughPicture;
   label: string;
   tile?: boolean;
 }) {
@@ -52,23 +52,19 @@ export function EvidenceImage({
   return <Spinner />;
 }
 
-export function WalkthroughProof({
+export function StepPictures({
   workspace,
   run,
   step,
-  items,
-  first,
+  pictures,
 }: {
   workspace: Workspace;
   run: WalkthroughRun;
   step: number;
-  items: readonly (WalkthroughEvidence & {
-    readonly label: string;
-    readonly enlarge: string;
-  })[];
-  first: number;
+  pictures: readonly WalkthroughPicture[];
 }) {
   const router = useRouter();
+  if (pictures.length === 0) return null;
   return (
     <ScrollView
       horizontal
@@ -76,22 +72,22 @@ export function WalkthroughProof({
       className="-mx-4"
       contentContainerClassName="gap-3 px-4"
     >
-      {items.map((item, index) => (
+      {pictures.map((picture, index) => (
         <ImageTile
           key={index}
-          accessibilityLabel={item.enlarge}
+          accessibilityLabel={`Enlarge ${picture.label}`}
           image={
             <EvidenceImage
               workspace={workspace}
               runId={run.id}
-              item={item}
-              label={`${item.label} screenshot`}
+              item={picture}
+              label={`${picture.label} screenshot`}
               tile
             />
           }
           caption={
             <RichText
-              text={`${item.label} · ${item.shows}`}
+              text={`${picture.label} · ${picture.shows}`}
               variant="caption"
               tone="muted"
               lines={3}
@@ -104,7 +100,7 @@ export function WalkthroughProof({
                 workspace: workspace.key,
                 run: run.id,
                 step: String(step),
-                index: String(first + index),
+                index: String(index),
               },
             })
           }

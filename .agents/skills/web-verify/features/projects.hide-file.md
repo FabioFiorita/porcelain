@@ -15,7 +15,7 @@ Preconditions: [surface baseline](README.md).
 
 ### Setup
 
- the sample's `README.md` is the file to hide.
+the sample's `README.md` is the file to hide.
 
 ### Hide README.md
 

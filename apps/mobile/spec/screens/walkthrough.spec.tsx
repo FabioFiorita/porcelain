@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 import WalkthroughTabRoute from '../../src/app/(tabs)/(walkthrough,changes,files,history)/walkthrough';
+import { WalkthroughStepScreen } from '../../src/features/walkthroughs';
 import { clipboardText } from '../native/expo-clipboard';
 import { usePhoneScreen } from '../kit/screen';
 
 describe('The Walkthrough tab on a phone', () => {
   const { show } = usePhoneScreen();
-  const start = () => page.getByRole('button', { name: /^Start/ }).click();
-  const wrapUp = async () => {
-    const wrapsUp = page.getByRole('button', { name: 'Wrap up', exact: true });
-    const next = page.getByRole('button', { name: /^Next: / });
-    while (!wrapsUp.query()) await next.click();
-    await wrapsUp.click();
-  };
-
   it('says what still blocks the merge', async () => {
     await show(<WalkthroughTabRoute />);
     await expect
@@ -21,27 +14,40 @@ describe('The Walkthrough tab on a phone', () => {
         page.getByText('Not ready to merge: 1 check failing, 1 call open'),
       )
       .toBeVisible();
-    await start();
-    await wrapUp();
-    await expect.element(page.getByText('0 of 1 decided')).toBeVisible();
+    await expect
+      .element(page.getByRole('button', { name: 'Start' }))
+      .toBeVisible();
+  });
+});
+
+describe('A Walkthrough step on a phone', () => {
+  const { show } = usePhoneScreen();
+  const step = (number: number) => (
+    <WalkthroughStepScreen workspace={undefined} step={String(number)} />
+  );
+
+  it('records a call', async () => {
+    await show(step(1));
+    await page.getByRole('button', { name: 'Choose Keep “friend”' }).click();
+    await expect
+      .element(page.getByText('Decided: Keep “friend”'))
+      .toBeVisible();
   });
 
-  it('records a product call, and Merge stops waiting for it', async () => {
-    await show(<WalkthroughTabRoute />);
-    await start();
-    await page.getByRole('button', { name: 'Choose Keep “friend”' }).click();
-    await wrapUp();
-    await expect.element(page.getByText('1 of 1 decided')).toBeVisible();
+  it('marks a finished step’s files reviewed', async () => {
+    await show(step(1));
+    await page.getByRole('button', { name: 'Mark 1 file reviewed' }).click();
     await expect
-      .element(page.getByText('Merge waits for: 1 check failing.'))
+      .element(
+        page.getByRole('button', { name: 'Unmark src/welcome.ts reviewed' }),
+      )
       .toBeVisible();
   });
 
   it('copies a step for an agent', async () => {
-    await show(<WalkthroughTabRoute />);
-    await start();
+    await show(step(1));
     await page
-      .getByRole('button', { name: 'Copy step 1 for an agent' })
+      .getByRole('button', { name: 'Copy this step for an agent' })
       .click();
     await expect.poll(clipboardText).toContain('Choose the fallback greeting');
   });

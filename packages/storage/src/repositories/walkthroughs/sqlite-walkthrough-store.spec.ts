@@ -220,14 +220,11 @@ it('resolves every comment answer from request, project, changed default and bui
             writtenAt: '2026-11-09T00:00:00.000Z',
             durationMs: 1,
             content: {
-              version: 1 as const,
-              outcome: 'worth_knowing',
+              version: 2,
               title: 'Fixture',
               summary: 'Fixture',
-              growth: [],
+              facts: [],
               stops: [],
-              onlyInTranscript: [],
-              stillUnclear: [],
             },
           },
         },
@@ -341,14 +338,11 @@ it.each(['queued', 'running', 'ready'] as const)(
         writtenAt: '2026-11-09T00:00:00.000Z',
         durationMs: 1,
         content: {
-          version: 1 as const,
-          outcome: 'worth_knowing',
+          version: 2,
           title: 'First writer',
           summary: 'Summary',
-          growth: [],
+          facts: [],
           stops: [],
-          onlyInTranscript: [],
-          stillUnclear: [],
         },
       } as const;
       await runtime.runPromise(store.save({ ...first, state: ready }));
@@ -659,35 +653,34 @@ it('keeps one decision per call of a run, replaces it, removes it and survives a
     const store = await runtime.runPromise(WalkthroughStore);
     await runtime.runPromise(store.accept(job('decided-run', 'head')));
     await runtime.runPromise(store.accept(job('other-run', 'other-head')));
-    const call = (step: number, index: number, runId = 'decided-run') => ({
+    const call = (step: number, runId = 'decided-run') => ({
       worktreeId: 'worktree',
       runId,
       step,
-      call: index,
     });
     const owner = { kind: 'owner' as const };
     await runtime.runPromise(
-      store.saveDecision(call(2, 0), {
+      store.saveDecision(call(2), {
         option: 'Show all notes',
         decidedBy: owner,
         decidedAt: '2026-11-25T10:00:00.000Z',
       }),
     );
     await runtime.runPromise(
-      store.saveDecision(call(2, 0), {
+      store.saveDecision(call(2), {
         option: 'Show no notes',
         decidedBy: { kind: 'device', deviceId: 'phone' },
         decidedAt: '2026-11-25T11:00:00.000Z',
       }),
     );
     await runtime.runPromise(
-      store.saveDecision(call(3, 1), {
+      store.saveDecision(call(3), {
         decidedBy: owner,
         decidedAt: '2026-11-25T12:00:00.000Z',
       }),
     );
     await runtime.runPromise(
-      store.saveDecision(call(1, 0, 'other-run'), {
+      store.saveDecision(call(1, 'other-run'), {
         decidedBy: owner,
         decidedAt: '2026-11-25T12:00:00.000Z',
       }),
@@ -702,26 +695,24 @@ it('keeps one decision per call of a run, replaces it, removes it and survives a
     ).toEqual([
       {
         step: 2,
-        call: 0,
         option: 'Show no notes',
         decidedBy: { kind: 'device', deviceId: 'phone' },
         decidedAt: '2026-11-25T11:00:00.000Z',
       },
       {
         step: 3,
-        call: 1,
         decidedBy: owner,
         decidedAt: '2026-11-25T12:00:00.000Z',
       },
     ]);
-    await runtime.runPromise(reopened.saveDecision(call(2, 0), undefined));
+    await runtime.runPromise(reopened.saveDecision(call(2), undefined));
     expect(
       (
         await runtime.runPromise(
           reopened.listDecisions('worktree', 'decided-run'),
         )
-      ).map((decision) => [decision.step, decision.call]),
-    ).toEqual([[3, 1]]);
+      ).map((decision) => decision.step),
+    ).toEqual([3]);
     expect(
       await runtime.runPromise(reopened.listDecisions('other', 'decided-run')),
     ).toEqual([]);
@@ -787,6 +778,52 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
         store.deleteClosedPullRequestRuns('default', [1101]),
       ),
     ).toBe(false);
+  } finally {
+    await runtime.dispose();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it('treats a walkthrough saved in an older shape as not written, and keeps it stored', async () => {
+  const directory = mkdtempSync(join(temporaryRoot, 'older-walkthrough-'));
+  const runtime = ManagedRuntime.make(
+    storageLayer(directory, {
+      worktreeIdLength: 32,
+      busyTimeoutMs: 5000,
+    }).pipe(Layer.provide(NodeServices.layer)),
+  );
+  try {
+    const store = await runtime.runPromise(WalkthroughStore);
+    const older = await runtime.runPromise(store.accept(job('older', 'head')));
+    const payload = JSON.stringify({
+      ...job('older', 'head'),
+      run: {
+        ...older,
+        state: {
+          status: 'ready',
+          content: { version: 1, title: 'Older', stops: [{ blocks: [] }] },
+        },
+      },
+    });
+    const database = new DatabaseSync(join(directory, 'inventory.sqlite'));
+    database
+      .prepare(
+        "UPDATE walkthrough_runs SET status = 'ready', payload = ? WHERE id = 'older'",
+      )
+      .run(payload);
+    expect(await runtime.runPromise(store.read('worktree'))).toBeUndefined();
+    expect(await runtime.runPromise(store.readJob('older'))).toBeUndefined();
+    expect(
+      (await runtime.runPromise(store.accept(job('rewritten', 'head')))).id,
+    ).toBe('rewritten');
+    expect(
+      database
+        .prepare(
+          "SELECT count(*) AS kept FROM walkthrough_runs WHERE id = 'older'",
+        )
+        .get(),
+    ).toEqual({ kept: 1 });
+    database.close();
   } finally {
     await runtime.dispose();
     rmSync(directory, { recursive: true, force: true });

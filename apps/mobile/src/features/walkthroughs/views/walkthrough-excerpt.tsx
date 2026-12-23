@@ -1,96 +1,160 @@
-import { Option } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
-import { diffLines, focusPatch } from '@porcelain/client/changes/rules';
-import type { WalkthroughExcerpt } from '@porcelain/client/walkthroughs/rules';
+import { diffLines } from '@porcelain/client/changes/rules';
+import {
+  excerptLines,
+  plainText,
+  type LineTurn,
+  type WalkthroughExcerpt,
+} from '@porcelain/client/walkthroughs/rules';
 import { Box } from '../../../components/ui/box';
 import { Card } from '../../../components/ui/card';
-import { ErrorState } from '../../../components/ui/error-state';
+import { Item } from '../../../components/ui/item';
 import { RichText } from '../../../components/ui/rich-text';
 import { Text } from '../../../components/ui/text';
+import { documentHeading } from '../../../shared/rules/document-heading';
 import { sourceLanguage } from '../../../shared/rules/highlight-code';
 import { DiffView } from '../../documents/index';
-import type { Workspace } from '../../projects/index';
-import { useCapturedExcerpt } from '../queries/walkthrough';
+import { usePreferences } from '../../preferences/index';
+import { useLineComments } from '../../workspace/index';
+import type { ConversationOwner } from '../queries/conversations';
+import type { GuideReview } from '../queries/review';
+import {
+  excerptSegments,
+  type ExcerptSegment,
+} from '../rules/excerpt-segments';
+import { FileReviewed, type Marking } from './file-reviewed';
+import type { FileOpening } from './step-files';
+import { ConversationTurn } from './walkthrough-conversation';
 
-function CapturedLines({
-  workspace,
-  runId,
-  step,
-  excerpt,
+function Segment({
+  owner,
+  page,
+  path,
+  title,
+  section,
+  segment,
 }: {
-  workspace: Workspace;
-  runId: string;
-  step: number;
-  excerpt: WalkthroughExcerpt;
+  owner: ConversationOwner;
+  page: string;
+  path: string;
+  title: string;
+  section: string;
+  segment: ExcerptSegment;
 }) {
-  const { result, retry } = useCapturedExcerpt({
-    workspace,
-    runId,
-    step,
-    block: excerpt.position,
-    node: excerpt.node,
+  const { preferences } = usePreferences();
+  const comments = useLineComments({
+    workspace: owner.workspace,
+    page,
+    path,
+    section,
+    lines: segment.lines,
+    attachedOnly: true,
   });
-  if (AsyncResult.isInitial(result)) return null;
-  if (AsyncResult.isFailure(result))
-    return (
-      <ErrorState
-        message="The captured diff could not be read."
-        retry={{
-          label: 'Read the lines again',
-          onPress: retry,
-          pending: result.waiting,
-        }}
-      />
-    );
-  const answer = Option.getOrUndefined(AsyncResult.value(result));
-  const patch =
-    answer?.capturedRunId === runId ? answer.capturedPatch : undefined;
-  const focused = patch
-    ? focusPatch(patch, [excerpt.span], 3, excerpt.side)
-    : undefined;
-  const parsed = focused ? diffLines(focused) : undefined;
-  if (parsed?.kind !== 'text')
-    return (
-      <Text variant="caption" tone="muted">
-        These lines are unavailable in the saved walkthrough.
-      </Text>
-    );
   return (
-    <Card>
+    <>
       <DiffView
-        lines={parsed.lines.filter((line) => line.kind !== undefined)}
-        language={sourceLanguage(excerpt.path)}
+        lines={segment.lines}
+        language={sourceLanguage(path)}
+        wrap={preferences.lineOverflow === 'wrap'}
         fit
+        {...comments}
       />
-    </Card>
+      {segment.notes.map((note, index) => (
+        <Box
+          key={index}
+          className="border-l-2 border-brand bg-brand-soft/50"
+          paddingX={4}
+          paddingY={2}
+        >
+          <RichText text={note.title} variant="secondary" weight="semibold" />
+          <RichText text={note.body} variant="secondary" />
+        </Box>
+      ))}
+      {segment.turns.map((turn) => (
+        <Box key={turn.message.id} paddingX={4} paddingY={3}>
+          <ConversationTurn
+            owner={owner}
+            turn={turn}
+            stepTitle={plainText(title)}
+          />
+        </Box>
+      ))}
+    </>
   );
 }
 
-export function CapturedExcerpt({
-  workspace,
-  runId,
-  step,
+export function StepExcerpt({
+  owner,
+  page,
+  title,
   excerpt,
+  section,
+  turns,
+  review,
+  marking,
+  opening,
 }: {
-  workspace: Workspace;
-  runId: string;
-  step: number;
+  owner: ConversationOwner;
+  page: string;
+  title: string;
   excerpt: WalkthroughExcerpt;
+  section: string;
+  turns: readonly LineTurn[];
+  review: GuideReview;
+  marking: Marking;
+  opening: FileOpening;
 }) {
+  const parsed = diffLines(excerpt.patch);
+  const heading = documentHeading(excerpt.path);
   return (
-    <Box gap={1}>
-      <Text variant="mono" tone="muted">
-        {excerpt.path} · {excerpt.lines}
-      </Text>
+    <Box gap={2}>
       {excerpt.caption ? (
         <RichText text={excerpt.caption} variant="secondary" />
       ) : null}
-      <CapturedLines
-        workspace={workspace}
-        runId={runId}
-        step={step}
-        excerpt={excerpt}
-      />
+      <Card>
+        <Box divider="bottom">
+          <Item
+            size="compact"
+            title={heading.title}
+            titleNumberOfLines={1}
+            description={[heading.subtitle, excerptLines(excerpt)]
+              .filter(Boolean)
+              .join(' · ')}
+            descriptionNumberOfLines={1}
+            accessibilityLabel={`Open ${excerpt.path}`}
+            action={
+              <FileReviewed
+                path={excerpt.path}
+                review={review}
+                marking={marking}
+              />
+            }
+            {...opening.row(excerpt.path)}
+          />
+        </Box>
+        {parsed.kind === 'text' ? (
+          excerptSegments(
+            parsed.lines.filter((line) => line.kind !== undefined),
+            excerpt,
+            turns,
+          ).map((segment, index) => (
+            <Segment
+              key={index}
+              owner={owner}
+              page={page}
+              path={excerpt.path}
+              title={title}
+              section={`${section}:${index}`}
+              segment={segment}
+            />
+          ))
+        ) : (
+          <Box padding={4}>
+            <Text variant="caption" tone="muted">
+              These lines could not be shown.
+            </Text>
+          </Box>
+        )}
+      </Card>
     </Box>
   );
 }

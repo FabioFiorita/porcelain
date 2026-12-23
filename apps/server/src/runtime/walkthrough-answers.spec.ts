@@ -54,20 +54,19 @@ const ready: WalkthroughJob = {
   files: [],
 };
 const content = {
-  version: 1 as const,
-  outcome: 'worth_knowing' as const,
+  version: 2 as const,
   title: 'Walkthrough',
   summary: 'Summary.',
-  growth: [],
+  facts: [],
   stops: [
     {
       title: 'Keep the retry local',
-      explanation: 'Why.',
-      blocks: [],
+      summary: 'Why.',
+      pictures: [],
+      excerpts: [],
+      files: [],
     },
   ],
-  onlyInTranscript: [],
-  stillUnclear: [],
 };
 
 const SCRIPT = (folder: string) => `#!/usr/bin/env node

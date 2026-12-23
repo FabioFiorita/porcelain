@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { WalkthroughExcerpt, WalkthroughStop } from './blocks.ts';
+import type { WalkthroughStop } from '@porcelain/contracts/walkthroughs';
 import { stepMarkdown } from './step-markdown.ts';
 
 const HEAD = 'a'.repeat(40);
@@ -11,109 +11,52 @@ const run = {
   pullRequestNumber: 12,
 };
 
-const excerpt = (
-  path: string,
-  side: 'new' | 'old',
-  start: number,
-  end: number,
-  lines: string,
-  caption: string,
-): WalkthroughExcerpt => ({
-  path,
-  side,
-  start,
-  end,
-  caption,
-  lines,
-  position: 1,
-  span: { startLine: start, endLine: end },
-});
-
 const stop: WalkthroughStop = {
   title: 'Domain rules read through `t()`',
-  explanation: 'Summary rules now call `t()` with ICU arguments.',
-  callouts: [
+  summary: 'Summary rules now call `t()` with ICU arguments.',
+  attention: {
+    kind: 'contract',
+    note: 'Per-request localization would need rework.',
+    decision: {
+      question: 'Do we accept a global `t()` in shared domain code?',
+      options: [
+        {
+          label: 'Global t()',
+          effect: 'Simple call sites.',
+          implemented: true,
+        },
+        {
+          label: 'Locale per call',
+          effect: 'Every rule takes a language.',
+          implemented: false,
+        },
+      ],
+    },
+  },
+  pictures: [],
+  excerpts: [
     {
-      attention: {
-        kind: 'contract',
-        question: 'Do we accept a global `t()` in shared domain code?',
-        note: 'Per-request localization would need rework.',
-      },
-      comparison: {
-        columns: ['Global t()', 'Locale per call'],
-        rows: [
-          ['Simple call sites', 'Every rule takes a language'],
-          ['Server is English | only', 'Server can answer in any language'],
-        ],
-        implemented: 'Global t()',
-      },
+      path: 'src/visit.ts',
+      side: 'new',
+      start: 10,
+      end: 24,
+      caption: 'The engine calls t().',
+      notes: [
+        { line: 12, title: 'One instance', body: 'Every rule shares it.' },
+      ],
+      patch: 'not copied',
+    },
+    {
+      path: 'src/visit.ts',
+      side: 'old',
+      start: 7,
+      end: 7,
+      caption: '',
+      notes: [],
+      patch: 'not copied',
     },
   ],
-  blocks: [
-    {
-      kind: 'excerpt',
-      excerpt: excerpt(
-        'src/visit.ts',
-        'new',
-        10,
-        24,
-        'New lines 10–24',
-        'The engine calls t().',
-      ),
-    },
-    {
-      kind: 'excerpt',
-      excerpt: excerpt(
-        'src/visit.ts',
-        'old',
-        7,
-        7,
-        'Old line 7',
-        'The template filled by hand.',
-      ),
-    },
-    {
-      kind: 'files',
-      files: [{ path: 'src/i18n.ts', note: 'The global instance.' }],
-    },
-    {
-      kind: 'diagram',
-      diagram: {
-        title: undefined,
-        layout: 'flow',
-        edges: [],
-        nodes: [
-          {
-            id: 'server',
-            label: 'Server startup',
-            anchor: {
-              kind: 'lines',
-              excerpt: excerpt(
-                'src/server.ts',
-                'new',
-                3,
-                5,
-                'New lines 3–5',
-                'Awaits the instance.',
-              ),
-            },
-          },
-          {
-            id: 'web',
-            label: 'Web routes',
-            note: 'Remount on switch.',
-            anchor: { kind: 'file', path: 'src/routes.tsx' },
-          },
-          { id: 'user', label: 'User', anchor: undefined },
-        ],
-      },
-    },
-    {
-      kind: 'images',
-      first: 0,
-      screenshots: [],
-    },
-  ],
+  files: [{ note: 'The global instance.', paths: ['src/i18n.ts'] }],
 };
 
 describe('stepMarkdown', () => {
@@ -132,29 +75,23 @@ On \`feature/i18n\` (pull request #12), compared with \`main\`, head commit \`${
 
 Summary rules now call \`t()\` with ICU arguments.
 
-## Your call · Contract call
+## Your call · A contract to check
 
 **Do we accept a global \`t()\` in shared domain code?**
 
 Per-request localization would need rework.
 
-| Global t() | Locale per call |
-| --- | --- |
-| Simple call sites | Every rule takes a language |
-| Server is English \\| only | Server can answer in any language |
-
-- Global t(): in this change. Keeps the code as it is.
-- Locale per call: Needs a new commit: this change does not do this yet.
+- Global t(): Simple call sites. (in this change)
+- Locale per call: Every rule takes a language. Needs a new commit: this change does not do this yet.
 
 Not decided yet.
 
 ## Lines this step points to
 
-- \`src/visit.ts\`, new lines 10–24: The engine calls t().
-- \`src/visit.ts\`, old line 7: The template filled by hand.
+- \`src/visit.ts\`, lines 10–24: The engine calls t().
+  - Line 12, One instance: Every rule shares it.
+- \`src/visit.ts\`, old line 7
 - \`src/i18n.ts\`: The global instance.
-- \`src/server.ts\`, new lines 3–5: diagram node “Server startup”: Awaits the instance.
-- \`src/routes.tsx\`: diagram node “Web routes”: Remount on switch.
 `);
   });
 
@@ -165,7 +102,7 @@ Not decided yet.
         stop,
         step: 2,
         total: 5,
-        decisions: [{ step: 2, call: 0, option: 'Locale per call' }],
+        decisions: [{ step: 2, option: 'Locale per call' }],
       }),
     ).toContain('\n\nDecided: Locale per call.\n');
   });
@@ -191,14 +128,14 @@ Not decided yet.
           pullRequestNumber: undefined,
           includesUncommitted: true,
         },
-        stop: { ...stop, callouts: [], blocks: [] },
+        stop: { ...stop, attention: undefined, excerpts: [], files: [] },
         step: 1,
         total: 1,
         decisions: [],
       }),
     ).toBe(`# Walkthrough step 1 of 1: Domain rules read through \`t()\`
 
-On this worktree, compared with \`main\`, head commit \`${HEAD}\`. New line numbers include the uncommitted changes in the worktree; old line numbers refer to the base.
+On this worktree, compared with \`main\`, head commit \`${HEAD}\`. Line numbers include the uncommitted changes in the worktree; old line numbers refer to the base.
 
 Summary rules now call \`t()\` with ICU arguments.
 `);

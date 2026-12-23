@@ -29,7 +29,7 @@ test('an unwritten walkthrough offers one action: checking writers until one is 
   await expect
     .element(
       page.getByRole('button', {
-        name: 'Writer: Claude / Opus 5.6 · high',
+        name: 'Writer: Claude / Opus 5.6 · medium',
         exact: true,
       }),
     )
@@ -162,7 +162,7 @@ test('an unavailable project override opens its own settings and clearing it ena
     .click();
   await page
     .getByRole('option', {
-      name: 'Use the default · Claude / Opus 5.6 · high',
+      name: 'Use the default · Claude / Opus 5.6 · medium',
       exact: true,
     })
     .click();
@@ -174,7 +174,7 @@ test('an unavailable project override opens its own settings and clearing it ena
   await expect
     .element(
       page.getByRole('button', {
-        name: 'Writer: Claude / Opus 5.6 · high',
+        name: 'Writer: Claude / Opus 5.6 · medium',
         exact: true,
       }),
     )

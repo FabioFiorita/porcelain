@@ -13,7 +13,7 @@ Preconditions: [surface baseline](README.md).
 
 ### Setup
 
- the sample `README.md` is modified, so the tree menu offers "Open file".
+the sample `README.md` is modified, so the tree menu offers "Open file".
 
 ### 1. Closing the editor saves its draft; reopening starts a fresh editor
 

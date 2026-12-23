@@ -1,96 +1,104 @@
-import { Fragment } from 'react';
+import { absoluteTime } from '@porcelain/client/history/rules';
 import {
-  NEEDS_A_COMMIT,
-  callChoices,
-  callDeciding,
+  attentionLabel,
   callState,
   decidedOption,
-  type WalkthroughComparison,
+  DECIDING,
+  NEEDS_A_COMMIT,
+  type StepAttention,
+  type StepDecision,
 } from '@porcelain/client/walkthroughs/rules';
-import { absoluteTime } from '@porcelain/client/history/rules';
 import { Badge } from '../../../components/ui/badge';
 import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
+import { Card } from '../../../components/ui/card';
 import { Icon } from '../../../components/ui/icon';
+import { RichText } from '../../../components/ui/rich-text';
 import { Text } from '../../../components/ui/text';
 import { useWritesBlocked } from '../../access';
 import { useDecideCall } from '../commands/conversations';
-import { ComparisonTable } from './walkthrough-blocks';
 import type { ConversationOwner } from '../queries/conversations';
 
-export function CallDecision({
+type Target = { owner: ConversationOwner; step: number };
+
+export function StepCall({
+  attention,
+  ...target
+}: Target & { attention: StepAttention }) {
+  const { decision, note } = attention;
+  const label = attentionLabel(attention);
+  return (
+    <Card variant="warning" gap={2} padding={4} accessibilityLabel={label}>
+      <Text variant="caption" weight="medium" tone="warn">
+        {label}
+      </Text>
+      {decision ? (
+        <RichText text={decision.question} variant="headline" />
+      ) : null}
+      <RichText text={note} variant="secondary" />
+      {decision ? <Choices {...target} decision={decision} /> : null}
+    </Card>
+  );
+}
+
+function Choices({
   owner,
   step,
-  index,
-  comparison,
-}: {
-  owner: ConversationOwner;
-  step: number;
-  index: number;
-  comparison: WalkthroughComparison | undefined;
-}) {
-  const { decision, ready, pending, failure, decide } = useDecideCall(
-    owner,
-    step,
-    index,
-  );
+  decision,
+}: Target & { decision: StepDecision }) {
+  const {
+    decision: recorded,
+    ready,
+    pending,
+    failure,
+    decide,
+  } = useDecideCall(owner, step);
   const blocked = useWritesBlocked(owner.workspace.connection.environmentId);
   const disabled = pending || blocked || !ready;
-  const choices = callChoices(comparison);
-  const state = callState(comparison, decision);
+  const state = callState(decision, recorded);
   return (
-    <Box gap={2}>
-      {comparison ? (
-        <ComparisonTable
-          comparison={comparison}
-          actions={
-            decision
-              ? undefined
-              : choices.map(({ option, implemented, effect }) => (
-                  <Fragment key={option}>
-                    <Button
-                      label="Choose"
-                      accessibilityLabel={[
-                        `Choose ${option}`,
-                        implemented ? 'In this change' : undefined,
-                      ]
-                        .filter(Boolean)
-                        .join(', ')}
-                      variant="tonal"
-                      size="sm"
-                      className="self-start"
-                      disabled={disabled}
-                      onPress={() => decide(true, option)}
-                    />
-                    {implemented ? (
-                      <Badge label="In this change" variant="outline" />
-                    ) : null}
-                    {effect ? (
-                      <Text variant="caption" tone="muted">
-                        {effect}
-                      </Text>
-                    ) : null}
-                  </Fragment>
-                ))
-          }
-        />
-      ) : null}
-      {decision ? (
+    <Box gap={3}>
+      {decision.options.map(({ label, effect, implemented }) => (
+        <Box key={label} className="flex-row items-start" gap={3}>
+          <Box className="min-w-0 flex-1" gap={0.5}>
+            <RichText text={label} variant="secondary" weight="medium" />
+            {effect ? (
+              <RichText text={effect} variant="caption" tone="muted" />
+            ) : null}
+            {implemented ? (
+              <Badge label="In this change" variant="outline" />
+            ) : null}
+          </Box>
+          {recorded === undefined ? (
+            <Button
+              label="Choose"
+              accessibilityLabel={`Choose ${label}`}
+              variant="tonal"
+              size="sm"
+              disabled={disabled}
+              onPress={() => decide(true, label)}
+            />
+          ) : recorded.option === label ? (
+            <Icon name="check" tone="add" size="small" />
+          ) : null}
+        </Box>
+      ))}
+      {recorded ? (
         <Box
           className="flex-row flex-wrap items-center"
           gap={2}
           accessibilityLiveRegion="polite"
         >
-          {state === 'needs-commit' ? (
-            <Icon name="warning" tone="warn" size="small" />
-          ) : (
-            <Icon name="check" tone="add" size="small" />
-          )}
-          <Text variant="secondary" weight="medium">
-            {decidedOption(decision)}
+          <Icon
+            name={state === 'needs-commit' ? 'warning' : 'check'}
+            tone={state === 'needs-commit' ? 'warn' : 'add'}
+            size="small"
+          />
+          <Text variant="secondary" weight="medium" className="shrink">
+            {decidedOption(recorded)}
           </Text>
           <Text variant="caption" tone="muted">
-            {absoluteTime(decision.decidedAt)}
+            {absoluteTime(recorded.decidedAt)}
           </Text>
           <Button
             label="Undo"
@@ -101,8 +109,8 @@ export function CallDecision({
           />
         </Box>
       ) : (
-        <Box gap={2}>
-          {choices.length > 0 ? null : (
+        <Box gap={2} className="items-start">
+          {decision.options.length === 0 ? (
             <Button
               label="Mark decided"
               variant="tonal"
@@ -110,9 +118,9 @@ export function CallDecision({
               disabled={disabled}
               onPress={() => decide(true)}
             />
-          )}
+          ) : null}
           <Text variant="caption" tone="muted">
-            {callDeciding(comparison)}
+            {DECIDING}
           </Text>
         </Box>
       )}

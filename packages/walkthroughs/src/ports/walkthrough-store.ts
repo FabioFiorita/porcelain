@@ -76,7 +76,7 @@ export interface WalkthroughStore {
   ): Effect.Effect<readonly CallDecision[]>;
   saveDecision(
     target: CallTarget,
-    decision: Omit<CallDecision, 'step' | 'call'> | undefined,
+    decision: Omit<CallDecision, 'step'> | undefined,
   ): Effect.Effect<void>;
 }
 export const WalkthroughStore = Context.Service<

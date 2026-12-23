@@ -41,39 +41,6 @@ test('asks, preserves a draft through an answer, and adds the answer to the revi
   await expect.poll(() => conversationFixture('posts')).toBe('');
 });
 
-test('a prose-only step keeps the document toolbar and a way back to the previous step', async ({
-  render,
-}) => {
-  await conversationFixture('pr');
-  await browserPage.viewport(1280, 896);
-  const { page } = await render.route('/');
-  await page.getByRole('button', { name: 'Step 2', exact: true }).click();
-  const panel = page.getByRole('tabpanel', { name: 'Step 2', exact: true });
-  await expect
-    .element(
-      panel.getByRole('heading', {
-        level: 1,
-        name: 'Step 2 of 2: Failure handling',
-        exact: true,
-      }),
-    )
-    .toBeVisible();
-  await expect
-    .element(
-      panel.getByText('Keep the behavior close to its owner.', { exact: true }),
-    )
-    .toBeVisible();
-  await expect
-    .element(panel.getByRole('button', { name: 'Next step', exact: true }))
-    .toHaveAttribute('aria-disabled', 'true');
-  await panel
-    .getByRole('button', { name: 'Previous step', exact: true })
-    .click();
-  await expect
-    .element(page.getByRole('tab', { name: 'Step 1', exact: true }))
-    .toHaveAttribute('aria-selected', 'true');
-});
-
 test('an older line comment opens the only matching comparison and hides its jump when both contain the file', async ({
   render,
   repo,

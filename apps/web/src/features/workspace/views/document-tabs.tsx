@@ -88,12 +88,6 @@ function describeTab(key: string) {
         title: 'Review',
         hint: "The branch's review",
       };
-    case 'walkthrough-step':
-      return {
-        Icon: FileDiffIcon,
-        title: `Step ${ref.step}`,
-        hint: `Changes in step ${ref.step}`,
-      };
     case 'all-changes':
       return {
         Icon: FileDiffIcon,

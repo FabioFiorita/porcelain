@@ -1,9 +1,4 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
-import { createPortal } from 'react-dom';
-import { useHotkey } from '@tanstack/react-hotkeys';
-import { BarAction } from '@/shared/workspace/bar-action';
-import { SHORTCUTS } from '@/shared/workspace/shortcuts';
-import type { DocumentInteraction } from '../rules/documents';
 import { useReviewedMarks } from '../queries/reviewed';
 import {
   mergeBranchChanges,
@@ -238,7 +233,7 @@ export function ReviewedCheckbox({
   );
 }
 
-type StepReviewScope = {
+export type StepReviewScope = {
   scope: ReviewScope;
   context: ConnectionContext;
   branchFiles: readonly BranchFile[];
@@ -323,36 +318,36 @@ export function StepReviewMenu({
   );
 }
 
-export function StepReviewed({
-  interaction,
+export function FileReviewed({
+  path,
+  branchFiles,
+  changes,
   ...props
-}: StepReviewScope & { interaction: DocumentInteraction }) {
-  const { reviewed, disabled, toggle, writeBlock } = useStepReview(props);
-  if (!interaction.toolbarTarget) return null;
-  return createPortal(
-    <>
-      {interaction.active && <StepReviewShortcut toggle={toggle} />}
-      <BarAction
-        label="Reviewed"
-        description={
-          writeBlock ??
-          (reviewed ? 'Mark this step unreviewed' : 'Mark this step reviewed')
-        }
-        variant="outline"
-        icon={CheckIcon}
-        shortcut={SHORTCUTS.toggleReviewed}
-        pressed={reviewed}
+}: Omit<StepReviewScope, 'committed' | 'dirty'> & { path: string }) {
+  const { reviewed, disabled, toggle, writeBlock, count } = useStepReview({
+    ...props,
+    branchFiles,
+    changes,
+    committed: [path],
+    dirty: [path],
+  });
+  if (count === 0) return null;
+  return (
+    <label
+      title={writeBlock}
+      className="flex min-h-7 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-caption text-muted-foreground has-disabled:cursor-default"
+    >
+      <Checkbox
+        checked={reviewed}
+        aria-label={`${path} reviewed`}
         disabled={disabled}
-        onClick={toggle}
+        onCheckedChange={toggle}
       />
-    </>,
-    interaction.toolbarTarget,
+      <span aria-hidden className="hidden @lg:inline">
+        Reviewed
+      </span>
+    </label>
   );
-}
-
-function StepReviewShortcut({ toggle }: { toggle: () => void }) {
-  useHotkey(SHORTCUTS.toggleReviewed, toggle, { ignoreInputs: true });
-  return null;
 }
 
 export function MarkAllReviewed({

@@ -8,6 +8,7 @@ import {
 } from './walkthrough-fixture.ts';
 import { fixtureScreenshot } from './fixture-screenshot.ts';
 import type {
+  EvidenceAsset,
   WalkthroughContent,
   WalkthroughDraft,
 } from '@porcelain/walkthroughs/models';
@@ -53,352 +54,121 @@ export async function prepareWalkthroughSample(
 }
 
 export const sampleWalkthroughDraft: WalkthroughDraft = {
-  version: 1 as const,
-  outcome: 'needs_you',
   title: 'Find notes by title',
   summary:
-    'People can now type part of a title and see the matching notes, with a count above them.',
-  story:
-    'Until now the only way to find a note was to scroll, and long lists hid the one they wanted. Titles are matched in any case. An empty search still shows every note, and that call is yours.',
-  care: {
-    level: 'normal',
-    why: 'Nothing is saved or deleted, but every search goes through one small function.',
-  },
-  headsUp: [
+    'People can type part of a title and see the matching notes, with a count above them.',
+  stops: [
+    {
+      title: 'Titles are matched in any case',
+      summary:
+        'Finding a note used to mean scrolling the whole list. `findNotes` now keeps the notes whose title holds the words.',
+      attention: {
+        kind: 'product',
+        note: 'Every title contains an empty text, so an empty search keeps the full list.',
+        decision: {
+          question: 'Should an empty search show every note?',
+          options: [
+            {
+              label: 'Show all notes',
+              effect: 'Browsing works before anything is typed.',
+              implemented: true,
+            },
+            {
+              label: 'Show no notes',
+              effect: 'The first view stays quiet until someone types.',
+              implemented: false,
+            },
+          ],
+        },
+      },
+      pictures: [],
+      excerpts: [
+        {
+          path: 'src/search.ts',
+          side: 'new',
+          start: 1,
+          end: 3,
+          caption: 'The only place that decides what matches',
+          notes: [
+            {
+              line: 2,
+              title: 'Accents still count',
+              body: 'Searching “cafe” does not find “café”.',
+            },
+          ],
+        },
+      ],
+      files: [],
+    },
+    {
+      title: 'The page counts the matches',
+      summary:
+        'A heading now says how many notes matched, above the list itself.',
+      attention: null,
+      pictures: [
+        {
+          assetId: 'sample-before',
+          label: 'Before',
+          shows: 'The search results without a count',
+        },
+        {
+          assetId: 'sample-after',
+          label: 'After',
+          shows: 'The search results with “3 notes found”',
+        },
+      ],
+      excerpts: [
+        {
+          path: 'src/search-view.ts',
+          side: 'new',
+          start: 4,
+          end: 7,
+          caption: 'Matching and wording stay apart',
+          notes: [],
+        },
+      ],
+      files: [
+        { note: 'The wording of the count', paths: ['src/results.ts'] },
+        { note: 'Introduces the sample', paths: ['README.md'] },
+      ],
+    },
+  ],
+};
+
+function addedLines(path: string, start: number, end: number): string {
+  const text = sampleWalkthroughCommits.find((file) => file.path === path);
+  const lines = text?.text.split('\n').slice(start - 1, end) ?? [];
+  return [
+    `diff --git a/${path} b/${path}`,
+    'new file mode 100644',
+    '--- /dev/null',
+    `+++ b/${path}`,
+    `@@ -0,0 +${start},${lines.length} @@`,
+    ...lines.map((line) => `+${line}`),
+    '',
+  ].join('\n');
+}
+
+const sampleContent: WalkthroughContent = {
+  ...sampleWalkthroughDraft,
+  version: 2,
+  facts: [
     {
       title: 'Already inside #12',
       text: '#12 is “Search inside notes”. Merging that one brings all of this in too.',
     },
   ],
-  pictures: [
-    {
-      assetId: 'sample-after',
-      label: 'Search results',
-      shows: 'The matches with “3 notes found” above them',
-    },
-  ],
-  map: {
-    cards: [
-      {
-        id: 'lost',
-        kind: 'cause',
-        title: 'Notes were hard to find',
-        text: 'The list had no search, so finding a note meant scrolling.',
-      },
-      {
-        id: 'match',
-        kind: 'change',
-        title: 'Titles are matched as you type',
-        text: '`findNotes` keeps the notes whose title holds the words, in any case.',
-        step: 1,
-      },
-      {
-        id: 'count',
-        kind: 'change',
-        title: 'The count has its own function',
-        text: '`resultLabel` writes the heading, apart from the matching.',
-        step: 2,
-      },
-      {
-        id: 'found',
-        kind: 'result',
-        title: 'Matches appear with a count',
-        text: 'The page shows how many notes matched and lists them.',
-        step: 2,
-      },
-      {
-        id: 'empty',
-        kind: 'worry',
-        title: 'An empty search shows everything',
-        text: 'An empty text matches every title, which may not be what you want.',
-        step: 1,
-      },
-    ],
-    links: [
-      { from: 'lost', to: 'match' },
-      { from: 'lost', to: 'count' },
-      { from: 'match', to: 'found' },
-      { from: 'count', to: 'found' },
-      { from: 'match', to: 'empty' },
-    ],
-  },
-  growth: [
-    {
-      change: 'added',
-      what: 'Title search',
-      note: 'A small function matches titles without case sensitivity.',
-    },
-    {
-      change: 'added',
-      what: 'Result label',
-      note: 'The interface can describe how many notes matched.',
-    },
-  ],
-  stops: [
-    {
-      title: 'Choose the empty search behavior',
-      explanation: 'With nothing typed, the search keeps every note.',
-      detail:
-        '`findNotes` keeps a title when it contains the query, and every title contains an empty text. Nothing special was written for this case.',
-      choice: {
-        by: 'you',
-        text: 'Search titles only, not the text of each note.',
-        quote: 'titles are enough for now',
-      },
-      watch:
-        'Accents: “café” and “cafe” are different to this function, so one will not find the other.',
-      untested: 'No test covers an empty search.',
-      blocks: [
-        {
-          kind: 'callout',
-          attention: {
-            kind: 'product',
-            question: 'Should an empty search show every note?',
-            note: 'Showing all notes makes browsing easy; showing none keeps the first view quiet.',
-          },
-          comparison: {
-            columns: ['Show all notes', 'Show no notes'],
-            rows: [
-              ['Browsing works immediately', 'The first view stays quiet'],
-            ],
-            implemented: 'Show all notes',
-          },
-        },
-        {
-          kind: 'diagram',
-          title: 'An empty query, end to end',
-          layout: 'sequence',
-          nodes: [
-            {
-              id: 'view',
-              label: 'renderSearch',
-              kind: 'function',
-              mark: 'added',
-              anchor: {
-                path: 'src/search-view.ts',
-                lines: { side: 'new', start: 4, end: 7 },
-              },
-            },
-            {
-              id: 'search',
-              label: 'findNotes',
-              kind: 'function',
-              mark: 'added',
-              anchor: {
-                path: 'src/search.ts',
-                lines: { side: 'new', start: 1, end: 3 },
-              },
-            },
-            {
-              id: 'label',
-              label: 'resultLabel',
-              kind: 'function',
-              mark: 'added',
-              anchor: {
-                path: 'src/results.ts',
-                lines: { side: 'new', start: 1, end: 3 },
-              },
-            },
-          ],
-          edges: [
-            { from: 'view', to: 'search', label: 'query ""' },
-            { from: 'search', to: 'view', label: 'every note' },
-            { from: 'view', to: 'label', label: 'matches.length' },
-            { from: 'label', to: 'view', label: '"3 notes found"' },
-          ],
-        },
-        {
-          kind: 'diff_excerpt',
-          path: 'src/search.ts',
-          side: 'new',
-          start: 2,
-          end: 2,
-          caption: 'An empty string matches every title.',
-        },
-        {
-          kind: 'files',
-          files: [{ path: 'README.md', note: 'Introduces the sample.' }],
-        },
-      ],
-    },
-    {
-      title: 'Describe the result count',
-      explanation: 'The page counts the matches before it lists them.',
-      detail:
-        '`resultLabel` writes the words and `findNotes` does the matching, so the wording can change without changing which notes appear.',
-      choice: {
-        by: 'agent',
-        text: 'Keep the wording in its own file instead of inside the view.',
-      },
-      blocks: [
-        {
-          kind: 'scenario',
-          title: 'Someone looks for a note called “Groceries”',
-          before: [
-            { who: 'Person', does: 'Opens the list of notes.' },
-            {
-              who: 'Person',
-              does: 'Scrolls through every note.',
-              state: 'All 240 notes are on the page',
-            },
-            {
-              who: 'Page',
-              does: 'Shows nothing about how many match.',
-              state: 'The person cannot tell if the note exists',
-              result: 'bad',
-            },
-          ],
-          after: [
-            { who: 'Person', does: 'Opens the list of notes.' },
-            {
-              who: 'Search',
-              does: 'Keeps the titles that hold “groc”, in any case.',
-              state: '3 of 240 notes are left',
-              anchor: {
-                path: 'src/search.ts',
-                lines: { side: 'new', start: 1, end: 3 },
-              },
-            },
-            {
-              who: 'Page',
-              does: 'Puts the count above the matches.',
-              state: 'The heading says “3 notes found”',
-              result: 'good',
-              anchor: {
-                path: 'src/search-view.ts',
-                lines: { side: 'new', start: 4, end: 7 },
-              },
-            },
-          ],
-        },
-        {
-          kind: 'diagram',
-          title: 'Matching and wording stay apart',
-          layout: 'flow',
-          nodes: [
-            {
-              id: 'view',
-              label: 'search-view.ts',
-              kind: 'file',
-              note: 'Builds the heading and the list',
-              mark: 'added',
-              anchor: { path: 'src/search-view.ts' },
-            },
-            {
-              id: 'search',
-              label: 'findNotes',
-              kind: 'function',
-              note: 'Case-insensitive title match',
-              mark: 'added',
-              anchor: {
-                path: 'src/search.ts',
-                lines: { side: 'new', start: 1, end: 3 },
-              },
-            },
-            {
-              id: 'label',
-              label: 'resultLabel',
-              kind: 'function',
-              note: 'Formats “N notes found”',
-              mark: 'added',
-              anchor: {
-                path: 'src/results.ts',
-                lines: { side: 'new', start: 1, end: 3 },
-              },
-            },
-            {
-              id: 'notes',
-              label: 'notes: readonly string[]',
-              kind: 'type',
-              note: 'Passed in by the caller',
-            },
-          ],
-          edges: [
-            { from: 'view', to: 'search', label: 'calls' },
-            { from: 'view', to: 'label', label: 'passes count' },
-            { from: 'search', to: 'notes', label: 'filters' },
-          ],
-        },
-        {
-          kind: 'files',
-          files: [
-            {
-              path: 'src/results.ts',
-              note: 'Formats the number of matching notes.',
-            },
-            {
-              path: 'src/search-view.ts',
-              note: 'Puts the count above the matches.',
-            },
-          ],
-        },
-      ],
-    },
-  ],
-  onlyInTranscript: [
-    {
-      point: 'Sample scope',
-      answer:
-        'This is synthetic development content. It does not call a coding provider.',
-    },
-  ],
-  stillUnclear: [
-    'The preferred wording for a single matching note has not been chosen.',
-  ],
+  stops: sampleWalkthroughDraft.stops.map(({ attention, ...stop }) => ({
+    ...stop,
+    ...(attention && {
+      attention: { ...attention, decision: attention.decision ?? undefined },
+    }),
+    excerpts: stop.excerpts.map((excerpt) => ({
+      ...excerpt,
+      patch: addedLines(excerpt.path, excerpt.start, excerpt.end),
+    })),
+  })),
 };
-
-type StoredBlock = WalkthroughContent['stops'][number]['blocks'][number];
-
-function sampleContent(treeOid: string, headOid: string): WalkthroughContent {
-  const [first, second] = sampleWalkthroughDraft.stops;
-  if (!first || !second) throw new Error('The sample has two steps.');
-  return {
-    ...sampleWalkthroughDraft,
-    stops: [
-      {
-        ...first,
-        blocks: first.blocks.flatMap((block): StoredBlock[] =>
-          block.kind === 'diff_excerpt'
-            ? [{ ...block, contentTreeOid: treeOid, headOid }]
-            : block.kind === 'checks'
-              ? []
-              : [block],
-        ),
-      },
-      {
-        ...second,
-        blocks: [
-          ...second.blocks.flatMap((block): StoredBlock[] =>
-            block.kind === 'diff_excerpt' || block.kind === 'checks'
-              ? []
-              : [block],
-          ),
-          {
-            kind: 'checks',
-            headOid,
-            state: 'SUCCESS',
-            checksTruncated: false,
-            results: [
-              { name: 'Unit tests', status: 'SUCCESS' },
-              { name: 'Browser tests', status: 'SUCCESS' },
-            ],
-          },
-          {
-            kind: 'before_after',
-            before: {
-              assetId: 'sample-before',
-              shows: 'The search results without a count',
-            },
-            after: {
-              assetId: 'sample-after',
-              shows: 'The search results with “3 notes found”',
-            },
-          },
-        ],
-      },
-    ],
-  };
-}
 
 export async function seedWalkthroughSample(
   directory: string,
@@ -413,40 +183,34 @@ export async function seedWalkthroughSample(
   const headOid = await git('HEAD');
   const snapshot = await captureWalkthroughFixture(repository, baseOid);
   const now = '2026-11-10T00:00:00.000Z';
+  const runId = 'sample-walkthrough';
+  const assets: EvidenceAsset[] = [
+    {
+      id: 'sample-before',
+      mediaType: 'image/png',
+      caption: 'The search results without a count',
+      bytes: fixtureScreenshot([113, 113, 122]),
+    },
+    {
+      id: 'sample-after',
+      mediaType: 'image/png',
+      caption: 'The search results with “3 notes found”',
+      bytes: fixtureScreenshot([37, 99, 235]),
+    },
+  ];
   seedStoredWalkthroughs(directory, {
-    assets: [
-      {
-        runId: 'sample-walkthrough',
-        id: 'sample-before',
-        mediaType: 'image/png',
-        caption: 'The search results without a count',
-        bytes: fixtureScreenshot([113, 113, 122]),
-      },
-      {
-        runId: 'sample-walkthrough',
-        id: 'sample-after',
-        mediaType: 'image/png',
-        caption: 'The search results with “3 notes found”',
-        bytes: fixtureScreenshot([37, 99, 235]),
-      },
-    ],
+    assets: assets.map((asset) => ({ ...asset, runId })),
     jobs: [
       {
         worktreePath: repository,
         patch: snapshot.patch,
         files: [
-          ...['README.md', 'src/search.ts', 'src/results.ts'].map((path) => ({
-            path,
-            hunks: [{ oldStart: 0, oldEnd: 0, newStart: 1, newEnd: 3 }],
-          })),
-          {
-            path: 'src/search-view.ts',
-            hunks: [{ oldStart: 0, oldEnd: 0, newStart: 1, newEnd: 7 }],
-          },
+          { path: 'README.md', hunks: [] },
+          ...sampleWalkthroughCommits.map(({ path }) => ({ path, hunks: [] })),
         ],
         run: {
           ...ids,
-          id: 'sample-walkthrough',
+          id: runId,
           branch: 'feature/note-search',
           baseOid,
           baseRef: 'refs/heads/main',
@@ -456,14 +220,14 @@ export async function seedWalkthroughSample(
           writer: {
             provider: 'claude',
             model: 'synthetic-sample',
-            effort: 'high',
+            effort: 'medium',
           },
           createdAt: now,
           state: {
             status: 'ready',
             writtenAt: now,
             durationMs: 0,
-            content: sampleContent(snapshot.treeOid, headOid),
+            content: sampleContent,
           },
         },
       },

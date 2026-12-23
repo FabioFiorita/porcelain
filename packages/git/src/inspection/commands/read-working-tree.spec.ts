@@ -161,3 +161,18 @@ it('keeps oversized sections out of captured patch text and names their omitted 
   expect(snapshot.patch).toContain('+small captured change');
   expect(snapshot.omittedFiles).toEqual(['large.txt']);
 });
+
+it('leaves out a file too large to compare instead of failing the whole capture', async () => {
+  const base = git('rev-parse', 'HEAD');
+  write('data.json', '{"row":1}\n'.repeat(10000));
+  write('tracked.txt', 'small captured change\n');
+  const snapshot = await Effect.runPromise(
+    readWorkingTree(checkout, base, {
+      ...gitLimits,
+      inspection: { ...gitLimits.inspection, diffBatchBytes: 32 * 1024 },
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+  expect([...snapshot.sections.keys()]).toContain('data.json');
+  expect(snapshot.patch).not.toContain('"row"');
+  expect(snapshot.patch).toContain('+small captured change');
+});

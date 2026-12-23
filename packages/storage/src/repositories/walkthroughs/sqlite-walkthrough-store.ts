@@ -8,6 +8,7 @@ import {
 import {
   writerProfileSchema,
   answerStateSchema,
+  WALKTHROUGH_VERSION,
   callDeciderSchema,
   type CallDecision,
   type CallTarget,
@@ -36,7 +37,6 @@ type MessageRow = {
 };
 type DecisionRow = {
   step: number;
-  call: number;
   option: string | null;
   decidedBy: string;
   decidedAt: string;
@@ -46,7 +46,6 @@ const decodeDecider = Schema.decodeUnknownSync(
 );
 const decision = (row: DecisionRow): CallDecision => ({
   step: row.step,
-  call: row.call,
   ...(row.option === null ? {} : { option: row.option }),
   decidedBy: decodeDecider(row.decidedBy),
   decidedAt: row.decidedAt,
@@ -74,6 +73,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
     const decode = Schema.decodeUnknownSync(
       Schema.fromJsonString(walkthroughJobSchema),
     );
+    const readable = sql`(status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${WALKTHROUGH_VERSION})`;
     const store = WalkthroughStore.of({
       readProfiles: Effect.fn('WalkthroughStore.readProfiles')(function* () {
         const rows =
@@ -211,7 +211,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           if (automaticKey !== undefined) {
             const previous = yield* sql<{
               payload: string | null;
-            }>`SELECT walkthrough_runs.payload FROM walkthrough_automatic LEFT JOIN walkthrough_runs ON walkthrough_runs.id = walkthrough_automatic.run_id WHERE pr_key = ${automaticKey}`;
+            }>`SELECT walkthrough_runs.payload FROM walkthrough_automatic LEFT JOIN walkthrough_runs ON walkthrough_runs.id = walkthrough_automatic.run_id AND ${readable} WHERE pr_key = ${automaticKey}`;
             if (previous[0]) {
               if (previous[0].payload === null)
                 return yield* new WalkthroughFailedError({
@@ -224,7 +224,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           }
           const latest = yield* sql<{
             payload: string;
-          }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${job.run.worktreeId} AND json_extract(payload, '$.run.branch') IS ${job.run.branch ?? null} ORDER BY sequence DESC LIMIT 1`;
+          }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${job.run.worktreeId} AND json_extract(payload, '$.run.branch') IS ${job.run.branch ?? null} AND ${readable} ORDER BY sequence DESC LIMIT 1`;
           const current =
             latest[0] === undefined ? undefined : decode(latest[0].payload).run;
           const same =
@@ -256,7 +256,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       ) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} ORDER BY sequence DESC`.pipe(
+        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND ${readable} ORDER BY sequence DESC`.pipe(
           Effect.orDie,
         );
         return rows
@@ -321,7 +321,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       readJob: Effect.fn('WalkthroughStore.readJob')(function* (runId: string) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE id = ${runId}`.pipe(
+        }>`SELECT payload FROM walkthrough_runs WHERE id = ${runId} AND ${readable}`.pipe(
           Effect.orDie,
         );
         return rows[0] === undefined ? undefined : decode(rows[0].payload);
@@ -331,7 +331,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       ) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND status = 'ready' ORDER BY sequence`.pipe(
+        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND status = 'ready' AND ${readable} ORDER BY sequence`.pipe(
           Effect.orDie,
         );
         return rows.map((row) => decode(row.payload).run);
@@ -404,22 +404,22 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
         runId: string,
       ) {
         const rows =
-          yield* sql<DecisionRow>`SELECT step, call, option, decided_by, decided_at FROM walkthrough_decisions WHERE worktree_id = ${worktreeId} AND run_id = ${runId} ORDER BY step, call`.pipe(
+          yield* sql<DecisionRow>`SELECT step, option, decided_by, decided_at FROM walkthrough_decisions WHERE worktree_id = ${worktreeId} AND run_id = ${runId} ORDER BY step`.pipe(
             Effect.orDie,
           );
         return rows.map(decision);
       }),
       saveDecision: Effect.fn('WalkthroughStore.saveDecision')(function* (
         target: CallTarget,
-        value: Omit<CallDecision, 'step' | 'call'> | undefined,
+        value: Omit<CallDecision, 'step'> | undefined,
       ) {
         if (value === undefined) {
-          yield* sql`DELETE FROM walkthrough_decisions WHERE worktree_id = ${target.worktreeId} AND run_id = ${target.runId} AND step = ${target.step} AND call = ${target.call}`.pipe(
+          yield* sql`DELETE FROM walkthrough_decisions WHERE worktree_id = ${target.worktreeId} AND run_id = ${target.runId} AND step = ${target.step}`.pipe(
             Effect.orDie,
           );
           return;
         }
-        yield* sql`INSERT INTO walkthrough_decisions (run_id, worktree_id, step, call, option, decided_by, decided_at) VALUES (${target.runId}, ${target.worktreeId}, ${target.step}, ${target.call}, ${value.option ?? null}, ${JSON.stringify(value.decidedBy)}, ${value.decidedAt}) ON CONFLICT (run_id, step, call) DO UPDATE SET option = excluded.option, decided_by = excluded.decided_by, decided_at = excluded.decided_at`.pipe(
+        yield* sql`INSERT INTO walkthrough_decisions (run_id, worktree_id, step, call, option, decided_by, decided_at) VALUES (${target.runId}, ${target.worktreeId}, ${target.step}, 0, ${value.option ?? null}, ${JSON.stringify(value.decidedBy)}, ${value.decidedAt}) ON CONFLICT (run_id, step, call) DO UPDATE SET option = excluded.option, decided_by = excluded.decided_by, decided_at = excluded.decided_at`.pipe(
           Effect.orDie,
         );
       }),
@@ -439,7 +439,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
               const [row] = yield* sql<{ title: string }>`
                 SELECT json_extract(payload, '$.run.state.content.title') AS title
                 FROM walkthrough_runs
-                WHERE worktree_id = ${id} AND status = 'ready'
+                WHERE worktree_id = ${id} AND status = 'ready' AND ${readable}
                   AND json_extract(payload, '$.run.branch') = ${branch}
                 ORDER BY sequence DESC LIMIT 1
               `.pipe(Effect.orDie);

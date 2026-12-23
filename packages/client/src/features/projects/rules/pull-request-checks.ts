@@ -391,19 +391,6 @@ export function pullRequestBlockers(
   return blockers;
 }
 
-export function checkCitations(
-  steps: readonly {
-    readonly number: number;
-    readonly names: readonly string[];
-  }[],
-): ReadonlyMap<string, number> {
-  const cited = new Map<string, number>();
-  for (const step of steps)
-    for (const name of step.names)
-      if (!cited.has(name)) cited.set(name, step.number);
-  return cited;
-}
-
 export type RerunRequest = {
   readonly title: string;
   readonly description: string;

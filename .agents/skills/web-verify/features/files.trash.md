@@ -71,6 +71,7 @@ Automated coverage: `files-trash.test.tsx`.
 ## Gotchas
 
 Trash opens nothing, so the sheet stays open between parts 1 and 2. Do not click "Review" while it is open.
+
 - Two elements read "Move to trash": the menu's menuitem and the dialog's button. Keep the role in the address.
 - In part 2 the server checks the disk itself when you confirm, so no watcher delay matters after the `rm`.
 - On macOS the sandbox sets `TRASH_FALLBACK=1`, and the trash location differs from the Linux path above.

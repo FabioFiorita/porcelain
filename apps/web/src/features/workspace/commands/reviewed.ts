@@ -107,7 +107,7 @@ export function useToggleStepReviewed(
   range: ReviewRange,
   branch: readonly ReviewableItem[],
   worktree: readonly ReviewableItem[],
-  notify: (notice: ReviewNotice | { title: string; type: 'success' }) => void,
+  notify: (notice: ReviewNotice) => void,
 ) {
   const writeBlock = useWorkspaceWriteBlock(context);
   const branchPlan = markAllPlan(branch);
@@ -156,12 +156,8 @@ export function useToggleStepReviewed(
           report.failed.push(...result.value.report.failed);
         }
       }
-      notify(
-        completionRefusal(report) ?? {
-          title: reviewed ? 'Step marked unreviewed' : 'Step marked reviewed',
-          type: 'success',
-        },
-      );
+      const refusal = completionRefusal(report);
+      if (refusal) notify(refusal);
     });
   };
 

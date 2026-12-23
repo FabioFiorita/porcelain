@@ -1,34 +1,13 @@
 import type {
   StartWalkthroughRequest,
   readWalkthroughResponseSchema,
-  walkthroughContentSchema,
+  WalkthroughContent,
+  WalkthroughStop,
 } from '@porcelain/contracts/walkthroughs';
 import type { ReadChangesResponse } from '@porcelain/contracts/changes';
-import { readStop, stepCitedPaths, type WalkthroughStop } from './blocks.ts';
 
 export type WalkthroughRead = typeof readWalkthroughResponseSchema.Type;
 export type WalkthroughRun = NonNullable<WalkthroughRead['walkthrough']>;
-type BlockContent = typeof walkthroughContentSchema.Type;
-export type WalkthroughContent = Omit<BlockContent, 'stops' | 'version'> & {
-  readonly stops: readonly WalkthroughStop[];
-};
-
-function readBlockContent(content: BlockContent): WalkthroughContent {
-  const stops = content.stops.filter(
-    (stop, index) =>
-      !(
-        index === content.stops.length - 1 &&
-        stop.title === 'Everything else' &&
-        stop.explanation === 'These changed files complete the change.' &&
-        stop.blocks.every(
-          (block) =>
-            block.kind === 'files' &&
-            block.files.every((file) => file.note === 'Supporting change'),
-        )
-      ),
-  );
-  return { ...content, stops: stops.map(readStop) };
-}
 export type WalkthroughFailure = Extract<
   WalkthroughRun['state'],
   { status: 'failed' }
@@ -60,7 +39,7 @@ export function walkthroughPhase(read: WalkthroughRead): WalkthroughPhase {
       return {
         kind: 'ready',
         run,
-        content: readBlockContent(run.state.content),
+        content: run.state.content,
         freshness: read.freshness,
         attempt: read.attempt,
       };
@@ -73,111 +52,22 @@ export function firstDocument(read: WalkthroughRead): FirstDocument {
   return read.walkthrough === undefined ? 'changes' : 'walkthrough';
 }
 
-const CALL_WORDS = ['One', 'Two', 'Three', 'Four', 'Five'];
-
-export function walkthroughCalls(content: WalkthroughContent) {
-  return content.stops.flatMap((stop, index) =>
-    stop.callouts.map((callout, callIndex) => ({
-      ...callout,
-      stop,
-      step: index + 1,
-      callIndex,
-    })),
-  );
-}
-
-type Decided = { readonly step: number; readonly call: number };
-
-const isDecided = (decisions: readonly Decided[], step: number, call: number) =>
-  decisions.some((entry) => entry.step === step && entry.call === call);
-
-export function callDecisionProgress(
-  content: WalkthroughContent,
-  decisions: readonly Decided[] | undefined,
-) {
-  const calls = walkthroughCalls(content);
-  return {
-    total: calls.length,
-    decided: calls.filter((call) =>
-      isDecided(decisions ?? [], call.step, call.callIndex),
-    ).length,
-  };
-}
-
-export function undecidedCallCount(
-  content: WalkthroughContent,
-  decisions: readonly Decided[] | undefined,
-) {
-  const progress = callDecisionProgress(content, decisions);
-  return progress.total - progress.decided;
-}
-
-export function undecidedCallStep(
-  content: WalkthroughContent,
-  decisions: readonly Decided[] | undefined,
-  failed = false,
-): number | 'reading' | 'unreadable' | undefined {
-  if (walkthroughCalls(content).length === 0) return undefined;
-  if (!decisions) return failed ? 'unreadable' : 'reading';
-  return walkthroughCalls(content).find(
-    (call) => !isDecided(decisions, call.step, call.callIndex),
-  )?.step;
-}
-
-export function walkthroughVerdict(content: WalkthroughContent) {
-  const calls = walkthroughCalls(content).length;
-  if (content.outcome === 'nothing') return 'Nothing needs you.';
-  if (content.outcome === 'worth_knowing' || calls === 0)
-    return 'Worth knowing.';
-  if (calls === 1) return 'One call is yours.';
-  return `${CALL_WORDS[calls - 1] ?? calls} calls are yours.`;
-}
-
 type ChangedFile = { path: string; oldPath?: string | undefined };
 
 export function stopPaths(
   stop: WalkthroughStop,
   renames: readonly ChangedFile[] = [],
 ): readonly string[] {
-  const cited = stepCitedPaths(stop);
+  const cited = [
+    ...stop.excerpts.map((excerpt) => excerpt.path),
+    ...stop.files.flatMap((group) => group.paths),
+  ];
   const renamed = renames.flatMap((file) =>
     file.oldPath !== undefined && cited.includes(file.oldPath)
       ? [file.path]
       : [],
   );
   return [...new Set([...cited, ...renamed])];
-}
-
-export function walkthroughFileCount(content: WalkthroughContent) {
-  return new Set(content.stops.flatMap((stop) => stopPaths(stop))).size;
-}
-
-function fileInPaths(paths: ReadonlySet<string>, file: ChangedFile) {
-  return (
-    paths.has(file.path) ||
-    (file.oldPath !== undefined && paths.has(file.oldPath))
-  );
-}
-
-export type StepFiles<File> = {
-  stop: WalkthroughStop;
-  step: number;
-  files: readonly File[];
-};
-
-export function groupFilesByStep<File extends ChangedFile>(
-  content: WalkthroughContent,
-  files: readonly File[],
-  renames: readonly ChangedFile[] = [],
-): { steps: readonly StepFiles<File>[]; outside: readonly File[] } {
-  const owned = new Set<File>();
-  const steps = content.stops.map((stop, index) => {
-    const paths = new Set(stopPaths(stop, renames));
-    const inStep = files.filter((file) => fileInPaths(paths, file));
-    for (const file of inStep) owned.add(file);
-    return { stop, step: index + 1, files: inStep };
-  });
-  return { steps, outside: files.filter((file) => !owned.has(file)) };
 }
 
 export type FailureCopy = {
@@ -270,7 +160,12 @@ export function walkthroughStartFailure(error: unknown): WalkthroughFailure {
 
 export function walkthroughStartRequest(input: {
   pullRequests:
-    | readonly { number: number; headBranch: string; state: string }[]
+    | readonly {
+        number: number;
+        headBranch: string;
+        state: string;
+        crossRepository?: boolean | undefined;
+      }[]
     | undefined;
   branch: string | undefined;
   displayedRun: Pick<WalkthroughRun, 'pullRequestNumber'> | undefined;
@@ -281,7 +176,10 @@ export function walkthroughStartRequest(input: {
     input.branch === undefined
       ? undefined
       : input.pullRequests?.find(
-          (pull) => pull.headBranch === input.branch && pull.state === 'open',
+          (pull) =>
+            pull.headBranch === input.branch &&
+            pull.state === 'open' &&
+            pull.crossRepository !== true,
         )?.number;
   const pullRequestNumber = listed ?? input.displayedRun?.pullRequestNumber;
   return {
@@ -370,20 +268,6 @@ export function reviewCodeIn(code: ReviewCode, side: keyof ReviewCode) {
   };
 }
 
-export function eagerSections(
-  sections: { steps: readonly ReviewCode[]; outside: ReviewCode },
-  withBranch: boolean,
-  budget: number,
-) {
-  let before = 0;
-  const take = (code: ReviewCode) => {
-    const eager = before < budget;
-    before += (withBranch ? code.branch.length : 0) + code.worktree.length;
-    return eager;
-  };
-  return { steps: sections.steps.map(take), outside: take(sections.outside) };
-}
-
 function renamePairs(
   branch: readonly CodeFile[],
   worktree: readonly CodeFile[],
@@ -455,4 +339,21 @@ export function uncoveredPaths(outside: ReviewCode, branchRead: boolean) {
   return [
     ...new Set([...(branchRead ? outside.branch : []), ...outside.worktree]),
   ];
+}
+
+type ListedPull = {
+  readonly number: number;
+  readonly state: string;
+};
+
+export function walkthroughPullRequest<P extends ListedPull>(
+  listed: readonly P[],
+  run: Pick<WalkthroughRun, 'pullRequestNumber'>,
+  checkout: P | undefined,
+): P | undefined {
+  return (
+    (checkout?.state === 'open' ? checkout : undefined) ??
+    listed.find((entry) => entry.number === run.pullRequestNumber) ??
+    checkout
+  );
 }

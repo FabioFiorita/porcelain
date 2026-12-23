@@ -629,4 +629,4 @@ export const test = base
   });
 
 export const conversationFixture = host.porcelainWalkthroughConversations;
-export const blocksFixture = host.porcelainWalkthroughBlocks;
+export const stepsFixture = host.porcelainWalkthroughSteps;

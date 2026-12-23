@@ -13,7 +13,7 @@ Preconditions: [surface baseline](README.md).
 
 The exact strings, with `P` = project name ("repository" in the disposable instance):
 
-- the Review tab: `Review — P`, or the walkthrough's title once the worktree has a Walkthrough (`Find notes by title — P` with `start --walkthrough-sample`); a walkthrough step: `Step N — P`; All changes: `All changes — P`; Specs: `Specs — P`
+- the Review tab: `Review — P`, or the walkthrough's title once the worktree has a Walkthrough (`Find notes by title — P` with `start --walkthrough-sample`); All changes: `All changes — P`; Specs: `Specs — P`
 - a changed file or a file opened from Files: `<file name> — P` (the last path segment, e.g. `README.md — P`)
 - a commit: `<first 7 characters of the oid> — P`
 - branch changes: `Branch changes — P`; commit graph: `Commit graph — P`; file timeline: `Timeline of <file name> — P`

@@ -17,7 +17,6 @@ export const cn = createCn({
             'card-title',
             'subpage-title',
             'page-title',
-            'briefing-title',
           ],
         },
       ],
