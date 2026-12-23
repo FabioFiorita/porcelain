@@ -72,6 +72,12 @@ export class EditFileService extends Context.Service<
         if (current.kind === 'failed')
           return yield* Effect.fail(fileFailure[current.failure]());
         if (current.kind === 'too-large') return yield* new FileTooLargeError();
+        const saved = {
+          path: location.path,
+          contentFingerprint: sha256Hex(command.text),
+        };
+        const alreadySaved = current.text === command.text;
+        if (alreadySaved) return saved;
         if (sha256Hex(current.text) !== command.expectedFingerprint)
           return yield* new ContentChangedError();
         const written = yield* fileWriterCapability.write({
@@ -80,10 +86,7 @@ export class EditFileService extends Context.Service<
           revision: current.revision,
         });
         yield* operationSucceed(written);
-        return {
-          path: location.path,
-          contentFingerprint: sha256Hex(command.text),
-        };
+        return saved;
       });
       const operationSucceed = Effect.fn('EditFileService.succeed')(function* (
         write: FileWrite,

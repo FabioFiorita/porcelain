@@ -274,6 +274,18 @@ export const filesystemFileWriterLayer = (
         )
           return yield* Effect.fail(pathRefused('changed'));
       });
+      const present = yield* syscall(() =>
+        lstat(to.path, { bigint: true }),
+      ).pipe(Effect.orElseSucceed(() => undefined));
+      const onlyLetterCaseChanges =
+        present !== undefined &&
+        sameFile(from.info, present) &&
+        (present.isDirectory() || present.nlink === 1n);
+      if (onlyLetterCaseChanges) {
+        yield* confirm;
+        yield* commit(syscall(() => rename(from.path, to.path)));
+        return;
+      }
       let committed = false;
       const reservation = yield* Effect.acquireRelease(
         Effect.gen(function* () {

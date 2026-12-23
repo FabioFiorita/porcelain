@@ -14,7 +14,7 @@ import type { ReadCommitFilesInput } from '../../src/models/read-commit-files.ts
 import type { CommitHistoryReader } from '../../src/ports/commit-history-reader.ts';
 
 const missing: CommitFilesLookup = { kind: 'missing' };
-const untouched: CommitPatches = { kind: 'within-limit', patches: [] };
+const untouched: CommitPatches = { patches: [] };
 
 function found(files: CommitFiles): CommitFilesLookup {
   return { kind: 'found', files };
