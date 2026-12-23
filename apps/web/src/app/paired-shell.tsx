@@ -1,16 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   ProjectWorkspaceProvider,
   RemoveProjectDialog,
   RenameProjectDialog,
   ReviewPullRequestDialog,
+  useNavigatorOpen,
   WalkthroughSettingsDialog,
 } from '@/features/projects/index';
 import { useLocalConnection } from '@/features/access/index';
 import { ReviewShell } from '@/app/review-shell';
 
 export function PairedShell({ children }: { children: ReactNode }) {
-  const [navigatorOpen, setNavigatorOpen] = useState(true);
+  const [navigatorOpen, setNavigatorOpen] = useNavigatorOpen();
   const connection = useLocalConnection();
   return (
     <ReviewShell>

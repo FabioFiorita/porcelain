@@ -174,6 +174,12 @@ test('matching Git remotes share one project heading and keep their checkout rou
       `/remotes/${other.environmentId}/${remoteProject.id}/${remoteCheckout.id}`,
     );
   await expect(remoteRow).toHaveAttribute('aria-current', 'page');
+  await app.open('/');
+  await expect
+    .poll(() => app.address().path)
+    .toBe(
+      `/remotes/${other.environmentId}/${remoteProject.id}/${remoteCheckout.id}`,
+    );
   await localRow.click();
   await expect
     .poll(() => app.address().path)
