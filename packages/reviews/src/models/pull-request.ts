@@ -469,3 +469,13 @@ export const pullRequestActionRefusalSchema = Schema.Literals([
   'invalid-response',
   'pull-request-not-found',
 ]);
+
+export const pullRequestArtifactSchema = Schema.Struct({
+  number: Schema.Int,
+  name: Schema.String,
+  kind: Schema.Literals(['markdown', 'html', 'other']),
+  author: Schema.optional(Schema.String),
+  updatedAt: Schema.optional(Schema.String),
+  headSha: Schema.optional(Schema.String),
+});
+export type PullRequestArtifact = typeof pullRequestArtifactSchema.Type;

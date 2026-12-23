@@ -15,6 +15,8 @@ export { PreparePullRequestReviewService } from './prepare-pull-request-review-s
 export { PublishPullRequestReviewService } from './publish-pull-request-review-service.ts';
 export { SaveDraftCommentService } from './save-draft-comment-service.ts';
 export { ReadGitHubPullStatusService } from './read-github-pull-status-service.ts';
+export { ListGitHubArtifactsService } from './list-github-artifacts-service.ts';
+export { ReadGitHubArtifactService } from './read-github-artifact-service.ts';
 export { ReadGitHubCheckLogService } from './read-github-check-log-service.ts';
 export { RerunGitHubChecksService } from './rerun-github-checks-service.ts';
 export { CommentOnGitHubPullRequestService } from './comment-on-github-pull-request-service.ts';

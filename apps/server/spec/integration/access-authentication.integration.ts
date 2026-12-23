@@ -15,7 +15,7 @@ const unpairedRoutes = new Set([
   'POST /api/pair',
 ]);
 
-const PAIRED_ROUTES = 82;
+const PAIRED_ROUTES = 84;
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
@@ -29,7 +29,7 @@ function parameter(session: Session, name: string, route: string): string {
   if (name === 'projectId') return session.projectId;
   if (name === 'worktreeId') return session.worktreeId;
   if (name === 'number') return '423';
-  if (['jobId', 'step'].includes(name)) return '1';
+  if (['jobId', 'step', 'artifact'].includes(name)) return '1';
   if (name === 'call') return '0';
   if (name === 'oid') return unknownOid;
   if (
@@ -112,6 +112,8 @@ test.for<{ credential: string; auth: NonNullable<HttpRequest['auth']> }>([
         'POST /api/projects/:projectId/pull-requests/:number/archive',
         'GET /api/projects/:projectId/pull-requests/:number/status',
         'GET /api/projects/:projectId/pull-requests/:number/jobs/:jobId/log',
+        'GET /api/projects/:projectId/pull-requests/:number/artifacts',
+        'GET /api/projects/:projectId/pull-requests/:number/artifacts/:artifact',
         'POST /api/projects/:projectId/pull-requests/:number/rerun',
         'POST /api/projects/:projectId/pull-requests/:number/comments',
         'POST /api/projects/:projectId/pull-requests/:number/merge',

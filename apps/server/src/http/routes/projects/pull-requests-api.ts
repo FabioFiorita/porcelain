@@ -10,6 +10,8 @@ import type { OpenPullRequestWorktreeUseCase } from '../../../use-cases/projects
 import type { MergePullRequestUseCase } from '../../../use-cases/projects/merge-pull-request.ts';
 import type { ReadProjectPullStatusUseCase } from '../../../use-cases/projects/read-project-pull-status.ts';
 import type { ReadProjectCheckLogUseCase } from '../../../use-cases/projects/read-project-check-log.ts';
+import type { ListProjectPullArtifactsUseCase } from '../../../use-cases/projects/list-project-pull-artifacts.ts';
+import type { ReadProjectPullArtifactUseCase } from '../../../use-cases/projects/read-project-pull-artifact.ts';
 import type { RerunPullRequestChecksUseCase } from '../../../use-cases/projects/rerun-pull-request-checks.ts';
 import type { CommentOnPullRequestUseCase } from '../../../use-cases/projects/comment-on-pull-request.ts';
 import type { ReadProjectGitHubAccountUseCase } from '../../../use-cases/reviews/read-project-github-account.ts';
@@ -30,6 +32,12 @@ type UseCases = {
     typeof ReadProjectPullStatusUseCase
   >;
   readProjectCheckLog: Context.Service.Shape<typeof ReadProjectCheckLogUseCase>;
+  listProjectPullArtifacts: Context.Service.Shape<
+    typeof ListProjectPullArtifactsUseCase
+  >;
+  readProjectPullArtifact: Context.Service.Shape<
+    typeof ReadProjectPullArtifactUseCase
+  >;
   rerunPullRequestChecks: Context.Service.Shape<
     typeof RerunPullRequestChecksUseCase
   >;
@@ -69,6 +77,12 @@ export function pullRequestsRoutes(useCases: UseCases) {
         )
         .handle('readProjectCheckLog', ({ params, query }) =>
           useCases.readProjectCheckLog.execute({ ...params, ...query }),
+        )
+        .handle('listProjectPullArtifacts', ({ params }) =>
+          useCases.listProjectPullArtifacts.execute(params),
+        )
+        .handle('readProjectPullArtifact', ({ params }) =>
+          useCases.readProjectPullArtifact.execute(params),
         )
         .handle('rerunPullRequestChecks', ({ params, payload }) =>
           useCases.rerunPullRequestChecks.execute({ ...params, ...payload }),

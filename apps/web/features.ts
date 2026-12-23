@@ -345,6 +345,7 @@ export const features = {
       tests: [
         'apps/desktop/spec/e2e/images.e2e.ts',
         'apps/web/spec/e2e/projects-pr-state.e2e.ts',
+        'apps/web/spec/e2e/projects-pr-artifacts.e2e.ts',
         'apps/web/spec/e2e/projects-open-remote.desktop.e2e.ts',
         'apps/web/spec/e2e/review-archive.e2e.ts',
       ],
@@ -354,6 +355,8 @@ export const features = {
         'POST /api/projects/:projectId/pull-requests/:number/merge',
         'GET /api/projects/:projectId/pull-requests/:number/status',
         'GET /api/projects/:projectId/pull-requests/:number/jobs/:jobId/log',
+        'GET /api/projects/:projectId/pull-requests/:number/artifacts',
+        'GET /api/projects/:projectId/pull-requests/:number/artifacts/:artifact',
         'POST /api/projects/:projectId/pull-requests/:number/rerun',
         'POST /api/projects/:projectId/pull-requests/:number/comments',
       ],

@@ -3,6 +3,7 @@ export { ReviewFileScreen } from './views/review-file-screen';
 export { ChangesPage, ChangesPageScreen } from './views/changes-page';
 export { ReviewScopes, useReviewScopes } from './views/review-scopes';
 export { useFileReview } from './queries/review';
+export { PullRequestArtifactScreen } from './views/pull-request-artifact-screen';
 export { PullRequestScreen } from './views/pull-request-screen';
 export { MergePullRequestSheet } from './views/merge-pull-request-sheet';
 export { diffBody, diffChunk } from './rules/diff-page';

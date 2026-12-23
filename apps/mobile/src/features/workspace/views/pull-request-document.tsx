@@ -42,6 +42,7 @@ import {
 } from '../queries/pull-request';
 import { PullRequestReadState } from './pull-request-read';
 import { PullRequestChecks } from './pull-request-checks';
+import { PullRequestArtifacts } from './pull-request-artifacts';
 import { PullRequestMergeArea } from './pull-request-merge';
 
 type PullRequest = Extract<
@@ -146,6 +147,7 @@ function PullRequestPage({
             pendingReruns={merge.pendingReruns}
           />
         ) : null}
+        <PullRequestArtifacts target={target} headSha={merge.pull.headSha} />
         <Box gap={2}>
           <SectionHeading
             label="Description"

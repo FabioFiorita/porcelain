@@ -10,6 +10,7 @@ export { useFileDraftState, useReaderPlaces } from './store';
 export { useTextContents } from './queries/text';
 export { FileEditor } from './views/lazy-file-editor';
 export { HtmlPreview } from './views/html-preview';
+export { IsolatedHtml } from './views/isolated-html';
 export { useDirectoryIfReady } from './queries/directory';
 export { useFileDraft } from './commands/edit-file';
 export { FileNavigation } from './views/file-navigation';
