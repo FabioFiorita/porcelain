@@ -21,7 +21,7 @@ message="Production $commit"
 in_store() {
   local submissions
   submissions=$(eas submit:list --platform "$PLATFORM" --limit 50 --json --non-interactive) || {
-    echo "EAS could not say whether the store has $label \`$1\`. Re-run this job to check again and submit it if needed." >> "$summary"
+    echo "EAS could not say whether the store has $label \`$1\`. Run \`gh workflow run mobile-delivery.yml --ref $RELEASE_TAG\` to check again and submit it if needed." >> "$summary"
     exit 1
   }
   jq -e --arg build "$1" 'any(.[]; .submittedBuild.id == $build and
@@ -49,7 +49,7 @@ if [[ "${FORCE_BUILD:-false}" != true ]]; then
       echo "Published $label OTA for \`$commit\`." >> "$summary"
       if ! in_store "$build"; then
         if jq -e --arg build "$build" 'any(.[]; .id == $build and .expirationDate <= (now | todate))' <<< "$matches" > /dev/null; then
-          echo "EAS has no record that the store received $label \`$build\`, and the build has expired, so it can't be submitted. If the store doesn't have it, run \`gh workflow run mobile-delivery.yml --ref $RELEASE_TAG -f force_build=true\`." >> "$summary"
+          echo "EAS has no record that the store received $label \`$build\`, and the build has expired, so it can't be submitted. If the store doesn't have it, run \`gh workflow run mobile-delivery.yml --ref $RELEASE_TAG -f force_build=true\`, which makes a new build for both platforms." >> "$summary"
         else
           submit_to_store "$build"
         fi
