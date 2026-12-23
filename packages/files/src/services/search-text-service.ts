@@ -24,14 +24,12 @@ export class SearchTextService extends Context.Service<
       const searcher = yield* TextSearcher;
       return {
         execute: Effect.fn('SearchTextService.execute')((input) =>
-          searcher
-            .search(input)
-            .pipe(
-              Effect.map((found) => ({
-                worktreeId: input.worktreeId,
-                ...found,
-              })),
-            ),
+          searcher.search(input).pipe(
+            Effect.map((found) => ({
+              worktreeId: input.worktreeId,
+              ...found,
+            })),
+          ),
         ),
       };
     }),
