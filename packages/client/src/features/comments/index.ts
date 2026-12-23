@@ -14,4 +14,5 @@ export {
   saveComment,
   type CommentDraft,
 } from './commands/comment-actions.ts';
+export { keptReview } from './store/review-writing.ts';
 export { reviewFormBinding } from './commands/review-form.ts';

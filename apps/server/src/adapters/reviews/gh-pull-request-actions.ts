@@ -7,27 +7,8 @@ import {
 import { GitHubPullRequestActions } from '@porcelain/reviews/ports';
 import { PullRequestActionRefusedError } from '@porcelain/reviews/errors';
 import type { Limits } from '../../config/limits.ts';
+import { refusedWrite } from './github-write-refusal.ts';
 import { lacksAccess, type GitHubAccessMemo } from './github-access-memo.ts';
-
-const refused = (
-  error:
-    | { readonly _tag: 'GitHubWriteRefusedError'; readonly detail: string }
-    | {
-        readonly _tag: 'GitHubCommandError';
-        readonly reason: PullRequestActionRefusedError['reason'] | 'not-found';
-      },
-) =>
-  error._tag === 'GitHubWriteRefusedError'
-    ? new PullRequestActionRefusedError({
-        reason: 'refused',
-        detail: error.detail || undefined,
-      })
-    : new PullRequestActionRefusedError({
-        reason:
-          error.reason === 'not-found'
-            ? 'pull-request-not-found'
-            : error.reason,
-      });
 
 const refusedRerun = (error: {
   readonly _tag: string;
@@ -47,7 +28,7 @@ export const ghPullRequestActionsLayer = (
           rerunGitHubActions(input, limits).pipe(
             provide,
             access.forgetWhenRefused(input, refusedRerun),
-            Effect.mapError(refused),
+            Effect.mapError(refusedWrite),
           ),
         comment: (input) =>
           postGitHubIssueComment(input, limits).pipe(
@@ -59,7 +40,7 @@ export const ghPullRequestActionsLayer = (
                 return new PullRequestActionRefusedError({
                   reason: 'comment-delivery-uncertain',
                 });
-              return refused(error);
+              return refusedWrite(error);
             }),
           ),
       });

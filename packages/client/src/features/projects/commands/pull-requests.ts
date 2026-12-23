@@ -10,6 +10,7 @@ import type { RuntimeConnection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
+import { pullRequestCommentDraft } from '../store/pull-request-comment-draft.ts';
 import { requestedReruns } from '../store/pull-request-reruns.ts';
 import type { RequestedRerun } from '../rules/pull-request-checks.ts';
 import { pullRequestBaseRef } from '../rules/pull-request.ts';
@@ -154,13 +155,21 @@ export const commentOnPullRequest = Atom.family(
     clientRuntime(input.connection).fn(
       Effect.fn('Projects.commentOnPullRequest')(function* (
         payload: CommentOnPullRequestRequest,
+        get: Atom.FnContext,
       ) {
-        return yield* requestApi(input.connection, (api) =>
+        const answer = yield* requestApi(input.connection, (api) =>
           api.pullRequests.commentOnPullRequest({
             params: { projectId: input.projectId, number: input.number },
             payload,
           }),
         ).pipe(Effect.ensuring(rereadPullRequests(input)));
+        const draft = pullRequestCommentDraft({
+          environmentId: input.connection.environmentId,
+          projectId: input.projectId,
+          number: input.number,
+        });
+        if (get(draft)?.body === payload.comment) get.set(draft, undefined);
+        return answer;
       }),
     ),
 );

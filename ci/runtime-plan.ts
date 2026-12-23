@@ -36,6 +36,10 @@ const browserE2eHarness = (path: string) =>
   sandboxHarness(path) ||
   webBuild.test(path) ||
   /^apps\/web\/(?:playwright\.config\.ts$|spec\/(?:e2e|kit)\/)/.test(path);
+const browserE2eSpec = /^apps\/web\/spec\/e2e\/.+\.e2e\.ts$/;
+const webInput = (path: string) =>
+  /^(?:apps\/(?:web|server)\/|packages\/|pnpm-lock\.yaml$)/.test(path);
+const testOnly = (path: string) => /\/spec\/|\.spec\.tsx?$/.test(path);
 const desktopHarness = (path: string) =>
   path.startsWith(kernelTestKit) ||
   path.startsWith(migrations) ||
@@ -71,7 +75,7 @@ export function runtimePlan(
       ? integrationSpecs
       : integrationSpecs.filter((path) => changedPaths.has(path)),
   );
-  const e2e = specs(/^apps\/web\/spec\/e2e\/.+\.e2e\.ts$/)
+  const e2e = specs(browserE2eSpec)
     .filter((path) => changedPaths.has(path))
     .map(relativeToWeb);
   const toolchain = changedPaths.has('vite.config.ts');
@@ -83,14 +87,18 @@ export function runtimePlan(
     if (smoke) integration.add(smoke);
   }
   const allRuntime = release || toolchain;
-  const web = changed.some((path) =>
-    /^(?:apps\/(?:web|server)\/|packages\/|pnpm-lock\.yaml$)/.test(path),
-  );
+  const everyJourney =
+    release ||
+    changed.some(
+      (path) =>
+        !browserE2eSpec.test(path) &&
+        (browserE2eHarness(path) || (webInput(path) && !testOnly(path))),
+    );
   const smoke = 'spec/e2e/access-pairing.e2e.ts';
   return {
     server: allRuntime || changed.some(serverIntegrationHarness),
     'web-integration': release || integration.size > 0,
-    'web-e2e': allRuntime || web || changed.some(browserE2eHarness),
+    'web-e2e': allRuntime || changed.some(webInput) || everyJourney,
     desktop: allRuntime || changed.some(desktopHarness),
     storage:
       allRuntime ||
@@ -100,7 +108,7 @@ export function runtimePlan(
       changed.some(
         (path) => packageInputs.has(path) || packageBuildInputs.has(path),
       ),
-    shards: release ? [1, 2, 3, 4] : [1],
+    shards: everyJourney ? [1, 2, 3, 4, 5, 6] : [1],
     'browser-shards': fullBrowserIntegration ? [1, 2, 3, 4, 5, 6] : [1],
     integration: [...integration].map(relativeToWeb),
     e2e: [

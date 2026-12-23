@@ -17,7 +17,7 @@ $C doctor
 $C start
 ```
 
-Run `$C` for help. Use the normal project install for missing Electron. Keep `connection.json` and the launch options private, including inherited environment values. The isolated home excludes host provider credentials. Only fixture executables in an explicit absolute `codingToolDirectory` are available.
+Run `$C --help` for the commands. Use the normal project install for missing Electron. Keep `connection.json` and the launch options private, including inherited environment values. The isolated home excludes host provider credentials. Only fixture executables in an explicit absolute `codingToolDirectory` are available.
 
 The sample repository starts unregistered. Open it with the picker, then read project and worktree IDs from `/api/inventory` through the renderer. For a ready Walkthrough without native proof use web verification with `start --desktop --walkthrough-sample`.
 
