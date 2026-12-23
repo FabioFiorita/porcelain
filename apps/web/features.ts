@@ -71,7 +71,8 @@ export const features = {
         'POST /api/worktrees/:worktreeId/changes/diffs',
       ],
     },
-    'changes.live-update': {
+    'changes.whitespace',
+        'changes.live-update': {
       tests: [
         'apps/web/spec/integration/changes-live-update.test.tsx',
         'apps/web/spec/integration/files-disk-refresh.test.tsx',
