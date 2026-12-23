@@ -9,6 +9,7 @@ import {
   Layer,
   Queue,
 } from 'effect';
+import type { LiveNotice } from '@porcelain/contracts/access';
 import type { LiveChannel } from '../../ports/live-channel.ts';
 import {
   type LiveControl,
@@ -46,6 +47,12 @@ const targets = (projectId: string, worktreeId: string) => ({
   worktrees: [{ projectId, worktreeId }],
 });
 
+const probe: LiveNotice = {
+  type: 'project',
+  projectId: 'probe',
+  change: 'files',
+};
+
 describe('LiveConnections', () => {
   it.effect(
     'sends ready and confirms every replacement including an empty one',
@@ -65,7 +72,7 @@ describe('LiveConnections', () => {
   );
 
   it.effect(
-    'tells a follower the revision of every change announced so far, followed or not, except heartbeats',
+    'tells a follower the revision of every change announced so far, followed or not',
     () =>
       Effect.gen(function* () {
         const { live } = yield* subject();
@@ -74,7 +81,6 @@ describe('LiveConnections', () => {
         yield* peer.next();
         yield* client.follow(targets('a', 'one'));
         expect(yield* peer.next()).toEqual({ type: 'subscribed', revision: 0 });
-        yield* live.heartbeat();
         yield* live.toProject('elsewhere', {
           type: 'project',
           projectId: 'elsewhere',
@@ -83,14 +89,9 @@ describe('LiveConnections', () => {
         yield* live.toEveryone({ type: 'inventory' });
         yield* live.revision.advance();
         yield* client.follow(targets('a', 'one'));
-        const delivered = [
-          yield* peer.next(),
-          yield* peer.next(),
-          yield* peer.next(),
-        ];
+        const delivered = [yield* peer.next(), yield* peer.next()];
         expect(delivered).toEqual(
           expect.arrayContaining([
-            { type: 'heartbeat' },
             { type: 'inventory' },
             { type: 'subscribed', revision: 3 },
           ]),
@@ -119,19 +120,19 @@ describe('LiveConnections', () => {
           projectId: 'a',
           change: 'preferences',
         });
-        yield* live.heartbeat();
+        yield* live.toEveryone(probe);
         expect([yield* first.next(), yield* first.next()]).toEqual([
           { type: 'project', projectId: 'a', change: 'preferences' },
-          { type: 'heartbeat' },
+          probe,
         ]);
-        expect(yield* second.next()).toEqual({ type: 'heartbeat' });
+        expect(yield* second.next()).toEqual(probe);
         yield* live.toWorktree('one', (projectId) => ({
           type: 'worktree',
           projectId,
           worktreeId: 'one',
           change: 'git',
         }));
-        yield* live.heartbeat();
+        yield* live.toEveryone(probe);
         expect([yield* first.next(), yield* first.next()]).toEqual([
           {
             type: 'worktree',
@@ -139,9 +140,9 @@ describe('LiveConnections', () => {
             worktreeId: 'one',
             change: 'git',
           },
-          { type: 'heartbeat' },
+          probe,
         ]);
-        expect(yield* second.next()).toEqual({ type: 'heartbeat' });
+        expect(yield* second.next()).toEqual(probe);
       }),
   );
 
@@ -156,10 +157,10 @@ describe('LiveConnections', () => {
         yield* client.follow(targets('a', 'one'));
         yield* peer.next();
         yield* live.toProjectOrWorktree('a', 'one', { type: 'inventory' });
-        yield* live.heartbeat();
+        yield* live.toEveryone(probe);
         expect([yield* peer.next(), yield* peer.next()]).toEqual([
           { type: 'inventory' },
-          { type: 'heartbeat' },
+          probe,
         ]);
       }),
   );
@@ -182,13 +183,13 @@ describe('LiveConnections', () => {
           worktreeId: 'one',
           change: 'git',
         }));
-        yield* live.heartbeat();
-        expect(yield* peer.next()).toEqual({ type: 'heartbeat' });
+        yield* live.toEveryone(probe);
+        expect(yield* peer.next()).toEqual(probe);
         expect(peer.notices()).toEqual([
           { type: 'ready' },
           { type: 'subscribed', revision: 0 },
           { type: 'subscribed', revision: 0 },
-          { type: 'heartbeat' },
+          probe,
         ]);
       }),
   );
@@ -209,7 +210,7 @@ describe('LiveConnections', () => {
         yield* live.ping();
         expect(yield* peer.nextControl()).toEqual({ retired: 'missed-pong' });
         yield* client.follow(targets('a', 'one'));
-        yield* live.heartbeat();
+        yield* live.toEveryone(probe);
         expect(peer.notices()).toEqual([{ type: 'ready' }]);
       }),
   );
@@ -256,7 +257,7 @@ describe('LiveConnections', () => {
             yield* live.ping();
             let published = false;
             const publisher = yield* Effect.forkChild(
-              live.heartbeat().pipe(
+              live.toEveryone(probe).pipe(
                 Effect.tap(() =>
                   Effect.sync(() => {
                     published = true;
@@ -274,14 +275,14 @@ describe('LiveConnections', () => {
           }
           expect(progress).toEqual([true, true, true, true]);
           expect(deliveries).toEqual([
-            { type: 'heartbeat' },
-            { type: 'heartbeat' },
-            { type: 'heartbeat' },
-            { type: 'heartbeat' },
-            { type: 'heartbeat' },
-            { type: 'heartbeat' },
-            { type: 'heartbeat' },
-            { type: 'heartbeat' },
+            probe,
+            probe,
+            probe,
+            probe,
+            probe,
+            probe,
+            probe,
+            probe,
           ]);
           expect(yield* blocked.nextControl()).toBe('ping');
           expect(yield* blocked.nextControl()).toBe('ping');
@@ -295,7 +296,7 @@ describe('LiveConnections', () => {
           yield* recovered.follow(targets('a', 'one'));
           expect(yield* fresh.next()).toEqual({
             type: 'subscribed',
-            revision: 1,
+            revision: 5,
           });
           yield* live.toProject('a', {
             type: 'project',
@@ -378,14 +379,14 @@ describe('LiveConnections', () => {
         yield* Effect.yieldNow;
         yield* live.ping();
         expect(yield* peer.nextControl()).toBe('ping');
-        yield* live.heartbeat();
-        expect(yield* peer.next()).toEqual({ type: 'heartbeat' });
+        yield* live.toEveryone(probe);
+        expect(yield* peer.next()).toEqual(probe);
         expect(peer.notices()).toEqual([
           { type: 'ready' },
           { type: 'subscribed', revision: 0 },
           { type: 'subscribed', revision: 14 },
           { type: 'inventory' },
-          { type: 'heartbeat' },
+          probe,
         ]);
         yield* client.close();
         expect(failures).toEqual([]);
@@ -452,8 +453,8 @@ describe('LiveConnections', () => {
         const peer = yield* channel();
         yield* live.connect(peer);
         expect(yield* peer.next()).toEqual({ type: 'ready' });
-        yield* live.heartbeat();
-        expect(yield* peer.next()).toEqual({ type: 'heartbeat' });
+        yield* live.toEveryone(probe);
+        expect(yield* peer.next()).toEqual(probe);
       }),
   );
 
@@ -475,8 +476,8 @@ describe('LiveConnections', () => {
         const peer = yield* channel();
         yield* live.connect(peer);
         yield* peer.next();
-        yield* live.heartbeat();
-        expect(yield* peer.next()).toEqual({ type: 'heartbeat' });
+        yield* live.toEveryone(probe);
+        expect(yield* peer.next()).toEqual(probe);
         expect(failures).toEqual([failure]);
         expect(broken.notices()).toEqual([{ type: 'ready' }]);
       }),

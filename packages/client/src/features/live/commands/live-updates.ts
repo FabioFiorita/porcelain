@@ -197,7 +197,7 @@ export function createLiveUpdates<E>(
           deadline = 'Ready timeout';
           const ready = yield* Deferred.make<void>();
           const announced = yield* Deferred.make<void>();
-          const subscribed = yield* Deferred.make<number | undefined>();
+          const subscribed = yield* Deferred.make<number>();
           const disconnected = yield* Deferred.make<
             never,
             Socket.SocketError
@@ -264,7 +264,6 @@ export function createLiveUpdates<E>(
             yield* Deferred.succeed(ready, undefined);
             const catchUp =
               !pristine ||
-              revision === undefined ||
               (earliestRead !== undefined && earliestRead < revision);
             subscribedAt = catchUp ? undefined : revision;
             pristine = false;

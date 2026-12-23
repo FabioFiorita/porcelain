@@ -90,7 +90,6 @@ export class LiveConnections extends Context.Service<
       worktreeId: string,
       notice: LiveNotice,
     ) => Effect.Effect<void>;
-    readonly heartbeat: () => Effect.Effect<void>;
     readonly revision: LiveRevision;
     readonly ping: () => Effect.Effect<void>;
     readonly close: () => Effect.Effect<void>;
@@ -151,8 +150,7 @@ export class LiveConnections extends Context.Service<
         const broadcast = Effect.fn('LiveConnections.broadcast')(function* (
           event: Broadcast,
         ) {
-          if (event.kind !== 'everyone' || event.notice.type !== 'heartbeat')
-            yield* revision.advance();
+          yield* revision.advance();
           const connections = yield* Ref.get(registry).pipe(
             Effect.map((state) => [...state.active.values()]),
           );
@@ -304,8 +302,6 @@ export class LiveConnections extends Context.Service<
               worktreeId,
               notice,
             }),
-          heartbeat: () =>
-            broadcast({ kind: 'everyone', notice: { type: 'heartbeat' } }),
           revision,
           ping: Effect.fn('LiveConnections.ping')(function* () {
             const connections = yield* Ref.get(registry).pipe(

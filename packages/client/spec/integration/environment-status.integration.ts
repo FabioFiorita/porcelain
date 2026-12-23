@@ -209,7 +209,8 @@ test('pairing two real endpoints retains both devices and falls back without rep
     target: 'owner',
     body: { id: devices[0] },
   });
-  await Effect.runPromise(routing.select(true));
+  routing.reset();
+  await Effect.runPromise(routing.select());
   expect(routing.active.value?.address).toBe(alternate.origin);
   expect((await routing.transport('/api/inventory')).status).toBe(200);
 });
