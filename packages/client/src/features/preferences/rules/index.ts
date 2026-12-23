@@ -6,6 +6,7 @@ export {
 } from './settings-summary.ts';
 export {
   confirmedReviewGitSettings,
+  defaultReviewGitSettings,
   reviewGitPullStrategy,
   reviewGitSettingsKeptMessage,
   shownReviewGitSettings,

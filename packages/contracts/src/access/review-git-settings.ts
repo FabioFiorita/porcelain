@@ -11,7 +11,6 @@ const configuredSchema = Schema.Struct({
   settings: reviewGitSettingsSchema,
 });
 
-export { reviewGitSettingsSchema };
 export const readReviewGitSettingsResponseSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal('unconfigured') }),
   configuredSchema,

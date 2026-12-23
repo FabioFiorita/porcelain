@@ -229,8 +229,7 @@ it('previews an archive preference without applying it to actions before confirm
     await expect
       .poll(
         () =>
-          shownReviewGitSettings(registry.get(view), saved.settings)
-            ?.archiveDeleteRemoteBranch,
+          shownReviewGitSettings(registry.get(view))?.archiveDeleteRemoteBranch,
       )
       .toBe(true);
     expect(confirmedReviewGitSettings(registry.get(view))).toEqual(
@@ -241,7 +240,7 @@ it('previews an archive preference without applying it to actions before confirm
       .poll(() => registry.get(save))
       .toMatchObject({ _tag: 'Failure', waiting: false });
     await expect
-      .poll(() => shownReviewGitSettings(registry.get(view), saved.settings))
+      .poll(() => shownReviewGitSettings(registry.get(view)))
       .toEqual(saved.settings);
   } finally {
     held.resolve(Response.json(saved));

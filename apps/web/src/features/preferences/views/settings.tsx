@@ -5,6 +5,7 @@ import {
   HELP_LINKS,
   reviewGitSettingsBlock,
   reviewGitSettingsKeptMessage,
+  defaultReviewGitSettings,
   shownReviewGitSettings,
   type ReviewGitSettingsView,
 } from '@porcelain/client/preferences/rules';
@@ -177,23 +178,11 @@ function SwitchItem({
 
 function SettingsNotice({
   view,
-  computer,
   onRetry,
 }: {
   view: ReviewGitSettingsView;
-  computer: string;
   onRetry: () => void;
 }) {
-  if (view.kind === 'unsupported')
-    return (
-      <Alert>
-        <AlertTitle>Update {computer} to sync settings</AlertTitle>
-        <AlertDescription>
-          Porcelain on {computer} is older and keeps no Changes &amp; Git
-          settings. Update it from Computers to choose them here.
-        </AlertDescription>
-      </Alert>
-    );
   const block = reviewGitSettingsBlock(view);
   if (view.kind === 'reading' || view.kind === 'unconfigured' || !block)
     return null;
@@ -220,32 +209,24 @@ function ReviewGitSettingsForm({
 }) {
   const view = useReviewGitSettings(connection);
   const untrusted = useReviewGitSettingsTrust(connection);
-  const { preferences } = usePreferences();
   const { save, saving, failure, kept, readAgain, checkTrustAgain } =
     useReviewGitSettingsCommands(connection);
-  const settings = shownReviewGitSettings(
-    view,
-    preferences.reviewGitSettingsImportCandidate,
-  );
+  const settings = shownReviewGitSettings(view);
   const editable = confirmedReviewGitSettings(view) !== undefined && !saving;
   const change = (next: ReviewGitSettingsChange) =>
     save({ kind: 'change', change: next });
   return (
     <>
-      <SettingsNotice
-        view={view}
-        computer={computer.phrase}
-        onRetry={() => readAgain(undefined)}
-      />
+      <SettingsNotice view={view} onRetry={() => readAgain(undefined)} />
       {view.kind === 'unconfigured' && (
         <Alert>
           <AlertTitle>Choose settings for {computer.phrase}</AlertTitle>
           <AlertDescription>
             <p>
               Supporting files, Pull strategy and the archive deletions are
-              shared by every device connected to {computer.phrase}. They show
-              this device’s preferences or the defaults, and you can change them
-              once you use them for {computer.phrase}.
+              shared by every device connected to {computer.phrase}. They start
+              at the defaults, and you can change them once you use them for{' '}
+              {computer.phrase}.
             </p>
             <Link
               to="/settings/$section"
@@ -265,7 +246,7 @@ function ReviewGitSettingsForm({
                 onClick={() =>
                   save({
                     kind: 'initialize',
-                    settings: preferences.reviewGitSettingsImportCandidate,
+                    settings: defaultReviewGitSettings,
                   })
                 }
               >

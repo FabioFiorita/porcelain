@@ -9,7 +9,7 @@ import {
 } from '../../../shared/api/command-view.ts';
 import { readServiceUpdate } from '../../access/queries/share.ts';
 import {
-  reviewGitSettingsImportKept,
+  reviewGitSettingsKept,
   reviewGitSettingsSaveMessage,
 } from '../rules/review-git-settings.ts';
 import {
@@ -55,7 +55,7 @@ export const saveReviewGitSettings = Atom.family(
             answer,
             kept:
               input.kind === 'initialize' &&
-              reviewGitSettingsImportKept(input.settings, answer.settings),
+              reviewGitSettingsKept(input.settings, answer.settings),
           };
         }),
       { concurrent: true },

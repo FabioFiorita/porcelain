@@ -1,4 +1,3 @@
-import { updatePorcelainOnComputer } from './computer-version.ts';
 import type {
   ReadReviewGitSettingsResponse,
   ReviewGitSettings,
@@ -6,7 +5,6 @@ import type {
 
 export type ReviewGitSettingsView =
   | { kind: 'reading' }
-  | { kind: 'unsupported' }
   | { kind: 'unreadable'; message: string }
   | { kind: 'unconfigured' }
   | {
@@ -34,15 +32,6 @@ function failureMessage(error: unknown): string {
     : UNREADABLE;
 }
 
-function olderServer(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    error.name === 'RequestError' &&
-    'status' in error &&
-    error.status === 404
-  );
-}
-
 export function reviewGitSettingsView(read: {
   confirmed:
     | (ReadReviewGitSettingsResponse & { preview?: ReviewGitSettings })
@@ -52,7 +41,6 @@ export function reviewGitSettingsView(read: {
   const { confirmed, failure } = read;
   if (confirmed === undefined) {
     if (failure === undefined) return { kind: 'reading' };
-    if (olderServer(failure.error)) return { kind: 'unsupported' };
     return { kind: 'unreadable', message: failureMessage(failure.error) };
   }
   if (confirmed.kind === 'unconfigured') {
@@ -88,21 +76,19 @@ export function reviewGitPullStrategy(
 
 export function shownReviewGitSettings(
   view: ReviewGitSettingsView,
-  importCandidate: ReviewGitSettings,
 ): ReviewGitSettings | undefined {
   switch (view.kind) {
     case 'configured':
       return view.preview ?? view.settings;
     case 'unconfigured':
-      return importCandidate;
+      return defaultReviewGitSettings;
     case 'reading':
-    case 'unsupported':
     case 'unreadable':
       return undefined;
   }
 }
 
-export function reviewGitSettingsImportKept(
+export function reviewGitSettingsKept(
   sent: ReviewGitSettings,
   answer: ReviewGitSettings,
 ): boolean {
@@ -141,8 +127,6 @@ export function reviewGitSettingsBlock(
   switch (view.kind) {
     case 'reading':
       return 'Reading Changes & Git settings for this computer…';
-    case 'unsupported':
-      return updatePorcelainOnComputer('changes-and-git');
     case 'unreadable':
       return view.message;
     case 'unconfigured':

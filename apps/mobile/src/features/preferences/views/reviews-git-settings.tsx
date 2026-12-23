@@ -3,6 +3,7 @@ import { useAtomRef } from '@effect/atom-react';
 import { archiveSettings } from '@porcelain/client/projects/rules';
 import {
   confirmedReviewGitSettings,
+  defaultReviewGitSettings,
   reviewGitSettingsBlock,
   reviewGitSettingsKeptMessage,
   shownReviewGitSettings,
@@ -28,19 +29,15 @@ import { PreferenceChoice, PreferenceSwitch } from './preference-choice';
 function ComputerReviewGitSettings({
   connection,
   computer,
-  candidate,
-  candidateReady,
 }: {
   connection: RuntimeConnection;
   computer: string;
-  candidate: ReviewGitSettings;
-  candidateReady: boolean;
 }) {
   const view = useReviewGitSettings(connection);
   const untrusted = useReviewGitSettingsTrust(connection);
   const { save, saving, failure, kept, readAgain, checkTrustAgain } =
     useReviewGitSettingsCommands(connection);
-  const settings = shownReviewGitSettings(view, candidate);
+  const settings = shownReviewGitSettings(view);
   const disabled = confirmedReviewGitSettings(view) === undefined || saving;
   const block = reviewGitSettingsBlock(view);
   const change = (next: Partial<ReviewGitSettings>) =>
@@ -48,11 +45,6 @@ function ComputerReviewGitSettings({
   return (
     <>
       {view.kind === 'reading' ? <Spinner /> : null}
-      {view.kind === 'unsupported' ? (
-        <ErrorState
-          message={`Update Porcelain on ${computer} to use its Changes & Git settings.`}
-        />
-      ) : null}
       {block && (view.kind === 'unreadable' || view.kind === 'configured') ? (
         <ErrorState
           message={`${block}\nPull and Archive wait until they can be read again.`}
@@ -62,8 +54,8 @@ function ComputerReviewGitSettings({
       {view.kind === 'unconfigured' ? (
         <Box gap={3}>
           <Text variant="secondary">
-            Review the archive deletion options before applying this app’s
-            previous settings to {computer}.
+            {computer} has no Changes & Git settings yet. Check what archiving
+            deletes, then use these for it. You can change them afterwards.
           </Text>
           {untrusted ? (
             <Text variant="secondary" tone="muted">
@@ -80,8 +72,10 @@ function ComputerReviewGitSettings({
           <Button
             label={`Use these settings for ${computer}`}
             pending={saving}
-            disabled={!candidateReady || untrusted !== undefined}
-            onPress={() => save({ kind: 'initialize', settings: candidate })}
+            disabled={untrusted !== undefined}
+            onPress={() =>
+              save({ kind: 'initialize', settings: defaultReviewGitSettings })
+            }
           />
         </Box>
       ) : null}
@@ -147,7 +141,7 @@ export function ReviewsGitSettings() {
     computers[0];
   return (
     <PreferencesPage>
-      {({ preferences, disabled }) => (
+      {() => (
         <>
           {computers.length > 1 && computer ? (
             <PreferenceChoice
@@ -178,8 +172,6 @@ export function ReviewsGitSettings() {
               key={computer.remote.environmentId}
               connection={computer.connection}
               computer={computer.remote.name}
-              candidate={preferences.reviewGitSettingsImportCandidate}
-              candidateReady={!disabled}
             />
           ) : null}
         </>

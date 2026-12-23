@@ -1,13 +1,8 @@
 import { appearanceSchema } from '../rules/preferences.ts';
-import { defaultReviewGitSettings } from '../rules/review-git-settings.ts';
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 import * as SchemaTransformation from 'effect/SchemaTransformation';
 import { COMMIT_MODEL_LENGTH } from '@porcelain/contracts/shared';
-import {
-  reviewGitSettingsSchema,
-  type ReviewGitSettings,
-} from '@porcelain/contracts/access';
 const fields = Schema.Struct({
   commitModel: Schema.String.check(Schema.isMaxLength(COMMIT_MODEL_LENGTH)),
   appearance: appearanceSchema,
@@ -15,13 +10,10 @@ const fields = Schema.Struct({
   lineOverflow: Schema.Literals(['scroll', 'wrap']),
   whitespace: Schema.Literals(['show', 'hide']),
   documentsDefault: Schema.Literals(['rendered', 'source']),
-  reviewGitSettingsImportCandidate: reviewGitSettingsSchema,
   projectOrder: Schema.Array(Schema.String),
 });
 export type Preferences = typeof fields.Type;
-export type PreferenceChange = Partial<
-  Omit<Preferences, 'reviewGitSettingsImportCandidate'>
->;
+export type PreferenceChange = Partial<Preferences>;
 export const defaultPreferences: Preferences = {
   commitModel: '',
   appearance: 'system',
@@ -29,37 +21,8 @@ export const defaultPreferences: Preferences = {
   lineOverflow: 'scroll',
   whitespace: 'show',
   documentsDefault: 'rendered',
-  reviewGitSettingsImportCandidate: defaultReviewGitSettings,
   projectOrder: [],
 };
-function legacyReviewGitSettings(
-  saved: Record<string, unknown>,
-): ReviewGitSettings {
-  const legacy = reviewGitSettingsSchema.fields;
-  return {
-    pullStrategy: savedField(
-      legacy.pullStrategy,
-      saved.pullStrategy,
-      defaultReviewGitSettings.pullStrategy,
-    ),
-    collapseSpecs: defaultReviewGitSettings.collapseSpecs,
-    archiveDeleteWorktree: savedField(
-      legacy.archiveDeleteWorktree,
-      saved.archiveDeleteWorktree,
-      defaultReviewGitSettings.archiveDeleteWorktree,
-    ),
-    archiveDeleteLocalBranch: savedField(
-      legacy.archiveDeleteLocalBranch,
-      saved.archiveDeleteLocalBranch,
-      defaultReviewGitSettings.archiveDeleteLocalBranch,
-    ),
-    archiveDeleteRemoteBranch: savedField(
-      legacy.archiveDeleteRemoteBranch,
-      saved.archiveDeleteRemoteBranch,
-      defaultReviewGitSettings.archiveDeleteRemoteBranch,
-    ),
-  };
-}
 function savedField<S extends Schema.ConstraintDecoder<unknown>>(
   schema: S,
   value: unknown,
@@ -81,58 +44,43 @@ export const preferencesSchema = Schema.Unknown.pipe(
           )(value),
           (): Record<string, unknown> => ({}),
         );
+        const { fields: field } = fields;
+        const fallback = defaultPreferences;
         return {
           commitModel: savedField(
-            fields.fields.commitModel,
+            field.commitModel,
             saved.commitModel,
-            defaultPreferences.commitModel,
+            fallback.commitModel,
           ),
           appearance: savedField(
-            fields.fields.appearance,
-            'appearance' in saved ? saved.appearance : saved.theme,
-            defaultPreferences.appearance,
+            field.appearance,
+            saved.appearance,
+            fallback.appearance,
           ),
           diffStyle: savedField(
-            fields.fields.diffStyle,
+            field.diffStyle,
             saved.diffStyle,
-            defaultPreferences.diffStyle,
+            fallback.diffStyle,
           ),
           lineOverflow: savedField(
-            fields.fields.lineOverflow,
-            'lineOverflow' in saved
-              ? saved.lineOverflow
-              : typeof saved.wrapLongLines === 'boolean'
-                ? saved.wrapLongLines
-                  ? 'wrap'
-                  : 'scroll'
-                : undefined,
-            defaultPreferences.lineOverflow,
+            field.lineOverflow,
+            saved.lineOverflow,
+            fallback.lineOverflow,
           ),
           whitespace: savedField(
-            fields.fields.whitespace,
+            field.whitespace,
             saved.whitespace,
-            defaultPreferences.whitespace,
+            fallback.whitespace,
           ),
           documentsDefault: savedField(
-            fields.fields.documentsDefault,
+            field.documentsDefault,
             saved.documentsDefault,
-            saved.markdownDefault === 'source' || saved.htmlDefault === 'source'
-              ? 'source'
-              : defaultPreferences.documentsDefault,
+            fallback.documentsDefault,
           ),
-          reviewGitSettingsImportCandidate: {
-            ...Option.getOrElse(
-              Schema.decodeUnknownOption(reviewGitSettingsSchema)(
-                saved.reviewGitSettingsImportCandidate,
-              ),
-              () => legacyReviewGitSettings(saved),
-            ),
-            collapseSpecs: defaultReviewGitSettings.collapseSpecs,
-          },
           projectOrder: savedField(
-            fields.fields.projectOrder,
+            field.projectOrder,
             saved.projectOrder,
-            defaultPreferences.projectOrder,
+            fallback.projectOrder,
           ),
         };
       },

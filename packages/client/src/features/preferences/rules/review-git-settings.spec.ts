@@ -1,12 +1,11 @@
 import { expect, it } from 'vite-plus/test';
 import { ConnectionError } from '../../../shared/api/connection-error.ts';
-import { RequestError } from '../../../shared/api/request-error.ts';
 import {
   confirmedReviewGitSettings,
   defaultReviewGitSettings,
   reviewGitPullStrategy,
   reviewGitSettingsBlock,
-  reviewGitSettingsImportKept,
+  reviewGitSettingsKept,
   reviewGitSettingsSaveMessage,
   reviewGitSettingsTrustBlock,
   reviewGitSettingsView,
@@ -22,7 +21,7 @@ const settings = {
   archiveDeleteRemoteBranch: true,
 } as const;
 const configured = { kind: 'configured', revision: 3, settings } as const;
-const candidate = {
+const sent = {
   pullStrategy: 'merge',
   collapseSpecs: false,
   archiveDeleteWorktree: true,
@@ -30,11 +29,6 @@ const candidate = {
   archiveDeleteRemoteBranch: false,
 } as const;
 const offline = new ConnectionError({ message: 'The computer is offline.' });
-const missingRoute = new RequestError({
-  status: 404,
-  message: 'Not Found',
-  code: undefined,
-});
 const unreadable =
   'Changes & Git settings could not be read. The computer is offline.';
 
@@ -64,16 +58,6 @@ it.each([
     shown: undefined,
   },
   {
-    state: 'an older computer without the route',
-    read: { confirmed: undefined, failure: { error: missingRoute } },
-    view: { kind: 'unsupported' },
-    usable: undefined,
-    block:
-      'Update Porcelain on this computer to use its Changes & Git settings.',
-    apart: true,
-    shown: undefined,
-  },
-  {
     state: 'an unreachable computer never read',
     read: { confirmed: undefined, failure: { error: offline } },
     view: { kind: 'unreadable', message: unreadable },
@@ -89,7 +73,7 @@ it.each([
     usable: undefined,
     block: 'Choose Changes & Git settings for this computer in Settings first.',
     apart: true,
-    shown: candidate,
+    shown: defaultReviewGitSettings,
   },
   {
     state: 'an unconfigured computer that stopped answering',
@@ -129,7 +113,7 @@ it.each([
     expect(confirmedReviewGitSettings(computed)).toEqual(usable);
     expect(reviewGitSettingsBlock(computed)).toBe(block);
     expect(supportingFilesApart(computed)).toBe(apart);
-    expect(shownReviewGitSettings(computed, candidate)).toEqual(shown);
+    expect(shownReviewGitSettings(computed)).toEqual(shown);
   },
 );
 
@@ -149,14 +133,14 @@ it('explains a refused save with the computer’s reason', () => {
 });
 
 it.each([
-  { state: 'the computer took this import', answer: candidate, kept: false },
+  { state: 'the computer took these settings', answer: sent, kept: false },
   {
     state: 'the computer already had other settings',
-    answer: { ...candidate, collapseSpecs: true },
+    answer: { ...sent, collapseSpecs: true },
     kept: true,
   },
-] as const)('$state: says whether the import was used', ({ answer, kept }) => {
-  expect(reviewGitSettingsImportKept(candidate, answer)).toBe(kept);
+] as const)('$state: says whether they were used', ({ answer, kept }) => {
+  expect(reviewGitSettingsKept(sent, answer)).toBe(kept);
 });
 
 it.each([
@@ -173,6 +157,9 @@ it.each([
     block:
       'An owner must trust this device on the computer that runs Porcelain before it can change Changes & Git settings.',
   },
-] as const)('$state: explains why it cannot import', ({ canChange, block }) => {
-  expect(reviewGitSettingsTrustBlock(canChange)).toBe(block);
-});
+] as const)(
+  '$state: explains why it cannot choose settings',
+  ({ canChange, block }) => {
+    expect(reviewGitSettingsTrustBlock(canChange)).toBe(block);
+  },
+);
