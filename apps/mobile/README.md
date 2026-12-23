@@ -18,11 +18,11 @@ The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/por
 | `development` | Local development client, loaded from Metro                | Porcelain Dev |
 | `production`  | iOS to TestFlight; Android to Google Play internal testing | Porcelain     |
 
-The app version is the `version` in the root `package.json`, shared with the npm package and the Mac app, so each release bumps it. Version 1.0.0 is already live on the App Store and Google Play, so a release that delivers a new store binary must be 1.0.1 or later. One iOS build supports iPhone and iPad.
+The app version is the `version` in the root `package.json`, shared with the npm package and the Mac app, so each release bumps it. The stores show the version of their last binary, which an OTA update doesn't change. One iOS build supports iPhone and iPad.
 
 Each delivery fingerprints the production variant and looks for a compatible build on the production channel. The fingerprint ignores the version, so a release that changes no native code publishes an OTA update to the existing binary; if the native runtime changed, it creates a signed binary. Set **force_build** to create a new binary regardless. A matching in-progress build is awaited instead of starting another one.
 
-Production submits newly built iOS binaries to App Store Connect for TestFlight and Android app bundles to Google Play internal testing. An OTA-only run has no store submission. A production OTA reaches compatible installations on the production channel, including TestFlight and any future store installations. Public store review and release remain separate actions. Build numbers increment on EAS.
+Production submits iOS binaries to App Store Connect for TestFlight and Android app bundles to Google Play internal testing. An OTA run submits its matching binary too when the store doesn't have it yet, so re-running a failed submission needs no new build. A production OTA reaches compatible installations on the production channel, including TestFlight and any future store installations. Public store review and release remain separate actions. Build numbers increment on EAS.
 
 Expo Updates checks for compatible updates at launch without delaying startup for the network. Downloaded updates take effect on a later cold launch; the bundled code remains available offline and Expo's default error-recovery protections remain enabled. Expo Observe and behavioral analytics are not included; the privacy-page OTA disclosure is tracked separately.
 
@@ -59,12 +59,6 @@ This configures the production submission key through **App Store Connect → Ma
 
 ```sh
 gh workflow run mobile-delivery.yml --ref vX.Y.Z
-```
-
-To submit a specific completed Android build:
-
-```sh
-APP_VARIANT=production eas submit --platform android --profile production --id <build-id>
 ```
 
 References: [iOS submission](https://docs.expo.dev/submit/ios/), [Android submission](https://docs.expo.dev/submit/android/).
