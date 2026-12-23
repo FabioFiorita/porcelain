@@ -17,6 +17,7 @@ import { DataDirectoryOwnedError } from './errors/data-directory-owned-error.ts'
 import { OwnerSocketUnreadableError } from './errors/owner-socket-unreadable-error.ts';
 import { restrictOwnerSocket } from './owner-socket.ts';
 import { releaseInOrder } from './release-in-order.ts';
+import { namePortInUse } from './startup-failure.ts';
 import {
   prepareServiceCutover,
   type ServiceRuntimeIdentity,
@@ -132,9 +133,10 @@ export const startApplication = Effect.fn('startApplication')(function* (
       if (cutover === undefined) yield* startJobs;
       let acceptingRequests = false;
       const admit = cutover === undefined ? undefined : () => acceptingRequests;
-      const network = yield* opened.network
-        .start({ host, port }, admit)
-        .pipe(Scope.provide(applicationScope));
+      const network = yield* opened.network.start({ host, port }, admit).pipe(
+        Scope.provide(applicationScope),
+        Effect.catchDefect((error) => Effect.die(namePortInUse(error, port))),
+      );
       parts.listeners.push(network);
       const address = network.address;
       status = { ...status, address };
