@@ -18,6 +18,7 @@ function FileEditor({
   active,
   writeBlock,
   changed,
+  diskFingerprint,
   onDone,
   onDiscard,
   renderToolbar,
@@ -29,17 +30,15 @@ function FileEditor({
   active: boolean;
   writeBlock?: string | undefined;
   changed: boolean;
+  diskFingerprint: string | undefined;
   onDone: () => void;
   onDiscard: () => void;
   renderToolbar?: (controls: ReactNode) => ReactNode;
 }) {
   const changedOnDisk = draft.blocked;
   const [doneButton, setDoneButton] = useState<HTMLButtonElement | null>(null);
-  const { copyDraft, save, done, discard, notifyUnsaved } = fileDraftSaving(
-    owner,
-    draft,
-    notify,
-  );
+  const { copyDraft, save, saveOver, done, discard, notifyUnsaved } =
+    fileDraftSaving(owner, draft, notify);
   const { initialText, attach } = usePierreFileEditor(
     owner,
     path,
@@ -90,18 +89,30 @@ function FileEditor({
       {state.error !== null && state.error !== undefined && (
         <div
           role="alert"
-          className="flex items-center gap-2 border-b px-3.5 py-2 text-xs text-destructive"
+          className="flex flex-wrap items-center gap-2 border-b px-3.5 py-2 text-xs text-destructive"
         >
-          <span className="flex-1">
+          <span className="min-w-48 flex-1">
             {changedOnDisk
-              ? 'The file changed on disk since you opened it. Reload it before saving.'
+              ? 'The file changed on disk since you opened it. Saving yours replaces that change.'
               : sentence(fileErrorMessage(state.error))}{' '}
             Your draft is kept here.
           </span>
           <Button size="xs" variant="outline" onClick={copyDraft}>
             Copy draft
           </Button>
-          {!changedOnDisk && (
+          {changedOnDisk ? (
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={Boolean(writeBlock) || !diskFingerprint}
+              aria-description={writeBlock}
+              onClick={() => {
+                if (diskFingerprint) void saveOver(diskFingerprint);
+              }}
+            >
+              Save mine
+            </Button>
+          ) : (
             <Button
               size="xs"
               variant="outline"
