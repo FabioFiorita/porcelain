@@ -122,7 +122,7 @@ function pause(ms: number): void {
 const EXCERPT_LINES: Record<string, number> = {
   'line-excerpt-old': 10,
   'line-excerpt-updated': 17,
-  'line-excerpt': 16,
+  'line-excerpt-new': 16,
 };
 
 function excerpts(path: string | undefined, scenario: string) {

@@ -7,7 +7,6 @@ export {
   draftCountLabel,
   generalReviewNote,
   inlineReviewLocation,
-  nodeCommentCounts,
   openComments,
   postedComments,
   quotedAnswer,

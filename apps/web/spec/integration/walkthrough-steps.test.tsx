@@ -5,6 +5,20 @@ import { openStep } from '../kit/walkthrough-tour.ts';
 const LABEL_LINE = "export const EMPTY_LABEL = 'No notes yet';";
 const FILTER_LINE = 'return notes.filter((note) => note.includes(query));';
 
+async function againstBase(app: {
+  page: typeof browserPage;
+  location: () => string;
+  navigate: (path: string) => Promise<void>;
+}) {
+  await app.page
+    .getByRole('group', { name: 'Step navigation', exact: true })
+    .findElement();
+  await app.navigate(
+    `${app.location().split('?')[0]}?base=refs%2Fheads%2Fwalkthrough-steps-base`,
+  );
+  return app.page;
+}
+
 test('a step opens on its code with the notes in place, and records the call the owner makes', async ({
   render,
 }) => {
@@ -19,13 +33,15 @@ test('a step opens on its code with the notes in place, and records the call the
     .element(step.getByText(FILTER_LINE, { exact: true }))
     .toBeVisible();
   await expect
-    .element(step.getByRole('note').getByText('Accents still count'))
+    .element(
+      step.getByRole('note').getByText('Accents still count', { exact: true }),
+    )
     .toBeVisible();
   await expect
     .element(step.getByText(LABEL_LINE, { exact: true }))
     .toBeVisible();
 
-  const call = step.getByRole('region', { name: /call/i });
+  const call = step.getByRole('region', { name: 'Product', exact: true });
   const kept = call.getByRole('listitem').filter({ hasText: 'Show all notes' });
   await expect
     .element(kept.getByText('In this change', { exact: true }))
@@ -34,7 +50,11 @@ test('a step opens on its code with the notes in place, and records the call the
     .getByRole('button', { name: 'Choose Show no notes', exact: true })
     .click();
   await expect
-    .element(call.getByRole('status').getByText('Show no notes'))
+    .element(
+      call
+        .getByRole('status')
+        .getByText('Decided: Show no notes', { exact: true }),
+    )
     .toBeVisible();
   await expect.element(call.getByText(/needs a new commit/i)).toBeVisible();
   await call.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -51,9 +71,7 @@ test('finishing a step marks its files reviewed and opens the next one', async (
 }) => {
   await stepsFixture();
   await browserPage.viewport(1280, 896);
-  const { page } = await render.route(
-    '/?base=refs%2Fheads%2Fwalkthrough-steps-base',
-  );
+  const page = await againstBase(await render.route('/'));
   const branch = `refs/heads/${(await server.gitStatus()).branch?.name}`;
   const marks = async () =>
     (await server.reviewedFiles(branch)).marks
@@ -133,14 +151,12 @@ test('files without an excerpt open their diff inside the step, deleted ones inc
 }) => {
   await stepsFixture();
   await browserPage.viewport(1280, 896);
-  const { page } = await render.route(
-    '/?base=refs%2Fheads%2Fwalkthrough-steps-base',
-  );
+  const page = await againstBase(await render.route('/'));
   const step = await openStep(page, 'Retire the old helpers');
   for (const [path, line] of [
     ['src/legacy.ts', 'export const legacy = true;'],
     ['src/obsolete.ts', 'export const obsolete = true;'],
-    ['src/drafts.ts', 'Kept 1'],
+    ['src/drafts.ts', 'Dropped 1'],
     ['notes/scratch.md', 'A scratch note.'],
   ] as const) {
     await step

@@ -100,10 +100,43 @@ function Written({
   );
   const update: WriterAction = {
     label: 'Update',
+    name: 'Update walkthrough',
     variant: behind ? 'outline' : 'ghost',
     disabled: Boolean(writeBlock),
     description: writeBlock,
     onClick: onUpdate,
+  };
+  const banner = () => {
+    if (updating)
+      return (
+        <WalkthroughStatus
+          run={progressRun}
+          activity={activity}
+          requesting={requesting}
+          freshness={freshness}
+          failure={updateFailure}
+          onUpdate={onUpdate}
+          writeBlock={writeBlock}
+          controls={controls}
+        />
+      );
+    if (behind)
+      return (
+        <section
+          aria-label="Walkthrough status"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-lg border bg-muted/50 py-1.5 pr-2 pl-3"
+        >
+          <p role="status" className="text-ui">
+            Written before the latest changes.
+          </p>
+          {controls(update)}
+        </section>
+      );
+    return reused ? (
+      <p role="status" className="text-ui text-muted-foreground">
+        Already up to date.
+      </p>
+    ) : undefined;
   };
   return (
     <WalkthroughGuide
@@ -120,36 +153,7 @@ function Written({
           controls={!updating && !behind && controls(update)}
         />
       }
-      banner={
-        updating ? (
-          <WalkthroughStatus
-            run={progressRun}
-            activity={activity}
-            requesting={requesting}
-            freshness={freshness}
-            failure={updateFailure}
-            onUpdate={onUpdate}
-            writeBlock={writeBlock}
-            controls={controls}
-          />
-        ) : behind ? (
-          <section
-            aria-label="Walkthrough status"
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-lg border bg-muted/50 py-1.5 pr-2 pl-3"
-          >
-            <p role="status" className="text-ui">
-              Written before the latest changes.
-            </p>
-            {controls(update)}
-          </section>
-        ) : (
-          reused && (
-            <p role="status" className="text-ui text-muted-foreground">
-              Already up to date.
-            </p>
-          )
-        )
-      }
+      banner={banner()}
       review={review}
       steps={
         code.branch

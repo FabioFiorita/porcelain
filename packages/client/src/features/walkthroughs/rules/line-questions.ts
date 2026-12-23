@@ -72,7 +72,7 @@ function holdsLine(
   return false;
 }
 
-export function excerptShowing(
+function excerptShowing(
   excerpts: readonly WalkthroughExcerpt[],
   asked: AskedLines,
 ) {

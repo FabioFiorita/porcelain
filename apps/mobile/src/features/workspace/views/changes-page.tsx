@@ -76,7 +76,7 @@ type ChangesPageProps = {
 
 const WORKTREE = { kind: 'worktree' } as const;
 
-export function ChangesPage(props: ChangesPageProps) {
+function ChangesPage(props: ChangesPageProps) {
   return props.walkthrough ? (
     <WalkthroughChanges {...props} />
   ) : (

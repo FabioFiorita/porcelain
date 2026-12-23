@@ -320,17 +320,10 @@ export function StepReviewMenu({
 
 export function FileReviewed({
   path,
-  branchFiles,
-  changes,
   ...props
-}: Omit<StepReviewScope, 'committed' | 'dirty'> & { path: string }) {
-  const { reviewed, disabled, toggle, writeBlock, count } = useStepReview({
-    ...props,
-    branchFiles,
-    changes,
-    committed: [path],
-    dirty: [path],
-  });
+}: StepReviewScope & { path: string }) {
+  const { reviewed, disabled, toggle, writeBlock, count } =
+    useStepReview(props);
   if (count === 0) return null;
   return (
     <label

@@ -1,10 +1,10 @@
-import {
-  isFingerprintable,
-  type ReviewChangeItem,
-} from '../../changes/rules/review.ts';
 import type { ReviewCode } from './walkthrough.ts';
 
-type Item = Pick<ReviewChangeItem, 'path' | 'fingerprint' | 'reviewStatus'>;
+type Item = {
+  readonly path: string;
+  readonly fingerprint?: string | null | undefined;
+  readonly reviewStatus: 'unreviewed' | 'reviewed' | 'stale';
+};
 export type ReviewItems<B extends Item = Item, W extends Item = Item> = {
   readonly branch: readonly B[];
   readonly worktree: readonly W[];
@@ -34,7 +34,7 @@ export function reviewItemsIn<B extends Item, W extends Item>(
 export function reviewProgress(items: ReviewItems) {
   const reviewed = new Map<string, boolean>();
   for (const item of [...items.branch, ...items.worktree])
-    if (isFingerprintable(item))
+    if (item.fingerprint !== null && item.fingerprint !== undefined)
       reviewed.set(
         item.path,
         (reviewed.get(item.path) ?? true) && item.reviewStatus === 'reviewed',

@@ -28,9 +28,6 @@ test('a developer writes a walkthrough, watches it run and reads each step with 
   await expect
     .element(page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toHaveAttribute('aria-selected', 'true');
-  await expect
-    .element(page.getByRole('tab', { name: 'Walkthrough', exact: true }))
-    .not.toBeInTheDocument();
   await expect.poll(() => app.title()).toMatch(/^Walkthrough — /);
   await expect
     .element(
@@ -264,11 +261,16 @@ test('a later commit lists its file outside the steps, and a refused Update says
     )
     .toBeVisible();
   await openStep(page, 'notes.md');
-  await page.getByText('1 changed file outside these steps').click();
+  await page
+    .getByText('1 changed file outside these steps', { exact: true })
+    .click();
   await expect
     .element(
       page
-        .getByRole('region', { name: 'Outside these steps: branch' })
+        .getByRole('region', {
+          name: 'Outside these steps: branch',
+          exact: true,
+        })
         .getByText('later', { exact: true }),
     )
     .toBeVisible();
@@ -276,7 +278,9 @@ test('a later commit lists its file outside the steps, and a refused Update says
   await app.navigate(
     `${app.location().split('?')[0]}?base=refs%2Fheads%2Fmissing`,
   );
-  await page.getByRole('button', { name: 'Update', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Update walkthrough', exact: true })
+    .click();
   await expect
     .element(
       page.getByRole('alert').filter({
@@ -285,11 +289,7 @@ test('a later commit lists its file outside the steps, and a refused Update says
     )
     .toBeVisible();
   await expect
-    .element(
-      page.getByRole('heading', {
-        name: /^Teach the sample to explain itself$/,
-      }),
-    )
+    .element(page.getByRole('article', { name: /notes\.md/ }))
     .toBeVisible();
 });
 
@@ -299,6 +299,7 @@ test('a commit marks the walkthrough out of date and Update writes it again', as
   render,
   server,
 }) => {
+  await browserPage.viewport(1680, 896);
   await branchWithTwoFiles(repo);
   await codingTool.install();
   const app = await render.route('/');
@@ -320,10 +321,14 @@ test('a commit marks the walkthrough out of date and Update writes it again', as
   await repo.commit('Change the notes again');
   const updatedHead = (await server.gitStatus()).headOid;
   await expect
-    .element(page.getByRole('button', { name: 'Update', exact: true }))
+    .element(
+      page.getByRole('button', { name: 'Update walkthrough', exact: true }),
+    )
     .toBeVisible();
   await repo.write(SCENARIO, 'hold');
-  await page.getByRole('button', { name: 'Update', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Update walkthrough', exact: true })
+    .click();
   await expect
     .element(page.getByText('Writing the walkthrough', { exact: true }))
     .toBeVisible();
@@ -366,7 +371,9 @@ test('a commit marks the walkthrough out of date and Update writes it again', as
     )
     .toBeVisible();
   await expect
-    .element(page.getByRole('button', { name: 'Update', exact: true }))
+    .element(
+      page.getByRole('button', { name: 'Update walkthrough', exact: true }),
+    )
     .toBeVisible();
 });
 
@@ -413,7 +420,7 @@ test('uncommitted-only work opens the review with its diffs and stays fresh when
   render,
   server,
 }) => {
-  await browserPage.viewport(1280, 896);
+  await browserPage.viewport(1680, 896);
   await repo.branch('working-base');
   await repo.branch('working-feature');
   await repo.switch('working-feature');
@@ -485,9 +492,13 @@ test('uncommitted-only work opens the review with its diffs and stays fresh when
     freshness: 'current',
   });
   await expect
-    .element(page.getByRole('button', { name: 'Update', exact: true }))
+    .element(
+      page.getByRole('button', { name: 'Update walkthrough', exact: true }),
+    )
     .toBeVisible();
-  await page.getByRole('button', { name: 'Update', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Update walkthrough', exact: true })
+    .click();
   await expect
     .element(page.getByText('Already up to date.', { exact: true }))
     .toBeVisible();
@@ -502,7 +513,9 @@ test('uncommitted-only work opens the review with its diffs and stays fresh when
   await expect(server.walkthrough()).resolves.toMatchObject({
     walkthrough: { id: before?.id },
   });
-  await page.getByRole('button', { name: 'Update', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Update walkthrough', exact: true })
+    .click();
   await expect
     .element(
       page.getByText(new RegExp(`^Written for ${committedHead?.slice(0, 7)}`)),
@@ -827,7 +840,9 @@ for (const side of ['old', 'new'] as const) {
       .element(step.getByText('Rule in the current worktree', { exact: true }))
       .not.toBeInTheDocument();
     await repo.write(SCENARIO, 'hold');
-    await page.getByRole('button', { name: 'Update', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Update walkthrough', exact: true })
+      .click();
     await expect
       .element(page.getByText('Writing the walkthrough', { exact: true }))
       .toBeVisible();
@@ -837,7 +852,6 @@ for (const side of ['old', 'new'] as const) {
     await expect.element(stale).not.toBeInTheDocument();
     await expect.poll(savedId).toBeTypeOf('string');
     await expect.poll(savedId).not.toBe(firstRunId);
-    await openStep(page, 'renamed notes.txt');
     await expect.element(lineLabel(17)).toBeVisible();
     await expect
       .element(step.getByText('Rule in the current worktree', { exact: true }))

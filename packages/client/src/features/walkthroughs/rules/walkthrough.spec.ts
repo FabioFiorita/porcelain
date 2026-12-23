@@ -7,6 +7,7 @@ import type {
 import {
   firstDocument,
   walkthroughCodeScopes,
+  walkthroughFileCode,
   reviewCodeSections,
   uncoveredPaths,
   richParts,
@@ -588,6 +589,12 @@ describe('walkthrough code scopes', () => {
         worktree,
         only: ['old.ts', 'renamed.ts'],
       }),
+    ).toEqual({ branch: ['renamed.ts'], worktree: ['renamed-again.ts'] });
+    expect(
+      walkthroughFileCode(
+        { branch: [{ path: 'renamed.ts', oldPath: 'old.ts' }], worktree },
+        'renamed-again.ts',
+      ),
     ).toEqual({ branch: ['renamed.ts'], worktree: ['renamed-again.ts'] });
   });
 });

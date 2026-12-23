@@ -50,7 +50,7 @@ export function useMarkFiles(workspace: Workspace, range: ReviewRange) {
     blocked,
     failure:
       error === undefined ? refused?.description : reviewErrorMessage(error),
-    toggle: (items: ReviewItems) => {
+    toggle: (items: ReviewItems<ReviewableItem, ReviewableItem>) => {
       if (pending || !allowed()) return;
       const reviewed = reviewProgress(items).left > 0;
       if (items.branch.length > 0) markBranch(input(items.branch, reviewed));

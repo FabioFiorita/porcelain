@@ -5,6 +5,7 @@ export type {
 } from '@porcelain/contracts/walkthroughs';
 export {
   walkthroughCodeScopes,
+  walkthroughFileCode,
   reviewCodeSections,
   uncoveredPaths,
   reviewCodeCount,
@@ -65,7 +66,6 @@ export {
   developerTurns,
   stopConversations,
   type AgentMessage,
-  type Conversation,
   type WalkthroughAnchor,
 } from './conversations.ts';
 export { stepMarkdown } from './step-markdown.ts';

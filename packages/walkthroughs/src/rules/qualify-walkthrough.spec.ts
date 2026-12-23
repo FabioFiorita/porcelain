@@ -77,10 +77,12 @@ const excerpt = (over: Partial<Excerpt>): Excerpt => ({
   notes: [],
   ...over,
 });
+const noDecision = { question: '', options: [] };
+const noAttention = { kind: 'risk', note: '', decision: noDecision } as const;
 const stop = (over: Partial<Stop>): Stop => ({
   title: 'A step',
   summary: '',
-  attention: null,
+  attention: noAttention,
   pictures: [],
   excerpts: [],
   files: [],
@@ -161,7 +163,7 @@ it('shows only pictures the pull request has, and asks only between real alterna
         decision: { question: 'Keep it?', options: [option('Yes')] },
       },
     }),
-    stop({ attention: { ...attention, decision: null } }),
+    stop({ attention: { ...attention, decision: noDecision } }),
   ]);
   expect(first?.pictures).toHaveLength(1);
   expect(first?.attention?.decision).toEqual({

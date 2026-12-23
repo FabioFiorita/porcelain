@@ -78,7 +78,8 @@ function Choices({
               disabled={disabled}
               onPress={() => decide(true, label)}
             />
-          ) : recorded.option === label ? (
+          ) : null}
+          {recorded?.option === label ? (
             <Icon name="check" tone="add" size="small" />
           ) : null}
         </Box>

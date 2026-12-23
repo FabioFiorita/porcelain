@@ -29,6 +29,7 @@ import {
   callState,
   type CallState,
   type WalkthroughContent,
+  type WalkthroughRun,
   type WalkthroughStop,
 } from '@porcelain/client/walkthroughs/rules';
 import { useBranchChanges, useChanges } from '@/features/changes/index';
@@ -251,16 +252,18 @@ function StepList<File>({
   row,
   comments,
   elsewhere,
-  callMark,
+  run,
   reading,
+  goTo,
 }: {
-  reading: { step: number; goTo: (step: number) => void };
+  run: WalkthroughRun;
+  reading: { step: number };
+  goTo: (step: number) => void;
   review: Omit<
     ComponentProps<typeof StepReviewMenu>,
     'children' | 'label' | 'committed' | 'dirty'
   >;
   describe: (file: File) => ChangedFile;
-  callMark: (stop: WalkthroughStop, step: number) => ReactNode;
   steps: readonly StepRows<File>[];
   activeEntry: string | undefined;
   onOpen: OpenDocument;
@@ -316,7 +319,7 @@ function StepList<File>({
                   label={`Step ${step}`}
                   active={active}
                   onOpen={() => {
-                    reading.goTo(step);
+                    goTo(step);
                     onOpen(REVIEW);
                   }}
                 >
@@ -327,7 +330,15 @@ function StepList<File>({
                     className="min-w-0 flex-1"
                     text={plainText(stop.title)}
                   />
-                  {callMark(stop, step)}
+                  <StepCallMark
+                    owner={{
+                      scope: review.scope,
+                      context: review.context,
+                      run,
+                    }}
+                    stop={stop}
+                    step={step}
+                  />
                   {commented > 0 && (
                     <span
                       aria-label={
@@ -471,14 +482,9 @@ function BranchSteps({
         }}
         comments={comments}
         elsewhere="worktree"
-        reading={{ step: reading.step, goTo }}
-        callMark={(stop, step) => (
-          <StepCallMark
-            owner={{ scope, context, run: ready.run }}
-            stop={stop}
-            step={step}
-          />
-        )}
+        reading={reading}
+        goTo={goTo}
+        run={ready.run}
       />
       <NotInWalkthrough
         files={items.filter((item) => outside.has(item.path))}
@@ -591,14 +597,9 @@ function UncommittedSteps({
         row={(path) => row(path, { tick: true })}
         comments={comments}
         elsewhere="branch"
-        reading={{ step: reading.step, goTo }}
-        callMark={(stop, step) => (
-          <StepCallMark
-            owner={{ scope, context, run: ready.run }}
-            stop={stop}
-            step={step}
-          />
-        )}
+        reading={reading}
+        goTo={goTo}
+        run={ready.run}
       />
       <NotInWalkthrough
         files={paths.filter((path) => outside.has(path))}

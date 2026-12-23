@@ -23,7 +23,7 @@ const decisionSchema = Schema.Struct({
     }),
   ),
 });
-const attentionFields = {
+const attentionSchema = Schema.Struct({
   kind: Schema.Literals([
     'tradeoff',
     'contract',
@@ -32,7 +32,7 @@ const attentionFields = {
     'accessibility',
   ]),
   note: Schema.String,
-};
+});
 const pictureSchema = Schema.Struct({
   assetId: Schema.String,
   label: Schema.String,
@@ -42,22 +42,22 @@ const filesSchema = Schema.Struct({
   note: Schema.String,
   paths: Schema.Array(Schema.String),
 });
-const stopFields = {
+const stopSchema = Schema.Struct({
   title: Schema.String,
   summary: Schema.String,
   pictures: Schema.Array(pictureSchema),
   files: Schema.Array(filesSchema),
-};
+});
 
 export const walkthroughDraftSchema = Schema.Struct({
   title: Schema.String,
   summary: Schema.String,
   stops: Schema.Array(
     Schema.Struct({
-      ...stopFields,
+      ...stopSchema.fields,
       attention: Schema.NullOr(
         Schema.Struct({
-          ...attentionFields,
+          ...attentionSchema.fields,
           decision: Schema.NullOr(decisionSchema),
         }),
       ),
@@ -66,22 +66,22 @@ export const walkthroughDraftSchema = Schema.Struct({
   ),
 });
 
-export const WALKTHROUGH_VERSION = 2;
-export const walkthroughFactSchema = Schema.Struct({
+export const walkthroughVersionSchema = Schema.Literal(2);
+const walkthroughFactSchema = Schema.Struct({
   title: Schema.String,
   text: Schema.String,
 });
 export const walkthroughContentSchema = Schema.Struct({
-  version: Schema.Literal(WALKTHROUGH_VERSION),
+  version: walkthroughVersionSchema,
   title: Schema.String,
   summary: Schema.String,
   facts: Schema.Array(walkthroughFactSchema),
   stops: Schema.Array(
     Schema.Struct({
-      ...stopFields,
+      ...stopSchema.fields,
       attention: Schema.optional(
         Schema.Struct({
-          ...attentionFields,
+          ...attentionSchema.fields,
           decision: Schema.optional(decisionSchema),
         }),
       ),

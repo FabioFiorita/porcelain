@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronRightIcon } from 'lucide-react';
 import {
   reviewCodeCount,
-  walkthroughCodeScopes,
+  walkthroughFileCode,
   type WalkthroughStop,
 } from '@porcelain/client/walkthroughs/rules';
 import {
@@ -53,11 +53,13 @@ export function StepFiles({
           )}
           <ul className="flex min-w-0 flex-col divide-y overflow-hidden rounded-lg border">
             {paths.map((path) => {
-              const code = walkthroughCodeScopes({
-                branch: branch?.files ?? [],
-                worktree: review.changes.changes,
-                only: [path],
-              });
+              const code = walkthroughFileCode(
+                {
+                  branch: branch?.files ?? [],
+                  worktree: review.changes.changes,
+                },
+                path,
+              );
               const expanded = open.includes(path);
               const counts = size(path);
               return (
@@ -90,7 +92,12 @@ export function StepFiles({
                       />
                       {counts && <ChangeCounts counts={counts} />}
                     </button>
-                    <FileReviewed {...review} path={path} />
+                    <FileReviewed
+                      {...review}
+                      path={path}
+                      committed={code.branch}
+                      dirty={code.worktree}
+                    />
                   </div>
                   {expanded && (
                     <div className="border-t px-3 py-3">

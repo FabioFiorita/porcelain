@@ -78,11 +78,9 @@ export function StepList({
                 <span
                   className={cn(
                     'mt-px flex size-5 shrink-0 items-center justify-center rounded-full border text-2xs tabular-nums',
-                    done
-                      ? 'border-transparent bg-add-bg text-add-fg'
-                      : active
-                        ? 'border-foreground font-medium text-foreground'
-                        : 'text-muted-foreground',
+                    done && 'border-transparent bg-add-bg text-add-fg',
+                    !done && active && 'border-foreground text-foreground',
+                    !done && !active && 'text-muted-foreground',
                   )}
                 >
                   {done ? <CheckIcon aria-hidden className="size-3" /> : step}
@@ -91,7 +89,7 @@ export function StepList({
                   <span
                     className={cn(
                       'text-ui text-pretty',
-                      active ? 'font-medium' : 'text-foreground-2',
+                      !active && 'text-foreground-2',
                     )}
                   >
                     <RichText text={stop.title} />

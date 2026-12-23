@@ -249,6 +249,7 @@ async function mount(
   view: (connection: Connection) => ReactNode,
   route?: { path: string; unpaired: boolean },
 ) {
+  localStorage.setItem('porcelain.review-panel.open-beside-guide', 'true');
   const registry = AtomRegistry.make();
   const connection = route?.unpaired
     ? undefined

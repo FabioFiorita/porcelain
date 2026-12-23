@@ -1,5 +1,4 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
-import { useState } from 'react';
 import {
   Tooltip,
   TooltipTrigger,
@@ -54,7 +53,7 @@ function AgentReply({
     <Message>
       <MessageContent className="max-w-reading">
         <Bubble variant="ghost" className="max-w-full">
-          <BubbleContent className="text-ui whitespace-pre-wrap">
+          <BubbleContent className="whitespace-pre-wrap">
             {state.status === 'answered' && <RichText text={state.text} />}
             {state.status === 'answering' && (
               <span role="status" className="text-muted-foreground">
@@ -144,7 +143,7 @@ export function ConversationTurn({
       <Message>
         <MessageContent className="max-w-reading">
           <Bubble variant="secondary">
-            <BubbleContent className="text-ui whitespace-pre-wrap">
+            <BubbleContent className="whitespace-pre-wrap">
               <RichText text={question} />
             </BubbleContent>
           </Bubble>

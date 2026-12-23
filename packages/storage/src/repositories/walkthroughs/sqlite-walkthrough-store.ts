@@ -8,7 +8,7 @@ import {
 import {
   writerProfileSchema,
   answerStateSchema,
-  WALKTHROUGH_VERSION,
+  walkthroughVersionSchema,
   callDeciderSchema,
   type CallDecision,
   type CallTarget,
@@ -73,7 +73,6 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
     const decode = Schema.decodeUnknownSync(
       Schema.fromJsonString(walkthroughJobSchema),
     );
-    const readable = sql`(status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${WALKTHROUGH_VERSION})`;
     const store = WalkthroughStore.of({
       readProfiles: Effect.fn('WalkthroughStore.readProfiles')(function* () {
         const rows =
@@ -211,7 +210,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           if (automaticKey !== undefined) {
             const previous = yield* sql<{
               payload: string | null;
-            }>`SELECT walkthrough_runs.payload FROM walkthrough_automatic LEFT JOIN walkthrough_runs ON walkthrough_runs.id = walkthrough_automatic.run_id AND ${readable} WHERE pr_key = ${automaticKey}`;
+            }>`SELECT walkthrough_runs.payload FROM walkthrough_automatic LEFT JOIN walkthrough_runs ON walkthrough_runs.id = walkthrough_automatic.run_id AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}) WHERE pr_key = ${automaticKey}`;
             if (previous[0]) {
               if (previous[0].payload === null)
                 return yield* new WalkthroughFailedError({
@@ -224,7 +223,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           }
           const latest = yield* sql<{
             payload: string;
-          }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${job.run.worktreeId} AND json_extract(payload, '$.run.branch') IS ${job.run.branch ?? null} AND ${readable} ORDER BY sequence DESC LIMIT 1`;
+          }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${job.run.worktreeId} AND json_extract(payload, '$.run.branch') IS ${job.run.branch ?? null} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}) ORDER BY sequence DESC LIMIT 1`;
           const current =
             latest[0] === undefined ? undefined : decode(latest[0].payload).run;
           const same =
@@ -256,7 +255,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       ) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND ${readable} ORDER BY sequence DESC`.pipe(
+        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}) ORDER BY sequence DESC`.pipe(
           Effect.orDie,
         );
         return rows
@@ -321,7 +320,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       readJob: Effect.fn('WalkthroughStore.readJob')(function* (runId: string) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE id = ${runId} AND ${readable}`.pipe(
+        }>`SELECT payload FROM walkthrough_runs WHERE id = ${runId} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal})`.pipe(
           Effect.orDie,
         );
         return rows[0] === undefined ? undefined : decode(rows[0].payload);
@@ -331,7 +330,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       ) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND status = 'ready' AND ${readable} ORDER BY sequence`.pipe(
+        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND status = 'ready' AND json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal} ORDER BY sequence`.pipe(
           Effect.orDie,
         );
         return rows.map((row) => decode(row.payload).run);
@@ -439,7 +438,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
               const [row] = yield* sql<{ title: string }>`
                 SELECT json_extract(payload, '$.run.state.content.title') AS title
                 FROM walkthrough_runs
-                WHERE worktree_id = ${id} AND status = 'ready' AND ${readable}
+                WHERE worktree_id = ${id} AND status = 'ready' AND json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}
                   AND json_extract(payload, '$.run.branch') = ${branch}
                 ORDER BY sequence DESC LIMIT 1
               `.pipe(Effect.orDie);

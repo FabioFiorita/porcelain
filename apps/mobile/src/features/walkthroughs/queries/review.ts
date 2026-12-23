@@ -11,7 +11,7 @@ import {
   reviewItemsIn,
   reviewProgress,
   uncoveredPaths,
-  walkthroughCodeScopes,
+  walkthroughFileCode,
   type WalkthroughContent,
 } from '@porcelain/client/walkthroughs/rules';
 import type { Workspace } from '../../projects/index';
@@ -62,7 +62,7 @@ export function useGuideReview(
     progress: reviewProgress(items),
     outside: uncoveredPaths(sections.outside, branch !== undefined),
     of: (path: string) =>
-      reviewItemsIn(items, walkthroughCodeScopes({ ...files, only: [path] })),
+      reviewItemsIn(items, walkthroughFileCode(files, path)),
     isDone: (step: number, read: readonly number[]) => {
       const files = steps[step - 1];
       return files && files.total > 0 ? files.left === 0 : read.includes(step);

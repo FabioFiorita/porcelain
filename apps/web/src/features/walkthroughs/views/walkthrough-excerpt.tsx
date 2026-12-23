@@ -14,6 +14,7 @@ import {
   excerptLines,
   lineQuestion,
   plainText,
+  walkthroughFileCode,
   type LineTurn,
   type WalkthroughExcerpt as Excerpt,
 } from '@porcelain/client/walkthroughs/rules';
@@ -46,14 +47,6 @@ type LineEntry = {
 
 const diffSide = (side: Excerpt['side']): Side =>
   side === 'old' ? 'deletions' : 'additions';
-
-function readPatch(patch: string) {
-  try {
-    return processFile(patch, { throwOnError: true });
-  } catch {
-    return undefined;
-  }
-}
 
 function useLineEntries(
   owner: ConversationScope,
@@ -114,7 +107,7 @@ function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
   const [composing, setComposing] = useState<LineRange>();
   const asking = useAsk(owner, title);
   const entries = useLineEntries(owner, excerpt, turns, composing);
-  const file = readPatch(excerpt.patch);
+  const file = processFile(excerpt.patch);
   if (!file)
     return (
       <p className="px-3 py-2 text-ui text-muted-foreground">
@@ -215,6 +208,10 @@ type ExcerptProps = {
 export function WalkthroughExcerpt(props: ExcerptProps) {
   const { excerpt, document, review, continues } = props;
   const cited = useCitedFiles(document);
+  const code = walkthroughFileCode(
+    { branch: review.branchFiles, worktree: review.changes.changes },
+    excerpt.path,
+  );
   return (
     <figure className="flex min-w-0 flex-col gap-2">
       {excerpt.caption && (
@@ -224,9 +221,10 @@ export function WalkthroughExcerpt(props: ExcerptProps) {
       )}
       <div className="min-w-0 overflow-hidden rounded-lg border">
         <div className="flex min-h-9 min-w-0 items-center gap-2 border-b bg-muted/50 pr-1.5 pl-3 text-caption">
-          <span className="min-w-0 shrink truncate font-mono font-medium">
-            {basename(excerpt.path)}
-          </span>
+          <TruncatedText
+            className="min-w-0 shrink font-mono font-medium"
+            text={basename(excerpt.path)}
+          />
           <TruncatedText
             className="min-w-0 shrink-[99] text-muted-foreground"
             text={excerpt.path.split('/').slice(0, -1).join('/')}
@@ -244,7 +242,12 @@ export function WalkthroughExcerpt(props: ExcerptProps) {
           >
             Open file
           </Button>
-          <FileReviewed {...review} path={excerpt.path} />
+          <FileReviewed
+            {...review}
+            path={excerpt.path}
+            committed={code.branch}
+            dirty={code.worktree}
+          />
         </div>
         <ExcerptCode {...props} />
       </div>

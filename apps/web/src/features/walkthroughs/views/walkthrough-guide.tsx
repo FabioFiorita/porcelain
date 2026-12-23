@@ -153,7 +153,7 @@ export function WalkthroughGuide({
     <div
       ref={setRoot}
       aria-keyshortcuts="J K R C"
-      className="mx-auto grid w-full max-w-[100rem] grid-cols-[minmax(0,1fr)] gap-x-8 px-4 pb-12 @2xl/pane:px-6 @min-[56rem]:grid-cols-[17rem_minmax(0,1fr)] @min-[56rem]:grid-rows-[auto_1fr]"
+      className="mx-auto grid w-full max-w-400 grid-cols-[minmax(0,1fr)] gap-x-8 px-4 pb-12 @2xl/pane:px-6 @4xl:grid-cols-[--spacing(68)_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr]"
     >
       {hotkeys && (
         <GuideKeys
@@ -166,12 +166,12 @@ export function WalkthroughGuide({
       <div
         role="group"
         aria-label="Step navigation"
-        className="sticky top-0 z-10 -mx-4 flex h-11 items-center gap-1 border-b bg-card px-4 @2xl/pane:-mx-6 @2xl/pane:px-6 @min-[56rem]:col-start-2 @min-[56rem]:mx-0 @min-[56rem]:px-0"
+        className="sticky top-0 z-10 -mx-4 flex h-11 items-center gap-1 border-b bg-card px-4 @2xl/pane:-mx-6 @2xl/pane:px-6 @4xl:col-start-2 @4xl:mx-0 @4xl:px-0"
       >
         <Button
           variant="ghost"
           aria-expanded={listOpen}
-          className="-ml-2 tabular-nums @min-[56rem]:hidden"
+          className="-ml-2 @4xl:hidden"
           onClick={() => setListOpen(!listOpen)}
         >
           Step {step} of {total}
@@ -180,7 +180,7 @@ export function WalkthroughGuide({
             className={cn(listOpen && 'rotate-180')}
           />
         </Button>
-        <p className="hidden text-caption text-muted-foreground tabular-nums @min-[56rem]:block">
+        <p className="hidden text-caption text-muted-foreground tabular-nums @4xl:block">
           Step {step} of {total}
         </p>
         <span className="ml-auto flex items-center gap-1">
@@ -223,15 +223,10 @@ export function WalkthroughGuide({
           />
         </span>
       </div>
-      <aside className="-mx-2 flex min-w-0 flex-col gap-5 px-2 pt-5 @min-[56rem]:sticky @min-[56rem]:top-0 @min-[56rem]:col-start-1 @min-[56rem]:row-span-2 @min-[56rem]:row-start-1 @min-[56rem]:max-h-[calc(100dvh-7rem)] @min-[56rem]:self-start @min-[56rem]:overflow-y-auto @min-[56rem]:pb-5">
-        <div className={cn(step > 1 && 'hidden @min-[56rem]:block')}>
-          {about}
-        </div>
+      <aside className="-mx-2 flex min-w-0 flex-col gap-5 px-2 pt-5 @4xl:sticky @4xl:top-0 @4xl:col-start-1 @4xl:row-span-2 @4xl:row-start-1 @4xl:max-h-[calc(100dvh-(--spacing(28)))] @4xl:self-start @4xl:overflow-y-auto @4xl:pb-5">
+        <div className={cn(step > 1 && 'hidden @4xl:block')}>{about}</div>
         <div
-          className={cn(
-            'flex flex-col gap-3',
-            !listOpen && 'hidden @min-[56rem]:flex',
-          )}
+          className={cn('flex flex-col gap-3', !listOpen && 'hidden @4xl:flex')}
         >
           <ReviewedCount {...reviewing.progress} />
           <StepList
@@ -244,7 +239,7 @@ export function WalkthroughGuide({
           <div className="border-t pt-3">{source}</div>
         </div>
       </aside>
-      <div className="flex min-w-0 flex-col gap-6 pt-6 @min-[56rem]:col-start-2 @min-[56rem]:row-start-2">
+      <div className="flex min-w-0 flex-col gap-6 pt-6 @4xl:col-start-2 @4xl:row-start-2">
         {banner}
         <div
           key={step}
@@ -261,7 +256,6 @@ export function WalkthroughGuide({
               )}
               <Button
                 size="lg"
-                className="px-3 text-ui"
                 disabled={
                   files.left > 0 && reviewing.writeBlock === undefined
                     ? reviewing.disabled

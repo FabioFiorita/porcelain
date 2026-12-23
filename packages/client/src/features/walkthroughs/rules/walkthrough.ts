@@ -304,6 +304,16 @@ function alongRenames(
   return [...paths];
 }
 
+export function walkthroughFileCode(
+  files: { branch: readonly CodeFile[]; worktree: readonly CodeFile[] },
+  path: string,
+): ReviewCode {
+  return walkthroughCodeScopes({
+    ...files,
+    only: alongRenames([path], renamePairs(files.branch, files.worktree)),
+  });
+}
+
 export function reviewCodeSections({
   content,
   branch,

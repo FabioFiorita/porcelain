@@ -4,7 +4,7 @@ import type {
   WalkthroughExcerpt,
   WalkthroughStop,
 } from '../models/guide.ts';
-import { WALKTHROUGH_VERSION } from '../models/guide.ts';
+import { walkthroughVersionSchema } from '../models/guide.ts';
 import type {
   WalkthroughEvidence,
   WalkthroughJob,
@@ -139,7 +139,7 @@ export function qualifyWalkthrough(
     };
   });
   return {
-    version: WALKTHROUGH_VERSION,
+    version: walkthroughVersionSchema.literal,
     title: draft.title,
     summary: draft.summary,
     facts: evidence.facts ?? [],

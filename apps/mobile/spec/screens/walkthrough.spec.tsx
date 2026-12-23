@@ -3,7 +3,7 @@ import { page } from 'vite-plus/test/browser';
 import WalkthroughTabRoute from '../../src/app/(tabs)/(walkthrough,changes,files,history)/walkthrough';
 import { WalkthroughStepScreen } from '../../src/features/walkthroughs';
 import { clipboardText } from '../native/expo-clipboard';
-import { usePhoneScreen } from '../kit/screen';
+import { demoWorkspace, usePhoneScreen } from '../kit/screen';
 
 describe('The Walkthrough tab on a phone', () => {
   const { show } = usePhoneScreen();
@@ -23,7 +23,7 @@ describe('The Walkthrough tab on a phone', () => {
 describe('A Walkthrough step on a phone', () => {
   const { show } = usePhoneScreen();
   const step = (number: number) => (
-    <WalkthroughStepScreen workspace={undefined} step={String(number)} />
+    <WalkthroughStepScreen workspace={demoWorkspace} step={String(number)} />
   );
 
   it('records a call', async () => {

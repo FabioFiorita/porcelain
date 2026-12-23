@@ -46,17 +46,11 @@ type UpdateFailure = {
   writer: WalkthroughRun['writer'];
 };
 
-function Meta({
-  run,
-  model = run.writer.model,
-}: {
-  run: WalkthroughRun;
-  model?: string;
-}) {
+function Meta({ run, model }: { run: WalkthroughRun; model?: string }) {
   const evidence = walkthroughEvidenceNotice(run);
   return (
     <Text variant="caption" tone="muted">
-      {walkthroughMeta(run, model)}
+      {walkthroughMeta(run, model ?? run.writer.model)}
       {evidence ? `\n${evidence}` : ''}
     </Text>
   );

@@ -1,3 +1,4 @@
+import { page as browserPage } from 'vite-plus/test/browser';
 import { conversationFixture, expect, test } from './fixtures.tsx';
 
 test('an unwritten walkthrough offers one action: checking writers until one is available, then writing', async ({
@@ -244,6 +245,7 @@ test.for([
 ] as const)(
   'hides the %s writer action when the saved effort disappears',
   async ([scenario, button], { repo, render, codingTool, server }) => {
+    await browserPage.viewport(1680, 896);
     await conversationFixture(scenario);
     const project = await server.project();
     await codingTool.codexEffort(true);
@@ -282,6 +284,7 @@ test.for([
 ] as const)(
   'keeps the %s action available while the writer check is held',
   async ([scenario, button], { render, fetchGate }) => {
+    await browserPage.viewport(1680, 896);
     await conversationFixture(scenario);
     const held = fetchGate.holdNextWriterSettings();
     held.arm();
@@ -301,6 +304,7 @@ test('a failed writer check leaves Update usable and can be checked again', asyn
   render,
   fetchGate,
 }) => {
+  await browserPage.viewport(1680, 896);
   await conversationFixture('pr');
   const restore = fetchGate.failWriterSettings();
   try {
@@ -336,6 +340,7 @@ test('checks a missing writer again after sign-in without leaving a ready walkth
   codingTool,
   server,
 }) => {
+  await browserPage.viewport(1680, 896);
   await conversationFixture('pr');
   const project = await server.project();
   await repo.walkthroughSettings(project.id, {

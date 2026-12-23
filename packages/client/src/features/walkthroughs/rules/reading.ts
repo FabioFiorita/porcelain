@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 export const readingSchema = Schema.Struct({
   run: Schema.String,
