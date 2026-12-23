@@ -113,6 +113,7 @@ for (const width of [1280, 414]) {
     await expect(footer).toBeFocused();
     await page.keyboard.press('Control+/');
     await expect(dialog).toBeVisible();
+    await page.keyboard.press('Control+b');
     await expect(
       dialog.getByRole('button', { name: 'Close', exact: true }),
     ).toBeFocused();
