@@ -127,6 +127,7 @@ export function NavigatorWorktreeRow({
                 ref={attach}
                 disabled={!entry.available}
                 data-sidebar="menu-button"
+                data-navigator-row=""
                 aria-label={label}
                 aria-current={active ? 'page' : undefined}
                 onClick={onOpen}
