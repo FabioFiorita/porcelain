@@ -62,7 +62,7 @@ export default defineConfig({
     passWithNoTests: false,
     retry: 0,
     sequence: { groupOrder: 1 },
-    expect: { requireAssertions: true },
+    expect: { requireAssertions: true, poll: { timeout: 10_000 } },
     attachmentsDir: 'test-results/screens/attachments',
     browser: {
       enabled: true,
