@@ -32,15 +32,15 @@ git -C "$REPO/../browsed" -c user.name=Verify -c user.email=verify@example.inval
 2. Click button `Open project`
    Expect: dialog "Open project", text "Browse for a repository on the Porcelain server."; folder buttons "plain", "browsed", "repository"; the project home is no repository, so text "Pick a folder that is a Git repository." and a disabled `Open repository` button.
 3. Click button `plain`
-   Expect: text "No subfolders."; text "Pick a folder that is a Git repository."; button "Open plain" disabled; button "Up" present.
+   Expect: text "No subfolders."; text "Pick a folder that is a Git repository."; button "Open repository" disabled; button "Up" present.
 
 ### A repository opens as a project
 
 4. Click button `Up`
    Expect: back in the project home (folder buttons "plain", "browsed" again).
 5. Click button `browsed`
-   Expect: text "Every worktree appears in the sidebar."; button "Open browsed" enabled.
-6. Click button `Open browsed`
+   Expect: text "Every worktree appears in the sidebar."; button "Open repository" enabled.
+6. Click button `Open repository`
    Expect: dialog "Open project" is gone; URL `/<new projectId>/<worktreeId>`; title "Walkthrough — browsed"; at phone width the sidebar sheet (dialog "Sidebar") has closed on the new review, as it does after selecting a worktree. Click `Toggle Sidebar`: "browsed" is marked "Current" and "repository" is also listed. Press Escape.
 7. Inspect HTTP traffic
    Expect: `GET /api/projects/folders` (no query), `GET /api/projects/folders?path=…plain`, and one `POST /api/projects` with status 200; no POST while "plain" was shown.
