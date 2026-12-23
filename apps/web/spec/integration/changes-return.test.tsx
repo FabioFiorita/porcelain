@@ -64,7 +64,7 @@ test.for(['all-changes', 'change:long.txt'])(
       await expect
         .element(code.getByText(/^before line \d+$/u).first())
         .toBeVisible();
-      expect(reviewLayout.codeScrollTop(code)).toBe(1200);
+      await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
       gate.release();
       await expect.poll(() => gate.responded()).toBe(true);
       await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
