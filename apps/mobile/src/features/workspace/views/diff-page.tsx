@@ -306,6 +306,7 @@ export function DiffPagePart({
   onOpen,
   openLabel = 'Open file',
   comments,
+  headingAction,
 }: {
   file: DiffPageFile;
   part: DiffPageRow['kind'];
@@ -313,9 +314,15 @@ export function DiffPagePart({
   onOpen: () => void;
   openLabel?: 'Open file' | 'Open diff';
   comments?: DiffPageComments | undefined;
+  headingAction?: ReactNode;
 }) {
   return part === 'heading' ? (
-    <DiffPageHeading file={file} state={state} onOpen={onOpen} />
+    <DiffPageHeading
+      file={file}
+      state={state}
+      onOpen={onOpen}
+      action={headingAction}
+    />
   ) : (
     <DiffPageContent
       path={file.path}
@@ -332,10 +339,12 @@ function DiffPageHeading({
   file,
   state,
   onOpen,
+  action,
 }: {
   file: DiffPageFile;
   state: DiffPageState;
   onOpen: () => void;
+  action: ReactNode;
 }) {
   const counts =
     state.kind === 'loading' || state.kind === 'failed'
@@ -354,6 +363,7 @@ function DiffPageHeading({
         {...(subtitle ? { description: subtitle } : {})}
         descriptionNumberOfLines={1}
         trailing={<Icon name="chevron" tone="muted" />}
+        action={action}
         accessibilityLabel={`Open ${fileLabel(file)}${counts ? `, ${counts}` : ''}`}
         onPress={onOpen}
       />

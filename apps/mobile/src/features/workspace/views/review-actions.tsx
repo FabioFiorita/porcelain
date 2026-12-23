@@ -74,7 +74,7 @@ export function useReviewedAction(
   };
 }
 
-function reviewedButtonLabel(status: ReviewFile['reviewStatus']) {
+export function reviewedButtonLabel(status: ReviewFile['reviewStatus']) {
   if (status === 'reviewed') return 'Unmark reviewed';
   if (status === 'stale') return 'Review again';
   return 'Mark reviewed';

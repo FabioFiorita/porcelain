@@ -90,6 +90,36 @@ export function reviewFiles(
       }));
 }
 
+export function reviewFileAt(
+  snapshot: ReviewSnapshot,
+  marks: ListReviewedFilesResponse,
+  path: string,
+): ReviewFile | undefined {
+  const [file] = reviewFiles(
+    snapshot.kind === 'worktree'
+      ? {
+          ...snapshot,
+          answer: {
+            ...snapshot.answer,
+            changes: snapshot.answer.changes.filter(
+              (change) => change.path === path,
+            ),
+          },
+        }
+      : {
+          ...snapshot,
+          answer: {
+            ...snapshot.answer,
+            files: snapshot.answer.files.filter(
+              (change) => change.path === path,
+            ),
+          },
+        },
+    marks,
+  );
+  return file;
+}
+
 export function fileReviewLabels<E, F>(
   snapshot: AsyncResult.AsyncResult<ReviewSnapshot, E>,
   marks: AsyncResult.AsyncResult<ListReviewedFilesResponse, F>,

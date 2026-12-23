@@ -28,12 +28,13 @@ import {
   sourceBody,
   type DiffPageState,
 } from '../rules/diff-page';
-import { codeFirstSnapshot } from '../rules/comparison';
+import { codeFirstSnapshot, type ReviewSnapshot } from '../rules/comparison';
 import { useSupportingFilesApart } from '../../preferences/index';
 import { useOpenReviewFile } from './open-review-file';
 import { DiffPage, DiffPagePart, type DiffPagePartProps } from './diff-page';
 import { ReviewReadState } from './read-state';
 import { LineSelectionBar } from './line-comments';
+import { ReviewedToggle } from './reviewed-toggle';
 
 export function ChangesPageScreen({
   workspaceKey,
@@ -118,6 +119,7 @@ function ComparisonChanges(props: ChangesPageProps) {
     <ChangesReader
       {...props}
       files={files}
+      markable={props.reading ? undefined : value}
       summary={changesSummary(value, files.length, {
         wholeList: props.reading === undefined && !props.codeOnly,
         codeOnly: props.codeOnly === true,
@@ -166,8 +168,10 @@ function ChangesReader({
   summary,
   walkthrough,
   codeOnly,
+  markable,
 }: ChangesPageProps & {
   files: ComparedEntry[];
+  markable?: ReviewSnapshot | undefined;
   summary: { subtitle: string; description: string };
 }) {
   const openReviewFile = useOpenReviewFile(workspace.key);
@@ -225,6 +229,15 @@ function ChangesReader({
             page={page}
             workspace={workspace}
             comparison={props.file.comparison}
+            headingAction={
+              markable ? (
+                <ReviewedToggle
+                  workspace={workspace}
+                  snapshot={markable}
+                  path={props.file.path}
+                />
+              ) : undefined
+            }
             keys={diffChunk(
               group.map((file) => file.diffKey),
               group.findIndex((file) => file.key === props.file.key),
@@ -241,6 +254,7 @@ type ChangePartProps = DiffPagePartProps<ComparedEntry> & {
   workspace: Workspace;
   comparison: ReviewComparison;
   keys: readonly string[];
+  headingAction: ReactNode;
 };
 
 function ChangePart(props: ChangePartProps) {
