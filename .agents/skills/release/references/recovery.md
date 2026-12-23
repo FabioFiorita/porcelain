@@ -2,6 +2,7 @@
 
 ## When it fails
 
+- **No Mac runner** (a Mac job is cancelled after 15 minutes without running a step): `restart-mac.yml` restarts the release or promotion run up to eight times, about two hours. After that, re-run the failed jobs by hand. To stop the restarts, cancel the run while it is in progress.
 - **Before anything publishes** (the version or mac job): fix on `main` and qualify the corrected commit with the owner. Delete the tag (`git push origin :refs/tags/v<version>`) and tag the newly qualified SHA.
 - **GitHub release job:** inspect whether the release was created, then re-run the failed jobs for a transient failure. A re-run finishes uploading and publishing an interrupted draft, or keeps an already published release and its assets, then continues to npm.
 - **npm job:** the GitHub release and Mac update feed are already available. Re-run the failed jobs for a transient failure; the packed package is checked before publishing and the publish step skips a version npm already has.
@@ -30,7 +31,7 @@ Ask for this together with the release approval, and do it once the new version 
 5. Undo it all: `gh release edit v<bad> --draft=false --latest`, `npm dist-tag add @fabiofiorita/porcelain@<bad> latest`, `porcelain service update`, and `gh workflow run mobile-delivery.yml --ref v<bad>`.
 6. For each step you ran, replace "never tried" above with the version and date. Correct whatever went differently.
 
-The same release is also the first real run of the delivery script's store check. Google Play got Android build 7 (1.1.0) by hand and EAS recorded only a failed submission, so if that build still matches, expect the Android summary to say that the store already has it, or from 5 January that the build has expired. That submission failed because the Google Cloud project behind the EAS service account key had been deleted. If the key was not replaced, the Android job fails again after publishing its OTA update.
+The same release is also the first real run of the delivery script's store check. Google Play got Android build 7 (1.1.0) by hand and EAS recorded only a failed submission, so if that build still matches, expect the Android summary to say that the store already has it, or from 5 January that the build has expired. That submission failed because its EAS service account key belonged to a deleted Google Cloud project. The key was replaced the same day, but no submission has used the new one yet.
 
 ## What it relies on
 
