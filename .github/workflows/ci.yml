@@ -75,7 +75,7 @@ jobs:
               break
             fi
           done <<< "$runs"
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         if: steps.reuse.outputs.run == ''
         with:
           runtime: node@26.13.0
@@ -97,7 +97,7 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26.13.0
           cache: true
@@ -116,7 +116,7 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26.13.0
           cache: true
@@ -140,7 +140,7 @@ jobs:
         node: ['24.20.0', '26.13.0']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@${{ matrix.node }}
           cache: true
@@ -168,7 +168,7 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26.13.0
           cache: true
@@ -197,7 +197,7 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26.13.0
           cache: true
@@ -238,7 +238,7 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26.13.0
           cache: true
@@ -277,7 +277,7 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26.13.0
           cache: true
@@ -293,7 +293,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26.13.0
           cache: false
@@ -322,7 +322,7 @@ jobs:
       - name: Record desktop job start
         run: touch "$RUNNER_TEMP/desktop-e2e-started"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26.13.0
           cache: false
