@@ -164,7 +164,10 @@ function ArtifactBody({
     <div className="min-w-0 pb-3 pl-5.5">
       {html ? (
         <div className="relative mt-2 h-128 overflow-hidden rounded-md border">
-          <IsolatedHtml html={content.body} title={artifact.name} />
+          <IsolatedHtml
+            html={content.body}
+            title={`Preview of ${artifact.name}`}
+          />
         </div>
       ) : (
         <MarkdownView text={content.body} className={githubProse} />

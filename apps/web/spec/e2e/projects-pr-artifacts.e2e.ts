@@ -33,7 +33,7 @@ test('an HTML artifact shows without running its scripts or reaching the network
   ).toBeVisible();
   await artifacts.getByRole('button', { name: /^coverage/ }).click();
   const report = artifacts
-    .getByTitle('coverage', { exact: true })
+    .getByLabel('Preview of coverage', { exact: true })
     .contentFrame()
     .getByLabel('Preview content', { exact: true })
     .contentFrame();

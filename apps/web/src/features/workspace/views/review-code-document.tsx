@@ -149,21 +149,32 @@ export function ReviewCodeDocument({
     !untracked.failed
   )
     setSettledLimit(windowLimit);
-  const keepLoaded = quiet || expanding;
-  const [keptText, setKeptText] = useState(untracked.contents);
+  const owner = JSON.stringify([connection.environmentId, scope.worktreeId]);
+  const [lastText, setLastText] = useState({
+    owner,
+    contents: untracked.contents,
+  });
   if (
     interaction.hidden !== true &&
     !untracked.pending &&
     !untracked.failed &&
-    !sameTexts(keptText, untracked.contents)
+    (lastText.owner !== owner ||
+      !sameTexts(lastText.contents, untracked.contents))
   )
-    setKeptText(untracked.contents);
+    setLastText({ owner, contents: untracked.contents });
+  const keptText = lastText.owner === owner ? lastText.contents : undefined;
+  const keepText =
+    quiet ||
+    interaction.hidden === true ||
+    untracked.pending ||
+    untracked.failed;
   const textOf = (path: string) =>
     untracked.contents.get(path) ??
-    (keepLoaded || untracked.failed ? keptText.get(path) : undefined);
-  const [kept, setKept] = useState(diffs.diffs);
-  if (!diffs.pending && !diffs.failed && kept !== diffs.diffs)
-    setKept(diffs.diffs);
+    (keepText ? keptText?.get(path) : undefined);
+  const [lastDiffs, setLastDiffs] = useState({ owner, diffs: diffs.diffs });
+  if (!diffs.pending && !diffs.failed && lastDiffs.diffs !== diffs.diffs)
+    setLastDiffs({ owner, diffs: diffs.diffs });
+  const kept = lastDiffs.owner === owner ? lastDiffs.diffs : undefined;
   const shownPatch = (change: Change): DiffContent | undefined => {
     const selection = diffSelection(change);
     return selection ? diffs.diffs.get(selectionKey(selection)) : undefined;
@@ -173,19 +184,14 @@ export function ReviewCodeDocument({
   const patchOf = (change: Change): DiffContent | undefined => {
     const selection = diffSelection(change);
     if (!selection) return undefined;
-    return (
-      shownPatch(change) ??
-      (keepLoaded || diffs.failed
-        ? kept.get(selectionKey(selection))
-        : undefined)
-    );
+    return shownPatch(change) ?? kept?.get(selectionKey(selection));
   };
   const loading = !quiet && (diffs.pending || untracked.pending);
   const failed =
     !diffs.pending &&
     !untracked.pending &&
-    ((diffs.failed && (expanding || kept.size === 0)) ||
-      (untracked.failed && (expanding || keptText.size === 0)));
+    ((diffs.failed && (expanding || !kept?.size)) ||
+      (untracked.failed && (expanding || !keptText?.size)));
   const readOf = (change: Change): ComparisonRead =>
     change.scope === 'untracked'
       ? {

@@ -196,6 +196,15 @@ function PreviewPage({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {bar}
+      {!scripts && /<script\b/i.test(html) && (
+        <p
+          role="status"
+          className="border-b px-3 py-1.5 text-2xs text-muted-foreground"
+        >
+          Scripts are off in the Mac app. Open this page in a browser to run
+          them.
+        </p>
+      )}
       {document.missing.length > 0 && (
         <p
           role="status"
