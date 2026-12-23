@@ -49,7 +49,7 @@ export const credentialForm = new RegExp(`^${issued('pcd')}$`);
 export const liveTicketForm = new RegExp(`^${issued('pct')}$`);
 
 export const deviceCookieForm = new RegExp(
-  `^porcelain_device=[^;]+; ${literally('Path=/api; HttpOnly; SameSite=Strict; Max-Age=7776000')}$`,
+  `^porcelain_device_[0-9a-f-]{36}=[^;]+; ${literally('Max-Age=7776000; Path=/api; HttpOnly; SameSite=Strict')}$`,
 );
 
 export function pairingLinkForm(address: string, environmentId: string) {

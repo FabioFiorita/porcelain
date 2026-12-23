@@ -779,7 +779,7 @@ export class ServerHandle {
       );
       recorder.harvest(response.body);
       recorder.harvest(response.headers);
-      const cookie = /porcelain_device=([^;]+)/.exec(
+      const cookie = /porcelain_device_[^=;]+=([^;]+)/.exec(
         response.headers['set-cookie'] ?? '',
       );
       if (cookie?.[1]) recorder.secret(cookie[1]);

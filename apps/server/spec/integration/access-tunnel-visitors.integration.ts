@@ -4,7 +4,6 @@ import { expect } from 'vite-plus/test';
 import {
   apiError,
   deviceCookieForm,
-  literally,
   unauthenticated,
 } from '../kit/answers.ts';
 import { tunnelOn } from '../kit/reads.ts';
@@ -15,7 +14,7 @@ import { record, type HttpRequest, type HttpResponse } from '../kit/session.ts';
 const TUNNEL_HOST = 'porcelain.example.com';
 const TUNNEL_PAGE = `https://${TUNNEL_HOST}`;
 const secureCookieForm = new RegExp(
-  `${deviceCookieForm.source.replace(/\$$/, '')}${literally('; Secure')}$`,
+  deviceCookieForm.source.replace('; HttpOnly;', '; HttpOnly; Secure;'),
 );
 const STRICT_TRANSPORT = 'max-age=31536000';
 const invalidLink = apiError(
@@ -51,7 +50,7 @@ function attempt(
 }
 
 function cookieOf(header: string | undefined) {
-  const cookie = /porcelain_device=[^;]+/.exec(header ?? '')?.[0];
+  const cookie = /porcelain_device_[^=;]+=[^;]+/.exec(header ?? '')?.[0];
   if (!cookie) throw new Error('Pairing set no device cookie');
   return cookie;
 }

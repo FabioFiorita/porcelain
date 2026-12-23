@@ -77,6 +77,7 @@ import { operationDeadline } from '../config/operation-deadline.ts';
 import { type Limits } from '../config/limits.ts';
 import { createOwnerServer } from '../http/owner-server.ts';
 import { composeComments } from './compose-comments.ts';
+import { deviceCookieName } from '../http/hooks/device-cookie.ts';
 import { createNetworkServer } from '../http/server.ts';
 import { makeIntervalJob, jobSequence } from '../runtime/interval-job.ts';
 import { type Job } from '../ports/job.ts';
@@ -503,6 +504,9 @@ function serverResources(
           files: Context.get(filesystemContext, WebRootReader),
           logger,
           observability,
+          deviceCookieName: deviceCookieName(
+            yield* stores.environmentIdentity.environmentId(),
+          ),
         });
         return {
           jobs,

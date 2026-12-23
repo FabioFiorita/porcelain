@@ -14,6 +14,7 @@ export class RequestContext extends Context.Service<
   RequestContext,
   {
     readonly requestId: string;
+    readonly deviceCookieName: string;
     readonly request: HttpServerRequest.HttpServerRequest;
     readonly incoming: ReturnType<
       typeof NodeHttpServerRequest.toIncomingMessage
