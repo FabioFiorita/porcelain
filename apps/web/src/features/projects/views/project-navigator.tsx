@@ -83,7 +83,7 @@ import { NavigatorHeader } from './navigator-header';
 import { NavigatorProjectHeader } from './navigator-project-header';
 import { NavigatorWorktreeRow } from './navigator-worktree-row';
 import { OpenProjectMenu } from './open-project-menu';
-import { worktreeNavigatorViewport } from '../store';
+import { rememberExpandedProjects, worktreeNavigatorViewport } from '../store';
 
 type Props = {
   remotes: readonly RemoteConnection[] | undefined;
@@ -111,6 +111,7 @@ export function ProjectNavigator({
   onOpenShortcuts,
 }: Props) {
   const { connection } = useConnectedContext();
+  useAtomValue(rememberExpandedProjects);
   const attachViewport = useAtomValue(
     worktreeNavigatorViewport(connection.environmentId),
   );

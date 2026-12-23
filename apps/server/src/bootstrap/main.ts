@@ -2,6 +2,7 @@ import { OwnerProbe } from '../ports/owner-probe.ts';
 import { NodeServices } from '@effect/platform-node';
 import { Config, Layer, Schema, Clock, Effect } from 'effect';
 import {
+  DamagedDatabaseError,
   InvalidDataDirectoryError,
   UnsupportedDatabaseVersionError,
 } from '@porcelain/storage';
@@ -14,6 +15,7 @@ import { DataDirectoryInsecureError } from '../runtime/errors/data-directory-ins
 import { DataDirectoryOwnedError } from '../runtime/errors/data-directory-owned-error.ts';
 import { OwnerSocketUnreadableError } from '../runtime/errors/owner-socket-unreadable-error.ts';
 import { OwnerSocketModeError } from '../runtime/errors/owner-socket-mode-error.ts';
+import { PortInUseError } from '../runtime/errors/port-in-use-error.ts';
 import type { ServerSettings } from '../config/server-settings.ts';
 import type { ServerHost } from '../ports/server-host.ts';
 import { startServer } from './compose-server.ts';
@@ -41,7 +43,9 @@ export const runCli = createCliRunner(
           OwnerSocketUnreadableError,
           OwnerSocketModeError,
           SocketPathTooLongError,
+          PortInUseError,
           InvalidDataDirectoryError,
+          DamagedDatabaseError,
           UnsupportedDatabaseVersionError,
           Config.ConfigError,
           Schema.SchemaError,

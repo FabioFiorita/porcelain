@@ -1,18 +1,21 @@
 import { useState } from 'react';
-import { useAtomRef } from '@effect/atom-react';
+import { useAtomRef, useAtomValue } from '@effect/atom-react';
+import { Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import {
   deleteWorktree,
+  readInventory,
   recoverWorktreeBranchSwitch,
   switchWorktreeBranch,
   readWorktreeBranchSwitch,
   type WorktreeCleanupRequest,
   type WorktreeCleanupPlan,
 } from '@porcelain/client/projects';
-import type { NavigatorEntry } from '@porcelain/client/projects/rules';
 import type { Connection } from '@/shared/workspace/connection';
 import { useLocalConnection } from '@/features/access';
 import { useCommand } from '@/shared/lib/use-command';
+import { worktreeLocation } from './worktree-location';
 
 type Selection = {
   connection: Connection;
@@ -21,13 +24,17 @@ type Selection = {
 
 export function useDeleteWorktreeAction(
   selection: Selection,
-  _entry: NavigatorEntry,
   onDone: () => void,
 ) {
   const [result, run] = useCommand(deleteWorktree(selection));
   const local = useLocalConnection();
   const router = useRouter();
   const navigate = useNavigate();
+  const inventory = useAtomValue(readInventory(selection.connection));
+  const { projectId } = selection.scope;
+  const main = Option.getOrUndefined(AsyncResult.value(inventory))
+    ?.projects.find((project) => project.id === projectId)
+    ?.worktrees.find((worktree) => worktree.main && worktree.available);
   return {
     result,
     submit: (
@@ -56,7 +63,14 @@ export function useDeleteWorktreeAction(
             ? params.environmentId
             : local?.environmentId;
         if (environmentId !== selection.connection.environmentId) return;
-        await navigate({ to: '/' });
+        const remote =
+          environmentId === local?.environmentId ? null : environmentId;
+        await navigate({
+          ...(main && environmentId
+            ? worktreeLocation({ remote, projectId, worktreeId: main.id })
+            : { to: '/' }),
+          replace: true,
+        });
       }, onFailure),
   };
 }

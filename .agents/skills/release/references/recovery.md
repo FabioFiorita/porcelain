@@ -6,8 +6,31 @@
 - **GitHub release job:** inspect whether the release was created, then re-run the failed jobs for a transient failure. A re-run finishes uploading and publishing an interrupted draft, or keeps an already published release and its assets, then continues to npm.
 - **npm job:** the GitHub release and Mac update feed are already available. Re-run the failed jobs for a transient failure; the packed package is checked before publishing and the publish step skips a version npm already has.
 - **npm-check job:** the GitHub release and npm publication have finished. This job waits up to 30 minutes for npm processing and propagation, then checks the installed CLI version. If it still fails, inspect npm availability or the reported CLI error and re-run only the failed job after resolving it. This failure cannot block the GitHub release or Mac updates.
-- **Mobile delivery** (`mobile-delivery.yml`, started by a successful tagged release): its iOS and Android production jobs run independently, publishing an OTA update or building a new binary when the native runtime changed and submitting new production binaries to TestFlight and Google Play internal testing. Re-run a failed job only when its build failed; the re-run starts a new build or waits for a matching one still in progress. When only the store submission failed, run the `eas submit` command from the job summary instead, because a re-run would find the finished build and publish an OTA update without submitting it. It cannot block the GitHub release or npm.
+- **Mobile delivery** (`mobile-delivery.yml`, started by a successful tagged release): its iOS and Android production jobs run independently and cannot block the GitHub release or npm. Each publishes an OTA update when a finished build has the same native runtime, and otherwise builds a new binary. Then it submits that binary to TestFlight or Google Play internal testing, unless the store already has it. Re-run a failed job after fixing the cause: it submits the finished build or waits for one in progress. After a forced build, start the workflow from the tag without **force_build** instead, because a re-run would build again. EAS keeps a build for 30 days. After that it can't be submitted, the summary says so, and only **force_build** makes one that can.
 - **After either GitHub or npm publishes:** never move the tag or reuse the version for different code; bump instead if a code change is needed.
+
+## Withdraw a bad release
+
+A withdrawal stops the spread. Most installed copies stay on the bad version, so also revert the change on `main` and release the next version. Every step is public and needs the owner's approval. `<bad>` and `<previous>` are versions.
+
+1. **Runs in progress** (never tried): list the bad version's runs with `gh run list --branch v<bad>` and `gh run list --workflow mobile-delivery.yml`, and cancel any still going with `gh run cancel <id>`. A late npm job would move `latest` again, and a late delivery would still reach phones. Cancelling a run may leave its build or submission going on EAS, so cancel that on expo.dev too.
+2. **GitHub and Mac app** (never tried): run `gh release edit v<bad> --draft`. The previous release becomes the latest one, and with it the Mac app's update feed. A Mac that already updated never goes back. Do not re-run the bad version's Release workflow, because it publishes the draft again.
+3. **npm** (never tried): the owner, signed in to npm, runs `npm dist-tag add @fabiofiorita/porcelain@<previous> latest`. New installs then get the previous version, and servers stop offering the bad one.
+4. **Servers that already updated** (covered by the installer's tests, never tried on a real server): on each machine run `npx @fabiofiorita/porcelain@<previous> service update --allow-downgrade`. If the bad version changed the database, the previous one refuses it and the updater puts the bad version back. The way out loses everything saved since the update, so ask first: stop `porcelain.service`, move `inventory.sqlite` and its `-wal` and `-shm` files out of the data directory (`~/.porcelain` by default), keep them, copy in the ones from `~/.local/share/porcelain/service/database-backups/<date>-<previous>-<id>`, and run the command again. The last three updates have a backup.
+5. **Phones** (never tried): after step 2, run `gh workflow run mobile-delivery.yml --ref v<previous>`. It publishes the previous version as an OTA update, which phones apply on a later cold launch. This only helps when both versions share a native runtime. A new store binary cannot be taken back, so fix it with the next release.
+
+### Rehearse it with the next release
+
+Ask for this together with the release approval, and do it once the new version is confirmed, healthy and has no runs in progress. Here `<bad>` is the new version.
+
+1. Draft it. Check that `gh api repos/FabioFiorita/porcelain/releases/latest --jq .tag_name` names the previous version and that a Mac still on that version is offered nothing.
+2. Move npm's `latest` back, and check it with `npm view @fabiofiorita/porcelain dist-tags`.
+3. If `git diff v<previous> v<bad> -- packages/storage/src/db/migrate.ts packages/storage/drizzle` adds no migration, take one server back with `--allow-downgrade` and check that its projects and comments open. Otherwise skip this: never swap in a database backup for a rehearsal, because it loses what was saved since the update.
+4. If both versions share a native runtime, deliver the previous version to phones and check the version in the app's settings after two cold launches.
+5. Undo it all: `gh release edit v<bad> --draft=false --latest`, `npm dist-tag add @fabiofiorita/porcelain@<bad> latest`, `porcelain service update`, and `gh workflow run mobile-delivery.yml --ref v<bad>`.
+6. For each step you ran, replace "never tried" above with the version and date. Correct whatever went differently.
+
+The same release is also the first real run of the delivery script's store check. Google Play got Android build 7 (1.1.0) by hand and EAS recorded only a failed submission, so if that build still matches, expect the Android summary to say that the store already has it, or from 5 January that the build has expired. That submission failed because the Google Cloud project behind the EAS service account key had been deleted. If the key was not replaced, the Android job fails again after publishing its OTA update.
 
 ## What it relies on
 

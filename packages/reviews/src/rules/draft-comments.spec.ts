@@ -268,6 +268,36 @@ describe('reviewPayload', () => {
     });
   });
 
+  it('joins drafts at one position, which GitHub refuses as separate comments', () => {
+    const [first] = plan.inline;
+    const range = { ...first!, id: 'range', startLine: 2, body: 'A range' };
+    const second = { ...first!, id: 'second', body: 'Another note' };
+    const review = reviewPayload(
+      { inline: [first!, range, second], general: [] },
+      '',
+    );
+    expect(review.comments).toEqual([
+      {
+        path: 'src/search.ts',
+        side: 'RIGHT',
+        line: 3,
+        body: 'Edited a\n\nAnother note',
+      },
+      {
+        path: 'src/search.ts',
+        side: 'RIGHT',
+        startLine: 2,
+        line: 3,
+        body: 'A range',
+      },
+    ]);
+    expect(review.published.map(({ id }) => id)).toEqual([
+      'a',
+      'range',
+      'second',
+    ]);
+  });
+
   it('gives GitHub a body when only inline comments are confirmed', () => {
     expect(reviewPayload({ inline: plan.inline, general: [] }, '').body).toBe(
       '1 inline comment.',

@@ -70,7 +70,7 @@ export function usePullRequestMerge(
   const checkout = pullRequestCheckout(
     inventory?.projects ?? [],
     target.projectId,
-    pull.headBranch,
+    pull,
   );
   const walkthroughRead = Option.getOrUndefined(
     AsyncResult.value(

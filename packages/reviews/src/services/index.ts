@@ -11,6 +11,7 @@ export { SetReviewedFilesService } from './set-reviewed-files-service.ts';
 export { EditDraftCommentService } from './edit-draft-comment-service.ts';
 export { ListDraftCommentsService } from './list-draft-comments-service.ts';
 export { PreviewPullRequestReviewService } from './preview-pull-request-review-service.ts';
+export { PreparePullRequestReviewService } from './prepare-pull-request-review-service.ts';
 export { PublishPullRequestReviewService } from './publish-pull-request-review-service.ts';
 export { SaveDraftCommentService } from './save-draft-comment-service.ts';
 export { ReadGitHubPullStatusService } from './read-github-pull-status-service.ts';
