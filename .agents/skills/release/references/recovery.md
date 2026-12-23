@@ -2,7 +2,7 @@
 
 ## When it fails
 
-- **No Mac runner** (a Mac job is cancelled after 15 minutes without running a step): `restart-mac.yml` restarts the release or promotion run up to eight times, about two hours. After that, re-run the failed jobs by hand. To stop the restarts, cancel the run while it is in progress.
+- **No Mac runner** (a Mac job is cancelled after 15 minutes without running a step): `restart-mac.yml` restarts the release or promotion run up to eight times, about two hours. After that, re-run the failed jobs by hand. To stop the restarts, cancel the run while it is in progress. Do that before tagging another version, or the old one can publish after the new one.
 - **Before anything publishes** (the version or mac job): fix on `main` and qualify the corrected commit with the owner. Delete the tag (`git push origin :refs/tags/v<version>`) and tag the newly qualified SHA.
 - **GitHub release job:** inspect whether the release was created, then re-run the failed jobs for a transient failure. A re-run finishes uploading and publishing an interrupted draft, or keeps an already published release and its assets, then continues to npm.
 - **npm job:** the GitHub release and Mac update feed are already available. Re-run the failed jobs for a transient failure; the packed package is checked before publishing and the publish step skips a version npm already has.
