@@ -31,9 +31,11 @@ import {
   FileEditor,
   HtmlPreview,
   ImagePreview,
+  MediaPreview,
   MarkdownOutlineMenu,
   MarkdownReader,
   scrollToFragment,
+  useDirectories,
   useDirectoryIfReady,
   markdownReaderDocument,
   useReaderPlaces,
@@ -41,7 +43,8 @@ import {
   useFileDraft,
   useFileDraftState,
 } from '@/features/files/index';
-import { isImagePath } from '@porcelain/client/files/rules';
+import { symlinkDestination } from '@porcelain/client/links/rules';
+import { isImagePath, playableKind } from '@porcelain/client/files/rules';
 import type { FileDraftState } from '@porcelain/client/files';
 import { fileEntry } from '../adapters/code-entries';
 import type { DocumentInteraction, OpenDocument } from '../rules/documents';
@@ -62,7 +65,8 @@ type FileDocumentProps = {
 };
 
 export function FileDocument(props: FileDocumentProps) {
-  return isImagePath(props.path) ? (
+  const playable = playableKind(props.path);
+  return playable || isImagePath(props.path) ? (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
       <PreviewFileControls {...props} />
       <FileToolbar path={props.path} copy={false}>
@@ -71,11 +75,20 @@ export function FileDocument(props: FileDocumentProps) {
           <CopyPath path={props.path} />
         </ButtonGroup>
       </FileToolbar>
-      <ImagePreview
-        scope={props.scope}
-        path={props.path}
-        connection={props.context.connection}
-      />
+      {playable ? (
+        <MediaPreview
+          scope={props.scope}
+          path={props.path}
+          kind={playable}
+          connection={props.context.connection}
+        />
+      ) : (
+        <ImagePreview
+          scope={props.scope}
+          path={props.path}
+          connection={props.context.connection}
+        />
+      )}
     </div>
   ) : (
     <LinkedFileDocument {...props} />
@@ -90,27 +103,59 @@ function LinkedFileDocument(props: FileDocumentProps) {
   const name = props.path.split('/').at(-1);
   const link = folder.entries.find((entry) => entry.name === name);
   if (link?.kind === 'symlink')
-    return (
-      <NotShownFile
-        {...props}
-        message={`Not followed: symlink to ${link.target ?? 'an unknown target'}`}
-      />
-    );
+    return <SymlinkDocument {...props} target={link.target} />;
   if (link?.kind === 'submodule')
     return <NotShownFile {...props} message="Not followed: submodule" />;
   return <TextFileDocument {...props} />;
 }
 
+function SymlinkDocument({
+  target,
+  ...props
+}: FileDocumentProps & { target: string | undefined }) {
+  const destination =
+    target === undefined ? undefined : symlinkDestination(props.path, target);
+  const slash = destination?.lastIndexOf('/') ?? -1;
+  const name = destination?.slice(slash + 1);
+  const folders = useDirectories(
+    props.context.connection,
+    props.scope,
+    destination === undefined ? [] : [destination.slice(0, Math.max(slash, 0))],
+  );
+  const kind = folders.directories
+    .flatMap((folder) => folder.entries)
+    .find((entry) => entry.name === name)?.kind;
+  return (
+    <NotShownFile
+      {...props}
+      message={`Not followed: symlink to ${target ?? 'an unknown target'}`}
+      action={
+        destination !== undefined &&
+        (kind === 'file' || kind === 'symlink') && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => props.onOpen({ kind: 'file', path: destination })}
+          >
+            Open {name}
+          </Button>
+        )
+      }
+    />
+  );
+}
+
 function NotShownFile({
   message,
+  action,
   ...props
-}: FileDocumentProps & { message: string }) {
+}: FileDocumentProps & { message: string; action?: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PreviewFileControls {...props} />
       <FileToolbar path={props.path} />
       <div className="grid min-h-48 flex-1 place-items-center p-6">
-        <StateNotice message={message} />
+        <StateNotice message={message} action={action} />
       </div>
     </div>
   );
