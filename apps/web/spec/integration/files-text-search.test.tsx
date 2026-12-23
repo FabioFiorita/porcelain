@@ -1,10 +1,10 @@
 import { userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
-import { reviewLayout } from './review-layout.ts';
 
 test('text search opens a document at the line that matches', async ({
   render,
   repo,
+  reviewLayout,
 }) => {
   await repo.write('guide.md', '# Guide\n\nA Needle in the guide\n');
   const page = await render.workspace();
