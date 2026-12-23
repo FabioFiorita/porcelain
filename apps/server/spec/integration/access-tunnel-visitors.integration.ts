@@ -1,11 +1,7 @@
 import * as Schema from 'effect/Schema';
 import { readInventoryResponseSchema } from '@porcelain/contracts/projects';
 import { expect } from 'vite-plus/test';
-import {
-  apiError,
-  deviceCookieForm,
-  unauthenticated,
-} from '../kit/answers.ts';
+import { apiError, deviceCookieForm, otherWayIn } from '../kit/answers.ts';
 import { tunnelOn } from '../kit/reads.ts';
 import { issuePairing } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
@@ -111,7 +107,7 @@ test('the cookie a tunnel visitor sends back stays for HTTPS only and works only
     STRICT_TRANSPORT,
   );
   expect(directRead.status).toBe(401);
-  expect(directRead.body).toStrictEqual(unauthenticated);
+  expect(directRead.body).toStrictEqual(otherWayIn);
   expect(directRead.headers['set-cookie']).toBeUndefined();
 });
 

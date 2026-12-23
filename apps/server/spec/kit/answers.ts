@@ -11,6 +11,16 @@ export function apiError(
 
 export const invalidRequest = apiError(400, 'Bad Request', 'Invalid request');
 
+export const revokedDevice = apiError(
+  401,
+  'Unauthorized',
+  'Access for this device was revoked. Pair it again to continue.',
+);
+export const otherWayIn = apiError(
+  401,
+  'Unauthorized',
+  'This device was paired for another way in. Open Porcelain the way you paired it, or pair it here too.',
+);
 export const unauthenticated = apiError(
   401,
   'Unauthorized',
