@@ -20,6 +20,7 @@ test('an HTML artifact shows without running its scripts or reaching the network
     open: true,
     artifact: { name: 'coverage', html: HTML },
   });
+  await page.setViewportSize({ width: 1200, height: 900 });
   await app.reload();
   await page.getByRole('button', { name: /(^|, )archive-fixture,/ }).click();
   await page.getByRole('button', { name: /^Open PR #423/ }).click();
@@ -32,7 +33,7 @@ test('an HTML artifact shows without running its scripts or reaching the network
   ).toBeVisible();
   await artifacts.getByRole('button', { name: /^coverage/ }).click();
   const report = artifacts
-    .getByLabel('coverage', { exact: true })
+    .getByTitle('coverage', { exact: true })
     .contentFrame()
     .getByLabel('Preview content', { exact: true })
     .contentFrame();
