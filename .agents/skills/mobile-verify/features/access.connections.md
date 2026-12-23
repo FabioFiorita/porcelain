@@ -9,6 +9,7 @@ selectors:
   - 'Active'
   - 'Prefer'
   - 'Remove connection'
+  - 'Add'
 tests:
   - packages/client/src/features/access/rules/remotes.spec.ts
   - packages/client/src/features/access/store.spec.ts
@@ -19,6 +20,10 @@ api:
   - POST /api/pair
   - GET /api/environment
   - GET /api/session
+  - GET /api/access
+  - GET /api/remote-access
+  - POST /api/pairings
+  - POST /api/access/revoke
 ---
 
 # access.connections
@@ -43,6 +48,10 @@ Preconditions: [surface baseline](README.md).
 8. Exercise a lost write acknowledgement with the named regression: no write replay on another route. Preference/removal must retain pending Git operations.
 
 Automated coverage: `remotes.spec.ts`, `store.spec.ts`, `route-transport.spec.ts`, `live-updates.spec.ts`.
+
+## Adding a way in the computer already offers
+
+With Manage sharing on for this phone and a second way in turned on at the computer, Manage connections lists that address with Add. Add asks the computer for a one-time link to that address, pairs there with the same permissions, and saves it as another connection. Expect a new row for this phone in the computer's Paired devices. When the phone cannot reach the address, expect an explanation, no saved connection and no pending link left on the computer. Without Manage sharing the list is absent and Add connection works as before.
 
 ## Gotchas
 
