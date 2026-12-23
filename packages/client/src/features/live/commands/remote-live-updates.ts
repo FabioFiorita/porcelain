@@ -16,6 +16,14 @@ function refusedByServer(cause: Cause.Cause<unknown>) {
   return reason?._tag === 'SocketCloseError' && reason.code >= 4000;
 }
 
+function silent(cause: Cause.Cause<unknown>) {
+  const error = Cause.squash(cause);
+  return (
+    Cause.isTimeoutError(error) ||
+    socketReason(error)?._tag === 'SocketReadError'
+  );
+}
+
 export function remoteLiveUpdates(
   address: string,
   transport: Transport,
@@ -38,12 +46,9 @@ export function remoteLiveUpdates(
     if (route && routing)
       yield* Effect.addFinalizer((exit) =>
         Effect.sync(() => {
-          if (
-            Exit.isFailure(exit) &&
-            !Cause.hasInterrupts(exit.cause) &&
-            (!delivered || refusedByServer(exit.cause))
-          )
-            routing.failed(route);
+          if (Exit.isSuccess(exit) || Cause.hasInterrupts(exit.cause)) return;
+          if (!delivered || refusedByServer(exit.cause)) routing.failed(route);
+          else if (silent(exit.cause)) routing.reset();
         }),
       );
     const opened = yield* Effect.gen(function* () {
