@@ -45,6 +45,11 @@ export interface StoredFileReader {
   readText(
     input: StoredFileInput,
   ): Effect.Effect<TextRead, never, WorktreeRead>;
+  isObject(
+    content: string | Uint8Array,
+    byteLength: number,
+    objectId: string,
+  ): boolean;
 }
 
 export const StoredFileReader = Context.Service<

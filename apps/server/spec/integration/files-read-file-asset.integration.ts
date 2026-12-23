@@ -62,9 +62,15 @@ test('an image reads as it was at each Git id a diff names, and an id that is on
   await session.writeFile('logo.svg', image('newer'));
   const gone = await session.send(asset(session, 'logo.svg', after));
 
-  expect(answers.map((answer) => answer.body)).toMatchObject([
-    { base64: Buffer.from(image('before')).toString('base64') },
-    { base64: Buffer.from(image('after')).toString('base64') },
+  expect(answers).toMatchObject([
+    {
+      status: 200,
+      body: { base64: Buffer.from(image('before')).toString('base64') },
+    },
+    {
+      status: 200,
+      body: { base64: Buffer.from(image('after')).toString('base64') },
+    },
   ]);
   expect(gone.status).toBe(409);
 });

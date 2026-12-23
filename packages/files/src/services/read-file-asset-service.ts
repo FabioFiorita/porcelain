@@ -15,7 +15,6 @@ import {
 import type { FileRead } from '../models/file.ts';
 import { FileReader, StoredFileReader } from '../ports/file.ts';
 import { assetMediaType } from '../rules/asset-media-type.ts';
-import { isGitObject } from '../rules/git-object-id.ts';
 
 type ReadFailureError =
   | PathNotFoundError
@@ -60,7 +59,11 @@ export class ReadFileAssetService extends Context.Service<
             maxBytes,
           });
           return current.kind === 'file' &&
-            isGitObject(current.bytes, current.bytes.length, objectId)
+            storedFileReaderCapability.isObject(
+              current.bytes,
+              current.bytes.length,
+              objectId,
+            )
             ? current
             : yield* new ContentChangedError();
         },

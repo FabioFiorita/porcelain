@@ -5,7 +5,7 @@ description: Prepare a disposable Porcelain mobile run, drive its development cl
 
 # Mobile verification
 
-From the repository root, `C=.agents/skills/mobile-verify/scripts/cli`. Run `$C` for command help. Machine-specific configuration belongs in the ignored [host file](references/remote.md).
+From the repository root, `C=.agents/skills/mobile-verify/scripts/cli`. Run `$C --help` for the commands. Machine-specific configuration belongs in the ignored [host file](references/remote.md).
 
 ## Prepare
 

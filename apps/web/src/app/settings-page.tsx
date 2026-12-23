@@ -75,14 +75,6 @@ export function settingsTarget(
   return { section, environmentId };
 }
 
-function togglesNavigator(event: {
-  key: string;
-  ctrlKey: boolean;
-  metaKey: boolean;
-}) {
-  return event.key.toLowerCase() === 'b' && (event.ctrlKey || event.metaKey);
-}
-
 function settingsPlace(pathname: string) {
   const [, root, section, environmentId, extra] = pathname.split('/');
   if (root !== 'settings' || section === undefined || extra !== undefined)
@@ -371,9 +363,6 @@ export function SettingsDialog({
         ref={attachPopup}
         initialFocus="content"
         finalFocus="none"
-        onKeyDown={(event) => {
-          if (togglesNavigator(event)) event.stopPropagation();
-        }}
         aria-label="Settings"
         className="flex h-[min(48rem,calc(100svh-2rem))] w-[min(64rem,calc(100vw-2rem))] max-w-none flex-col overflow-clip sm:max-w-none"
       >

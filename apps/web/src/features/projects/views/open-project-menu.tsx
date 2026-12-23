@@ -99,10 +99,7 @@ function RemoteItem({
         text={online ? status.name : entry.remote.name}
       />
       {!online && (
-        <Badge
-          variant={remoteStatusVariant(status)}
-          className="relative top-0 right-0 ml-auto w-6 cursor-pointer"
-        >
+        <Badge variant={remoteStatusVariant(status)} className="ml-auto">
           {remoteStatusText(status)}
         </Badge>
       )}

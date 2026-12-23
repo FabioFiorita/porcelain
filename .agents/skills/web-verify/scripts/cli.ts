@@ -41,10 +41,6 @@ const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instanc
                           and with the long-text and many-items seeds; write index.md; fail
                           on a page or console error, an HTTP failure, a redirect,
                           horizontal overflow or a theme that did not apply
-  board-diff --board <name> --route <path> [--width 1440,414] [--theme light,dark]
-             [--board-directory <folder>]
-                          compare mapped roles with approved HTML; write Markdown and JSON;
-                          fail on style mismatches, missing roles or unavailable pages
   profile --route <path|feature map> [--journey <steps.txt>] [--runs 10] [--cpu 1|2|4|6]
           [--network none|slow-4g] [--width 1440|1080|414] [--heap] [--video]
                           time loading the route, or a journey from it, over fresh paired
@@ -183,8 +179,6 @@ async function command(args: readonly string[]): Promise<string> {
       board: { type: 'string', multiple: true },
       route: { type: 'string' },
       width: { type: 'string' },
-      theme: { type: 'string' },
-      'board-directory': { type: 'string' },
       journey: { type: 'string' },
       runs: { type: 'string' },
       cpu: { type: 'string' },
@@ -225,10 +219,7 @@ async function command(args: readonly string[]): Promise<string> {
     const { compareFiles } = await import('./profile.ts');
     return compareFiles(rest);
   }
-  if (
-    name === undefined ||
-    (values.board !== undefined && name !== 'sweep' && name !== 'board-diff')
-  )
+  if (name === undefined || (values.board !== undefined && name !== 'sweep'))
     throw new Usage(usage);
   if (name === 'stop') {
     const result = await registry.stopById(values.instance);
@@ -244,18 +235,12 @@ async function command(args: readonly string[]): Promise<string> {
       'pairing-link',
       'remote',
       'sweep',
-      'board-diff',
       'profile',
       'outage-script',
     ].includes(name)
   )
     throw new Usage(usage);
   const instance = registry.chosen(values.instance);
-  if (name === 'board-diff')
-    return registry.drive(instance, args, async () => {
-      const { boardDiff } = await import('./board-diff.ts');
-      return boardDiff(instance, args);
-    });
   if (name === 'outage-script') {
     const { outageScript } = await import('./outage.ts');
     const file = join(instance.folder, 'outage.js');
@@ -290,4 +275,4 @@ async function command(args: readonly string[]): Promise<string> {
     return output;
   });
 }
-await runCli(command);
+await runCli(command, usage);

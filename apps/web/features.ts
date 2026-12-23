@@ -525,13 +525,6 @@ export const features = {
       tests: ['apps/web/spec/e2e/access-restore-outage.e2e.ts'],
       api: ['GET /api/inventory'],
     },
-    'app.board-comparison': {
-      tests: [
-        '.agents/skills/web-verify/scripts/board-diff.spec.ts',
-        '.agents/skills/spec/integration/board-diff.integration.ts',
-      ],
-      api: [],
-    },
     'files.edit-conflict': {
       tests: ['apps/web/spec/integration/files-edit-conflict.test.tsx'],
       api: ['POST /api/worktrees/:worktreeId/files'],

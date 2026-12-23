@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { Effect, FileSystem, Schema } from 'effect';
+import { Effect, FileSystem, Path, Schema } from 'effect';
 import { Migrator, SqlClient } from 'effect/sql';
 import { UnsupportedDatabaseVersionError } from '../errors/unsupported-database-version-error.ts';
+import { copyBeforeMigrating } from './copy-before-migrating.ts';
 import { reportsDamage } from './damaged-database.ts';
 import { worktreeIdV1 } from './worktree-id-v1.ts';
 
@@ -494,13 +495,21 @@ export const upgradeLegacyDatabase = Effect.fn('Storage.upgradeLegacyDatabase')(
   ) {
     const shipped = yield* readLegacyMigrations();
     const available = yield* nativeMigrations;
+    const path = yield* Path.Path;
     yield* Effect.acquireUseRelease(
       Effect.sync(() => new DatabaseSync(filename)),
-      (database) =>
-        Effect.sync(() => {
+      Effect.fnUntraced(function* (database) {
+        yield* Effect.sync(() => {
           assertNativeMigrationHistory(database, available);
           assertMigrationHistory(database, shipped);
           database.exec(`PRAGMA busy_timeout = ${options.busyTimeoutMs}`);
+        });
+        yield* copyBeforeMigrating(
+          database,
+          path.dirname(filename),
+          Math.max(...available.map(([id]) => id)),
+        );
+        yield* Effect.sync(() => {
           database.exec('PRAGMA journal_mode = WAL');
           database.function(
             'porcelain_worktree_id',
@@ -549,7 +558,8 @@ export const upgradeLegacyDatabase = Effect.fn('Storage.upgradeLegacyDatabase')(
             database.exec('ROLLBACK');
             throw error;
           }
-        }),
+        });
+      }),
       (database) => Effect.sync(() => database.close()),
     );
   },

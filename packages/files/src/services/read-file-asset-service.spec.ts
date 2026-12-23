@@ -29,6 +29,7 @@ function serviceWith(files: Record<string, FileRead>, maxBytes = 1024) {
       Effect.provide(ReadFileAssetService.layer),
       Effect.provideService(FileReader, new InMemoryFileReader({ files })),
       Effect.provideService(StoredFileReader, {
+        isObject: () => false,
         read: () => Effect.die('No stored version was asked for'),
         readText: () => Effect.die('No stored text was asked for'),
       }),

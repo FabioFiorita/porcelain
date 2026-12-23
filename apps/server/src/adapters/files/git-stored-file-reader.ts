@@ -1,6 +1,6 @@
 import type { StoredFileInput, TextRead } from '@porcelain/files/models';
 import { StoredFileReader } from '@porcelain/files/ports';
-import { readBlob } from '@porcelain/git/inspection';
+import { isGitObject, readBlob } from '@porcelain/git/inspection';
 import { Effect, Layer } from 'effect';
 import { readGitEffect } from '../../runtime/git-io.ts';
 import { captureGitPlatform } from '@porcelain/git/discovery';
@@ -40,6 +40,7 @@ export const gitStoredFileReaderLayer = (open: OpenInspection) =>
           ).pipe(Effect.orDie),
       );
       return {
+        isObject: isGitObject,
         read,
         readText: Effect.fn('GitStoredFileReader.readText')(function* (
           input: StoredFileInput,

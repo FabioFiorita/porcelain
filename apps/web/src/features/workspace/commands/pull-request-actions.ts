@@ -40,7 +40,6 @@ export function useCommentOnPullRequest(
   connection: Connection,
   projectId: string,
   number: number,
-  onPosted: () => void,
 ) {
   const target = { connection, projectId, number };
   const run = useAtomSet(submitPullRequestComment(target), {
@@ -53,9 +52,7 @@ export function useCommentOnPullRequest(
       comment: string,
     ) => {
       const exit = await run({ repository, comment });
-      if (!Exit.isSuccess(exit)) return;
-      onPosted();
-      notify(exit.value);
+      if (Exit.isSuccess(exit)) notify(exit.value);
     },
   };
 }
