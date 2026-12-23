@@ -44,6 +44,11 @@ export interface StoredTextReader {
   readText(
     input: StoredTextInput,
   ): Effect.Effect<TextRead, never, WorktreeRead>;
+  isObject(
+    content: string | Uint8Array,
+    byteLength: number,
+    objectId: string,
+  ): boolean;
 }
 
 export const StoredTextReader = Context.Service<

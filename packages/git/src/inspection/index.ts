@@ -25,6 +25,7 @@ export { readCheckoutStatus, readBranchDetails } from './inspection-git.ts';
 export { readHeadBranch } from './commands/read-head-branch.ts';
 export { readSubmoduleHeads } from './commands/read-submodule-heads.ts';
 export { readBlob } from './commands/read-blob.ts';
+export { isGitObject } from './parsers/git-object-id.ts';
 
 export { pinReviewRevision } from './commands/pin-review-revision.ts';
 

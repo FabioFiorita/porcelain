@@ -237,4 +237,4 @@ async function command(args: readonly string[]): Promise<string> {
     return `${output}\nrecorded ${await registry.evidence(instance).record(name, args, output)}\n`;
   });
 }
-await runCli(command);
+await runCli(command, usage);

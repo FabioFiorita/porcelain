@@ -41,10 +41,7 @@ export function useRerunChecks(target: PullRequestRef) {
   };
 }
 
-export function useCommentOnPullRequest(
-  target: PullRequestRef,
-  onPosted: () => void,
-) {
+export function useCommentOnPullRequest(target: PullRequestRef) {
   const run = useAtomSet(submitPullRequestComment(target), {
     mode: 'promiseExit',
   });
@@ -59,7 +56,6 @@ export function useCommentOnPullRequest(
       if (!allowed()) return;
       const exit = await run({ repository, comment });
       if (!Exit.isSuccess(exit)) return;
-      onPosted();
       notify({ kind: 'notice', title: exit.value.title });
     },
   };
