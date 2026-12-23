@@ -146,6 +146,7 @@ it.each(['received', 'lost', 'lost and the refresh fails'])(
       registry.set(publish, {
         pullRequest: { ...payload.repository, number: 7 },
         comparison: { headOid, baseRef: 'main', mergeBaseOid: 'b'.repeat(40) },
+        verdict: 'comment',
         summary: '',
         bodies: { draft: body },
       });

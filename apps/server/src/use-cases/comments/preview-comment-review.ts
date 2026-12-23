@@ -64,7 +64,11 @@ export class PreviewCommentReviewUseCase extends Context.Service<
             });
             if (found.kind === 'unavailable') return found;
             const plan = yield* preview
-              .execute({ target: found.target, comments: open })
+              .execute({
+                target: found.target,
+                readOid: view.headOid,
+                comments: open,
+              })
               .pipe(Effect.result);
             if (plan._tag === 'Failure') {
               if (plan.failure._tag === 'ReviewChangedError')
@@ -77,6 +81,7 @@ export class PreviewCommentReviewUseCase extends Context.Service<
             return {
               kind: 'available' as const,
               pullRequest: found.pullRequest,
+              readOid: view.headOid,
               ...plan.success,
             };
           },

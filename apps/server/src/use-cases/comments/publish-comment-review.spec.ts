@@ -70,6 +70,7 @@ const review = {
     baseRef: 'main',
     mergeBaseOid: 'b'.repeat(40),
   },
+  verdict: 'comment' as const,
   summary: '',
   bodies: { inline: 'draft inline' },
 };
@@ -140,6 +141,7 @@ async function heldPost() {
         },
         files: [{ path: 'src/a.ts', patch: PATCH }],
       }),
+    decision: () => Effect.succeed(undefined),
     post: (input) =>
       Effect.promise(() => {
         posting.resolve();

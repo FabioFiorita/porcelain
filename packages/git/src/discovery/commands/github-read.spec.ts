@@ -242,6 +242,7 @@ it('posts one COMMENT review at the given commit with single and multi-line comm
           repo: 'r',
           number: 7,
           commitId: 'abc123',
+          verdict: 'comment',
           body: 'Summary',
           comments: [
             { path: 'src/a.ts', side: 'RIGHT', line: 4, body: 'One line' },
@@ -320,6 +321,7 @@ it.each([
           repo: 'r',
           number: 7,
           commitId: 'abc123',
+          verdict: 'comment',
           body: 'Summary',
           comments: [],
         },
@@ -343,6 +345,7 @@ it('reports uncertain delivery when a GitHub write reaches its deadline', async 
         repo: 'r',
         number: 7,
         commitId: 'abc123',
+        verdict: 'comment',
         body: 'Keep the new tests',
         comments: [],
       },
