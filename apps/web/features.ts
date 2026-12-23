@@ -82,6 +82,13 @@ export const features = {
         'GET /api/worktrees/:worktreeId/asset',
       ],
     },
+    'changes.hidden-lines': {
+      tests: ['apps/web/spec/integration/changes-open-hidden-lines.test.tsx'],
+      api: [
+        'POST /api/worktrees/:worktreeId/changes/diffs',
+        'GET /api/worktrees/:worktreeId/file-version',
+      ],
+    },
     'changes.live-update': {
       tests: [
         'apps/web/spec/integration/changes-live-update.test.tsx',
