@@ -24,6 +24,7 @@ import {
   PinIcon,
   PinOffIcon,
   SquareXIcon,
+  Undo2Icon,
   XIcon,
 } from 'lucide-react';
 import type { KeyboardEvent, ReactNode } from 'react';
@@ -180,6 +181,7 @@ type TabActions = {
   onCloseUnpinned: () => void;
   onTogglePin: (key: string) => void;
   onOpenToSide?: ((key: string) => void) | undefined;
+  onReopen?: (() => void) | undefined;
   onClosePane?: (() => void) | undefined;
 };
 
@@ -460,6 +462,7 @@ function DocumentTab({
   onCloseUnpinned,
   onTogglePin,
   onOpenToSide,
+  onReopen,
   onClosePane,
 }: TabActions & {
   tabKey: string;
@@ -475,7 +478,7 @@ function DocumentTab({
   const { Icon, title, hint, accessibleName = title } = describeTab(tabKey);
   const tabTitle = commitSubject ? `${title} ${commitSubject}` : title;
   const tabHint = commitSubject ? `${hint} · ${commitSubject}` : hint;
-  const [openingSide, setOpeningSide] = useState(false);
+  const [movingFocus, setMovingFocus] = useState(false);
   const openToSideLabel = openToSideText(side);
   const activateTab = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -488,7 +491,7 @@ function DocumentTab({
     <span className="inline-flex h-full min-w-0 flex-1">
       <ContextMenu
         onOpenChange={(open) => {
-          if (open) setOpeningSide(false);
+          if (open) setMovingFocus(false);
         }}
       >
         <TruncatedText
@@ -592,7 +595,7 @@ function DocumentTab({
         >
           {tabTitle}
         </TruncatedText>
-        <ContextMenuContent finalFocus={openingSide ? 'none' : 'trigger'}>
+        <ContextMenuContent finalFocus={movingFocus ? 'none' : 'trigger'}>
           <ContextMenuItem
             disabled={permanentTab(tabKey)}
             onSelect={() => onTogglePin(tabKey)}
@@ -603,7 +606,7 @@ function DocumentTab({
           <ContextMenuItem
             disabled={onOpenToSide === undefined || permanentTab(tabKey)}
             onSelect={() => {
-              flushSync(() => setOpeningSide(true));
+              flushSync(() => setMovingFocus(true));
               onOpenToSide?.(tabKey);
             }}
           >
@@ -640,6 +643,19 @@ function DocumentTab({
           <ContextMenuItem disabled={!hasUnpinned} onSelect={onCloseUnpinned}>
             <ListXIcon />
             Close unpinned
+          </ContextMenuItem>
+          <ContextMenuItem
+            disabled={onReopen === undefined}
+            onSelect={() => {
+              flushSync(() => setMovingFocus(true));
+              onReopen?.();
+            }}
+          >
+            <Undo2Icon />
+            Reopen closed tab
+            <ContextMenuShortcut>
+              {formatForDisplay(SHORTCUTS.reopenTab)}
+            </ContextMenuShortcut>
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
