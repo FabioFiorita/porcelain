@@ -713,7 +713,6 @@ it('shows Reconnecting on the reading screen only after the computer stays away 
   expect(registry.get(notice)).toEqual({
     title: 'Reconnecting',
     interrupted: true,
-    repair: false,
   });
   registry.set(status, { kind: 'online', name: 'Computer' });
   expect(registry.get(notice)).toBeUndefined();
@@ -721,7 +720,7 @@ it('shows Reconnecting on the reading screen only after the computer stays away 
   expect(registry.get(notice)).toEqual({
     title: 'Needs pairing',
     interrupted: false,
-    repair: true,
+    action: 'pair',
   });
 });
 

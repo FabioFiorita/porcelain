@@ -1,6 +1,7 @@
 import type { useNavigationContainerRef } from 'expo-router';
 import { AppState } from 'react-native';
 import { Atom } from 'effect/reactivity';
+import { restartingApp } from '../features/access';
 import { filePlaceValues, readFilePlace } from '../features/files';
 import { workspaceKey } from '../features/projects';
 import {
@@ -23,7 +24,9 @@ export const lastPlaceValues = started?.file
   : [];
 
 export function launchPath(path: string, initial: boolean): string {
-  return initial && started && bareLaunch(path) ? lastPlaceHref(started) : path;
+  return initial && started && (started.restarted || bareLaunch(path))
+    ? lastPlaceHref(started)
+    : path;
 }
 
 function selectedWorkspace() {
@@ -37,21 +40,26 @@ function selectedWorkspace() {
 export const rememberPlace = Atom.family((navigation: Navigation) =>
   Atom.make((get) => {
     const { registry } = get;
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        takeLastPlace();
-        return;
-      }
+    const save = (restarted: boolean) => {
       const { tab, top } = shownTab(navigation.getRootState());
       const workspace = selectedWorkspace();
       const file = workspace ? readFilePlace(registry, workspace) : undefined;
       saveLastPlace({
         tab,
+        restarted,
         ...(file
           ? { file: { ...file, pushed: tab === 'files' && top === 'file' } }
           : {}),
       });
+    };
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') takeLastPlace();
+      else save(false);
     });
     get.addFinalizer(() => subscription.remove());
+    get.subscribe(restartingApp, (restarting) => {
+      if (restarting) save(true);
+      else takeLastPlace();
+    });
   }),
 );

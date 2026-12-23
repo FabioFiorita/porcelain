@@ -1,11 +1,15 @@
 import { useIsFocused, useRouter } from 'expo-router';
-import type { Remote } from '@porcelain/client/access/rules';
+import type {
+  ReadingConnectionNotice,
+  Remote,
+} from '@porcelain/client/access/rules';
 import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { FloatingBar } from '../../../components/ui/floating-bar';
 import { Icon } from '../../../components/ui/icon';
 import { Spinner } from '../../../components/ui/spinner';
 import { Text } from '../../../components/ui/text';
+import { OutdatedAppAction } from './app-update';
 import { useReadingConnectionNotice } from '../queries/environments';
 import { useEnvironments } from '../store';
 import { usePairComputerAgain } from '../pairing-sheet';
@@ -32,23 +36,14 @@ function FocusedReadingConnection({
   placement: Placement;
 }) {
   const notice = useReadingConnectionNotice(remote);
-  const router = useRouter();
-  const pairAgain = usePairComputerAgain();
   if (!notice) return null;
   return (
     <FloatingBar
       placement={placement}
       testID="reading-connection"
       action={
-        notice.repair ? (
-          <Button
-            label="Pair again"
-            size="sm"
-            onPress={() => {
-              pairAgain(remote.environmentId);
-              router.push('/pair-computer');
-            }}
-          />
+        notice.action ? (
+          <NoticeAction remote={remote} action={notice.action} />
         ) : undefined
       }
     >
@@ -63,6 +58,28 @@ function FocusedReadingConnection({
         </Text>
       </Box>
     </FloatingBar>
+  );
+}
+
+function NoticeAction({
+  remote,
+  action,
+}: {
+  remote: Remote;
+  action: NonNullable<ReadingConnectionNotice['action']>;
+}) {
+  const router = useRouter();
+  const pairAgain = usePairComputerAgain();
+  if (action === 'update-app') return <OutdatedAppAction />;
+  return (
+    <Button
+      label="Pair again"
+      size="sm"
+      onPress={() => {
+        pairAgain(remote.environmentId);
+        router.push('/pair-computer');
+      }}
+    />
   );
 }
 
