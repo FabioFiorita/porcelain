@@ -108,7 +108,15 @@ test('read root, deleted, binary and empty commit changes without inventing a pa
           ),
         },
       },
-      { paths: ['image.bin'], content: { kind: 'binary' } },
+      {
+        paths: ['image.bin'],
+        content: {
+          kind: 'binary',
+          newObjectId: (
+            await session.git('rev-parse', `${oid}:image.bin`)
+          ).trim(),
+        },
+      },
     ],
   });
   await session.git('commit', '--allow-empty', '-m', 'Empty commit');

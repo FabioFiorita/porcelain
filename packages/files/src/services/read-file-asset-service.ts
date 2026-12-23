@@ -3,7 +3,7 @@ import { ReadFileAssetOptions } from '../ports/preview.ts';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
 import { encodeBase64 } from '@porcelain/kernel/rules';
 import { Effect, Context, Layer } from 'effect';
-import type { ContentChangedError } from '../errors/content-changed-error.ts';
+import { ContentChangedError } from '../errors/content-changed-error.ts';
 import { FileTooLargeError } from '../errors/file-too-large-error.ts';
 import type { PathNotFoundError } from '../errors/path-not-found-error.ts';
 import type { PathNotReadableError } from '../errors/path-not-readable-error.ts';
@@ -12,8 +12,10 @@ import {
   type ReadFileAssetInput,
   type ReadFileAssetResult,
 } from '../models/preview.ts';
-import { FileReader } from '../ports/file.ts';
+import type { FileRead } from '../models/file.ts';
+import { FileReader, StoredFileReader } from '../ports/file.ts';
 import { assetMediaType } from '../rules/asset-media-type.ts';
+import { isGitObject } from '../rules/git-object-id.ts';
 
 type ReadFailureError =
   | PathNotFoundError
@@ -37,7 +39,32 @@ export class ReadFileAssetService extends Context.Service<
     ReadFileAssetService,
     Effect.gen(function* () {
       const fileReaderCapability = yield* FileReader;
+      const storedFileReaderCapability = yield* StoredFileReader;
       const optionsCapability = yield* ReadFileAssetOptions;
+      const { maxBytes } = optionsCapability;
+      const readVersion = Effect.fn('ReadFileAssetService.readVersion')(
+        function* (
+          worktreeId: string,
+          path: string,
+          objectId: string,
+        ): Effect.fn.Return<FileRead, ContentChangedError, WorktreeRead> {
+          const stored = yield* storedFileReaderCapability.read({
+            worktreeId,
+            objectId,
+            maxBytes,
+          });
+          if (stored.kind !== 'failed') return stored;
+          const current = yield* fileReaderCapability.read({
+            worktreeId,
+            path,
+            maxBytes,
+          });
+          return current.kind === 'file' &&
+            isGitObject(current.bytes, current.bytes.length, objectId)
+            ? current
+            : yield* new ContentChangedError();
+        },
+      );
       return {
         execute: Effect.fn('ReadFileAssetService.execute')(function* (
           input: ReadFileAssetInput,
@@ -49,11 +76,13 @@ export class ReadFileAssetService extends Context.Service<
           const mediaType = assetMediaType(input.path);
           if (mediaType === undefined)
             return yield* new UnsupportedAssetTypeError();
-          const read = yield* fileReaderCapability.read({
-            worktreeId: input.worktreeId,
-            path: input.path,
-            maxBytes: optionsCapability.maxBytes,
-          });
+          const read = yield* input.objectId === undefined
+            ? fileReaderCapability.read({
+                worktreeId: input.worktreeId,
+                path: input.path,
+                maxBytes,
+              })
+            : readVersion(input.worktreeId, input.path, input.objectId);
           if (read.kind === 'failed')
             return yield* Effect.fail(fileFailure[read.failure]());
           if (read.kind === 'too-large') return yield* new FileTooLargeError();

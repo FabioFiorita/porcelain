@@ -106,6 +106,18 @@ function splitHunk(section: Buffer) {
   };
 }
 
+const OBJECT_IDS = /^index ([0-9a-f]{40,64})\.\.([0-9a-f]{40,64})\b/mu;
+const NO_OBJECT = /^0+$/u;
+
+function binaryChange(patch: string): GitDiffResult {
+  const [, from, to] = OBJECT_IDS.exec(patch) ?? [];
+  return {
+    kind: 'binary',
+    ...(from && !NO_OBJECT.test(from) ? { oldObjectId: from } : {}),
+    ...(to && !NO_OBJECT.test(to) ? { newObjectId: to } : {}),
+  };
+}
+
 function classify(section: Buffer, limits: GitLimits): GitDiffResult {
   if (section.byteLength > limits.inspection.patchBytes)
     return { kind: 'omitted', reason: 'size-limit' };
@@ -115,6 +127,6 @@ function classify(section: Buffer, limits: GitLimits): GitDiffResult {
   } catch {
     return { kind: 'omitted', reason: 'unsupported-encoding' };
   }
-  if (/^Binary files .* differ$/mu.test(patch)) return { kind: 'binary' };
+  if (/^Binary files .* differ$/mu.test(patch)) return binaryChange(patch);
   return { kind: /^@@ /mu.test(patch) ? 'text' : 'metadata-only', patch };
 }

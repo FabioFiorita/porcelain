@@ -54,9 +54,18 @@ export function fileEntry(
   };
 }
 
+const SHOWN_LIMIT = 500;
 const shownDiffs = new Map<string, FileDiffMetadata>();
 const reopening = new WeakSet<FileDiffMetadata>();
-const shownFiles = new Map<string, { file: FileContents; revision: number }>();
+const shownFiles = new Map<string, FileContents>();
+const shownFileRevisions = { last: 0 };
+
+function keepRecent<T>(shown: Map<string, T>, id: string, value: T) {
+  shown.delete(id);
+  shown.set(id, value);
+  const [oldest] = shown.keys();
+  if (shown.size > SHOWN_LIMIT && oldest !== undefined) shown.delete(oldest);
+}
 
 export function codeTarget(
   entry: CodeEntry,
@@ -65,24 +74,29 @@ export function codeTarget(
   | { type: 'file'; file: FileContents } {
   if (entry.kind === 'diff') {
     const shown = shownDiffs.get(entry.id);
-    if (shown && isSameDiff(shown, entry.fileDiff))
+    if (shown && isSameDiff(shown, entry.fileDiff)) {
+      keepRecent(shownDiffs, entry.id, shown);
       return { type: 'diff', fileDiff: shown };
+    }
     if (shown && !shown.isPartial) reopening.add(entry.fileDiff);
-    shownDiffs.set(entry.id, entry.fileDiff);
+    keepRecent(shownDiffs, entry.id, entry.fileDiff);
     return { type: 'diff', fileDiff: entry.fileDiff };
   }
   const shown = shownFiles.get(entry.id);
-  if (shown?.file.name === entry.path && shown.file.contents === entry.contents)
-    return { type: 'file', file: shown.file };
-  const revision = (shown?.revision ?? 0) + 1;
+  if (shown?.name === entry.path && shown.contents === entry.contents) {
+    keepRecent(shownFiles, entry.id, shown);
+    return { type: 'file', file: shown };
+  }
+  const revision = shownFileRevisions.last + 1;
   if (!Number.isSafeInteger(revision))
     throw new Error('File highlighting exhausted its revision identifiers.');
+  shownFileRevisions.last = revision;
   const file = {
     name: entry.path,
     contents: entry.contents,
     cacheKey: JSON.stringify([entry.id, entry.path, revision]),
   };
-  shownFiles.set(entry.id, { file, revision });
+  keepRecent(shownFiles, entry.id, file);
   return { type: 'file', file };
 }
 

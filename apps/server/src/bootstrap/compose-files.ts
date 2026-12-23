@@ -26,7 +26,7 @@ import { gitDirectoryName, temporaryWriteName } from '@porcelain/kernel/rules';
 import { filesystemDirectoryReaderLayer } from '../adapters/files/filesystem-directory-reader.ts';
 import { filesystemFileWriterLayer } from '../adapters/files/filesystem-file-writer.ts';
 import { gitIgnoredEntriesReaderLayer } from '../adapters/files/git-ignored-entries-reader.ts';
-import { gitStoredTextReaderLayer } from '../adapters/files/git-stored-text-reader.ts';
+import { gitStoredFileReaderLayer } from '../adapters/files/git-stored-file-reader.ts';
 import { gitWorktreePathsReaderLayer } from '../adapters/files/git-worktree-paths-reader.ts';
 import { filesystemPreviewFileReaderLayer } from '../adapters/files/filesystem-file-reader.ts';
 import { previewFileTickets } from '../http/hooks/preview-file-ticket.ts';
@@ -76,7 +76,7 @@ export function composeFiles(
     Layer.succeed(ReadTextFileService, dependencies.shared.readTextFileService),
     Layer.succeed(FileReader, fileReader),
     Layer.succeed(ReadTextFileOptions, limits.files.readTextFile),
-    gitStoredTextReaderLayer(dependencies.shared.openInspection),
+    gitStoredFileReaderLayer(dependencies.shared.openInspection),
     filesystemPreviewFileReaderLayer(worktreeAccess),
     Layer.succeed(ReadFileAssetOptions, limits.files.readFileAsset),
     Layer.succeed(ReadPreviewAssetsOptions, limits.files.readPreviewAssets),

@@ -75,6 +75,13 @@ export const features = {
       tests: ['apps/web/spec/integration/changes-hide-whitespace.test.tsx'],
       api: ['POST /api/worktrees/:worktreeId/changes/diffs'],
     },
+    'changes.image-versions': {
+      tests: ['apps/web/spec/integration/changes-image-versions.test.tsx'],
+      api: [
+        'POST /api/worktrees/:worktreeId/changes/diffs',
+        'GET /api/worktrees/:worktreeId/asset',
+      ],
+    },
     'changes.live-update': {
       tests: [
         'apps/web/spec/integration/changes-live-update.test.tsx',

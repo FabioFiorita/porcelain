@@ -115,6 +115,7 @@ export const editFileResponseSchema = Schema.toStandardSchemaV1(
 
 export const readFileAssetQuerySchema = Schema.Struct({
   path: relativePathSchema,
+  objectId: Schema.optional(oidSchema),
 });
 export const readFileAssetResponseSchema = Schema.toStandardSchemaV1(
   Schema.Struct({

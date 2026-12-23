@@ -36,6 +36,8 @@ import type { LineCounts } from '../adapters/code-entries';
 import { ChangeCounts } from './change-counts';
 import { CodeDocument, CODE_GUTTERS } from './code-document';
 import { cn } from '@/shared/lib/utils';
+import { ImageVersions } from '@/features/files/index';
+import { imageVersions } from '../rules/image-versions';
 import { ReadMoreFiles } from './read-more-files';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import { counted, groupChangedFiles } from '@porcelain/client/changes/rules';
@@ -236,6 +238,8 @@ export function CommitDocument({
         header={() => (
           <>
             <CommitHeader
+              scope={scope}
+              context={context}
               commit={commit}
               files={files}
               branch={branch}
@@ -260,6 +264,8 @@ export function CommitDocument({
 }
 
 function CommitHeader({
+  scope,
+  context,
   commit,
   files,
   omitted,
@@ -270,6 +276,8 @@ function CommitHeader({
   counts,
   total,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   branch: string | undefined;
   counts: ReadonlyMap<string, LineCounts>;
   total: LineCounts | undefined;
@@ -374,6 +382,8 @@ function CommitHeader({
       </section>
       {omitted.length > 0 && (
         <OmittedCommitChanges
+          scope={scope}
+          context={context}
           changes={omitted}
           patchOf={patchOf}
           failed={failed}
@@ -385,11 +395,15 @@ function CommitHeader({
 }
 
 function OmittedCommitChanges({
+  scope,
+  context,
   changes,
   patchOf,
   failed,
   onRetry,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   changes: readonly CommitFile[];
   patchOf: (file: CommitFile) => DiffContent | undefined;
   failed: boolean;
@@ -430,6 +444,11 @@ function OmittedCommitChanges({
                   {reason && ` · ${reason}`}
                 </span>
               </div>
+              <ImageVersions
+                scope={scope}
+                connection={context.connection}
+                versions={imageVersions(change, content)}
+              />
               {submodule && content?.kind === 'text' && (
                 <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-2xs text-muted-foreground">
                   {content.patch

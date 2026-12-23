@@ -13,7 +13,7 @@ export type {
   FileRead,
   FileReadInput,
   TextRead,
-  StoredTextInput,
+  StoredFileInput,
   EntryCopyInput,
   EntryCreateInput,
   EntryMoveInput,
