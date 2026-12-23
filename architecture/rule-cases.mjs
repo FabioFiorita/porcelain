@@ -6988,7 +6988,7 @@ export const guardrailCases = [
         name: 'release selects every runtime gate without changed files',
         release: true,
         rules: true,
-        shards: [1, 2, 3, 4],
+        shards: [1, 2, 3, 4, 5, 6],
         selected: [
           'server',
           'web-integration',
@@ -7014,13 +7014,15 @@ export const guardrailCases = [
       },
       {
         name: 'web rule test selects only web unit tests',
+        shards: [1],
         path: 'apps/web/src/features/reviews/rules/ci-fixture.spec.ts',
         source: 'export const fixture = true;',
         selected: ['web-e2e'],
         unitProjects: ['@porcelain/web'],
       },
       {
-        name: 'client source selects the web smoke',
+        name: 'client source selects every web journey',
+        shards: [1, 2, 3, 4, 5, 6],
         path: 'packages/client/src/ci-fixture.ts',
         source: 'export const fixture = true;',
         selected: ['web-e2e'],
@@ -7071,14 +7073,16 @@ export const guardrailCases = [
         ],
       },
       {
-        name: 'contract source selects the web smoke',
+        name: 'contract source selects every web journey',
+        shards: [1, 2, 3, 4, 5, 6],
         rules: true,
         path: 'packages/contracts/src/shared/ci-fixture.ts',
         source: 'export const fixture = true;',
         selected: ['web-e2e'],
       },
       {
-        name: 'server source selects the web smoke',
+        name: 'server source selects every web journey',
+        shards: [1, 2, 3, 4, 5, 6],
         path: 'apps/server/src/ci-fixture.ts',
         source: 'export const fixture = true;',
         selected: ['web-e2e'],
@@ -7086,6 +7090,7 @@ export const guardrailCases = [
       ...[
         'package.json',
         '.github/workflows/ci.yml',
+        '.github/workflows/release.yml',
         'ci/check-plan.ts',
         'pnpm-workspace.yaml',
       ].map((path) => ({
@@ -7240,7 +7245,7 @@ export const guardrailCases = [
     webE2eShardPlan: "${{ fromJSON(needs.affected.outputs.shards || '[1]') }}",
     webE2eCases: [
       {
-        name: 'release browser job uses the matrix shard total',
+        name: 'a full browser job uses the matrix shard total',
         shard: '2',
         jobTotal: '3',
         specs: [],

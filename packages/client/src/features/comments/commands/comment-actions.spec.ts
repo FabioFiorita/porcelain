@@ -17,6 +17,7 @@ import {
   saveComment,
 } from './comment-actions.ts';
 import { commentCommands } from './comments.ts';
+import { keptReview } from '../store/review-writing.ts';
 
 const create = clientFixtures();
 const scope = { projectId: 'project', worktreeId: '0'.repeat(32) };
@@ -328,7 +329,7 @@ it.each([
     statusCode: 502,
     error: 'Bad Gateway',
     message:
-      'GitHub did not take this review. Check your sign-in and that the pull request is still open, then try again.',
+      'GitHub refused: Validation Failed: line must be part of the diff.',
     showPullRequest: true,
   },
   {
@@ -472,6 +473,69 @@ it('sends the next post over Tailscale after LAN refused one', async () => {
   expect(posts).toEqual([lan, tailscale]);
 });
 
+it('repeats that GitHub may have the review after the dialog was closed, until a post succeeds', async () => {
+  let lost = true;
+  const { connection, registry } = create((_target, init) => {
+    if (init?.method !== 'POST') return Promise.resolve(Response.json(preview));
+    return lost
+      ? Promise.reject(new Error('Reply lost'))
+      : Promise.resolve(Response.json({ url: 'https://x.test', view: empty }));
+  });
+  const preview = {
+    kind: 'available' as const,
+    pullRequest: {
+      ...request.pullRequest,
+      url: 'https://github.com/o/r/pull/7',
+      title: 'Rename',
+    },
+    comparison: request.comparison,
+    inline: [
+      {
+        id: 'first',
+        path: 'a.ts',
+        side: 'RIGHT' as const,
+        line: 1,
+        body: 'Please rename this.',
+      },
+    ],
+    general: [],
+  };
+  const selection = { connection, scope };
+  const post = commentReviewPost(selection);
+  const commands = commentCommands(selection);
+  const kept = keptReview({
+    environmentId: 'environment',
+    worktreeId: scope.worktreeId,
+  });
+  registry.set(kept, {
+    preview,
+    form: { summary: 'Two notes', bodies: { first: 'Rename this' } },
+  });
+  const uncertain = {
+    message:
+      'GitHub may have received this review. Check the pull request before posting again.',
+    showPullRequest: true,
+  };
+  const close = registry.mount(post);
+  registry.set(commands.publish, request);
+  await expect
+    .poll(() => registry.get(post))
+    .toEqual({ pending: false, failure: uncertain });
+  close();
+  const reopened = registry.mount(post);
+  registry.set(commands.preview, undefined);
+  await readClientAtom(registry, commands.preview);
+  expect(registry.get(post)).toEqual({ pending: false, failure: uncertain });
+  expect(registry.get(kept)?.form.summary).toBe('Two notes');
+  lost = false;
+  registry.set(commands.publish, request);
+  await expect
+    .poll(() => registry.get(post))
+    .toEqual({ pending: false, failure: undefined });
+  await expect.poll(() => registry.get(kept)).toBeUndefined();
+  reopened();
+});
+
 const nothingSent = {
   message:
     'Porcelain did not send this review to GitHub because none of this computer’s saved connections could be reached and authorized. Try again.',
@@ -515,9 +579,18 @@ it('tells the developer GitHub may have the review when a saved connection drops
   expect(posts).toEqual([lan]);
 });
 
-it('forgets a failed post once the review step closes, while the dialog that sends it stays open', async () => {
+it('forgets a refused post once the review step closes, while the dialog that sends it stays open', async () => {
   const { connection, registry } = create(() =>
-    Promise.resolve(new Response('Internal Server Error', { status: 500 })),
+    Promise.resolve(
+      Response.json(
+        {
+          statusCode: 413,
+          error: 'Payload Too Large',
+          message: 'Request body is too large',
+        },
+        { status: 413 },
+      ),
+    ),
   );
   const selection = { connection, scope };
   const publish = commentCommands(selection).publish;

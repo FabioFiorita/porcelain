@@ -5,6 +5,6 @@ export class UnsupportedDatabaseVersionError extends Schema.TaggedError<Unsuppor
   { version: Schema.Unknown },
 ) {
   override get message() {
-    return 'Unsupported inventory database version';
+    return 'This Porcelain cannot read the saved data because a different version wrote it. Update Porcelain, then start it again.';
   }
 }

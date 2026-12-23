@@ -165,4 +165,4 @@ async function main(argv: readonly string[]): Promise<string> {
   });
 }
 
-await runCli(main);
+await runCli(main, usage);

@@ -17,7 +17,11 @@ it('runs touched browser specs, a separate smoke and storage checks on main', ()
   ];
   const plan = runtimePlan(
     false,
-    [...live, 'apps/web/spec/e2e/removed.e2e.ts', 'packages/storage/db.ts'],
+    [
+      ...live,
+      'apps/web/spec/e2e/removed.e2e.ts',
+      'packages/storage/src/db.spec.ts',
+    ],
     live,
   );
   expect(plan).toMatchObject({
@@ -29,6 +33,31 @@ it('runs touched browser specs, a separate smoke and storage checks on main', ()
     desktop: false,
     package: false,
     'browser-shards': [1],
+  });
+});
+
+it.each([
+  'apps/web/src/features/files/views/file-tree.tsx',
+  'apps/server/src/cli/serve.ts',
+  'packages/client/src/shared/api/client.ts',
+  'packages/storage/drizzle/0000_initial.sql',
+  'apps/web/spec/e2e/fixtures.ts',
+  'pnpm-lock.yaml',
+])('runs every web journey when %s changes', (path) => {
+  expect(runtimePlan(false, [path], [])).toMatchObject({
+    'web-e2e': true,
+    shards: [1, 2, 3, 4, 5, 6],
+  });
+});
+
+it.each([
+  ['apps/web/src/features/files/rules/sort.spec.ts', true],
+  ['apps/web/spec/e2e/files-search.e2e.ts', true],
+  ['apps/mobile/src/features/files/views/file-tree.tsx', false],
+])('keeps web journeys to one job when only %s changes', (path, selected) => {
+  expect(runtimePlan(false, [path], [])).toMatchObject({
+    'web-e2e': selected,
+    shards: [1],
   });
 });
 
@@ -80,7 +109,7 @@ it('requires every runtime suite on promotion even when only documentation chang
     desktop: true,
     storage: true,
     package: true,
-    shards: [1, 2, 3, 4],
+    shards: [1, 2, 3, 4, 5, 6],
     'browser-shards': [1, 2, 3, 4, 5, 6],
   });
   expect(runtimePlan(false, ['README.md'], ['README.md'])).toMatchObject({
@@ -96,7 +125,7 @@ it('prints the full runtime plan without a comparison commit', () => {
     env: { ...process.env, RELEASE_LANE: 'true', DIFF_BASE: '' },
   });
   expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain('shards=[1,2,3,4]\n');
+  expect(result.stdout).toContain('\nshards=[1,2,3,4,5,6]\n');
   expect(result.stdout).toContain('browser-shards=[1,2,3,4,5,6]\n');
   expect(result.stdout).toContain('desktop=true\n');
 });

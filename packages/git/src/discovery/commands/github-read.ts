@@ -135,7 +135,7 @@ function githubErrorDetail(line: string, token: Redacted.Redacted<string>) {
   const detail = line
     .replace(/^gh:\s*/, '')
     .replace(/\s*\(HTTP 4\d\d\)$/, '')
-    .slice(0, 300);
+    .slice(0, 250);
   return detail.includes(Redacted.value(token)) ? '' : detail;
 }
 

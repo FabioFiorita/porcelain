@@ -513,6 +513,35 @@ export function samePullRepository(
   );
 }
 
+export type PullRequestPage = {
+  readonly pull: LinkedPullRequest | undefined;
+  readonly problem: GitHubUnavailableReason | 'failed' | undefined;
+  readonly reading: boolean;
+};
+
+export function pullRequestPageView(input: {
+  readonly read: PullRequestRead | undefined;
+  readonly failed: boolean;
+  readonly waiting: boolean;
+  readonly previous: LinkedPullRequest | undefined;
+}): PullRequestPage {
+  const read = input.read;
+  const refused = read?.kind === 'unavailable' ? read.reason : undefined;
+  return {
+    pull: read?.kind === 'available' ? read.pullRequest : input.previous,
+    problem: input.failed ? 'failed' : refused,
+    reading: input.waiting,
+  };
+}
+
+export function pullRequestPageProblem(
+  problem: NonNullable<PullRequestPage['problem']>,
+): string {
+  return problem === 'failed'
+    ? 'The pull request could not be read.'
+    : githubUnavailable(problem).description;
+}
+
 export type PullRequestCommentDraft = {
   readonly repository: PullRepository;
   readonly body: string;
@@ -566,13 +595,21 @@ export function pullRequestBaseRef(baseBranch: string) {
   return `refs/remotes/origin/${baseBranch}`;
 }
 
+type PullRequestHead = {
+  readonly headBranch: string;
+  readonly crossRepository?: boolean | undefined;
+};
+
+function headIsBranch(pull: PullRequestHead, branch: string | undefined) {
+  return pull.crossRepository !== true && pull.headBranch === branch;
+}
+
 export function pullRequestBase(
   pullRequests:
-    | readonly {
-        readonly headBranch: string;
+    | readonly (PullRequestHead & {
         readonly baseBranch: string;
         readonly state: string;
-      }[]
+      })[]
     | undefined,
   branch: string | undefined,
 ): string | undefined {
@@ -580,7 +617,7 @@ export function pullRequestBase(
     branch === undefined
       ? undefined
       : pullRequests?.find(
-          (entry) => entry.headBranch === branch && entry.state === 'open',
+          (entry) => headIsBranch(entry, branch) && entry.state === 'open',
         );
   return pull && pullRequestBaseRef(pull.baseBranch);
 }
@@ -633,26 +670,26 @@ export function pullRequestCheckout(
     }[];
   }[],
   projectId: string,
-  headBranch: string,
+  pull: PullRequestHead,
 ): { projectId: string; worktreeId: string } | undefined {
   const project = projects.find(
     (entry) => entry.id === projectId && entry.available,
   );
   const worktree = project?.worktrees.find(
-    (entry) => entry.available && entry.branch === headBranch,
+    (entry) => entry.available && headIsBranch(pull, entry.branch),
   );
   return worktree ? { projectId, worktreeId: worktree.id } : undefined;
 }
 
 export function worktreePullRequest<
-  P extends { readonly headBranch: string; readonly state: string },
+  P extends PullRequestHead & { readonly state: string },
 >(
   pulls: readonly P[],
   checkout: { readonly branch: string | undefined; readonly main: boolean },
 ): P | undefined {
   return pulls.find(
     (pull) =>
-      pull.headBranch === checkout.branch &&
+      headIsBranch(pull, checkout.branch) &&
       (!checkout.main || pull.state === 'open'),
   );
 }

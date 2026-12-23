@@ -2,6 +2,7 @@ import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import {
+  pullRequestPage,
   readProjectPullRequest,
   watchProjectPullStatus,
   watchPullStatusView,
@@ -31,10 +32,11 @@ export type PullRequestRef = {
   readonly number: number;
 };
 
-export function usePullRequestRead(target: PullRequestRef) {
-  const query = readProjectPullRequest(target);
-  const result = useAtomValue(query);
-  return { result, refresh: useAtomRefresh(query) };
+export function usePullRequestPage(target: PullRequestRef) {
+  return {
+    ...useAtomValue(pullRequestPage(target)),
+    refresh: useAtomRefresh(readProjectPullRequest(target)),
+  };
 }
 
 function usePullRequestStatus(
@@ -70,7 +72,7 @@ export function usePullRequestMerge(
   const checkout = pullRequestCheckout(
     inventory?.projects ?? [],
     target.projectId,
-    pull.headBranch,
+    pull,
   );
   const walkthroughRead = Option.getOrUndefined(
     AsyncResult.value(

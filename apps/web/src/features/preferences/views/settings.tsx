@@ -37,14 +37,15 @@ import {
   ItemDescription,
   ItemTitle,
 } from '@/components/ui/item';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useAtom } from '@effect/atom-react';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   SettingsGroup,
   SettingsSection,
 } from '@/shared/views/settings-section';
-import { usePreferences } from '../store';
+import { settingsComputer, usePreferences } from '../store';
 import { WalkthroughSettings } from './walkthrough-settings';
 import { GitHubAccounts } from './github-accounts';
 
@@ -462,7 +463,7 @@ export function ReviewsGitSettings() {
       connection: entry.connection,
     })),
   ];
-  const [chosen, setChosen] = useState('this-computer');
+  const [chosen, setChosen] = useAtom(settingsComputer);
   const computer =
     computers.find((entry) => entry.id === chosen) ?? computers[0];
   return (

@@ -243,8 +243,24 @@ export function draftCommentsMarkdown(input: {
   return `${lines.join('\n')}\n`;
 }
 
+function onePerPosition(inline: readonly InlineReviewComment[]) {
+  const positions = new Map<string, Omit<InlineReviewComment, 'id'>>();
+  for (const { id: _id, ...comment } of inline) {
+    const { path, side, startLine, line } = comment;
+    const position = JSON.stringify([path, side, startLine, line]);
+    const earlier = positions.get(position);
+    positions.set(
+      position,
+      earlier
+        ? { ...earlier, body: `${earlier.body}\n\n${comment.body}` }
+        : comment,
+    );
+  }
+  return [...positions.values()];
+}
+
 export function reviewPayload(plan: ReviewPlan, summary: string) {
-  const comments = plan.inline.map(({ id: _id, ...comment }) => comment);
+  const comments = onePerPosition(plan.inline);
   const general = plan.general.map((comment) => ({
     ...comment,
     body: comment.body.trim(),

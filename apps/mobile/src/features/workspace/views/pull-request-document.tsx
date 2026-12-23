@@ -1,17 +1,19 @@
 import { updatePorcelainOnComputer } from '@porcelain/client/preferences/rules';
-import { useState, type ReactNode } from 'react';
+import { useAtom } from '@effect/atom-react';
+import { pullRequestCommentDraft } from '@porcelain/client/projects';
+import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import {
   editPullRequestCommentDraft,
   githubUnavailable,
   pullRequestCommentBlock,
   pullRequestConversation,
+  pullRequestPageProblem,
   pullRequestRepository,
   pullRequestState,
   pullRequestStateLabel,
   pullReviewState,
   PULL_REQUEST_COMMENT_CHARACTERS,
-  type PullRequestCommentDraft,
   type PullRequestRead,
 } from '@porcelain/client/projects/rules';
 import { useComputerConnection } from '../../projects/index';
@@ -74,7 +76,22 @@ export function PullRequestContent({ target }: { target: PullRequestTarget }) {
 function ConnectedPullRequest({ target }: { target: PullRequestRef }) {
   return (
     <PullRequestReadState target={target}>
-      {(pull) => <PullRequestPage target={target} pull={pull} />}
+      {(pull, page) => (
+        <PullRequestPage
+          target={target}
+          pull={pull}
+          problem={
+            page.problem ? (
+              <ReadProblem
+                reason={pullRequestPageProblem(page.problem)}
+                stale
+                reading={page.reading}
+                onRetry={page.refresh}
+              />
+            ) : null
+          }
+        />
+      )}
     </PullRequestReadState>
   );
 }
@@ -82,9 +99,11 @@ function ConnectedPullRequest({ target }: { target: PullRequestRef }) {
 function PullRequestPage({
   target,
   pull,
+  problem,
 }: {
   target: PullRequestRef;
   pull: PullRequest;
+  problem: ReactNode;
 }) {
   const activity = useScreenActivity();
   const merge = usePullRequestMerge(target, pull, activity);
@@ -113,8 +132,8 @@ function PullRequestPage({
         <PullRequestHeader pull={merge.pull} />
         <PullRequestMergeArea target={target} merge={merge} />
         {merge.problem ? (
-          <ChecksProblem
-            problem={merge.problem}
+          <ReadProblem
+            reason={checksProblem(merge.problem)}
             stale={merge.status !== undefined}
             reading={merge.reading}
             onRetry={merge.refresh}
@@ -154,6 +173,7 @@ function PullRequestPage({
         <PullRequestConversation
           target={target}
           pull={pull}
+          problem={problem}
           onLink={link.open}
         />
       </ScrollView>
@@ -221,21 +241,25 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
   );
 }
 
-function ChecksProblem({
-  problem,
+function checksProblem(
+  problem: NonNullable<ReturnType<typeof usePullRequestMerge>['problem']>,
+) {
+  return problem === 'failed'
+    ? 'The checks could not be read.'
+    : githubUnavailable(problem).description;
+}
+
+function ReadProblem({
+  reason,
   stale,
   reading,
   onRetry,
 }: {
-  problem: NonNullable<ReturnType<typeof usePullRequestMerge>['problem']>;
+  reason: string;
   stale: boolean;
   reading: boolean;
   onRetry: () => void;
 }) {
-  const reason =
-    problem === 'failed'
-      ? 'The checks could not be read.'
-      : githubUnavailable(problem).description;
   return (
     <Box className="flex-row flex-wrap items-center" gap={2}>
       <Text variant="secondary" tone="muted" className="min-w-0 flex-1">
@@ -255,10 +279,12 @@ function ChecksProblem({
 function PullRequestConversation({
   target,
   pull,
+  problem,
   onLink,
 }: {
   target: PullRequestRef;
   pull: PullRequest;
+  problem: ReactNode;
   onLink: (url: string) => void;
 }) {
   const conversation = pullRequestConversation(pull.timeline);
@@ -299,6 +325,7 @@ function PullRequestConversation({
           everything.
         </Text>
       ) : null}
+      {problem}
       <PullRequestComposer target={target} repository={pull.repository} />
     </Box>
   );
@@ -368,14 +395,20 @@ function PullRequestComposer({
   target: PullRequestRef;
   repository: PullRequest['repository'];
 }) {
-  const [draft, setDraft] = useState<PullRequestCommentDraft>();
+  const [draft, setDraft] = useAtom(
+    pullRequestCommentDraft({
+      environmentId: target.connection.environmentId,
+      projectId: target.projectId,
+      number: target.number,
+    }),
+  );
   const body = draft?.body ?? '';
   const offline = useWritesBlocked(target.connection.environmentId);
   const repositoryBlock = repository
     ? pullRequestCommentBlock(draft, repository)
     : updatePorcelainOnComputer('github-comment');
   const writeBlock = offline ? 'The computer is offline.' : repositoryBlock;
-  const comment = useCommentOnPullRequest(target, () => setDraft(undefined));
+  const comment = useCommentOnPullRequest(target);
   return (
     <MessageComposer
       value={body}
