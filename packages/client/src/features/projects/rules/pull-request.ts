@@ -513,6 +513,35 @@ export function samePullRepository(
   );
 }
 
+export type PullRequestPage = {
+  readonly pull: LinkedPullRequest | undefined;
+  readonly problem: GitHubUnavailableReason | 'failed' | undefined;
+  readonly reading: boolean;
+};
+
+export function pullRequestPageView(input: {
+  readonly read: PullRequestRead | undefined;
+  readonly failed: boolean;
+  readonly waiting: boolean;
+  readonly previous: LinkedPullRequest | undefined;
+}): PullRequestPage {
+  const read = input.read;
+  const refused = read?.kind === 'unavailable' ? read.reason : undefined;
+  return {
+    pull: read?.kind === 'available' ? read.pullRequest : input.previous,
+    problem: input.failed ? 'failed' : refused,
+    reading: input.waiting,
+  };
+}
+
+export function pullRequestPageProblem(
+  problem: NonNullable<PullRequestPage['problem']>,
+): string {
+  return problem === 'failed'
+    ? 'The pull request could not be read.'
+    : githubUnavailable(problem).description;
+}
+
 export type PullRequestCommentDraft = {
   readonly repository: PullRepository;
   readonly body: string;
