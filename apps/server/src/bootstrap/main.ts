@@ -3,6 +3,7 @@ import { NodeServices } from '@effect/platform-node';
 import { Config, Layer, Schema, Clock, Effect } from 'effect';
 import {
   DamagedDatabaseError,
+  DatabaseCopyError,
   InvalidDataDirectoryError,
   UnsupportedDatabaseVersionError,
 } from '@porcelain/storage';
@@ -46,6 +47,7 @@ export const runCli = createCliRunner(
           PortInUseError,
           InvalidDataDirectoryError,
           DamagedDatabaseError,
+          DatabaseCopyError,
           UnsupportedDatabaseVersionError,
           Config.ConfigError,
           Schema.SchemaError,
