@@ -1,6 +1,6 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { NodeServices } from '@effect/platform-node';
@@ -303,7 +303,7 @@ describe('Native storage adoption', () => {
     try {
       await expect(
         session.runPromise(EnvironmentIdentityReader),
-      ).rejects.toThrow('Unsupported inventory database version');
+      ).rejects.toThrow('a different version wrote it');
     } finally {
       await session.dispose();
     }
@@ -322,6 +322,28 @@ describe('Native storage adoption', () => {
     }
   });
 
+  it.each([
+    ['is not a database', 0],
+    ['has a damaged page', 4096],
+  ])('names the file when it %s, and leaves it in place', async (_, offset) => {
+    const created = runtime(directory);
+    await created.runPromise(EnvironmentIdentityReader);
+    await created.dispose();
+    const path = join(directory, 'inventory.sqlite');
+    const bytes = readFileSync(path);
+    bytes.fill(0x5a, offset);
+    writeFileSync(path, bytes);
+    const session = runtime(directory);
+    try {
+      await expect(
+        session.runPromise(EnvironmentIdentityReader),
+      ).rejects.toThrow(`The database at ${path} is damaged`);
+    } finally {
+      await session.dispose();
+    }
+    expect(readFileSync(path)).toEqual(bytes);
+  });
+
   it('refuses a database created by a newer native migration without changing its identity', async () => {
     const current = runtime(directory);
     await current.runPromise(EnvironmentIdentityReader);
@@ -335,7 +357,7 @@ describe('Native storage adoption', () => {
     try {
       await expect(
         session.runPromise(EnvironmentIdentityReader),
-      ).rejects.toThrow('Unsupported inventory database version');
+      ).rejects.toThrow('a different version wrote it');
     } finally {
       await session.dispose();
     }
@@ -359,7 +381,7 @@ describe('Native storage adoption', () => {
     try {
       await expect(
         session.runPromise(EnvironmentIdentityReader),
-      ).rejects.toThrow('Unsupported inventory database version');
+      ).rejects.toThrow('a different version wrote it');
     } finally {
       await session.dispose();
     }
@@ -451,7 +473,7 @@ describe('Native storage adoption', () => {
       try {
         await expect(
           session.runPromise(EnvironmentIdentityReader),
-        ).rejects.toThrow('Unsupported inventory database version');
+        ).rejects.toThrow('a different version wrote it');
       } finally {
         await session.dispose();
       }
@@ -685,7 +707,7 @@ describe('Native storage adoption', () => {
     try {
       await expect(
         session.runPromise(EnvironmentIdentityReader),
-      ).rejects.toThrow('Unsupported inventory database version');
+      ).rejects.toThrow('a different version wrote it');
     } finally {
       await session.dispose();
     }

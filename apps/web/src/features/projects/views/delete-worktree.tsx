@@ -1,6 +1,9 @@
 import { PendingButton } from '@/shared/views/pending-button';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { useState } from 'react';
+import { useAtomSet } from '@effect/atom-react';
+import { useNavigate } from '@tanstack/react-router';
+import { Button } from '@/components/ui/button';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
@@ -20,7 +23,8 @@ import {
   confirmedReviewGitSettings,
   reviewGitSettingsBlock,
 } from '@porcelain/client/preferences/rules';
-import { useReviewGitSettings } from '@/features/preferences';
+import { settingsComputer, useReviewGitSettings } from '@/features/preferences';
+import { useLocalConnection } from '@/features/access';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
@@ -55,6 +59,9 @@ function DeleteWorktreeContent({
   context: ConnectionContext;
   worktreeId: string;
 }) {
+  const navigate = useNavigate();
+  const local = useLocalConnection();
+  const chooseComputer = useAtomSet(settingsComputer);
   const view = useReviewGitSettings(context.connection);
   const settings = confirmedReviewGitSettings(view);
   const block = reviewGitSettingsBlock(view);
@@ -83,7 +90,29 @@ function DeleteWorktreeContent({
           {block}
         </p>
       )}
-      {!settings && <AlertDialogCancel>Cancel</AlertDialogCancel>}
+      {!settings && (
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          {view.kind === 'unconfigured' && (
+            <Button
+              onClick={() => {
+                deleteWorktreeDialog.close();
+                chooseComputer(
+                  context.connection.environmentId === local?.environmentId
+                    ? 'this-computer'
+                    : context.connection.environmentId,
+                );
+                void navigate({
+                  to: '/settings/$section',
+                  params: { section: 'git' },
+                });
+              }}
+            >
+              Open Settings
+            </Button>
+          )}
+        </AlertDialogFooter>
+      )}
     </AlertDialogContent>
   );
 }
@@ -108,7 +137,6 @@ function DeleteOptions({
   const [discardChanges, setDiscardChanges] = useState(false);
   const { result, submit } = useDeleteWorktreeAction(
     { connection, scope: { projectId: entry.projectId, worktreeId } },
-    entry,
     () => deleteWorktreeDialog.close(),
   );
   const confirm = () =>
