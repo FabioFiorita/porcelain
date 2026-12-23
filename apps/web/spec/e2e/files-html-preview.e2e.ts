@@ -279,38 +279,31 @@ test('an HTML preview keeps its place when the page is rewritten', async ({
   pairedPage: page,
   repo,
 }) => {
-  const write = (heading: string) =>
-    repo.write(
-      'report.html',
-      `<!doctype html><html><body><h1>${heading}</h1><div style="height: 4000px"></div><p>End</p></body></html>`,
-    );
-  const preview = (heading: string) =>
-    Promise.all(
-      page
-        .frames()
-        .map((frame) =>
-          frame
-            .evaluate(
-              (text) =>
-                document.querySelector('h1')?.textContent === text
-                  ? scrollY
-                  : null,
-              heading,
-            )
-            .catch(() => null),
-        ),
-    ).then((places) => places.filter((place) => place !== null));
-  await write('First version');
+  const rows = (version: string) =>
+    Array.from(
+      { length: 100 },
+      (_, row) => `<p>${version} row ${row}</p>`,
+    ).join('');
+  await repo.write('report.html', `<!doctype html>${rows('First')}`);
   await page.getByRole('button', { name: 'Side panel', exact: true }).click();
   await page.getByRole('tab', { name: 'Files', exact: true }).click();
   await page
     .getByRole('treeitem', { name: 'report.html', exact: true })
     .click();
-  await expect.poll(() => preview('First version')).toEqual([0]);
-  await page.getByLabel('report.html HTML preview', { exact: true }).hover();
-  await page.mouse.wheel(0, 1200);
-  await expect.poll(() => preview('First version')).toEqual([1200]);
-  await write('Second version');
-  await expect.poll(() => preview('Second version')).toEqual([1200]);
-  await expect.poll(() => preview('First version')).toEqual([]);
+  const preview = page
+    .getByLabel('report.html HTML preview', { exact: true })
+    .contentFrame()
+    .getByLabel('Preview content', { exact: true })
+    .contentFrame();
+  await preview.getByText('First row 60', { exact: true }).hover();
+  await expect(
+    preview.getByText('First row 60', { exact: true }),
+  ).toBeInViewport();
+  await repo.write('report.html', `<!doctype html>${rows('Second')}`);
+  await expect(
+    preview.getByText('Second row 60', { exact: true }),
+  ).toBeInViewport();
+  await expect(
+    preview.getByText('Second row 0', { exact: true }),
+  ).not.toBeInViewport();
 });

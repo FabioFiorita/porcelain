@@ -3,7 +3,6 @@ import {
   previewScrollTop,
 } from '@porcelain/client/files/rules';
 import { useState } from 'react';
-import { PREVIEW_SWAP_MAX_MS } from '@/config/limits';
 import { useTheme } from '@/features/preferences/index';
 import { cn } from '@/shared/lib/utils';
 import { htmlFrameDocument } from '../adapters/html-assets';
@@ -46,11 +45,7 @@ export function HtmlFrame({
           if (scrollTop !== undefined && !covered) onScroll(scrollTop);
         };
         window.addEventListener('message', listen);
-        const slowPage = setTimeout(onReady, PREVIEW_SWAP_MAX_MS);
-        return () => {
-          clearTimeout(slowPage);
-          window.removeEventListener('message', listen);
-        };
+        return () => window.removeEventListener('message', listen);
       }}
       onLoad={() => requestAnimationFrame(() => requestAnimationFrame(onReady))}
       title={covered ? undefined : title}
