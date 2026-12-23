@@ -9,7 +9,6 @@ import {
   ReadTextFileOptions,
   StoredTextReader,
 } from '../ports/file.ts';
-import { isGitObject } from '../rules/git-object-id.ts';
 
 export type ReadFileVersionFailure =
   | ContentChangedError
@@ -51,7 +50,14 @@ export class ReadFileVersionService extends Context.Service<
             path,
             maxBytes,
           });
-          if (current.kind !== 'text' || !isGitObject(current, objectId))
+          if (
+            current.kind !== 'text' ||
+            !storedTextReaderCapability.isObject(
+              current.text,
+              current.byteLength,
+              objectId,
+            )
+          )
             return yield* new ContentChangedError();
           return { worktreeId, objectId, text: current.text };
         }),
