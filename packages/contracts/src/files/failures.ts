@@ -19,7 +19,7 @@ export const invalidMove = httpFailure(InvalidMoveError, 'BadRequest', {
   message: 'Invalid request',
 });
 const pathNotFound = httpFailure(PathNotFoundError, 'NotFound');
-const contentChanged = httpFailure(ContentChangedError, 'Conflict', {
+export const contentChanged = httpFailure(ContentChangedError, 'Conflict', {
   code: 'content_changed',
 });
 export const entryExists = httpFailure(EntryExistsError, 'Conflict');
@@ -68,10 +68,4 @@ export const readFailures = [
   pathNotFound,
   pathNotReadable,
   contentChanged,
-];
-
-export const textReadFailures = [
-  ...readFailures,
-  unsupportedText,
-  fileTooLarge,
 ];

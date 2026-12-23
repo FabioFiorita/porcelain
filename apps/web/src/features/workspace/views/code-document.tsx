@@ -42,8 +42,11 @@ import {
   type LineCounts,
   lineCounts,
   entryLineCounts,
+  reopenHiddenLines,
+  shownDiff,
 } from '../adapters/code-entries';
 
+import { useOpenHiddenLines } from '../commands/hidden-lines';
 import { useToggleReviewed } from '../commands/reviewed';
 import { ChangeCounts } from './change-counts';
 import { FoldButton } from './fold-button';
@@ -60,6 +63,7 @@ import {
   commentRange,
   diffLineText,
   fileLineText,
+  isInHunk,
   useComments,
   useKeepCommentText,
   type LineRange,
@@ -99,6 +103,7 @@ type Props = {
   folded?: boolean | undefined;
   gutters?: boolean;
   comments?: boolean;
+  expandable?: boolean;
 };
 export type ListedComparison = {
   id: string;
@@ -173,6 +178,7 @@ function CodeSurface({
   folded = false,
   gutters = column,
   range,
+  expandable = false,
   onToggleReviewed,
   writeBlock,
   commentDrafts,
@@ -197,6 +203,7 @@ function CodeSurface({
     setComposer(next);
   };
   const { dark } = useTheme();
+  const openHiddenLines = useOpenHiddenLines(gitContext.connection, scope);
   const { preferences } = usePreferences();
   const comparisons: readonly ListedComparison[] =
     givenListed ??
@@ -404,6 +411,7 @@ function CodeSurface({
     diffStyle: preferences.diffStyle,
     diffIndicators: 'classic',
     hunkSeparators: 'line-info',
+    ...(expandable ? { loadDiffFiles: openHiddenLines } : {}),
     stickyHeaders: !disableFileHeader && !fullHeight,
     scrollWithAncestor: fullHeight,
     disableFileHeader: disableFileHeader || compactHeight,
@@ -419,8 +427,10 @@ function CodeSurface({
     onLineClick: (_, context) => setFocusedId(context.item.id),
     onLineNumberClick: (_, context) => setFocusedId(context.item.id),
     onPostRender: (host, _file, phase, context) => {
-      if (context.item.type === 'file' && phase !== 'unmount')
-        revealMatch(host);
+      if (phase === 'unmount') return;
+      if (context.item.type === 'file') revealMatch(host);
+      else if (expandable && context.type === 'diff')
+        reopenHiddenLines(context.item.fileDiff, context.instance);
     },
     lineHoverHighlight: 'number',
     unsafeCSS: `${compactThreads ? '[data-line-annotation]:has([data-file-thread-marker]) { margin-left: 0; }' : ''}${fileChangeBars(fileDiff)}${column ? PIERRE_CARD_CSS + PIERRE_CHANGES_HEADER_CSS : ''}${PIERRE_SURFACE_CSS}${commentDrafts === undefined ? '' : PIERRE_COMMENT_CSS}${disableFileHeader || compactHeight ? '[data-code] { padding-top: 0 !important; }' : PIERRE_HEADER_CSS}${disableFileHeader || compactHeight || column ? '' : PIERRE_INSET_CSS}${compactThreads ? PIERRE_FILE_CSS : ''}${compactHeight ? '[data-diffs-header], pre { border: 0; border-radius: 0; }' : ''}`,
@@ -740,9 +750,12 @@ function CodeSurface({
             const composing = note.composing;
             const diffSurface =
               range?.kind === 'branch' ? 'branch-file' : 'change';
-            const surface: 'file' | 'branch-file' | 'change' = compactThreads
-              ? 'file'
-              : diffSurface;
+            const onHiddenLine =
+              composing &&
+              entry?.kind === 'diff' &&
+              !isInHunk(entry.fileDiff, composing);
+            const surface: 'file' | 'branch-file' | 'change' =
+              compactThreads || onHiddenLine ? 'file' : diffSurface;
             const anchor =
               composing && entry
                 ? {
@@ -752,7 +765,7 @@ function CodeSurface({
                     ...composing,
                     text:
                       entry.kind === 'diff'
-                        ? diffLineText(entry.fileDiff, composing)
+                        ? diffLineText(shownDiff(entry), composing)
                         : fileLineText(entry.contents, composing),
                   }
                 : undefined;

@@ -12,6 +12,7 @@ import type {
   FileWriteInput,
   EditFileOptions as EditFileOptionsShape,
   ReadTextFileOptions as ReadTextFileOptionsShape,
+  StoredTextInput,
 } from '../models/file.ts';
 
 export interface FileReader {
@@ -39,14 +40,16 @@ export const FileWriter = Context.Service<
   FileWriter
 >('@porcelain/files/FileWriter');
 
-export interface HeadTextReader {
-  readText(input: FileReadInput): Effect.Effect<TextRead, never, WorktreeRead>;
+export interface StoredTextReader {
+  readText(
+    input: StoredTextInput,
+  ): Effect.Effect<TextRead, never, WorktreeRead>;
 }
 
-export const HeadTextReader = Context.Service<
-  '@porcelain/files/HeadTextReader',
-  HeadTextReader
->('@porcelain/files/HeadTextReader');
+export const StoredTextReader = Context.Service<
+  '@porcelain/files/StoredTextReader',
+  StoredTextReader
+>('@porcelain/files/StoredTextReader');
 
 export const EditFileOptions = Context.Service<
   '@porcelain/files/EditFileOptions',

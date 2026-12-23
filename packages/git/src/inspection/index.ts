@@ -24,7 +24,7 @@ export type {
 export { readCheckoutStatus, readBranchDetails } from './inspection-git.ts';
 export { readHeadBranch } from './commands/read-head-branch.ts';
 export { readSubmoduleHeads } from './commands/read-submodule-heads.ts';
-export { readBlobAtOid } from './commands/read-blob-at-oid.ts';
+export { readBlob } from './commands/read-blob.ts';
 
 export { pinReviewRevision } from './commands/pin-review-revision.ts';
 

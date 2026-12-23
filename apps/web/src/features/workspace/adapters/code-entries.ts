@@ -55,6 +55,7 @@ export function fileEntry(
 }
 
 const shownDiffs = new Map<string, FileDiffMetadata>();
+const reopening = new WeakSet<FileDiffMetadata>();
 const shownFiles = new Map<string, { file: FileContents; revision: number }>();
 
 export function codeTarget(
@@ -64,11 +65,9 @@ export function codeTarget(
   | { type: 'file'; file: FileContents } {
   if (entry.kind === 'diff') {
     const shown = shownDiffs.get(entry.id);
-    if (
-      shown?.cacheKey !== undefined &&
-      shown.cacheKey === entry.fileDiff.cacheKey
-    )
+    if (shown && isSameDiff(shown, entry.fileDiff))
       return { type: 'diff', fileDiff: shown };
+    if (shown && !shown.isPartial) reopening.add(entry.fileDiff);
     shownDiffs.set(entry.id, entry.fileDiff);
     return { type: 'diff', fileDiff: entry.fileDiff };
   }
@@ -85,6 +84,32 @@ export function codeTarget(
   };
   shownFiles.set(entry.id, { file, revision });
   return { type: 'file', file };
+}
+
+export const isReopening = (diff: FileDiffMetadata) => reopening.has(diff);
+
+export function reopenHiddenLines(
+  diff: FileDiffMetadata,
+  view: { prepareForEditing(): Promise<void> },
+) {
+  if (!diff.isPartial || !reopening.has(diff)) return;
+  void view
+    .prepareForEditing()
+    .catch(() => undefined)
+    .finally(() => reopening.delete(diff));
+}
+
+export function shownDiff(entry: Extract<CodeEntry, { kind: 'diff' }>) {
+  const shown = shownDiffs.get(entry.id);
+  return shown && isSameDiff(shown, entry.fileDiff) ? shown : entry.fileDiff;
+}
+
+function isSameDiff(shown: FileDiffMetadata, next: FileDiffMetadata) {
+  if (next.cacheKey === undefined) return false;
+  return (
+    shown.cacheKey === next.cacheKey ||
+    (!shown.isPartial && shown.cacheKey === `${next.cacheKey}:hydrated`)
+  );
 }
 
 export type LineCounts = { additions: number; deletions: number };

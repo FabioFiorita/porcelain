@@ -1,4 +1,5 @@
 export { readTextFile } from './queries/text.ts';
+export { fileVersionFailure, readFileVersion } from './queries/version.ts';
 export {
   directoryListing,
   readDirectories,

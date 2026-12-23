@@ -4,14 +4,14 @@ export const announce = Effect.flatMap(AnnounceWorktreeChangeUseCasePort, (opera
 const fixtureNativeEventPublisherLayer = `import { Layer as NativeLayer, Effect } from 'effect';
 import { EventPublisher as Publisher } from '../../ports/event-publisher.ts';
 export const publisherLayer = NativeLayer.effect(Publisher, Effect.succeed({ inventoryChanged: () => Effect.void }));`;
-const fixtureReadChangeLinesUseCaseComputes = `import type { ReadChangeLinesService } from '@porcelain/changes/services';
-import type { ReadChangeLinesQuery } from '@porcelain/contracts/changes';
+const fixtureReadFileVersionUseCaseComputes = `import type { ReadFileVersionService } from '@porcelain/files/services';
+import type { ReadFileVersionQuery } from '@porcelain/contracts/files';
 
-export class ReadChangeLinesUseCase {
-  private readonly readChangeLines: ReadChangeLinesService;
-  execute(input: ReadChangeLinesQuery & { text: string }) {
-    const { path, from, to, at, text } = input;
-    return this.readChangeLines.execute({ path, from, to, at, text });
+export class ReadFileVersionUseCase {
+  private readonly readFileVersion: ReadFileVersionService;
+  execute(input: ReadFileVersionQuery & { maxBytes: number }) {
+    const { path, objectId, maxBytes } = input;
+    return this.readFileVersion.execute({ path, objectId, maxBytes });
   }
 }
 `;
@@ -4874,21 +4874,21 @@ await page.waitForFunction("document.querySelector('.dark') !== null");`,
   },
   {
     rule: 'use-case-computes',
-    path: 'apps/server/src/use-cases/changes/read-change-lines.ts',
-    valid: fixtureReadChangeLinesUseCaseComputes,
-    invalid: fixtureReadChangeLinesUseCaseComputes
+    path: 'apps/server/src/use-cases/files/read-file-version.ts',
+    valid: fixtureReadFileVersionUseCaseComputes,
+    invalid: fixtureReadFileVersionUseCaseComputes
       .replace(
-        `    return this.readChangeLines.execute({ path, from, to, at, text });
+        `    return this.readFileVersion.execute({ path, objectId, maxBytes });
 `,
-        `    if (from > to) throw new InvalidLineRangeError();
-    return this.readChangeLines.execute({ path, from, to, at, text });
+        `    if (maxBytes < 1) throw new FileTooLargeError();
+    return this.readFileVersion.execute({ path, objectId, maxBytes });
 `,
       )
       .replace(
-        `import type { ReadChangeLinesService } from '@porcelain/changes/services';
+        `import type { ReadFileVersionService } from '@porcelain/files/services';
 `,
-        `import { InvalidLineRangeError } from '@porcelain/kernel/errors';
-import type { ReadChangeLinesService } from '@porcelain/changes/services';
+        `import { FileTooLargeError } from '@porcelain/files/errors';
+import type { ReadFileVersionService } from '@porcelain/files/services';
 `,
       ),
     errors: 2,

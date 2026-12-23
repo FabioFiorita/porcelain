@@ -343,6 +343,7 @@ export function ReviewCodeDocument({
   return (
     <CodeDocument
       comments
+      expandable={focus === undefined}
       fullHeight={fullHeight}
       emptyActions={
         omittedFile ? (
