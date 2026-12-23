@@ -448,6 +448,7 @@ async function ciSelectionFixture(entry, fixtures) {
       'ci/check-plan.ts',
       'vite.config.ts',
       '.github/workflows/ci.yml',
+      '.github/workflows/release.yml',
       ...manifests,
     ])
       writeFiles(root, {
