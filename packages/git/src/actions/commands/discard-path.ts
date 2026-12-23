@@ -12,6 +12,15 @@ import { saveRecoveryBlob } from './save-recovery-blob.ts';
 
 type DiscardCommand = GitActionCommand<'discard'>;
 
+const PATCH_ARGS = [
+  '--no-ext-diff',
+  '--no-textconv',
+  '--no-color',
+  '--submodule=short',
+  '--src-prefix=a/',
+  '--dst-prefix=b/',
+];
+
 export const discardPath = Effect.fn('Git.discardPath')(function* (
   process: GitProcessRunner,
   command: DiscardCommand,
@@ -66,8 +75,10 @@ const discardHunk = Effect.fn('Git.discardHunk')(function* (
     '--literal-pathspecs',
     'diff',
     ...(staged ? ['--cached'] : []),
-    '--no-ext-diff',
-    '--no-textconv',
+    ...PATCH_ARGS,
+    '--diff-algorithm=myers',
+    '--no-indent-heuristic',
+    '--inter-hunk-context=0',
     '--unified=0',
     '--',
     command.intent.path,
@@ -123,6 +134,7 @@ const discardRename = Effect.fn('Git.discardRename')(function* (
     '--literal-pathspecs',
     'diff',
     '--cached',
+    ...PATCH_ARGS,
     '--binary',
     '--full-index',
     '--',
@@ -131,11 +143,14 @@ const discardRename = Effect.fn('Git.discardRename')(function* (
   const unstaged = yield* readActionCommand(process, [
     '--literal-pathspecs',
     'diff',
+    ...PATCH_ARGS,
     '--binary',
     '--full-index',
     '--',
     ...paths,
   ]);
+  yield* requireRestorable(process, cached, ['--cached']);
+  yield* requireRestorable(process, unstaged, []);
   const saved = yield* saveRecoveryBlob(process, {
     id: command.id,
     path,
@@ -182,4 +197,23 @@ const discardRename = Effect.fn('Git.discardRename')(function* (
     },
     refreshRequired: true,
   };
+});
+
+const requireRestorable = Effect.fn('Git.requireRestorable')(function* (
+  process: GitProcessRunner,
+  patch: string,
+  where: readonly string[],
+): Effect.fn.Return<void, ActionFailure, ActionPlatform> {
+  if (!patch) return;
+  const checked = yield* process.execute(
+    ['apply', '--check', '--reverse', ...where, '--whitespace=nowarn', '-'],
+    patch,
+  );
+  const failure = processFailure(checked);
+  if (failure)
+    return yield* new GitActionRejectedError({
+      reason: failure.reason ?? 'GIT_REJECTED',
+      detail:
+        'Porcelain could not make a copy of this change that it can restore, so nothing was discarded. Discard it from a terminal instead.',
+    });
 });
