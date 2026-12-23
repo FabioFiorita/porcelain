@@ -2,32 +2,17 @@ import { Schema, Struct } from 'effect';
 import { reviewGitSettingsSchema } from '@porcelain/access/models';
 import type { Principal } from './principal.ts';
 
-const revisionSchema = Schema.Int.check(Schema.isGreaterThan(0)).check(
-  Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER),
-);
-const configuredSchema = Schema.Struct({
-  kind: Schema.Literal('configured'),
-  revision: revisionSchema,
+export const readReviewGitSettingsResponseSchema = Schema.Struct({
+  revision: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).check(
+    Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER),
+  ),
   settings: reviewGitSettingsSchema,
 });
-
-export const readReviewGitSettingsResponseSchema = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal('unconfigured') }),
-  configuredSchema,
-]);
-export const saveReviewGitSettingsRequestSchema = Schema.Union([
-  Schema.Struct({
-    kind: Schema.Literal('initialize'),
-    settings: reviewGitSettingsSchema,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal('change'),
-    change: reviewGitSettingsSchema
-      .mapFields(Struct.map(Schema.optionalKey))
-      .check(Schema.isMinProperties(1)),
-  }),
-]);
-export const saveReviewGitSettingsResponseSchema = configuredSchema;
+export const saveReviewGitSettingsRequestSchema = reviewGitSettingsSchema
+  .mapFields(Struct.map(Schema.optionalKey))
+  .check(Schema.isMinProperties(1));
+export const saveReviewGitSettingsResponseSchema =
+  readReviewGitSettingsResponseSchema;
 
 export type ReviewGitSettings = typeof reviewGitSettingsSchema.Type;
 export type ReadReviewGitSettingsResponse =
@@ -37,7 +22,7 @@ export type SaveReviewGitSettingsRequest =
 export type SaveReviewGitSettingsInput = {
   viewer: Principal;
   local: boolean;
-  save: SaveReviewGitSettingsRequest;
+  change: SaveReviewGitSettingsRequest;
 };
 export type SaveReviewGitSettingsResponse =
   typeof saveReviewGitSettingsResponseSchema.Type;

@@ -1,14 +1,16 @@
 import { Effect, Context, Layer } from 'effect';
-import { ReviewGitSettingsNotConfiguredError } from '../errors/review-git-settings-not-configured-error.ts';
 import { ReviewGitSettingsTrustRequiredError } from '../errors/review-git-settings-trust-required-error.ts';
 import type {
-  ConfiguredReviewGitSettings,
+  ReviewGitSettingsSnapshot,
   SaveReviewGitSettingsInput,
 } from '../models/review-git-settings.ts';
 import { DeviceStore } from '../ports/device.ts';
 import { ReviewGitSettingsStore } from '../ports/review-git-settings-store.ts';
 import { deviceTrusted } from '../rules/device-activity.ts';
-import { savedReviewGitSettings } from '../rules/review-git-settings.ts';
+import {
+  changedReviewGitSettings,
+  startingReviewGitSettings,
+} from '../rules/review-git-settings.ts';
 
 export class SaveReviewGitSettingsService extends Context.Service<
   SaveReviewGitSettingsService,
@@ -16,8 +18,8 @@ export class SaveReviewGitSettingsService extends Context.Service<
     readonly execute: (
       input: SaveReviewGitSettingsInput,
     ) => Effect.Effect<
-      ConfiguredReviewGitSettings,
-      ReviewGitSettingsTrustRequiredError | ReviewGitSettingsNotConfiguredError
+      ReviewGitSettingsSnapshot,
+      ReviewGitSettingsTrustRequiredError
     >;
   }
 >()('@porcelain/access/SaveReviewGitSettingsService') {
@@ -31,9 +33,8 @@ export class SaveReviewGitSettingsService extends Context.Service<
         execute: Effect.fn('SaveReviewGitSettingsService.execute')(function* (
           input: SaveReviewGitSettingsInput,
         ): Effect.fn.Return<
-          ConfiguredReviewGitSettings,
-          | ReviewGitSettingsTrustRequiredError
-          | ReviewGitSettingsNotConfiguredError
+          ReviewGitSettingsSnapshot,
+          ReviewGitSettingsTrustRequiredError
         > {
           const { viewer } = input;
           if (
@@ -44,16 +45,12 @@ export class SaveReviewGitSettingsService extends Context.Service<
             return yield* Effect.fail(
               new ReviewGitSettingsTrustRequiredError(),
             );
-          const outcome = savedReviewGitSettings(
-            yield* settings.read(),
-            input.save,
+          const changed = changedReviewGitSettings(
+            (yield* settings.read()) ?? startingReviewGitSettings,
+            input.change,
           );
-          if (outcome.kind === 'not-configured')
-            return yield* Effect.fail(
-              new ReviewGitSettingsNotConfiguredError(),
-            );
-          if (outcome.kind === 'saved') yield* settings.write(outcome.settings);
-          return outcome.settings;
+          yield* settings.write(changed);
+          return changed;
         }),
       };
     }),

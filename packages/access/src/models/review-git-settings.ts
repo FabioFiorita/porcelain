@@ -10,22 +10,13 @@ export const reviewGitSettingsSchema = Schema.Struct({
 });
 export type ReviewGitSettings = typeof reviewGitSettingsSchema.Type;
 
-export type ConfiguredReviewGitSettings = {
-  readonly kind: 'configured';
+export type ReviewGitSettingsSnapshot = {
   readonly revision: number;
   readonly settings: ReviewGitSettings;
 };
 
-export type ReviewGitSettingsSnapshot =
-  | { readonly kind: 'unconfigured' }
-  | ConfiguredReviewGitSettings;
-
-export type SaveReviewGitSettings =
-  | { readonly kind: 'initialize'; readonly settings: ReviewGitSettings }
-  | { readonly kind: 'change'; readonly change: Partial<ReviewGitSettings> };
-
 export type SaveReviewGitSettingsInput = {
   viewer: Viewer;
   local: boolean;
-  save: SaveReviewGitSettings;
+  change: Partial<ReviewGitSettings>;
 };

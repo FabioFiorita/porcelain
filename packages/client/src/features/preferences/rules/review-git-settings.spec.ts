@@ -2,12 +2,8 @@ import { expect, it } from 'vite-plus/test';
 import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import {
   confirmedReviewGitSettings,
-  defaultReviewGitSettings,
-  reviewGitPullStrategy,
   reviewGitSettingsBlock,
-  reviewGitSettingsKept,
   reviewGitSettingsSaveMessage,
-  reviewGitSettingsTrustBlock,
   reviewGitSettingsView,
   shownReviewGitSettings,
   supportingFilesApart,
@@ -20,32 +16,10 @@ const settings = {
   archiveDeleteLocalBranch: true,
   archiveDeleteRemoteBranch: true,
 } as const;
-const configured = { kind: 'configured', revision: 3, settings } as const;
-const sent = {
-  pullStrategy: 'merge',
-  collapseSpecs: false,
-  archiveDeleteWorktree: true,
-  archiveDeleteLocalBranch: false,
-  archiveDeleteRemoteBranch: false,
-} as const;
+const saved = { revision: 3, settings } as const;
 const offline = new ConnectionError({ message: 'The computer is offline.' });
 const unreadable =
   'Changes & Git settings could not be read. The computer is offline.';
-
-it('allows first-use Pull with merge and honors a configured strategy only while readable', () => {
-  expect(defaultReviewGitSettings).toEqual({
-    pullStrategy: 'merge',
-    collapseSpecs: true,
-    archiveDeleteWorktree: true,
-    archiveDeleteLocalBranch: true,
-    archiveDeleteRemoteBranch: false,
-  });
-  expect({
-    firstUse: reviewGitPullStrategy({ kind: 'unconfigured' }),
-    configured: reviewGitPullStrategy({ ...configured, unreadable: undefined }),
-    offline: reviewGitPullStrategy({ ...configured, unreadable }),
-  }).toEqual({ firstUse: 'merge', configured: 'rebase', offline: undefined });
-});
 
 it.each([
   {
@@ -67,30 +41,9 @@ it.each([
     shown: undefined,
   },
   {
-    state: 'a computer with no settings yet',
-    read: { confirmed: { kind: 'unconfigured' }, failure: undefined },
-    view: { kind: 'unconfigured' },
-    usable: undefined,
-    block: 'Choose Changes & Git settings for this computer in Settings first.',
-    apart: true,
-    shown: defaultReviewGitSettings,
-  },
-  {
-    state: 'an unconfigured computer that stopped answering',
-    read: {
-      confirmed: { kind: 'unconfigured' },
-      failure: { error: offline },
-    },
-    view: { kind: 'unreadable', message: unreadable },
-    usable: undefined,
-    block: unreadable,
-    apart: true,
-    shown: undefined,
-  },
-  {
     state: 'confirmed settings',
-    read: { confirmed: configured, failure: undefined },
-    view: { ...configured, unreadable: undefined },
+    read: { confirmed: saved, failure: undefined },
+    view: { kind: 'ready', ...saved, unreadable: undefined },
     usable: settings,
     block: undefined,
     apart: false,
@@ -98,8 +51,8 @@ it.each([
   },
   {
     state: 'confirmed settings that could not be read again',
-    read: { confirmed: configured, failure: { error: offline } },
-    view: { ...configured, unreadable },
+    read: { confirmed: saved, failure: { error: offline } },
+    view: { kind: 'ready', ...saved, unreadable },
     usable: undefined,
     block: unreadable,
     apart: false,
@@ -131,35 +84,3 @@ it('explains a refused save with the computer’s reason', () => {
     'Changes & Git settings could not be saved. Try again.',
   );
 });
-
-it.each([
-  { state: 'the computer took these settings', answer: sent, kept: false },
-  {
-    state: 'the computer already had other settings',
-    answer: { ...sent, collapseSpecs: true },
-    kept: true,
-  },
-] as const)('$state: says whether they were used', ({ answer, kept }) => {
-  expect(reviewGitSettingsKept(sent, answer)).toBe(kept);
-});
-
-it.each([
-  { state: 'a device the computer trusts', canChange: true, block: undefined },
-  {
-    state: 'trust not known yet or its refresh failed',
-    canChange: undefined,
-    block:
-      'Device trust could not be confirmed. Check again before changing Changes & Git settings.',
-  },
-  {
-    state: 'a device the computer does not trust',
-    canChange: false,
-    block:
-      'An owner must trust this device on the computer that runs Porcelain before it can change Changes & Git settings.',
-  },
-] as const)(
-  '$state: explains why it cannot choose settings',
-  ({ canChange, block }) => {
-    expect(reviewGitSettingsTrustBlock(canChange)).toBe(block);
-  },
-);

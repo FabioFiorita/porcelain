@@ -12,14 +12,10 @@ import {
   confirmedReviewGitSettings,
   shownReviewGitSettings,
 } from '../rules/review-git-settings.ts';
-import {
-  readReviewGitSettingsView,
-  reviewGitSettingsTrust,
-} from './review-git-settings.ts';
+import { readReviewGitSettingsView } from './review-git-settings.ts';
 
 const create = clientFixtures();
 const saved = {
-  kind: 'configured',
   revision: 1,
   settings: {
     pullStrategy: 'rebase',
@@ -64,8 +60,8 @@ it('keeps each computer’s confirmed settings visible while switching back refr
   const otherView = readReviewGitSettingsView(other.connection);
   const stopFirst = registry.mount(firstView);
   expect(
-    await nextView(registry, firstView, (view) => view.kind === 'configured'),
-  ).toEqual({ ...saved, unreadable: undefined });
+    await nextView(registry, firstView, (view) => view.kind === 'ready'),
+  ).toEqual({ kind: 'ready', ...saved, unreadable: undefined });
   stopFirst();
   await idleClientAtoms(registry);
   first.connection.runtime.runSync(
@@ -77,24 +73,26 @@ it('keeps each computer’s confirmed settings visible while switching back refr
   expect(reads).toBe(1);
   const stopOther = registry.mount(otherView);
   expect(
-    await nextView(registry, otherView, (view) => view.kind === 'configured'),
-  ).toEqual({ ...otherSaved, unreadable: undefined });
+    await nextView(registry, otherView, (view) => view.kind === 'ready'),
+  ).toEqual({ kind: 'ready', ...otherSaved, unreadable: undefined });
   stopOther();
   await idleClientAtoms(registry);
   const stop = registry.mount(firstView);
   try {
     await started.promise;
     expect(registry.get(firstView)).toEqual({
+      kind: 'ready',
       ...saved,
       unreadable: undefined,
     });
     const refreshed = nextView(
       registry,
       firstView,
-      (view) => view.kind === 'configured' && view.revision === 2,
+      (view) => view.kind === 'ready' && view.revision === 2,
     );
     held.resolve(Response.json({ ...saved, revision: 2 }));
     expect(await refreshed).toEqual({
+      kind: 'ready',
       ...saved,
       revision: 2,
       unreadable: undefined,
@@ -102,63 +100,6 @@ it('keeps each computer’s confirmed settings visible while switching back refr
     expect(reads).toBe(2);
   } finally {
     held.resolve(Response.json(saved));
-    stop();
-  }
-});
-
-it('does not check update permissions for configured settings but still checks them before first-use import', async () => {
-  const requests: string[] = [];
-  let configured = true;
-  const subject = create((path) => {
-    requests.push(path);
-    return Promise.resolve(
-      Response.json(
-        path === '/api/review-git-settings'
-          ? configured
-            ? saved
-            : { kind: 'unconfigured' }
-          : {
-              managed: true,
-              available: false,
-              version: '1.0.0',
-              latest: null,
-              last: null,
-              running: false,
-              canUpdate: false,
-            },
-      ),
-    );
-  });
-  const registry = subject.registry;
-  const view = readReviewGitSettingsView(subject.connection);
-  const trust = reviewGitSettingsTrust(subject.connection);
-  const stop = registry.mount(trust);
-  try {
-    await nextView(registry, view, (value) => value.kind === 'configured');
-    expect(registry.get(trust)).toBeUndefined();
-    expect(requests).toEqual(['/api/review-git-settings']);
-    configured = false;
-    subject.connection.runtime.runSync(
-      Reactivity.invalidate([
-        queryKeys.reviewGitSettings(subject.connection.environmentId),
-      ]),
-    );
-    const blocked = await Effect.runPromise(
-      AtomRegistry.toStream(registry, trust).pipe(
-        Stream.filter((value) => value?.includes('owner must trust') === true),
-        Stream.take(1),
-        Stream.runHead,
-      ),
-    );
-    expect(Option.getOrThrow(blocked)).toBe(
-      'An owner must trust this device on the computer that runs Porcelain before it can change Changes & Git settings.',
-    );
-    expect(requests).toEqual([
-      '/api/review-git-settings',
-      '/api/review-git-settings',
-      '/api/service/update',
-    ]);
-  } finally {
     stop();
   }
 });
@@ -174,12 +115,12 @@ it('a permission failure disables confirmed settings and a recovery read restore
   const view = readReviewGitSettingsView(subject.connection);
   const stop = registry.mount(view);
   try {
-    await nextView(registry, view, (value) => value.kind === 'configured');
+    await nextView(registry, view, (value) => value.kind === 'ready');
     denied = true;
     const failed = nextView(
       registry,
       view,
-      (value) => value.kind === 'configured' && value.unreadable !== undefined,
+      (value) => value.kind === 'ready' && value.unreadable !== undefined,
     );
     subject.connection.runtime.runSync(
       Reactivity.invalidate([
@@ -189,14 +130,14 @@ it('a permission failure disables confirmed settings and a recovery read restore
     const blocked = await failed;
     expect(confirmedReviewGitSettings(blocked)).toBeUndefined();
     expect(blocked).toMatchObject({
-      kind: 'configured',
+      kind: 'ready',
       settings: saved.settings,
     });
     denied = false;
     const recovered = nextView(
       registry,
       view,
-      (value) => value.kind === 'configured' && value.unreadable === undefined,
+      (value) => value.kind === 'ready' && value.unreadable === undefined,
     );
     subject.connection.runtime.runSync(
       Reactivity.invalidate([
@@ -221,11 +162,8 @@ it('previews an archive preference without applying it to actions before confirm
   const stop = registry.mount(view);
   const release = registry.mount(save);
   try {
-    await nextView(registry, view, (value) => value.kind === 'configured');
-    registry.set(save, {
-      kind: 'change',
-      change: { archiveDeleteRemoteBranch: true },
-    });
+    await nextView(registry, view, (value) => value.kind === 'ready');
+    registry.set(save, { archiveDeleteRemoteBranch: true });
     await expect
       .poll(
         () =>

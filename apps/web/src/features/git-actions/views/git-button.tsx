@@ -48,7 +48,7 @@ import {
 import { notify } from '@/shared/views/notify';
 import { useReviewGitSettings } from '@/features/preferences/index';
 import {
-  reviewGitPullStrategy,
+  confirmedReviewGitSettings,
   reviewGitSettingsBlock,
 } from '@porcelain/client/preferences/rules';
 import { useGitMenu, useNetworkMenu } from '../commands/git-menu';
@@ -119,8 +119,8 @@ export function GitButton({
   );
   const refreshLook = useRefreshGitLook(scope, connection);
   const settings = useReviewGitSettings(connection);
-  const pullStrategy = reviewGitPullStrategy(settings);
-  const pullBlock = pullStrategy ? undefined : reviewGitSettingsBlock(settings);
+  const pullStrategy = confirmedReviewGitSettings(settings)?.pullStrategy;
+  const pullBlock = reviewGitSettingsBlock(settings);
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
   const [action, setAction] = useState<GitAction | null>(null);

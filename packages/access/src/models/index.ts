@@ -40,7 +40,6 @@ export type { LiveTickets, RedeemLiveTicketInput } from './live-ticket.ts';
 export type { WaysInCaller } from './ways-in.ts';
 export {
   reviewGitSettingsSchema,
-  type ReviewGitSettings,
   type SaveReviewGitSettingsInput,
 } from './review-git-settings.ts';
 export { environmentIconSchema } from './environment.ts';

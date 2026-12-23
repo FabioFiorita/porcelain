@@ -209,7 +209,14 @@ export function createDemoTransport(): Transport {
       });
     if (path === '/api/review-git-settings' && method === 'GET')
       return json(readReviewGitSettingsResponseSchema, {
-        kind: 'unconfigured',
+        revision: 0,
+        settings: {
+          pullStrategy: 'merge',
+          collapseSpecs: true,
+          archiveDeleteWorktree: true,
+          archiveDeleteLocalBranch: true,
+          archiveDeleteRemoteBranch: false,
+        },
       });
     if (path === '/api/remote-access' || path === '/api/access')
       return refused(403, 'The local demo has no network sharing settings.');
