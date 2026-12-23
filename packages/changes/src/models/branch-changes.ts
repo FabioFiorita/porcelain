@@ -58,8 +58,7 @@ type BranchPatch = { paths: string[]; content: ChangeDiffContent };
 
 export type BranchPatches =
   | { kind: 'missing' }
-  | { kind: 'over-limit' }
-  | { kind: 'within-limit'; patches: BranchPatch[] };
+  | { kind: 'found'; patches: BranchPatch[] };
 
 export type BranchDiffs = {
   diffs: { paths: string[]; content: ChangeDiffContent }[];
