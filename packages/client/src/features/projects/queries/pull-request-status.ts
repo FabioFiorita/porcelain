@@ -57,7 +57,7 @@ export const watchProjectPullStatus = Atom.family(
     connection: RuntimeConnection;
     projectId: string;
     number: number;
-    repository: PullStatus['repository'] | undefined;
+    repository: PullStatus['repository'];
     activity?: PageActivity | undefined;
   }) =>
     clientRuntime(input.connection)

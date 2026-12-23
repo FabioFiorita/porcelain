@@ -304,8 +304,6 @@ export function samePullRepository(
   repository: PullRepository,
 ) {
   return (
-    displayed !== undefined &&
-    repository !== undefined &&
     displayed.owner.toLowerCase() === repository.owner.toLowerCase() &&
     displayed.repo.toLowerCase() === repository.repo.toLowerCase()
   );
@@ -361,7 +359,7 @@ export function editPullRequestCommentDraft(
 
 export function pullRequestCommentBlock(
   draft: PullRequestCommentDraft | undefined,
-  repository: NonNullable<PullRepository>,
+  repository: PullRepository,
 ): string | undefined {
   if (draft && !samePullRepository(draft.repository, repository))
     return 'This draft belongs to a different repository. Copy or clear it before commenting here.';

@@ -25,7 +25,7 @@ import {
   setGitHubAccountRequestSchema,
   readPullRequestResponseSchema,
   readPullChecksResponseSchema,
-  mergePullRequestPayloadSchema,
+  mergePullRequestRequestSchema,
   mergePullRequestResponseSchema,
   readPullStatusResponseSchema,
   projectPullJobParamsSchema,
@@ -36,7 +36,7 @@ import {
   readPullArtifactResponseSchema,
   rerunPullChecksRequestSchema,
   rerunPullChecksResponseSchema,
-  commentOnPullRequestPayloadSchema,
+  commentOnPullRequestRequestSchema,
   commentOnPullRequestResponseSchema,
 } from './pull-requests.ts';
 
@@ -132,7 +132,7 @@ export class PullRequestsApi extends porcelainApi.add(
         {
           disableCodecs: true,
           params: projectPullRequestParamsSchema,
-          payload: mergePullRequestPayloadSchema,
+          payload: mergePullRequestRequestSchema,
           success: mergePullRequestResponseSchema,
           error: [
             httpFailure(ProjectNotFoundError, 'NotFound'),
@@ -205,7 +205,7 @@ export class PullRequestsApi extends porcelainApi.add(
         {
           disableCodecs: true,
           params: projectPullRequestParamsSchema,
-          payload: commentOnPullRequestPayloadSchema,
+          payload: commentOnPullRequestRequestSchema,
           success: commentOnPullRequestResponseSchema,
           error: [
             httpFailure(ProjectNotFoundError, 'NotFound'),

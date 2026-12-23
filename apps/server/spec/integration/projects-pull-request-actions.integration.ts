@@ -161,16 +161,9 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
       ['rerun', { target: failedJobs, headSha: HEAD }],
     ] as const) {
       const path = `${pull}/${action}`;
-      if (action === 'merge')
-        await refusal(
-          path,
-          body,
-          'Update Porcelain on this device and reopen the pull request before merging.',
-        );
-      else
-        expect(
-          (await session.send({ method: 'POST', path, body })).status,
-        ).toBe(400);
+      expect((await session.send({ method: 'POST', path, body })).status).toBe(
+        400,
+      );
       const { headSha: _head, ...selection } = body;
       await refusal(
         path,
@@ -184,11 +177,6 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
       `${pull}/comments`,
       { repository: displayed.repository, comment: draft },
       'This checkout now points to a different GitHub repository. Reopen the pull request before commenting.',
-    );
-    await refusal(
-      `${pull}/comments`,
-      { body: draft },
-      'Update Porcelain on this device before commenting on GitHub.',
     );
     const invalid = await session.send({
       method: 'POST',

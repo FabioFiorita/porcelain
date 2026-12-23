@@ -1,4 +1,3 @@
-import { updatePorcelainOnComputer } from './computer-version.ts';
 import type {
   ReadReviewGitSettingsResponse,
   ReviewGitSettings,
@@ -142,7 +141,7 @@ export function reviewGitSettingsBlock(
     case 'reading':
       return 'Reading Changes & Git settings for this computer…';
     case 'unsupported':
-      return updatePorcelainOnComputer('changes-and-git');
+      return 'Update Porcelain on this computer to use its Changes & Git settings.';
     case 'unreadable':
       return view.message;
     case 'unconfigured':

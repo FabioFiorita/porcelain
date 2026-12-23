@@ -48,7 +48,7 @@ function query<A, E>(
 export const readProjectPullStatus = Atom.family(
   (
     input: PullInput & {
-      repository: PullRequestStatus['repository'] | undefined;
+      repository: PullRequestStatus['repository'];
     },
   ) =>
     query(
