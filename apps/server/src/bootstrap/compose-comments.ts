@@ -7,6 +7,7 @@ import {
   EditDraftCommentService,
   ListCommentedPathsService,
   ListDraftCommentsService,
+  PreparePullRequestReviewService,
   PreviewPullRequestReviewService,
   PublishPullRequestReviewService,
   SaveDraftCommentService,
@@ -81,6 +82,7 @@ export function composeComments(
     EditDraftCommentService.layer,
     ListDraftCommentsService.layer,
     ListCommentedPathsService.layer,
+    PreparePullRequestReviewService.layer,
     PreviewPullRequestReviewService.layer,
     PublishPullRequestReviewService.layer,
   ).pipe(Layer.provideMerge(ports));

@@ -10,6 +10,7 @@ import type {
 import {
   ListCommentedPathsService,
   ListDraftCommentsService,
+  PreparePullRequestReviewService,
   PublishPullRequestReviewService,
 } from '@porcelain/reviews/services';
 import type {
@@ -44,6 +45,7 @@ export class PublishCommentReviewUseCase extends Context.Service<
     PublishCommentReviewUseCase,
     Effect.gen(function* () {
       const access = yield* WorktreeAccess;
+      const prepare = yield* PreparePullRequestReviewService;
       const publish = yield* PublishPullRequestReviewService;
       const events = yield* EventPublisher;
       const capabilities = {
@@ -70,16 +72,15 @@ export class PublishCommentReviewUseCase extends Context.Service<
               branch: view.branch,
               comments: view.comments,
             });
-            const posted = yield* access.reviews(
+            const posted = yield* access.transaction(
               input.worktreeId,
-              'write',
               () =>
                 Effect.gen(function* () {
                   const current = yield* readCommentsView(
                     capabilities,
                     input.worktreeId,
                   );
-                  return yield* publish.execute({
+                  return yield* prepare.execute({
                     worktreeId: input.worktreeId,
                     target:
                       found.kind === 'available'
@@ -89,11 +90,13 @@ export class PublishCommentReviewUseCase extends Context.Service<
                     confirmed: input,
                   });
                 }),
+              (review) => publish.execute(review),
+              () =>
+                events.worktreeChanged({
+                  worktreeId: input.worktreeId,
+                  change: 'comments',
+                }),
             );
-            yield* events.worktreeChanged({
-              worktreeId: input.worktreeId,
-              change: 'comments',
-            });
             const after = yield* readView(input.worktreeId);
             return { url: posted.url, view: after.view };
           },
