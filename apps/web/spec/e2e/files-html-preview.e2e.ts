@@ -274,3 +274,43 @@ test('an unreadable linked HTML page offers Back and Reload', async ({
     }),
   ).toBeVisible();
 });
+
+test('an HTML preview keeps its place when the page is rewritten', async ({
+  pairedPage: page,
+  repo,
+}) => {
+  const write = (heading: string) =>
+    repo.write(
+      'report.html',
+      `<!doctype html><html><body><h1>${heading}</h1><div style="height: 4000px"></div><p>End</p></body></html>`,
+    );
+  const preview = (heading: string) =>
+    Promise.all(
+      page
+        .frames()
+        .map((frame) =>
+          frame
+            .evaluate(
+              (text) =>
+                document.querySelector('h1')?.textContent === text
+                  ? scrollY
+                  : null,
+              heading,
+            )
+            .catch(() => null),
+        ),
+    ).then((places) => places.filter((place) => place !== null));
+  await write('First version');
+  await page.getByRole('button', { name: 'Side panel', exact: true }).click();
+  await page.getByRole('tab', { name: 'Files', exact: true }).click();
+  await page
+    .getByRole('treeitem', { name: 'report.html', exact: true })
+    .click();
+  await expect.poll(() => preview('First version')).toEqual([0]);
+  await page.getByLabel('report.html HTML preview', { exact: true }).hover();
+  await page.mouse.wheel(0, 1200);
+  await expect.poll(() => preview('First version')).toEqual([1200]);
+  await write('Second version');
+  await expect.poll(() => preview('Second version')).toEqual([1200]);
+  await expect.poll(() => preview('First version')).toEqual([]);
+});
