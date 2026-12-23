@@ -20,7 +20,10 @@ message="Production $commit"
 # A binary uploaded by hand has no finished EAS submission; Google Play then refuses its version code as used.
 in_store() {
   local submissions
-  submissions=$(eas submit:list --platform "$PLATFORM" --limit 50 --json --non-interactive) || exit 1
+  submissions=$(eas submit:list --platform "$PLATFORM" --limit 50 --json --non-interactive) || {
+    echo "EAS could not say whether the store has $label \`$1\`. Re-run this job to check again and submit it if needed." >> "$summary"
+    exit 1
+  }
   jq -e --arg build "$1" 'any(.[]; .submittedBuild.id == $build and
     (.status == "FINISHED" or .error.errorCode == "EAS_GOOGLE_PLAY_VERSION_CODE_USED"))' <<< "$submissions" > /dev/null
 }
@@ -44,7 +47,13 @@ if [[ "${FORCE_BUILD:-false}" != true ]]; then
     if [[ -n "$build" ]]; then
       eas update --platform "$PLATFORM" --channel production --environment production --message "$message" --non-interactive
       echo "Published $label OTA for \`$commit\`." >> "$summary"
-      in_store "$build" || submit_to_store "$build"
+      if ! in_store "$build"; then
+        if jq -e --arg build "$build" 'any(.[]; .id == $build and .expirationDate <= (now | todate))' <<< "$matches" > /dev/null; then
+          echo "EAS has no record that the store received $label \`$build\`, and the build has expired, so it can't be submitted. If the store doesn't have it, run \`gh workflow run mobile-delivery.yml --ref $RELEASE_TAG -f force_build=true\`." >> "$summary"
+        else
+          submit_to_store "$build"
+        fi
+      fi
       exit 0
     fi
     if ! jq -e 'any(.[]; .status == "NEW" or .status == "IN_QUEUE" or .status == "IN_PROGRESS")' <<< "$matches" > /dev/null; then
