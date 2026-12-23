@@ -50,8 +50,10 @@ export class RevokeAccessUseCase extends Context.Service<
                 )
                   return { revoked: true, kind: 'grant' as const };
                 if (
-                  (yield* revokeDeviceCapability.execute(input)).kind ===
-                  'revoked'
+                  (yield* revokeDeviceCapability.execute({
+                    id: input.id,
+                    links: 'cancelled',
+                  })).kind === 'revoked'
                 ) {
                   deviceConnectionsCapability.remove({
                     deviceId: input.id,

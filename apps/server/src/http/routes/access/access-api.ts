@@ -22,10 +22,16 @@ import type {
 } from '@porcelain/contracts/access';
 import { type SetRemoteAccessRequest } from '@porcelain/contracts/access';
 import { RequestCaller, RequestConnection } from '@porcelain/contracts/shared';
+import { requestCredential } from '../../hooks/authenticate.ts';
+import {
+  closeOnceAnswered,
+  type DeviceConnectionCloser,
+} from '../../hooks/end-device-access.ts';
+import { RequestContext } from '../../request-context.ts';
+import { type EndDeviceAccessUseCase } from '../../../use-cases/access/end-device-access.ts';
 import type { Context } from 'effect';
 import { Effect, Layer } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
-import { type ClearBrowserSessionUseCase } from '../../../use-cases/access/clear-browser-session.ts';
 import { type IssueLiveTicketUseCase } from '../../../use-cases/access/issue-live-ticket.ts';
 import { type IssuePairingUseCase } from '../../../use-cases/access/issue-pairing.ts';
 import { type ListAccessUseCase } from '../../../use-cases/access/list-access.ts';
@@ -48,8 +54,8 @@ import { type SetWaysInPermissionUseCase } from '../../../use-cases/access/set-w
 import { type StartServiceUpdateUseCase } from '../../../use-cases/access/start-service-update.ts';
 
 type AccessUseCases = {
-  clearBrowserSession: Pick<
-    Context.Service.Shape<typeof ClearBrowserSessionUseCase>,
+  endDeviceAccess: Pick<
+    Context.Service.Shape<typeof EndDeviceAccessUseCase>,
     'execute'
   >;
   issueLiveTicket: Pick<
@@ -250,7 +256,10 @@ function remoteAccessHandlers(useCases: AccessUseCases) {
   };
 }
 
-export function accessRoutes(useCases: AccessUseCases) {
+export function accessRoutes(
+  useCases: AccessUseCases,
+  connections: DeviceConnectionCloser,
+) {
   const administration = administrationHandlers(useCases);
   const remoteAccess = remoteAccessHandlers(useCases);
   const pairedRemoteAccess = HttpApiBuilder.group(
@@ -316,7 +325,17 @@ export function accessRoutes(useCases: AccessUseCases) {
     'browserAccess',
     (handlers) =>
       handlers.handle('clearBrowserSession', () =>
-        useCases.clearBrowserSession.execute(),
+        Effect.gen(function* () {
+          const context = yield* RequestContext;
+          const credential = requestCredential(context);
+          if (!credential) return undefined;
+          closeOnceAnswered(
+            context,
+            connections,
+            yield* useCases.endDeviceAccess.execute({ credential }),
+          );
+          return undefined;
+        }).pipe(Effect.uninterruptible),
       ),
   );
   const pairingHandlers = HttpApiBuilder.group(

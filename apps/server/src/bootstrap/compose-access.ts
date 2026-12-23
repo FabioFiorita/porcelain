@@ -31,7 +31,7 @@ import { ReadReviewGitSettingsUseCase } from '../use-cases/access/read-review-gi
 import { SaveReviewGitSettingsUseCase } from '../use-cases/access/save-review-git-settings.ts';
 import { ReadServiceUpdateUseCase } from '../use-cases/access/read-service-update.ts';
 import { StartServiceUpdateUseCase } from '../use-cases/access/start-service-update.ts';
-import { ClearBrowserSessionUseCase } from '../use-cases/access/clear-browser-session.ts';
+import { EndDeviceAccessUseCase } from '../use-cases/access/end-device-access.ts';
 import { FlushDeviceActivityUseCase } from '../use-cases/access/flush-device-activity.ts';
 import { IssueLiveTicketUseCase } from '../use-cases/access/issue-live-ticket.ts';
 import { IssuePairingUseCase } from '../use-cases/access/issue-pairing.ts';
@@ -81,7 +81,7 @@ export function composeAccess(
     AuthenticateDeviceUseCase.layer,
     IssueLiveTicketUseCase.layer,
     RedeemLiveTicketUseCase.layer,
-    ClearBrowserSessionUseCase.layer,
+    EndDeviceAccessUseCase.layer,
     CheckRequestOriginUseCase.layer,
     IdentifyRequestClientUseCase.layer,
     CheckLocalRequestUseCase.layer,
@@ -125,7 +125,7 @@ export function composeAccess(
         authenticateDevice: yield* AuthenticateDeviceUseCase,
         issueLiveTicket: yield* IssueLiveTicketUseCase,
         redeemLiveTicket: yield* RedeemLiveTicketUseCase,
-        clearBrowserSession: yield* ClearBrowserSessionUseCase,
+        endDeviceAccess: yield* EndDeviceAccessUseCase,
         checkRequestOrigin: yield* CheckRequestOriginUseCase,
         identifyRequestClient: yield* IdentifyRequestClientUseCase,
         checkLocalRequest: yield* CheckLocalRequestUseCase,
@@ -158,7 +158,7 @@ export function composeAccess(
       return {
         ...useCases,
         managedLan,
-        routes: accessRoutes(useCases),
+        routes: accessRoutes(useCases, dependencies.deviceConnections),
       };
     }).pipe(Effect.provideContext(runtime));
   });

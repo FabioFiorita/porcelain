@@ -12,7 +12,12 @@ import { PairingPlatform } from '../ports/pairing-platform.ts';
 import type { Transport } from '../../../shared/api/transport.ts';
 import { AccessStore } from '../store.ts';
 import { remoteLink, type PairingCode } from '../rules/pairing-link.ts';
-import { incompatibleNote, remoteStatus } from '../rules/remotes.ts';
+import {
+  connectionRoutes,
+  incompatibleNote,
+  remoteStatus,
+} from '../rules/remotes.ts';
+import { endAccess } from './end-access.ts';
 import { readRemoteEnvironment } from '../queries/environments.ts';
 import { BootstrapClient } from '../../../shared/api/bootstrap-client.ts';
 
@@ -154,7 +159,14 @@ export const pairEnvironment = Effect.fn('Environments.pairAndSave')(function* (
       }),
     );
   const remote = yield* pairRemote(platform, value, expectedEnvironmentId);
+  const replaced = store.state.value.remotes
+    .filter((entry) => entry.environmentId === remote.environmentId)
+    .flatMap(connectionRoutes)
+    .filter((route) => route.address === remote.address);
   yield* store.save(remote);
+  yield* Effect.forEach(replaced, (route) =>
+    endAccess(remote.environmentId, route, platform.send),
+  );
   return remote;
 });
 

@@ -86,7 +86,7 @@ test('direct detail URLs recover a missing computer and explain the local effect
   ).toBeVisible();
   await page.setViewportSize({ width: 480, height: 800 });
   const explanation = page.getByText(
-    'Removes this computer from this app. Other devices keep their access.',
+    'Removes this computer from this app and ends this app’s access to it. Other devices keep their access.',
     { exact: true },
   );
   await expect(explanation).toBeVisible();
@@ -279,7 +279,7 @@ test('Computers and outage links open the exact computer, saved offline details 
   }
 });
 
-test('forgetting from detail protects an unsavable remote draft and succeeds after discarding it without revoking host access', async ({
+test('forgetting from detail protects an unsavable remote draft and succeeds after discarding it, ending its access there', async ({
   pairedPage: page,
   app,
   remote,
@@ -354,7 +354,11 @@ test('forgetting from detail protects an unsavable remote draft and succeeds aft
   await page.getByRole('button', { name: 'Reload', exact: true }).click();
   await expect(editor).not.toBeAttached();
   await expect(page.getByText(disk.trim(), { exact: true })).toBeVisible();
-  const deviceIds = (await remote.server.devices()).map((device) => device.id);
+  await expect
+    .poll(async () =>
+      (await remote.server.devices()).map((device) => device.label),
+    )
+    .toContain('Remote computer');
   await page
     .getByRole('button', { name: 'Toggle Sidebar', exact: true })
     .click();
@@ -370,9 +374,9 @@ test('forgetting from detail protects an unsavable remote draft and succeeds aft
   ).toHaveCount(1);
   await expect
     .poll(async () =>
-      (await remote.server.devices()).map((device) => device.id),
+      (await remote.server.devices()).map((device) => device.label),
     )
-    .toEqual(deviceIds);
+    .not.toContain('Remote computer');
   await expect
     .poll(async () => (await remote.server.text(readme)).text)
     .toBe(disk);

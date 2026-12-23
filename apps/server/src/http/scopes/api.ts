@@ -16,7 +16,8 @@ import { publicScope, type PublicUseCases } from './public.ts';
 
 export type ApiUseCases = LiveUseCases &
   PairedUseCases &
-  AuthenticateOptions & {
+  AuthenticateOptions &
+  Pick<PublicUseCases, 'deviceConnections'> & {
     access: PublicUseCases['access'] & RequestOriginOptions['access'];
   };
 export function apiScope(options: {

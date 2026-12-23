@@ -5,6 +5,7 @@ export {
   type ConnectionRoute,
   sameRemoteConnection,
   remoteStatusText,
+  ACCESS_LEFT_BEHIND,
   remoteStatusNote,
   remoteWorktreeInterrupted,
   type ReadingConnectionNotice,
