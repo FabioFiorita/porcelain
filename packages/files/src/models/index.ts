@@ -23,4 +23,5 @@ export type {
   WorktreePathsRead,
   WorktreePathsReadInput,
 } from './worktree-paths.ts';
+export type { TextSearchInput, TextSearchRead } from './text-search.ts';
 export type { PreviewFile, ReadPreviewAssetsResult } from './preview.ts';

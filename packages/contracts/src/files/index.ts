@@ -7,6 +7,7 @@ export {
   readPreviewFileQuerySchema,
   PREVIEW_FILE_ROUTE,
   readTextFileResponseSchema,
+  searchTextResponseSchema,
   type EditFileRequest,
   type EditFileResponse,
   type ListDirectoryQuery,
@@ -18,5 +19,7 @@ export {
   type ReadPreviewAssetsRequest,
   type ReadTextFileQuery,
   type ReadTextFileResponse,
+  type SearchTextQuery,
+  type SearchTextResponse,
 } from './files.ts';
 export { FilesApi } from './api.ts';

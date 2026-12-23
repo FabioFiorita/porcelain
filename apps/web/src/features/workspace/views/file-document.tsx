@@ -275,7 +275,12 @@ function ReadableFileDocument({
   const [mode, setMode] = useState<FileDisplayMode>(() =>
     large ? 'source' : defaultFileDisplayMode(kind, preferences),
   );
-  const { active } = interaction;
+  const { active, fileTarget } = interaction;
+  const [openedTarget, setOpenedTarget] = useState<number>();
+  if (fileTarget?.lines && fileTarget.nonce !== openedTarget) {
+    setOpenedTarget(fileTarget.nonce);
+    setMode('source');
+  }
   const [editing, setEditing] = useState(false);
   const [finding, setFinding] = useState<number>();
   const [foundMatch, setFoundMatch] = useState<

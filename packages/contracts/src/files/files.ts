@@ -3,6 +3,8 @@ import { worktreeIdSchema } from '../shared/schema.ts';
 import {
   PATH_LENGTH,
   PREVIEW_ASSETS,
+  SEARCH_LINES,
+  SEARCH_TEXT_LENGTH,
   TEXT_BYTES,
   WORKTREE_PATHS,
 } from '../shared/limits.ts';
@@ -52,6 +54,30 @@ export const listWorktreePathsResponseSchema = Schema.toStandardSchemaV1(
     paths: Schema.Array(Schema.String).check(
       Schema.isMaxLength(WORKTREE_PATHS),
     ),
+  }),
+);
+
+export const searchTextQuerySchema = Schema.Struct({
+  text: Schema.String.check(
+    Schema.isMaxLength(SEARCH_TEXT_LENGTH),
+    Schema.isPattern(/^[^\0\r\n]*\S[^\0\r\n]*$/),
+  ),
+});
+export const searchTextResponseSchema = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    worktreeId: worktreeIdSchema,
+    files: Schema.Array(
+      Schema.Struct({
+        path: Schema.String,
+        lines: Schema.Array(
+          Schema.Struct({
+            line: Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0)),
+            text: Schema.String,
+          }),
+        ),
+      }),
+    ).check(Schema.isMaxLength(SEARCH_LINES)),
+    complete: Schema.Boolean,
   }),
 );
 
@@ -157,6 +183,8 @@ export type ReadPreviewAssetsRequest =
   typeof readPreviewAssetsRequestSchema.Type;
 export type ReadFileAssetResponse = typeof readFileAssetResponseSchema.Type;
 export type ReadTextFileResponse = typeof readTextFileResponseSchema.Type;
+export type SearchTextQuery = typeof searchTextQuerySchema.Type;
+export type SearchTextResponse = typeof searchTextResponseSchema.Type;
 export type ListWorktreePathsResponse =
   typeof listWorktreePathsResponseSchema.Type;
 export type EditFileResponse = typeof editFileResponseSchema.Type;

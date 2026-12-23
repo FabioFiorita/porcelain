@@ -11,6 +11,7 @@ export {
   ReadTextFileOptions,
 } from './file.ts';
 export { WorktreePathsReader } from './worktree-paths-reader.ts';
+export { TextSearcher } from './text-searcher.ts';
 export {
   ReadFileAssetOptions,
   ReadPreviewAssetsOptions,

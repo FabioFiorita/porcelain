@@ -25,6 +25,7 @@ import { filesystemDirectoryReaderLayer } from '../adapters/files/filesystem-dir
 import { filesystemFileWriterLayer } from '../adapters/files/filesystem-file-writer.ts';
 import { gitIgnoredEntriesReaderLayer } from '../adapters/files/git-ignored-entries-reader.ts';
 import { gitWorktreePathsReaderLayer } from '../adapters/files/git-worktree-paths-reader.ts';
+import { gitTextSearcherLayer } from '../adapters/files/git-text-searcher.ts';
 import { filesystemPreviewFileReaderLayer } from '../adapters/files/filesystem-file-reader.ts';
 import { previewFileTickets } from '../http/hooks/preview-file-ticket.ts';
 import { ReadPreviewFileUseCase } from '../use-cases/files/read-preview-file.ts';
@@ -38,6 +39,7 @@ import { ListWorktreePathsUseCase } from '../use-cases/files/list-worktree-paths
 import { ReadFileAssetUseCase } from '../use-cases/files/read-file-asset.ts';
 import { ReadPreviewAssetsUseCase } from '../use-cases/files/read-preview-assets.ts';
 import { ReadTextFileUseCase } from '../use-cases/files/read-text-file.ts';
+import { SearchTextUseCase } from '../use-cases/files/search-text.ts';
 import { type ComposeContext } from './compose-context.ts';
 import { type Shared } from './compose-shared.ts';
 
@@ -86,6 +88,7 @@ export function composeFiles(
     Layer.succeed(EventPublisher, events),
     Layer.succeed(Logger, logger),
     gitWorktreePathsReaderLayer(worktreeAccess, limits.git),
+    gitTextSearcherLayer(worktreeAccess, limits.git),
   );
   const services = Layer.mergeAll(
     WorktreeAccess.layer,
@@ -104,6 +107,7 @@ export function composeFiles(
     ReadPreviewFileUseCase.layer,
     EditFileUseCase.layer,
     ListWorktreePathsUseCase.layer,
+    SearchTextUseCase.layer,
   ).pipe(Layer.provideMerge(services));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(operations);
@@ -116,6 +120,7 @@ export function composeFiles(
         readPreviewFile: yield* ReadPreviewFileUseCase,
         editFile: yield* EditFileUseCase,
         listWorktreePaths: yield* ListWorktreePathsUseCase,
+        searchText: yield* SearchTextUseCase,
       };
       return { routes: filesRoutes(useCases, limits.http, tickets), tickets };
     }).pipe(Effect.provideContext(runtime));
