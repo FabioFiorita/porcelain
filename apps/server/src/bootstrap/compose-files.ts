@@ -19,6 +19,7 @@ import {
   ReadPreviewAssetsService,
   ReadPreviewFileService,
   ReadTextFileService,
+  SearchTextService,
 } from '@porcelain/files/services';
 import { gitDirectoryName, temporaryWriteName } from '@porcelain/kernel/rules';
 import { filesystemDirectoryReaderLayer } from '../adapters/files/filesystem-directory-reader.ts';
@@ -98,6 +99,7 @@ export function composeFiles(
     ReadPreviewFileService.layer,
     EditFileService.layer,
     ListWorktreePathsService.layer,
+    SearchTextService.layer,
   ).pipe(Layer.provideMerge(ports));
   const operations = Layer.mergeAll(
     ListDirectoryUseCase.layer,

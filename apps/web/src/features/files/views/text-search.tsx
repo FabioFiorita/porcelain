@@ -16,8 +16,9 @@ import {
   surfaceErrorMessage,
   type FilesScope,
 } from '@porcelain/client/files/rules';
-import { SEARCH_TEXT_LENGTH } from '@porcelain/contracts/shared';
+import { TEXT_SEARCH_MAX_LENGTH } from '@/config/limits';
 import { useHiddenPaths } from '@/features/projects/index';
+import { TruncatedText } from '@/shared/views/truncated-text';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import type { Connection } from '@/shared/workspace/connection';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
@@ -60,7 +61,7 @@ function TextSearch({ bindPopup, ...props }: Props) {
       <CommandInput
         aria-label="Find text in all files"
         placeholder="Find text in all files"
-        maxLength={SEARCH_TEXT_LENGTH}
+        maxLength={TEXT_SEARCH_MAX_LENGTH}
         onFocus={(event) => event.currentTarget.select()}
       />
       {text === '' ? (
@@ -114,22 +115,28 @@ function FoundText({
         {files.map((file) => (
           <CommandGroup key={file.path} heading={file.path}>
             {file.lines.map((match) => (
-              <CommandItem
+              <TruncatedText
                 key={match.line}
-                value={`${file.path}:${match.line}`}
-                aria-label={`${file.path}, line ${match.line}: ${match.text}`}
-                onSelect={() => {
-                  textSearchOperations.close();
-                  onOpen(file.path, match.line);
-                }}
+                text={match.text}
+                className="font-mono"
+                renderTrigger={(label) => (
+                  <CommandItem
+                    value={`${file.path}:${match.line}`}
+                    aria-label={`${file.path}, line ${match.line}: ${match.text}`}
+                    onSelect={() => {
+                      textSearchOperations.close();
+                      onOpen(file.path, match.line);
+                    }}
+                  >
+                    <span className="w-8 shrink-0 text-right text-muted-foreground tabular-nums">
+                      {match.line}
+                    </span>
+                    {label}
+                  </CommandItem>
+                )}
               >
-                <span className="w-8 shrink-0 text-right text-muted-foreground tabular-nums">
-                  {match.line}
-                </span>
-                <span className="min-w-0 truncate font-mono">
-                  <Highlighted line={match.text} text={text} />
-                </span>
-              </CommandItem>
+                <Highlighted line={match.text} text={text} />
+              </TruncatedText>
             ))}
           </CommandGroup>
         ))}

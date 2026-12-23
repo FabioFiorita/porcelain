@@ -7,7 +7,6 @@ export {
   readPreviewFileQuerySchema,
   PREVIEW_FILE_ROUTE,
   readTextFileResponseSchema,
-  searchTextResponseSchema,
   type EditFileRequest,
   type EditFileResponse,
   type ListDirectoryQuery,

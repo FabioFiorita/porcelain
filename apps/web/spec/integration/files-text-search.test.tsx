@@ -1,5 +1,6 @@
 import { userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
+import { reviewLayout } from './review-layout.ts';
 
 test('text search opens a document at the line that matches', async ({
   render,
@@ -25,11 +26,9 @@ test('text search opens a document at the line that matches', async ({
     .toHaveAttribute('aria-selected', 'true');
   await expect
     .poll(() =>
-      [...document.querySelectorAll('*')].some((element) =>
-        element.shadowRoot?.querySelector(
-          '[data-line="3"][data-selected-line]',
-        ),
+      reviewLayout.highlightedCode(
+        page.getByRole('region', { name: 'Review content', exact: true }),
       ),
     )
-    .toBe(true);
+    .toContain('A Needle in the guide');
 });
