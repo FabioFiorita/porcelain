@@ -20,7 +20,6 @@ import {
   UnidentifiedLocalNetworkError,
   ServiceUpdateNotOfferedError,
   ServiceUpdateRunningError,
-  TooManyPairingAttemptsError,
   TooManyLiveTicketsError,
   UntrustedDeviceError,
   RemoteRouteInUseError,
@@ -260,7 +259,7 @@ const rules: readonly StatusRule[] = [
     message: 'File preference limit reached',
   },
   {
-    errors: [TooManyPairingAttemptsError, TooManyLiveTicketsError],
+    errors: [TooManyLiveTicketsError],
     statusCode: 429,
   },
   {

@@ -12,9 +12,8 @@ import {
 } from '../hooks/browser-credential.ts';
 import {
   pairingResponse,
-  takePairingAttempt,
-  type PairingAttemptOptions,
-} from '../hooks/pairing-attempts.ts';
+  type PairingResponseOptions,
+} from '../hooks/pairing-response.ts';
 import {
   checkRequestOrigin,
   type RequestOriginOptions,
@@ -28,10 +27,10 @@ import {
 import { RequestContext } from '../request-context.ts';
 
 export type PublicUseCases = Pick<
-  PairingAttemptOptions,
+  PairingResponseOptions,
   'deviceConnections'
 > & {
-  access: PairingAttemptOptions['access'] &
+  access: PairingResponseOptions['access'] &
     RequestOriginOptions['access'] & {
       routes: {
         public: HttpApplication;
@@ -88,9 +87,7 @@ export function publicScope(options: {
     application.access.routes.pairing.pipe(
       Layer.provide(
         requestPolicy(
-          checkRequestOrigin(origins, { crossOrigin: 'anyone' }).pipe(
-            Effect.andThen(takePairingAttempt(application)),
-          ),
+          checkRequestOrigin(origins, { crossOrigin: 'anyone' }),
           pairingResponse(application, {
             cookieMaxAgeSeconds:
               options.limits.access.device.cookieMaxAgeSeconds,

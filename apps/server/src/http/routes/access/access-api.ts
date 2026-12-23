@@ -1,4 +1,4 @@
-import { requestBody } from '../../hooks/request-body.ts';
+import { requestBody, requestBodyLimit } from '../../hooks/request-body.ts';
 import { handlerAudit } from '../../diagnostics.ts';
 import {
   PublicAccessApi,
@@ -259,6 +259,7 @@ function remoteAccessHandlers(useCases: AccessUseCases) {
 export function accessRoutes(
   useCases: AccessUseCases,
   connections: DeviceConnectionCloser,
+  limits: { unpairedBodyBytes: number },
 ) {
   const administration = administrationHandlers(useCases);
   const remoteAccess = remoteAccessHandlers(useCases);
@@ -432,11 +433,23 @@ export function accessRoutes(
       Layer.provide(browserHandlers),
       Layer.provide(handlerAudit.layer),
       Layer.provide(requestBody.layer),
+      Layer.provide(
+        requestBodyLimit(
+          BrowserAccessApi.groups.browserAccess.endpoints.clearBrowserSession,
+          limits.unpairedBodyBytes,
+        ),
+      ),
     ),
     pairing: HttpApiBuilder.layer(PairingApi).pipe(
       Layer.provide(pairingHandlers),
       Layer.provide(handlerAudit.layer),
       Layer.provide(requestBody.layer),
+      Layer.provide(
+        requestBodyLimit(
+          PairingApi.groups.pairing.endpoints.redeemPairing,
+          limits.unpairedBodyBytes,
+        ),
+      ),
     ),
     session: HttpApiBuilder.layer(SessionApi).pipe(
       Layer.provide(sessionHandlers),
