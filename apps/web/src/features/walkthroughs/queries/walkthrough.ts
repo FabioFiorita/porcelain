@@ -68,7 +68,7 @@ export function useWalkthroughTabTitle(
   context: ConnectionContext,
 ) {
   const { read } = useWalkthrough(scope, context);
-  return read ? walkthroughTabTitle(read) : 'Review';
+  return read ? walkthroughTabTitle(read) : 'Walkthrough';
 }
 
 export function useWorktreeFirstDocument(

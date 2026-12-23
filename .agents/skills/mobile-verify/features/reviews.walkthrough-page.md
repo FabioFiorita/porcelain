@@ -65,7 +65,7 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 3. `rm "$REPO/.git/porcelain-fake-walkthrough"`. Without leaving, expect "Teach the sample to explain itself", the steps, "0 of N files reviewed" and Start. Read a step to its end and press "Mark 1 file reviewed": back on the list its row has a tick and the count grew.
 4. Commit another change in `$REPO`. Expect "The work changed after this walkthrough’s snapshot. Update to include the latest changes." with Update walkthrough. With `hold`, press it: the page stays with "Writing the walkthrough"; remove the file and the new page arrives.
 5. `printf signed-out > …`, Update walkthrough: the page stays, with "Sign in to Claude again with claude auth login, then try again." and Try again.
-6. `$C walkthrough sample` writes the shared note-search sample for pull request #423. When GitHub reports that pull request with failing checks and review required (see [the pull request page](reviews.pull-request.md)), the line under the title reads "Not ready to merge: 2 checks failing, review required, 1 call open" beside "#423 · Open".
+6. `$C walkthrough sample` writes the shared note-search sample for pull request #423. When GitHub reports that pull request with failing checks and review required (see [the pull request page](reviews.pull-request.md)), the line under the title reads "Not ready to merge: 2 checks failing, review required, 1 decision open" beside "#423 · Open".
 7. Tablet, landscape and portrait: choose steps in the list and read them beside it. Rotate with a step open: the same step stays open.
 
 ## Gotchas

@@ -120,7 +120,7 @@ describe('stopPaths with the branch renames', () => {
 });
 
 describe('walkthroughTabTitle', () => {
-  it('names the window after a written walkthrough, else Review', () => {
+  it('names the window after a written walkthrough, else Walkthrough', () => {
     expect(
       walkthroughTabTitle(
         read(
@@ -134,9 +134,9 @@ describe('walkthroughTabTitle', () => {
         ),
       ),
     ).toBe('Add notes to the sample');
-    expect(walkthroughTabTitle(read(undefined))).toBe('Review');
+    expect(walkthroughTabTitle(read(undefined))).toBe('Walkthrough');
     expect(walkthroughTabTitle(read(run({ status: 'running' })))).toBe(
-      'Review',
+      'Walkthrough',
     );
   });
 });

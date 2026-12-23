@@ -11,7 +11,7 @@ describe('The Walkthrough tab on a phone', () => {
     await show(<WalkthroughTabRoute />);
     await expect
       .element(
-        page.getByText('Not ready to merge: 1 check failing, 1 call open'),
+        page.getByText('Not ready to merge: 1 check failing, 1 decision open'),
       )
       .toBeVisible();
     await expect

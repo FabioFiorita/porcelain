@@ -25,7 +25,7 @@ On Linux the sandboxed server keeps its XDG data home in the instance folder, so
 ### 1. Trash removes the file
 
 1. Navigate to `/`
-   Expect: title "Review — repository".
+   Expect: title "Walkthrough — repository".
 2. Click button `Side panel`
    Expect: dialog "Worktree review".
 3. Click tab `Files`
@@ -60,7 +60,7 @@ Setup: `printf 'Notes to throw away\n' > "$REPO/old-notes.md"` before a full pag
 13. Click button `Side panel`, tab `Files`, then treeitem `old-notes.md`
     Expect: the sheet closes and tab "old-notes.md" is selected.
 14. Click button `Side panel`, tab `Files`, right-click treeitem `old-notes.md`, menuitem `Move to trash`, then the dialog's button `Move to trash`, then press `Escape`
-    Expect: no tab "old-notes.md" remains and tab "Review" is selected.
+    Expect: no tab "old-notes.md" remains and tab "Walkthrough" is selected.
 
 ### Observable proof
 
@@ -70,7 +70,7 @@ Automated coverage: `files-trash.test.tsx`.
 
 ## Gotchas
 
-Trash opens nothing, so the sheet stays open between parts 1 and 2. Do not click "Review" while it is open.
+Trash opens nothing, so the sheet stays open between parts 1 and 2. Do not click "Side panel" while it is open.
 
 - Two elements read "Move to trash": the menu's menuitem and the dialog's button. Keep the role in the address.
 - In part 2 the server checks the disk itself when you confirm, so no watcher delay matters after the `rm`.

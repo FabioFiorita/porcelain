@@ -231,7 +231,7 @@ export const surfaceTitles: Record<Surface, string> = {
 function documentTitle(ref: DocumentRef): string {
   switch (ref.kind) {
     case 'review':
-      return 'Review';
+      return 'Walkthrough';
     case 'all-changes':
       return 'All changes';
     case 'code':

@@ -1,5 +1,7 @@
 import { CopyIcon } from 'lucide-react';
 import {
+  attentionLabel,
+  continuesInStep,
   plainText,
   stepMarkdown,
   stepTurns,
@@ -16,7 +18,7 @@ import {
 import type { FileReview } from '../queries/review';
 import { RichText } from './rich-text';
 import { StepButton } from './step-button';
-import { StepCall } from './walkthrough-decision';
+import { StepCall, StepWarning } from './walkthrough-decision';
 import { WalkthroughPictures } from './walkthrough-evidence';
 import { WalkthroughExcerpt } from './walkthrough-excerpt';
 import { StepFiles } from './walkthrough-files';
@@ -71,6 +73,7 @@ export function WalkthroughStep({
     stopConversations(view, stop.title),
   );
   const title = plainText(stop.title);
+  const decision = stop.attention?.decision;
   return (
     <article
       aria-labelledby="walkthrough-step"
@@ -87,10 +90,25 @@ export function WalkthroughStep({
         <p className="max-w-reading text-prose text-pretty text-foreground-2">
           <RichText text={stop.summary} />
         </p>
+        {decision && (
+          <a
+            href="#walkthrough-call"
+            className="flex max-w-reading items-start gap-1.5 self-start rounded-sm text-ui text-warn hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            onClick={(event) => {
+              event.preventDefault();
+              const call = event.currentTarget
+                .closest('article')
+                ?.querySelector<HTMLElement>('#walkthrough-call');
+              call?.scrollIntoView({ block: 'center' });
+              call?.focus({ preventScroll: true });
+            }}
+          >
+            <span className="shrink-0 font-medium">Your call:</span>
+            <span className="text-pretty">{plainText(decision.question)}</span>
+          </a>
+        )}
       </header>
-      {stop.attention && (
-        <StepCall owner={owner} step={step} attention={stop.attention} />
-      )}
+      {stop.attention && !decision && <StepWarning {...stop.attention} />}
       <WalkthroughPictures
         scope={document.scope}
         context={document.context}
@@ -105,9 +123,19 @@ export function WalkthroughStep({
           title={stop.title}
           excerpt={excerpt}
           turns={onLines[index]!}
+          continues={continuesInStep(content.stops, step, excerpt.path)}
           review={review}
         />
       ))}
+      {decision && stop.attention && (
+        <StepCall
+          owner={owner}
+          step={step}
+          note={stop.attention.note}
+          label={attentionLabel(stop.attention)}
+          decision={decision}
+        />
+      )}
       <StepFiles
         document={document}
         step={step}

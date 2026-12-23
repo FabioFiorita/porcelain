@@ -32,11 +32,11 @@ it('names a walkthrough worktree after its first document until another tab is c
   ).toBe('Add notes — sample');
   expect(
     workspaceTitle({ entry: 'review', surface: undefined, project: 'sample' }),
-  ).toBe('Review — sample');
+  ).toBe('Walkthrough — sample');
 });
 
 it.each(['handoff', 'walkthrough', 'walkthrough-changes', 'review'])(
-  'lands an old %s link on the Review tab',
+  'lands an old %s link on the Walkthrough tab',
   (entry) => {
     expect(parseEntry(entry)).toEqual({ kind: 'review' });
     expect(canonicalEntry(entry)).toBe('review');

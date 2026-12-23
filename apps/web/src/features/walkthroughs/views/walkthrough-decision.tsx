@@ -18,30 +18,47 @@ import { RichText } from './rich-text';
 
 type Target = { owner: ConversationScope; step: number };
 
+export function StepWarning(attention: StepAttention) {
+  return (
+    <p
+      role="note"
+      className="flex max-w-reading items-start gap-2 rounded-lg border border-warn-border bg-warn-soft px-3 py-2 text-ui text-pretty text-foreground-2"
+    >
+      <EyeIcon aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warn" />
+      <span className="min-w-0">
+        <span className="font-medium text-warn">
+          {attentionLabel(attention)}:
+        </span>{' '}
+        <RichText text={attention.note} />
+      </span>
+    </p>
+  );
+}
+
 export function StepCall({
-  attention,
+  label,
+  note,
+  decision,
   ...target
-}: Target & { attention: StepAttention }) {
-  const { decision, note } = attention;
-  const label = attentionLabel(attention);
+}: Target & { label: string; note: string; decision: StepDecision }) {
   return (
     <section
+      id="walkthrough-call"
+      tabIndex={-1}
       aria-label={label}
-      className="flex max-w-reading flex-col gap-2 rounded-lg border border-warn-border bg-warn-soft px-4 py-3"
+      className="flex max-w-reading flex-col gap-2 rounded-lg border border-warn-border bg-warn-soft px-4 py-3 outline-none"
     >
       <p className="flex items-center gap-1.5 text-caption font-medium text-warn">
         <EyeIcon aria-hidden className="size-3.5" />
         {label}
       </p>
-      {decision && (
-        <h3 className="text-card-title font-semibold text-pretty">
-          <RichText text={decision.question} />
-        </h3>
-      )}
+      <h3 className="text-card-title font-semibold text-pretty">
+        <RichText text={decision.question} />
+      </h3>
       <p className="text-ui text-pretty text-foreground-2">
         <RichText text={note} />
       </p>
-      {decision && <Choices {...target} decision={decision} />}
+      <Choices {...target} decision={decision} />
     </section>
   );
 }

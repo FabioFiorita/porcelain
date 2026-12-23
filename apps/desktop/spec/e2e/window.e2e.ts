@@ -318,7 +318,7 @@ test('Quit without saving closes an ordinary unsaved draft after confirmation', 
   const reopenedPage = await reopened.window();
   await expectSmokeProjectSelected(reopenedPage);
   await expect(
-    reopenedPage.getByRole('tab', { name: 'Review', exact: true }),
+    reopenedPage.getByRole('tab', { name: 'Walkthrough', exact: true }),
   ).toBeVisible();
   await openNotes(reopenedPage);
   await expect(

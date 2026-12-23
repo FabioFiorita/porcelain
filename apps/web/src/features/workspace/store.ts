@@ -278,11 +278,15 @@ const reviewPanelOpen = Atom.kvs({
   schema: Schema.Boolean,
   defaultValue: () => true,
 }).pipe(Atom.keepAlive);
-export function useReviewPanelOpen() {
-  return {
-    open: useAtomValue(reviewPanelOpen),
-    setOpen: useAtomSet(reviewPanelOpen),
-  };
+const guidePanelOpen = Atom.kvs({
+  runtime: storageRuntime,
+  key: 'porcelain.review-panel.open-beside-guide',
+  schema: Schema.Boolean,
+  defaultValue: () => false,
+}).pipe(Atom.keepAlive);
+export function useReviewPanelOpen(guided = false) {
+  const panel = guided ? guidePanelOpen : reviewPanelOpen;
+  return { open: useAtomValue(panel), setOpen: useAtomSet(panel) };
 }
 
 export const firstDocumentTitle = Atom.family((_worktreeId: string) =>

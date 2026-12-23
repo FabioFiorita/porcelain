@@ -162,7 +162,7 @@ export function WalkthroughPictures({
           <Picture
             {...source}
             item={picture}
-            className="max-h-96 w-auto max-w-full self-start rounded-md border group-hover:opacity-90"
+            className="max-h-56 w-auto max-w-full self-start rounded-md border group-hover:opacity-90"
           />
           <Caption item={picture} />
         </button>

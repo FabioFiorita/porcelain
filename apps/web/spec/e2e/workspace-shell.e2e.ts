@@ -151,7 +151,7 @@ for (const width of [900, 1100]) {
       name: 'Open documents',
       exact: true,
     });
-    await tabs.getByRole('tab', { name: 'Review', exact: true }).click();
+    await tabs.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
     const list = page.getByRole('button', {
       name: 'Open document list',
       exact: true,
@@ -164,7 +164,7 @@ for (const width of [900, 1100]) {
       ).toBeVisible();
     }
     await expect(
-      page.getByRole('menuitemradio', { name: 'Review', exact: true }),
+      page.getByRole('menuitemradio', { name: 'Walkthrough', exact: true }),
     ).toHaveAttribute('aria-checked', 'true');
     await page
       .getByRole('menuitemradio', { name: paths[0], exact: true })

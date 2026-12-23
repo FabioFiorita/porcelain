@@ -8,6 +8,7 @@ import {
   useComments,
   type LineRange,
 } from '@/features/comments/index';
+import { basename } from '@porcelain/client/changes/rules';
 import type { DraftComment } from '@porcelain/client/comments/rules';
 import {
   excerptLines,
@@ -191,6 +192,7 @@ function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
         themeType: dark ? 'dark' : 'light',
         overflow: preferences.lineOverflow,
         disableFileHeader: true,
+        hunkSeparators: 'simple',
         unsafeCSS: `${PIERRE_SURFACE_CSS}${PIERRE_COMMENT_CSS}${PIERRE_TOKEN_WRAP_CSS}`,
         diffStyle: 'unified',
         enableGutterUtility: true,
@@ -207,10 +209,11 @@ type ExcerptProps = {
   excerpt: Excerpt;
   turns: readonly LineTurn[];
   review: FileReview;
+  continues: string | undefined;
 };
 
 export function WalkthroughExcerpt(props: ExcerptProps) {
-  const { excerpt, document, review } = props;
+  const { excerpt, document, review, continues } = props;
   const cited = useCitedFiles(document);
   return (
     <figure className="flex min-w-0 flex-col gap-2">
@@ -221,12 +224,15 @@ export function WalkthroughExcerpt(props: ExcerptProps) {
       )}
       <div className="min-w-0 overflow-hidden rounded-lg border">
         <div className="flex min-h-9 min-w-0 items-center gap-2 border-b bg-muted/50 pr-1.5 pl-3 text-caption">
+          <span className="min-w-0 shrink truncate font-mono font-medium">
+            {basename(excerpt.path)}
+          </span>
           <TruncatedText
-            className="min-w-0 font-mono font-medium"
-            text={excerpt.path}
+            className="min-w-0 shrink-[99] text-muted-foreground"
+            text={excerpt.path.split('/').slice(0, -1).join('/')}
           />
           <span className="shrink-0 text-muted-foreground tabular-nums">
-            {excerptLines(excerpt)}
+            {[excerptLines(excerpt), continues].filter(Boolean).join(' · ')}
           </span>
           <Button
             size="sm"

@@ -21,6 +21,7 @@ export {
 } from './walkthrough.ts';
 export {
   attentionLabel,
+  callDecision,
   callState,
   decidedOption,
   DECIDING,
@@ -37,7 +38,12 @@ export {
   readingSchema,
   type WalkthroughReading,
 } from './reading.ts';
-export { excerptLines, nextStepLabel, stepFilesLabel } from './step.ts';
+export {
+  continuesInStep,
+  excerptLines,
+  nextStepLabel,
+  stepFilesLabel,
+} from './step.ts';
 export {
   closingFiles,
   reviewFilesLabel,

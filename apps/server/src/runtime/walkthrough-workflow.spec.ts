@@ -311,7 +311,7 @@ it.each(['signed_out', 'other'] as const)(
     await writeFile(
       command,
       '#!/usr/bin/env node\n' +
-        `const fs = require('fs'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', 'written\\n'); console.log(JSON.stringify({type:'result',session_id:args[args.indexOf('--session-id') + 1],structured_output:{title:'A small change',summary:'The retry finished.',stops:[]}}));`,
+        `const fs = require('fs'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', 'written\\n'); console.log(JSON.stringify({type:'result',session_id:args[args.indexOf('--session-id') + 1],structured_output:{title:'A small change',summary:'The retry finished.',stops:[{title:'One step',summary:'Why.',attention:null,pictures:[],excerpts:[],files:[]}]}}));`,
       { mode: 0o700 },
     );
     const runtime = ManagedRuntime.make(

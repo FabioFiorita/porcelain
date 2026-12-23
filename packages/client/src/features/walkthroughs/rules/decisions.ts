@@ -12,15 +12,15 @@ type Recorded = {
 };
 
 const ATTENTION_LABELS: Record<StepAttention['kind'], string> = {
-  tradeoff: 'A tradeoff to weigh',
-  contract: 'A contract to check',
-  product: 'A product call',
-  risk: 'A risk to judge',
-  accessibility: 'An accessibility call',
+  tradeoff: 'Tradeoff',
+  contract: 'Contract',
+  product: 'Product',
+  risk: 'Risk',
+  accessibility: 'Accessibility',
 };
 
-export const attentionLabel = ({ kind, decision }: StepAttention) =>
-  decision ? `Your call · ${ATTENTION_LABELS[kind]}` : ATTENTION_LABELS[kind];
+export const attentionLabel = ({ kind }: StepAttention) =>
+  ATTENTION_LABELS[kind];
 
 export const NEEDS_A_COMMIT =
   'Needs a new commit: this change does not do this yet.';

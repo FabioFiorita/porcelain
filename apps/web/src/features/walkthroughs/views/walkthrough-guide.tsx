@@ -92,6 +92,7 @@ export function WalkthroughGuide({
   run,
   content,
   about,
+  source,
   banner,
   review,
   steps,
@@ -102,6 +103,7 @@ export function WalkthroughGuide({
   run: WalkthroughRun;
   content: WalkthroughContent;
   about: ReactNode;
+  source: ReactNode;
   banner: ReactNode;
   review: FileReview;
   steps: readonly ReviewCode[];
@@ -221,7 +223,7 @@ export function WalkthroughGuide({
           />
         </span>
       </div>
-      <aside className="flex min-w-0 flex-col gap-5 pt-5 @min-[56rem]:sticky @min-[56rem]:top-0 @min-[56rem]:col-start-1 @min-[56rem]:row-span-2 @min-[56rem]:row-start-1 @min-[56rem]:max-h-[calc(100dvh-7rem)] @min-[56rem]:self-start @min-[56rem]:overflow-y-auto @min-[56rem]:pb-5">
+      <aside className="-mx-2 flex min-w-0 flex-col gap-5 px-2 pt-5 @min-[56rem]:sticky @min-[56rem]:top-0 @min-[56rem]:col-start-1 @min-[56rem]:row-span-2 @min-[56rem]:row-start-1 @min-[56rem]:max-h-[calc(100dvh-7rem)] @min-[56rem]:self-start @min-[56rem]:overflow-y-auto @min-[56rem]:pb-5">
         <div className={cn(step > 1 && 'hidden @min-[56rem]:block')}>
           {about}
         </div>
@@ -239,6 +241,7 @@ export function WalkthroughGuide({
             owner={{ ...document, run }}
             onSelect={goTo}
           />
+          <div className="border-t pt-3">{source}</div>
         </div>
       </aside>
       <div className="flex min-w-0 flex-col gap-6 pt-6 @min-[56rem]:col-start-2 @min-[56rem]:row-start-2">
@@ -250,7 +253,7 @@ export function WalkthroughGuide({
         >
           {stepView(step)}
           {(next || files.left > 0) && (
-            <footer className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t pt-4">
+            <footer className="sticky bottom-0 z-10 -mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t bg-card py-3">
               {next && (
                 <p className="min-w-0 flex-1 text-ui text-muted-foreground">
                   {next}

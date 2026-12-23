@@ -89,6 +89,7 @@ export function StepExcerpt({
   excerpt,
   section,
   turns,
+  continues,
   review,
   marking,
   opening,
@@ -99,6 +100,7 @@ export function StepExcerpt({
   excerpt: WalkthroughExcerpt;
   section: string;
   turns: readonly LineTurn[];
+  continues: string | undefined;
   review: GuideReview;
   marking: Marking;
   opening: FileOpening;
@@ -116,7 +118,7 @@ export function StepExcerpt({
             size="compact"
             title={heading.title}
             titleNumberOfLines={1}
-            description={[heading.subtitle, excerptLines(excerpt)]
+            description={[heading.subtitle, excerptLines(excerpt), continues]
               .filter(Boolean)
               .join(' · ')}
             descriptionNumberOfLines={1}

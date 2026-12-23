@@ -15,7 +15,7 @@ Preconditions: [surface baseline](README.md).
 None before driving; the disk write happens between steps 6 and 7.
 
 1. Navigate to `/`
-   Expect: title "Review — repository".
+   Expect: title "Walkthrough — repository".
 2. Click button `Side panel`
    Expect: dialog "Worktree review" with tab "Files".
 3. Click tab `Files`

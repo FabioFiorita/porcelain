@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { commentsAt } from '@porcelain/client/comments/rules';
 import {
+  continuesInStep,
   nextStepLabel,
   plainText,
   reviewFilesLabel,
@@ -118,6 +119,10 @@ export function WalkthroughStep({
   const next = nextStepLabel(content.stops, step);
   const left = review.steps[step - 1]?.left ?? 0;
   const leave = next ? onNext : onDone;
+  const decision = stop.attention?.decision;
+  const call = stop.attention ? (
+    <StepCall owner={owner} step={step} attention={stop.attention} />
+  ) : null;
   return (
     <Column
       place={page}
@@ -128,10 +133,16 @@ export function WalkthroughStep({
           <Box gap={2}>
             <RichText text={stop.title} variant="title" />
             <RichText text={stop.summary} />
+            {decision ? (
+              <Text variant="secondary" tone="warn">
+                <Text variant="secondary" tone="warn" weight="medium">
+                  Your call:
+                </Text>{' '}
+                {plainText(decision.question)}
+              </Text>
+            ) : null}
           </Box>
-          {stop.attention ? (
-            <StepCall owner={owner} step={step} attention={stop.attention} />
-          ) : null}
+          {decision ? null : call}
           <StepPictures
             workspace={workspace}
             run={run}
@@ -147,11 +158,13 @@ export function WalkthroughStep({
               excerpt={excerpt}
               section={String(index)}
               turns={onLines[index]!}
+              continues={continuesInStep(content.stops, step, excerpt.path)}
               review={review}
               marking={marking}
               opening={opening}
             />
           ))}
+          {decision ? call : null}
           <StepFiles
             groups={stop.files}
             opening={opening}

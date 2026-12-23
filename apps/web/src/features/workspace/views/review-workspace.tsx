@@ -114,7 +114,9 @@ export function ReviewWorkspace({
   changesNavigation,
   firstDocument,
 }: ReviewWorkspaceProps) {
-  const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen();
+  const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen(
+    firstDocument.guided,
+  );
   const [commentsOpen, setCommentsOpen] = useCommentList(worktree.id);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sheetReturnsFocus, setSheetReturnsFocus] = useState(true);

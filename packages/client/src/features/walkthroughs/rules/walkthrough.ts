@@ -193,7 +193,7 @@ export function walkthroughTabTitle(read: WalkthroughRead) {
   const phase = walkthroughPhase(read);
   return phase.kind === 'ready'
     ? plainText(phase.content.title).replace(/\.$/, '')
-    : 'Review';
+    : 'Walkthrough';
 }
 
 export function plainText(text: string) {

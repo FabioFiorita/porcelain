@@ -10,21 +10,7 @@ import { useWalkthroughPull } from '../queries/pull';
 import { RichText } from './rich-text';
 import { WalkthroughStanding } from './walkthrough-standing';
 
-export function WalkthroughAbout({
-  document,
-  run,
-  content,
-  model,
-  controls,
-}: {
-  document: DocumentProps;
-  run: WalkthroughRun;
-  content: WalkthroughContent;
-  model: string;
-  controls: ReactNode;
-}) {
-  const pull = useWalkthroughPull(document, run);
-  const evidence = walkthroughEvidenceNotice(run);
+export function WalkthroughAbout({ content }: { content: WalkthroughContent }) {
   return (
     <header className="flex flex-col gap-3">
       <h1 className="max-w-reading text-section font-semibold text-pretty">
@@ -44,17 +30,36 @@ export function WalkthroughAbout({
           <RichText text={text} />
         </p>
       ))}
+    </header>
+  );
+}
+
+export function WalkthroughSource({
+  document,
+  run,
+  content,
+  model,
+  controls,
+}: {
+  document: DocumentProps;
+  run: WalkthroughRun;
+  content: WalkthroughContent;
+  model: string;
+  controls: ReactNode;
+}) {
+  const pull = useWalkthroughPull(document, run);
+  const evidence = walkthroughEvidenceNotice(run);
+  return (
+    <footer className="flex flex-col items-start gap-2 text-caption text-muted-foreground">
       <WalkthroughStanding
         document={document}
         run={run}
         content={content}
         pull={pull}
       />
-      <div className="flex flex-col items-start gap-1 text-caption text-muted-foreground">
-        <p className="text-pretty">{walkthroughMeta(run, model)}</p>
-        {evidence && <p className="text-pretty">{evidence}</p>}
-        {controls && <div className="-ml-2">{controls}</div>}
-      </div>
-    </header>
+      <p className="text-pretty">{walkthroughMeta(run, model)}</p>
+      {evidence && <p className="text-pretty">{evidence}</p>}
+      {controls}
+    </footer>
   );
 }

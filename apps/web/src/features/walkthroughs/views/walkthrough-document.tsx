@@ -31,7 +31,7 @@ import { useStartWalkthrough } from '../commands/start-walkthrough';
 import { useWalkthrough, useWalkthroughActivity } from '../queries/walkthrough';
 import { fileReview } from '../queries/review';
 import { useWalkthroughWriter } from '../queries/writer';
-import { WalkthroughAbout } from './walkthrough-about';
+import { WalkthroughAbout, WalkthroughSource } from './walkthrough-about';
 import { WalkthroughEnd } from './walkthrough-end';
 import { WalkthroughGuide } from './walkthrough-guide';
 import { WalkthroughStep } from './walkthrough-step';
@@ -110,8 +110,9 @@ function Written({
       document={props}
       run={run}
       content={content}
-      about={
-        <WalkthroughAbout
+      about={<WalkthroughAbout content={content} />}
+      source={
+        <WalkthroughSource
           document={props}
           run={run}
           content={content}

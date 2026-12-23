@@ -392,9 +392,11 @@ it('uses only the Codex final answer despite progress messages', async ({
   });
   expect(result).toMatchObject({
     _tag: 'Success',
-    success: { content: { title: 'A small change' } },
+    success: {
+      content: { title: 'A small change' },
+      sessionId: 'codex-session',
+    },
   });
-  expect(test.sessions).toEqual(['codex-session']);
   const calls = await readFile(join(test.folder, 'calls'), 'utf8');
   expect(calls).toContain('read-only');
   expect(calls).toContain('sandbox_mode=');
@@ -472,7 +474,6 @@ it.each([
         inheritedNotifier: false,
       },
     ]);
-    expect(test.sessions).toEqual(['codex-session']);
   },
 );
 it('disables every effective Codex MCP server, including managed configuration', async ({
@@ -619,9 +620,11 @@ it('does not run a configured Codex notify command outside the worktree', async 
     await test.result({ provider: 'codex', model: 'gpt-5.5', effort: 'high' }),
   ).toMatchObject({
     _tag: 'Success',
-    success: { content: { title: 'A small change' } },
+    success: {
+      content: { title: 'A small change' },
+      sessionId: 'codex-session',
+    },
   });
-  expect(test.sessions).toEqual(['codex-session']);
   expect(await readdir(notifications)).toEqual([]);
 });
 it('surfaces a missing executable as agent not installed', async ({

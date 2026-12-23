@@ -154,8 +154,8 @@ const sampleContent: WalkthroughContent = {
   version: 2,
   facts: [
     {
-      title: 'Already inside #12',
-      text: '#12 is “Search inside notes”. Merging that one brings all of this in too.',
+      title: 'Already inside #12.',
+      text: 'Merging “Search inside notes” brings all of this in too.',
     },
   ],
   stops: sampleWalkthroughDraft.stops.map(({ attention, ...stop }) => ({

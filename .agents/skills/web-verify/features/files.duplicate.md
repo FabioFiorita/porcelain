@@ -21,7 +21,7 @@ printf 'Notes to copy\n' > "$REPO/notes.md"
 ```
 
 1. Navigate to `/`
-   Expect: title "Review — repository".
+   Expect: title "Walkthrough — repository".
 2. Click button `Side panel`
    Expect: dialog "Worktree review".
 3. Click tab `Files`

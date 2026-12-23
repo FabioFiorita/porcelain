@@ -10,7 +10,7 @@ test('an unwritten walkthrough offers one action: checking writers until one is 
   await repo.write('notes.md', 'A change to explain\n');
   const app = await render.route('/');
   const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await expect
     .element(
       page.getByText(
@@ -136,7 +136,7 @@ test('an unavailable project override opens its own settings and clearing it ena
   });
   const app = await render.route('/');
   const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await expect
     .element(
       page.getByText('Codex / removed-model · high is unavailable.', {
@@ -203,7 +203,7 @@ test('hides Write and disables Save until the saved effort is changed', async ({
   });
   await codingTool.codexEffort(false);
   const { page } = await render.route('/');
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   const write = page.getByRole('button', {
     name: 'Write walkthrough',
     exact: true,

@@ -18,7 +18,7 @@ None before a full page load: every disk write below happens while the page is o
 ### 1. An open file rewritten on disk shows the new text
 
 1. Navigate to `/`
-   Expect: title "Review — repository".
+   Expect: title "Walkthrough — repository".
 2. Click button `Side panel`
    Expect: tabs "Files", "Changes" [selected], "History".
 3. Click tab `Files`
@@ -72,7 +72,7 @@ Automated coverage: `changes-live-update.test.tsx`, `files-disk-refresh.test.tsx
 ## Gotchas
 
 - Wait for changed content/tree after each write. A changed README click opens its diff; context menu Open file opens text.
-- Match the exact sidebar tab "Changes" inside the Review sidebar; the document tab is "Review". Restore rewritten README; live-note.md is removed in the recipe.
+- Match the exact sidebar tab "Changes" inside the Review sidebar; the document tab is "Walkthrough". Restore rewritten README; live-note.md is removed in the recipe.
 
 ## Diff reading place
 

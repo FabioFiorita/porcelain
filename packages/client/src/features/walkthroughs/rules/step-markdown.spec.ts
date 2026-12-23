@@ -75,7 +75,7 @@ On \`feature/i18n\` (pull request #12), compared with \`main\`, head commit \`${
 
 Summary rules now call \`t()\` with ICU arguments.
 
-## Your call · A contract to check
+## Contract
 
 **Do we accept a global \`t()\` in shared domain code?**
 

@@ -2,7 +2,7 @@ import type {
   WalkthroughExcerpt,
   WalkthroughStop,
 } from '@porcelain/contracts/walkthroughs';
-import { plainText } from './walkthrough.ts';
+import { plainText, stopPaths } from './walkthrough.ts';
 
 export type WalkthroughPicture = WalkthroughStop['pictures'][number];
 
@@ -26,4 +26,13 @@ export function stepFilesLabel(count: number) {
 export function nextStepLabel(stops: readonly WalkthroughStop[], step: number) {
   const next = stops[step];
   return next && `Next: ${plainText(next.title)}`;
+}
+
+export function continuesInStep(
+  stops: readonly WalkthroughStop[],
+  step: number,
+  path: string,
+) {
+  const later = stops.findLastIndex((stop) => stopPaths(stop).includes(path));
+  return later + 1 > step ? `Continues in step ${later + 1}` : undefined;
 }

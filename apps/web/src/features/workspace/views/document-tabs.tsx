@@ -85,8 +85,8 @@ function describeTab(key: string) {
     case 'review':
       return {
         Icon: ListChecksIcon,
-        title: 'Review',
-        hint: "The branch's review",
+        title: 'Walkthrough',
+        hint: 'What changed, one step at a time',
       };
     case 'all-changes':
       return {

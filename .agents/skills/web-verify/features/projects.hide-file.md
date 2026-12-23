@@ -20,7 +20,7 @@ the sample's `README.md` is the file to hide.
 ### Hide README.md
 
 1. Navigate to `/`
-   Expect: title "Review — repository"; button "Side panel".
+   Expect: title "Walkthrough — repository"; button "Side panel".
 2. Click button `Side panel`
    Expect: the review sheet (dialog "Worktree review") with tabs "Files", "Changes", "History".
 3. Click tab `Files`

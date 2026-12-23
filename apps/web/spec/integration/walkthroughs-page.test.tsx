@@ -26,12 +26,12 @@ test('a developer writes a walkthrough, watches it run and reads each step with 
   const page = app.page;
 
   await expect
-    .element(page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toHaveAttribute('aria-selected', 'true');
   await expect
     .element(page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .not.toBeInTheDocument();
-  await expect.poll(() => app.title()).toMatch(/^Review — /);
+  await expect.poll(() => app.title()).toMatch(/^Walkthrough — /);
   await expect
     .element(
       page.getByRole('heading', { name: 'Changes to review', exact: true }),
@@ -152,7 +152,7 @@ test('local edits group by step, and files the walkthrough never read stand apar
   await codingTool.install();
   const app = await render.route('/');
   const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await page
     .getByRole('button', { name: 'Write walkthrough', exact: true })
     .click();
@@ -195,7 +195,7 @@ test('tests outside the walkthrough get their own list', async ({
   await codingTool.install();
   const app = await render.route('/');
   const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await page
     .getByRole('button', { name: 'Write walkthrough', exact: true })
     .click();
@@ -233,7 +233,7 @@ test('a later commit lists its file outside the steps, and a refused Update says
   await codingTool.install();
   const app = await render.route('/');
   const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await page
     .getByRole('button', { name: 'Write walkthrough', exact: true })
     .click();
@@ -303,7 +303,7 @@ test('a commit marks the walkthrough out of date and Update writes it again', as
   await codingTool.install();
   const app = await render.route('/');
   const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await page
     .getByRole('button', { name: 'Write walkthrough', exact: true })
     .click();
@@ -380,7 +380,7 @@ test('a signed-out writer names the sign-in command and Try again runs it again'
   await repo.write(SCENARIO, 'signed-out');
   const app = await render.route('/');
   const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await page
     .getByRole('button', { name: 'Write walkthrough', exact: true })
     .click();
@@ -422,7 +422,7 @@ test('uncommitted-only work opens the review with its diffs and stays fresh when
   const app = await render.route('/?base=refs%2Fheads%2Fworking-base');
   const page = app.page;
   await expect
-    .element(page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toHaveAttribute('aria-selected', 'true');
   await expect
     .element(
@@ -539,7 +539,7 @@ for (const state of ['uncommitted', 'mixed', 'committed'] as const) {
     await codingTool.install();
     const app = await render.route('/?base=refs%2Fheads%2Fcode-base');
     const page = app.page;
-    await page.getByRole('tab', { name: 'Review', exact: true }).click();
+    await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
     await page
       .getByRole('button', { name: 'Write walkthrough', exact: true })
       .click();
@@ -605,7 +605,7 @@ for (const state of ['uncommitted', 'mixed', 'committed'] as const) {
     await repo.write(SCENARIO, 'grouped');
     const app = await render.route('/?base=refs%2Fheads%2Freview-base');
     const page = app.page;
-    await page.getByRole('tab', { name: 'Review', exact: true }).click();
+    await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
     await page
       .getByRole('button', { name: 'Write walkthrough', exact: true })
       .click();
@@ -640,7 +640,7 @@ for (const state of ['uncommitted', 'mixed', 'committed'] as const) {
         )
         .toEqual(['zebra.md']);
     }
-    await page.getByRole('tab', { name: 'Review', exact: true }).click();
+    await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
     await page
       .getByRole('button', { name: 'Actions for step 1', exact: true })
       .click();
@@ -674,7 +674,7 @@ for (const state of ['uncommitted', 'mixed', 'committed'] as const) {
         marks(state === 'committed' ? 'refs/heads/review-feature' : undefined),
       )
       .toEqual(['alpha.md', 'zebra.md']);
-    await page.getByRole('tab', { name: 'Review', exact: true }).click();
+    await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
     await expect.element(reviewed).toHaveAttribute('aria-pressed', 'false');
     await userEvent.keyboard('r');
     if (state !== 'uncommitted')

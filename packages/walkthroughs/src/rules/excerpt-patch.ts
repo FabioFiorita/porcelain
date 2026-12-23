@@ -8,14 +8,15 @@ type Lines = Pick<
 type HunkLine = { text: string; old: number; new: number };
 
 const LONGEST_EXCERPT = 60;
-const HUNK_HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
+const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 
 function hunkLines(hunk: string): HunkLine[] {
   const [header = '', ...body] = hunk.replace(/\n$/, '').split('\n');
   const starts = HUNK_HEADER.exec(header);
   if (!starts) return [];
-  let oldLine = Number(starts[1]);
-  let newLine = Number(starts[2]);
+  const [, oldStart, oldCount, newStart, newCount] = starts;
+  let oldLine = Number(oldStart) + (oldCount === '0' ? 1 : 0);
+  let newLine = Number(newStart) + (newCount === '0' ? 1 : 0);
   return body.flatMap((text) => {
     if (text.startsWith('\\')) return [];
     const line = { text, old: oldLine, new: newLine };
