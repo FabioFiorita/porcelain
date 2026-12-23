@@ -14,6 +14,7 @@ export const readActionCommand = Effect.fn('Git.readActionCommand')(function* (
   if (failure)
     return yield* new GitActionRejectedError({
       reason: failure.reason ?? 'GIT_REJECTED',
+      detail: failure.message,
     });
   return yield* Effect.try({
     try: () => new TextDecoder('utf8', { fatal: true }).decode(result.stdout),

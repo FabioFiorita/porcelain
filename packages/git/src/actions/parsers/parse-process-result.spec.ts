@@ -26,6 +26,29 @@ describe('processFailure', () => {
     });
   });
 
+  it('leaves out progress lines and colours', () => {
+    expect(
+      processFailure({
+        ...finished,
+        exitCode: 1,
+        stderr: Buffer.from(
+          [
+            'Enumerating objects: 5, done.',
+            'Counting objects:  20% (1/5)\rCounting objects: 100% (5/5), done.',
+            'Delta compression using up to 16 threads',
+            'Total 3 (delta 0), reused 0 (delta 0), pack-reused 0',
+            'remote: Resolving deltas: 100% (1/1), completed with 1 local object.',
+            'remote: \u001b[31mBranch is protected\u001b[0m        ',
+            "error: failed to push some refs to 'origin'",
+            '',
+          ].join('\n'),
+        ),
+      })?.message,
+    ).toBe(
+      "remote: Branch is protected\nerror: failed to push some refs to 'origin'",
+    );
+  });
+
   it('treats an interrupted or unfinished process as an unknown outcome', () => {
     expect([
       processFailure({ ...finished, interrupted: true }),

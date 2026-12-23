@@ -1,7 +1,5 @@
-import { readActionFile } from './read-action-file.ts';
-import { Effect, FileSystem } from 'effect';
+import { Effect } from 'effect';
 import type { ActionFailure, ActionPlatform } from '../dtos/action-failure.ts';
-import { join } from 'node:path';
 import {
   filterDrivers,
   parseFilterAttributes,
@@ -26,37 +24,6 @@ export const inspectActionConfig = Effect.fn('Git.inspectActionConfig')(
     yield* validateActionConfig(config);
     if (action !== 'fetch' && action !== 'push')
       yield* rejectAssignedFilters(process, config);
-    yield* rejectUncheckableHooks(process);
-  },
-);
-
-const rejectUncheckableHooks = Effect.fn('Git.rejectUncheckableHooks')(
-  function* (
-    process: GitProcessRunner,
-  ): Effect.fn.Return<void, ActionFailure, ActionPlatform> {
-    const hooks = (yield* readActionCommand(process, [
-      'rev-parse',
-      '--path-format=absolute',
-      '--git-path',
-      'hooks',
-    ])).trimEnd();
-    const fs = yield* FileSystem.FileSystem;
-    const names = yield* fs
-      .readDirectory(hooks)
-      .pipe(
-        Effect.catchReason('PlatformError', 'NotFound', () =>
-          Effect.succeed([]),
-        ),
-      );
-    for (const name of names.sort((a, b) => a.localeCompare(b))) {
-      if (name.endsWith('.sample')) continue;
-      const info = yield* readActionFile(join(hooks, name));
-      if (!info?.isFile() || info.size > process.limits.actions.hookBytes)
-        return yield* new GitActionRejectedError({
-          reason: 'UNSUPPORTED_CONFIGURATION',
-          detail: `The \`${name}\` hook is ${info?.isFile() ? `larger than ${process.limits.actions.hookBytes.toLocaleString('en-US')} bytes` : 'not a regular file'}, so Porcelain cannot check it before an action. Replace it with a regular file, or run this action from a terminal.`,
-        });
-    }
   },
 );
 

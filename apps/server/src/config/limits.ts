@@ -354,7 +354,6 @@ export const LIMITS: Limits = {
     },
     actions: {
       maxCommitPaths: CHANGED_PATHS,
-      hookBytes: MEBIBYTE,
       maxNewFiles: 10_000,
     },
   },
