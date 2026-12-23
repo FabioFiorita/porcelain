@@ -5,8 +5,9 @@ selectors:
   - 'Nothing is posted until you publish.'
   - 'Post as one pull request review'
   - 'Preview review'
-  - 'Copy for an agent'
+  - 'Send to an agent'
   - 'Copy Markdown'
+  - 'Share'
   - 'Copied comments'
   - 'These drafts will be posted as one review if they are still open.'
   - 'Summary'
@@ -29,7 +30,7 @@ api:
 
 # reviews.publish-comments
 
-The open draft comments of a worktree, each with its anchor, and two ways out: post them as one pull request review (preview first, edit each body, then Post review) or copy them as Markdown for an agent. It copies the web's comments dialog.
+The open draft comments of a worktree, each with its anchor, and two ways out: post them as one pull request review (preview first, edit each body, then Post review) or send them to an agent as Markdown, copied or through the system share sheet. It follows the web's comments dialog; Share is the phone's own.
 
 ## How to get to it (user POV)
 
@@ -41,7 +42,7 @@ The open draft comments of a worktree, each with its anchor, and two ways out: p
 Preconditions: [reviews.walkthrough-page](reviews.walkthrough-page.md) with at least one draft (see [reviews.comment](reviews.comment.md)), or the bundled demo.
 
 1. The sheet reads "N draft comments on <branch> at <sha>. Nothing is posted until you publish.", lists each draft with its anchor label, Edit comment and Delete comment, then the two ways out. Edit comment turns that card into the comment form in place (Save, Delete comment); Save returns to the card with the new text.
-2. Copy Markdown: the clipboard holds the server's Markdown (each anchor, its text and the head commit). On Android 13 and later the system confirms the copy; elsewhere Porcelain shows "Copied comments" (title only).
+2. Copy Markdown: the clipboard holds the server's Markdown (each anchor, its text and the head commit). On Android 13 and later the system confirms the copy; elsewhere Porcelain shows "Copied comments" (title only). Share opens the system share sheet with the same Markdown; closing it changes nothing.
 3. Preview review without a pull request (fixture or demo): the line under "Post as one pull request review" becomes "This branch has no open pull request. Push it and open one, or copy the comments for an agent."
 4. With a pull request on GitHub: Preview review shows "Review on #N · <title>", an optional Summary, "On their lines · n" and "In the review body · n", each body editable. Comments on a blank line in a hunk, or a range spanning one, appear under "On their lines". Post review stays disabled while any body is empty; posting shows "Review posted" with Open on GitHub and the included drafts turn into posted comments. Posting uses the confirmed text and current placement of the previewed drafts that are still open. A changed destination is refused. If the connected computer rejects the post with 401 and another saved connection still answers, the confirmation names both, for example “This computer refused the saved LAN connection, but Tailscale still answers. Try again.”, and the next Post review goes over that connection. When no other saved connection answers it says “This computer refused the saved LAN connection. Pair it again.”, and when every saved connection is refused it says “This computer no longer accepts the saved connections. Pair it again.” Back remains available and the drafts stay saved. When Porcelain refuses the post before it reaches GitHub (an invalid request, a refused origin with its reason, a missing review route or an oversized review), the confirmation starts “Porcelain did not send this review to GitHub” and offers no Open pull request. A post cut off before its answer (timeout, lost connection, server error) says GitHub may have received the review, beside Open pull request.
 
