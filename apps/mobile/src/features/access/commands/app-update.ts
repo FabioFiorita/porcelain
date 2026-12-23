@@ -14,7 +14,9 @@ import { shouldLookForUpdate } from '../rules/app-update';
 const launchedAt = Date.now();
 
 const updateDownloaded = Atom.make((get) => {
-  get.addFinalizer(onAppUpdateChange(() => get.refreshSelf()));
+  get.addFinalizer(
+    onAppUpdateChange(() => get.setSelf(appUpdateDownloaded())),
+  );
   return appUpdateDownloaded();
 });
 
