@@ -881,19 +881,21 @@ export async function runGuardrailUnit({ entry, fixtures = entry.cases }) {
       );
       process.stdout.write(`PASS ci-action-pins: ${fixture.name}\n`);
     }
-    deepStrictEqual(
-      ciActionPinProblems(
-        parse(
-          readFileSync(
-            new URL('../.github/workflows/ci.yml', import.meta.url),
-            'utf8',
-          ),
-        ),
-      ),
-      [],
-      'ci.yml must pin every third-party action and reusable workflow to a full commit SHA.',
+    const workflowRoot = fileURLToPath(
+      new URL('../.github/workflows', import.meta.url),
     );
-    process.stdout.write('PASS ci-action-pins: actual ci.yml\n');
+    const workflows = globSync('*.{yml,yaml}', { cwd: workflowRoot });
+    ok(workflows.includes('release.yml'), 'The release workflow is checked');
+    for (const name of workflows) {
+      deepStrictEqual(
+        ciActionPinProblems(
+          parse(readFileSync(join(workflowRoot, name), 'utf8')),
+        ),
+        [],
+        `${name} must pin every third-party action and reusable workflow to a full commit SHA.`,
+      );
+      process.stdout.write(`PASS ci-action-pins: actual ${name}\n`);
+    }
   } else if (entry.rule === 'ci-affected-selection') {
     await ciSelectionFixture(entry, fixtures);
   } else if (entry.rule === 'ci-task-inputs') {
@@ -993,6 +995,15 @@ ${reuse.run}`;
         .map(({ name }) => name),
       [entry.dependencyStoreWriter],
       'Only the full Linux unit install publishes the dependency store',
+    );
+    deepStrictEqual(Object.keys(workflow.on.push), ['branches']);
+    deepStrictEqual(workflow.on.push.branches, ['main']);
+    strictEqual(
+      installs.find(({ name }) => name === entry.dependencyStoreWriter).setup[
+        'save-cache'
+      ],
+      "${{ github.event_name == 'push' }}",
+      'The dependency store is saved only on pushes to main: no other branch can read a pull request copy, and the copies evict the useful ones',
     );
     const writer = workflow.jobs[entry.dependencyStoreWriter];
     strictEqual(writer['runs-on'], 'ubuntu-latest');

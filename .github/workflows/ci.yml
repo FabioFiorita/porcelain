@@ -120,7 +120,7 @@ jobs:
         with:
           runtime: node@26.13.0
           cache: true
-          save-cache: true
+          save-cache: ${{ github.event_name == 'push' }}
           require-lockfile: true
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/install-chromium
