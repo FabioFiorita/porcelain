@@ -8,7 +8,11 @@ import {
   rememberRemoteWorkspace,
   useConnectedContext,
 } from '@/features/access/index';
-import { useInventory } from '@/features/projects/index';
+import {
+  rememberWorktree,
+  useInventory,
+  type WorktreeTarget,
+} from '@/features/projects/index';
 import type { WorkspaceSearch } from '@/shared/workspace/search';
 import { ConnectedWorkspace } from './connected-workspace';
 import { WorkspacePending } from './workspace-pending';
@@ -43,6 +47,11 @@ export function WorktreeRoute({
   }
   return (
     <SelectedWorkspace
+      target={{
+        remote: remote?.remote.environmentId ?? null,
+        projectId,
+        worktreeId,
+      }}
       review={{ selection, search, inventory }}
       {...(remote ? { remote } : {})}
       remoteStatus={remoteStatus}
@@ -54,7 +63,11 @@ export function WorktreeRoute({
 
 const localWorkspace = Atom.make(undefined);
 
-function SelectedWorkspace(props: ComponentProps<typeof ConnectedWorkspace>) {
+function SelectedWorkspace({
+  target,
+  ...props
+}: ComponentProps<typeof ConnectedWorkspace> & { target: WorktreeTarget }) {
+  useAtomMount(rememberWorktree(target));
   useAtomMount(
     props.remote
       ? rememberRemoteWorkspace(props.remote.remote.environmentId)
