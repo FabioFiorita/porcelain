@@ -92,10 +92,22 @@ jobs:
       - name: Build, sign and notarize the Mac app, its disk image and its update
         env:
           PORCELAIN_MAC_SIGNING_IDENTITY: 'Developer ID Application: Fabio Luiz Fiorita Pontes (9QH8M89WF9)'
+          ASC_PRIVATE_KEY_B64: ${{ secrets.ASC_PRIVATE_KEY_B64 }}
+          APPLE_API_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: node scripts/build-desktop.ts --release
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/notary.p8"
+          trap 'rm -f "$key"' EXIT
+          if [ -n "$ASC_PRIVATE_KEY_B64" ]; then
+            (umask 077 && printf '%s' "$ASC_PRIVATE_KEY_B64" | base64 --decode > "$key")
+            export APPLE_API_KEY="$key"
+          fi
+          unset ASC_PRIVATE_KEY_B64
+          node scripts/build-desktop.ts --release
       - name: Verify what Gatekeeper will check
         env:
           VERSION: ${{ needs.version.outputs.version }}

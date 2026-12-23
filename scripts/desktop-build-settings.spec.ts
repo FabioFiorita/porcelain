@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   desktopBuildMode,
   desktopBuildSettings,
+  notarytoolCredentials,
 } from './desktop-build-settings.ts';
 
 const identity = 'Developer ID Application: Verification (TEAM)';
@@ -10,6 +11,12 @@ const entitlements = '/checkout/scripts/assets/entitlements.mac.plist';
 const releaseEnvironment = {
   PORCELAIN_MAC_SIGNING_IDENTITY: identity,
   PORCELAIN_MAC_KEYCHAIN: '/test/login.keychain-db',
+  APPLE_API_KEY: '/test/notary.p8',
+  APPLE_API_KEY_ID: 'TESTKEY',
+  APPLE_API_ISSUER: 'test-issuer',
+};
+const passwordEnvironment = {
+  PORCELAIN_MAC_SIGNING_IDENTITY: identity,
   APPLE_ID: 'verification@example.test',
   APPLE_APP_SPECIFIC_PASSWORD: 'test-only-notary-password',
   APPLE_TEAM_ID: 'TEAM',
@@ -108,29 +115,64 @@ describe('desktopBuildSettings', () => {
       entitlements,
     });
     expect(settings.packaging.osxNotarize).toEqual({
-      appleId: 'verification@example.test',
-      appleIdPassword: 'test-only-notary-password',
-      teamId: 'TEAM',
+      appleApiKey: '/test/notary.p8',
+      appleApiKeyId: 'TESTKEY',
+      appleApiIssuer: 'test-issuer',
     });
     expect(settings.release).toEqual({
       identity: 'Developer ID Application: Verification (TEAM)',
       keychain: '/test/login.keychain-db',
-      appleId: 'verification@example.test',
-      appleIdPassword: 'test-only-notary-password',
-      teamId: 'TEAM',
+      notary: settings.packaging.osxNotarize,
     });
   });
 
-  it('continues requiring Apple submission credentials for release', () => {
-    expect(() =>
-      desktopBuildSettings(
-        'release',
-        { PORCELAIN_MAC_SIGNING_IDENTITY: identity },
-        entitlements,
-      ),
-    ).toThrow(
-      'A release build signs and notarizes the app; set APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID',
+  it('prefers the App Store Connect key over the Apple ID password', () => {
+    const { release } = desktopBuildSettings(
+      'release',
+      { ...passwordEnvironment, ...releaseEnvironment },
+      entitlements,
     );
+    expect(release && notarytoolCredentials(release.notary)).toEqual([
+      '--key',
+      '/test/notary.p8',
+      '--key-id',
+      'TESTKEY',
+      '--issuer',
+      'test-issuer',
+    ]);
+  });
+
+  it('notarizes with the Apple ID password while no App Store Connect key is set', () => {
+    const { release } = desktopBuildSettings(
+      'release',
+      { ...passwordEnvironment, APPLE_API_KEY: '', APPLE_API_KEY_ID: '' },
+      entitlements,
+    );
+    expect(release && notarytoolCredentials(release.notary)).toEqual([
+      '--apple-id',
+      'verification@example.test',
+      '--password',
+      'test-only-notary-password',
+      '--team-id',
+      'TEAM',
+    ]);
+  });
+
+  it.each([
+    {
+      name: 'no notarization credentials',
+      environment: { PORCELAIN_MAC_SIGNING_IDENTITY: identity },
+      missing: 'APPLE_API_KEY, APPLE_API_KEY_ID, APPLE_API_ISSUER',
+    },
+    {
+      name: 'half an App Store Connect key beside a working password',
+      environment: { ...passwordEnvironment, APPLE_API_KEY_ID: 'TESTKEY' },
+      missing: 'APPLE_API_KEY, APPLE_API_ISSUER',
+    },
+  ])('refuses a release with $name', ({ environment, missing }) => {
+    expect(() =>
+      desktopBuildSettings('release', environment, entitlements),
+    ).toThrow(`A release build signs and notarizes the app; set ${missing}`);
   });
 
   it('keeps existing development identity signing without enabling release behavior', () => {
