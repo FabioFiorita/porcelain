@@ -3,6 +3,7 @@ import {
   worktreePullRequest,
   editPullRequestCommentDraft,
   mergeConfirmation,
+  pullRequestBase,
   pullRequestCheckout,
   pullRequestWorktreeChoices,
   callNotesAtHead,
@@ -346,12 +347,18 @@ it('finds the checkout of a pull request by its head branch', () => {
       ],
     },
   ];
-  expect(pullRequestCheckout(projects, 'p', 'feature')).toEqual({
-    projectId: 'p',
-    worktreeId: 'w',
-  });
-  expect(pullRequestCheckout(projects, 'p', 'other')).toBeUndefined();
-  expect(pullRequestCheckout(projects, 'q', 'feature')).toBeUndefined();
+  expect(pullRequestCheckout(projects, 'p', { headBranch: 'feature' })).toEqual(
+    {
+      projectId: 'p',
+      worktreeId: 'w',
+    },
+  );
+  expect(
+    pullRequestCheckout(projects, 'p', { headBranch: 'other' }),
+  ).toBeUndefined();
+  expect(
+    pullRequestCheckout(projects, 'q', { headBranch: 'feature' }),
+  ).toBeUndefined();
 });
 
 it('notes an undecided call and a call needing a commit only at the pull request head', () => {
@@ -398,6 +405,29 @@ it('shows a merged pull request on its worktree but only an open one on the defa
   expect(
     worktreePullRequest([merged, open], { branch: 'main', main: true }),
   ).toEqual(open);
+});
+
+it('never takes a fork branch of the same name for the branch here', () => {
+  const fork = {
+    number: 9,
+    headBranch: 'main',
+    baseBranch: 'release',
+    state: 'open',
+    crossRepository: true,
+  };
+  const own = {
+    ...fork,
+    number: 7,
+    baseBranch: 'next',
+    crossRepository: false,
+  };
+  expect(worktreePullRequest([fork, own], { branch: 'main', main: true })).toBe(
+    own,
+  );
+  expect(pullRequestBase([fork, own], 'main')).toBe('refs/remotes/origin/next');
+  const worktrees = [{ id: 'main', available: true, branch: 'main' }];
+  const projects = [{ id: 'p', available: true, worktrees }];
+  expect(pullRequestCheckout(projects, 'p', fork)).toBeUndefined();
 });
 
 it('lists open pull requests with their checkout and fork state', () => {

@@ -7086,6 +7086,7 @@ export const guardrailCases = [
       ...[
         'package.json',
         '.github/workflows/ci.yml',
+        '.github/workflows/release.yml',
         'ci/check-plan.ts',
         'pnpm-workspace.yaml',
       ].map((path) => ({

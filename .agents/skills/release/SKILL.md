@@ -5,7 +5,7 @@ description: Qualify and publish a Porcelain release to npm and GitHub, includin
 
 # Release
 
-Get owner approval for every release and fresh review before approval of each one-way PR head. Check [credentials, signed local verification and recovery](references/recovery.md) before starting. The root `package.json` version covers npm, Mac, server and mobile. Version 1.0.0 is already live in both stores. New binaries require at least 1.0.1.
+Get owner approval for every release and fresh review before approval of each one-way PR head. Check [credentials, signed local verification and recovery](references/recovery.md) before starting. The root `package.json` version covers npm, Mac, server and mobile.
 
 ## Qualify main
 
@@ -36,6 +36,6 @@ gh run list --workflow release.yml
 npm view @fabiofiorita/porcelain dist-tags
 ```
 
-Confirm the version is latest and GitHub carries `Porcelain-<version>-arm64.dmg`, `Porcelain-<version>-arm64-mac.zip` and `latest-mac.yml`. After GitHub or npm publishes, never move the tag or reuse the version for changed code. Follow [job recovery](references/recovery.md) for failures, including mobile delivery. Store submission failures need the summary's `eas submit` command.
+Confirm the version is latest and GitHub carries `Porcelain-<version>-arm64.dmg`, `Porcelain-<version>-arm64-mac.zip` and `latest-mac.yml`. After GitHub or npm publishes, never move the tag or reuse the version for changed code. Follow [job recovery](references/recovery.md) for failures, including mobile delivery. [Withdraw a bad release](references/recovery.md#withdraw-a-bad-release) only with owner approval.
 
 Read `gh release view "v$version" --json body --jq .body` and each listed PR's What and why. Lead with the most important user change. Under `### New`, `### Improved` and `### Fixed` give one short sentence per visible change with links like `([#123](https://github.com/FabioFiorita/porcelain/pull/123))`. Omit internal work. Keep the generated list below in `<details><summary>Every pull request</summary>`. Publish with `gh release edit "v$version" --notes-file <file>`.

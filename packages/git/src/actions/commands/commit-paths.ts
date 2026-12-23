@@ -11,6 +11,7 @@ import { processFailure } from '../parsers/parse-process-result.ts';
 import { readActionBranch } from './read-action-branch.ts';
 import { readActionCommand } from './read-action-command.ts';
 import { readActionHead } from './read-action-head.ts';
+import { findConflictMarkers } from './find-conflict-markers.ts';
 import { copyIndex } from '../../shared/commands/copy-index.ts';
 
 export const commitPaths = Effect.fn('Git.commitPaths')(function* (
@@ -97,6 +98,14 @@ export const commitPaths = Effect.fn('Git.commitPaths')(function* (
         '-z',
       ])).split('\0'),
     );
+    const marked = yield* findConflictMarkers(process, paths);
+    if (marked.length)
+      return {
+        state: 'rejected',
+        reason: 'GIT_REJECTED',
+        message: `Conflict markers are still in ${marked.join(', ')}. Resolve them, then commit.`,
+        refreshRequired: false,
+      };
     const addPaths = paths.filter((path) => present.has(path));
     if (addPaths.length) {
       yield* fs.writeFileString(pathsFile, `${addPaths.join('\0')}\0`);
@@ -139,6 +148,17 @@ export const commitPaths = Effect.fn('Git.commitPaths')(function* (
         ),
       );
       if (head !== preparation.preview.headOid && !messageOnly) {
+        if (!merging)
+          yield* run([
+            'reset',
+            '--quiet',
+            `--pathspec-from-file=${pathsFile}`,
+            '--pathspec-file-nul',
+            'HEAD',
+          ]).pipe(
+            Effect.timeout(process.limits.followUpTimeoutMs),
+            Effect.ignore,
+          );
         yield* lock.writeAll(yield* fs.readFile(indexFile));
         yield* lock.sync;
         yield* fs.rename(lockPath, indexPath);
