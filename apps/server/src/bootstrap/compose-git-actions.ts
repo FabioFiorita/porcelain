@@ -6,6 +6,8 @@ import {
   ReadCommitProfileModelsService,
   ResolveWalkthroughWriterService,
 } from '@porcelain/walkthroughs/services';
+import { ReviewGitSettingsStore } from '@porcelain/access/ports';
+import { ReadReviewGitSettingsService } from '@porcelain/access/services';
 import { FileReader } from '@porcelain/files/ports';
 import { FindProjectService } from '@porcelain/projects/services';
 import { InventoryStore } from '@porcelain/projects/ports';
@@ -38,6 +40,8 @@ import {
   AcceptGitActionService,
   BeginGitActionService,
   CaptureCommitDraftService,
+  CheckRemoteService,
+  RecordRemoteMoveService,
   FinishGitActionService,
   GenerateCommitDraftService,
   InterruptGitActionService,
@@ -49,6 +53,10 @@ import {
 } from '@porcelain/git-actions/services';
 import { filesystemUntrackedFileReaderLayer } from '../adapters/git-actions/filesystem-untracked-file-reader.ts';
 import { gitGitActionRunnerLayer } from '../adapters/git-actions/git-git-action-runner.ts';
+import { gitRemoteCheckerLayer } from '../adapters/git-actions/git-remote-checker.ts';
+import { OpenWorktrees } from '../ports/open-worktrees.ts';
+import { RemoteCheckSchedule } from '../runtime/remote-check-schedule.ts';
+import { CheckOpenRemotesUseCase } from '../use-cases/git-actions/check-open-remotes.ts';
 import { gitSelectedDiffReaderLayer } from '../adapters/git-actions/git-selected-diff-reader.ts';
 import { GenerateCommitDraftUseCase } from '../use-cases/git-actions/generate-commit-draft.ts';
 import { ListCommitModelsUseCase } from '../use-cases/git-actions/list-commit-models.ts';
@@ -68,6 +76,7 @@ type GitActionsDependencies = {
   checkWorktree: CheckWorktreeUseCasePort;
   commitDraftSource: CommitDraftSource;
   commitModelReader: CommitModelReader;
+  openWorktrees: OpenWorktrees;
 };
 
 export function composeGitActions(
@@ -119,6 +128,14 @@ export function composeGitActions(
       deadlineMs: limits.processDeadlineMs,
     }),
     Layer.succeed(InventoryStore, stores.inventory),
+    Layer.succeed(OpenWorktrees, dependencies.openWorktrees),
+    gitRemoteCheckerLayer(shared.worktreeAccess, context.settings.limits.git),
+    RemoteCheckSchedule.layer({ everyMs: limits.remoteChecks.everyMs }),
+    ReadReviewGitSettingsService.layer.pipe(
+      Layer.provide(
+        Layer.succeed(ReviewGitSettingsStore, stores.reviewGitSettings),
+      ),
+    ),
   );
   const services = Layer.mergeAll(
     FindProjectService.layer,
@@ -134,6 +151,8 @@ export function composeGitActions(
     ConfirmDiffObservationService.layer,
     CaptureCommitDraftService.layer,
     GenerateCommitDraftService.layer,
+    CheckRemoteService.layer,
+    RecordRemoteMoveService.layer,
   ).pipe(Layer.provideMerge(ports));
   const queued = Layer.effect(
     RunQueuedGitActionUseCasePort,
@@ -153,6 +172,7 @@ export function composeGitActions(
     ReadGitActionReceiptUseCase.layer,
     ListCommitModelsUseCase.layer,
     GenerateCommitDraftUseCase.layer,
+    CheckOpenRemotesUseCase.layer,
   ).pipe(Layer.provideMerge(workflow));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(operations);
@@ -166,6 +186,7 @@ export function composeGitActions(
       return {
         ...useCases,
         gitActionWorkflow: yield* GitActionWorkflow,
+        checkOpenRemotes: yield* CheckOpenRemotesUseCase,
         routes: gitActionsRoutes(useCases),
       };
     }).pipe(Effect.provideContext(runtime));

@@ -201,6 +201,7 @@ function worktreeAccess(project: Project, owner: Node): boolean {
 function worktreeAccessLane(method: Node): string {
   if (!isIdentifier(method)) return 'unknown';
   if (method.text === 'gitAction') return 'receipts';
+  if (method.text === 'checkRemote') return 'remoteChecks';
   return method.text === 'editFiles' ? 'checkoutFiles' : 'repository';
 }
 
@@ -223,7 +224,9 @@ function laneOf(
       return 'write';
     if (method.text === 'read' && second === callback) return 'read';
     if (
-      ['write', 'editFiles', 'exclusive'].includes(method.text) &&
+      ['write', 'editFiles', 'checkRemote', 'exclusive'].includes(
+        method.text,
+      ) &&
       second === callback
     )
       return 'write';
@@ -520,6 +523,7 @@ function resolvesWorktree(project: Project, declaration: Node): boolean {
         'write',
         'editFiles',
         'gitAction',
+        'checkRemote',
         'exclusive',
         'reviews',
         'transaction',

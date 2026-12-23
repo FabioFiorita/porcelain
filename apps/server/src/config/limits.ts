@@ -102,6 +102,7 @@ export type Limits = {
   gitActions: {
     deadlineMs: number;
     processDeadlineMs: number;
+    remoteChecks: { everyMs: number };
     receipts: { maxReceipts: number };
     progress: { progressLines: number };
     commitDraft: {
@@ -137,6 +138,7 @@ export type Limits = {
   fileWatcher: { heartbeat: Duration.Duration; answer: Duration.Duration };
   jobs: {
     scanInventory: Duration.Duration;
+    checkOpenRemotes: Duration.Duration;
     collectAbsentWorktrees: Duration.Duration;
     flushDeviceActivity: Duration.Duration;
     openRemoteRoutes: Duration.Duration;
@@ -272,6 +274,7 @@ export const LIMITS: Limits = {
   gitActions: {
     deadlineMs: 10 * MINUTE_MS,
     processDeadlineMs: 2 * MINUTE_MS,
+    remoteChecks: { everyMs: 5 * MINUTE_MS },
     receipts: { maxReceipts: 200 },
     progress: { progressLines: 200 },
     commitDraft: {
@@ -332,6 +335,7 @@ export const LIMITS: Limits = {
     actions: {
       maxCommitPaths: CHANGED_PATHS,
       maxNewFiles: 10_000,
+      remoteCheckTimeoutMs: MINUTE_MS,
     },
   },
   inventory: {
@@ -359,6 +363,7 @@ export const LIMITS: Limits = {
   fileWatcher: { heartbeat: Duration.seconds(5), answer: Duration.minutes(2) },
   jobs: {
     scanInventory: Duration.seconds(30),
+    checkOpenRemotes: Duration.seconds(10),
     collectAbsentWorktrees: Duration.hours(1),
     flushDeviceActivity: Duration.minutes(1),
     openRemoteRoutes: Duration.seconds(5),
