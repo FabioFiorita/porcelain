@@ -57,6 +57,7 @@ test('posts and stores the confirmed text once, preserves current drafts, and re
     number: number;
     gate: boolean;
     changeOnFiles?: 'base' | 'head' | 'advance';
+    refusal?: string;
   } = { base, baseRef: 'main', head: headOid, number: 7, gate: false };
   const gatePath = join(session.projectHome, 'reviews.sock');
   const waiting = new Set<Socket>();
@@ -80,7 +81,10 @@ const empty = { nodes: [], pageInfo: { hasNextPage: false } };
 const pr = { number: fixture.number, title: 'Comment fixture', url: 'https://github.com/fixture/project/pull/' + fixture.number, state: 'OPEN', isDraft: false, author: { login: 'fixture' }, headRefName: ${JSON.stringify(branch)}, baseRefName: 'main', updatedAt: '2026-11-10T00:00:00Z', headRefOid: fixture.head, body: '', bodyHTML: '', mergeable: 'MERGEABLE', commits: { nodes: [] }, labels: empty, comments: empty, reviews: empty };
 if (args[0] === 'auth' && args[1] === 'status') console.log(JSON.stringify(['fixture']));
 else if (args[0] === 'auth' && args[1] === 'token') console.log('fixture-token');
-else if (endpoint.endsWith('/reviews')) {
+else if (endpoint.endsWith('/reviews') && fixture.refusal) {
+  fs.writeSync(2, fixture.refusal + '\\n');
+  process.exit(1);
+} else if (endpoint.endsWith('/reviews')) {
   fs.appendFileSync(${JSON.stringify(reviewsPath)}, fs.readFileSync(0, 'utf8') + '\\n');
   console.log(JSON.stringify({ html_url: 'https://github.com/fixture/project/pull/7#pullrequestreview-1' }));
 } else if (endpoint.includes('/compare/')) {
@@ -520,6 +524,34 @@ else console.log('{}');
       baseRef: 'main',
       mergeBaseOid: changed,
     });
+    for (const [refusal, message] of [
+      [
+        'gh: Validation Failed: line must be part of the diff (HTTP 422)',
+        'GitHub refused: Validation Failed: line must be part of the diff.',
+      ],
+      [
+        'gh: API rate limit exceeded (HTTP 429)',
+        'GitHub rate limit reached. Try again later.',
+      ],
+      [
+        'gh: Not Found (HTTP 404)',
+        'The chosen GitHub account cannot do this in this repository.',
+      ],
+    ] as const) {
+      state.refusal = refusal;
+      await save();
+      const denied = await publish({
+        ...reviewLeft,
+        comparison: refreshed.comparison,
+      });
+      expect(denied.status, refusal).toBe(502);
+      expect(record(denied.body).message).toBe(message);
+    }
+    delete state.refusal;
+    await save();
+    expect((await view('GET', root)).comments).toContainEqual(
+      expect.objectContaining({ id: leftId, publication: { status: 'draft' } }),
+    );
     expect(
       (await publish({ ...reviewLeft, comparison: refreshed.comparison }))
         .status,

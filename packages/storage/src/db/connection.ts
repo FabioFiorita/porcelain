@@ -3,6 +3,7 @@ import { SqlClient } from 'effect/sql';
 import { SqliteClient, SqliteMigrator } from '@effect/sql-sqlite-node';
 import { DamagedDatabaseError } from '../errors/damaged-database-error.ts';
 import { InvalidDataDirectoryError } from '../errors/invalid-data-directory-error.ts';
+import { newestCopy } from './copy-before-migrating.ts';
 import { reportsDamage } from './damaged-database.ts';
 import { DATABASE_FILE } from './database-files.ts';
 import { createEnvironmentIdentity } from './environment-identity.ts';
@@ -17,13 +18,13 @@ export function databaseLayer(
       Effect.orDie,
       Effect.catchDefect((error) =>
         Effect.gen(function* () {
+          if (!reportsDamage(error)) return yield* Effect.die(error);
           const path = yield* Path.Path;
           return yield* Effect.die(
-            reportsDamage(error)
-              ? new DamagedDatabaseError({
-                  path: path.join(dataDirectory, DATABASE_FILE),
-                })
-              : error,
+            new DamagedDatabaseError({
+              path: path.join(dataDirectory, DATABASE_FILE),
+              copy: yield* newestCopy(dataDirectory).pipe(Effect.orDie),
+            }),
           );
         }),
       ),

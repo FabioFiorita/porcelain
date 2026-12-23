@@ -28,8 +28,6 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 
 ## Features
 
-- [app.board-comparison](app.board-comparison.md) — Compare mapped roles against approved HTML boards.
-
 - [reviews.workspace-shell](reviews.workspace-shell.md) — Navigator pixel width, document menu and compact comparison controls.
 
 - [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Walkthrough tab, its steps and the Changes panel by step.

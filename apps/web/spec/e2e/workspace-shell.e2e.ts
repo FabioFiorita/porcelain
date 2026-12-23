@@ -1,3 +1,4 @@
+import { closeSettings } from '../kit/settings.ts';
 import { expect, test } from './fixtures.ts';
 import { documentTabIsRevealed } from '../kit/workspace-shell.ts';
 
@@ -121,6 +122,81 @@ for (const preferred of [220, 420]) {
       .toBeCloseTo(220, 0);
   });
 }
+
+test('the plain address reopens the last worktree with the sidebar as it was left, and deleting that worktree stays in its project', async ({
+  pairedPage: page,
+  repo,
+  server,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await repo.worktree('first-topic');
+  await repo.worktree('last-topic');
+  await app.reload();
+  const project = await server.project();
+  const idOf = (branch: string) =>
+    project.worktrees.find((entry) => entry.branch === branch)?.id;
+  const main = project.worktrees.find((entry) => entry.main)?.id;
+  const navigator = page.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
+  });
+  const separator = page.getByRole('separator', {
+    name: 'Worktree navigator and document panes',
+    exact: true,
+  });
+  const width = async () => (await navigator.boundingBox())?.width ?? 0;
+  const last = `/${project.id}/${idOf('last-topic')}`;
+
+  await navigator.getByRole('button', { name: /^last-topic,/ }).click();
+  await expect.poll(() => app.address().path).toBe(last);
+  await separator.focus();
+  await separator.press('End');
+  await expect.poll(width).toBeCloseTo(420, 0);
+  await navigator.getByRole('button', { name: /^Collapse / }).click();
+  await app.open('/');
+  await expect.poll(() => app.address().path).toBe(last);
+  await expect(
+    navigator.getByRole('button', { name: /^Expand / }),
+  ).toBeVisible();
+  await expect.poll(width).toBeCloseTo(420, 0);
+
+  await page.keyboard.press('ControlOrMeta+b');
+  await expect(navigator).not.toBeAttached();
+  await app.reload();
+  await expect(
+    page.getByRole('button', { name: 'Toggle Sidebar', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('ControlOrMeta+b');
+
+  await navigator.getByRole('button', { name: /^Expand / }).click();
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Delete last-topic?',
+    exact: true,
+  });
+  const startDeletion = async () => {
+    await navigator
+      .getByRole('button', { name: /^last-topic,/ })
+      .click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+  };
+  await startDeletion();
+  await dialog
+    .getByRole('button', { name: 'Open Settings', exact: true })
+    .click();
+  await page.getByRole('button', { name: /^Use these settings/ }).click();
+  await expect(
+    page.getByRole('button', { name: /^Use these settings/ }),
+  ).not.toBeAttached();
+  await closeSettings(page);
+  await startDeletion();
+  await dialog
+    .getByRole('button', { name: 'Review deletion', exact: true })
+    .click();
+  await dialog.getByRole('switch', { name: /^I understand the risk/ }).click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect.poll(() => app.address().path).toBe(`/${project.id}/${main}`);
+});
 
 for (const width of [900, 1100]) {
   test(`crowded document tabs stay reachable through the document menu at ${width}px`, async ({

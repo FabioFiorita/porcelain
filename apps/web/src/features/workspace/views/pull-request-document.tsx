@@ -1,7 +1,5 @@
-import { useAtom, useAtomRefresh, useAtomValue } from '@effect/atom-react';
+import { useAtom, useAtomValue } from '@effect/atom-react';
 import { useNavigate } from '@tanstack/react-router';
-import { Option } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
 import { createPortal, flushSync } from 'react-dom';
 import { useState, type ReactNode } from 'react';
 import { File } from '@pierre/diffs/react';
@@ -13,12 +11,12 @@ import {
   SettingsIcon,
 } from 'lucide-react';
 import { ArchivePullRequest } from '@/features/projects/index';
-import { readProjectPullRequest } from '@porcelain/client/projects';
 import type { PullRequestRead } from '@porcelain/client/projects/rules';
 import {
   githubUnavailable,
   pullRequestBlockers,
   pullRequestConversation,
+  pullRequestPageProblem,
   pullRequestRepository,
   pullReviewState,
   type PullRequestRerunTarget,
@@ -65,6 +63,7 @@ import {
 } from '../store';
 import { PublishReviewButton } from '@/features/comments/index';
 import { useRerunChecks } from '../commands/pull-request-actions';
+import { usePullRequestPage } from '../queries/pull-request';
 import {
   useBranchStanding,
   usePullRequestStatus,
@@ -103,31 +102,28 @@ export function PullRequestDocument({
   checkout,
   onOpen,
 }: Props) {
-  const query = readProjectPullRequest({
-    connection: context.connection,
+  const { pull, problem, reading, refresh } = usePullRequestPage(
+    context.connection,
     projectId,
     number,
-  });
-  const result = useAtomValue(query);
-  const retry = useAtomRefresh(query);
-  const value = Option.getOrUndefined(AsyncResult.value(result));
-  if (AsyncResult.isFailure(result))
-    return (
-      <StateFailure
-        description="The pull request could not be read."
-        onRetry={retry}
-      />
-    );
-  if (!value) return <StateSpinner label="Reading the pull request" />;
-  if (value.kind === 'unavailable')
+  );
+  if (!pull) {
+    if (!problem) return <StateSpinner label="Reading the pull request" />;
+    if (problem === 'failed')
+      return (
+        <StateFailure
+          description={pullRequestPageProblem(problem)}
+          onRetry={refresh}
+        />
+      );
     return (
       <UnavailablePullRequest
-        reason={value.reason}
-        retrying={result.waiting}
-        onRetry={retry}
+        reason={problem}
+        retrying={reading}
+        onRetry={refresh}
       />
     );
-  const pull = value.pullRequest;
+  }
   const document = JSON.stringify([
     context.connection.environmentId,
     projectId,
@@ -155,7 +151,7 @@ export function PullRequestDocument({
         }
       />
       <article
-        aria-busy={result.waiting}
+        aria-busy={reading}
         aria-label={`Pull request #${number}`}
         className="mx-auto w-full max-w-280 min-w-0 px-4 pt-9 pb-12 text-ui @min-3xl/pr:px-7"
       >
@@ -197,6 +193,16 @@ export function PullRequestDocument({
           checkout={checkout}
           onBack={onBack}
           onFile={onFile}
+          problem={
+            problem && (
+              <ReadProblem
+                reason={pullRequestPageProblem(problem)}
+                stale
+                reading={reading}
+                onRetry={refresh}
+              />
+            )
+          }
         />
       </article>
     </PullRequestViewport>
@@ -395,6 +401,7 @@ function PullRequestConversation({
   checkout,
   onBack,
   onFile,
+  problem,
 }: {
   pull: PullRequest;
   context: ConnectionContext;
@@ -402,6 +409,7 @@ function PullRequestConversation({
   checkout: Props['checkout'];
   onBack: () => void;
   onFile: Props['onFile'];
+  problem: ReactNode;
 }) {
   const conversation = pullRequestConversation(pull.timeline);
   return (
@@ -456,6 +464,7 @@ function PullRequestConversation({
           No comments or reviews on GitHub yet.
         </p>
       )}
+      {problem && <div className="@min-3xl/pr:ml-7.5">{problem}</div>}
       <PullRequestComposer
         context={context}
         projectId={projectId}
@@ -799,8 +808,8 @@ function PullRequestLive({
         onFocusCheck={focusCheck}
       />
       {status && problem && (
-        <ChecksProblem
-          problem={problem}
+        <ReadProblem
+          reason={checksProblem(problem)}
           reading={reading}
           onRetry={refresh}
           stale
@@ -823,8 +832,8 @@ function PullRequestLive({
             <h2>Checks</h2>
           </div>
           {problem && (
-            <ChecksProblem
-              problem={problem}
+            <ReadProblem
+              reason={checksProblem(problem)}
               reading={reading}
               onRetry={refresh}
               stale={false}
@@ -836,21 +845,25 @@ function PullRequestLive({
   );
 }
 
-function ChecksProblem({
-  problem,
+function checksProblem(
+  problem: NonNullable<ReturnType<typeof usePullRequestStatus>['problem']>,
+) {
+  return problem === 'failed'
+    ? 'The checks could not be read.'
+    : githubUnavailable(problem).description;
+}
+
+function ReadProblem({
+  reason,
   reading,
   onRetry,
   stale,
 }: {
-  problem: NonNullable<ReturnType<typeof usePullRequestStatus>['problem']>;
+  reason: string;
   reading: boolean;
   onRetry: () => void;
   stale: boolean;
 }) {
-  const reason =
-    problem === 'failed'
-      ? 'The checks could not be read.'
-      : githubUnavailable(problem).description;
   return (
     <p
       role="status"

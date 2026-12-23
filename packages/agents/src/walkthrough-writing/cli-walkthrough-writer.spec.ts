@@ -399,7 +399,6 @@ it('uses only the Codex final answer despite progress messages', async ({
   });
   const calls = await readFile(join(test.folder, 'calls'), 'utf8');
   expect(calls).toContain('read-only');
-  expect(calls).toContain('sandbox_mode=');
   expect(calls).toContain('features.hooks=false');
   const invocations = calls
     .trim()

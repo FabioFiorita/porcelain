@@ -33,7 +33,7 @@ api:
 
 # reviews.walkthrough-step
 
-One step of the Walkthrough: its title, a sentence or two, the call or warning if there is one, pictures, the code worth reading with the writer's notes under their lines, the step's other files, and questions. The button at the end marks the step's files reviewed and opens the next step.
+One step of the Walkthrough: its title, a sentence or two, a warning or one line naming your call, pictures, the code worth reading with the writer's notes under their lines, the call itself, the step's other files, and questions. The button at the end marks the step's files reviewed and opens the next step.
 
 ## How to get to it (user POV)
 

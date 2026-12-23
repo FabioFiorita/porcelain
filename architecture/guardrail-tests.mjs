@@ -1059,13 +1059,11 @@ ${reuse.run}`;
       'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
     });
     for (const fixture of entry.webE2eCases) {
-      const release = fixture.specs.length === 0;
+      const sharded = fixture.specs.length === 0;
       const runBrowser = browser.steps.find(
         (step) =>
           step.if ===
-          (release
-            ? "env.RELEASE_LANE == 'true'"
-            : "env.RELEASE_LANE != 'true'"),
+          (sharded ? 'strategy.job-total > 1' : 'strategy.job-total == 1'),
       );
 
       const shell = `pnpm() {

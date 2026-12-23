@@ -27,8 +27,10 @@ describe('namePortInUse', () => {
         code: 'EADDRINUSE',
       }),
     });
-    expect(describeFailure(namePortInUse(taken, 3000))).toContain(
-      'Port 3000 is already in use',
+    const named = namePortInUse(taken, 3000);
+    expect(named).toMatchObject({ cause: taken });
+    expect(describeFailure(named)).toMatch(
+      /^Port 3000 is already in use.*--port\.$/,
     );
     const refused = new Error('listen EACCES');
     expect(namePortInUse(refused, 80)).toBe(refused);

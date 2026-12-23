@@ -80,5 +80,5 @@ The stages, bar and "Writing log" show only while a run is written or after it f
 
 - The fake never produces pictures, because the fixture has no pull request; prove them with the sample or the real writer.
 - Provider credentials are stripped from verification instances; the real writer cannot run through this skill.
-- The Walkthrough stays mounted (hidden) after you leave it, so its reading position survives; scope text checks to the shown document (`tabpanel`) because the hidden page can hold the same code text.
+- The Walkthrough stays mounted (hidden) after you leave it, so its reading position survives; scope text checks to the shown document (`tabpanel`) because the hidden page can hold the same code text. Opening a file directly (`entry=file:…`) does not mount it until it is shown.
 - A picture shows a small spinner while it is read; a failed one says "This screenshot could not be loaded.", with Try again in the enlarged dialog.

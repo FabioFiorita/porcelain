@@ -12,6 +12,7 @@ import {
 import type { PullRequestFile } from '@porcelain/reviews/models';
 import { PullRequestReviewer } from '@porcelain/reviews/ports';
 import type { Limits } from '../../config/limits.ts';
+import { refusedWrite } from './github-write-refusal.ts';
 import { lacksAccess, type GitHubAccessMemo } from './github-access-memo.ts';
 
 const FILES_PER_PAGE = 100;
@@ -131,7 +132,7 @@ export const ghPullRequestReviewerLayer = (
                   message:
                     error._tag === 'GitHubWriteUncertainError'
                       ? 'GitHub may have received this review. Check the pull request before posting again.'
-                      : 'GitHub did not take this review. Check your sign-in and that the pull request is still open, then try again.',
+                      : refusedWrite(error).message,
                 }),
             ),
           ),
