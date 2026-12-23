@@ -14,6 +14,7 @@ import type {
   RuntimeConnection,
   WorktreeScope,
 } from '../../../shared/api/connection.ts';
+import { keepDiffs, keptDiffs, splitKeptDiffs } from '../store/kept-diffs.ts';
 import {
   ChangedDiffRecovery,
   recoveryKey,
@@ -84,9 +85,15 @@ export const readChangeDiffWindow = Atom.family(
     selections: readonly ChangeSelection[];
   }) => {
     const { connection, scope, statusToken, read } = selection;
-    const requests = diffBatches(
+    const kept = keptDiffs({ connection, scope });
+    const { contents, expectedFiles, selections } = splitKeptDiffs(
+      kept,
       selection.expectedFiles,
       selection.selections,
+    );
+    const requests = diffBatches(
+      expectedFiles,
+      selections,
       DIFFS_PER_REQUEST,
     ).map((batch) => {
       const input = {
@@ -104,7 +111,10 @@ export const readChangeDiffWindow = Atom.family(
     });
     const queries = requests.map((request) => request.query);
     const batches = readDiffBatches(queries);
-    const window = readCompleteDiffWindow(queries);
+    const window = Atom.mapResult(readCompleteDiffWindow(queries), (loaded) => {
+      keepDiffs(kept, expectedFiles, selections, loaded);
+      return new Map([...contents, ...loaded]);
+    });
     const recover = readCurrentDiffObservation({ connection, scope });
     const reread = Atom.fn(
       (failed: readonly (typeof queries)[number][], get: Atom.FnContext) =>
