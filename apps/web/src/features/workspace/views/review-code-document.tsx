@@ -267,7 +267,9 @@ export function ReviewCodeDocument({
               ...(note ? { note } : {}),
               current: writes.discard,
               review,
-              ...(hideWhitespace ? {} : { discardScope: change.scope }),
+              ...(hideWhitespace || change.kind === 'type-changed'
+                ? {}
+                : { discardScope: change.scope }),
             },
           ]
         : [];

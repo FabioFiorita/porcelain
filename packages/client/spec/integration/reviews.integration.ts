@@ -42,7 +42,7 @@ test('read changes and the exact Git patch, and refuse a stale diff snapshot', a
       selection: input.selections[0],
       content: {
         kind: 'text',
-        patch: await session.git('diff', '--', file.path),
+        patch: await session.git('diff', '--full-index', '--', file.path),
       },
     },
   ]);
