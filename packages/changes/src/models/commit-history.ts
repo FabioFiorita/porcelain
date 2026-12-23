@@ -56,9 +56,7 @@ export type CommitPatchesRequest = {
 
 type CommitPatch = { paths: string[]; content: ChangeDiffContent };
 
-export type CommitPatches =
-  | { kind: 'within-limit'; patches: CommitPatch[] }
-  | { kind: 'over-limit' };
+export type CommitPatches = { patches: CommitPatch[] };
 
 type CommitDiff = { paths: string[]; content: ChangeDiffContent };
 

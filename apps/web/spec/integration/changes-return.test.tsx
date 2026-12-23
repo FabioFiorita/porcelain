@@ -12,6 +12,7 @@ test.for(['all-changes', 'change:long.txt'])(
     await repo.commit('Add long text');
     await repo.write(path, lines.replaceAll('before', 'after'));
     await repo.write(repo.readme.path, '# Another changed file\n');
+    await repo.write('new.txt', 'A new file\n');
     const gate = fetchGate.holdNextPost('/changes/diffs');
     const app = await render.route('/');
     await expect
@@ -40,13 +41,17 @@ test.for(['all-changes', 'change:long.txt'])(
       .toBeVisible();
     reviewLayout.scrollCodeTo(code, 1200);
     await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
-    if (entry !== 'all-changes') {
-      await app.page.getByRole('tab', { name: 'Review', exact: true }).click();
-      await app.page
-        .getByRole('tab', { name: `${path} · uncommitted diff`, exact: true })
-        .click();
-      await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
-    }
+    await app.page.getByRole('tab', { name: 'Review', exact: true }).click();
+    await app.page
+      .getByRole('tab', {
+        name:
+          entry === 'all-changes'
+            ? 'All changes'
+            : `${path} · uncommitted diff`,
+        exact: true,
+      })
+      .click();
+    await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
     gate.arm();
     try {
       await repo.write(
@@ -56,6 +61,10 @@ test.for(['all-changes', 'change:long.txt'])(
           : `${lines.replaceAll('before', 'after')}\nAnother writer appended this line\n`,
       );
       await gate.requested;
+      await expect
+        .element(code.getByText(/^before line \d+$/u).first())
+        .toBeVisible();
+      await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
       gate.release();
       await expect.poll(() => gate.responded()).toBe(true);
       await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);

@@ -250,6 +250,73 @@ describe('readDiffs', () => {
   });
 });
 
+describe('a batch past the size limit', () => {
+  const limits = {
+    ...gitLimits,
+    inspection: {
+      ...gitLimits.inspection,
+      diffBatchBytes: 4096,
+      patchBytes: 1024,
+    },
+  };
+  const omitted = { kind: 'omitted', reason: 'size-limit' };
+
+  it('omits only the file that is too large and still reads the others, renames included', async () => {
+    write('old.txt', 'kept\n'.repeat(20));
+    const base = commit('files');
+    for (const name of ['b', 'c', 'd']) write(`${name}.txt`, `${name}\n`);
+    write('huge.txt', 'x'.repeat(63).concat('\n').repeat(200));
+    git('mv', 'old.txt', 'new.txt');
+    write('new.txt', 'kept\n'.repeat(20).concat('added\n'));
+    const tip = commit('many');
+    const sections = await run(
+      readRangeDiffsEffect(
+        checkout,
+        base,
+        tip,
+        ['b.txt', 'huge.txt', 'c.txt', 'd.txt', ['old.txt', 'new.txt']],
+        limits,
+      ),
+    );
+    expect(
+      Object.fromEntries(
+        [...sections].map(([key, section]) => [key, section.kind]),
+      ),
+    ).toEqual({
+      'b.txt': 'text',
+      'huge.txt': 'omitted',
+      'c.txt': 'text',
+      'd.txt': 'text',
+      'old.txt\0new.txt': 'text',
+    });
+  });
+
+  it('keeps the whole answer within the limit when many files add up past it', async () => {
+    const names = Array.from({ length: 12 }, (_, index) => `f${index}.txt`);
+    for (const name of names)
+      write(name, 'y'.repeat(49).concat('\n').repeat(12));
+    git('add', '--all');
+    const read = await run(
+      readDiffs(
+        session(),
+        names.map((name) =>
+          change('staged', name, { kind: 'added', oldPath: null }),
+        ),
+        limits,
+      ),
+    );
+    const patches = read.flatMap((diff) =>
+      'patch' in diff ? [diff.patch.length] : [],
+    );
+    expect(patches.length).toBeGreaterThan(1);
+    expect(patches.length).toBeLessThan(names.length);
+    expect(patches.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(
+      limits.inspection.diffBatchBytes,
+    );
+    expect(read.at(-1)).toEqual(omitted);
+  });
+});
+
 describe('readCommitDiffs', () => {
   it('reads the paths asked for from a commit against its first parent', async () => {
     write('a.txt', 'one\nTWO\nthree\n');
@@ -303,7 +370,7 @@ describe('readCommitDiffs', () => {
       const merge = git('rev-parse', 'HEAD');
       expect([
         ...(
-          (await run(
+          await run(
             readCommitDiffsEffect(
               checkout,
               merge,
@@ -311,7 +378,7 @@ describe('readCommitDiffs', () => {
               ['a.txt', 'b.txt'],
               gitLimits,
             ),
-          )) ?? new Map()
+          )
         ).keys(),
       ]).toEqual(paths);
     },
@@ -323,8 +390,7 @@ describe('reading files the way their listing paired them', () => {
     git('mv', 'a.txt', 'moved.txt');
     write('moved.txt', 'one\ntwo\nthree\nfour\n');
   };
-  const keys = (sections: Map<string, unknown> | null): string[] =>
-    sections === null ? [] : [...sections.keys()];
+  const keys = (sections: Map<string, unknown>) => [...sections.keys()];
 
   it('reads a staged deletion and addition alone when the status listed them apart', async () => {
     moveWithEdit();

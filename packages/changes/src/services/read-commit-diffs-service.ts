@@ -9,7 +9,6 @@ import {
 import { CommitHistoryReader } from '../ports/commit-history-reader.ts';
 
 const UNTOUCHED: ChangeDiffContent = { kind: 'metadata-only', patch: '' };
-const OVER_LIMIT: ChangeDiffContent = { kind: 'omitted', reason: 'size-limit' };
 
 export class ReadCommitDiffsService extends Context.Service<
   ReadCommitDiffsService,
@@ -35,21 +34,16 @@ export class ReadCommitDiffsService extends Context.Service<
             paths: input.paths,
           });
           const patches = new Map(
-            read.kind === 'within-limit'
-              ? read.patches.map((patch) => [
-                  patch.paths.join('\0'),
-                  patch.content,
-                ])
-              : [],
+            read.patches.map((patch) => [
+              patch.paths.join('\0'),
+              patch.content,
+            ]),
           );
           return {
             commitOid: input.oid,
             diffs: input.paths.map((paths) => ({
               paths: [...paths],
-              content:
-                read.kind === 'over-limit'
-                  ? OVER_LIMIT
-                  : (patches.get(paths.join('\0')) ?? UNTOUCHED),
+              content: patches.get(paths.join('\0')) ?? UNTOUCHED,
             })),
           };
         }),
