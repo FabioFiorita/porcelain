@@ -22,11 +22,7 @@ export function usePullRequestCheckout(
   );
   const inventory = useInventory(connection);
   if (value?.kind !== 'available') return undefined;
-  return pullRequestCheckout(
-    inventory.projects,
-    projectId,
-    value.pullRequest.headBranch,
-  );
+  return pullRequestCheckout(inventory.projects, projectId, value.pullRequest);
 }
 
 export function usePullRequestBase(

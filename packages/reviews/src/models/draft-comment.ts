@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import type { GitHubRepository } from './pull-request.ts';
 
 export const commentSideSchema = Schema.Literals(['additions', 'deletions']);
 export type CommentSide = typeof commentSideSchema.Type;
@@ -105,6 +106,23 @@ export type GeneralReviewComment = typeof generalReviewCommentSchema.Type;
 export type ReviewPlan = {
   readonly inline: readonly InlineReviewComment[];
   readonly general: readonly GeneralReviewComment[];
+};
+
+export type PreparedReview = {
+  readonly worktreeId: string;
+  readonly target: GitHubRepository & {
+    readonly account: string;
+    readonly number: number;
+  };
+  readonly commitId: string;
+  readonly review: {
+    readonly body: string;
+    readonly comments: readonly Omit<InlineReviewComment, 'id'>[];
+    readonly published: readonly {
+      readonly id: string;
+      readonly text: string;
+    }[];
+  };
 };
 
 export type PostedReview = { readonly url: string };
