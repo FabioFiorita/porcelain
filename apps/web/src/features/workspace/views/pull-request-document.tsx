@@ -13,12 +13,15 @@ import {
 import { ArchivePullRequest } from '@/features/projects/index';
 import type { PullRequestRead } from '@porcelain/client/projects/rules';
 import {
+  conversationCount,
   githubUnavailable,
+  OLDER_CONVERSATION,
   pullRequestBlockers,
   pullRequestConversation,
   pullRequestPageProblem,
   pullRequestRepository,
   pullReviewState,
+  resolvedCommentsLabel,
   type PullRequestRerunTarget,
 } from '@porcelain/client/projects/rules';
 import { Badge } from '@/components/ui/badge';
@@ -427,7 +430,9 @@ function PullRequestConversation({
     >
       <div className={sectionHeading}>
         <h2>Conversation</h2>
-        <span className="font-normal tabular-nums">{pull.timeline.length}</span>
+        <span className="font-normal tabular-nums">
+          {conversationCount(pull)}
+        </span>
         <a
           href={pull.url}
           target="_blank"
@@ -438,6 +443,11 @@ function PullRequestConversation({
           <ArrowUpRightIcon aria-hidden="true" className="size-3 shrink-0" />
         </a>
       </div>
+      {pull.olderConversation && (
+        <p className="pt-3 text-xs text-muted-foreground">
+          {OLDER_CONVERSATION}
+        </p>
+      )}
       {conversation.length > 0 ? (
         <ol
           aria-label="Timeline"
@@ -447,7 +457,7 @@ function PullRequestConversation({
               'before:absolute before:top-4 before:bottom-2.5 before:left-2.5 before:w-px before:bg-border',
           )}
         >
-          {conversation.map(({ item, comments }) => (
+          {conversation.map(({ item, comments, resolved }) => (
             <PullRequestTimelineItem key={item.id} item={item} onFile={onFile}>
               {comments.length > 0 && (
                 <ol
@@ -462,6 +472,25 @@ function PullRequestConversation({
                     />
                   ))}
                 </ol>
+              )}
+              {resolved.length > 0 && (
+                <details className="mt-2 text-ui">
+                  <summary className="w-fit cursor-default rounded-sm text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                    {resolvedCommentsLabel(resolved.length)}
+                  </summary>
+                  <ol
+                    aria-label={`Resolved comments on review by ${item.author ?? 'Unknown author'}`}
+                    className="mt-3 flex min-w-0 flex-col gap-3 border-l pl-3"
+                  >
+                    {resolved.map((comment) => (
+                      <PullRequestTimelineItem
+                        key={comment.id}
+                        item={comment}
+                        onFile={onFile}
+                      />
+                    ))}
+                  </ol>
+                </details>
               )}
             </PullRequestTimelineItem>
           ))}
@@ -488,8 +517,8 @@ function PullRequestConversation({
       />
       {pull.truncated && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Some labels or conversation items are not shown. Open on GitHub to see
-          everything.
+          Some labels, checks or review comments are not shown. Open on GitHub
+          to see everything.
         </p>
       )}
       <p className="mt-4 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-4 text-muted-foreground @min-3xl/pr:ml-7.5">

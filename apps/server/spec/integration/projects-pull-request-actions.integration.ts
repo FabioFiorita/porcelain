@@ -52,9 +52,9 @@ else if (args[0] === 'auth' && args[1] === 'token') {
 }
 else if (args.includes('graphql') && args.some(arg => arg.includes('PullRequestRead'))) {
   if (repository !== 'project' && repository !== 'replacement' && repository !== 'legacy-name') refuse('gh: Not Found (HTTP 404)');
-  const empty = { nodes: [], pageInfo: { hasNextPage: false } };
+  const empty = { nodes: [], pageInfo: { hasNextPage: false, hasPreviousPage: false } };
   const canonical = repository === 'legacy-name' ? 'new_owner/new-name' : 'fixture/' + repository;
-  const pullRequest = { ...status, title: repository, url: 'https://github.com/' + canonical + '/pull/7', author: null, headRefName: 'feature', baseRefName: 'main', updatedAt: '2026-11-25T10:00:00Z', commits: { nodes: [] }, body: '', labels: empty, comments: empty, reviews: empty };
+  const pullRequest = { ...status, title: repository, url: 'https://github.com/' + canonical + '/pull/7', author: null, headRefName: 'feature', baseRefName: 'main', updatedAt: '2026-11-25T10:00:00Z', commits: { nodes: [] }, body: '', labels: empty, comments: empty, reviews: empty, reviewThreads: empty };
   console.log(JSON.stringify({ data: { repository: { pullRequest } } }));
 }
 else if (args.includes('graphql') && args.some(arg => arg.includes('PullRequestStatus'))) console.log(JSON.stringify({ data: { repository: { viewerPermission: 'WRITE', pullRequest: status } } }));

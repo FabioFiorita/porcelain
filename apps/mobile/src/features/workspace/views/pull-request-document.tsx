@@ -1,10 +1,12 @@
 import { useAtom } from '@effect/atom-react';
 import { pullRequestCommentDraft } from '@porcelain/client/projects';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import {
+  conversationCount,
   editPullRequestCommentDraft,
   githubUnavailable,
+  OLDER_CONVERSATION,
   pullRequestCommentBlock,
   pullRequestConversation,
   pullRequestPageProblem,
@@ -12,6 +14,7 @@ import {
   pullRequestState,
   pullRequestStateLabel,
   pullReviewState,
+  resolvedCommentsLabel,
   PULL_REQUEST_COMMENT_CHARACTERS,
   type PullRequestRead,
 } from '@porcelain/client/projects/rules';
@@ -26,6 +29,7 @@ import { PageHeader } from '../../../components/ui/document-header';
 import { ErrorState } from '../../../components/ui/error-state';
 import { Icon } from '../../../components/ui/icon';
 import { Indent } from '../../../components/ui/indent';
+import { Item } from '../../../components/ui/item';
 import { IconButton } from '../../../components/ui/icon-button';
 import { MarkdownText } from '../../../components/ui/markdown-text';
 import { MessageComposer } from '../../../components/ui/message-composer';
@@ -302,12 +306,17 @@ function PullRequestConversation({
         label="Conversation"
         trailing={
           <Text variant="caption" tone="muted">
-            {pull.timeline.length}
+            {conversationCount(pull)}
           </Text>
         }
       />
+      {pull.olderConversation ? (
+        <Text variant="caption" tone="muted">
+          {OLDER_CONVERSATION}
+        </Text>
+      ) : null}
       {conversation.length > 0 ? (
-        conversation.map(({ item, comments }) => (
+        conversation.map(({ item, comments, resolved }) => (
           <TimelineEntry key={item.id} item={item} onLink={onLink}>
             {comments.length > 0 ? (
               <Indent kind="thread">
@@ -320,6 +329,9 @@ function PullRequestConversation({
                 ))}
               </Indent>
             ) : null}
+            {resolved.length > 0 ? (
+              <ResolvedComments comments={resolved} onLink={onLink} />
+            ) : null}
           </TimelineEntry>
         ))
       ) : (
@@ -329,13 +341,44 @@ function PullRequestConversation({
       )}
       {pull.truncated ? (
         <Text variant="caption" tone="muted">
-          Some labels or conversation items are not shown. Open on GitHub to see
-          everything.
+          Some labels, checks or review comments are not shown. Open on GitHub
+          to see everything.
         </Text>
       ) : null}
       {problem}
       <PullRequestComposer target={target} repository={pull.repository} />
     </Box>
+  );
+}
+
+function ResolvedComments({
+  comments,
+  onLink,
+}: {
+  comments: readonly TimelineItem[];
+  onLink: (url: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const label = resolvedCommentsLabel(comments.length);
+  return (
+    <>
+      <Item
+        size="compact"
+        title={label}
+        leading={
+          <Icon name={open ? 'down' : 'chevron'} tone="muted" size="small" />
+        }
+        accessibilityLabel={`${open ? 'Hide' : 'Show'} ${label}`}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <Indent kind="thread">
+          {comments.map((comment) => (
+            <TimelineEntry key={comment.id} item={comment} onLink={onLink} />
+          ))}
+        </Indent>
+      ) : null}
+    </>
   );
 }
 

@@ -182,6 +182,7 @@ export function demoPullRequests() {
       detailsUrl: check.detailsUrl,
     })),
     timeline,
+    olderConversation: false,
     truncated: false,
   });
   const json = <A, I>(schema: Schema.Codec<A, I>, value: A) =>

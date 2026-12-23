@@ -54,6 +54,7 @@ function pullRequestResponse(kind: 'comment' | 'review', posted: boolean) {
             },
           ]
         : [],
+      olderConversation: false,
       truncated: false,
     },
   });

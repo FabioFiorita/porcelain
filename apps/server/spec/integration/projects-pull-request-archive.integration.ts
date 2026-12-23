@@ -191,6 +191,7 @@ async function withArchive<E>(
                 labels: [],
                 checks: [],
                 timeline: [],
+                olderConversation: false,
                 truncated: false,
               },
             },

@@ -379,18 +379,34 @@ export function pullRequestConversation(
         item.reviewId === undefined ||
         !reviews.has(item.reviewId),
     )
-    .map((item) => ({
-      item,
-      comments:
+    .map((item) => {
+      const comments =
         item.kind === 'review'
           ? timeline.filter(
               (comment) =>
                 comment.kind === 'review-comment' &&
                 comment.reviewId === item.id,
             )
-          : [],
-    }));
+          : [];
+      return {
+        item,
+        comments: comments.filter((comment) => !comment.resolved),
+        resolved: comments.filter((comment) => comment.resolved),
+      };
+    });
 }
+
+export function resolvedCommentsLabel(count: number) {
+  return count === 1 ? '1 resolved comment' : `${count} resolved comments`;
+}
+
+export function conversationCount(
+  pull: Pick<LinkedPullRequest, 'timeline' | 'olderConversation'>,
+) {
+  return `${pull.timeline.length}${pull.olderConversation ? '+' : ''}`;
+}
+
+export const OLDER_CONVERSATION = 'Older comments and reviews are on GitHub.';
 
 export function pullRequestBaseRef(baseBranch: string) {
   return `refs/remotes/origin/${baseBranch}`;
