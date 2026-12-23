@@ -49,25 +49,27 @@ export function ChangeTable({
         <h2 className="text-card-title font-semibold text-foreground">
           {label}
         </h2>
-        <Popover open={actionsOpen} onOpenChange={onActionsOpenChange}>
-          <PopoverTrigger
-            render={
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                className="ml-auto"
-                aria-label={`File review actions: ${progress}`}
-              />
-            }
-          >
-            {progress}
-          </PopoverTrigger>
-          <PopoverContent aria-label="File review actions" align="end">
-            {controls.collapse}
-            {actions}
-          </PopoverContent>
-        </Popover>
+        <div className="ml-auto flex items-center gap-1">
+          {controls.whitespace}
+          <Popover open={actionsOpen} onOpenChange={onActionsOpenChange}>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  aria-label={`File review actions: ${progress}`}
+                />
+              }
+            >
+              {progress}
+            </PopoverTrigger>
+            <PopoverContent aria-label="File review actions" align="end">
+              {controls.collapse}
+              {actions}
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
       {!(items.length === 1 && controls.counts.has(items[0]?.path ?? '')) && (
         <ol>

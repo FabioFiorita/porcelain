@@ -40,7 +40,10 @@ import {
 } from '@porcelain/client/changes/rules';
 import { CodeDocument } from './code-document';
 import { DocumentToolbar } from './document-toolbar';
-import { useSupportingFilesApart } from '@/features/preferences/index';
+import {
+  usePreferences,
+  useSupportingFilesApart,
+} from '@/features/preferences/index';
 import { ReadMoreFiles } from './read-more-files';
 import { ReservedCode } from './reserved-code';
 import { MarkAllReviewed, ReviewedControl } from './reviewed-control';
@@ -269,15 +272,19 @@ function BranchDiffs({
     ),
   );
   const reached = items.slice(0, shown);
+  const { preferences } = usePreferences();
+  const hideWhitespace = preferences.whitespace === 'hide';
   const diffs = useBranchDiffs(
     scope,
     connection,
     branch.diffRange,
     reached.map(commitPaths),
+    hideWhitespace,
   );
   const patchVersion = JSON.stringify([
     branch.diffRange,
     reached.map((file) => file.fingerprint),
+    hideWhitespace,
   ]);
   const [previous, setPrevious] = useState<{
     version: string;

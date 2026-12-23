@@ -27,6 +27,7 @@ export const gitChangeDiffReaderLayer = (open: OpenInspection) =>
                   checkout,
                   input.comparisons.map(toGitChange),
                   limits,
+                  input.hideWhitespace,
                 );
                 return diffs;
               }).pipe(provideGit),

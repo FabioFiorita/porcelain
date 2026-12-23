@@ -62,6 +62,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [changes.live-update](changes.live-update.md) — External writes, additions and removals.
 - [changes.many-diffs](changes.many-diffs.md) — Large change lists and complete diff loading.
 - [changes.review-branch](changes.review-branch.md) — Uncommitted and branch comparisons.
+- [changes.whitespace](changes.whitespace.md) — Hiding changes to spaces and tabs.
 - [files.create](files.create.md) — Create files and folders, cancel and validate names.
 - [files.duplicate](files.duplicate.md) — Duplicate files beside the original and open the copy.
 - [files.edit-conflict](files.edit-conflict.md) — Concurrent changes and conflict recovery.

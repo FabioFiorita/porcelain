@@ -31,6 +31,15 @@ describe('parseDiff', () => {
     });
   });
 
+  it('reads hidden whitespace from a Git that still lists the files it prints nothing for', () => {
+    const at = printed.indexOf('diff --git a/b.txt ');
+    const next = printed.indexOf('diff --git a/c.txt ');
+    const unprinted = Buffer.from(printed.slice(0, at) + printed.slice(next));
+    expect([
+      ...Effect.runSync(parseDiff(unprinted, gitLimits, true)).keys(),
+    ]).toEqual(['c.txt', 'link', 'logo.png']);
+  });
+
   it('omits a patch that is not UTF-8 instead of mangling it', () => {
     expect(
       Effect.runSync(parseDiff(fixture('diff/latin1.txt'), gitLimits)).get(
