@@ -116,6 +116,7 @@ function affectsDependents(path: string, workspace: Workspace): boolean {
 
 export const nodeTaskInputs = {
   'test:rules': [
+    '.github/workflows/**',
     'architecture/**',
     'ci/**',
     'scripts/{style,architecture,feature-maps,feature-api-routes,react-compiler,agent-text}.ts',

@@ -18,6 +18,7 @@ const preferences = Atom.kvs({
   schema: preferencesSchema,
   defaultValue: () => defaultPreferences,
 });
+export const settingsComputer = Atom.make('this-computer').pipe(Atom.keepAlive);
 const systemDark = Atom.make((get) => {
   if (typeof window === 'undefined') return false;
   const query = window.matchMedia('(prefers-color-scheme: dark)');

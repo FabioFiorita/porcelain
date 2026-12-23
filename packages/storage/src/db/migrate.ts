@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Effect, FileSystem, Schema } from 'effect';
 import { Migrator, SqlClient } from 'effect/sql';
 import { UnsupportedDatabaseVersionError } from '../errors/unsupported-database-version-error.ts';
+import { reportsDamage } from './damaged-database.ts';
 import { worktreeIdV1 } from './worktree-id-v1.ts';
 
 const journalSchema = Schema.fromJsonString(
@@ -447,7 +448,8 @@ function assertNativeMigrationHistory(
       throw new UnsupportedDatabaseVersionError({
         version: 'incompatible native migration history',
       });
-  } catch {
+  } catch (error) {
+    if (reportsDamage(error)) throw error;
     throw new UnsupportedDatabaseVersionError({
       version: 'incompatible native migration history',
     });

@@ -10,6 +10,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { ProjectNavigator } from './project-navigator';
 import { cn } from '@/shared/lib/utils';
 import { useElement } from '@/shared/hooks/use-element';
+import { useNavigatorWidth } from '../store';
 
 export function ProjectWorkspaceProvider({
   open,
@@ -38,7 +39,7 @@ export function ProjectWorkspace({
   open: boolean;
   children: ReactNode;
 }) {
-  const [navigatorWidth, setNavigatorWidth] = useState(248);
+  const [navigatorWidth, setNavigatorWidth] = useNavigatorWidth();
   const [navigatorPanel, setNavigatorPanel] =
     useState<PanelImperativeHandle | null>(null);
   const group = useElement<HTMLDivElement>();

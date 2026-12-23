@@ -55,6 +55,9 @@ Environment=${unitArgument(`PORCELAIN_SERVICE_LOG_DIRECTORY=${plan.logDirectory}
 ExecStart=${args.map(unitArgument).join(' ')}
 Restart=on-failure
 RestartSec=2
+RestartSteps=6
+RestartMaxDelaySec=5min
+OOMPolicy=continue
 StandardOutput=append:${unitPath(plan.stdoutLog)}
 StandardError=append:${unitPath(plan.stderrLog)}
 
