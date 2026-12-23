@@ -884,6 +884,9 @@ importers:
       '@porcelain/access':
         specifier: workspace:*
         version: link:../access
+      '@porcelain/kernel':
+        specifier: workspace:*
+        version: link:../kernel
       '@porcelain/projects':
         specifier: workspace:*
         version: link:../projects
@@ -896,10 +899,6 @@ importers:
       effect:
         specifier: 4.1.2
         version: 4.1.2
-    devDependencies:
-      '@porcelain/kernel':
-        specifier: workspace:*
-        version: link:../kernel
 
   packages/theme: {}
 

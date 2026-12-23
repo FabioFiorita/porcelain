@@ -3,6 +3,7 @@ import { Cause, Deferred, Effect, Queue, Schema, Stream } from 'effect';
 import { NodeServices } from '@effect/platform-node';
 import { join } from 'node:path';
 import {
+  describeFailure,
   openAppManagedUpdateRunner,
   readServerSettings,
   startServer,
@@ -103,10 +104,7 @@ const application = Effect.gen(function* () {
       const error = Cause.squash(cause);
       process.parentPort?.postMessage({
         kind: 'failed',
-        message:
-          error instanceof Error
-            ? error.message
-            : 'Local server startup failed',
+        message: describeFailure(error),
       });
       process.exitCode = 1;
     }),

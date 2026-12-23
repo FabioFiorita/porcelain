@@ -1,7 +1,9 @@
 import { Effect, FileSystem, Layer, Path, String } from 'effect';
 import { SqlClient } from 'effect/sql';
 import { SqliteClient, SqliteMigrator } from '@effect/sql-sqlite-node';
+import { DamagedDatabaseError } from '../errors/damaged-database-error.ts';
 import { InvalidDataDirectoryError } from '../errors/invalid-data-directory-error.ts';
+import { reportsDamage } from './damaged-database.ts';
 import { DATABASE_FILE } from './database-files.ts';
 import { createEnvironmentIdentity } from './environment-identity.ts';
 import { nativeMigrations, upgradeLegacyDatabase } from './migrate.ts';
@@ -10,6 +12,22 @@ export function databaseLayer(
   dataDirectory: string,
   options: { worktreeIdLength: number; busyTimeoutMs: number },
 ) {
+  const dieNamingDamage = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    effect.pipe(
+      Effect.orDie,
+      Effect.catchDefect((error) =>
+        Effect.gen(function* () {
+          const path = yield* Path.Path;
+          return yield* Effect.die(
+            reportsDamage(error)
+              ? new DamagedDatabaseError({
+                  path: path.join(dataDirectory, DATABASE_FILE),
+                })
+              : error,
+          );
+        }),
+      ),
+    );
   const client = Layer.unwrap(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -25,7 +43,7 @@ export function databaseLayer(
         transformResultNames: String.snakeToCamel,
         transformQueryNames: String.camelToSnake,
       });
-    }).pipe(Effect.orDie),
+    }).pipe(dieNamingDamage),
   ).pipe(Layer.orDie);
   const migration = Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
@@ -35,6 +53,6 @@ export function databaseLayer(
       loader: nativeMigrations,
     });
     yield* createEnvironmentIdentity();
-  }).pipe(Effect.orDie);
+  }).pipe(dieNamingDamage);
   return Layer.effectDiscard(migration).pipe(Layer.provideMerge(client));
 }
