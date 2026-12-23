@@ -28,7 +28,6 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 
 ## Features
 
-
 - [reviews.workspace-shell](reviews.workspace-shell.md) — Navigator pixel width, document menu and compact comparison controls.
 
 - [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Review tab, its Step documents and the Changes panel by step.
