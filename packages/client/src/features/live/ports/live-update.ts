@@ -13,6 +13,7 @@ export type LiveSessionState =
   | 'connected'
   | 'reconnecting'
   | 'unavailable'
+  | 'outdated'
   | 'unauthorized';
 
 export type LiveUpdatePort = {

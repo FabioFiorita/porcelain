@@ -4,6 +4,7 @@ import type { ComponentType } from 'react';
 import type { DocumentProps, WalkthroughCodeProps } from './documents';
 import type { ReviewIndexProps } from './review-index';
 
+import { useAtomMount } from '@effect/atom-react';
 import { StateSpinner } from '@/shared/views/state-notice';
 import { useElement, type ElementTarget } from '@/shared/hooks/use-element';
 import { AsyncResult } from 'effect/reactivity';
@@ -47,7 +48,8 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { useBranchChanges, useReviewOverview } from '@/features/changes/index';
 import { worktreeLabel, type Project } from '@porcelain/client/projects/rules';
 import { ConflictGuidance, GitButton } from '@/features/git-actions/index';
-import { SHORTCUTS } from '@/shared/workspace/shortcuts';
+import { desktopActions } from '@/shared/adapters/desktop';
+import { MODAL_CONTENT, SHORTCUTS } from '@/shared/workspace/shortcuts';
 import type {
   SetWorkspaceSearch,
   Surface,
@@ -567,14 +569,18 @@ function DocumentPanes({
   };
   useHotkey(SHORTCUTS.nextTab, () => layout.step(focused, 1), shortcuts);
   useHotkey(SHORTCUTS.previousTab, () => layout.step(focused, -1), shortcuts);
-  useHotkey(
-    SHORTCUTS.closeTab,
-    () =>
-      focusedPane.active !== null &&
-      focusedPane.active !== undefined &&
-      layout.close(focused, focusedPane.active),
-    shortcuts,
+  const closeActive = () => {
+    if (focusedPane.active !== null) layout.close(focused, focusedPane.active);
+  };
+  useHotkey(SHORTCUTS.closeTab, closeActive, shortcuts);
+  useAtomMount(
+    desktopActions((action) => {
+      if (!hotkeysEnabled || document.querySelector(MODAL_CONTENT)) return;
+      if (action === 'close-tab') closeActive();
+      else if (action === 'reopen-tab') layout.reopen();
+    }),
   );
+  useHotkey(SHORTCUTS.reopenTab, () => layout.reopen(), shortcuts);
   useHotkey(
     SHORTCUTS.openToSide,
     () =>
