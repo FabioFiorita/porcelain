@@ -36,6 +36,7 @@ export const PAIRING_ADDRESSES = 10;
 export const LIVE_PROJECTS = 128;
 export const LIVE_WORKTREES = 32;
 export const LIVE_PATHS_PER_WORKTREE = 64;
+export const LIVE_CHANGED_PATHS = 200;
 export const TUNNEL_HOSTNAME_LENGTH = 253;
 export const ENVIRONMENT_NAME_LENGTH = 64;
 export const ENVIRONMENT_PROTOCOL = 6;

@@ -162,7 +162,11 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
         queryKeys.filePreferences(connection.environmentId, notice.projectId),
       ]);
     yield* reactivity.invalidate(
-      noticeReadKeys(connection.environmentId, notice),
+      noticeReadKeys(
+        connection.environmentId,
+        notice,
+        HashMap.values(yield* reads.snapshot),
+      ),
     );
   });
   const recoverPending = () => {

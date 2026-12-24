@@ -51,6 +51,7 @@ type WorktreeEntry = {
   watch: FileWatch;
   demands: Map<Demand, ReadonlySet<string>>;
   pendingPaths: Set<string>;
+  unknownPaths: boolean;
   timer: Fiber.Fiber<void> | undefined;
   released: symbol | undefined;
 };
@@ -251,6 +252,7 @@ export class WatchWorktrees extends Context.Service<
           entry: WorktreeEntry,
           paths: readonly string[],
         ) {
+          if (paths.length === 0) entry.unknownPaths = true;
           for (const path of paths) entry.pendingPaths.add(path);
           if (!entry.timer)
             entry.timer = yield* later(options.burst, {
@@ -310,13 +312,16 @@ export class WatchWorktrees extends Context.Service<
                     return;
                   event.entry.timer = undefined;
                   const pending = [...event.entry.pendingPaths];
+                  const ignoreRules = pending.some(changesIgnoreRules);
+                  const unknown = event.entry.unknownPaths || ignoreRules;
                   event.entry.pendingPaths.clear();
+                  event.entry.unknownPaths = false;
                   yield* announceChange({
                     worktreeId: event.entry.worktree.worktreeId,
                     change: 'files',
-                    paths: pending,
+                    paths: unknown ? [] : pending,
                   });
-                  if (pending.some(changesIgnoreRules))
+                  if (ignoreRules)
                     yield* refreshIgnoreRules(state, [event.entry]);
                   return;
                 }
@@ -565,6 +570,7 @@ export class WatchWorktrees extends Context.Service<
                   watch: opened.value,
                   demands: new Map([[demand, wish.paths]]),
                   pendingPaths: new Set(),
+                  unknownPaths: false,
                   timer: undefined,
                   released: undefined,
                 };
