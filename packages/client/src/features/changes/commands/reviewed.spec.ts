@@ -210,21 +210,7 @@ it('puts a mark back and says why when the server cannot be reached', async () =
 });
 
 it('says when the server did not answer in time, and still sends the mark made meanwhile', async () => {
-  const writes: string[] = [];
-  const subject = fixture(
-    (_, init) => {
-      if (init?.method === 'GET')
-        return Promise.resolve(Response.json(confirmed));
-      writes.push(sent(init));
-      return writes.length === 1
-        ? new Promise<Response>(() => {})
-        : Promise.resolve(
-            Response.json({ ...confirmed, marked: [], conflicts: [] }),
-          );
-    },
-    undefined,
-    200,
-  );
+  const { subject, writes } = silentFixture(200);
   const stop = subject.registry.mount(subject.state);
   try {
     await read(subject, subject.state);
@@ -309,13 +295,7 @@ it('never publishes a mark answered after the connection closed', async () => {
 });
 
 it('closes the connection at once while one mark is unanswered and another waits', async () => {
-  const writes: string[] = [];
-  const subject = fixture((_, init) => {
-    if (init?.method === 'GET')
-      return Promise.resolve(Response.json(confirmed));
-    writes.push(sent(init));
-    return new Promise<Response>(() => {});
-  });
+  const { subject, writes } = silentFixture();
   const stop = subject.registry.mount(subject.state);
   try {
     await read(subject, subject.state);
@@ -334,6 +314,22 @@ it('closes the connection at once while one mark is unanswered and another waits
   }
 });
 
+function silentFixture(timeoutMs?: number) {
+  const writes: string[] = [];
+  const subject = fixture(
+    (_, init) => {
+      if (init?.method !== 'GET') writes.push(sent(init));
+      return init?.method !== 'GET' && writes.length === 1
+        ? new Promise<Response>(() => {})
+        : Promise.resolve(
+            Response.json({ ...confirmed, marked: [], conflicts: [] }),
+          );
+    },
+    undefined,
+    timeoutMs,
+  );
+  return { subject, writes };
+}
 function body(init: RequestInit | undefined) {
   if (!(init?.body instanceof Uint8Array))
     throw new Error('Expected request bytes');
