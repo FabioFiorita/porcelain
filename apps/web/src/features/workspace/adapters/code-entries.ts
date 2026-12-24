@@ -54,23 +54,33 @@ export function fileEntry(
   };
 }
 
-const shownDiffs = new Map<string, FileDiffMetadata>();
+type Surface = Readonly<Record<never, never>>;
+
+const shownDiffs = new WeakMap<Surface, Map<string, FileDiffMetadata>>();
+const reopening = new WeakSet<FileDiffMetadata>();
 const shownFiles = new Map<string, { file: FileContents; revision: number }>();
+
+function shownIn(surface: Surface) {
+  const shown = shownDiffs.get(surface) ?? new Map<string, FileDiffMetadata>();
+  shownDiffs.set(surface, shown);
+  return shown;
+}
 
 export function codeTarget(
   entry: CodeEntry,
+  surface: Surface,
 ):
   | { type: 'diff'; fileDiff: FileDiffMetadata }
   | { type: 'file'; file: FileContents } {
   if (entry.kind === 'diff') {
-    const shown = shownDiffs.get(entry.id);
-    if (
-      shown?.cacheKey !== undefined &&
-      shown.cacheKey === entry.fileDiff.cacheKey
-    )
+    const diffs = shownIn(surface);
+    const shown = diffs.get(entry.id);
+    if (shown && isSameDiff(shown, entry.fileDiff))
       return { type: 'diff', fileDiff: shown };
-    shownDiffs.set(entry.id, entry.fileDiff);
-    return { type: 'diff', fileDiff: entry.fileDiff };
+    const fileDiff = { ...entry.fileDiff };
+    if (shown && !shown.isPartial) reopening.add(fileDiff);
+    diffs.set(entry.id, fileDiff);
+    return { type: 'diff', fileDiff };
   }
   const shown = shownFiles.get(entry.id);
   if (shown?.file.name === entry.path && shown.file.contents === entry.contents)
@@ -85,6 +95,35 @@ export function codeTarget(
   };
   shownFiles.set(entry.id, { file, revision });
   return { type: 'file', file };
+}
+
+export const isReopening = (diff: FileDiffMetadata) => reopening.has(diff);
+
+export function reopenHiddenLines(
+  diff: FileDiffMetadata,
+  view: { prepareForEditing(): Promise<void> },
+) {
+  if (!diff.isPartial || !reopening.has(diff)) return;
+  void view
+    .prepareForEditing()
+    .catch(() => undefined)
+    .finally(() => reopening.delete(diff));
+}
+
+export function shownDiff(
+  entry: Extract<CodeEntry, { kind: 'diff' }>,
+  surface: Surface,
+) {
+  const shown = shownDiffs.get(surface)?.get(entry.id);
+  return shown && isSameDiff(shown, entry.fileDiff) ? shown : entry.fileDiff;
+}
+
+function isSameDiff(shown: FileDiffMetadata, next: FileDiffMetadata) {
+  if (next.cacheKey === undefined) return false;
+  return (
+    shown.cacheKey === next.cacheKey ||
+    (!shown.isPartial && shown.cacheKey === `${next.cacheKey}:hydrated`)
+  );
 }
 
 export type LineCounts = { additions: number; deletions: number };

@@ -14,7 +14,6 @@ import { type ListFileCommitsUseCase } from '../../../use-cases/changes/list-fil
 import { type ReadBranchChangesUseCase } from '../../../use-cases/changes/read-branch-changes.ts';
 import { type ReadBranchDiffsUseCase } from '../../../use-cases/changes/read-branch-diffs.ts';
 import { type ReadChangeDiffsUseCase } from '../../../use-cases/changes/read-change-diffs.ts';
-import { type ReadChangeLinesUseCase } from '../../../use-cases/changes/read-change-lines.ts';
 import { type ReadChangesUseCase } from '../../../use-cases/changes/read-changes.ts';
 import { type ReadCommitDiffsUseCase } from '../../../use-cases/changes/read-commit-diffs.ts';
 import { type ReadCommitFilesUseCase } from '../../../use-cases/changes/read-commit-files.ts';
@@ -48,10 +47,6 @@ type ChangesUseCases = {
   >;
   readChangeDiffs: Pick<
     Context.Service.Shape<typeof ReadChangeDiffsUseCase>,
-    'execute'
-  >;
-  readChangeLines: Pick<
-    Context.Service.Shape<typeof ReadChangeLinesUseCase>,
     'execute'
   >;
   readChanges: Pick<
@@ -118,9 +113,6 @@ export function changesRoutes(useCases: ChangesUseCases) {
       )
       .handle('readChangeDiffs', ({ params, payload }) =>
         useCases.readChangeDiffs.execute({ ...params, ...payload }),
-      )
-      .handle('readChangeLines', ({ params, query }) =>
-        useCases.readChangeLines.execute({ ...params, ...query }),
       )
       .handle('readChanges', ({ params }) =>
         useCases.readChanges.execute(params).pipe(Effect.map(compactChanges)),

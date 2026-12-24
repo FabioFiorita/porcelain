@@ -4,6 +4,7 @@ export {
   commentRange,
   diffLineText,
   fileLineText,
+  isInHunk,
   type LineRange,
 } from './adapters/diff-lines';
 export { useFileComments } from './views/file-comments';

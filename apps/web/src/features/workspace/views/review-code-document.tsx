@@ -258,7 +258,9 @@ export function ReviewCodeDocument({
               ...(note ? { note } : {}),
               current: writes.discard,
               review,
-              discardScope: change.scope,
+              ...(change.kind === 'type-changed'
+                ? {}
+                : { discardScope: change.scope }),
             },
           ]
         : [];
@@ -343,6 +345,7 @@ export function ReviewCodeDocument({
   return (
     <CodeDocument
       comments
+      expandable={focus === undefined}
       fullHeight={fullHeight}
       emptyActions={
         omittedFile ? (

@@ -22,7 +22,6 @@ import {
   readGitStatusResponseSchema,
   readWorktreeSummaryResponseSchema,
   readChangeDiffsResponseSchema,
-  readChangeLinesResponseSchema,
   listReviewedFilesResponseSchema,
   setReviewedFilesResponseSchema,
   listCommitsResponseSchema,
@@ -168,8 +167,6 @@ export function createDemoTransport(): Transport {
   let preferences: { path: string; pinned: boolean; hidden: boolean }[] = [];
   const pullRequests = demoPullRequests();
   const worktree = `/api/worktrees/${demoWorktreeId}`;
-  const original = (path: string) =>
-    path === 'src/welcome.ts' ? demoOldText : (demoFiles[path] ?? '');
   const diff = { kind: 'text' as const, patch: demoPatch };
   const commitPaths = (oid: string) =>
     oid === demoHead
@@ -290,22 +287,6 @@ export function createDemoTransport(): Transport {
           },
           content: diff,
         })),
-      });
-    }
-    if (path === `${worktree}/changes/lines`) {
-      const file = url.searchParams.get('path') ?? '';
-      const from = Number(url.searchParams.get('from'));
-      const to = Number(url.searchParams.get('to'));
-      const at = url.searchParams.get('at') === 'head' ? 'head' : 'worktree';
-      const text = at === 'head' ? original(file) : (files.get(file) ?? '');
-      return json(readChangeLinesResponseSchema, {
-        environmentId: demoRemote.environmentId,
-        worktreeId: demoWorktreeId,
-        at,
-        path: file,
-        from,
-        to,
-        lines: text.split('\n').slice(from - 1, to),
       });
     }
     if (path === `${worktree}/text`) {

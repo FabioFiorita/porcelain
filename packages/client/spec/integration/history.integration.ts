@@ -50,6 +50,7 @@ test('read root, deleted, binary and empty commit changes without inventing a pa
           patch: await session.git(
             'show',
             '--format=',
+            '--full-index',
             rootOid,
             '--',
             session.fixture.readme.path,
@@ -101,6 +102,7 @@ test('read root, deleted, binary and empty commit changes without inventing a pa
           kind: 'text',
           patch: await session.git(
             'diff',
+            '--full-index',
             `${oid}^`,
             oid,
             '--',
@@ -177,7 +179,14 @@ test('compare a merge with the chosen parent and cache each parent independently
         paths: ['MAIN.md'],
         content: {
           kind: 'text',
-          patch: await session.git('diff', topic, oid, '--', 'MAIN.md'),
+          patch: await session.git(
+            'diff',
+            '--full-index',
+            topic,
+            oid,
+            '--',
+            'MAIN.md',
+          ),
         },
       },
     ],

@@ -10,14 +10,11 @@ export {
 } from './branch-changes.ts';
 export {
   readChangeDiffsResponseSchema,
-  readChangeLinesResponseSchema,
   readChangesResponseSchema,
   changesPayloadSchema,
   type ChangesPayload,
   type ReadChangeDiffsRequest,
   type ReadChangeDiffsResponse,
-  type ReadChangeLinesQuery,
-  type ReadChangeLinesResponse,
   type ReadChangesResponse,
 } from './changes.ts';
 export {

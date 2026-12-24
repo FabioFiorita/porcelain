@@ -26,12 +26,11 @@ export const parseDiff = Effect.fn('Git.parseDiff')(function* (
     const second = entry.status === 'T' ? sections[at + 1] : undefined;
     if (first === undefined || (entry.status === 'T' && second === undefined))
       return yield* Effect.fail(new InvalidGitDiffError());
-    const owned = second === undefined ? [first] : [first, second];
     results.set(
       diffKey([entry.oldPath, entry.newPath]),
-      classify(Buffer.concat(owned), limits),
+      classify(second ? typeChange(first, second) : first, limits),
     );
-    at += owned.length;
+    at += second ? 2 : 1;
   }
   if (at !== sections.length)
     return yield* Effect.fail(new InvalidGitDiffError());
@@ -53,6 +52,45 @@ function splitSections(patch: Buffer): Buffer[] {
   return starts.map((start, index) =>
     patch.subarray(start, starts[index + 1] ?? patch.length),
   );
+}
+
+function typeChange(removed: Buffer, added: Buffer): Buffer {
+  const before = splitHunk(removed);
+  const after = splitHunk(added);
+  const path = /^(?:---|\+\+\+) ("?)[ab]\/(.*)$/mu.exec(
+    before.header + after.header,
+  );
+  const oldMode = /^deleted file mode (\d+)$/mu.exec(before.header)?.[1];
+  const newMode = /^new file mode (\d+)$/mu.exec(after.header)?.[1];
+  const oldId = /^index ([0-9a-f]+)\.\./mu.exec(before.header)?.[1];
+  const newId = /^index [0-9a-f]+\.\.([0-9a-f]+)/mu.exec(after.header)?.[1];
+  if (!path || !oldMode || !newMode || !oldId || !newId)
+    return Buffer.concat([removed, added]);
+  const [, quote, name] = path;
+  return Buffer.from(
+    [
+      before.header.slice(0, before.header.indexOf('\n')),
+      `old mode ${oldMode}`,
+      `new mode ${newMode}`,
+      `index ${oldId}..${newId}`,
+      `--- ${quote}a/${name}`,
+      `+++ ${quote}b/${name}`,
+      `@@ -${before.from} +${after.to} @@`,
+      before.lines + after.lines,
+    ].join('\n'),
+    'latin1',
+  );
+}
+
+function splitHunk(section: Buffer) {
+  const text = section.toString('latin1');
+  const hunk = /^@@ -(\S+) \+(\S+) @@.*\n/mu.exec(text);
+  return {
+    header: hunk ? text.slice(0, hunk.index) : text,
+    from: hunk?.[1] ?? '0,0',
+    to: hunk?.[2] ?? '0,0',
+    lines: hunk ? text.slice(hunk.index + hunk[0].length) : '',
+  };
 }
 
 function classify(section: Buffer, limits: GitLimits): GitDiffResult {

@@ -10,6 +10,7 @@ import {
 } from '../shared/limits.ts';
 import { relativePathSchema } from '../shared/relative-path.ts';
 import { fingerprintSchema } from '../shared/fingerprint.ts';
+import { oidSchema } from '../shared/oid.ts';
 import { utf8ByteLength } from '../shared/utf8-byte-length.ts';
 
 const directoryPath = Schema.Union([Schema.Literal(''), relativePathSchema]);
@@ -57,6 +58,17 @@ export const listWorktreePathsResponseSchema = Schema.toStandardSchemaV1(
   }),
 );
 
+export const readFileVersionQuerySchema = Schema.Struct({
+  path: relativePathSchema,
+  objectId: oidSchema,
+});
+export const readFileVersionResponseSchema = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    worktreeId: worktreeIdSchema,
+    objectId: oidSchema,
+    text: Schema.String,
+  }),
+);
 export const searchTextQuerySchema = Schema.Struct({
   text: Schema.String.check(
     Schema.isMaxLength(SEARCH_TEXT_LENGTH),
@@ -183,6 +195,8 @@ export type ReadPreviewAssetsRequest =
   typeof readPreviewAssetsRequestSchema.Type;
 export type ReadFileAssetResponse = typeof readFileAssetResponseSchema.Type;
 export type ReadTextFileResponse = typeof readTextFileResponseSchema.Type;
+export type ReadFileVersionQuery = typeof readFileVersionQuerySchema.Type;
+export type ReadFileVersionResponse = typeof readFileVersionResponseSchema.Type;
 export type SearchTextQuery = typeof searchTextQuerySchema.Type;
 export type SearchTextResponse = typeof searchTextResponseSchema.Type;
 export type ListWorktreePathsResponse =
