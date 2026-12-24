@@ -54,6 +54,10 @@ export default defineConfig({
         replacement,
       })),
       { find: /^\.\.\/app\.css$/, replacement: native('app.css') },
+      {
+        find: /^\.\/demo-transport$/,
+        replacement: native('demo-transport.ts'),
+      },
     ],
     extensions: ['.ios.tsx', '.ios.ts', '.tsx', '.ts', '.mjs', '.js', '.json'],
   },

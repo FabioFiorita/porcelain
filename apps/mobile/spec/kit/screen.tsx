@@ -7,6 +7,7 @@ import { WorktreesScreen } from '../../src/features/projects';
 import { RootLayout } from '../../src/shell/root-layout';
 import { forgetClipboard } from '../native/expo-clipboard';
 import { openRoute } from '../native/expo-router';
+import { resetDemoAnswers } from '../native/demo-transport';
 
 type Route = Parameters<typeof openRoute>[0];
 
@@ -22,6 +23,7 @@ export function usePhoneScreen() {
 
   beforeEach(() => {
     forgetClipboard();
+    resetDemoAnswers();
     openRoute({});
     state.container = document.createElement('div');
     document.body.append(state.container);
