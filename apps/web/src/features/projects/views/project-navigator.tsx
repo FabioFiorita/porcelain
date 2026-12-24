@@ -81,6 +81,7 @@ import { DeleteWorktreeDialog } from './delete-worktree';
 import { ProjectActions, type ProjectOrderActions } from './project-actions';
 import { NavigatorHeader } from './navigator-header';
 import { NavigatorProjectHeader } from './navigator-project-header';
+import { NavigatorPullRequestsRow } from './navigator-pull-requests-row';
 import { NavigatorWorktreeRow } from './navigator-worktree-row';
 import { OpenProjectMenu } from './open-project-menu';
 import { rememberExpandedProjects, worktreeNavigatorViewport } from '../store';
@@ -315,6 +316,18 @@ export function ProjectNavigator({
       />
     );
   };
+  const pullRequestsRow = (source: (typeof allProjects)[number]) =>
+    query.trim().length === 0 &&
+    source.project.available && (
+      <NavigatorPullRequestsRow
+        connection={source.connection}
+        target={{
+          project: source.project,
+          remote: remoteId(source.connection.environmentId),
+        }}
+        environmentName={source.environmentName}
+      />
+    );
   return (
     <div className="review-navigator h-full min-h-0 overflow-hidden bg-frame text-ui [--sidebar:var(--frame)] [--sidebar-foreground:var(--foreground)] [--muted:var(--card)] [--secondary:var(--card)] [--sidebar-accent:var(--card)]">
       <Sidebar
@@ -543,9 +556,10 @@ export function ProjectNavigator({
                           </div>
                         </div>
                       ))}
-                      {sections.map(
-                        (section) =>
-                          section.rows.length > 0 && (
+                      {sections.map((section) => {
+                        const source = section.rows[0]?.source;
+                        return (
+                          source && (
                             <SidebarMenu
                               key={section.label ?? key}
                               aria-label={section.label}
@@ -566,9 +580,11 @@ export function ProjectNavigator({
                                     : undefined,
                                 }),
                               )}
+                              {sections.length > 1 && pullRequestsRow(source)}
                             </SidebarMenu>
-                          ),
-                      )}
+                          )
+                        );
+                      })}
                       {(more > 0 || less) && (
                         <SidebarMenu>
                           <SidebarMenuItem>
@@ -584,6 +600,11 @@ export function ProjectNavigator({
                               </span>
                             </Button>
                           </SidebarMenuItem>
+                        </SidebarMenu>
+                      )}
+                      {sections.length === 1 && rows[0] && (
+                        <SidebarMenu>
+                          {pullRequestsRow(rows[0].source)}
                         </SidebarMenu>
                       )}
                       {rows.length === 0 &&

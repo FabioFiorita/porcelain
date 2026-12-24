@@ -51,6 +51,12 @@ export function ReviewPullRequestSheet({
   );
 }
 
+const noteTones = {
+  draft: 'muted',
+  failed: 'del',
+  conflicts: 'warn',
+} as const;
+
 function PullRequestChoices({
   connection,
   project,
@@ -132,6 +138,7 @@ function PullRequestChoices({
           if (pull.fork) description = `${description} · From a fork`;
           else if (pull.worktreeId)
             description = `${description} · Checked out`;
+          const notes = pull.notes.map((note) => note.text);
           return (
             <Item
               key={pull.number}
@@ -144,9 +151,29 @@ function PullRequestChoices({
               }
               selected={chosen === pull.number}
               disabled={pull.fork || command.pending}
-              accessibilityLabel={`Pull request ${pull.number}, ${pull.title}, ${description}`}
+              accessibilityLabel={[
+                `Pull request ${pull.number}`,
+                pull.title,
+                description,
+                ...notes,
+              ].join(', ')}
               onPress={() => setChosen(pull.number)}
-            />
+            >
+              {pull.notes.length > 0 ? (
+                <Box className="flex-row flex-wrap" gap={2}>
+                  {pull.notes.map((note) => (
+                    <Text
+                      key={note.kind}
+                      variant="caption"
+                      weight="medium"
+                      tone={noteTones[note.kind]}
+                    >
+                      {note.text}
+                    </Text>
+                  ))}
+                </Box>
+              ) : null}
+            </Item>
           );
         })}
       </Box>

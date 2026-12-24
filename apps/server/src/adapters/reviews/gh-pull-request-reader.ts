@@ -21,6 +21,7 @@ const PAGE = 'pageInfo { hasNextPage }';
 const NEWEST_PAGE = 'pageInfo { hasPreviousPage }';
 const SUMMARY_FIELDS = `number title url state isDraft author { login avatarUrl(size: 48) } headRefName baseRefName isCrossRepository updatedAt`;
 const ROLLUP_FIELDS = `commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }`;
+const OPEN_FIELDS = `${SUMMARY_FIELDS} mergeable ${ROLLUP_FIELDS}`;
 const CHECK_FIELDS = `commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) {
     nodes { __typename ... on CheckRun { name status conclusion detailsUrl startedAt completedAt } ... on StatusContext { context state targetUrl } } ${PAGE}
   } } } } }`;
@@ -52,7 +53,7 @@ const BRANCHES_PER_READ = 20;
 const BRANCH_READS_AT_ONCE = 5;
 const listQuery = `query PullRequestList($owner: String!, $repo: String!) {
   repository(owner: $owner, name: $repo) {
-    open: pullRequests(first: 100, states: [OPEN], ${NEWEST_FIRST}) { totalCount nodes { ${SUMMARY_FIELDS} ${ROLLUP_FIELDS} } ${PAGE} }
+    open: pullRequests(first: 100, states: [OPEN], ${NEWEST_FIRST}) { totalCount nodes { ${OPEN_FIELDS} } ${PAGE} }
     recent: pullRequests(first: 50, states: [CLOSED, MERGED], ${NEWEST_FIRST}) { nodes { ${SUMMARY_FIELDS} ${ROLLUP_FIELDS} } ${PAGE} }
   }
 }`;
@@ -80,7 +81,7 @@ function branchesQuery(branches: readonly string[]) {
   const variables = branches.map((_, at) => `$branch${at}: String!`).join(', ');
   const reads = branches.map(
     (_, at) =>
-      `branch${at}: pullRequests(first: 10, headRefName: $branch${at}, states: [OPEN], ${NEWEST_FIRST}) { nodes { ${SUMMARY_FIELDS} ${ROLLUP_FIELDS} } }`,
+      `branch${at}: pullRequests(first: 10, headRefName: $branch${at}, states: [OPEN], ${NEWEST_FIRST}) { nodes { ${OPEN_FIELDS} } }`,
   );
   return `query PullRequestsOfBranches($owner: String!, $repo: String!, ${variables}) {
   repository(owner: $owner, name: $repo) { ${reads.join('\n')} }

@@ -41,6 +41,15 @@ function unlistedOpenCount(list: ListPullRequestsResponse | undefined) {
     : 0;
 }
 
+export function openPullRequestTotal(
+  list: ListPullRequestsResponse | undefined,
+  previous: number | undefined,
+) {
+  if (list?.kind === 'available')
+    return openPullRequests(list).length + unlistedOpenCount(list);
+  return list?.reason === 'not-github' ? 0 : (previous ?? 0);
+}
+
 export function pullRequestToLookUp(
   list: ListPullRequestsResponse | undefined,
   typed: number | undefined,

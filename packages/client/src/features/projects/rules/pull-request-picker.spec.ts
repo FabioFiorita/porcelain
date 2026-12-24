@@ -4,6 +4,7 @@ import type {
   ReadPullRequestResponse,
 } from '@porcelain/contracts/projects';
 import {
+  openPullRequestTotal,
   pullRequestPickerView,
   pullRequestToLookUp,
   typedPullRequestNumber,
@@ -124,4 +125,15 @@ describe('Finding a pull request in a busy repository', () => {
     expect(numbers(view)).toEqual([7]);
     expect(view.problem).toBe('Pull requests could not be read.');
   });
+});
+
+it('counts every open pull request, and keeps the last count while GitHub cannot be read', () => {
+  expect(openPullRequestTotal(list(2200), undefined)).toBe(2200);
+  expect(openPullRequestTotal(undefined, undefined)).toBe(0);
+  expect(
+    openPullRequestTotal({ kind: 'unavailable', reason: 'offline' }, 12),
+  ).toBe(12);
+  expect(
+    openPullRequestTotal({ kind: 'unavailable', reason: 'not-github' }, 12),
+  ).toBe(0);
 });

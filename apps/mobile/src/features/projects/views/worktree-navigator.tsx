@@ -56,6 +56,7 @@ import { PickerNotices } from './picker-notices';
 import { useCopyPath } from '../commands/clipboard';
 import { ProjectActions, type ProjectOrderActions } from './project-actions';
 import { NavigatorProjectHeader } from './navigator-project-header';
+import { NavigatorPullRequestsRow } from './navigator-pull-requests-row';
 import { NavigatorWorktreeRow } from './navigator-worktree-row';
 import { savedWorktrees } from '../queries/worktree-snapshot';
 
@@ -363,9 +364,10 @@ export function WorktreeNavigator({
                   onToggle={() => setExpanded(key, !heading.expanded)}
                 />
               )}
-              {sections.map(
-                (section) =>
-                  section.rows.length > 0 && (
+              {sections.map((section) => {
+                const source = section.rows[0]?.source;
+                return (
+                  source && (
                     <Box key={section.label ?? key} gap={0.5}>
                       {section.label ? (
                         <Text
@@ -381,9 +383,17 @@ export function WorktreeNavigator({
                       {section.rows.map((entry) =>
                         row(entry, compact ? actions : undefined),
                       )}
+                      {source.project.available && !query.trim() ? (
+                        <NavigatorPullRequestsRow
+                          connection={source.connection}
+                          project={source.project}
+                          environmentName={source.environmentName}
+                        />
+                      ) : null}
                     </Box>
-                  ),
-              )}
+                  )
+                );
+              })}
             </Box>
           );
         })}

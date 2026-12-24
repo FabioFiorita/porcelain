@@ -11,6 +11,7 @@ import {
   pullRequestWorktreeChoices,
   pullRequestWorktreeFailure,
   typedPullRequestNumber,
+  type PullRequestNote,
 } from '@porcelain/client/projects/rules';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +34,7 @@ import {
 } from '@/components/ui/dialog';
 import { PendingButton } from '@/shared/views/pending-button';
 import { TruncatedText } from '@/shared/views/truncated-text';
+import { cn } from '@/shared/lib/utils';
 import type { Connection } from '@/shared/workspace/connection';
 import { useInventory } from '../queries/inventory';
 import { reviewPullRequestDialog, type ProjectTarget } from '../overlays';
@@ -62,6 +64,12 @@ export function ReviewPullRequestDialog({
     </Dialog>
   );
 }
+
+const noteStyles: Record<PullRequestNote['kind'], string> = {
+  draft: 'text-muted-foreground',
+  failed: 'text-del-fg',
+  conflicts: 'text-warn',
+};
 
 function ReviewPullRequestContent({
   target,
@@ -180,7 +188,10 @@ function ReviewPullRequestContent({
                     <CommandItem
                       key={pull.number}
                       value={value}
-                      label={`#${pull.number} ${pull.title}`}
+                      label={[
+                        `#${pull.number} ${pull.title}`,
+                        ...pull.notes.map((note) => note.text),
+                      ].join(', ')}
                       disabled={pending || pull.fork}
                       onSelect={() => setChosen(pull.number)}
                       data-checked={chosen === pull.number}
@@ -192,10 +203,23 @@ function ReviewPullRequestContent({
                           text={`#${pull.number} ${pull.title}`}
                           className="min-w-0"
                         />
-                        <TruncatedText
-                          text={`${pull.headBranch} → ${pull.baseBranch}`}
-                          className="min-w-0 font-mono text-caption text-muted-foreground"
-                        />
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-3">
+                          <TruncatedText
+                            text={`${pull.headBranch} → ${pull.baseBranch}`}
+                            className="min-w-0 max-w-full font-mono text-caption text-muted-foreground"
+                          />
+                          {pull.notes.map((note) => (
+                            <span
+                              key={note.kind}
+                              className={cn(
+                                'shrink-0 text-caption font-medium',
+                                noteStyles[note.kind],
+                              )}
+                            >
+                              {note.text}
+                            </span>
+                          ))}
+                        </span>
                       </span>
                       {pull.fork && (
                         <span className="text-muted-foreground">

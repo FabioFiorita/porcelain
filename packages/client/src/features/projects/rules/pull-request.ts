@@ -467,6 +467,25 @@ export function pullRequestBase(
   return pull && pullRequestBaseRef(pull.baseBranch);
 }
 
+export type PullRequestNote = {
+  readonly kind: 'draft' | 'failed' | 'conflicts';
+  readonly text: string;
+};
+
+function pullRequestNotes(pull: {
+  readonly draft: boolean;
+  readonly mergeable?: string | undefined;
+  readonly checksSummary?: string | undefined;
+}): PullRequestNote[] {
+  const notes: PullRequestNote[] = [];
+  if (pull.draft) notes.push({ kind: 'draft', text: 'Draft' });
+  if (pullRequestRollup(pull.checksSummary).tone === 'failed')
+    notes.push({ kind: 'failed', text: 'Checks failed' });
+  if (pull.mergeable === 'CONFLICTING')
+    notes.push({ kind: 'conflicts', text: 'Conflicts' });
+  return notes;
+}
+
 export function pullRequestWorktreeChoices(
   pullRequests: readonly {
     readonly number: number;
@@ -476,6 +495,9 @@ export function pullRequestWorktreeChoices(
     readonly baseBranch: string;
     readonly author?: string | undefined;
     readonly crossRepository?: boolean | undefined;
+    readonly draft: boolean;
+    readonly mergeable?: string | undefined;
+    readonly checksSummary?: string | undefined;
   }[],
   worktrees: readonly {
     readonly id: string;
@@ -495,6 +517,7 @@ export function pullRequestWorktreeChoices(
         (worktree) => worktree.available && worktree.branch === pull.headBranch,
       )?.id,
       fork: pull.crossRepository === true,
+      notes: pullRequestNotes(pull),
     }));
 }
 

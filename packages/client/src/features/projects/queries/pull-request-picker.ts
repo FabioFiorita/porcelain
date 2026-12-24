@@ -4,6 +4,7 @@ import type { RuntimeConnection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import {
+  openPullRequestTotal,
   pullRequestPickerView,
   pullRequestToLookUp,
   type PullRequestPicker,
@@ -43,6 +44,16 @@ const readView = <A, E>(result: AsyncResult.AsyncResult<A, E>) => ({
 
 const listOf = ({ connection, projectId }: PickerInput) =>
   readProjectPullRequests({ connection, projectId });
+
+export const openPullRequestCount = Atom.family(
+  (input: Omit<PickerInput, 'number'>) =>
+    Atom.readable((get) =>
+      openPullRequestTotal(
+        readView(get(readProjectPullRequests(input))).answer,
+        Option.getOrUndefined(get.self<number>()),
+      ),
+    ).pipe(Atom.setIdleTTL(0)),
+);
 
 export const pullRequestPicker = Atom.family((input: PickerInput) =>
   Atom.readable((get): PullRequestPicker => {

@@ -477,7 +477,7 @@ it('never takes a fork branch of the same name for the branch here', () => {
   expect(pullRequestCheckout(projects, 'p', fork)).toBeUndefined();
 });
 
-it('lists open pull requests with their checkout and fork state', () => {
+it('lists open pull requests with their checkout, fork state and what stands out', () => {
   const pull = {
     title: 'Catalog',
     baseBranch: 'feat/spanish',
@@ -486,11 +486,34 @@ it('lists open pull requests with their checkout and fork state', () => {
   expect(
     pullRequestWorktreeChoices(
       [
-        { ...pull, number: 1, state: 'open', headBranch: 'feat/catalog' },
-        { ...pull, number: 2, state: 'merged', headBranch: 'feat/old' },
-        { ...pull, number: 3, state: 'open', headBranch: 'feat/checked' },
         {
           ...pull,
+          draft: false,
+          number: 1,
+          state: 'open',
+          headBranch: 'feat/catalog',
+        },
+        {
+          ...pull,
+          draft: false,
+          number: 2,
+          state: 'merged',
+          headBranch: 'feat/old',
+        },
+        {
+          ...pull,
+          draft: true,
+          mergeable: 'CONFLICTING',
+          checksSummary: 'FAILURE',
+          number: 3,
+          state: 'open',
+          headBranch: 'feat/checked',
+        },
+        {
+          ...pull,
+          draft: false,
+          mergeable: 'UNKNOWN',
+          checksSummary: 'PENDING',
           number: 4,
           state: 'open',
           headBranch: 'main',
@@ -509,6 +532,7 @@ it('lists open pull requests with their checkout and fork state', () => {
       headBranch: 'feat/catalog',
       worktreeId: undefined,
       fork: false,
+      notes: [],
     },
     {
       ...pull,
@@ -516,6 +540,11 @@ it('lists open pull requests with their checkout and fork state', () => {
       headBranch: 'feat/checked',
       worktreeId: 'tree-checked',
       fork: false,
+      notes: [
+        { kind: 'draft', text: 'Draft' },
+        { kind: 'failed', text: 'Checks failed' },
+        { kind: 'conflicts', text: 'Conflicts' },
+      ],
     },
     {
       ...pull,
@@ -523,6 +552,7 @@ it('lists open pull requests with their checkout and fork state', () => {
       headBranch: 'main',
       worktreeId: 'tree-main',
       fork: true,
+      notes: [],
     },
   ]);
 });
