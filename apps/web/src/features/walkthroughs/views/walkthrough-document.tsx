@@ -28,7 +28,11 @@ import { cn } from '@/shared/lib/utils';
 import { StateFailure, StateSpinner } from '@/shared/views/state-notice';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import { useStartWalkthrough } from '../commands/start-walkthrough';
-import { useWalkthrough, useWalkthroughActivity } from '../queries/walkthrough';
+import {
+  useWalkthrough,
+  useWalkthroughActivity,
+  useWalkthroughInView,
+} from '../queries/walkthrough';
 import { fileReview } from '../queries/review';
 import { useWalkthroughWriter } from '../queries/writer';
 import { WalkthroughAbout, WalkthroughSource } from './walkthrough-about';
@@ -311,6 +315,11 @@ export function ReviewDocument(props: DocumentProps) {
     refresh,
   } = useWalkthrough(props.scope, props.context);
   const activity = useWalkthroughActivity(props.scope, props.context);
+  useWalkthroughInView(
+    props.scope,
+    props.context,
+    props.interaction.hidden === true,
+  );
   const write = useStartWalkthrough(
     props.scope,
     props.context,

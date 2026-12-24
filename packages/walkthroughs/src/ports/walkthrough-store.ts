@@ -70,6 +70,7 @@ export interface WalkthroughStore {
   ): Effect.Effect<void>;
   failAnswering(failure: WalkthroughFailure): Effect.Effect<readonly string[]>;
   requeueAnswer(worktreeId: string, messageId: string): Effect.Effect<boolean>;
+  markOpened(worktreeId: string, runId: string): Effect.Effect<boolean>;
   listDecisions(
     worktreeId: string,
     runId: string,

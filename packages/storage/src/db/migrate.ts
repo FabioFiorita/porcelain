@@ -217,6 +217,11 @@ export const nativeMigrations = Migrator.fromRecord({
       DELETE FROM walkthrough_runs WHERE worktree_id = OLD.worktree_id;
     END`;
   }),
+  '025_walkthrough_opened': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE walkthrough_runs ADD COLUMN opened INTEGER NOT NULL DEFAULT 0 CHECK(opened IN (0, 1))`;
+    yield* sql`UPDATE walkthrough_runs SET opened = 1 WHERE status IN ('ready', 'failed')`;
+  }),
 });
 
 function assertMigrationHistory(

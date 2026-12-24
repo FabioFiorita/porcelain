@@ -8,6 +8,7 @@ import {
   navigatorRowSubtitle,
   navigatorRowSummary,
   navigatorRowTitle,
+  navigatorWalkthroughState,
   type NavigatorEntry,
 } from '@porcelain/client/projects/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
@@ -35,6 +36,13 @@ export const actionsReveal =
 export const summaryReveal =
   'not-pointer-fine:mr-6 pointer-fine:group-hover/heading:invisible pointer-fine:group-focus-within/heading:invisible pointer-fine:group-has-[[aria-haspopup=menu][aria-expanded=true]]/heading:invisible';
 
+const walkthroughText = {
+  writing: 'text-muted-foreground',
+  new: 'text-brand',
+  calls: 'text-warn',
+  failed: 'text-del-fg',
+};
+
 export function NavigatorWorktreeRow({
   entry,
   active,
@@ -58,6 +66,7 @@ export function NavigatorWorktreeRow({
   const failedLabel = failed
     ? `Checks failed${review ? ` on #${review.number}` : ''}`
     : undefined;
+  const walkthrough = navigatorWalkthroughState(entry);
   const { prefix, slug, end } = project
     ? { prefix: '', slug: entry.projectName, end: '' }
     : navigatorBranchParts(entry.name);
@@ -71,11 +80,12 @@ export function NavigatorWorktreeRow({
       ? navigatorCardChangesLabel(entry.changes)
       : undefined,
     unavailable ? 'Unavailable' : undefined,
+    walkthrough?.label,
     failedLabel,
   ]
     .filter(Boolean)
     .join(' · ');
-  const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${active ? ', Current' : ''}`;
+  const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${walkthrough ? `, ${walkthrough.label}` : ''}${active ? ', Current' : ''}`;
   const summary = navigatorRowSummary(entry, {
     compact: project !== undefined,
     age:
@@ -162,6 +172,17 @@ export function NavigatorWorktreeRow({
                       project ? 'end' : { keep: end },
                     )}
                   </span>
+                  {walkthrough && (
+                    <span
+                      className={cn(
+                        'shrink-0 text-2xs leading-5 font-medium',
+                        walkthroughText[walkthrough.kind],
+                        project && summaryReveal,
+                      )}
+                    >
+                      {walkthrough.text}
+                    </span>
+                  )}
                   {summary && (
                     <span
                       className={cn(

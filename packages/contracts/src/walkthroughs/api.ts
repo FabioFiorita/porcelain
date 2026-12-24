@@ -175,6 +175,16 @@ export class WalkthroughsApi extends porcelainApi.add(
           ],
         },
       ),
+      HttpApiEndpoint.put(
+        'openWalkthrough',
+        '/api/worktrees/:worktreeId/walkthrough/:runId/opened',
+        {
+          disableCodecs: true,
+          params: walkthroughConversationParamsSchema,
+          success: Schema.Boolean,
+          error: worktreeFailures,
+        },
+      ),
       HttpApiEndpoint.get(
         'listWalkthroughConversations',
         '/api/worktrees/:worktreeId/walkthrough/:runId/conversations',
