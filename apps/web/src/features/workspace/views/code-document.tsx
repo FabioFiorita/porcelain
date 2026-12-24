@@ -409,6 +409,7 @@ function CodeSurface({
       firstReviewEntryByPath.set(entry.review.path, entry.id);
   }
   const paddingBottom = fullHeight || footer ? 12 : 160;
+  const bare = disableFileHeader || compactHeight;
   const options: CodeViewReactOptions<CommentNote, undefined> = {
     preferredHighlighter: PIERRE_HIGHLIGHTER,
     theme: PIERRE_THEME,
@@ -440,18 +441,11 @@ function CodeSurface({
     },
     lineHoverHighlight: 'number',
     unsafeCSS: `${compactThreads ? '[data-line-annotation]:has([data-file-thread-marker]) { margin-left: 0; }' : ''}${fileChangeBars(fileDiff)}${column ? PIERRE_CARD_CSS + PIERRE_CHANGES_HEADER_CSS : ''}${PIERRE_SURFACE_CSS}${commentDrafts === undefined ? '' : PIERRE_COMMENT_CSS}${disableFileHeader || compactHeight ? '[data-code] { padding-top: 0 !important; }' : PIERRE_HEADER_CSS}${disableFileHeader || compactHeight || column ? '' : PIERRE_INSET_CSS}${compactThreads ? PIERRE_FILE_CSS : ''}${compactHeight ? '[data-diffs-header], pre { border: 0; border-radius: 0; }' : ''}`,
-    ...(column
-      ? {
-          itemMetrics: {
-            lineHeight: 22,
-            diffHeaderHeight: 41,
-            paddingBottom: 1,
-          },
-        }
-      : {}),
-    ...(disableFileHeader || compactHeight
-      ? { itemMetrics: { paddingTop: 0 } }
-      : {}),
+    itemMetrics: {
+      ...(column && !bare ? COLUMN_METRICS : {}),
+      ...(bare ? { paddingTop: 0 } : {}),
+      ...CODE_SIZE_METRICS[preferences.codeSize],
+    },
     layout: {
       paddingTop: disableFileHeader || compactHeight ? 0 : 12,
       paddingBottom: compactHeight ? 0 : paddingBottom,
@@ -916,6 +910,18 @@ function CodeSurface({
 const ICON_STATUSES = new Set(['added', 'deleted', 'modified', 'renamed']);
 
 const FOLLOW_SLACK = 8;
+
+const COLUMN_METRICS = {
+  lineHeight: 22,
+  diffHeaderHeight: 41,
+  paddingBottom: 1,
+};
+
+const CODE_SIZE_METRICS = {
+  small: { lineHeight: 20 },
+  default: {},
+  large: { lineHeight: 24 },
+};
 
 type ScrolledView = {
   getScrollTop(): number;

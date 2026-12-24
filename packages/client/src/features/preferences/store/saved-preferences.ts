@@ -8,6 +8,7 @@ const fields = Schema.Struct({
   appearance: appearanceSchema,
   diffStyle: Schema.Literals(['unified', 'split']),
   lineOverflow: Schema.Literals(['scroll', 'wrap']),
+  codeSize: Schema.Literals(['small', 'default', 'large']),
   whitespace: Schema.Literals(['show', 'hide']),
   documentsDefault: Schema.Literals(['rendered', 'source']),
   projectOrder: Schema.Array(Schema.String),
@@ -20,6 +21,7 @@ export const defaultPreferences: Preferences = {
   appearance: 'system',
   diffStyle: 'unified',
   lineOverflow: 'scroll',
+  codeSize: 'default',
   whitespace: 'show',
   documentsDefault: 'rendered',
   projectOrder: [],
@@ -68,6 +70,11 @@ export function preferencesSchemaWith(fallback: Preferences) {
               field.lineOverflow,
               saved.lineOverflow,
               fallback.lineOverflow,
+            ),
+            codeSize: savedField(
+              field.codeSize,
+              saved.codeSize,
+              fallback.codeSize,
             ),
             whitespace: savedField(
               field.whitespace,

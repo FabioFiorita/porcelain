@@ -57,6 +57,7 @@ export const themeConnection = Atom.make((get) => {
       'dark',
       resolvedTheme(value.appearance, get.once(systemDark)) === 'dark',
     );
+    root.dataset.codeSize = value.codeSize;
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute(
