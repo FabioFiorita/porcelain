@@ -14,6 +14,17 @@ const rootFiles = [
 ];
 const repositoryPath =
   /^(?:apps|packages|scripts|architecture|ci|\.agents|\.github)\/[\w@.[\]()$/-]*$/;
+const testFolders = [
+  'apps',
+  'packages',
+  'scripts',
+  'architecture',
+  'ci',
+  '.agents',
+];
+const testName = /\.(?:spec|test|e2e|integration)\.tsx?$/;
+const testFile =
+  /(?<![\w<>{}*$./-])[\w./-]*\w\.(?:spec|test|e2e|integration)\.tsx?\b/g;
 const pnpmBuiltins = new Set([
   'add',
   'dlx',
@@ -35,21 +46,30 @@ const skillSchema = Schema.Struct({
   description: Schema.NonEmptyString.check(Schema.isMaxLength(1024)),
 });
 
-function markdownUnder(root: string, folder: string): string[] {
+const generated = ['node_modules', 'dist', 'ios', 'android', '.expo'];
+
+function filesUnder(
+  root: string,
+  folder: string,
+  wanted: RegExp,
+  skipped: readonly string[],
+): string[] {
   const absolute = join(root, folder);
   if (!existsSync(absolute)) return [];
   return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
     const path = `${folder}/${entry.name}`;
     if (entry.isDirectory())
-      return entry.name === 'node_modules' ? [] : markdownUnder(root, path);
-    return entry.name.endsWith('.md') ? [path] : [];
+      return skipped.includes(entry.name)
+        ? []
+        : filesUnder(root, path, wanted, skipped);
+    return wanted.test(entry.name) ? [path] : [];
   });
 }
 
 export function agentTextFiles(root: string): string[] {
   return [
     ...rootFiles.filter((file) => existsSync(join(root, file))),
-    ...markdownUnder(root, skillsFolder),
+    ...filesUnder(root, skillsFolder, /\.md$/, ['node_modules']),
   ];
 }
 
@@ -80,6 +100,25 @@ function pathProblems(
     return [
       `${file}: \`${value}\` names a repository path that does not exist; point at the file that now owns it or delete the sentence, because prose that names a moved file teaches the old layout`,
     ];
+  });
+}
+
+function testProblems(root: string, files: readonly string[]): string[] {
+  const paths = testFolders.flatMap((folder) =>
+    filesUnder(root, folder, testName, generated),
+  );
+  return files.flatMap((file) => {
+    const text = readFileSync(join(root, file), 'utf8');
+    const tests = new Set(text.match(testFile) ?? []);
+    return [...tests]
+      .filter((test) => {
+        const named = `/${test.replace(/^(?:\.{1,2}\/)+/, '')}`;
+        return !paths.some((path) => `/${path}`.endsWith(named));
+      })
+      .map(
+        (test) =>
+          `${file}: ${test} names a test that does not exist; name the test that now covers it or delete the mention, because an agent skips a check by hand when the text says a test performs it`,
+      );
   });
 }
 
@@ -123,6 +162,7 @@ export function agentTextProblems(root: string): string[] {
       .flatMap((file) =>
         pathProblems(root, file, markdown(root, file).code, scripts),
       ),
+    ...testProblems(root, files),
     ...files
       .filter((file) => file.endsWith('/SKILL.md'))
       .flatMap((file) => skillProblems(root, file)),

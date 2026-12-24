@@ -4990,11 +4990,11 @@ const agentTextFiles = {
   '.agents/skills/web-verify/SKILL.md':
     '---\nname: web-verify\ndescription: Drive the web app.\n---\n\n# Web\n',
 };
-function agentTextCase(rule, invalid, errors) {
+function agentTextCase(rule, invalid, errors, valid = {}) {
   return {
     rule: `agent-text-${rule}`,
     files: agentTextFiles,
-    valid: {},
+    valid,
     invalid,
     errors,
   };
@@ -5017,6 +5017,19 @@ const agentTextCases = [
         '# Fixture\n\nDeclare commands in `apps/server/src/cli/commands.ts`.\n',
     },
     ['names a repository path that does not exist'],
+  ),
+  agentTextCase(
+    'missing-test',
+    {
+      '.agents/skills/web-verify/features/files.edit.md':
+        '# Edit\n\n`files-edit.test.tsx` saves a file.\n',
+    },
+    ['names a test that does not exist'],
+    {
+      '.agents/skills/web-verify/features/files.edit.md':
+        '# Edit\n\n`files-edit.test.tsx` saves a file.\n',
+      'apps/web/spec/integration/files-edit.test.tsx': 'export {};',
+    },
   ),
   agentTextCase(
     'dead-link',
