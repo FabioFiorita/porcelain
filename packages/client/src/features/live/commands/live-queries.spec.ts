@@ -652,7 +652,7 @@ it('native file reads catch up when ready, refresh from notices and release thei
     expect(await read()).toMatchObject({ text: 'After' });
     expect(reads).toBe(3);
     contents = 'Later';
-    subject.live()?.onNotice({ type: 'heartbeat' });
+    subject.live()?.onNotice({ type: 'subscribed', revision: 0 });
     expect(await read()).toMatchObject({ text: 'After' });
     expect(reads).toBe(3);
     stop();

@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 import './app.css';
 import { AppProviders } from './app/app-providers';
+import { LoadError } from './app/workspace-error';
 import { startAgentBridge } from './components/ui/agent-bridge';
 import { routeTree } from './routeTree.gen';
 
@@ -10,6 +11,7 @@ const registry = AtomRegistry.make();
 const router = createRouter({
   routeTree,
   context: { registry },
+  defaultErrorComponent: LoadError,
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
 });

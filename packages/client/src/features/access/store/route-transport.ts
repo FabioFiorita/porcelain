@@ -39,9 +39,8 @@ export function createRouteTransport(
     if (active.value?.address === route.address) active.set(undefined);
   };
   const gate = Semaphore.makeUnsafe(1);
-  const select = Effect.fn('RemoteRoute.select')((refresh = false) =>
+  const select = Effect.fn('RemoteRoute.select')(() =>
     Effect.gen(function* () {
-      if (refresh) reset();
       if (active.value) return active.value;
       if (routes.every((route) => failedRoutes.has(route.address)))
         failedRoutes.clear();

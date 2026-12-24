@@ -49,7 +49,7 @@ it.effect(
       );
       yield* TestClock.adjust(Duration.millis(60));
       yield* observability.measure(
-        { kind: 'job', name: 'heartbeat' },
+        { kind: 'job', name: 'ping-live-clients' },
         Effect.void,
       );
       yield* Fiber.await(fiber);
@@ -119,7 +119,7 @@ it.effect('records warnings, not routine info, with credentials redacted', () =>
     const { recorded, layer } = tracing();
     const observability = Context.get(yield* Layer.build(layer), Observability);
     yield* observability.measure(
-      { kind: 'job', name: 'heartbeat' },
+      { kind: 'job', name: 'ping-live-clients' },
       Effect.logInfo('Repository availability changed').pipe(
         Effect.andThen(Effect.logWarning('Retiring live update connection')),
         Effect.annotateLogs({

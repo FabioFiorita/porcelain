@@ -456,13 +456,6 @@ function serverResources(
             observability,
           ),
           yield* makeIntervalJob(
-            'heartbeat',
-            { execute: liveConnections.heartbeat },
-            { every: limits.liveUpdates.heartbeat },
-            logger,
-            observability,
-          ),
-          yield* makeIntervalJob(
             'ping-live-clients',
             { execute: liveConnections.ping },
             { every: limits.liveUpdates.ping },
