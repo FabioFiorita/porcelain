@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/context-menu';
 import { copyText } from '@/shared/workspace/copy';
 import { deleteWorktreeDialog, switchWorktreeBranchDialog } from '../overlays';
+import { createId } from '@/shared/lib/id';
 
 export function NavigatorRowMenu({
   entry,
@@ -70,7 +71,7 @@ export function NavigatorRowMenu({
                     entry,
                     context,
                     worktreeId,
-                    requestId: crypto.randomUUID(),
+                    requestId: createId(),
                   },
                 })
               }
@@ -91,7 +92,7 @@ export function NavigatorRowMenu({
                     entry,
                     context,
                     worktreeId,
-                    requestId: crypto.randomUUID(),
+                    requestId: createId(),
                   },
                 })
               }
