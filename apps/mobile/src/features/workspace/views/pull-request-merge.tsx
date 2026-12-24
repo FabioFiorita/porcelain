@@ -169,8 +169,8 @@ export function PullRequestMergeArea({
               router.push({
                 pathname: '/merge-pull-request',
                 params: {
-                  owner: pull.repository?.owner,
-                  repo: pull.repository?.repo,
+                  owner: pull.repository.owner,
+                  repo: pull.repository.repo,
                   headSha: pull.headSha,
                   environment: target.connection.environmentId,
                   projectId: target.projectId,

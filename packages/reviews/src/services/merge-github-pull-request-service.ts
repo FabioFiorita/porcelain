@@ -22,17 +22,12 @@ type MergeTarget =
 export class MergeGitHubPullRequestService extends Context.Service<
   MergeGitHubPullRequestService,
   {
-    readonly execute: (
-      input:
-        | { kind: 'legacy' }
-        | {
-            kind: 'confirmed';
-            target: MergeTarget;
-            method: PullRequestMergeMethod;
-            displayed: GitHubRepository & { readonly number: number };
-            headSha: string;
-          },
-    ) => Effect.Effect<void, PullRequestMergeRefusedError>;
+    readonly execute: (input: {
+      target: MergeTarget;
+      method: PullRequestMergeMethod;
+      displayed: GitHubRepository & { readonly number: number };
+      headSha: string;
+    }) => Effect.Effect<void, PullRequestMergeRefusedError>;
   }
 >()('@porcelain/reviews/MergeGitHubPullRequestService') {
   static readonly layer = Layer.effect(
@@ -42,10 +37,6 @@ export class MergeGitHubPullRequestService extends Context.Service<
       return {
         execute: Effect.fn('MergeGitHubPullRequestService.execute')(
           function* (input) {
-            if (input.kind === 'legacy')
-              return yield* new PullRequestMergeRefusedError({
-                reason: 'confirmation-required',
-              });
             const { target, method, headSha, displayed } = input;
             if (target.kind === 'unavailable')
               return yield* new PullRequestMergeRefusedError({

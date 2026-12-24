@@ -22,7 +22,7 @@ export const readPullRequestResponseSchema = Schema.Union([
     account: Schema.String,
     pullRequest: Schema.Struct({
       ...pullRequestSchema.fields,
-      repository: Schema.optionalKey(githubRepositorySchema),
+      repository: githubRepositorySchema,
     }),
   }),
   githubUnavailableSchema,
@@ -96,14 +96,6 @@ export const mergePullRequestRequestSchema = Schema.Struct({
   confirmed: confirmedHeadSchema,
 });
 export type MergePullRequestRequest = typeof mergePullRequestRequestSchema.Type;
-export const mergePullRequestPayloadSchema = Schema.Union([
-  mergePullRequestRequestSchema,
-  Schema.Struct({
-    method: pullRequestMergeMethodSchema,
-    headSha: confirmedHeadSchema.fields.headSha,
-  }),
-]);
-export type MergePullRequestPayload = typeof mergePullRequestPayloadSchema.Type;
 export const mergePullRequestResponseSchema = Schema.Struct({
   merged: Schema.Literal(true),
 });
@@ -205,12 +197,6 @@ export const commentOnPullRequestRequestSchema = Schema.Struct({
 });
 export type CommentOnPullRequestRequest =
   typeof commentOnPullRequestRequestSchema.Type;
-export const commentOnPullRequestPayloadSchema = Schema.Union([
-  commentOnPullRequestRequestSchema,
-  Schema.Struct({ body: commentBodySchema }),
-]);
-export type CommentOnPullRequestPayload =
-  typeof commentOnPullRequestPayloadSchema.Type;
 export const commentOnPullRequestResponseSchema = Schema.Struct({
   url: Schema.String,
 });
