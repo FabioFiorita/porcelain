@@ -114,6 +114,7 @@ async function diagnosticFixture(entry) {
     const imports = [];
     if (entry.lint) {
       write('apps/web/bundle-budget.ts', 'export {};');
+      write('apps/web/public/first-paint.js', 'export {};');
       write('apps/web/dev-pair.ts', 'export {};');
       write('apps/web/features.ts', 'export {};');
       write('apps/marketing/src/fixture.ts', 'export {};');

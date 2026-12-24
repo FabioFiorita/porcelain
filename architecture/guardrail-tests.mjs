@@ -597,6 +597,7 @@ async function styleConfigFixture(entry) {
         [
           'src/fixture.ts',
           'spec/fixture.ts',
+          'public/first-paint.js',
           'features.ts',
           'vite.config.ts',
           'bundle-budget.ts',
