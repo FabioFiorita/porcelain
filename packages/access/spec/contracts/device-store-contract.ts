@@ -57,11 +57,10 @@ export function deviceStoreContract(
       ).toEqual(device('tablet'));
     });
 
-    it('keeps the route each device is bound to and whether it was inferred', async () => {
+    it('keeps the route each device is bound to', async () => {
       const tablet: StoredDevice = {
         ...device('tablet'),
         route: 'tunnel',
-        routeInferred: true,
       };
       const store = await open([device('phone'), tablet]);
       expect(

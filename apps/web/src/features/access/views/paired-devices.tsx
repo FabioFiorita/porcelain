@@ -92,13 +92,6 @@ export function PairedDevices({
                   it again to use it, or revoke it to clear it from this list.
                 </ItemDescription>
               )}
-              {device.routeInferred && !device.lapsed && (
-                <ItemDescription>
-                  Paired before each device was tied to one way in, so it now
-                  works only through {deviceRouteTitles[device.route]}, where it
-                  was last seen. Pair it again to use another way in.
-                </ItemDescription>
-              )}
             </ItemContent>
             <ItemActions className="flex-wrap">
               {!device.lapsed && (

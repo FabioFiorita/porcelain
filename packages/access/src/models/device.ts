@@ -10,7 +10,6 @@ export type Device = {
   lastSeenAt: string;
   lastSeenAddress?: string | undefined;
   route: DeviceRoute;
-  routeInferred?: boolean | undefined;
   trusted?: boolean | undefined;
   canManageSharing?: boolean | undefined;
   canEditWaysIn?: boolean | undefined;

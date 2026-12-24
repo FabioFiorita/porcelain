@@ -57,7 +57,6 @@ const deviceSchema = Schema.Struct({
   lastSeenAt: Schema.String,
   lastSeenAddress: Schema.optional(Schema.String),
   route: deviceRouteSchema,
-  routeInferred: Schema.optional(Schema.Boolean),
   trusted: Schema.Boolean,
   canManageSharing: Schema.optional(Schema.Boolean),
   canEditWaysIn: Schema.Boolean,

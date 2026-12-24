@@ -90,7 +90,7 @@ async function automaticFixture(
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         const now = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
-        yield* sql`INSERT INTO devices (id, label, platform, secret_hash, created_at, last_seen_at, route, route_inferred, trusted, can_manage_sharing, can_edit_ways_in) VALUES (${deviceId}, 'Fixture', 'test', ${createHash('sha256').update(secret).digest('hex')}, ${now}, ${now}, 'loopback', 0, 0, 0, 0)`.pipe(
+        yield* sql`INSERT INTO devices (id, label, platform, secret_hash, created_at, last_seen_at, route, trusted, can_manage_sharing, can_edit_ways_in) VALUES (${deviceId}, 'Fixture', 'test', ${createHash('sha256').update(secret).digest('hex')}, ${now}, ${now}, 'loopback', 0, 0, 0)`.pipe(
           Effect.orDie,
         );
       }),

@@ -82,7 +82,7 @@ export const recoverInterruptedUpdate = Effect.fn(
   const configuration = yield* readServiceConfiguration(paths.configuration);
   const progress = {
     from: journal.installed.version,
-    target: journal.target ?? '',
+    target: journal.target,
   };
   let committed = plan === 'finish-update';
   if (!committed && plan !== 'finish-rollback') {

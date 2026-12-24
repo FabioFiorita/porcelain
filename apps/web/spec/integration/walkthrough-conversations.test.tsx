@@ -41,11 +41,11 @@ test('asks, preserves a draft through an answer, and adds the answer to the revi
   await expect.poll(() => conversationFixture('posts')).toBe('');
 });
 
-test('an older line comment opens the only matching comparison and hides its jump when both contain the file', async ({
+test('a line comment from the phone opens the only matching comparison and hides its jump when both contain the file', async ({
   render,
   repo,
 }) => {
-  await conversationFixture('legacy-line');
+  await conversationFixture('phone-line');
   await browserPage.viewport(1280, 896);
   const app = await render.route('/');
   const { page } = app;

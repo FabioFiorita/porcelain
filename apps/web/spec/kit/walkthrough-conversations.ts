@@ -41,7 +41,7 @@ export async function walkthroughConversationsFixture(
     | 'failed-update'
     | 'other-worktree'
     | 'revision'
-    | 'legacy-line'
+    | 'phone-line'
     | 'two-branches',
 ): Promise<string> {
   const server = world.server;
@@ -69,7 +69,7 @@ export async function walkthroughConversationsFixture(
       'https://github.com/example/sample.git',
     );
     await session.git('branch', 'walkthrough-conversation-base');
-    if (action === 'legacy-line')
+    if (action === 'phone-line')
       await session.git('checkout', '-b', 'line-review');
     await session.writeFile(
       'walkthrough-fixture.txt',
@@ -122,7 +122,7 @@ export async function walkthroughConversationsFixture(
     base,
     ...(hasPr ? { pullRequestNumber: 423 } : {}),
   });
-  if (action === 'legacy-line') {
+  if (action === 'phone-line') {
     await session.read({
       method: 'POST',
       path: `/api/worktrees/${session.worktreeId}/comments`,

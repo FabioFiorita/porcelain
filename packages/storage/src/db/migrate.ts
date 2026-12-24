@@ -226,6 +226,10 @@ export const nativeMigrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE devices ADD push_token TEXT`;
   }),
+  '027_drop_inferred_route': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE devices DROP COLUMN route_inferred`;
+  }),
 });
 
 function assertMigrationHistory(

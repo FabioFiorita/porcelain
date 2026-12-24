@@ -218,7 +218,7 @@ const porcelainWalkthroughConversations: BrowserCommand<
     | 'reject-send'
     | 'other-worktree'
     | 'revision'
-    | 'legacy-line'
+    | 'phone-line'
     | 'two-branches',
   ],
   string

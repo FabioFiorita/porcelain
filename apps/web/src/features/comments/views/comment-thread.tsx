@@ -166,7 +166,7 @@ function IconAction({
   );
 }
 
-function LegacyLineJump({
+function MatchingLineJump({
   owner,
   anchor,
   navigate,
@@ -307,7 +307,7 @@ export function DraftCard({
         (surface ? (
           <JumpButton onClick={() => navigate(surface)} />
         ) : (
-          <LegacyLineJump owner={owner} anchor={anchor} navigate={navigate} />
+          <MatchingLineJump owner={owner} anchor={anchor} navigate={navigate} />
         ))}
       {failure && (
         <p role="alert" className="text-caption text-destructive">
