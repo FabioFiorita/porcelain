@@ -84,10 +84,10 @@ function refreshAfterSettling<A, E>(
     let pending = false;
     const dispatcher = get.registry.schedulerAsync.makeDispatcher();
     const readAgain = () => {
+      if (!pending) return;
       const result = get.once(read);
-      const unfinished =
-        result.waiting && (everyRead || AsyncResult.isInitial(result));
-      if (!pending || unfinished) return;
+      if (result.waiting && (everyRead || AsyncResult.isInitial(result)))
+        return;
       pending = false;
       get.refresh(read);
     };
