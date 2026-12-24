@@ -7,7 +7,7 @@ import { shortBranchName } from '../../shared/parsers/refs.ts';
 import { processFailure } from '../parsers/parse-process-result.ts';
 import { ambiguousRewrite } from './inspect-action-remote.ts';
 import { linkPushedBranch } from './link-pushed-branch.ts';
-import { readActionAncestry } from './read-action-ancestry.ts';
+import { pushedFromHere } from './pushed-from-here.ts';
 import { readActionCommand } from './read-action-command.ts';
 
 export const pushBranch = Effect.fn('Git.pushBranch')(function* (
@@ -38,6 +38,12 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
         refreshRequired: false,
       };
   }
+  const { branch } = preparation.preview;
+  const ours =
+    !intent.allowCreate ||
+    (branch !== null &&
+      (yield* pushedFromHere(process, branch, remote, intent.destinationRef)));
+  const createOnly = !ours && !remote.acceptedByGit;
   const command = yield* process.execute([
     '-c',
     'push.autoSetupRemote=false',
@@ -46,10 +52,10 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
     '--porcelain',
     '--no-follow-tags',
     '--recurse-submodules=no',
+    ...(createOnly ? [`--force-with-lease=${intent.destinationRef}:`] : []),
     remote.name,
     `${sourceOid}:${intent.destinationRef}`,
   ]);
-  const { branch, trackingOid } = preparation.preview;
   const link = (refused: boolean) =>
     intent.allowCreate && branch
       ? linkPushedBranch(
@@ -63,29 +69,32 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
   const failure = processFailure(command);
   const records = command.stdout.toString('utf8').split('\n');
   if (failure) {
-    const behind = records.some((line) => {
-      const [flag, ref, summary] = line.split('\t');
-      return (
-        flag === '!' &&
-        ref === `${sourceOid}:${intent.destinationRef}` &&
-        (summary === '[rejected] (fetch first)' ||
-          summary === '[rejected] (non-fast-forward)')
-      );
-    });
-    if (failure.state !== 'rejected' || !behind) return failure;
-    const pushedBefore =
-      !intent.allowCreate ||
-      (Boolean(trackingOid) &&
-        (yield* readActionAncestry(process, trackingOid ?? '', sourceOid))
-          .kind === 'ancestor');
-    const linked = pushedBefore && (yield* link(true));
+    const refusal = records
+      .map((line) => line.split('\t'))
+      .find(
+        ([flag, ref]) =>
+          flag === '!' && ref === `${sourceOid}:${intent.destinationRef}`,
+      )?.[2];
     const copy = remote.trackingRef.slice('refs/remotes/'.length);
+    const name = shortBranchName(intent.destinationRef);
+    if (createOnly && refusal === '[rejected] (stale info)')
+      return {
+        state: 'rejected',
+        reason: 'GIT_REJECTED',
+        message: `\`${copy}\` already exists, and this branch was never pushed to it. If it is the right one, run \`git push -u ${remote.name} ${name}\` in a terminal. If not, rename this branch.`,
+        refreshRequired: true,
+      };
+    const behind =
+      refusal === '[rejected] (fetch first)' ||
+      refusal === '[rejected] (non-fast-forward)';
+    if (failure.state !== 'rejected' || !behind) return failure;
+    const linked = ours && (yield* link(true));
     return {
       state: 'rejected',
       reason: 'NON_FAST_FORWARD',
       message: linked
         ? 'This branch is behind its remote. Pull before pushing.'
-        : `\`${copy}\` has commits this branch does not have. Run \`git pull --no-rebase ${remote.name} ${shortBranchName(intent.destinationRef)}\` in a terminal to bring them in, or rename this branch. Then push again.`,
+        : `\`${copy}\` has commits this branch does not have. Run \`git pull --no-rebase ${remote.name} ${name}\` in a terminal to bring them in, or rename this branch. Then push again.`,
       refreshRequired: true,
     };
   }
@@ -99,9 +108,10 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
       reason: 'OUTCOME_UNKNOWN',
       refreshRequired: true,
     };
-  yield* link(false);
+  const unchanged = accepted[0].startsWith('=');
+  if (!(createOnly && unchanged)) yield* link(false);
   return {
-    state: accepted[0].startsWith('=') ? 'no-change' : 'succeeded',
+    state: unchanged ? 'no-change' : 'succeeded',
     result: {
       sourceOid: sourceOid,
       destinationRef: intent.destinationRef,

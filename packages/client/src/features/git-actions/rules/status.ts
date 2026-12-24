@@ -87,6 +87,9 @@ const canPush = (branch: GitBranchStatus) =>
   !branch.upstream ||
   (!pushesToUpstream(branch) && branch.pushTarget?.ahead === undefined);
 
+const LOCAL_UPSTREAM =
+  'This branch follows a branch on this computer. Bring its changes in from a terminal.';
+
 export const UNLINKED_BRANCH =
   'This branch is not linked to a remote branch yet. Pushing links it.';
 
@@ -157,11 +160,13 @@ export function gitActionBlocker(
         return UNLINKED_BRANCH;
       if (branch?.name === null)
         return 'This worktree is not on a branch. Switch to one to pull.';
-      return null;
+      return branch.remoteName === '.' ? LOCAL_UPSTREAM : null;
     case 'fetch':
       return branch?.upstream === null || branch?.upstream === undefined
         ? UNLINKED_BRANCH
-        : null;
+        : branch.remoteName === '.'
+          ? LOCAL_UPSTREAM
+          : null;
     case 'stash-create':
       return null;
     case 'stash-apply':
@@ -288,6 +293,8 @@ export function primaryGitAction(status: GitActionStatus): PrimaryGitAction {
   return {
     kind: 'hint',
     label: 'Commit',
-    hint: 'Nothing to commit, pull or push.',
+    hint: branch.upstream
+      ? 'Nothing to commit, pull or push.'
+      : 'Nothing to commit. This branch is not linked to a remote yet. Push it from Git actions.',
   };
 }

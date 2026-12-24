@@ -22,11 +22,12 @@ export const readPushTarget = Effect.fn('Git.readPushTarget')(function* (
     limits,
     { maxBytes: limits.inspection.filterConfigBytes },
   );
-  const target = pushTarget(
+  const { remoteName, destinationRef } = pushTarget(
     config.toString('utf8'),
     `refs/heads/${branch}`,
     tracking.matchedPushRef,
   );
+  const target = { remoteName, destinationRef };
   const copy = `refs/remotes/${target.remoteName}/${target.destinationRef.replace(/^refs\/heads\//u, '')}`;
   const pushedOid =
     tracking.upstream && tracking.upstream !== copy
