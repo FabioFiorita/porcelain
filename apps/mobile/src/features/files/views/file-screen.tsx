@@ -7,7 +7,8 @@ import { useDocumentReadingLine } from '../../../shared/application/document-rea
 import { sourceLanguage } from '../../../shared/rules/highlight-code';
 import { Box } from '../../../components/ui/box';
 import { View } from 'react-native';
-import { useIsFocused, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useShownUnderSheets } from '../../../shared/application/screen-shown';
 import { useDocumentKeys } from '../../../shared/application/key-commands';
 import { useState, type ReactNode } from 'react';
 import { Cause, Option } from 'effect';
@@ -134,8 +135,8 @@ type FileProps = ContentProps & {
 };
 
 function FileContent(props: FileProps) {
-  const focused = useIsFocused();
-  return focused ? <FileContentView {...props} /> : null;
+  const shown = useShownUnderSheets();
+  return shown ? <FileContentView {...props} /> : null;
 }
 
 function useFileActions(props: FileProps) {
