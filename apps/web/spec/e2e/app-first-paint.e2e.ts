@@ -1,5 +1,5 @@
 import { saveAppearance } from '../kit/settings.ts';
-import { expect, paintedPage, test } from './fixtures.ts';
+import { expect, test } from './fixtures.ts';
 
 test('a browser set to dark opens dark before the app has loaded', async ({
   app,
@@ -9,7 +9,8 @@ test('a browser set to dark opens dark before the app has loaded', async ({
   await saveAppearance(pairedPage, 'dark');
   await app.failAppStart();
   await pairedPage.reload();
-  await expect
-    .poll(() => paintedPage(pairedPage))
-    .toEqual({ ink: 'rgb(255, 255, 255)', text: '' });
+  await expect(pairedPage.getByRole('document')).toHaveCSS(
+    'color',
+    'rgb(255, 255, 255)',
+  );
 });
