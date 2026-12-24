@@ -75,6 +75,10 @@ function ReviewPullRequestContent({
   const projectId = target.project.id;
   const [chosen, setChosen] = useState<number>();
   const [query, setQuery] = useState('');
+  const [highlight, setHighlight] = useState<{
+    value: string | null;
+    movedIn?: string;
+  }>({ value: null });
   const search = {
     connection,
     projectId,
@@ -100,6 +104,11 @@ function ReviewPullRequestContent({
     project.worktrees,
   );
   const byNumber = new Map(choices.map((pull) => [String(pull.number), pull]));
+  const typed = String(search.number);
+  const highlighted =
+    byNumber.has(typed) && highlight.movedIn !== query
+      ? typed
+      : highlight.value;
   const selected = choices.find((pull) => pull.number === chosen);
   const automatic = project.walkthroughSettings?.mode === 'automatic';
   return (
@@ -121,6 +130,14 @@ function ReviewPullRequestContent({
         }))}
         query={query}
         onQueryChange={setQuery}
+        value={highlighted}
+        onValueChange={(value, { reason }) =>
+          setHighlight(
+            reason === 'list-navigation' || reason === 'item-hover'
+              ? { value, movedIn: query }
+              : { value },
+          )
+        }
         onEscape={() => reviewPullRequestDialog.close()}
       >
         <CommandInput

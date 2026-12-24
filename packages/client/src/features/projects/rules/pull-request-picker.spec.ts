@@ -97,6 +97,15 @@ describe('Finding a pull request in a busy repository', () => {
       empty: undefined,
     });
     expect(numbers(typed(read(found('open'))))).toEqual([7, 12, 9]);
+    expect(
+      numbers(
+        pullRequestPickerView({
+          list: read(list(2)),
+          typed: 9,
+          lookup: undefined,
+        }),
+      ),
+    ).toEqual([9, 12]);
     const merged = typed(read(found('merged')));
     expect(numbers(merged)).toEqual([12, 9]);
     expect(merged.status).toBe('#7 is already merged.');

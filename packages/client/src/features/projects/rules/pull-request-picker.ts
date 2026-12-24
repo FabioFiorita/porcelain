@@ -106,7 +106,10 @@ export function pullRequestPickerView(input: {
     open.length === 0 ? 'No open pull requests' : 'No matching pull request';
   const settled = list.answer?.kind === 'available' && ofNumber === undefined;
   return {
-    pullRequests: found?.state === 'open' ? [found, ...open] : open,
+    pullRequests:
+      pull?.state === 'open'
+        ? [pull, ...open.filter((entry) => entry.number !== pull.number)]
+        : open,
     reading: !list.answer && !list.failed,
     waiting: list.waiting || lookup?.waiting === true,
     problem: listProblem(list) ?? lookupFailed,
