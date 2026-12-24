@@ -469,7 +469,7 @@ function OmittedChanges({
         !column && 'mx-4',
       )}
     >
-      <p className="text-xs font-medium">No diff to show</p>
+      <p className="text-xs font-medium">No text diff</p>
       <ul className="mt-2 flex flex-col gap-2 text-xs text-muted-foreground">
         {changes.map(({ item, reasons, current }) => (
           <li
