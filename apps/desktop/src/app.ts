@@ -349,7 +349,7 @@ const openWindow = Effect.fn('openWindow')(function* () {
       correct: (word) => view.webContents.replaceMisspelling(word),
       learn: (word) =>
         view.webContents.session.addWordToSpellCheckerDictionary(word),
-      copyLink: (url) => clipboard.writeText(url),
+      copyLink: (url) => void clipboard.writeText(url),
       copyImage: () => view.webContents.copyImageAt(params.x, params.y),
     });
     if (items.length > 0) Menu.buildFromTemplate(items).popup({ window: view });
