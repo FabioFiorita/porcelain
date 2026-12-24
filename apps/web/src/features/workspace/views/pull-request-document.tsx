@@ -35,6 +35,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { MarkdownView } from '@/features/files/index';
+import { minuteClock } from '@porcelain/client/history';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -181,7 +182,9 @@ export function PullRequestDocument({
               {pull.author && <TruncatedText text={`by ${pull.author}`} />}
               {pull.author && pull.createdAt && <Dot />}
               {pull.createdAt && (
-                <time dateTime={pull.createdAt}>{timeAgo(pull.createdAt)}</time>
+                <time dateTime={pull.createdAt}>
+                  <TimeAgo time={pull.createdAt} />
+                </time>
               )}
             </div>
           </div>
@@ -384,7 +387,9 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
               </TooltipContent>
             </Tooltip>
           </MetaItem>
-          <MetaItem>updated {timeAgo(pull.updatedAt)}</MetaItem>
+          <MetaItem>
+            updated <TimeAgo time={pull.updatedAt} />
+          </MetaItem>
         </div>
       </div>
       {pull.labels.length > 0 && (
@@ -582,7 +587,7 @@ function PullRequestTimelineItem({
           )}
           <span>
             {!review && item.kind === 'comment' ? 'commented · ' : ''}
-            {timeAgo(item.time)}
+            <TimeAgo time={item.time} />
           </span>
           <Tooltip>
             <TooltipTrigger
@@ -715,9 +720,10 @@ function UnavailablePullRequest({
   return <StateNotice role="alert" message={description} action={button} />;
 }
 
-function timeAgo(time: string) {
+function TimeAgo({ time }: { time: string }) {
+  const now = useAtomValue(minuteClock);
   return Number.isFinite(Date.parse(time))
-    ? relativeTime(time, Date.now())
+    ? relativeTime(time, now)
     : 'unknown time';
 }
 

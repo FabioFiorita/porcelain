@@ -2,12 +2,14 @@ import type { ViteUserConfig } from 'vite-plus';
 
 export default {
   lint: {
-    plugins: ['typescript'],
+    plugins: ['typescript', 'react'],
     jsPlugins: ['./architecture/oxlint-plugin.mjs', '@shadcn/lint'],
     options: {
       typeAware: true,
     },
     rules: {
+      'react/purity': 'error',
+      'react/immutability': 'off',
       'no-unused-vars': [
         'error',
         {

@@ -361,7 +361,7 @@ export function ReviewWorkspace({
           scope,
           context,
           base,
-          jump: openCommentLines(open),
+          jump: (anchor, surface) => openCommentLines(open)(anchor, surface),
         }}
         open={commentsOpen}
         onOpenChange={setCommentsOpen}
