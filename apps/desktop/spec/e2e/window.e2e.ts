@@ -368,7 +368,7 @@ test('a link opens in the page that is showing and keeps an unsaved draft', asyn
   await expect(other).toHaveAttribute('aria-current', 'page');
   expect(page.url().split('?')[0]).not.toBe(started.split('?')[0]);
 
-  await page.goBack();
+  await app.clickMenu('go-back');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(editor).toContainText('Keep my draft.');
   await answerQuitQuestion(app, 1);
