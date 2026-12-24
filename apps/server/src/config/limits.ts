@@ -19,6 +19,7 @@ import {
   REVIEWED_FILE_MARKS,
   TEXT_BYTES,
   WORKTREE_ID_LENGTH,
+  SEARCH_LINES,
   WORKTREE_PATHS,
 } from '@porcelain/contracts/shared';
 
@@ -334,6 +335,10 @@ export const LIMITS: Limits = {
       filterAttributesBytes: 16 * MEBIBYTE,
       trackedPathsBytes: 4 * MEBIBYTE,
       maxTrackedPaths: WORKTREE_PATHS,
+      textSearchBytes: 8 * MEBIBYTE,
+      maxSearchLines: SEARCH_LINES,
+      maxSearchLinesPerFile: 20,
+      searchLineLength: 240,
       headCommitBytes: 64 * KIBIBYTE,
       branchTrackingBytes: MEBIBYTE,
       discardedRefsBytes: 64 * KIBIBYTE,
