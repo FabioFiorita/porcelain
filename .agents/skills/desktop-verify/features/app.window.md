@@ -46,6 +46,9 @@ A saved window that hangs over an edge, or lies across two displays, opens at th
 Right-click a misspelled word while editing: suggestions and Add to Dictionary come first. A web link offers Copy Link and an image Copy Image. The menu is native, so a page screenshot does not show it.
 
 Automated coverage: `window.e2e.ts`, `window-bounds.spec.ts`, `page-crash.spec.ts`.
+A `porcelain://open` link opens in the page that is already showing, like choosing the worktree in the sidebar: an unsaved draft is kept, and Back and then Edit show it again. A page that has not loaded yet, or has crashed, loads the link's address instead.
+
+Automated coverage: `window.e2e.ts`.
 
 ## Gotchas
 
