@@ -92,11 +92,16 @@ type NavigatorOrder = Pick<
   NavigatorEntry,
   'key' | 'name' | 'main' | 'headCommittedAt'
 >;
+const PROTOTYPE_FIRST = [
+  'access/leaving-ends-access',
+  't3-compare/02-review-reading',
+];
 export function navigatorWorktreeOrder(a: NavigatorOrder, b: NavigatorOrder) {
   const aTouched = a.headCommittedAt;
   const bTouched = b.headCommittedAt;
   return (
     Number(b.main) - Number(a.main) ||
+    PROTOTYPE_FIRST.indexOf(b.name) - PROTOTYPE_FIRST.indexOf(a.name) ||
     Number(bTouched !== undefined) - Number(aTouched !== undefined) ||
     (bTouched ?? '').localeCompare(aTouched ?? '') ||
     a.name.localeCompare(b.name) ||

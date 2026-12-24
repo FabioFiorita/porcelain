@@ -111,18 +111,20 @@ function Enlarged({
       <DialogContent className="max-h-[92vh] overflow-auto sm:max-w-[min(92vw,72rem)]">
         <DialogTitle>
           {shown && (
-            <>
+            <span className="block pr-8">
               {shown.label}: <RichText text={shown.shows} />
-            </>
+            </span>
           )}
         </DialogTitle>
         {shown && (
-          <Picture
-            {...source}
-            item={shown}
-            className="mx-auto max-h-[76vh] rounded-lg border max-sm:h-[70vh] max-sm:w-auto max-sm:max-w-none"
-            opened
-          />
+          <div className="min-w-0 overflow-x-auto">
+            <Picture
+              {...source}
+              item={shown}
+              className="mx-auto max-h-[76vh] rounded-lg border max-sm:h-[70vh] max-sm:w-auto max-sm:max-w-none"
+              opened
+            />
+          </div>
         )}
         {pictures.length > 1 && open !== null && (
           <div className="flex items-center justify-center gap-3 text-caption text-muted-foreground">
