@@ -43,6 +43,7 @@ import {
   projectUnavailableMessage,
   type Project,
 } from '@porcelain/client/projects/rules';
+import { createId } from '@/shared/lib/id';
 
 export type ProjectOrderActions = {
   top: (() => void) | undefined;
@@ -91,7 +92,7 @@ function sourceActions({ project, environmentId }: ProjectSource): Action[] {
             icon: GitPullRequestIcon,
             run: () =>
               void reviewPullRequestDialog.open({
-                payload: { ...target, requestId: crypto.randomUUID() },
+                payload: { ...target, requestId: createId() },
               }),
           },
         ]
