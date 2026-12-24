@@ -282,7 +282,11 @@ function CommitFiles({
           const body = (
             <>
               <FileTreeIcon path={file.path} className="size-3.5 shrink-0" />
-              <TruncatedText className="min-w-0 flex-1" text={file.path} />
+              <TruncatedText
+                className="min-w-0 flex-1"
+                cut="start"
+                text={file.path}
+              />
               <span
                 aria-hidden={choosing}
                 className="shrink-0 text-muted-foreground"
@@ -492,7 +496,11 @@ function CommitGroups({ form }: { form: CommitFormState }) {
                 key={file.path}
                 className="flex min-w-0 items-center gap-2 text-xs"
               >
-                <TruncatedText className="min-w-0 flex-1" text={file.path} />
+                <TruncatedText
+                  className="min-w-0 flex-1"
+                  cut="start"
+                  text={file.path}
+                />
                 <Select
                   items={assignments}
                   value={group.id}
@@ -530,7 +538,11 @@ function CommitGroups({ form }: { form: CommitFormState }) {
               key={file.path}
               className="flex min-w-0 items-center gap-2 text-xs"
             >
-              <TruncatedText className="min-w-0 flex-1" text={file.path} />
+              <TruncatedText
+                className="min-w-0 flex-1"
+                cut="start"
+                text={file.path}
+              />
               <Select
                 items={assignments}
                 value="uncommitted"

@@ -44,6 +44,8 @@ import { worktreeChangeMarks } from '@porcelain/client/files/rules';
 import {
   shownChangesText,
   groupChangedFiles,
+  renamedFrom,
+  sameNameFolders,
   worktreeChangedFile,
 } from '@porcelain/client/changes/rules';
 import { SupportingSections } from './supporting-files';
@@ -180,6 +182,7 @@ function LayersView({
     apart,
     worktreeChangedFile,
   );
+  const folders = sameNameFolders(paths);
   const changeByPath = new Map(changes.map((item) => [item.path, item]));
   const changeMarks = worktreeChangeMarks(list.changes);
   const reviewed = useToggleReviewed(scope, context, (notice) =>
@@ -253,7 +256,8 @@ function LayersView({
       key={path}
       path={path}
       document={{ kind: 'change', path }}
-      note={undefined}
+      folder={folders.get(path)}
+      oldPath={renamedFrom(changeByPath.get(path)?.comparisons ?? [])}
       changeStatus={changeMarks.files.get(path)}
       scopes={[
         ...new Set(

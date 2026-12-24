@@ -2,6 +2,7 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { commitPath, commitPaths } from '@porcelain/client/history/rules';
 import { ordinal, useCommit } from '@/features/history/index';
 import {
+  changeNote,
   diffUnavailableReason,
   isSubmoduleChange,
 } from '@porcelain/client/changes/rules';
@@ -365,6 +366,7 @@ function CommitHeader({
                   </span>
                   <TruncatedText
                     text={commitPaths(file).join(' → ')}
+                    cut="start"
                     className="flex-1 font-mono font-medium"
                   />
                   {fileCounts && <ChangeCounts counts={fileCounts} />}
@@ -436,10 +438,14 @@ function OmittedCommitChanges({
               key={`${change.oldPath}->${change.newPath}:${change.status}`}
               className="rounded-lg border bg-muted/25 px-3 py-2 text-xs"
             >
-              <div className="flex min-w-0 items-center gap-2">
-                <TruncatedText className="font-mono font-medium" text={path} />
-                <span className="shrink-0 text-muted-foreground">
-                  {change.status}{' '}
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <TruncatedText
+                  className="font-mono font-medium"
+                  cut="start"
+                  text={path}
+                />
+                <span className="min-w-0 wrap-anywhere text-muted-foreground">
+                  {changeNote(change.status, change.oldPath)}{' '}
                   {reason && <span className="pl-2">{reason}</span>}
                 </span>
               </div>

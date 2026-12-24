@@ -88,6 +88,7 @@ export function StepFiles({
                       />
                       <TruncatedText
                         className="min-w-0 flex-1 font-mono"
+                        cut="start"
                         text={path}
                       />
                       {counts && <ChangeCounts counts={counts} />}

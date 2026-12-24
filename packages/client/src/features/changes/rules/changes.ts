@@ -24,9 +24,16 @@ export function comparisonScope(change: Change) {
   return change.scope === 'untracked' ? 'unstaged' : change.scope;
 }
 
+export function changeNote(status: string, oldPath: string | undefined) {
+  return status === 'renamed' && oldPath ? `renamed from ${oldPath}` : status;
+}
+
 export function comparisonNote(change: Change) {
   if (change.scope === 'unmerged') return `conflict: ${change.conflict}`;
-  const kind = change.scope === 'untracked' ? 'added' : change.kind;
+  const kind =
+    change.scope === 'untracked'
+      ? 'added'
+      : changeNote(change.kind, change.oldPath);
   return `${comparisonScope(change)}, ${kind}`;
 }
 

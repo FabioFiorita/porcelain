@@ -21,6 +21,8 @@ Preconditions: [surface baseline](README.md).
 2. In History, with an upstream, region "Branch" reads `n ahead, n behind` and `against <upstream>`. Click "Open graph": tab "Commit graph" opens.
 3. Measure the page (region "Review content") with the panel shown and hidden; it widens by the panel plus its 8px gap.
 4. At 414 × 896 switch views through button "Side panel" and the sheet's tabs.
+5. Change `src/a/index.ts` and `src/b/index.ts`, and run `git mv lib/greeting.ts src/greeting.ts`. In Changes the two rows read `index.ts in a` and `index.ts in b`, and the moved one `greeting.ts was in lib`; their open tabs start with `a/` and `b/`. A name that appears once stands alone.
+6. At 414 × 896 open a change whose path is wider than the screen: the start of the path is cut and both counts stay whole, also beside "Changed since reviewed".
 
 ## Gotchas
 
