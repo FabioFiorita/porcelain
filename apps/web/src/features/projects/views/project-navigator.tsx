@@ -407,7 +407,6 @@ export function ProjectNavigator({
                       >
                         {option.icon && <EnvironmentGlyph icon={option.icon} />}
                         <TruncatedText
-                          propagateEscape
                           text={option.label}
                           className="min-w-0 flex-1"
                         />

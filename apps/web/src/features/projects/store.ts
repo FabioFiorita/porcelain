@@ -134,7 +134,7 @@ export const worktreeNavigatorViewport = Atom.family((environmentId: string) =>
       const moves = ['wheel', 'touchmove', 'pointerdown', 'focusin'] as const;
       for (const move of moves)
         viewport.addEventListener(move, settle, { passive: true });
-      const save = () => {
+      const remember = () => {
         if (restoring || !viewport.clientHeight || !viewport.firstElementChild)
           return;
         const place = navigatorPlaces(viewport).findLast(({ top }) => top < 1);
@@ -142,6 +142,9 @@ export const worktreeNavigatorViewport = Atom.family((environmentId: string) =>
           viewport.scrollTop > 0 && place?.id
             ? { place: place.id, offset: -place.top }
             : undefined;
+      };
+      const save = () => {
+        remember();
         try {
           if (position) sessionStorage.setItem(key, JSON.stringify(position));
           else sessionStorage.removeItem(key);
@@ -149,10 +152,12 @@ export const worktreeNavigatorViewport = Atom.family((environmentId: string) =>
           return;
         }
       };
+      viewport.addEventListener('scroll', remember, { passive: true });
       window.addEventListener('pagehide', save);
       return () => {
         rowsLoading.disconnect();
         for (const move of moves) viewport.removeEventListener(move, settle);
+        viewport.removeEventListener('scroll', remember);
         window.removeEventListener('pagehide', save);
         save();
       };

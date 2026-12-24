@@ -58,7 +58,6 @@ function Tooltip({
 }
 
 function TooltipTrigger({
-  render,
   onContextMenu,
   onPointerEnter,
   onPointerDown,
@@ -68,16 +67,11 @@ function TooltipTrigger({
   onFocus,
   onKeyDown,
   ...props
-}: Omit<React.ComponentProps<typeof TooltipTriggerPrimitive>, 'render'> & {
-  render?:
-    | React.ComponentProps<typeof TooltipTriggerPrimitive>['render']
-    | undefined;
-}) {
+}: React.ComponentProps<typeof TooltipTriggerPrimitive>) {
   const { silence, away, pressed } = React.use(TooltipPointerContext);
   return (
     <TooltipTriggerPrimitive
       data-slot="tooltip-trigger"
-      {...(render === undefined ? {} : { render })}
       onContextMenu={(event) => {
         silence(true);
         onContextMenu?.(event);
