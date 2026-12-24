@@ -13,7 +13,7 @@ export function CommentedLines({
   return (
     <Card>
       <ScrollView
-        className="max-h-28"
+        className="max-h-40"
         nestedScrollEnabled
         keyboardShouldPersistTaps="handled"
       >
