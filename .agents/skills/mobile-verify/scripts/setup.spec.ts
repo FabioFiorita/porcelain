@@ -152,6 +152,7 @@ it('pairs Android without invoking the Apple runner or iOS alerts and releases s
     'wait',
     'press',
     'press',
+    'wait',
     'press',
     'wait',
     'press',
