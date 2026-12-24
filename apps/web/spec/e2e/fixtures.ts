@@ -594,3 +594,10 @@ export function documentTabGlyph(tab: {
   const { width, height } = icon.getBoundingClientRect();
   return width > 0 && height > 0 ? icon.innerHTML : '';
 }
+
+export function paintedPage(page: Page) {
+  return page.evaluate(() => ({
+    ink: getComputedStyle(document.documentElement).color,
+    text: document.body.innerText.trim(),
+  }));
+}
