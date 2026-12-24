@@ -151,8 +151,7 @@ function Drafts({
       </Text>
       {open.length === 0 ? (
         <Text tone="muted">
-          No draft comments. Add one on a step, a diagram node, a file or its
-          lines.
+          No draft comments. Add one on a step, a file or its lines.
         </Text>
       ) : (
         open.map((comment) =>
