@@ -19,6 +19,7 @@ import {
   pullRequestRollup,
   pullRequestState,
   pullRequestStateLabel,
+  resolvedCommentsLabel,
   pullReviewState,
 } from './pull-request.ts';
 
@@ -273,6 +274,32 @@ it('nests inline comments under their review while retaining orphan and older-se
     ]),
   ).toEqual([[['open'], ['settled']]]);
   expect(pullRequestConversation([])).toEqual([]);
+});
+
+it('says where resolved comments are', () => {
+  const at = (path?: string, line?: number) => ({
+    id: `${path}:${line}`,
+    kind: 'review-comment' as const,
+    author: undefined,
+    time: '2026-10-19T12:00:00Z',
+    body: 'Settled',
+    url: 'https://github.com/comment',
+    path,
+    line,
+  });
+  expect(
+    [
+      [at('src/total.ts', 12)],
+      [at('src/total.ts', 12), at('src/total.ts', 40)],
+      [at('src/total.ts', 12), at('src/price.ts', 3), at('src/item.ts', 1)],
+      [at()],
+    ].map(resolvedCommentsLabel),
+  ).toEqual([
+    '1 resolved comment on total.ts, line 12',
+    '2 resolved comments on total.ts',
+    '3 resolved comments on total.ts and 2 other files',
+    '1 resolved comment',
+  ]);
 });
 
 const mergeablePull = {
