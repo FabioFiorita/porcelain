@@ -2,7 +2,7 @@
 
 <!-- Two or three sentences: what changed and the problem it solves. -->
 
-Where it is used: <!-- Which of the five questions in AGENTS.md's "Everywhere the change is used" applied (apps, ways in, undo, server location, wire contract), and how. -->
+Where it is used: <!-- Which of the five questions in AGENTS.md's "Everywhere the change is used" applied (apps, ways in, way back, server location, wire contract), and how. -->
 
 ## Verified
 

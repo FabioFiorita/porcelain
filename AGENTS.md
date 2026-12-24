@@ -15,26 +15,26 @@ Type checks, lint, the architecture check, `pnpm agent-text:check` and the tests
 
 The owner's own Porcelain and other agents' worktrees run on the computer you are working on.
 
-- **Processes:** record the PID of everything you start, and stop nothing else. A search by name or path also finds other worktrees, and your own agent, whose command line contains this worktree's path.
+- **Processes:** record the PID of everything you start, stop it by that PID, and stop nothing else. A search by name or path also finds other worktrees, and your own agent, whose command line contains this worktree's path.
 - **The installed Porcelain:** leave the app and its service alone. Never build, install or launch them, and never point a test at their data. Develop in disposable instances or with `pnpm dev --desktop`, which opens Porcelain Dev on a profile of its own.
-- **Memory:** full local test runs have exhausted these machines, so never run a whole suite here. Run `pnpm check:local` and the affected tests, integration ones included. A pull request that changes the server, the web app or a package runs every web journey, so leave those to it. Most integration suites run only on `main` after the merge, so run the affected ones by name first and fix `main` forward if it turns red.
+- **Test runs:** never run every suite here, because full runs have exhausted these machines. Run `pnpm check:local` and the affected tests, integration ones included. A pull request that changes the server, the web app or a package runs every web journey, so leave those to it. Most integration suites run only on `main` after the merge, so run the affected ones by name first and fix `main` forward if it turns red.
 - **Secrets:** pairing links with their fragment, codes, bearer values and credentials stay out of output, screenshots and PR bodies. Never drive the person's own browser profile.
 
 ## Everywhere the change is used
 
-A change is done when it works for each developer who meets it, not only on the screen you built it on. Answer all five questions before calling it done, and say in the PR which ones applied:
+A change is done when it works for each developer who meets it, not only on the screen you built it on. Answer all five questions before calling it done, and say which ones applied:
 
 1. **Which apps show it?** The browser, the Mac app (the same web app plus the Electron bridge), and the phone and tablet, which are native and have their own navigation.
 2. **How do people get to it?** The sidebar, a context menu, a keyboard shortcut, Settings.
-3. **Can they see what they did, and undo it?** Whatever can be opened, hidden or turned on must show that it is, and offer a way to close it, bring it back or turn it off.
-4. **Where is the server?** On the same machine, across the local network and in a remote environment it behaves differently.
+3. **Can they see it, and get back out?** Whatever can be opened, added, hidden or turned on must show that it is, and offer a way to close it, remove it, bring it back or turn it off.
+4. **Where is the server?** The change can behave differently on the same machine, across the local network and in a remote environment.
 5. **Does it cross the wire?** Then it is a schema in `packages/contracts`.
 
 Before opening the PR, drive the change with the verification skill of everything it affects: web, desktop, mobile or server.
 
 ## Tests
 
-Most narrow fixes need no new test. A test earns its place when a failure would let someone in who shouldn't be, cross a trust boundary, lose a developer's work or leave it stuck, or break real Git, a migration, the wire contract or a measured performance budget. Beyond those, keep one only for a regression developers would run into and that types and lint can't catch.
+A test earns its place when it guards against broken authentication, a crossed trust boundary, lost data, stuck work, wrong behavior against real Git, or a broken migration, wire contract or measured performance budget. Beyond those, keep one only for a regression developers would run into and that types and lint miss. Many narrow fixes need no new test.
 
 ## Pull requests
 
