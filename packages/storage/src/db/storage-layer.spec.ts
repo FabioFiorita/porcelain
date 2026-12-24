@@ -102,6 +102,7 @@ describe('storageLayer', () => {
   it('deletes the Walkthroughs whose worktree record is gone, keeps the others, and from then on deletes them with their worktree', async () => {
     await open();
     edit(`DROP TRIGGER walkthrough_runs_follow_worktree;
+      ALTER TABLE devices DROP COLUMN push_token;
       DELETE FROM porcelain_migrations WHERE migration_id > 23;
       INSERT INTO inventory_projects VALUES ('kept', 'Kept', 1, '/kept/.git', 'kept', 1, 0), ('leaving', 'Leaving', 1, '/leaving/.git', 'leaving', 1, 1);
       INSERT INTO worktree_presence VALUES ('live', 'kept', NULL, 0), ('missing', 'kept', '${at}', 0), ('preserved', 'kept', NULL, 1), ('other', 'leaving', NULL, 0);`);
