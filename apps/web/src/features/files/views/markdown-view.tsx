@@ -87,7 +87,7 @@ function CodeBlock({
         <span className="whitespace-nowrap">
           {PLAIN_LANGUAGES.has(language) ? '' : language}
           {language === 'mermaid' && (
-            <span className="font-sans"> · diagram shown as source</span>
+            <span className="ml-2 font-sans">Diagram shown as source</span>
           )}
         </span>
         <CopyCode text={contents} />
@@ -146,27 +146,27 @@ const ALERTS: Record<
   'alert-note': {
     label: 'Note',
     icon: InfoIcon,
-    tone: 'border-graph-1 [--alert:var(--graph-1)]',
+    tone: '[--alert:var(--graph-1)]',
   },
   'alert-tip': {
     label: 'Tip',
     icon: LightbulbIcon,
-    tone: 'border-graph-2 [--alert:var(--graph-2)]',
+    tone: '[--alert:var(--graph-2)]',
   },
   'alert-important': {
     label: 'Important',
     icon: MessageSquareWarningIcon,
-    tone: 'border-graph-3 [--alert:var(--graph-3)]',
+    tone: '[--alert:var(--graph-3)]',
   },
   'alert-warning': {
     label: 'Warning',
     icon: TriangleAlertIcon,
-    tone: 'border-graph-4 [--alert:var(--graph-4)]',
+    tone: '[--alert:var(--graph-4)]',
   },
   'alert-caution': {
     label: 'Caution',
     icon: OctagonAlertIcon,
-    tone: 'border-del-fg [--alert:var(--del-fg)]',
+    tone: '[--alert:var(--del-fg)]',
   },
 };
 
@@ -180,7 +180,7 @@ function Alert({ role, children }: { role: string; children: ReactNode[] }) {
       role="note"
       aria-label={alert.label}
       className={cn(
-        'my-4 border-l-3 py-0.5 pl-4 [&>div>:first-child]:mt-0 [&>div>:last-child]:mb-0',
+        'my-4 rounded-lg border border-(--alert)/25 bg-(--alert)/6 px-4 py-3 [&>div>:first-child]:mt-0 [&>div>:last-child]:mb-0',
         alert.tone,
       )}
     >
@@ -201,7 +201,7 @@ function Unavailable({ alt, reason }: { alt: string; reason: string }) {
       className="inline-flex max-w-full items-center gap-1 rounded-xs border border-dashed px-2 py-0.5 align-middle text-caption text-muted-foreground"
     >
       <span className="wrap-anywhere">
-        {alt ? `${alt} · ${reason}` : reason}
+        {alt ? `${alt} (${reason})` : reason}
       </span>
     </span>
   );
@@ -446,7 +446,7 @@ const SHARED: Record<string, string> = {
   code: 'rounded-sm bg-muted px-1 py-px font-mono text-[0.875em]',
   kbd: 'rounded-xs border border-b-2 bg-muted px-1.5 py-px font-mono text-[0.8em] text-foreground',
   blockquote:
-    'my-4 border-l-3 pl-4 text-muted-foreground [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&>p]:my-2',
+    'my-4 border-l pl-4 text-muted-foreground [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&>p]:my-2',
   hr: 'my-6 border-t',
   details: 'my-4 rounded-lg border px-3 py-2 open:pb-3',
   summary: 'cursor-pointer font-medium select-none',

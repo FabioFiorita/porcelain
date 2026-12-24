@@ -99,6 +99,7 @@ export default {
       'porcelain/web-design-tokens': 'error',
       'porcelain/web-interface-copy': 'error',
       'porcelain/web-no-eyebrows': 'error',
+      'porcelain/web-no-side-accents': 'error',
       'porcelain/web-no-loading-placeholders': 'error',
       'porcelain/web-readable-times': 'error',
       'porcelain/web-selection-keeps-weight': 'error',

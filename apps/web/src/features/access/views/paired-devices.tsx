@@ -79,8 +79,12 @@ export function PairedDevices({
                 </Badge>
               </ItemTitle>
               <ItemDescription>
-                Last seen {relativeTime(device.lastSeenAt, Date.now())} ·{' '}
-                {devicePlatformName(device.platform)}
+                <span className="flex flex-wrap gap-x-3">
+                  <span>{devicePlatformName(device.platform)}</span>
+                  <span>
+                    Last seen {relativeTime(device.lastSeenAt, Date.now())}
+                  </span>
+                </span>
               </ItemDescription>
               {device.routeInferred && (
                 <ItemDescription>

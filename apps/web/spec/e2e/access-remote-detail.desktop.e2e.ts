@@ -115,7 +115,6 @@ test('a computer detail uses its identity, reloads directly, and Back and the br
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   const row = page.getByRole('listitem', { name, exact: true });
   await expect(row).toBeVisible();
-  await expect(row).toContainText(inventory.environmentId.slice(0, 8));
   await expect(
     row.getByRole('button', { name: /Forget|Update/ }),
   ).not.toBeAttached();
@@ -241,7 +240,7 @@ test('Computers and outage links open the exact computer, saved offline details 
     await openComputer(page, name);
     await expect(page).toHaveURL(new RegExp(`${detail}$`));
     await expect(page.getByText('Offline', { exact: true })).toBeVisible();
-    await expect(page.getByText(/Saved details · Stale/)).toBeVisible();
+    await expect(page.getByText(/^Saved details\./)).toBeVisible();
     await page.getByRole('button', { name: 'Details', exact: true }).click();
     await expect(
       page

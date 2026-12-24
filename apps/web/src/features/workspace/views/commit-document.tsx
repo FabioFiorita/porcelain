@@ -200,7 +200,7 @@ export function CommitDocument({
                   <TabsList>
                     {commit.commit.parentOids.map((parentOid, index) => (
                       <TabsTrigger key={parentOid} value={String(index + 1)}>
-                        {ordinal(index + 1)} parent ·{' '}
+                        {ordinal(index + 1)} parent{' '}
                         <span className="font-mono">{shortOid(parentOid)}</span>
                       </TabsTrigger>
                     ))}
@@ -265,16 +265,15 @@ function CommitHeader({
 }) {
   return (
     <section className="mt-2 mb-4 w-full min-w-0">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-caption leading-5 text-muted-foreground">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-caption leading-5 text-muted-foreground">
         <TruncatedText
           text={commit.commit.author.name}
           className="font-medium text-foreground"
         />
-        <span aria-hidden="true">·</span>
         <span>{relativeTime(commit.commit.author.timestamp, Date.now())}</span>
         {commit.comparison.kind === 'parent' ? (
           <span>
-            <span aria-hidden="true">· </span>parent{' '}
+            parent{' '}
             <span className="font-mono text-foreground">
               {shortOid(commit.comparison.baseOid)}
             </span>
@@ -310,10 +309,9 @@ function CommitHeader({
         <p className="border-b pb-2 text-caption font-medium tabular-nums">
           <span>{counted(commit.files.length, 'file')} changed</span>
           {total && (
-            <>
-              <span className="mx-2 font-normal text-muted-foreground">·</span>
+            <span className="ml-3">
               <ChangeCounts counts={total} />
-            </>
+            </span>
           )}
           {!total && commit.files.length > 0 && (
             <span className="ml-2 font-normal text-muted-foreground">
@@ -410,7 +408,7 @@ function OmittedCommitChanges({
                 <TruncatedText className="font-mono font-medium" text={path} />
                 <span className="shrink-0 text-muted-foreground">
                   {change.status}
-                  {reason && ` · ${reason}`}
+                  {reason && <span className="pl-3">{reason}</span>}
                 </span>
               </div>
               {submodule && content?.kind === 'text' && (

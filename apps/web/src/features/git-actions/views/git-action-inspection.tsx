@@ -300,7 +300,7 @@ function ActionForm({
               <Select
                 items={branch.stashes.map((stash) => ({
                   value: stash.oid,
-                  label: `${stash.message} · ${shortOid(stash.oid)}`,
+                  label: `${stash.message} (${shortOid(stash.oid)})`,
                 }))}
                 value={stashOid}
                 onValueChange={(value) => {
@@ -401,7 +401,7 @@ function ActionOutcome({ outcome }: { outcome: FormOutcome }) {
 }
 
 function outcomeDetail({ message, reason }: NonNullable<FormOutcome>) {
-  if (message) return ` · ${message}`;
-  if (reason) return ` · ${reason.replaceAll('_', ' ').toLowerCase()}`;
+  if (message) return `: ${message}`;
+  if (reason) return `: ${reason.replaceAll('_', ' ').toLowerCase()}`;
   return '';
 }

@@ -70,11 +70,10 @@ function RemoteRow({
       onOpen={() => onOpen(remote.environmentId)}
       status={status.kind}
       description={
-        <>
-          {remoteStatusText(status)} ·{' '}
-          <span className="font-mono">{remote.address}</span> ·{' '}
-          <span className="font-mono">{remote.environmentId.slice(0, 8)}</span>
-        </>
+        <span className="flex flex-wrap gap-x-3">
+          <span>{remoteStatusText(status)}</span>
+          <span className="font-mono wrap-anywhere">{remote.address}</span>
+        </span>
       }
       update={
         showUpdates &&
@@ -152,14 +151,17 @@ function ThisComputerSummary({ connection }: { connection: Connection }) {
   const paired = Option.getOrUndefined(
     AsyncResult.value(usePairedAccess(connection)),
   );
-  if (!remote || !paired) return 'Online · Connected computer';
+  if (!remote || !paired) return 'Online';
   const { devices, reach, unreachable } = computerReach(
     remote,
     paired.devices.length,
   );
   return (
     <>
-      <span className="block">{`Online · ${devices}`}</span>
+      <span className="flex flex-wrap gap-x-3">
+        <span>Online</span>
+        <span>{devices}</span>
+      </span>
       <span className="block">
         {reach}
         {unreachable && (

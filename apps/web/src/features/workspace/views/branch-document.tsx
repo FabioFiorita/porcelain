@@ -395,7 +395,7 @@ function BranchDiffs({
                 target={interaction.toolbarTarget}
                 barActions={null}
                 title={basename(first.path)}
-                subtitle={`${[first.oldPath, first.path].filter((name, index, names) => name !== undefined && names.indexOf(name) === index).join(' → ')} · on the branch`}
+                subtitle={`${[first.oldPath, first.path].filter((name, index, names) => name !== undefined && names.indexOf(name) === index).join(' → ')} on the branch`}
                 aside={
                   entries[0] && (
                     <>
@@ -431,7 +431,7 @@ function BranchDiffs({
             <DocumentToolbar
               inline
               title={`${branch.head.branch ? refLabel(branch.head.branch) : 'This commit'} since ${refLabel(branch.base)}`}
-              subtitle={`${counted(items.length, codeOnly ? 'code file' : 'file')} · ${counted(branch.commits, 'commit')}`}
+              subtitle={`${counted(items.length, codeOnly ? 'code file' : 'file')}, ${counted(branch.commits, 'commit')}`}
             >
               {collapseControl}
               <MarkAllReviewed
@@ -523,9 +523,12 @@ function BranchHeader({
               )}
               <span className="shrink-0 text-muted-foreground">
                 {item.status}
-                {patchOf(item) !== undefined || failed
-                  ? ` · ${diffUnavailableReason(item, patchOf(item), failed) ?? 'No code change'}`
-                  : ''}
+                {(patchOf(item) !== undefined || failed) && (
+                  <span className="pl-3">
+                    {diffUnavailableReason(item, patchOf(item), failed) ??
+                      'No code change'}
+                  </span>
+                )}
               </span>
             </li>
           ))}

@@ -88,7 +88,7 @@ export function SidebarGroup({
       >
         <TruncatedText
           className="min-w-0 flex-1"
-          text={`${name} · ${counted(count, 'file')}`}
+          text={`${name} (${counted(count, 'file')})`}
         />
         <Icon className="size-3.5 shrink-0" />
       </button>

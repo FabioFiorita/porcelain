@@ -91,10 +91,10 @@ export function ComputerSettings({
               />
               <span className="shrink-0 text-foreground-2">Online</span>
               {address && (
-                <>
-                  <span aria-hidden>·</span>
-                  <TruncatedText text={address} className="min-w-0 font-mono" />
-                </>
+                <TruncatedText
+                  text={address}
+                  className="ml-1.5 min-w-0 font-mono"
+                />
               )}
             </div>
           </ComputerIdentity>

@@ -3,7 +3,7 @@ import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { AsyncResult } from 'effect/reactivity';
 import { Option } from 'effect';
-import { PlusIcon, SparklesIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -358,7 +358,6 @@ function CommitGeneration({
         aria-description={writeBlock}
         onClick={() => form.generate()}
       >
-        <SparklesIcon />
         {form.generator.result.waiting ? 'Generating…' : 'Generate with AI'}
       </Button>
       {(reading || Boolean(choices?.length)) && (
@@ -595,8 +594,8 @@ function groupProgress(
   done: CommitFormState['done'],
   activeGroup: CommitFormState['activeGroup'],
 ) {
-  if (done.has(id)) return ' · committed';
-  if (activeGroup === id) return ' · in progress';
+  if (done.has(id)) return ': committed';
+  if (activeGroup === id) return ': in progress';
   return '';
 }
 

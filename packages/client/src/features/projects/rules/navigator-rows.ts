@@ -95,7 +95,7 @@ export function navigatorRowSummary(
     entry.changes.state === 'available' && entry.changes.count > 0
       ? navigatorUncommittedLabel(entry.changes.count)
       : undefined;
-  return [changes, age].filter(Boolean).join(' · ');
+  return [changes, age].filter(Boolean).join(', ');
 }
 
 export function navigatorRowSubtitle(

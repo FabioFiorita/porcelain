@@ -254,7 +254,7 @@ export function DraftCard({
           <span>Draft</span>
         )}
         {comment.outdated && (
-          <span className="text-warn">Outdated · the lines changed</span>
+          <span className="text-warn">Outdated: the lines changed</span>
         )}
         {!published && (
           <span className="ml-auto flex items-center">

@@ -64,7 +64,7 @@ export function diffEntry(
     path: changePath(change),
     fileDiff,
     version,
-    note: `${change.scope} · ${change.kind}`,
+    note: `${change.scope}, ${change.kind}`,
   };
 }
 

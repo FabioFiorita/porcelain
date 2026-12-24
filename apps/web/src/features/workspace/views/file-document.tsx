@@ -266,7 +266,7 @@ function ReadableFileDocument({
       : undefined;
   const note =
     comparison && 'kind' in comparison
-      ? `${comparison.scope} · ${comparison.kind}`
+      ? `${comparison.scope}, ${comparison.kind}`
       : comparison?.scope;
   const changed = change !== undefined;
   const large =

@@ -162,7 +162,7 @@ test('an unavailable project override opens its own settings and clearing it ena
     .click();
   await page
     .getByRole('option', {
-      name: 'Use the default · Claude / Opus 5.6 · high',
+      name: 'Use the default: Claude / Opus 5.6 · high',
       exact: true,
     })
     .click();
