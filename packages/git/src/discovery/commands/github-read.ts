@@ -245,6 +245,12 @@ export const postGitHubIssueComment = Effect.fn('Git.postGitHubIssueComment')(
   },
 );
 
+const REVIEW_EVENTS = {
+  comment: 'COMMENT',
+  approve: 'APPROVE',
+  'request-changes': 'REQUEST_CHANGES',
+} as const;
+
 export const postGitHubPullRequestReview = Effect.fn(
   'Git.postGitHubPullRequestReview',
 )(function* (
@@ -254,6 +260,7 @@ export const postGitHubPullRequestReview = Effect.fn(
     repo: string;
     number: number;
     commitId: string;
+    verdict: 'comment' | 'approve' | 'request-changes';
     body: string;
     comments: readonly {
       path: string;
@@ -270,7 +277,7 @@ export const postGitHubPullRequestReview = Effect.fn(
     `repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/pulls/${input.number}/reviews`,
     {
       commit_id: input.commitId,
-      event: 'COMMENT',
+      event: REVIEW_EVENTS[input.verdict],
       body: input.body,
       comments: input.comments.map((comment) => ({
         path: comment.path,

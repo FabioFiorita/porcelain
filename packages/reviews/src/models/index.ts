@@ -33,6 +33,8 @@ export {
   draftCommentViewSchema,
   inlineReviewCommentSchema,
   generalReviewCommentSchema,
+  reviewDecidingSchema,
+  reviewVerdictSchema,
 } from './draft-comment.ts';
 export type {
   DraftCommentView,

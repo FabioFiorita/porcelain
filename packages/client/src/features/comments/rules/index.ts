@@ -9,10 +9,13 @@ export {
   inlineReviewLocation,
   openComments,
   postedComments,
+  postedReview,
   quotedAnswer,
   reviewForm,
   reviewFormFrom,
+  reviewVerdicts,
   type CommentAnchor,
   type DraftComment,
+  type PostedReview,
   type ReviewForm,
 } from './comments.ts';

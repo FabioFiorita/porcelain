@@ -10,6 +10,7 @@ export type {
   CommentsResponse,
   OwnerCommentsQuery,
   PublishReviewRequest,
+  ReviewVerdict,
   PublishReviewResponse,
   ReviewPreviewResponse,
 } from './comments.ts';

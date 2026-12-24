@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
 import type {
   PublishReviewRequest,
   ReviewPreviewResponse,
+  ReviewVerdict,
 } from '@porcelain/contracts/comments';
 import {
   commentCommands,
@@ -76,17 +78,23 @@ export function useReviewForm(owner: CommentOwner, preview: ReviewPreview) {
       worktreeId: scope.worktreeId,
     }),
   );
-  return reviewFormBinding(
-    [
-      reviewFormFrom(preview, kept),
-      (change: (form: ReviewForm) => ReviewForm) =>
-        setKept((current) => ({
-          preview,
-          form: change(reviewFormFrom(preview, current)),
-        })),
-    ],
-    preview,
-  );
+  const [verdict, setVerdict] = useState<ReviewVerdict>('comment');
+  return {
+    verdict,
+    setVerdict,
+    ...reviewFormBinding(
+      [
+        reviewFormFrom(preview, kept),
+        (change: (form: ReviewForm) => ReviewForm) =>
+          setKept((current) => ({
+            preview,
+            form: change(reviewFormFrom(preview, current)),
+          })),
+      ],
+      preview,
+      verdict,
+    ),
+  };
 }
 
 export function usePostReview(
