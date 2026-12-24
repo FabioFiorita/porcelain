@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
-index b72e709dfdca8f55db49356daa4306a4f4608601..4d83898deee15b23f68abddc3da5ff122602aaf4 100644
+index b72e709dfdca8f55db49356daa4306a4f4608601..6563e9ba12adc7bd855152733c4a095520a84de9 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
 +++ b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
 @@ -208,6 +208,10 @@ class TabsContainer internal constructor(
@@ -13,6 +13,24 @@ index b72e709dfdca8f55db49356daa4306a4f4608601..4d83898deee15b23f68abddc3da5ff12
          if (invalidationFlags.any() && isAttachedToWindow) {
              performContainerUpdate()
          }
+@@ -521,7 +525,7 @@ class TabsContainer internal constructor(
+                 stateUpdateRequest,
+                 TabsNavigationStateRejectionReason.STALE,
+             )
+-            pendingStateUpdateRequest = null
++            if (pendingStateUpdateRequest === stateUpdateRequest) pendingStateUpdateRequest = null
+             return
+         }
+ 
+@@ -538,7 +542,7 @@ class TabsContainer internal constructor(
+             )
+         }
+ 
+-        pendingStateUpdateRequest = null
++        if (pendingStateUpdateRequest === stateUpdateRequest) pendingStateUpdateRequest = null
+     }
+ 
+     private fun updateNavigationMenuStructure() {
 diff --git a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt
 index c995cdc6ed847e450a5001638fafd82ea0a52244..dd1fac5643347c5fa14ba11854b5f52cefc6226e 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt
