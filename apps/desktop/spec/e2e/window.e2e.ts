@@ -372,18 +372,16 @@ test('a page that crashes comes back at the same place, and quitting does not as
   const page = await app.window();
   await openSmokeProject(page, desktop.repository);
   const place = page.url();
+  const timesReady = () =>
+    app.output.join('').split('Porcelain: renderer ready').length - 1;
+  const readyBefore = timesReady();
   await answerQuitQuestion(app, 0);
   await app.electron.evaluate(({ BrowserWindow }) => {
     const view = BrowserWindow.getAllWindows()[0];
     if (view === undefined) throw new Error('The app window is missing');
     view.webContents.forcefullyCrashRenderer();
   });
-  await expect
-    .poll(
-      () => app.output.join('').split('Porcelain: renderer ready').length - 1,
-      { timeout: 15_000 },
-    )
-    .toBe(3);
+  await expect.poll(timesReady, { timeout: 15_000 }).toBe(readyBefore + 1);
   expect(
     await app.electron.evaluate(({ BrowserWindow }) => {
       const contents = BrowserWindow.getAllWindows()[0]?.webContents;
