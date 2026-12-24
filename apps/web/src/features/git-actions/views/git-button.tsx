@@ -346,6 +346,7 @@ export function GitButton({
                 <DropdownMenuTrigger
                   render={
                     <Button
+                      onPointerEnter={() => setDetailsEnabled(true)}
                       ref={(element) => menuTrigger.attach(element)}
                       variant="outline"
                       size="icon"

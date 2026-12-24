@@ -9,7 +9,7 @@ import {
 import { refreshWorktreeNavigator } from '../commands/worktree-navigator.ts';
 import { emptyNavigatorFilter } from '../rules/worktree-navigator.ts';
 import { worktreeNavigatorState } from '../store/worktree-navigator.ts';
-import { readGitStatus } from '../../changes/queries/changes.ts';
+import { readChangeCount } from '../../changes/queries/change-count.ts';
 import { projectWorktreeSnapshot } from '../rules/worktree-snapshot.ts';
 import {
   readWorktreeNavigator,
@@ -54,17 +54,22 @@ function inventory(identity = environmentId, name = 'Desk') {
     ],
   };
 }
-function status(path: string) {
+function countedWorktrees(path: string) {
+  const url = new URL(path, 'http://porcelain.invalid');
+  return url.pathname === '/api/change-counts'
+    ? (url.searchParams.get('worktreeIds')?.split(',') ?? [])
+    : [];
+}
+function changeCounts(
+  path: string,
+  counts: Readonly<Record<string, number>> = {},
+) {
   return {
     environmentId,
-    worktreeId: path.includes(mainId) ? mainId : topicId,
-    statusToken: 'f'.repeat(64),
-    consistency: 'best-effort',
-    headOid: null,
-    inProgress: null,
-    mergeHeadOid: null,
-    headCommit: null,
-    changes: [],
+    counts: countedWorktrees(path).map((worktreeId) => ({
+      worktreeId,
+      changedFiles: counts[worktreeId] ?? 0,
+    })),
   };
 }
 
@@ -98,7 +103,7 @@ function navigatorResponse(path: string, snapshot = inventory()) {
           ? pullList()
           : path.endsWith('/checks')
             ? { kind: 'available', number: 42, checks: 'passed' }
-            : status(path),
+            : changeCounts(path),
     ),
   );
 }
@@ -129,7 +134,7 @@ function identityResponse(
         ? snapshot
         : path.endsWith('/pull-requests')
           ? { ...pullList(), pullRequests: [] }
-          : { ...status(path), environmentId: identity },
+          : { ...changeCounts(path), environmentId: identity },
     ),
   );
 }
@@ -317,7 +322,7 @@ it('keeps loading visible for a computer without saved rows beside another compu
   }
 });
 
-it('reads status only for worktrees matching a pull request search', async () => {
+it('counts only worktrees matching a pull request search', async () => {
   const { registry, connection, paths } = recordedNavigator();
   const list = readWorktreeNavigator([connection]);
   registry.set(worktreeNavigatorState, {
@@ -332,9 +337,7 @@ it('reads status only for worktrees matching a pull request search', async () =>
     expect(
       registry.get(list).projects[0]?.entries.map((entry) => entry.name),
     ).toEqual(['topic']);
-    expect(paths.filter((path) => path.endsWith('/git/status'))).toEqual([
-      `/api/worktrees/${topicId}/git/status`,
-    ]);
+    expect(paths.flatMap(countedWorktrees)).toEqual([topicId]);
     registry.set(worktreeNavigatorState, {
       ...registry.get(worktreeNavigatorState),
       query: '',
@@ -343,10 +346,7 @@ it('reads status only for worktrees matching a pull request search', async () =>
     await expect
       .poll(() => registry.get(list).projects[0]?.entries[0]?.changes.state)
       .toBe('available');
-    expect(paths.filter((path) => path.endsWith('/git/status'))).toEqual([
-      `/api/worktrees/${topicId}/git/status`,
-      `/api/worktrees/${mainId}/git/status`,
-    ]);
+    expect(paths.flatMap(countedWorktrees)).toEqual([topicId, mainId]);
   } finally {
     stop();
   }
@@ -473,16 +473,13 @@ it('loads checks after useful cards without computing diff summaries or reading 
         return reviewsReady.then(() => Response.json(pullList()));
       if (path.endsWith('/checks'))
         return checks.then((response) => response.clone());
-      if (path.endsWith('/git/status'))
+      if (countedWorktrees(path).length > 0)
         return statusReady.then(() =>
-          Response.json({
-            ...status(path),
-            changes: [{ scope: 'untracked', path: 'pending.txt' }],
-          }),
+          Response.json(changeCounts(path, { [topicId]: 1 })),
         );
       if (path.endsWith('/marks'))
         return Promise.resolve(Response.json({ files: [], decisions: [] }));
-      return Promise.resolve(Response.json(status(path)));
+      return Promise.resolve(new Response('Unexpected', { status: 404 }));
     },
     undefined,
     1000,
@@ -532,9 +529,9 @@ it('loads checks after useful cards without computing diff summaries or reading 
     await expect
       .poll(() => reads.filter((path) => path.endsWith('/checks')).length)
       .toBe(2);
-    expect(
-      reads.slice(refreshStart).filter((path) => path.endsWith('/git/status')),
-    ).toEqual([`/api/worktrees/${topicId}/git/status`]);
+    await expect
+      .poll(() => reads.slice(refreshStart).flatMap(countedWorktrees))
+      .toEqual([topicId]);
     expect(reads.filter((path) => path.endsWith('/summary'))).toEqual([]);
   } finally {
     stop();
@@ -549,14 +546,9 @@ it('refuses checks for another pull request without reading a diff summary', asy
       return Promise.resolve(
         Response.json({ kind: 'available', number: 99, checks: 'passed' }),
       );
-    if (path.endsWith('/git/status'))
+    if (countedWorktrees(path).length > 0)
       return Promise.resolve(
-        Response.json({
-          ...status(path),
-          changes: path.includes(topicId)
-            ? [{ scope: 'untracked', path: 'pending.txt' }]
-            : [],
-        }),
+        Response.json(changeCounts(path, { [topicId]: 1 })),
       );
     return navigatorResponse(path);
   });
@@ -573,7 +565,7 @@ it('refuses checks for another pull request without reading a diff summary', asy
   }
 });
 
-it('retries only the failed status reads of that computer after inventory reconciliation', async () => {
+it('retries only the failed counts of that computer after inventory reconciliation', async () => {
   let fail = true;
   let removed = false;
   const reads: { identity: string; path: string }[] = [];
@@ -590,7 +582,11 @@ it('retries only the failed status reads of that computer after inventory reconc
             snapshot.projects[0]!.worktrees.filter(
               (worktree) => worktree.id !== topicId,
             );
-        if (fail && identity === environmentId && path.endsWith('/git/status'))
+        if (
+          fail &&
+          identity === environmentId &&
+          countedWorktrees(path).length > 0
+        )
           return Promise.resolve(
             Response.json(
               {
@@ -653,31 +649,37 @@ it('retries only the failed status reads of that computer after inventory reconc
     await expect.poll(desk).toEqual([['main', 'available']]);
     expect(reads).toEqual([
       { identity: environmentId, path: '/api/inventory/refresh' },
-      { identity: environmentId, path: `/api/worktrees/${mainId}/git/status` },
+      {
+        identity: environmentId,
+        path: `/api/change-counts?worktreeIds=${mainId}`,
+      },
     ]);
   } finally {
     stop();
   }
 });
 
-it('keeps scoped retry pending until status reads settle and leaves a read that still fails unavailable', async () => {
+it('keeps scoped retry pending until the counts settle and leaves a worktree without a count unavailable', async () => {
   let recovering = false;
   const requested = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const navigator = observeNavigator(async (path) => {
-    if (!path.endsWith('/git/status')) return navigatorResponse(path);
-    if (recovering && path.includes(mainId)) {
+    if (countedWorktrees(path).length === 0) return navigatorResponse(path);
+    if (recovering) {
       requested.resolve();
       await release.promise;
-      return navigatorResponse(path);
+      return Response.json({
+        environmentId,
+        counts: [{ worktreeId: mainId, changedFiles: 0 }],
+      });
     }
     return Response.json(
       {
-        statusCode: recovering ? 403 : 503,
-        error: recovering ? 'Forbidden' : 'Service Unavailable',
-        message: recovering ? 'Access denied' : 'Inspection failed',
+        statusCode: 503,
+        error: 'Service Unavailable',
+        message: 'Inspection failed',
       },
-      { status: recovering ? 403 : 503 },
+      { status: 503 },
     );
   });
   const refresh = refreshWorktreeNavigator([navigator.connection]);
@@ -868,11 +870,10 @@ it('carries a merged pull request through, also while GitHub cannot be read', as
   }
 });
 
-it('keeps the last uncommitted file count when a later status read fails', async () => {
+it('keeps the last uncommitted file count when a later count fails', async () => {
   let fail = false;
   const navigator = observeNavigator((path) => {
-    if (!path.endsWith('/git/status') || !path.includes(topicId))
-      return navigatorResponse(path);
+    if (countedWorktrees(path).length === 0) return navigatorResponse(path);
     if (fail)
       return Promise.resolve(
         Response.json(
@@ -884,15 +885,7 @@ it('keeps the last uncommitted file count when a later status read fails', async
           { status: 503 },
         ),
       );
-    return Promise.resolve(
-      Response.json({
-        ...status(path),
-        changes: [
-          { scope: 'untracked', path: 'notes.md' },
-          { scope: 'untracked', path: 'draft.md' },
-        ],
-      }),
-    );
+    return Promise.resolve(Response.json(changeCounts(path, { [topicId]: 2 })));
   });
   try {
     await expect
@@ -904,7 +897,7 @@ it('keeps the last uncommitted file count when a later status read fails', async
       .poll(() =>
         AsyncResult.isFailure(
           navigator.registry.get(
-            readGitStatus({
+            readChangeCount({
               connection: navigator.connection,
               scope: { projectId, worktreeId: topicId },
             }),
@@ -973,17 +966,14 @@ const recentWorktrees = Array.from({ length: 6 }, (_, index) => ({
   available: true,
 }));
 
-it('reads status and checks when an older checkout is shown', async () => {
+it('counts the shown worktrees in one request, and an older one with its checks once it is shown', async () => {
   const snapshot = inventory();
   snapshot.projects[0]?.worktrees.push(...recentWorktrees);
   const paths: string[] = [];
   const subject = create(
     (path) => {
       paths.push(path);
-      const worktreeId = path.split('/')[3];
-      return path.endsWith('/git/status')
-        ? Promise.resolve(Response.json({ ...status(path), worktreeId }))
-        : navigatorResponse(path, snapshot);
+      return navigatorResponse(path, snapshot);
     },
     undefined,
     1000,
@@ -995,7 +985,6 @@ it('reads status and checks when an older checkout is shown', async () => {
     compact: { selected: undefined },
   });
   const unmount = subject.registry.mount(list);
-  const topicStatus = `/api/worktrees/${topicId}/git/status`;
   const topicChecks = `/api/projects/${projectId}/pull-requests/42/checks`;
   try {
     await expect
@@ -1008,10 +997,11 @@ it('reads status and checks when an older checkout is shown', async () => {
             )?.pullRequest.state,
       )
       .toBe('available');
-    expect(paths.filter((path) => path.endsWith('/git/status')).sort()).toEqual(
-      [mainId, ...recentWorktrees.slice(0, 5).map(({ id }) => id)]
-        .map((id) => `/api/worktrees/${id}/git/status`)
-        .sort(),
+    const counted = () =>
+      paths.map(countedWorktrees).filter((worktrees) => worktrees.length > 0);
+    expect(counted()).toHaveLength(1);
+    expect(new Set(counted()[0])).toEqual(
+      new Set([mainId, ...recentWorktrees.slice(0, 5).map(({ id }) => id)]),
     );
     expect(paths).not.toContain(topicChecks);
 
@@ -1021,7 +1011,9 @@ it('reads status and checks when an older checkout is shown', async () => {
       showingAll: { [projectKey]: true },
     });
     await expect
-      .poll(() => paths.includes(topicStatus) && paths.includes(topicChecks))
+      .poll(
+        () => counted().flat().includes(topicId) && paths.includes(topicChecks),
+      )
       .toBe(true);
   } finally {
     unmount();
@@ -1051,22 +1043,9 @@ it.each([
           return Promise.resolve(
             Response.json({ kind: 'available', number: 42, checks: 'failed' }),
           );
-        if (!path.endsWith('/git/status'))
-          return navigatorResponse(path, snapshot);
-        const worktreeId = path.split('/')[3];
-        return Promise.resolve(
-          Response.json({
-            ...status(path),
-            worktreeId,
-            changes:
-              worktreeId === topicId
-                ? [
-                    { scope: 'untracked', path: 'notes.md' },
-                    { scope: 'untracked', path: 'draft.md' },
-                  ]
-                : [],
-          }),
-        );
+        return countedWorktrees(path).length > 0
+          ? Promise.resolve(Response.json(changeCounts(path, { [topicId]: 2 })))
+          : navigatorResponse(path, snapshot);
       },
       undefined,
       1000,

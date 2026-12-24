@@ -39,7 +39,7 @@ import {
   receiptRuntime,
 } from '../../git-actions/commands/refresh-receipt.ts';
 
-const LIST_ROW_SURFACE = 'git-status';
+const LIST_ROW_SURFACE = 'change-count';
 
 type Watched = {
   projectId: string;
