@@ -136,6 +136,39 @@ it('issues a pairing with CLI settings while sending only contract fields', asyn
   );
 });
 
+it('prints a QR code with a link that a phone opens in the app', async () => {
+  const address = 'http://192.168.1.20:3000';
+  const test = await fixture(() => ({
+    status: 200,
+    body: {
+      grants: [
+        {
+          grant: {
+            id: 'grant-1',
+            label: 'Phone',
+            addresses: [address],
+            createdAt: '2026-10-07T12:00:00.000Z',
+            expiresAt: '2026-10-07T12:15:00.000Z',
+            trusted: false,
+          },
+          code: 'test-code',
+          link: `https://porcelain.example/open/pair#c=test-code&e=test-environment&a=${encodeURIComponent(address)}`,
+        },
+      ],
+    },
+  }));
+  const output: string[] = [];
+  await Effect.runPromise(
+    issuePairings(
+      test.directory,
+      { labels: ['Phone'], addresses: [address], trusted: false },
+      { stdout: (text) => output.push(text), stderr: () => {} },
+      await limits(),
+    ),
+  );
+  expect(output.join('')).toMatch(/[▀▄█]{20}/);
+});
+
 it('sets device trust with CLI settings while sending only contract fields', async () => {
   const test = await fixture(() => ({
     status: 200,

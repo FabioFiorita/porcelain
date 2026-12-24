@@ -24,6 +24,7 @@ export {
   networkName,
   pairingAddresses,
   protectedRouteNote,
+  reachesOwnAddress,
   remoteRouteDescriptions,
   remoteRouteNames,
   remoteRouteTitles,
