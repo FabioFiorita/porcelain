@@ -123,6 +123,63 @@ for (const preferred of [220, 420]) {
   });
 }
 
+test('worktrees are reachable from the keyboard: back to the last one, by name, and with the arrows in the sidebar', async ({
+  pairedPage: page,
+  repo,
+  server,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await repo.worktree('alpha-topic');
+  await repo.worktree('beta-topic');
+  await repo.write('beta-topic.txt', 'A file with a similar name\n');
+  await app.reload();
+  const project = await server.project();
+  const addressOf = (branch: string) =>
+    `/${project.id}/${project.worktrees.find((entry) => entry.branch === branch)?.id}`;
+  const navigator = page.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
+  });
+  const row = (branch: string) =>
+    navigator.getByRole('button', { name: new RegExp(`^${branch},`) });
+  const search = page.getByRole('combobox', {
+    name: 'Find a file by name',
+    exact: true,
+  });
+  const options = page.getByRole('option');
+
+  await row('alpha-topic').click();
+  await expect.poll(() => app.address().path).toBe(addressOf('alpha-topic'));
+  await page.keyboard.press('ControlOrMeta+p');
+  await expect(options.first()).toHaveAccessibleName(/^Worktree main, /);
+  await search.press('Enter');
+  await expect.poll(() => app.address().path).toBe(addressOf('main'));
+
+  await page.keyboard.press('ControlOrMeta+p');
+  await search.fill('beta-topic');
+  await expect(options).toHaveCount(2);
+  await expect(options.first()).toHaveAccessibleName('beta-topic.txt');
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await expect.poll(() => app.address().path).toBe(addressOf('beta-topic'));
+
+  await row('main').focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(row('main')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(
+    navigator.getByRole('button', { name: /^Collapse / }),
+  ).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(
+    navigator.getByRole('searchbox', { name: 'Search worktrees', exact: true }),
+  ).toBeFocused();
+});
+
 test('the plain address reopens the last worktree with the sidebar as it was left, and deleting that worktree stays in its project', async ({
   pairedPage: page,
   repo,

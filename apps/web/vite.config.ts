@@ -8,6 +8,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, normalizePath } from 'vite-plus';
+import { bundleBudget } from './bundle-budget.ts';
 import { devPair } from './dev-pair.ts';
 
 const packageInfo = Schema.decodeUnknownSync(
@@ -80,6 +81,26 @@ export default defineConfig({
       },
     },
     {
+      name: 'porcelain-startup-failure',
+      buildStart() {
+        if (this.environment.mode === 'build')
+          this.emitFile({
+            type: 'chunk',
+            id: resolve(webRoot, 'src/app/startup.ts'),
+            fileName: 'startup.js',
+          });
+      },
+      transformIndexHtml: (_html, context) => [
+        {
+          tag: 'script',
+          attrs: {
+            type: 'module',
+            src: context.server ? '/src/app/startup.ts' : '/startup.js',
+          },
+        },
+      ],
+    },
+    {
       name: 'porcelain-dev-font-cache',
       apply: 'serve',
       configureServer(server) {
@@ -108,7 +129,9 @@ export default defineConfig({
       presets: [reactCompilerPreset({ panicThreshold: 'all_errors' })],
     }),
     tailwindcss(),
+    bundleBudget(),
   ],
+  worker: { format: 'es' },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

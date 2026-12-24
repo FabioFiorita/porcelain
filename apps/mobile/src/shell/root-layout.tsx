@@ -4,6 +4,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { StatusBar, type ColorValue } from 'react-native';
 import { useCSSVariable, useUniwind } from 'uniwind';
 import { NotificationViewport } from '../components/ui/notify';
+import { lastPlaceValues } from './last-place';
 import { ShellStartup } from './shell-startup';
 import {
   RegistryProvider,
@@ -23,7 +24,7 @@ function themeColor(
 
 export function RootLayout({ children }: { children?: ReactNode }) {
   return (
-    <RegistryProvider>
+    <RegistryProvider initialValues={lastPlaceValues}>
       <ThemedShell>{children}</ThemedShell>
     </RegistryProvider>
   );

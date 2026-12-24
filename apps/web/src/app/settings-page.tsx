@@ -12,7 +12,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 import { Fragment, useState, type ReactNode } from 'react';
-import { useAtomSet } from '@effect/atom-react';
+import { useAtomMount, useAtomSet } from '@effect/atom-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -39,6 +39,7 @@ import {
   ReviewsGitSettings,
 } from '@/features/preferences/index';
 import { useInventory } from '@/features/projects/index';
+import { desktopActions } from '@/shared/adapters/desktop';
 import { useDocumentTitle } from '@/shared/hooks/use-document-title';
 import { cn } from '@/shared/lib/utils';
 import { plainClick } from '@/shared/views/settings-section';
@@ -339,6 +340,15 @@ export function SettingsDialog({
         () => void navigate({ to: '/', replace: true }),
       );
   };
+  useAtomMount(
+    desktopActions((action) => {
+      if (
+        action === 'close-tab' &&
+        !document.querySelector('[data-slot=alert-dialog-content]')
+      )
+        leave();
+    }),
+  );
   return (
     <Dialog
       open

@@ -2,7 +2,7 @@
 
 Your agent changed 24 files. Here’s the way through.
 
-Porcelain gives the change to a fresh agent that has never seen it. That agent writes you a **Walkthrough**: a few short steps, in an order that makes sense, each with its real code, and the few calls only you can make. Ask it anything. The agent that built the feature keeps working.
+Porcelain gives the change to a fresh agent that has never seen it. That agent writes you a **Walkthrough**: a few short steps in an order that makes sense, each with its real code, and the decisions it leaves to you. Ask it anything. The agent that built the feature keeps working.
 
 [Website](https://porcelain.fabiofiorita.com) · [Mac app](https://github.com/FabioFiorita/porcelain/releases) · [App Store](https://apps.apple.com/app/id6796720233) · [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain) · [npm](https://www.npmjs.com/package/@fabiofiorita/porcelain)
 
@@ -22,7 +22,7 @@ Porcelain does not run your coding agent. It sits beside the one you already use
 ## What it does
 
 - **One step at a time.** A step is one or two sentences and then the real code, with notes under the line they explain. Marking its files reviewed takes you to the next one.
-- **The calls that are yours.** The agent reads the pull request, the diff, the repository and what you asked the builder for. It marks a risk or a tradeoff worth your judgment, and asks what only you can decide.
+- **The decisions it leaves to you.** The agent reads the pull request, the diff, the repository and what you asked the builder for. It marks a risk or a tradeoff worth your judgment, and asks what only you can decide.
 - **Proof where it belongs.** Screenshots from the pull request sit on the step they show. The agent never edits code and never makes evidence up: no proof, nothing shown.
 - **Ask, then publish.** Ask about a step and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent.
 - **Code by step.** The Changes panel groups committed and uncommitted work by step. Its checkboxes keep track of the files you reviewed.

@@ -597,6 +597,7 @@ async function styleConfigFixture(entry) {
           'spec/fixture.ts',
           'features.ts',
           'vite.config.ts',
+          'bundle-budget.ts',
           'dev-pair.ts',
           'vitest.config.ts',
           'playwright.config.ts',
@@ -1051,8 +1052,36 @@ ${reuse.run}`;
     deepStrictEqual(workflow.env, {
       RELEASE_LANE:
         "${{ github.event_name == 'push' || github.base_ref == 'release' }}",
-      DIFF_BASE: '${{ github.event.pull_request.base.sha }}',
     });
+    const planner = workflow.jobs.affected;
+    strictEqual(
+      planner.steps.find((step) => step.id === 'base')?.run,
+      'sha=$(git rev-parse --verify HEAD^1)\necho "sha=$sha" >> "$GITHUB_OUTPUT"\n',
+    );
+    strictEqual(planner.outputs.base, '${{ steps.base.outputs.sha }}');
+    strictEqual(
+      planner.steps.find((step) => step.id === 'affected')?.env?.DIFF_BASE,
+      '${{ steps.base.outputs.sha }}',
+    );
+    for (const job of ['static', 'units']) {
+      strictEqual(
+        workflow.jobs[job].env?.DIFF_BASE,
+        '${{ needs.affected.outputs.base }}',
+        `${job}: compares with the commit the pull request is merged onto`,
+      );
+      ok(
+        !workflow.jobs[job].steps.some((step) => step.env?.DIFF_BASE),
+        `${job}: no step replaces the base the job compares with`,
+      );
+    }
+    for (const job of ['affected', 'static', 'units'])
+      strictEqual(
+        workflow.jobs[job].steps.find((step) =>
+          step.uses?.startsWith('actions/checkout@'),
+        )?.with?.ref,
+        undefined,
+        `${job}: the base is the merge commit's first parent, so the job checks out that merge commit`,
+      );
     deepStrictEqual(workflow.concurrency, {
       group:
         '${{ github.workflow }}-${{ github.event.pull_request.number || github.ref_name }}',

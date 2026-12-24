@@ -1,4 +1,5 @@
 export { resolvedTheme, nextAppearance } from './preferences.ts';
+export { HELP_LINKS } from './help-links.ts';
 export {
   generalSettingsSummary,
   REVIEWS_GIT_SETTINGS_SUMMARY,

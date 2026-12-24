@@ -169,6 +169,13 @@ export const features = {
       ],
       api: ['GET /api/worktrees/:worktreeId/text'],
     },
+    'files.text-search': {
+      tests: ['apps/web/spec/integration/files-text-search.test.tsx'],
+      api: [
+        'GET /api/worktrees/:worktreeId/search',
+        'GET /api/worktrees/:worktreeId/text',
+      ],
+    },
     'files.timeline': {
       tests: [
         'apps/web/spec/integration/files-timeline.test.tsx',
@@ -504,8 +511,11 @@ export const features = {
   },
   '/$projectId/$worktreeId': {
     'access.restore-outage': {
-      tests: ['apps/web/spec/e2e/access-restore-outage.e2e.ts'],
-      api: ['GET /api/inventory'],
+      tests: [
+        'apps/web/spec/e2e/access-restore-outage.e2e.ts',
+        'packages/client/src/features/access/queries/local-connection.spec.ts',
+      ],
+      api: ['GET /api/inventory', 'GET /api/environment'],
     },
     'files.edit-conflict': {
       tests: ['apps/web/spec/integration/files-edit-conflict.test.tsx'],

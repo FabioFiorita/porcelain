@@ -113,6 +113,50 @@ test('Alt+W keeps the permanent Review tab active beside a file', async ({
   await expect(permanent).toHaveAttribute('aria-selected', 'true');
 });
 
+test('closed tabs come back in place, and Close others comes back in one step', async ({
+  pairedPage: page,
+  repo,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const paths = ['first.txt', 'second.txt', 'third.txt'];
+  for (const path of paths) await repo.write(path, `${path}\n`);
+  for (const path of paths) {
+    await page.keyboard.press('ControlOrMeta+p');
+    await page
+      .getByRole('combobox', { name: 'Find a file by name', exact: true })
+      .fill(path);
+    await page.getByRole('option', { name: path, exact: true }).click();
+    await expect(
+      page.getByRole('tab', { name: path, exact: true }),
+    ).toBeFocused();
+  }
+  const tabs = page
+    .getByRole('tablist', { name: 'Open documents', exact: true })
+    .getByRole('tab');
+  const tab = (path: string) =>
+    page.getByRole('tab', { name: path, exact: true });
+  await tab('second.txt').click({ button: 'right' });
+  await page
+    .getByRole('menuitem', { name: 'Close others', exact: true })
+    .click();
+  await expect(tabs).toHaveText(['Review', 'second.txt']);
+  await tab('second.txt').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /^Reopen closed tab/ }).click();
+  await expect(tabs).toHaveText(['Review', ...paths]);
+  await expect(tab('third.txt')).toBeFocused();
+
+  await tab('second.txt').click();
+  await page.keyboard.press('Alt+w');
+  await expect(tabs).toHaveText(['Review', 'first.txt', 'third.txt']);
+  await page.keyboard.press('Alt+Shift+t');
+  await expect(tabs).toHaveText(['Review', ...paths]);
+  await expect(tab('second.txt')).toHaveAttribute('aria-selected', 'true');
+  await tab('second.txt').click({ button: 'right' });
+  await expect(
+    page.getByRole('menuitem', { name: /^Reopen closed tab/ }),
+  ).toBeDisabled();
+});
+
 for (const entry of ['handoff', 'walkthrough']) {
   test(`an old ${entry} link lands on the one Review tab`, async ({
     pairedPage: page,

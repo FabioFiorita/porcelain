@@ -5,6 +5,8 @@ export const DESKTOP_QUIT_CHECK_EVENT = 'porcelain:quit-check';
 export const desktopActionSchema = Schema.Literals([
   'open-project',
   'open-settings',
+  'close-tab',
+  'reopen-tab',
 ]);
 export const desktopAppearanceSchema = Schema.Literals([
   'system',

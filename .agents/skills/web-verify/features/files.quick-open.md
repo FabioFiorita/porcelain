@@ -1,6 +1,6 @@
 # files.quick-open
 
-Quick open searches eligible worktree file names and opens the chosen file document. Ignore rules keep files out of name results. Entering an explicit relative path, such as `config/.env`, offers `Open path config/.env` without scanning ignored folders; the existing server path guards still decide whether it can be read. Project-hidden paths stay out until Files → Show is enabled.
+Quick open searches eligible worktree file names and opens the chosen file document. It also reaches other worktrees, across projects and, in the desktop app, across connected computers. Ignore rules keep files out of name results. Entering an explicit relative path, such as `config/.env`, offers `Open path config/.env` without scanning ignored folders; the existing server path guards still decide whether it can be read. Project-hidden paths stay out until Files → Show is enabled.
 
 ## How to get to it (user POV)
 
@@ -63,6 +63,14 @@ Automated coverage: `files-quick-open.test.tsx`.
 - Once visibility has loaded, a preferences refresh keeps the visible results mounted and reuses the file-name read. Check this with quick open left open while a second tab changes a file pin or hidden preference.
 - While the list loads the dialog shows nothing for 400 ms, then one small spinner labelled "Reading file names". Wait for options before filling.
 - Every word separated by a space must appear somewhere in the path, in any order; a pasted `:line` or `:line:column` ending is dropped. Matches ignore case and surrounding whitespace. Exact basenames rank first, followed by basename prefixes, basename contains, then path contains. Shorter paths win ties, followed by deterministic path order. The 50-result limit applies after ranking. Rows show the basename first and the parent folder dimmed.
+
+## Other worktrees
+
+1. Open worktree A, then worktree B, and press Mod+P. With nothing typed, A is the first option, `Worktree <title>, <project>`, above the open files; Enter goes back to it. Up to three recent worktrees appear, never the current one.
+2. Type part of a branch, title or project name. The five best files come first, then up to five matching worktrees, then the remaining files. Choosing a worktree opens it and clears the query.
+3. While file names are still loading, no worktree is offered for a typed query, so an early Enter cannot switch by accident. Unavailable worktrees and offline computers are left out.
+
+Automated coverage: `workspace-shell.e2e.ts`.
 
 ## Explicit path and hidden preferences
 

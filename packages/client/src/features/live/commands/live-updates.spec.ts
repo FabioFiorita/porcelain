@@ -23,7 +23,12 @@ import type { LiveDiagnostic } from '../rules/diagnostics.ts';
 import { createLiveUpdates } from './live-updates.ts';
 
 const decodeFrameTag = Schema.decodeUnknownSync(
-  Schema.fromJsonString(Schema.Struct({ _tag: Schema.String })),
+  Schema.fromJsonString(
+    Schema.Struct({
+      _tag: Schema.String,
+      requestId: Schema.optional(Schema.Unknown),
+    }),
+  ),
 );
 
 const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
@@ -32,6 +37,7 @@ const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
     let holdNextReply = false;
     let heldReply: string | undefined;
     let pongs = 0;
+    let noticesRequest: unknown;
     const frames = yield* Queue.make<string, Socket.SocketError>();
     const requests = yield* Queue.make<string, Socket.SocketError>();
     const closed = yield* Queue.make<void>();
@@ -76,7 +82,8 @@ const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
       frame: Uint8Array | string | Socket.CloseEvent,
     ) {
       if (silent || typeof frame !== 'string') return;
-      const { _tag } = decodeFrameTag(frame);
+      const { _tag, requestId } = decodeFrameTag(frame);
+      if (_tag === 'Chunk') noticesRequest = requestId;
       if (_tag === 'Exit' && holdNextReply) {
         holdNextReply = false;
         heldReply = frame;
@@ -156,6 +163,15 @@ const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
         heldReply = undefined;
       },
       pongs: () => pongs,
+      sendUnknownNotice: () =>
+        Queue.offerUnsafe(
+          frames,
+          JSON.stringify({
+            _tag: 'Chunk',
+            requestId: noticesRequest,
+            values: [{ type: 'from-a-newer-server' }],
+          }),
+        ),
       silence: () => {
         silent = true;
       },
@@ -815,6 +831,22 @@ it.effect(
       expect(yield* Queue.size(subject.openings)).toBe(0);
       yield* Scope.close(subject.scope, Exit.void);
       expect(subject.port.state.value).toBe('idle');
+    }),
+);
+
+it.effect(
+  'stops reconnecting when the server sends a notice this version cannot read',
+  () =>
+    Effect.gen(function* () {
+      const subject = yield* observedSession();
+      const first = yield* Queue.take(subject.openings);
+      yield* Queue.take(subject.ready);
+      first.sendUnknownNotice();
+      yield* Queue.take(first.closed);
+      yield* TestClock.adjust(60_000);
+      expect(subject.port.state.value).toBe('outdated');
+      expect(yield* Queue.size(subject.openings)).toBe(0);
+      yield* Scope.close(subject.scope, Exit.void);
     }),
 );
 
