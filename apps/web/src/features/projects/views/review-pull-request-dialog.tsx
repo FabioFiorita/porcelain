@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
-import { Cause, Option } from 'effect';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { GitPullRequestIcon } from 'lucide-react';
-import { readProjectPullRequests } from '@porcelain/client/projects';
 import {
-  githubUnavailable,
+  pullRequestPicker,
+  readPullRequestPickerAgain,
+} from '@porcelain/client/projects';
+import {
   pullRequestWorktreeChoices,
   pullRequestWorktreeFailure,
+  typedPullRequestNumber,
 } from '@porcelain/client/projects/rules';
 import { Button } from '@/components/ui/button';
 import {
@@ -72,9 +75,13 @@ function ReviewPullRequestContent({
   const projectId = target.project.id;
   const [chosen, setChosen] = useState<number>();
   const [query, setQuery] = useState('');
-  const pullsAtom = readProjectPullRequests({ connection, projectId });
-  const pulls = useAtomValue(pullsAtom);
-  const retry = useAtomRefresh(pullsAtom);
+  const search = {
+    connection,
+    projectId,
+    number: typedPullRequestNumber(query),
+  };
+  const picker = useAtomValue(pullRequestPicker(search));
+  const retry = useAtomSet(readPullRequestPickerAgain(search));
   const {
     result: outcome,
     pending,
@@ -88,11 +95,10 @@ function ReviewPullRequestContent({
   const project =
     useInventory(connection).projects.find((entry) => entry.id === projectId) ??
     target.project;
-  const answer = Option.getOrUndefined(AsyncResult.value(pulls));
-  const choices =
-    answer?.kind === 'available'
-      ? pullRequestWorktreeChoices(answer.pullRequests, project.worktrees)
-      : [];
+  const choices = pullRequestWorktreeChoices(
+    picker.pullRequests,
+    project.worktrees,
+  );
   const byNumber = new Map(choices.map((pull) => [String(pull.number), pull]));
   const selected = choices.find((pull) => pull.number === chosen);
   const automatic = project.walkthroughSettings?.mode === 'automatic';
@@ -121,7 +127,7 @@ function ReviewPullRequestContent({
           aria-label="Find a pull request"
           placeholder="Find a pull request"
         />
-        {AsyncResult.isInitial(pulls) && (
+        {picker.reading && (
           <p
             role="status"
             className="py-6 text-center text-xs/relaxed text-muted-foreground"
@@ -129,31 +135,23 @@ function ReviewPullRequestContent({
             Reading pull requests
           </p>
         )}
-        {(AsyncResult.isFailure(pulls) || answer?.kind === 'unavailable') && (
+        {picker.problem && (
           <div
             role="alert"
             className="flex flex-col items-center justify-center gap-2 px-4 py-6 text-center text-xs/relaxed text-muted-foreground"
           >
-            {answer?.kind === 'unavailable'
-              ? githubUnavailable(answer.reason).description
-              : 'Pull requests could not be read.'}
+            {picker.problem}
             <Button
               variant="link"
               size="flush"
-              disabled={pulls.waiting}
-              onClick={retry}
+              disabled={picker.waiting}
+              onClick={() => retry()}
             >
               Try again
             </Button>
           </div>
         )}
-        {answer?.kind === 'available' && (
-          <CommandEmpty>
-            {choices.length === 0
-              ? 'No open pull requests'
-              : 'No matching pull request'}
-          </CommandEmpty>
-        )}
+        {picker.empty && <CommandEmpty>{picker.empty}</CommandEmpty>}
         <CommandList aria-label="Open pull requests">
           {(state) => (
             <CommandGroup>
@@ -200,6 +198,11 @@ function ReviewPullRequestContent({
           )}
         </CommandList>
       </Command>
+      {picker.status && (
+        <p role="status" className="text-xs/relaxed text-muted-foreground">
+          {picker.status}
+        </p>
+      )}
       {selected?.fork === false && !selected.worktreeId && automatic && (
         <p className="text-xs/relaxed text-muted-foreground">
           This project writes Walkthroughs automatically, so one starts once the

@@ -189,7 +189,11 @@ export const githubEvidenceReaderLayer = (limits: Limits['git']) =>
             const remote =
               /^refs\/remotes\/([^/]+)\//.exec(baseRef)?.[1] ?? 'origin';
             const containing = yield* github
-              .list({ ...repository, account: account.value })
+              .list({
+                ...repository,
+                account: account.value,
+                branches: [pr.headRefName],
+              })
               .pipe(
                 Effect.flatMap(({ open }) => {
                   const own = open.find((pull) => pull.number === number);

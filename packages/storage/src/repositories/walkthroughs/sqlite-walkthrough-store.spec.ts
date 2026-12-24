@@ -814,7 +814,10 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
     );
     expect(
       await runtime.runPromise(
-        store.deleteClosedPullRequestRuns('default', [1101]),
+        store.deleteClosedPullRequestRuns(
+          'default',
+          (number) => number !== 1101,
+        ),
       ),
     ).toBe(true);
     const remaining = async (id: string) =>
@@ -828,7 +831,10 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
     expect(await remaining('writing')).toBe('writing');
     expect(
       await runtime.runPromise(
-        store.deleteClosedPullRequestRuns('default', [1101]),
+        store.deleteClosedPullRequestRuns(
+          'default',
+          (number) => number !== 1101,
+        ),
       ),
     ).toBe(false);
   } finally {
