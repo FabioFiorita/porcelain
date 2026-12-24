@@ -1,4 +1,4 @@
-import { useAtomValue } from '@effect/atom-react';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { minuteClock } from '@porcelain/client/history';
 import { compactRelativeTime } from '@porcelain/client/history/rules';
 import { Fragment, type ReactNode, type Ref } from 'react';
@@ -17,6 +17,7 @@ import type { ConnectionContext } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { SidebarMenuItem } from '@/components/ui/sidebar';
 import { cn } from '@/shared/lib/utils';
+import { pointedWorktree } from '../store';
 import { NavigatorRowMenu } from './navigator-row-menu';
 
 type Props = {
@@ -89,6 +90,13 @@ export function NavigatorWorktreeRow({
     .join(' · ');
   const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${walkthrough ? `, ${walkthrough.label}` : ''}${active ? ', Current' : ''}`;
   const now = useAtomValue(minuteClock);
+  const point = useAtomSet(pointedWorktree);
+  const pointHere = () => {
+    const { projectId, worktreeId } = entry;
+    if (!active && entry.available && worktreeId)
+      point({ projectId, worktreeId, context });
+  };
+  const pointAway = () => point(undefined);
   const summary = navigatorRowSummary(entry, {
     compact: project !== undefined,
     age:
@@ -136,6 +144,10 @@ export function NavigatorWorktreeRow({
                 aria-label={label}
                 aria-current={active ? 'page' : undefined}
                 onClick={onOpen}
+                onPointerEnter={pointHere}
+                onPointerLeave={pointAway}
+                onFocus={pointHere}
+                onBlur={pointAway}
                 className="col-start-1 row-start-1 flex min-w-0 cursor-pointer flex-col rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default disabled:opacity-50"
               >
                 <span

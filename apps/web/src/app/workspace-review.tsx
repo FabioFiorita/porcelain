@@ -13,6 +13,7 @@ import {
   useWalkthroughTabTitle,
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
+import { WorktreeReads } from './worktree-reads';
 import { useAtomMount } from '@effect/atom-react';
 import { useDeferredValue } from 'react';
 import { PENDING_SHAPE_DELAY_MS } from '@/config/limits';
@@ -37,6 +38,12 @@ export function WorkspaceReview(next: Props) {
   );
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      <WorktreeReads
+        projectId={next.projectId}
+        worktreeId={next.worktree.id}
+        context={next.context}
+        base={next.search.base}
+      />
       <div className="contents" inert={leaving}>
         <ReviewBoundary
           pending={pending}

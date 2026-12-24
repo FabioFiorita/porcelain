@@ -46,6 +46,7 @@ import {
 } from '@/features/projects/index';
 import { type Inventory } from '@porcelain/client/projects/rules';
 import { WorkspaceReview } from './workspace-review';
+import { WorktreeAhead } from './worktree-reads';
 import {
   entryKey,
   firstDocumentTitle,
@@ -345,6 +346,7 @@ export function ConnectedWorkspace({
         )}
       </ProjectWorkspace>
 
+      <WorktreeAhead />
       <ShortcutsDialog open={shortcuts} onOpenChange={setShortcuts} />
     </>
   );

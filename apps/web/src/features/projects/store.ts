@@ -4,6 +4,21 @@ import { Atom } from 'effect/reactivity';
 import { worktreeNavigatorState } from '@porcelain/client/projects';
 import { storageRuntime } from '@/shared/adapters/storage';
 import type { WorktreeTarget } from './rules/worktree-target';
+import type { ConnectionContext } from '@/shared/workspace/connection';
+import { READ_AHEAD_INTENT_MS } from '@/config/limits';
+
+type PointedWorktree = {
+  projectId: string;
+  worktreeId: string;
+  context: ConnectionContext;
+};
+
+export const pointedWorktree = Atom.make<PointedWorktree | undefined>(
+  undefined,
+);
+export const worktreeAhead = pointedWorktree.pipe(
+  Atom.debounce(READ_AHEAD_INTENT_MS),
+);
 
 export const projectFolder = Atom.make<string | undefined>(undefined);
 
