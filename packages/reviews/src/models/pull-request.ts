@@ -446,6 +446,21 @@ export const checkLogExcerptSchema = Schema.Struct({
   omitted: Schema.Int,
 });
 export type CheckLogExcerpt = typeof checkLogExcerptSchema.Type;
+export const checkFailuresSchema = Schema.Struct({
+  found: Schema.Array(
+    Schema.Struct({
+      title: Schema.String,
+      summary: Schema.optional(Schema.String),
+      path: Schema.optional(Schema.String),
+      line: Schema.optional(Schema.Int),
+      lines: Schema.Array(Schema.String),
+      omitted: Schema.Int,
+    }),
+  ),
+  unlisted: Schema.Int,
+});
+export type CheckFailures = typeof checkFailuresSchema.Type;
+export type CheckFailure = CheckFailures['found'][number];
 export const checkLogUnavailableReasonSchema = Schema.Literals([
   'gh-not-installed',
   'no-accounts',

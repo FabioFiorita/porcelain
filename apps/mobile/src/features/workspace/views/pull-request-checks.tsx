@@ -10,6 +10,9 @@ import {
   failedJobsRerunOffer,
   failedJobsRerunRequest,
   failingStep,
+  failurePlace,
+  failuresHeading,
+  failuresText,
   groupChecks,
   jobRerunOffer,
   jobRerunRequest,
@@ -17,6 +20,7 @@ import {
   statusIsMoving,
   stepState,
   toggledKey,
+  type CheckFailure,
   type CheckGroup,
   type PullCheck,
   type PullCheckStep,
@@ -398,6 +402,7 @@ function CheckLog({
 }) {
   const link = usePreviewLink();
   const copy = useCopyLog();
+  const [logOpen, setLogOpen] = useState(false);
   const input = {
     ...target,
     jobId,
@@ -438,6 +443,41 @@ function CheckLog({
         </Box>
       </Card>
     );
+  const failures = stepState(step) === 'failed' ? log.failures : undefined;
+  if (failures && !logOpen)
+    return (
+      <Card>
+        <Box
+          className="flex-row items-center"
+          gap={2}
+          paddingX={2}
+          divider="bottom"
+        >
+          <Text variant="caption" tone="muted" className="flex-1">
+            {failuresHeading(failures)}
+          </Text>
+          <Button
+            label="Copy"
+            variant="plain"
+            size="sm"
+            onPress={() => void copy(failuresText(failures))}
+          />
+          <Button
+            label="Show the log"
+            variant="plain"
+            size="sm"
+            onPress={() => setLogOpen(true)}
+          />
+        </Box>
+        {failures.found.map((failure, index) => (
+          <FailureRow
+            key={index}
+            failure={failure}
+            startsOpen={failures.found.length === 1}
+          />
+        ))}
+      </Card>
+    );
   const { excerpt, text } = log;
   return (
     <Card>
@@ -461,6 +501,14 @@ function CheckLog({
           size="sm"
           onPress={() => void copy(text)}
         />
+        {failures ? (
+          <Button
+            label="Show the failures"
+            variant="plain"
+            size="sm"
+            onPress={() => setLogOpen(false)}
+          />
+        ) : null}
         {fullLog}
       </Box>
       <LogLines
@@ -468,6 +516,45 @@ function CheckLog({
         label={`Log of step ${step.number}, ${step.name}`}
       />
     </Card>
+  );
+}
+
+function FailureRow({
+  failure,
+  startsOpen,
+}: {
+  failure: CheckFailure;
+  startsOpen: boolean;
+}) {
+  const [open, setOpen] = useState(startsOpen);
+  return (
+    <>
+      <Item
+        size="compact"
+        title={failure.title}
+        titleNumberOfLines={open ? 0 : 2}
+        description={failurePlace(failure)}
+        descriptionNumberOfLines={1}
+        accessibilityLabel={`${open ? 'Hide' : 'Show'} the error of ${failure.title}`}
+        leading={
+          <Icon name={open ? 'down' : 'chevron'} tone="muted" size="small" />
+        }
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <LogLines
+          lines={failure.lines.map((text) => ({ text, level: 'plain' }))}
+          label={`Error of ${failure.title}`}
+        />
+      ) : null}
+      {open && failure.omitted > 0 ? (
+        <Box paddingX={2} className="pb-2">
+          <Text variant="caption" tone="muted">
+            {failure.omitted} more lines in the full log.
+          </Text>
+        </Box>
+      ) : null}
+    </>
   );
 }
 

@@ -1,6 +1,10 @@
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { minuteClock, secondClock } from '@porcelain/client/history';
-import { checkLog, readCheckLogAgain } from '@porcelain/client/projects';
+import {
+  checkLog,
+  readCheckLogAgain,
+  type CheckLog as CheckLogView,
+} from '@porcelain/client/projects';
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   ArrowUpRightIcon,
@@ -64,6 +68,7 @@ import { cn } from '@/shared/lib/utils';
 import type { Connection } from '@/shared/workspace/connection';
 import { copyText } from '@/shared/workspace/copy';
 import { rerunChecksDialog } from '../overlays';
+import { CheckFailures } from './check-failures';
 
 const stateIcons: Record<
   StepState,
@@ -752,9 +757,35 @@ function CheckLog({
         />
       </div>
     );
-  const { excerpt, text } = log;
+  const failures = stepState(step) === 'failed' ? log.failures : undefined;
+  const lines = <LogExcerpt check={check} step={step} log={log} />;
   return (
     <div className={shell}>
+      {failures ? (
+        <CheckFailures
+          failures={failures}
+          label={`Failures in step ${step.number}, ${step.name}`}
+          detailsUrl={check.detailsUrl}
+          log={lines}
+        />
+      ) : (
+        lines
+      )}
+    </div>
+  );
+}
+
+function LogExcerpt({
+  check,
+  step,
+  log: { excerpt, text },
+}: {
+  check: PullCheck;
+  step: PullCheckStep;
+  log: Extract<CheckLogView, { kind: 'available' }>;
+}) {
+  return (
+    <>
       <div className="flex h-7 min-w-0 items-center gap-2 border-b px-2.5 text-xs text-muted-foreground">
         <TruncatedText
           className="min-w-0"
@@ -799,7 +830,7 @@ function CheckLog({
           ))}
         </div>
       </pre>
-    </div>
+    </>
   );
 }
 

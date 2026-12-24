@@ -1,6 +1,7 @@
 import { Effect, Option } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 import type {
+  CheckFailures,
   ReadCheckLogResponse,
   PullRequestStatus,
 } from '@porcelain/contracts/projects';
@@ -160,6 +161,7 @@ export type CheckLog =
         ReadCheckLogResponse,
         { kind: 'available' }
       >['excerpt'];
+      readonly failures: CheckFailures | undefined;
       readonly text: string;
     };
 
@@ -180,6 +182,7 @@ export const checkLog = Atom.family((input: CheckLogInput) =>
       return {
         kind: 'available',
         excerpt: read.excerpt,
+        failures: read.failures?.found.length ? read.failures : undefined,
         text: read.excerpt.lines.map((line) => line.text).join('\n'),
       };
     if (read)

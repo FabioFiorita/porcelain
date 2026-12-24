@@ -1,5 +1,5 @@
 import { expect, it } from 'vite-plus/test';
-import { checkLogExcerpt } from './check-log.ts';
+import { checkLogExcerpt, stepLog } from './check-log.ts';
 
 const ESC = String.fromCharCode(27);
 const stamp = (second: number, fraction = 0) =>
@@ -20,10 +20,12 @@ it('keeps only the failing step, strips colour and reads GitHub markers', () => 
     '',
   ].join('\n');
   expect(
-    checkLogExcerpt(log, {
-      from: '2026-11-25T10:00:04Z',
-      to: '2026-11-25T10:00:08Z',
-    }),
+    checkLogExcerpt(
+      stepLog(log, {
+        from: '2026-11-25T10:00:04Z',
+        to: '2026-11-25T10:00:08Z',
+      }),
+    ),
   ).toEqual({
     source: 'step',
     omitted: 0,
@@ -40,10 +42,12 @@ it('keeps only the failing step, strips colour and reads GitHub markers', () => 
 it('falls back to the end of the job log when the step window matches nothing', () => {
   const log = [`${stamp(1)} first`, `${stamp(2)} last`].join('\n');
   expect(
-    checkLogExcerpt(log, {
-      from: '2026-11-25T11:00:00Z',
-      to: '2026-11-25T11:00:05Z',
-    }),
+    checkLogExcerpt(
+      stepLog(log, {
+        from: '2026-11-25T11:00:00Z',
+        to: '2026-11-25T11:00:05Z',
+      }),
+    ),
   ).toEqual({
     source: 'job',
     omitted: 0,
@@ -52,14 +56,14 @@ it('falls back to the end of the job log when the step window matches nothing', 
       { text: 'last', level: 'plain' },
     ],
   });
-  expect(checkLogExcerpt(log).source).toBe('job');
+  expect(checkLogExcerpt(stepLog(log)).source).toBe('job');
 });
 
 it('ends just after the last error and keeps at most the line limit before it', () => {
   const lines = Array.from({ length: 1000 }, (_, index) =>
     index === 600 ? `${stamp(1)} ##[error]boom` : `${stamp(1)} line ${index}`,
   );
-  const excerpt = checkLogExcerpt(lines.join('\n'));
+  const excerpt = checkLogExcerpt(stepLog(lines.join('\n')));
   expect(excerpt.lines).toHaveLength(200);
   expect(excerpt.lines.at(-4)).toEqual({ text: 'boom', level: 'error' });
   expect(excerpt.lines.at(-1)?.text).toBe('line 603');
@@ -72,9 +76,12 @@ it('caps the excerpt by UTF-8 bytes and clips very long lines', () => {
   const log = Array.from({ length: 100 }, () => `${stamp(1)} ${wide}`).join(
     '\n',
   );
-  const excerpt = checkLogExcerpt(log, {}, { lines: 200, bytes: 10_000 });
+  const excerpt = checkLogExcerpt(stepLog(log), {
+    lines: 200,
+    bytes: 10_000,
+  });
   expect(excerpt.lines).toHaveLength(3);
   expect(excerpt.omitted).toBe(97);
-  const long = checkLogExcerpt(`${stamp(1)} ${'x'.repeat(5000)}`);
+  const long = checkLogExcerpt(stepLog(`${stamp(1)} ${'x'.repeat(5000)}`));
   expect(long.lines[0]?.text).toBe(`${'x'.repeat(2000)}…`);
 });
