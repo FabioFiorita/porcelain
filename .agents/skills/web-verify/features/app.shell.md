@@ -16,6 +16,7 @@ Start in a fresh unpaired context without minting a pairing link. Do not apply t
 
 Not in the tests:
 
+- `/settings/general` also goes to `/pair`: every paired route is guarded.
 - Each unpaired load gets a 401 from `GET /api/inventory`.
 - Compare the header mark beside Porcelain with `/icon-512.png` at 1440 and 414 in light and dark themes. It is a monochrome rounded square with one vertical route, a left jog then a right jog, and three round nodes. Retain screenshots beside the app icon; the mark follows the foreground colour.
 

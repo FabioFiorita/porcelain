@@ -31,7 +31,9 @@ Not in the test:
    Expect: badge "Failed"; the text "Nothing answered at this hostname. Check that cloudflared is running and routes it here."; button "Check again".
 2. Save 'porcelain.example.com' again
    Expect: badge "On" and the text "https://porcelain.example.com"; no button "Check again".
-3. Reload `/settings/computers/this-computer#ways-in`
+3. Look at the local address and the `tailscale serve` command
+   Expect: each has a Copy button.
+4. Reload `/settings/computers/this-computer#ways-in`
    Expect: the switches keep their state; buttons "Tailscale setup" and "Cloudflare tunnel setup" are collapsed; clicking `Tailscale setup` shows textbox "Tailscale name" holding the saved name.
 
 ### Observable proof

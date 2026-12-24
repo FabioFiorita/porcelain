@@ -56,7 +56,7 @@ Load more than one page, select an older commit, switch to Files and back to His
 
 The list draws only the rows near the view, so browser find-in-page misses most commits; the searchbox "Search commits" above the list is the way to find one. It matches the subject or author name anywhere and the commit id from its start, ignoring case and surrounding spaces, across the loaded commits. While it has text, the list is flat (no graph lines), "Uncommitted changes" is hidden and scrolling no longer loads older pages.
 
-`history-search.test.tsx` searches by subject and by a short id in capitals, finds nothing and presses Escape. Not in the test: with older pages left, text no commit has reads "No matches in the latest N commits." (N is what is loaded) with button "Search older commits", which reads up to ten more pages and stops at the first new match or the start of history.
+`history-search.test.tsx` searches by subject and by a short id in capitals, finds nothing and presses Escape. Not in the test: with older pages left, text no commit has reads "No matches in the latest N commits." (N is what is loaded) with button "Search older commits", which reads up to ten more pages and stops at the first new match or the start of history. The searchbox's clear button does the same as Escape, and the saved reading position comes back.
 
 `search.spec.ts` and `search-older-commits.spec.ts` cover the matching rules. Open graph shows the whole graph without the search.
 
@@ -69,6 +69,6 @@ The list draws only the rows near the view, so browser find-in-page misses most 
 
 On a fresh desktop profile the right panel starts open, on Changes when there are changes and on Files when there are none. Hide it with the rail toggle or Alt+Shift+R, change worktrees, enter Settings and return with Escape, then reload: it stays closed. Show it and repeat: it stays open, including saved-review document workspaces. At 414 px it stays an explicitly opened Review sheet; dismissing that sheet does not change the desktop preference.
 
-`history-keyboard.test.tsx` walks the docked list with the arrows and steps document tabs with Alt+Left/Right. Not in the test: opening to the side deliberately focuses the destination pane. At phone width selecting a commit closes the sheet and focuses its document tab.
+`history-keyboard.test.tsx` walks the docked list with the arrows and steps document tabs with Alt+Left/Right. Not in the test: Up on the newest commit does not wrap. Opening to the side deliberately focuses the destination pane. At phone width selecting a commit closes the sheet and focuses its document tab.
 
 History starts with the branch, upstream and ahead/behind count when available. The collapsed panel remains scrollable with a long commit list, and Open graph reaches the full graph. In the worktree Change Summary, Recent commits provides another entry to a commit or the graph.

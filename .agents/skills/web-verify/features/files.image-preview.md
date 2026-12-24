@@ -32,7 +32,7 @@ printf 'binary\000content\n' > "$REPO/data.bin"
 
 ### 2. A binary file opened from the file tree is not shown as text and says why
 
-`files-image-preview.test.tsx` opens `data.bin` from its menu and reads the message. It does not open an image, a recording or a symlink.
+`files-image-preview.test.tsx` opens `data.bin` from its menu and reads the message. It does not open an image, a recording or a symlink. Not in the test: `data.bin` has no button "Edit".
 
 ### 3. A recording plays
 

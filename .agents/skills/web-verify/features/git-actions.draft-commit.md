@@ -28,7 +28,7 @@ printf 'README.md drafted in groups\n' > "$REPO/README.md"
 printf 'NOTES.md drafted in groups\n' > "$REPO/NOTES.md"
 ```
 
-Not in the test: while a draft is written, Generate reads "Generating…" and the submit keeps its label, disabled. In groups the status reads "Proposing commits…".
+Not in the test: while a draft is written, Generate reads "Generating…" and the submit keeps its label, disabled. In groups the status reads "Proposing commits…", each file has a combobox "Commit for <file>" set to its commit, and there is a button "Add group". In a single commit, an unchecked file reads "Excluded" and the count reads "Files (1 of 2)".
 
 ### Observable proof
 

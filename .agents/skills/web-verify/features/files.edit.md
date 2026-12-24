@@ -19,7 +19,7 @@ the sample repository's `README.md` is already modified, so the tree menu offers
 
 `files-edit.test.tsx` saves with a pause, Mod+S, Done and closing the tab, reading the file and counting one write each time. It also covers Escape in the editor and a Markdown file edited from Reader.
 
-Not in the test: a slow first open may show one small spinner labelled "Opening the editor".
+Not in the test: a changed file shows "Saving edits the changes you are reviewing."; typing shows "Unsaved changes", then "Saved". A slow first open may show one small spinner labelled "Opening the editor".
 
 ### Observable proof
 

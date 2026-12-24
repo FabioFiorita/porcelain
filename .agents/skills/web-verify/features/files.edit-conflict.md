@@ -18,6 +18,7 @@ None before driving. Write the file on disk after Edit opened and before the sav
 
 Not in the tests:
 
+- The alert goes on: "Saving yours replaces that change. Your draft is kept here."
 - The alert offers "Copy draft", "Save mine" and "Reload", and no "Retry save".
 - If the file changed once more before `Save mine`, the alert returns and the disk keeps that text.
 

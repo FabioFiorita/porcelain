@@ -13,7 +13,7 @@ Preconditions: [surface baseline](README.md).
 
 Opening `/pair` during the outage shows the same retrying error, not the not-paired page.
 
-`access-restore-outage.e2e.ts` fails the session restore on a reload of the workspace and on `/pair`, then ends the outage and checks that the workspace returns at the same address with its Files tab. It also checks that one refused request does not sign the browser out. By hand, answer `GET /api/inventory` with 503 (see [routing recipes and per-map instructions](../references/failure-injection.md)); a 401 would mean "not paired".
+`access-restore-outage.e2e.ts` fails the session restore on a reload of the workspace and on `/pair`, then ends the outage and checks that the workspace returns at the same address with its Files tab. It also checks that one refused request does not sign the browser out. Not in the test: the outage alert has one button, "Try again". By hand, answer `GET /api/inventory` with 503 (see [routing recipes and per-map instructions](../references/failure-injection.md)); a 401 would mean "not paired".
 
 ### The server stops answering while the page is open
 

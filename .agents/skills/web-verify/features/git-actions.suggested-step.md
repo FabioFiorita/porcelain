@@ -13,7 +13,7 @@ Pull works before the user visits Settings: a new computer starts with merge. A 
 
 Preconditions: [surface baseline](README.md).
 
-`git-actions-suggested-step.test.tsx` stashes the change, applies it with the suggested "Apply stash" button and checks that the stash is kept and the button goes back to "Commit".
+`git-actions-suggested-step.test.tsx` stashes the change, applies it with the suggested "Apply stash" button and checks that the stash is kept and "Apply stash" is gone. Not in the test: the button reads "Commit" again.
 
 ### Observable proof
 

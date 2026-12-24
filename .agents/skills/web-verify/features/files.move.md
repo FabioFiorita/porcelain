@@ -24,7 +24,7 @@ printf 'Notes that clash\n' > "$REPO/clash.md"
 
 For the move, press on the source row, moves onto the target row and releases there, as a mouse would.
 
-`files-move.test.tsx` moves `move-me.md` into the folder, refuses `clash.md`, and moves two open files whose tabs follow, reading the server each time.
+`files-move.test.tsx` moves `move-me.md` into the folder, refuses `clash.md`, and moves two open files whose tabs follow, reading the server for the first two.
 
 ### Observable proof
 

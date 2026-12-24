@@ -17,7 +17,7 @@ Preconditions: [surface baseline](README.md), at 1280 × 800, with changes in at
 
 `reviews-by-keyboard.test.tsx` walks files and lines, writes a comment on two lines and returns to the file. Not in the test:
 
-1. Each focused file group has a visible ring.
+1. Each focused file group has a visible ring. `n`, then `Shift+n`, highlights one line, then two; the comment sits under the last.
 2. Press `Alt+2`, then `Tab`
    Expect: focus on the group "Changes", then on the panel's first control.
 

@@ -19,7 +19,7 @@ The sample `README.md` ("# Sample repository\n\nA change to review.\n", modified
 { printf '# Large\n\n'; yes 'A long line of notes.' | head -c 1100000; } > "$REPO/large.md"
 ```
 
-`files-markdown-preview.test.tsx` opens README.md in Reader, switches to Source and checks that nothing was written, then opens `large.md` and reads the message. It does not cover media.
+`files-markdown-preview.test.tsx` opens README.md in Reader, switches to Source and checks that nothing was written, then opens `large.md` and reads the message. It does not cover media. Not in the test: `large.md` has no Reader/Source tabs and no button "Edit".
 
 ### A repository video plays and seeks
 

@@ -15,7 +15,7 @@ Preconditions: [surface baseline](README.md).
 
 the sample `README.md` is modified, so the tree menu offers "Open file".
 
-`files-editor-reopen.test.tsx` closes the tab with a draft and edits the file again, keeps the draft while the file opens to the side, and gives Mod+S to the editor in use when two are open.
+`files-editor-reopen.test.tsx` closes the tab with a draft and edits the file again, opens the file to the side, starts Edit in one pane and checks that the other pane's Edit is disabled, and gives Mod+S to the editor in use when two are open.
 
 Not in the test: without a page load, the reopened file offers "Edit", not "Resume edit". In split view the other pane's disabled "Edit" has the title "Editing in another pane".
 

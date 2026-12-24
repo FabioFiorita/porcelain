@@ -13,11 +13,10 @@ Opening a folder loads its children lazily. A folder with more than 2,000 entrie
 Preconditions: [surface baseline](README.md).
 
 ```sh
-mkdir -p "$REPO/a/b" "$REPO/c/d/e" "$REPO/x/nested" "$REPO/w" "$REPO/closed/b/x" "$REPO/closed/b/y"
+mkdir -p "$REPO/a/b" "$REPO/x/nested" "$REPO/w" "$REPO/closed/b/x" "$REPO/closed/b/y"
 printf 'First file\n' > "$REPO/a/b/first.txt"
 printf 'Second file\n' > "$REPO/a/b/second.txt"
 printf 'Keep visible\n' > "$REPO/x/nested/visible.txt"
-printf 'Deep file\n' > "$REPO/c/d/e/deep.txt"
 printf 'Lazy sibling\n' > "$REPO/w/loaded.txt"
 printf 'Stay closed\n' > "$REPO/closed/b/x/closed.txt"
 ```

@@ -22,9 +22,9 @@ printf 'build.log\n' > "$REPO/.gitignore"
 printf 'ignored output\n' > "$REPO/build.log"
 ```
 
-`files-quick-open.test.tsx` covers these journeys, a direct path, hidden files, empty-query suggestions, the reads it makes and moving with Ctrl+J/K and Ctrl+N/P.
+`files-quick-open.test.tsx` covers finding a file by name and opening it, leaving out an ignored file, a direct path, hidden files, empty-query suggestions, the reads it makes and moving with Ctrl+J/K and Ctrl+N/P.
 
-Not in the test: with no open file tabs or pinned files, the dialog prompts "Type a file name or relative path.".
+Not in the test: with no open file tabs or pinned files, the dialog prompts "Type a file name or relative path.". The tree still lists the ignored `build.log`.
 
 ### Observable proof
 

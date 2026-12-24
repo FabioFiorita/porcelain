@@ -27,6 +27,7 @@ Not in the test:
 
 - With multiple ways in enabled, Opens through shows the selected way in and its full address on a separate wrapping line. Open the chooser: every option discloses its full address. Check at 1440, 1080 and 414 px in light and dark, including keyboard selection and Escape returning focus to the trigger.
 - Capture the QR alone at browser zoom 100% and device pixel ratio 1. Decode those original pixels and a 0.5 px blurred copy, comparing both results with the issued link in memory. Repeat with independently issued links. Retain only decoder results and screenshots with the QR and link masked. At 414 px, the QR, scan caption and expiry must fit without horizontal overflow.
+- Changing Opens through updates the address below it.
 - Revoking a device cancels every pending link, because the server does not record who made each one. `$C server pending-links` lists nothing afterwards.
 - After a reload, the revoked device is still gone from the list and from `GET /api/access`.
 

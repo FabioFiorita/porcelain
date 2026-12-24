@@ -16,7 +16,7 @@ Preconditions: fresh README.md is modified/unstaged; no fixture commit is needed
 
 1. Open `/` → Git controls → Commit. Expect Commit changes over the stock dimmed backdrop, branch main, Single commit selected, Amend last present (Use groups is hidden without a coding CLI), README.md (1 of 1), empty Message with focus in it, and disabled Commit selected files. A closed mobile sidebar must not suppress this backdrop; Escape returns to the original workspace control.
    Click Edit to choose files with the stock checkbox. Excluded files must remain uncommitted; the checkbox row and Space toggle the same selection.
-2. Escape closes the dialog; Changes no longer lists README. Repeat with another disk change through Git actions → /^Commit…/.
+2. Type a message and click Commit selected files. After "succeeded", Escape closes the dialog and Changes no longer lists README. Repeat with another disk change through Git actions → /^Commit…/.
 3. The action POST answers 202, then its receipt turns terminal. Compare the final subject and the clean tree independently.
 
 `git-actions-commit-draft.test.tsx` covers the typed message, the focus in Message, the submit button and Mod+Enter. `git-actions-draft-commit.test.tsx` leaves an excluded file uncommitted.

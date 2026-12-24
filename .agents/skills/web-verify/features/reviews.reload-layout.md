@@ -20,4 +20,4 @@ Preconditions: [surface baseline](README.md).
 
 - Reload the exact path/query when testing an explicit document address. An address with no document uses the saved selection for that worktree. Inactive Close buttons remain accessible while transparent.
 - Focus is saved per worktree or immutable review revision in the existing layout record. Reloading a split restores logical pane ownership without forcing DOM focus into an editor or composer. Old saved records default to the left pane.
-- Tabs/pins/folds persist locally. Reset via Unpin, close file tabs, Expand README.md and remove notes.md.
+- Tabs/pins/folds persist locally. Reset via Unpin, close file tabs and Expand README.md.

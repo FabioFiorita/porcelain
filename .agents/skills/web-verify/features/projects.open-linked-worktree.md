@@ -21,7 +21,7 @@ git -C "$REPO" worktree add -q -b linked "$REPO/../linked"
 
 Check: `git -C "$REPO" worktree list` prints two lines, `$REPO … [main]` and `$REPO/../linked … [linked]` (as absolute paths).
 
-`projects-open-linked-worktree.e2e.ts` removes the project, reloads into the empty workspace, opens the repository again with both worktrees and checks that the empty workspace is not left in the browser history. Not in the test: the folder list offers both "repository" and "linked", as both are worktrees of one repository.
+`projects-open-linked-worktree.e2e.ts` removes the project, reloads (the page says "Worktree not found"), opens the repository again with both worktrees and checks that the empty workspace is not left in the browser history. Not in the test: the folder list offers both "repository" and "linked", as both are worktrees of one repository.
 
 ### Observable proof
 

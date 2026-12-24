@@ -38,4 +38,4 @@ Pin, unpin and the menus open nothing, so the sheet stays open. Opening a file c
 
 `files-pin.test.tsx` covers the pinned folder, which reads its children only when opened, and the hidden pinned file.
 
-Not in the test: pins resolve against actual parent directory listings. Pins still being read (shown without a label), Missing and Unavailable entries cannot open a guessed file; Unavailable has Try again, and every row retains its Unpin button. Symlinks and submodules are not followed.
+Not in the test: pins resolve against actual parent directory listings. Pins still being read (shown without a label), Missing and Unavailable entries cannot open a guessed file; Unavailable has Try again, and every row retains its Unpin button. Hiding a folder above a pinned file also removes its Pinned row. Symlinks and submodules are not followed.

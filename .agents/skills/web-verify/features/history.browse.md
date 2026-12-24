@@ -19,7 +19,7 @@ Preconditions: [surface baseline](README.md).
 git -C "$REPO" branch before-commit
 ```
 
-`history-browse.test.tsx` commits on disk with History open, opens the commit from its "before-commit" chip, then switches to that branch and checks that the newer commit leaves the list.
+`history-browse.test.tsx` commits on disk with History open, opens the initial commit from its "before-commit" chip, then switches to that branch and checks that the newer commit leaves the list.
 
 Not in the test: each row goes on with the short id, author, age and ref chips, and the branch name above the list follows the switch.
 

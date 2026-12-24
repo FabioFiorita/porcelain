@@ -20,7 +20,9 @@ printf 'first line\n' > "$REPO/notes.md"
 git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 ```
 
-`changes-branch-marks.test.tsx` marks notes.md on the branch, checks that the uncommitted review has no mark, switches to a `copy` branch and back, and reads the marks from the server each time.
+`changes-branch-marks.test.tsx` marks notes.md on the branch, checks that the uncommitted review has no mark, switches to a `copy` branch and back, and reads the marks from the server after marking.
+
+Not in the test: on `copy`, `$C server reviewed-files refs/heads/copy` lists no mark.
 
 ### Observable proof
 

@@ -22,7 +22,7 @@ Preconditions: [surface baseline](README.md). Use one running disposable instanc
 4. Right-click the second file tab and choose Close unpinned. Only Review and the pinned file remain. Reload in the same browser session and confirm those are still the only tabs.
 5. At 900px with Changes active, inspect Compare: Uncommitted is selected. Hover it: tooltip "Uncommitted (current comparison)" is visible below the controls. Move the pointer away, focus Branch: tooltip "Branch" appears. Activate Branch, move away and hover again: tooltip "Branch (current comparison)"; Compare's description names Branch. Capture the tooltip with the compact selected control visible.
 6. Repeat the resize cycle in disposable macOS Electron using native maximize/unmaximize, including the identical-size before/after screenshot. Shared Chromium proof alone does not establish native window behavior. Check a phone-width workspace still uses its navigator sheet and that document-menu selection works there.
-7. Repeat the tab keyboard journey in native Electron and check names and selection announcements with Mac VoiceOver when available.
+7. Tab from the document list goes on through the header controls into the panel content. Repeat the tab keyboard journey in native Electron and check names and selection announcements with Mac VoiceOver when available.
 8. At 414px, scroll the navigator, reload, and open it again: the same row returns to the same place. An independently opened window starts at the top.
 
 ## Gotchas
