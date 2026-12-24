@@ -68,6 +68,7 @@ import {
   openCommentLines,
   type OpenDocument,
   parseEntry,
+  comparesBranch,
 } from '../rules/documents';
 import { documentIds, openToSideText, REVIEW_TAB } from '../rules/tab-strip';
 
@@ -75,7 +76,7 @@ import { DocumentTabs } from './document-tabs';
 import { DocumentView } from './documents';
 
 import { BranchBasePicker } from './branch-base-picker';
-import { usePullRequestBase } from '../queries/pull-request';
+import { useComparedPullRequestBase } from '../queries/pull-request';
 import { ReviewBoundary } from './review-boundary';
 import { DocumentPending } from './document-pending';
 import { EntryAhead } from './entry-ahead';
@@ -161,7 +162,11 @@ export function ReviewWorkspace({
     setFocused: setFocusedPane,
   } = useTabLayoutStore(worktree.id);
   const overview = useReviewOverview(scope, context.connection);
-  const pullBase = usePullRequestBase(scope, context.connection);
+  const pullBase = useComparedPullRequestBase(
+    scope,
+    context.connection,
+    worktree.walkthroughTitle !== undefined || comparesBranch(search.entry),
+  );
   const base = search.base ?? pullBase;
   const awaitingChanges = awaitingResult(overview);
   const uncommitted = Option.getOrUndefined(AsyncResult.value(overview))
