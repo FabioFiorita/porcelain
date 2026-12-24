@@ -1,0 +1,131 @@
+import { page as browserPage, userEvent } from 'vite-plus/test/browser';
+import { expect, test } from './fixtures.tsx';
+
+const LETTERS = Array.from('abcdefghijklmnopqrstuvwxyz/\\?.,[]0456789');
+const EVERY_SHORTCUT = [
+  ...LETTERS,
+  ...LETTERS.map((key) => `Shift+${key.toUpperCase()}`),
+  ...LETTERS.filter((key) => key !== 'b' && key !== 'p' && key !== '/').map(
+    (key) => `Control+${key}`,
+  ),
+  ...LETTERS.map((key) => `Alt+${key}`),
+  'Control+Enter',
+  'Control+Shift+K',
+  'Delete',
+  'Backspace',
+];
+
+test('no shortcut and no click reaches the worktree being left while the next one is read', async ({
+  repo,
+  render,
+  server,
+  fetchGate,
+  reviewLayout,
+}) => {
+  await browserPage.viewport(1280, 896);
+  await repo.worktree('elsewhere');
+  await repo.write('notes.txt', 'Changed notes\n');
+  const project = await server.project();
+  const left = project.worktrees.find((entry) => entry.main);
+  if (!left) throw new Error('The fixture has no main worktree');
+  const route = await render.route(
+    `/${project.id}/${left.id}?entry=change:notes.txt`,
+  );
+  const { page } = route;
+  const reviewed = page.getByRole('button', { name: 'Reviewed', exact: true });
+  await expect.element(reviewed).toHaveAttribute('aria-pressed', 'false');
+  const next = fetchGate.holdNextReviewedRead();
+  next.arm();
+  const tried = reviewLayout.whileLeaving({
+    press: EVERY_SHORTCUT,
+    click: reviewed,
+  });
+  const sidebar = page.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
+  });
+  await sidebar.getByRole('button', { name: /^elsewhere,/ }).click();
+  await expect(tried).resolves.toEqual([]);
+  next.release();
+  await expect.element(reviewed).not.toBeInTheDocument();
+  await route.navigate(`/${project.id}/${left.id}?entry=change:notes.txt`);
+  await expect.element(reviewed).toHaveAttribute('aria-pressed', 'false');
+  await expect
+    .poll(async () => (await server.reviewedFiles()).marks)
+    .toEqual([]);
+});
+
+test('a commit dialog left open cannot commit once another worktree was chosen', async ({
+  repo,
+  render,
+  server,
+  fetchGate,
+  reviewLayout,
+}) => {
+  await browserPage.viewport(1280, 896);
+  await repo.worktree('elsewhere');
+  await repo.write('notes.txt', 'Changed notes\n');
+  const newest = (await server.commits()).commits[0]?.subject;
+  await expect
+    .poll(async () => (await server.project()).worktrees.length)
+    .toBe(2);
+  const project = await server.project();
+  const left = project.worktrees.find((entry) => entry.main);
+  const other = project.worktrees.find((entry) => !entry.main);
+  if (!left || !other) throw new Error('The fixture lacks a worktree');
+  const route = await render.route(`/${project.id}/${left.id}`);
+  await route.page.getByRole('button', { name: 'Commit', exact: true }).click();
+  const dialog = route.page.getByRole('dialog', {
+    name: 'Commit changes',
+    exact: true,
+  });
+  await dialog
+    .getByRole('textbox', { name: 'Message', exact: true })
+    .fill('Commit in the wrong place');
+  const submit = dialog.getByRole('button', {
+    name: 'Commit selected files',
+    exact: true,
+  });
+  await expect.element(submit).toBeEnabled();
+  const next = fetchGate.holdNextReviewedRead();
+  next.arm();
+  const tried = reviewLayout.whileLeaving({ click: submit });
+  await route.navigate(`/${project.id}/${other.id}`);
+  await tried;
+  next.release();
+  await expect.element(dialog).not.toBeInTheDocument();
+  await expect
+    .poll(async () => (await server.commits()).commits[0]?.subject)
+    .toBe(newest);
+});
+
+test('letters typed on after leaving a text box are not shortcuts, and are again after a pause', async ({
+  repo,
+  render,
+  reviewLayout,
+}) => {
+  await browserPage.viewport(1280, 896);
+  await repo.write('notes.txt', 'Changed notes\n');
+  const { page } = await render.route('/');
+  await page
+    .getByRole('searchbox', { name: 'Search worktrees', exact: true })
+    .click();
+  await userEvent.keyboard('mai');
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
+  const shortcuts = reviewLayout.shortcutKeys();
+  try {
+    await userEvent.keyboard('n');
+    await expect.poll(() => shortcuts.read()).toEqual([]);
+    await expect
+      .poll(
+        async () => {
+          await userEvent.keyboard('n');
+          return shortcuts.read();
+        },
+        { interval: 1_100 },
+      )
+      .toContain('n');
+  } finally {
+    shortcuts.stop();
+  }
+});
