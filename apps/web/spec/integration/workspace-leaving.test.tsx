@@ -92,6 +92,9 @@ test('a mark still being saved when the worktree changes is saved, and only in t
       (await server.reviewedFiles()).marks.map((mark) => mark.path),
     )
     .toEqual(['notes.txt']);
+  await expect
+    .poll(async () => (await server.reviewedFilesIn(other.id)).marks)
+    .toEqual([]);
   await route.navigate(marked);
   await expect.element(reviewed).toHaveAttribute('aria-pressed', 'true');
 });
@@ -106,7 +109,6 @@ test('a commit dialog left open cannot commit once another worktree was chosen',
   await browserPage.viewport(1280, 896);
   await repo.worktree('elsewhere');
   await repo.write('notes.txt', 'Changed notes\n');
-  const newest = (await server.commits()).commits[0]?.subject;
   await expect
     .poll(async () => (await server.project()).worktrees.length)
     .toBe(2);
@@ -115,6 +117,7 @@ test('a commit dialog left open cannot commit once another worktree was chosen',
   const other = project.worktrees.find((entry) => !entry.main);
   if (!left || !other) throw new Error('The fixture lacks a worktree');
   const next = fetchGate.holdNextReviewedRead();
+  const commit = fetchGate.holdNextPost('/git/actions');
   const route = await render.route(`/${project.id}/${left.id}`);
   await route.page.getByRole('button', { name: 'Commit', exact: true }).click();
   const dialog = route.page.getByRole('dialog', {
@@ -130,14 +133,16 @@ test('a commit dialog left open cannot commit once another worktree was chosen',
   });
   await expect.element(submit).toBeEnabled();
   next.arm();
+  commit.arm();
   const tried = reviewLayout.whileLeaving({ click: submit });
   await route.navigate(`/${project.id}/${other.id}`);
   await tried;
   next.release();
   await expect.element(dialog).not.toBeInTheDocument();
   await expect
-    .poll(async () => (await server.commits()).commits[0]?.subject)
-    .toBe(newest);
+    .element(route.page.getByRole('button', { name: 'Commit', exact: true }))
+    .toBeVisible();
+  await expect.poll(() => commit.held()).toBe(false);
 });
 
 test('a file search opened just before the worktree changes stays open for the next one', async ({

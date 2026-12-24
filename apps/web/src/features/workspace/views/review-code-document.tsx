@@ -290,9 +290,12 @@ export function ReviewCodeDocument({
       .slice(0, firstWaiting < 0 ? listed.length : firstWaiting)
       .map((entry) => entry.id),
   );
+  const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set());
   const entries = fullHeight
-    ? readEntries.filter((entry) => ahead.has(entry.id))
+    ? readEntries.filter((entry) => ahead.has(entry.id) || placed.has(entry.id))
     : readEntries;
+  if (fullHeight && entries.some((entry) => !placed.has(entry.id)))
+    setPlaced(new Set([...placed, ...entries.map((entry) => entry.id)]));
   const renderedPaths = new Set(readEntries.map((entry) => entry.path));
   const paneFile =
     interaction.toolbarTarget !== undefined &&

@@ -159,6 +159,11 @@ export function serverReaders(transport: ServerTransport) {
           `/reviewed${branch ? query({ scope: 'branch', branch }) : ''}`,
         ),
       ),
+    reviewedFilesIn: (worktreeId: string) =>
+      read(
+        listReviewedFilesResponseSchema,
+        `/api/worktrees/${encodeURIComponent(worktreeId)}/reviewed`,
+      ),
     branchChanges: async (base?: string) =>
       read(
         readBranchChangesResponseSchema,
