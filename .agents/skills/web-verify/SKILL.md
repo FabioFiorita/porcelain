@@ -39,9 +39,10 @@ $C sweep "/$projectId/$worktreeId?entry=review" /settings/general --instance <id
 
 ## Measure performance
 
-When speed could change, [profile](references/profiling.md) both commits in separate worktrees with identical settings and the same journey file outside the repo. Include commits, comparison table and hottest functions. Compare only Vite development profiles.
+When speed could change, [profile](references/profiling.md) both commits in separate worktrees with identical settings and the same journey file outside the repo. Include commits, comparison table and hottest functions. Measure an instance started with `--production`, or with `--real-timing` for readable function names, and compare only profiles from the same kind.
 
 ```sh
+$C start --production
 $C profile --route "/$projectId/$worktreeId" --cpu 4 --instance <id>
 $C profile --route "/$projectId/$worktreeId" --journey "$journey" --cpu 4 --instance <id>
 $C profile-compare <before NNN-profile.json> <after NNN-profile.json>
@@ -49,4 +50,4 @@ $C profile-compare <before NNN-profile.json> <after NNN-profile.json>
 
 ## Finish
 
-Vite reloads web and shared-client edits. Restart after server, contract or CLI edits. Use `--instance <id>` when running several instances. Run changed tests and the map's named test. Close the browser session, run the card's stop command, then `$C evidence --instance <id>`. A failed stop keeps private ownership state for recovery. Inspect its report before retrying. Distinguish live journeys, automated tests and source review.
+Vite reloads web and shared-client edits. Restart after server, contract or CLI edits, and a `--production` instance after any edit. Use `--instance <id>` when running several instances. Run changed tests and the map's named test. Close the browser session, run the card's stop command, then `$C evidence --instance <id>`. A failed stop keeps private ownership state for recovery. Inspect its report before retrying. Distinguish live journeys, automated tests and source review.

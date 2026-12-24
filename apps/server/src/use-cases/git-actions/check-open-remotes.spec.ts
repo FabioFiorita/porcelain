@@ -37,6 +37,18 @@ const worktree = (id: string): ListedWorktree => ({
   repositoryIdentity: 'one',
 });
 
+const settingsWith = (checkRemote?: boolean): ReviewGitSettingsSnapshot => ({
+  revision: 1,
+  settings: {
+    pullStrategy: 'merge',
+    collapseSpecs: true,
+    archiveDeleteWorktree: true,
+    archiveDeleteLocalBranch: true,
+    archiveDeleteRemoteBranch: false,
+    checkRemote,
+  },
+});
+
 const checking = Effect.fn(function* () {
   const consistency = { execute: () => Effect.void };
   const world: {
@@ -48,7 +60,7 @@ const checking = Effect.fn(function* () {
   } = {
     open: ['tree'],
     answer: { kind: 'up-to-date' },
-    settings: { kind: 'unconfigured' },
+    settings: settingsWith(),
     asked: [],
     recorded: [],
   };
@@ -156,21 +168,10 @@ it.effect(
 it.effect('asks no remote until the setting is on again', () =>
   Effect.gen(function* () {
     const { world, run } = yield* checking();
-    world.settings = {
-      kind: 'configured',
-      revision: 1,
-      settings: {
-        pullStrategy: 'merge',
-        collapseSpecs: true,
-        archiveDeleteWorktree: true,
-        archiveDeleteLocalBranch: true,
-        archiveDeleteRemoteBranch: false,
-        checkRemote: false,
-      },
-    };
+    world.settings = settingsWith(false);
     yield* run();
     const whileOff = [...world.asked];
-    world.settings = { kind: 'unconfigured' };
+    world.settings = settingsWith();
     yield* run();
     expect({ whileOff, once: world.asked }).toEqual({
       whileOff: [],

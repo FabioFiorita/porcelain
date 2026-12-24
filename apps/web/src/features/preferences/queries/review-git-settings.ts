@@ -2,10 +2,7 @@ import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { readInventory } from '@porcelain/client/projects';
-import {
-  readReviewGitSettingsView,
-  reviewGitSettingsTrust,
-} from '@porcelain/client/preferences';
+import { readReviewGitSettingsView } from '@porcelain/client/preferences';
 import { supportingFilesApart } from '@porcelain/client/preferences/rules';
 import { type Connection } from '@/shared/workspace/connection';
 
@@ -15,10 +12,6 @@ export function useReviewGitSettings(connection: Connection) {
 
 export function useSupportingFilesApart(connection: Connection) {
   return supportingFilesApart(useReviewGitSettings(connection));
-}
-
-export function useReviewGitSettingsTrust(connection: Connection) {
-  return useAtomValue(reviewGitSettingsTrust(connection));
 }
 
 export function useGitHubAccountProjects(connection: Connection) {

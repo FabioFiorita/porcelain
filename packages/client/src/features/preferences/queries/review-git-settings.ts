@@ -1,12 +1,8 @@
 import { Cause, Effect, Option, Stream } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
-import { readServiceUpdate } from '../../access/queries/share.ts';
 import { retainRead } from '../../../shared/api/worktree-read.ts';
-import {
-  reviewGitSettingsTrustBlock,
-  reviewGitSettingsView,
-} from '../rules/review-git-settings.ts';
+import { reviewGitSettingsView } from '../rules/review-git-settings.ts';
 import {
   ReviewGitSettingsState,
   reviewGitSettingsRuntime,
@@ -36,16 +32,4 @@ export const readReviewGitSettingsView = Atom.family(
           : undefined,
       }),
     ),
-);
-
-export const reviewGitSettingsTrust = Atom.family(
-  (connection: RuntimeConnection) =>
-    Atom.make((get) => {
-      if (get(readReviewGitSettingsView(connection)).kind !== 'unconfigured')
-        return undefined;
-      const result = get(readServiceUpdate(connection));
-      return reviewGitSettingsTrustBlock(
-        AsyncResult.isSuccess(result) ? result.value.canUpdate : undefined,
-      );
-    }),
 );

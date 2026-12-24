@@ -17,10 +17,6 @@ ipcRenderer.on(
     if (typeof value === 'boolean') fullscreen = value;
   },
 );
-const liveAddress =
-  process.argv
-    .find((argument) => argument.startsWith('--porcelain-live='))
-    ?.slice('--porcelain-live='.length) ?? '';
 const version =
   process.argv
     .find((argument) => argument.startsWith('--porcelain-version='))
@@ -84,7 +80,10 @@ const bridge: DesktopBridge = {
         ipcRenderer.removeListener('porcelain:app-update-state', listener);
     },
   },
-  liveAddress: () => liveAddress,
+  liveAddress: () => {
+    const value: unknown = ipcRenderer.sendSync('porcelain:live-address');
+    return typeof value === 'string' ? value : '';
+  },
   isFullscreen: () => fullscreen,
   onFullscreen: (receive) => {
     const listener = (_event: IpcRendererEvent, value: unknown) => {

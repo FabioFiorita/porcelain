@@ -79,7 +79,6 @@ function setup(
         if (path === '/api/review-git-settings')
           return Promise.resolve(
             Response.json({
-              kind: 'configured',
               revision: 1,
               settings: {
                 pullStrategy: 'merge',

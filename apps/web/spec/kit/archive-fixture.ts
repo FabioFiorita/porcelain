@@ -194,16 +194,7 @@ else console.log(JSON.stringify({data:{repository:args.some(arg=>arg.includes('P
   await session.read({
     method: 'PATCH',
     path: '/api/review-git-settings',
-    body: {
-      kind: 'initialize',
-      settings: {
-        pullStrategy: 'merge',
-        collapseSpecs: false,
-        archiveDeleteWorktree: true,
-        archiveDeleteLocalBranch: true,
-        archiveDeleteRemoteBranch: true,
-      },
-    },
+    body: { collapseSpecs: false, archiveDeleteRemoteBranch: true },
   });
   return {
     githubComments: (): unknown =>

@@ -106,7 +106,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [projects.remove](projects.remove.md) — Project removal and cancellation.
 - [projects.rename](projects.rename.md) — Project naming and persistence.
 - [projects.review-pull-request](projects.review-pull-request.md) — Open a project's pull request as a worktree from the project menu.
-- [preferences.reviews-git](preferences.reviews-git.md) — Changes & Git settings each computer keeps, the first import and the computer picker.
+- [preferences.reviews-git](preferences.reviews-git.md) — Changes & Git settings each computer keeps, their starting defaults and the computer picker.
 - [projects.search](projects.search.md) — Search, filters, checkout selection and deferred summaries.
 - [projects.worktree-actions](projects.worktree-actions.md) — Worktree branch switching and one-off deletion choices.
 - [projects.pull-request-document](projects.pull-request-document.md) — PR source links keep their checkout and computer; archive returns after cleanup.
