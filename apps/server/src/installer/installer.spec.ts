@@ -1,7 +1,8 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { ServiceUpdateRunningError } from '@porcelain/access/errors';
 import { NodeServices } from '@effect/platform-node';
-import { Clock, Effect, FileSystem, Layer, Schema } from 'effect';
+import { lockIsHeld } from '../../spec/kit/lock.ts';
+import { Clock, Duration, Effect, FileSystem, Layer, Schema } from 'effect';
 import {
   execFileSync,
   spawn,
@@ -197,6 +198,7 @@ const execute = (
   packageRoot = source,
   fileSystem?: FileSystem.FileSystem,
   probe?: OwnerProbe['probe'],
+  clock: Clock.Clock = Clock.Clock.defaultValue(),
 ) =>
   Effect.runPromise(
     Effect.gen(function* () {
@@ -232,7 +234,7 @@ const execute = (
                       latestVersionTimeoutMs: 1000,
                       health: { attempts: 3, intervalMs: 1 },
                     },
-                    locks: { startupWaitMs: 25, pollMs: 1, staleTakeovers: 1 },
+                    locks: { startupWaitMs: 25, pollMs: 1 },
                     owner: {
                       requestTimeoutMs: 100,
                       probeTimeoutMs: 100,
@@ -278,6 +280,7 @@ const execute = (
           ),
         ),
       ),
+      Effect.provideService(Clock.Clock, clock),
       Effect.provide(NodeServices.layer),
     ),
   );
@@ -511,53 +514,32 @@ async function interruptedRollback(entry: 'running' | 'stopped' = 'stopped') {
   return journal;
 }
 
-async function killedTrial(boot: 'current' | 'previous') {
+async function killedTrial() {
   const journal = await interruptedRollback();
   writeDatabase(database(), 'interrupted database');
   renameSync(runtime(), join(root, 'runtime.previous'));
   writeRuntime(runtime(), '2.0.0');
   writeFileSync(join(root, 'installed.json'), '{"version":"2.0.0"}');
   symlinkSync(journal, join(data, 'service-update.json'));
-  const lock = join(data, 'server.lock');
-  const owner = join(lock, 'owner.json');
+  const witness = join(data, 'server.lock.witness');
   const backup = join(root, 'saved-database');
-  const exitedPid = spawnSync(process.execPath, ['-e', '']).pid;
-  mkdirSync(lock);
-  writeFileSync(
-    owner,
-    JSON.stringify({
-      pid: exitedPid,
-      token: 'killed-trial',
-      bootId:
-        process.platform === 'linux'
-          ? boot === 'previous'
-            ? 'previous boot'
-            : readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
-          : undefined,
-      witness: backup,
-    }),
-  );
-  return { journal, owner, backup };
+  writeFileSync(witness, JSON.stringify({ witness: backup }));
+  return { journal, witness, backup };
 }
 
-it.each(['current', 'previous'] as const)(
-  'rolls back SQLite changes from a killed trial with an intact lease from the %s boot',
-  async (boot) => {
-    const { journal, owner } = await killedTrial(boot);
-    await expect(
-      execute({ action: 'recover' }, '2.0.0'),
-    ).resolves.toMatchObject({
-      result: { recovered: true },
-    });
-    expect(readDatabase(database())).toBe('saved database');
-    expect(record('installed.json')).toEqual({ version: '1.0.0' });
-    expect(existsSync(journal)).toBe(false);
-    expect(existsSync(owner)).toBe(false);
-  },
-);
+it('rolls back SQLite changes from a killed trial', async () => {
+  const { journal, witness } = await killedTrial();
+  await expect(execute({ action: 'recover' }, '2.0.0')).resolves.toMatchObject({
+    result: { recovered: true },
+  });
+  expect(readDatabase(database())).toBe('saved database');
+  expect(record('installed.json')).toEqual({ version: '1.0.0' });
+  expect(existsSync(journal)).toBe(false);
+  expect(existsSync(witness)).toBe(false);
+});
 
 it('retains trial ownership after staging fails so another recovery command can roll back', async () => {
-  const { journal, owner, backup } = await killedTrial('current');
+  const { journal, witness, backup } = await killedTrial();
   const unavailable = join(home, 'unavailable-backup');
   renameSync(backup, unavailable);
   const recovery = spawnSync(
@@ -574,17 +556,8 @@ it('retains trial ownership after staging fails so another recovery command can 
   expect(recovery.stderr).toContain('Could not prepare database backup');
   expect(recovery.status).toBe(1);
   expect(readDatabase(database())).toBe('interrupted database');
-  expect(JSON.parse(readFileSync(owner, 'utf8'))).toMatchObject({
-    pid: recovery.pid,
+  expect(JSON.parse(readFileSync(witness, 'utf8'))).toEqual({
     witness: backup,
-    ...(process.platform === 'linux'
-      ? {
-          bootId: readFileSync(
-            '/proc/sys/kernel/random/boot_id',
-            'utf8',
-          ).trim(),
-        }
-      : {}),
   });
   renameSync(unavailable, backup);
   await expect(execute({ action: 'recover' }, '2.0.0')).resolves.toMatchObject({
@@ -592,7 +565,7 @@ it('retains trial ownership after staging fails so another recovery command can 
   });
   expect(readDatabase(database())).toBe('saved database');
   expect(existsSync(journal)).toBe(false);
-  expect(existsSync(owner)).toBe(false);
+  expect(existsSync(witness)).toBe(false);
 });
 
 it.each([
@@ -677,8 +650,6 @@ it.each(['stopped', 'status unavailable'] as const)(
           path: join(data, 'server.lock'),
           waitMs: 0,
           pollMs: 1,
-          staleTakeovers: 1,
-          clock: yield* Clock.Clock,
           held: () => new DataDirectoryOwnedError(data),
         });
         yield* Effect.promise(async () => {
@@ -700,12 +671,11 @@ it.each(['stopped', 'status unavailable'] as const)(
 );
 
 it('holds the data directory lease while promoting the restored database', async () => {
-  await killedTrial('current');
+  await killedTrial();
   const claims: string[] = [];
   const files = await Effect.runPromise(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const clock = yield* Clock.Clock;
       return {
         ...fs,
         rename: (from: string, to: string) =>
@@ -715,8 +685,6 @@ it('holds the data directory lease while promoting the restored database', async
                   path: join(data, 'server.lock'),
                   waitMs: 0,
                   pollMs: 1,
-                  staleTakeovers: 1,
-                  clock,
                   held: () => new DataDirectoryOwnedError(data),
                 }).pipe(Effect.scoped, Effect.result);
                 claims.push(claim._tag);
@@ -733,7 +701,7 @@ it('holds the data directory lease while promoting the restored database', async
   });
   expect(claims).toEqual(['Failure']);
   expect(readDatabase(database())).toBe('saved database');
-  expect(existsSync(join(data, 'server.lock'))).toBe(false);
+  expect(existsSync(join(data, 'server.lock.witness'))).toBe(false);
 });
 
 it('keeps accepted database writes when the replacement commits after recovery reads the journal', async () => {
@@ -1060,8 +1028,6 @@ const withUpdaterLock = (
           path: join(root, 'updater.lock'),
           waitMs: 0,
           pollMs: 1,
-          staleTakeovers: 1,
-          clock: yield* Clock.Clock,
           held: () => new ServiceUpdateRunningError(),
         });
         yield* Effect.promise(() => task(lock));
@@ -1093,35 +1059,13 @@ it.each(['install', 'update', 'uninstall', 'recover'] as const)(
       expect(commands).toEqual(before);
       expect(record('update-record.json')).toEqual(progress);
       expect(record('installed.json')).toEqual({ version: '1.0.0' });
-      expect(existsSync(join(root, 'updater.lock'))).toBe(true);
     });
-    expect(existsSync(join(root, 'updater.lock'))).toBe(false);
-  },
-);
-
-it('clears a stale updater lock during service recovery without replacing the installed service', async () => {
-  await install();
-  await withUpdaterLock(async () => {
-    const path = join(root, 'updater.lock/owner.json');
-    const owner = Schema.decodeUnknownSync(
-      Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
-    )(readFileSync(path, 'utf8'));
-    writeFileSync(path, JSON.stringify({ ...owner, startTime: 'reused PID' }));
-    if (process.platform !== 'linux') {
-      await expect(execute({ action: 'recover' })).rejects.toThrow(
-        'An update is already running',
-      );
-      expect(existsSync(join(root, 'updater.lock'))).toBe(true);
-      return;
-    }
     expect(await execute({ action: 'recover' })).toEqual({
       action: 'recover',
       result: { recovered: false },
     });
-    expect(existsSync(join(root, 'updater.lock'))).toBe(false);
-    expect(record('installed.json')).toEqual({ version: '1.0.0' });
-  });
-});
+  },
+);
 
 it('reports a healthy update as updated even when backup retention fails', async () => {
   await install();
@@ -1144,49 +1088,45 @@ it.each(['update', 'recover'] as const)(
   async (action) => {
     await install();
     candidate();
-    let observedParent = false;
+    const waits: number[] = [];
     await Effect.runPromise(
-      Effect.scoped(
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          yield* Effect.promise(() =>
-            withUpdaterLock(async (lock) => {
-              const observedFiles: FileSystem.FileSystem = {
-                ...fs,
-                readFileString: (path, encoding) =>
-                  fs.readFileString(path, encoding).pipe(
-                    Effect.tap(() => {
-                      if (
-                        path !== join(root, 'updater.lock/owner.json') ||
-                        observedParent
-                      )
-                        return Effect.void;
-                      observedParent = true;
-                      return lock.release;
-                    }),
-                  ),
-              };
-              const request =
-                action === 'update'
-                  ? { action, allowDowngrade: false }
-                  : { action };
-              const outcome = await execute(
-                request,
-                '2.0.0',
-                join(root, 'updater/node_modules', packageName),
-                observedFiles,
-              );
-              expect(outcome.action).toBe(action);
-              expect(record('installed.json')).toEqual({
-                version: action === 'update' ? '2.0.0' : '1.0.0',
-              });
-            }),
-          );
-        }),
-      ).pipe(Effect.provide(NodeServices.layer)),
+      Effect.gen(function* () {
+        const clock = yield* Clock.Clock;
+        yield* Effect.promise(() =>
+          withUpdaterLock(async (lock) => {
+            const releaseOnWait: Clock.Clock = {
+              currentTimeMillisUnsafe: () => clock.currentTimeMillisUnsafe(),
+              currentTimeMillis: clock.currentTimeMillis,
+              currentTimeNanosUnsafe: () => clock.currentTimeNanosUnsafe(),
+              currentTimeNanos: clock.currentTimeNanos,
+              monotonicTimeNanosUnsafe: () => clock.monotonicTimeNanosUnsafe(),
+              monotonicTimeNanos: clock.monotonicTimeNanos,
+              sleep: (duration) => {
+                waits.push(Duration.toMillis(duration));
+                return lock.release;
+              },
+            };
+            const request =
+              action === 'update'
+                ? { action, allowDowngrade: false }
+                : { action };
+            const outcome = await execute(
+              request,
+              '2.0.0',
+              join(root, 'updater/node_modules', packageName),
+              undefined,
+              undefined,
+              releaseOnWait,
+            );
+            expect(outcome.action).toBe(action);
+            expect(record('installed.json')).toEqual({
+              version: action === 'update' ? '2.0.0' : '1.0.0',
+            });
+          }),
+        );
+      }),
     );
-    expect(observedParent).toBe(true);
-    expect(existsSync(join(root, 'updater.lock'))).toBe(false);
+    expect(waits[0]).toBe(1);
   },
 );
 
@@ -1203,14 +1143,14 @@ it('refuses a designated updater if its parent never releases preparation owners
     ).rejects.toThrow('An update is already running');
     expect(commands).toEqual(before);
     expect(record('installed.json')).toEqual({ version: '1.0.0' });
-    expect(existsSync(join(root, 'updater.lock'))).toBe(true);
+    expect(await lockIsHeld(join(root, 'updater.lock'))).toBe(true);
   });
 });
 
 it.each(['missing', 'corrupt', 'copy-failure', 'promotion-failure'] as const)(
   'retains both runtimes, current data, journal and backup after %s restore failure and allows retry',
   async (failure) => {
-    const { backup, journal, owner } = await killedTrial('current');
+    const { backup, journal } = await killedTrial();
     writeDatabase(database(), 'newer surviving data');
     const currentBytes = readFileSync(database());
     writeRuntime(join(root, 'runtime.next'), '2.0.0');
@@ -1218,7 +1158,6 @@ it.each(['missing', 'corrupt', 'copy-failure', 'promotion-failure'] as const)(
     if (failure === 'corrupt')
       writeFileSync(join(backup, 'inventory.sqlite'), 'corrupt');
     const journalBytes = readFileSync(journal);
-    const deadOwner = readFileSync(owner);
     const backupBytes =
       failure === 'missing'
         ? undefined
@@ -1255,7 +1194,6 @@ it.each(['missing', 'corrupt', 'copy-failure', 'promotion-failure'] as const)(
         ? 'Could not promote database backup'
         : 'Could not prepare database backup',
     );
-    writeFileSync(owner, deadOwner);
     failRename = true;
     await expect(
       execute({ action: 'recover' }, '2.0.0', source, files),
@@ -1291,7 +1229,6 @@ it.each(['missing', 'corrupt', 'copy-failure', 'promotion-failure'] as const)(
       );
     mkdirSync(backup, { recursive: true });
     writeDatabase(join(backup, 'inventory.sqlite'), 'saved database');
-    writeFileSync(owner, deadOwner);
     expect(await execute({ action: 'recover' })).toEqual({
       action: 'recover',
       result: { recovered: true },
