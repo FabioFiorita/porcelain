@@ -18,6 +18,9 @@ import type {
 export interface FileReader {
   read(input: FileReadInput): Effect.Effect<FileRead, never, WorktreeRead>;
   readText(input: FileReadInput): Effect.Effect<TextRead, never, WorktreeRead>;
+  readTextStart(
+    input: FileReadInput,
+  ): Effect.Effect<TextRead, never, WorktreeRead>;
 }
 
 export const FileReader = Context.Service<

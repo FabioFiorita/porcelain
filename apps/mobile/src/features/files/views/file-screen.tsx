@@ -12,7 +12,7 @@ import { useDocumentKeys } from '../../../shared/application/key-commands';
 import { useState, type ReactNode } from 'react';
 import { Cause, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { fileErrorMessage } from '@porcelain/client/files/rules';
+import { fileErrorMessage, fileStartNote } from '@porcelain/client/files/rules';
 import { WorkspaceGate, type Workspace } from '../../projects/index';
 import {
   LineSelectionBar,
@@ -21,7 +21,11 @@ import {
   useLineComments,
 } from '../../workspace/index';
 import { usePreferences } from '../../preferences/index';
-import { useTextFile, type FileContents } from '../queries/text';
+import {
+  useTextFile,
+  useTextFileStart,
+  type FileContents,
+} from '../queries/text';
 import { usePreviewLink } from '../../../shared/adapters/preview-link';
 import { useFileAsset } from '../queries/asset';
 import { isNativeImagePath } from '../../../shared/rules/file-tree';
@@ -233,10 +237,47 @@ function FileText(props: FileProps) {
       />,
     );
   if (!data) return plain(<Spinner />);
-  if ('kind' in data) return plain(<Empty title={data.reason} />);
+  if ('kind' in data)
+    return plain(
+      data.kind === 'too-large' ? (
+        <LargeFileStart {...props} />
+      ) : (
+        <Empty title={data.reason} />
+      ),
+    );
   return (
     <View className="flex-1">
       <FilePreview {...props} actions={actions} file={data} text={data.text} />
+    </View>
+  );
+}
+
+function LargeFileStart({ path, selected }: FileProps) {
+  const { preferences } = usePreferences();
+  const start = useTextFileStart(selected.connection, selected.scope, path);
+  const data = Option.getOrUndefined(AsyncResult.value(start.result));
+  if (AsyncResult.isFailure(start.result) && !data)
+    return (
+      <ErrorState
+        message={fileErrorMessage(Cause.squash(start.result.cause))}
+        retry={{ label: 'Read file again', onPress: start.refresh }}
+      />
+    );
+  if (!data) return <Spinner />;
+  if ('kind' in data) return <Empty title={data.reason} />;
+  const language = sourceLanguage(path);
+  return (
+    <View className="flex-1">
+      <Box paddingX={4} paddingY={2}>
+        <Text variant="caption" tone="muted">
+          {fileStartNote(data)}
+        </Text>
+      </Box>
+      <CodeView
+        source={data.text}
+        wrap={preferences.lineOverflow === 'wrap'}
+        {...(language ? { language } : {})}
+      />
     </View>
   );
 }

@@ -19,6 +19,7 @@ import {
   REVIEWED_BRANCH_FILE_MARKS,
   REVIEWED_FILE_MARKS,
   TEXT_BYTES,
+  TEXT_START_BYTES,
   WORKTREE_ID_LENGTH,
   SEARCH_LINES,
   WORKTREE_PATHS,
@@ -78,7 +79,7 @@ export type Limits = {
     worktreeIds: { length: number };
   };
   files: {
-    readTextFile: { maxBytes: number };
+    readTextFile: { maxBytes: number; startBytes: number };
     editFile: { maxCurrentBytes: number; maxCopyBytes: number };
     readFileAsset: { maxBytes: number; base64ChunkBytes: number };
     readPreviewAssets: {
@@ -241,7 +242,7 @@ export const LIMITS: Limits = {
     worktreeIds: { length: WORKTREE_ID_LENGTH },
   },
   files: {
-    readTextFile: { maxBytes: TEXT_BYTES },
+    readTextFile: { maxBytes: TEXT_BYTES, startBytes: TEXT_START_BYTES },
     editFile: { maxCurrentBytes: TEXT_BYTES, maxCopyBytes: FILE_ASSET_BYTES },
     readFileAsset: {
       maxBytes: FILE_ASSET_BYTES,

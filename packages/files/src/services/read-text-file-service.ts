@@ -1,4 +1,5 @@
 import { fileFailure } from './file-failure.ts';
+import { readableStart } from '../rules/readable-start.ts';
 import { ReadTextFileOptions, FileReader } from '../ports/file.ts';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
 import { sha256Hex, utf8ByteLength } from '@porcelain/kernel/rules';
@@ -37,21 +38,30 @@ export class ReadTextFileService extends Context.Service<
         execute: Effect.fn('ReadTextFileService.execute')(function* (
           input: ReadTextFileInput,
         ) {
-          const read = yield* fileReaderCapability.readText({
-            worktreeId: input.worktreeId,
-            path: input.path,
-            maxBytes: optionsCapability.maxBytes,
-          });
+          const start = input.part === 'start';
+          const file = { worktreeId: input.worktreeId, path: input.path };
+          const read = yield* start
+            ? fileReaderCapability.readTextStart({
+                ...file,
+                maxBytes: optionsCapability.startBytes,
+              })
+            : fileReaderCapability.readText({
+                ...file,
+                maxBytes: optionsCapability.maxBytes,
+              });
           if (read.kind === 'failed')
             return yield* Effect.fail(fileFailure[read.failure]());
           if (read.kind === 'too-large') return yield* new FileTooLargeError();
           const answer: Omit<ReadTextFileResult, 'contentFingerprint'> = {
-            worktreeId: input.worktreeId,
-            path: input.path,
+            ...file,
             encoding: 'utf-8',
             byteLength: read.byteLength,
             text: read.text,
           };
+          if (start)
+            return read.byteLength > optionsCapability.startBytes
+              ? { ...answer, text: readableStart(read.text) }
+              : answer;
           if (
             utf8ByteLength(JSON.stringify(answer)) > optionsCapability.maxBytes
           )
