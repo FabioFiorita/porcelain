@@ -5,6 +5,7 @@ import { landingHref, tabRoots, type TabRoot } from './tab-href';
 const lastPlaceSchema = Schema.fromJsonString(
   Schema.Struct({
     tab: Schema.Literals(tabRoots),
+    restarted: Schema.Boolean,
     file: Schema.optionalKey(
       Schema.Struct({
         workspace: Schema.String,

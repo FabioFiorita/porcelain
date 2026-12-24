@@ -5,6 +5,7 @@ import { usePreviewLink } from '../../../shared/adapters/preview-link';
 import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { ErrorState } from '../../../components/ui/error-state';
+import { SettingsAppUpdate } from './app-update';
 import { Text } from '../../../components/ui/text';
 
 export function SettingsAbout() {
@@ -14,6 +15,7 @@ export function SettingsAbout() {
       <Text variant="caption" tone="muted" className="text-center">
         Porcelain for {osName ?? 'mobile'} {mobileVersion}
       </Text>
+      <SettingsAppUpdate />
       <Box className="flex-row flex-wrap items-center justify-center">
         <Button
           testID="settings-guide"
