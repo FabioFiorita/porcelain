@@ -8,6 +8,7 @@ import {
   openComments,
   postedComments,
   postedReview,
+  READING_PULL_REQUEST,
   reviewVerdicts,
   unfinishedElsewhere,
   type PostedReview,
@@ -216,10 +217,12 @@ function Drafts({
         <Way
           title="Review on the pull request"
           detail={
-            review.unavailable ??
-            (open.length === 0
-              ? 'Approve it or request changes.'
-              : 'One review, each comment on its file and line.')
+            review.pending
+              ? READING_PULL_REQUEST
+              : (review.unavailable ??
+                (open.length === 0
+                  ? 'Approve it or request changes.'
+                  : 'One review, each comment on its file and line.'))
           }
           action={
             <Button

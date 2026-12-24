@@ -33,7 +33,6 @@ import { RecordingEventPublisher } from '../../../spec/fakes/recording-event-pub
 import { CheckWorktreeUseCasePort } from '../../ports/check-worktree-use-case-port.ts';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 import { LaneOptions } from '../../ports/lane-options.ts';
-import { ListProjectPullRequestsUseCasePort } from '../../ports/list-project-pull-requests-use-case-port.ts';
 import { ResolveProjectGitHubUseCasePort } from '../../ports/resolve-project-github-use-case-port.ts';
 import { WorktreeConsistencyProbe } from '../../ports/worktree-consistency-probe.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
@@ -132,6 +131,12 @@ async function heldPost() {
   const releasePost = Promise.withResolvers<void>();
   const posted: Parameters<PullRequestReviewer['post']>[0][] = [];
   const reviewer: PullRequestReviewer = {
+    openOfBranch: () =>
+      Effect.succeed({
+        number: 7,
+        title: 'Search',
+        url: 'https://github.com/acme/notes/pull/7',
+      }),
     diff: () =>
       Effect.succeed({
         comparison: {
@@ -223,28 +228,6 @@ async function heldPost() {
             accounts: ['dev'],
             choice: { account: 'dev', source: 'detected' },
           },
-        }),
-    }),
-    Layer.succeed(ListProjectPullRequestsUseCasePort, {
-      execute: () =>
-        Effect.succeed({
-          kind: 'available',
-          account: 'dev',
-          pullRequests: [
-            {
-              number: 7,
-              title: 'Search',
-              url: 'https://github.com/acme/notes/pull/7',
-              state: 'open',
-              draft: false,
-              headBranch: BRANCH,
-              baseBranch: 'main',
-              updatedAt: '2026-11-25T10:00:00.000Z',
-              checksTruncated: false,
-            },
-          ],
-          truncated: false,
-          recentlyClosedSince: '2026-11-18T10:00:00.000Z',
         }),
     }),
   );
