@@ -208,6 +208,15 @@ export const nativeMigrations = Migrator.fromRecord({
       executable TEXT NOT NULL
     )`;
   }),
+  '024_walkthroughs_follow_worktree': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DELETE FROM walkthrough_runs WHERE NOT EXISTS (
+      SELECT 1 FROM worktree_presence WHERE worktree_presence.worktree_id = walkthrough_runs.worktree_id
+    )`;
+    yield* sql`CREATE TRIGGER walkthrough_runs_follow_worktree AFTER DELETE ON worktree_presence BEGIN
+      DELETE FROM walkthrough_runs WHERE worktree_id = OLD.worktree_id;
+    END`;
+  }),
 });
 
 function assertMigrationHistory(

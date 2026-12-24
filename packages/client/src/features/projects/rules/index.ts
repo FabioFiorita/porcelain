@@ -55,6 +55,7 @@ export {
   worktreeCleanupFields,
   worktreeBranchChoices,
   worktreeCleanupDescription,
+  WORKTREE_CLEANUP_INTRODUCTION,
   worktreeCleanupFailureMessage,
 } from './worktree-actions.ts';
 

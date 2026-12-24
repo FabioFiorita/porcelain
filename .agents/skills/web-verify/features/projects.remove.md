@@ -1,6 +1,6 @@
 # projects.remove
 
-Removing a project from the navigator's project-header action menu, after confirming, takes it and all its worktrees out of the navigator and the server forgets it (its worktree marks and preferences in Porcelain); files on disk stay.
+Removing a project from the navigator's project-header action menu, after confirming, takes it and all its worktrees out of the navigator and the server forgets it (its worktree marks, comments, Walkthroughs and preferences in Porcelain); files on disk stay.
 
 ## How to get to it (user POV)
 
@@ -21,7 +21,7 @@ Cancelling keeps it. An address of one of its worktrees, open at the time or ope
 2. Open `Project actions: repository · <computer>`
    Expect: project action menu with menuitems "Copy path", "Rename project", "Remove from Porcelain".
 3. Click menuitem `Remove from Porcelain`
-   Expect: alertdialog "Remove repository from Porcelain?" stating that repository files and Git history stay on disk, the project path `$REPO`, buttons "Cancel" and "Remove from Porcelain".
+   Expect: alertdialog "Remove repository from Porcelain?" stating that its Walkthroughs and comments are deleted while repository files and Git history stay on disk, the project path `$REPO`, buttons "Cancel" and "Remove from Porcelain".
 4. Click button `Cancel`
    Expect: the alertdialog is gone; project header "repository · <computer>" remains; Inspect HTTP traffic shows no `DELETE /api/projects/…`.
 

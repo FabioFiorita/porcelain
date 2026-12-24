@@ -49,6 +49,11 @@ function readEnvironment(file: string) {
   };
 }
 
+const next = 999;
+function nameOfNextCopy() {
+  const { version } = readEnvironment(join(directory, 'inventory.sqlite'));
+  return `inventory-${String(version).padStart(3, '0')}-to-${next}.sqlite`;
+}
 const copies = () => readdirSync(join(directory, 'backups')).sort();
 
 async function copyFor(version: number) {
@@ -63,21 +68,23 @@ async function copyFor(version: number) {
 describe('copyBeforeMigrating', () => {
   it('leaves a copy of the database as it was before the update, and none when nothing changes', async () => {
     const id = await open();
-    await copyFor(23);
+    const before = readEnvironment(join(directory, 'inventory.sqlite'));
+    expect(before.id).toBe(id);
+    await open();
     expect(readdirSync(directory)).not.toContain('backups');
-    await copyFor(24);
-    expect(copies()).toEqual(['inventory-023-to-024.sqlite']);
+    await copyFor(next);
+    expect(copies()).toEqual([nameOfNextCopy()]);
     expect(
-      readEnvironment(
-        join(directory, 'backups', 'inventory-023-to-024.sqlite'),
-      ),
-    ).toEqual({ version: 23, id });
+      readEnvironment(join(directory, 'backups', nameOfNextCopy())),
+    ).toEqual(before);
   });
 
   it('says that nothing changed when the copy cannot be written', async () => {
     await open();
     writeFileSync(join(directory, 'backups'), 'in the way');
-    await expect(copyFor(24)).rejects.toThrow('The database was not changed.');
+    await expect(copyFor(next)).rejects.toThrow(
+      'The database was not changed.',
+    );
   });
 
   it('keeps the three newest copies and never touches other files', async () => {
@@ -90,22 +97,21 @@ describe('copyBeforeMigrating', () => {
       'mine.sqlite',
     ])
       writeFileSync(join(directory, 'backups', name), name);
-    await copyFor(24);
+    await copyFor(next);
     expect(copies()).toEqual([
       'inventory-021-to-022.sqlite',
       'inventory-022-to-023.sqlite',
-      'inventory-023-to-024.sqlite',
+      nameOfNextCopy(),
       'mine.sqlite',
     ]);
   });
 
   it('names the newest copy when the database is damaged', async () => {
     await open();
-    await copyFor(24);
+    await copyFor(next);
+    const copy = join(directory, 'backups', nameOfNextCopy());
     const file = join(directory, 'inventory.sqlite');
     writeFileSync(file, readFileSync(file).fill(0x5a));
-    await expect(open()).rejects.toThrow(
-      `Then copy ${join(directory, 'backups', 'inventory-023-to-024.sqlite')} to that name`,
-    );
+    await expect(open()).rejects.toThrow(`Then copy ${copy} to that name`);
   });
 });

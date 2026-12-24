@@ -10,6 +10,7 @@ import {
   worktreeCleanupOptions,
   worktreeCleanupFields,
   worktreeCleanupDescription,
+  WORKTREE_CLEANUP_INTRODUCTION,
   worktreeCleanupFailureMessage,
 } from '@porcelain/client/projects/rules';
 import type { WorktreeCleanupPlan } from '@porcelain/client/projects';
@@ -70,8 +71,7 @@ function DeleteWorktreeContent({
       <AlertDialogHeader>
         <AlertDialogTitle>Delete {entry.name}?</AlertDialogTitle>
         <AlertDialogDescription>
-          Choose what to delete this time. Your saved settings won’t change.
-          Review history stays available.
+          {WORKTREE_CLEANUP_INTRODUCTION}
         </AlertDialogDescription>
       </AlertDialogHeader>
       {settings && (
