@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 import ReviewFileRoute from '../../src/app/(tabs)/(walkthrough,changes,files,history)/review-file';
+import ChangesRoute from '../../src/app/(tabs)/(walkthrough,changes,files,history)/changes';
 import CommentRoute from '../../src/app/comment';
 import PublishCommentsRoute from '../../src/app/publish-comments';
 import { postsTo } from '../native/demo-transport';
@@ -27,6 +28,12 @@ describe('A comment left half-written on a phone', () => {
     await show(<ReviewFileRoute />, { computer: 'kept', route: diff });
     const note = page.getByText('File · Unfinished: Say why “friend” is');
     await expect.element(note).toBeVisible();
+    await show(<ChangesRoute />, { computer: 'kept', route: { params } });
+    await expect
+      .element(
+        page.getByRole('button', { name: /^Publish review, .*1 unfinished/ }),
+      )
+      .toBeVisible();
 
     restart();
     await show(<CommentRoute />, { computer: 'kept', route: onFile });
