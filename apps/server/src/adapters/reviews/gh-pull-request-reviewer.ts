@@ -41,6 +41,32 @@ const filesSchema = Schema.fromJsonString(
   ),
 );
 
+const BRANCH_QUERY = `query PullRequestOfBranch($owner: String!, $repo: String!, $branch: String!) {
+  repository(owner: $owner, name: $repo) {
+    pullRequests(first: 50, headRefName: $branch, states: [OPEN], orderBy: {field: UPDATED_AT, direction: DESC}) {
+      nodes { number title url isCrossRepository }
+    }
+  }
+}`;
+const branchSchema = Schema.fromJsonString(
+  Schema.Struct({
+    data: Schema.Struct({
+      repository: Schema.Struct({
+        pullRequests: Schema.Struct({
+          nodes: Schema.Array(
+            Schema.Struct({
+              number: Schema.Int,
+              title: Schema.String,
+              url: Schema.String,
+              isCrossRepository: Schema.Boolean,
+            }),
+          ),
+        }),
+      }),
+    }),
+  }),
+);
+
 const DECISION_QUERY = `query PullRequestDecision($owner: String!, $repo: String!, $number: Int!, $author: String!) {
   repository(owner: $owner, name: $repo) {
     pullRequest(number: $number) {
@@ -110,7 +136,46 @@ export const ghPullRequestReviewerLayer = (
           ),
         );
       });
+      const readFiles = Effect.fn('PullRequestReviewer.readFiles')(function* (
+        target: { account: string; owner: string; repo: string },
+        pull: string,
+      ) {
+        const files: PullRequestFile[] = [];
+        for (let page = 1; page <= MAX_FILE_PAGES; page += 1) {
+          const batch = yield* read(
+            target,
+            {
+              endpoint: `${pull}/files?per_page=${FILES_PER_PAGE}&page=${page}`,
+            },
+            filesSchema,
+          );
+          for (const file of batch)
+            files.push({ path: file.filename, patch: file.patch });
+          if (batch.length < FILES_PER_PAGE) break;
+        }
+        return files;
+      });
       return PullRequestReviewer.of({
+        openOfBranch: Effect.fn('PullRequestReviewer.openOfBranch')(
+          function* (input) {
+            const { data } = yield* read(
+              input,
+              {
+                endpoint: 'graphql',
+                query: BRANCH_QUERY,
+                variables: {
+                  owner: input.owner,
+                  repo: input.repo,
+                  branch: input.branch,
+                },
+              },
+              branchSchema,
+            );
+            return data.repository.pullRequests.nodes.find(
+              (pull) => !pull.isCrossRepository,
+            );
+          },
+        ),
         diff: Effect.fn('PullRequestReviewer.diff')(function* (input) {
           const root = `repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}`;
           const pull = `${root}/pulls/${input.number}`;
@@ -123,23 +188,13 @@ export const ghPullRequestReviewerLayer = (
               compareSchema,
             ).pipe(Effect.map((result) => result.merge_base_commit.sha));
           const before = yield* read(input, { endpoint: pull }, pullSchema);
-          const mergeBaseOid = yield* mergeBase(
-            before.base.sha,
-            before.head.sha,
+          const [mergeBaseOid, files] = yield* Effect.all(
+            [
+              mergeBase(before.base.sha, before.head.sha),
+              readFiles(input, pull),
+            ],
+            { concurrency: 2 },
           );
-          const files: PullRequestFile[] = [];
-          for (let page = 1; page <= MAX_FILE_PAGES; page += 1) {
-            const batch = yield* read(
-              input,
-              {
-                endpoint: `${pull}/files?per_page=${FILES_PER_PAGE}&page=${page}`,
-              },
-              filesSchema,
-            );
-            for (const file of batch)
-              files.push({ path: file.filename, patch: file.patch });
-            if (batch.length < FILES_PER_PAGE) break;
-          }
           const after = yield* read(input, { endpoint: pull }, pullSchema);
           if (
             before.base.ref !== after.base.ref ||

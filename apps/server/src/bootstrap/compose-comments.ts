@@ -16,7 +16,6 @@ import { ghPullRequestReviewerLayer } from '../adapters/reviews/gh-pull-request-
 import { CheckWorktreeUseCasePort } from '../ports/check-worktree-use-case-port.ts';
 import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts';
 import { EventPublisher } from '../ports/event-publisher.ts';
-import { ListProjectPullRequestsUseCasePort } from '../ports/list-project-pull-requests-use-case-port.ts';
 import { ReadInventoryUseCasePort } from '../ports/read-inventory-use-case-port.ts';
 import { ListCommentsUseCasePort } from '../ports/list-comments-use-case-port.ts';
 import { ResolveProjectGitHubUseCasePort } from '../ports/resolve-project-github-use-case-port.ts';
@@ -42,7 +41,6 @@ type Dependencies = {
   shared: Shared;
   checkWorktree: CheckWorktreeUseCasePort;
   resolveProjectGitHub: ResolveProjectGitHubUseCasePort;
-  listProjectPullRequests: ListProjectPullRequestsUseCasePort;
   readInventory: ReadInventoryUseCasePort;
 };
 
@@ -69,10 +67,6 @@ export function composeComments(
     Layer.succeed(
       ResolveProjectGitHubUseCasePort,
       dependencies.resolveProjectGitHub,
-    ),
-    Layer.succeed(
-      ListProjectPullRequestsUseCasePort,
-      dependencies.listProjectPullRequests,
     ),
     Layer.succeed(ReadInventoryUseCasePort, dependencies.readInventory),
   );

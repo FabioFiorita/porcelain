@@ -32,7 +32,6 @@ import fs from 'node:fs';
 const args = process.argv.slice(2);
 const sent = () => fs.readFileSync(${JSON.stringify(reviewsPath)}, 'utf8').split('\\n').filter(Boolean).map(line => JSON.parse(line));
 const endpoint = args.find(arg => arg.startsWith('repos/')) ?? '';
-const empty = { nodes: [], pageInfo: { hasNextPage: false } };
 const pr = { number: 7, title: 'Approval fixture', url: 'https://github.com/fixture/project/pull/7', state: 'OPEN', isDraft: false, author: { login: 'colleague' }, headRefName: ${JSON.stringify(branch)}, baseRefName: 'main', updatedAt: '2026-11-10T00:00:00Z', headRefOid: ${JSON.stringify(headOid)}, commits: { nodes: [] } };
 const say = value => console.log(JSON.stringify(value));
 if (args[1] === 'status') say(['fixture']);
@@ -49,7 +48,7 @@ else if (endpoint.endsWith('/reviews')) {
 else if (endpoint.includes('/files?')) say([]);
 else if (endpoint.endsWith('/pulls/7')) say({ base: { sha: 'b'.repeat(40), ref: 'main' }, head: { sha: pr.headRefOid }, user: pr.author });
 else if (args.some(arg => arg.includes('query PullRequestDecision'))) say({ data: { repository: { pullRequest: { reviews: { nodes: sent().map(review => ({ state: 'APPROVED', commit: { oid: review.commit_id } })) } } } } });
-else if (args.includes('graphql')) say({ data: { repository: { open: { totalCount: 1, nodes: [pr], pageInfo: { hasNextPage: false } }, recent: empty } } });
+else if (args.some(arg => arg.includes('query PullRequestOfBranch')) && args.includes('branch=' + pr.headRefName)) say({ data: { repository: { pullRequests: { nodes: [{ ...pr, number: 8, isCrossRepository: true }, { ...pr, isCrossRepository: false }] } } } });
 else say({});
 `,
     { mode: 0o755 },

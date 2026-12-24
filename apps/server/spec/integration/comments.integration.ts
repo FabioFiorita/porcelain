@@ -103,14 +103,14 @@ else if (endpoint.endsWith('/reviews') && fixture.refusal) {
 }
 else if (endpoint.endsWith('/pulls/' + fixture.number)) console.log(JSON.stringify({ base: { sha: fixture.base,ref:fixture.baseRef }, head: { sha: fixture.head }, user: { login: 'fixture' } }));
 else if (args.includes('graphql')) {
-  if (fixture.gate && args.some(arg => arg.includes('open:'))) {
+  if (fixture.gate && args.some(arg => arg.includes('query PullRequestOfBranch'))) {
     await new Promise((resolve, reject) => {
       const socket = connect(${JSON.stringify(gatePath)});
       socket.once('end', resolve);
       socket.once('error', reject);
     });
   }
-  console.log(JSON.stringify({ data: { repository: { pullRequest: pr, open: { totalCount: 1, nodes: [pr], pageInfo: { hasNextPage: false } }, recent: empty } } }));
+  console.log(JSON.stringify({ data: { repository: { pullRequest: pr, pullRequests: { nodes: [{ ...pr, isCrossRepository: false }] }, open: { totalCount: 1, nodes: [pr], pageInfo: { hasNextPage: false } }, recent: empty } } }));
 }
 else console.log('{}');
 `,

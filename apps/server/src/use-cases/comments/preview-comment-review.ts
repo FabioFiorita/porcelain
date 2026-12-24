@@ -4,6 +4,7 @@ import type { GitIoFailure } from '@porcelain/git/errors';
 import type { ProjectNotFoundError } from '@porcelain/projects/errors';
 import type { ReviewChangedError } from '@porcelain/reviews/errors';
 import { ReadTextFileService } from '@porcelain/files/services';
+import { PullRequestReviewer } from '@porcelain/reviews/ports';
 import {
   ListCommentedPathsService,
   ListDraftCommentsService,
@@ -14,7 +15,6 @@ import type { WorktreeParams } from '@porcelain/contracts/shared';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { readCommentsView } from '../../runtime/read-comments-view.ts';
 import { commentReviewTarget } from '../../runtime/comment-review-target.ts';
-import { ListProjectPullRequestsUseCasePort } from '../../ports/list-project-pull-requests-use-case-port.ts';
 import { ResolveProjectGitHubUseCasePort } from '../../ports/resolve-project-github-use-case-port.ts';
 import type { WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 
@@ -43,7 +43,7 @@ export class PreviewCommentReviewUseCase extends Context.Service<
         paths: yield* ListCommentedPathsService,
         list: yield* ListDraftCommentsService,
         resolve: yield* ResolveProjectGitHubUseCasePort,
-        pulls: yield* ListProjectPullRequestsUseCasePort,
+        reviewer: yield* PullRequestReviewer,
       };
       return {
         execute: Effect.fn('PreviewCommentReviewUseCase.execute')(
