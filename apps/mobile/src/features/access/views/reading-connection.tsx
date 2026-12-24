@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useIsFocused, useRouter } from 'expo-router';
 import type {
   ReadingConnectionNotice,
@@ -26,6 +27,34 @@ export function ReadingConnection({
   return useIsFocused() ? (
     <FocusedReadingConnection remote={remote} placement={placement} />
   ) : null;
+}
+
+export function ReadingFailure({
+  remote,
+  children,
+}: {
+  remote: Remote;
+  children: ReactNode;
+}) {
+  return useIsFocused() ? (
+    <FocusedReadingFailure remote={remote}>{children}</FocusedReadingFailure>
+  ) : (
+    children
+  );
+}
+
+function FocusedReadingFailure({
+  remote,
+  children,
+}: {
+  remote: Remote;
+  children: ReactNode;
+}) {
+  return useReadingConnectionNotice(remote)?.action ? (
+    <FocusedReadingConnection remote={remote} placement="inline" />
+  ) : (
+    children
+  );
 }
 
 function FocusedReadingConnection({

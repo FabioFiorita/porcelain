@@ -8,6 +8,7 @@ export { ComputerScreen } from './views/computer-screen';
 export {
   ComputerConnectionNotice,
   ReadingConnection,
+  ReadingFailure,
 } from './views/reading-connection';
 export { useWriteAllowed, useWritesBlocked } from './queries/environments';
 export {
