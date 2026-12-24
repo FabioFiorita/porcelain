@@ -174,7 +174,7 @@ test('when the file of a later group changes after the groups were drafted, look
   });
   await commit.click();
   await expect
-    .element(dialog.getByText('Commit 1 · committed', { exact: true }))
+    .element(dialog.getByText('Commit 1: committed', { exact: true }))
     .toBeVisible();
   await expect
     .element(dialog.getByRole('alert'))

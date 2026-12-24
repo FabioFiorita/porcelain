@@ -407,8 +407,8 @@ function OmittedCommitChanges({
               <div className="flex min-w-0 items-center gap-2">
                 <TruncatedText className="font-mono font-medium" text={path} />
                 <span className="shrink-0 text-muted-foreground">
-                  {change.status}
-                  {reason && <span className="pl-3">{reason}</span>}
+                  {change.status}{' '}
+                  {reason && <span className="pl-2">{reason}</span>}
                 </span>
               </div>
               {submodule && content?.kind === 'text' && (

@@ -522,9 +522,9 @@ function BranchHeader({
                 />
               )}
               <span className="shrink-0 text-muted-foreground">
-                {item.status}
+                {item.status}{' '}
                 {(patchOf(item) !== undefined || failed) && (
-                  <span className="pl-3">
+                  <span className="pl-2">
                     {diffUnavailableReason(item, patchOf(item), failed) ??
                       'No code change'}
                   </span>

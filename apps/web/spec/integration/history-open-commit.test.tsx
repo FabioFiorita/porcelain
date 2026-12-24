@@ -138,7 +138,7 @@ test('a binary file in a commit is listed without a code preview and says it is 
     .element(withoutPreview.getByText(logo, { exact: true }))
     .toBeVisible();
   await expect
-    .element(withoutPreview.getByText('added · Binary change', { exact: true }))
+    .element(withoutPreview.getByText('added Binary change', { exact: true }))
     .toBeVisible();
 });
 
@@ -240,7 +240,7 @@ test('a binary-only commit retains its subject and file summary without a code p
     .element(withoutPreview.getByText('only-binary.bin', { exact: true }))
     .toBeVisible();
   await expect
-    .element(withoutPreview.getByText('added · Binary change', { exact: true }))
+    .element(withoutPreview.getByText('added Binary change', { exact: true }))
     .toBeVisible();
   await expect
     .element(
