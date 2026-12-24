@@ -112,6 +112,7 @@ async function diagnosticFixture(entry) {
       write(file, source);
     const imports = [];
     if (entry.lint) {
+      write('apps/web/bundle-budget.ts', 'export {};');
       write('apps/web/dev-pair.ts', 'export {};');
       write('apps/web/features.ts', 'export {};');
       write('apps/marketing/src/fixture.ts', 'export {};');
