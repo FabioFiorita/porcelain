@@ -49,8 +49,12 @@ test('without a coding CLI the commit dialog says drafting is unavailable, and a
     .fill(message);
   await expect.element(commit).toBeEnabled();
   await commit.click();
+  await expect.element(dialog).not.toBeInTheDocument();
   await expect
-    .element(dialog.getByText('succeeded', { exact: true }))
+    .element(workspace.getByText('Committed', { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(workspace.getByText(message, { exact: true }))
     .toBeVisible();
   await expect
     .poll(async () => (await server.commits()).commits[0]?.subject)
@@ -78,9 +82,7 @@ test('the commit dialog opens in the message so typing and Mod+Enter commit', as
     await expect.element(field).toHaveFocus();
     await userEvent.keyboard(message);
     await userEvent.keyboard('{ControlOrMeta>}{Enter}{/ControlOrMeta}');
-    await expect
-      .element(dialog.getByText('succeeded', { exact: true }))
-      .toBeVisible();
+    await expect.element(dialog).not.toBeInTheDocument();
     await expect
       .poll(async () => (await server.commits()).commits[0]?.subject)
       .toBe(message);

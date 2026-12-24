@@ -178,7 +178,6 @@ const ready = (menu: NetworkMenu) =>
 it('pushes the ahead branch to its upstream and reports Push like Fetch and Pull', async () => {
   const subject = setup({ ahead: 2, behind: 0 }, () => ({
     state: 'succeeded',
-    message: 'Pushed 2 commits',
   }));
   const stop = subject.registry.mount(subject.menu);
   try {
@@ -188,8 +187,8 @@ it('pushes the ahead branch to its upstream and reports Push like Fetch and Pull
       push: { blocker: undefined, pending: false },
     });
     expect(await subject.run('push')).toEqual({
-      title: 'Push',
-      description: 'Pushed 2 commits',
+      title: 'Pushed 2 commits',
+      description: 'To `origin/main`',
       type: 'success',
     });
     expect(subject.sent.map((request) => request.input)).toEqual([
@@ -202,7 +201,7 @@ it('pushes the ahead branch to its upstream and reports Push like Fetch and Pull
     ]);
     expect(subject.registry.get(subject.menu)).toMatchObject({
       running: undefined,
-      result: { title: 'Push', type: 'success' },
+      result: { title: 'Pushed', type: 'success' },
       retryAction: undefined,
     });
   } finally {
@@ -269,8 +268,8 @@ it('keeps a running Fetch, with Check outcome, after the menu is closed and reop
     expect(shown.actions.pull.blocker).toBe('A Git action is in progress.');
     state = 'succeeded';
     expect(await subject.checkOutcome()).toEqual({
-      title: 'Fetch',
-      description: 'Git finished.',
+      title: 'Fetched',
+      description: 'From `origin/main`',
       type: 'success',
     });
     expect(subject.reads).toHaveLength(1);

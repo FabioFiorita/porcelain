@@ -266,7 +266,7 @@ export const checkNetworkMenuOutcome = Atom.family((selection: Selection) =>
         });
         return outcome();
       }
-      yield* recoverNetworkAction(controls, commands.value, action);
+      yield* recoverNetworkAction(controls, commands.value, running.input);
       return outcome();
     }),
     { concurrent: true },

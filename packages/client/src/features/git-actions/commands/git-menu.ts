@@ -2,10 +2,9 @@ import type { gitActionCommands } from './git-action-controller.ts';
 import { Cause, Effect, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { ReadGitStatusResponse } from '@porcelain/contracts/changes';
-import type { ActionInput } from '../rules/git-action.ts';
 import type { GitNotice } from '../rules/feedback.ts';
 import type { GitActionStatus } from '../rules/status.ts';
-import type { NetworkAction } from '../rules/network.ts';
+import type { NetworkAction, NetworkInput } from '../rules/network.ts';
 import { expectationFor, gitErrorMessage } from '../rules/feedback.ts';
 import {
   networkTitle,
@@ -69,7 +68,7 @@ export const runNetworkAction = Effect.fn('GitMenu.runNetwork')(
       return;
     }
     const { looked } = target;
-    const input: ActionInput = yield* Effect.try({
+    const input: NetworkInput = yield* Effect.try({
       try: () =>
         networkInput(
           next,
@@ -87,7 +86,7 @@ export const runNetworkAction = Effect.fn('GitMenu.runNetwork')(
         ),
       () => Effect.sync(() => menu.onProgress(false)),
     );
-    notify(networkNotice(next, receipt));
+    notify(networkNotice(input, receipt, looked.branch));
   },
   (effect, menu, _runner, next) =>
     effect.pipe(
@@ -107,12 +106,12 @@ export const recoverNetworkAction = Effect.fn('GitMenu.recoverNetwork')(
   function* (
     menu: GitMenuControls,
     runner: Pick<ReturnType<typeof gitActionCommands>, 'recover'>,
-    action: NetworkAction,
+    input: NetworkInput,
   ) {
     const receipt = yield* runner.recover();
-    menu.onResult(networkNotice(action, receipt));
+    menu.onResult(networkNotice(input, receipt));
   },
-  (effect, menu, _runner, action) =>
+  (effect, menu, _runner, { action }) =>
     effect.pipe(
       Effect.catch((error) =>
         Effect.sync(() =>

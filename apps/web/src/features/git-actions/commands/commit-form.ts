@@ -40,6 +40,7 @@ function useCommitFormState(
     status,
     action = 'commit',
     onBusy,
+    onDone,
     onLookAgain,
     initialMessage = '',
     lastCommitMessage = '',
@@ -189,6 +190,7 @@ function useCommitFormState(
     scope,
     status,
     onBusy,
+    onDone,
     onLookAgain: onLookAgain
       ? Effect.tryPromise({
           try: onLookAgain,

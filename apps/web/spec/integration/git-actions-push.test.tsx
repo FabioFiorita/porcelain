@@ -80,3 +80,43 @@ test('a lost Push response offers Check outcome and reads the existing receipt w
   live.restore();
   await userEvent.keyboard('{Escape}');
 });
+
+test('a new branch pushes, then pushes again after another commit, and Pull is available from the first push', async ({
+  workspace,
+  repo,
+  projectHome,
+  server,
+}) => {
+  const branch = 'journey-push';
+  await repo.commit('Commit the sample change first');
+  await repo.branch(branch);
+  await repo.switch(branch);
+  await repo.remote('origin', await projectHome.repository('journey-remote'));
+  await expect
+    .poll(async () => (await server.gitStatus()).branch?.name)
+    .toBe(branch);
+  const menu = workspace.getByRole('button', {
+    name: 'Git actions',
+    exact: true,
+  });
+  await menu.click();
+  await workspace.getByRole('menuitem', { name: /^Push/ }).click();
+  await expect
+    .element(workspace.getByText('Pushed', { exact: true }))
+    .toBeVisible();
+  await menu.click();
+  await expect
+    .element(workspace.getByRole('menuitem', { name: /^Pull/ }))
+    .not.toHaveAttribute('aria-disabled', 'true');
+  await userEvent.keyboard('{Escape}');
+
+  await repo.write(repo.readme.path, 'Second push\n');
+  await repo.commit('Second');
+  await workspace.getByRole('button', { name: 'Push', exact: true }).click();
+  await expect
+    .element(workspace.getByText('Pushed 1 commit', { exact: true }))
+    .toBeVisible();
+  await expect
+    .poll(async () => (await server.gitStatus()).branch)
+    .toMatchObject({ upstream: `origin/${branch}`, ahead: 0, behind: 0 });
+});

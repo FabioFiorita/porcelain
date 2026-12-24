@@ -1,4 +1,3 @@
-import { userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
 
 const stale =
@@ -50,15 +49,11 @@ test('a draft the worktree moved past is refused, and after looking again the di
     .element(dialog.getByText(stale, { exact: true }))
     .not.toBeInTheDocument();
   await commit.click();
-  await expect
-    .element(dialog.getByText('succeeded', { exact: true }))
-    .toBeVisible();
+  await expect.element(dialog).not.toBeInTheDocument();
   await expect
     .poll(async () => (await server.commits()).commits[0]?.subject)
     .toBe(drafted);
   await expect.poll(async () => (await server.changes()).changes).toEqual([]);
-  await userEvent.keyboard('{Escape}');
-  await expect.element(dialog).not.toBeInTheDocument();
 });
 
 test('a draft of content that changed after the dialog opened is flagged at once, and looking again lets it commit', async ({
@@ -102,9 +97,7 @@ test('a draft of content that changed after the dialog opened is flagged at once
     .element(dialog.getByText(stale, { exact: true }))
     .not.toBeInTheDocument();
   await commit.click();
-  await expect
-    .element(dialog.getByText('succeeded', { exact: true }))
-    .toBeVisible();
+  await expect.element(dialog).not.toBeInTheDocument();
   await expect
     .poll(async () => (await server.commits()).commits[0]?.subject)
     .toBe(drafted);
@@ -112,8 +105,6 @@ test('a draft of content that changed after the dialog opened is flagged at once
     .poll(async () => (await server.text(repo.readme.path)).text)
     .toBe('Changed before the draft\n');
   await expect.poll(async () => (await server.changes()).changes).toEqual([]);
-  await userEvent.keyboard('{Escape}');
-  await expect.element(dialog).not.toBeInTheDocument();
 });
 
 test('when the file of a later group changes after the groups were drafted, looking again after its refusal flags the remaining groups as stale', async ({

@@ -1,19 +1,25 @@
 import type { ReadGitStatusResponse } from '@porcelain/contracts/changes';
 import type { ActionInput, Receipt } from './git-action.ts';
-import { receiptWords, type GitNotice } from './feedback.ts';
+import { doneNotice } from './done-notice.ts';
+import { receiptFailed, receiptWords, type GitNotice } from './feedback.ts';
 import { sharedStashes } from './discarded.ts';
 import {
+  UNLINKED_BRANCH,
   branchStatus,
   type GitActionStatus,
   type primaryGitAction,
 } from './status.ts';
 
 export type NetworkAction = 'fetch' | 'pull' | 'push';
+export type NetworkInput = Extract<ActionInput, { action: NetworkAction }>;
 type LookedBranch = ReadGitStatusResponse['branch'];
 
 export function isNetworkAction(action: string): action is NetworkAction {
   return action === 'fetch' || action === 'pull' || action === 'push';
 }
+
+export const isNetworkInput = (input: ActionInput): input is NetworkInput =>
+  isNetworkAction(input.action);
 
 type BranchTarget =
   | { name?: string | null | undefined; upstream?: string | null | undefined }
@@ -46,12 +52,12 @@ export function networkInput(
   action: NetworkAction,
   branch: LookedBranch,
   strategy: 'merge' | 'rebase',
-): ActionInput {
+): NetworkInput {
   if (!branch?.name)
     throw new Error('Check out a branch before using the remote.');
   if (action === 'fetch' || action === 'pull') {
     if (!branch?.upstream || !branch.remoteName || !branch.sourceRef)
-      throw new Error('Configure an upstream branch first.');
+      throw new Error(UNLINKED_BRANCH);
     const remotePrefix = `${branch.remoteName}/`;
     if (
       !branch.upstream.startsWith(remotePrefix) ||
@@ -88,10 +94,12 @@ export const networkTitle = (action: NetworkAction) =>
   action === 'fetch' ? 'Fetch' : action === 'pull' ? 'Pull' : 'Push';
 
 export function networkNotice(
-  action: NetworkAction,
+  input: NetworkInput,
   receipt: Receipt,
+  branch?: GitActionStatus['branch'],
 ): GitNotice {
-  const label = networkTitle(action);
+  if (!receiptFailed(receipt)) return doneNotice(input, receipt.state, branch);
+  const label = networkTitle(input.action);
   const title =
     receipt.state === 'interrupted'
       ? `${label} outcome not confirmed`
@@ -101,18 +109,11 @@ export function networkNotice(
           ? receipt.reason === 'GIT_REJECTED'
             ? `${label} failed`
             : `${label} did not run`
-          : receipt.state === 'running'
-            ? `${label} in progress`
-            : label;
+          : `${label} in progress`;
   return {
     title,
     description: receiptWords(receipt),
-    type:
-      receipt.state === 'succeeded' || receipt.state === 'no-change'
-        ? 'success'
-        : receipt.state === 'running'
-          ? 'info'
-          : 'error',
+    type: receipt.state === 'running' ? 'info' : 'error',
   };
 }
 

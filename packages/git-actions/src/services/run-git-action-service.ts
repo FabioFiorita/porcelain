@@ -69,6 +69,7 @@ export class RunGitActionService extends Context.Service<
         return {
           state: 'rejected',
           reason: 'CHANGED_SINCE_LOOKED',
+          message: 'The files changed after you looked at them.',
           refreshRequired: false,
         };
       }

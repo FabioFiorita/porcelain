@@ -42,7 +42,7 @@ const stateWords: Record<Receipt['state'], string> = {
 };
 
 const reasonWords: Record<NonNullable<Receipt['reason']>, string> = {
-  CHANGED_SINCE_LOOKED: 'The files changed after you looked at them.',
+  CHANGED_SINCE_LOOKED: 'The worktree changed after you looked at it.',
   STALE_PREPARATION: 'The worktree changed while Git was preparing this.',
   REQUEST_MISMATCH: 'The request no longer matches the worktree.',
   CHECKOUT_BUSY:
@@ -65,7 +65,7 @@ function stashRefusal(receipt: Receipt) {
     case 'CHECKOUT_BUSY':
       return 'Git cannot change this checkout right now; finish any operation in progress and try again.';
     case 'CHANGED_SINCE_LOOKED':
-      return changedSinceLookedText([]);
+      return receipt.message ?? changedSinceLookedText([]);
     case 'TOO_MANY_CHANGES':
       return UNLISTED_CHANGES_WORDS;
     default:

@@ -1,6 +1,6 @@
 # git-actions.stash
 
-Stashing sets the changes aside and popping the stash brings them back and drops it; popping over a file changed since is refused with a plain explanation, and the stash is kept. If a file changes while the Pop dialog is open, submitting is refused with one line naming it ("<file> changed after this was read. Look again before trying.") and Look again is the only action. A stash dialog opened again starts fresh, without the previous run's outcome.
+Stashing sets the changes aside and popping the stash brings them back and drops it. The dialog closes when Git is done and a notice names the stash. Popping over a file changed since is refused with a plain explanation, and the stash is kept. If a file changes while the Pop dialog is open, submitting is refused with one line naming it ("<file> changed after this was read. Look again before trying.") and Look again is the only action. A stash dialog opened again starts fresh, without the previous run's outcome.
 
 ## How to get to it (user POV)
 
@@ -20,7 +20,7 @@ Read stash message, disappearance and restored README after pop. On refused pop,
 ## Gotchas
 
 - The menuitem names start with the label and continue with the description, so address them by `/^Stash changes/` and `/^Pop stash/`. While a dialog is open the page behind it is hidden from the accessibility tree, so button "Stash changes" or "Pop stash" resolves to the dialog's button only.
-- Escape closes the dialog only after the action settled.
+- Escape closes the dialog only while no action is running; a refusal or a conflict keeps it open.
 
 - A refused pop leaves a stash and a modified README.md; reset with `git -C "$REPO" checkout README.md && git -C "$REPO" stash pop`, or start a fresh instance.
 - A reopened dialog shows an earlier outcome only while that action is still running or unconfirmed (then with "Check outcome"); a settled one is not shown again.

@@ -16,6 +16,7 @@ export {
   receiptWords,
   type GitNotice,
 } from './feedback.ts';
+export { doneNotice } from './done-notice.ts';
 export {
   branchStatus,
   gitActionBlocker,

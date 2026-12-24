@@ -9,7 +9,7 @@ export const readUpstreamOid = Effect.fn('Git.readUpstreamOid')(function* (
 ) {
   const output = yield* runInspection(
     checkout,
-    ['rev-parse', '--verify', `${upstream}^{commit}`],
+    ['for-each-ref', '--format=%(objectname)', upstream],
     limits,
     { maxBytes: limits.inspection.upstreamOidBytes },
   );

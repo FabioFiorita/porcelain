@@ -518,6 +518,10 @@ export function GitButton({
               status={openedStatus ?? status}
               current={status}
               onBusy={setBusy}
+              onDone={(notice) => {
+                setAction(null);
+                showNotice(notice);
+              }}
               onLookAgain={menu.lookAgain}
             />
           </DialogContent>

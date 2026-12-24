@@ -355,6 +355,119 @@ test('a push after the upstream moved is rejected, while a fetch and a pull go a
   ).toMatchObject({ state: 'no-change' });
 });
 
+async function pushAsShown(session: Session) {
+  const { branch } = await read(session, {
+    method: 'GET',
+    path: gitPath(session, '/status'),
+  });
+  const shown = record(branch);
+  const body = await action(
+    session,
+    {
+      action: 'push',
+      remoteName: shown.remoteName ?? 'origin',
+      destinationRef: shown.sourceRef ?? `refs/heads/${String(shown.name)}`,
+      allowCreate: !shown.upstream,
+    },
+    { upstreamOid: shown.upstreamOid ?? null },
+  );
+  expect((await session.send(run(session, body))).status).toBe(202);
+  return (await settledReceipt(session, body.requestId)).receipt;
+}
+
+async function emptyRemote(session: Session, name: string) {
+  const remote = `${session.projectHome}/${name}.git`;
+  await session.git('init', '--bare', remote);
+  if ((await session.git('remote')).includes('origin'))
+    await session.git('remote', 'remove', 'origin');
+  await session.git('remote', 'add', 'origin', remote);
+}
+
+async function commitNote(session: Session, text: string) {
+  await session.writeFile('note.txt', text);
+  await session.git('add', 'note.txt');
+  await session.git('commit', '-m', text);
+}
+
+const linkOf = async (session: Session) =>
+  (
+    await session.git(
+      'for-each-ref',
+      '--format=%(upstream:short)',
+      `refs/heads/${session.fixture.branch}`,
+    )
+  ).trim();
+
+test('a new branch pushes twice, and the first push links it so Pull works', async ({
+  session,
+}) => {
+  await emptyRemote(session, 'twice');
+  const branch = session.fixture.branch;
+  expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
+  expect(await linkOf(session)).toBe(`origin/${branch}`);
+  await commitNote(session, 'Second');
+  expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
+  expect((await session.git('rev-parse', `origin/${branch}`)).trim()).toBe(
+    await head(session),
+  );
+});
+
+test('a branch pushed without a link is linked by its next push, even with nothing new', async ({
+  session,
+}) => {
+  await emptyRemote(session, 'unlinked');
+  const branch = session.fixture.branch;
+  await session.git('push', 'origin', branch);
+  expect(await linkOf(session)).toBe('');
+  expect(await pushAsShown(session)).toMatchObject({ state: 'no-change' });
+  expect(await linkOf(session)).toBe(`origin/${branch}`);
+});
+
+test('a developer who turned linking off keeps an unlinked branch that still pushes', async ({
+  session,
+}) => {
+  await emptyRemote(session, 'turned-off');
+  await session.git('config', 'push.autoSetupRemote', 'false');
+  expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
+  await commitNote(session, 'Second without a link');
+  expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
+  expect(await linkOf(session)).toBe('');
+  await session.git('config', '--unset', 'push.autoSetupRemote');
+});
+
+test('an unlinked branch that fell behind is refused by name and linked, so Pull can follow', async ({
+  session,
+}) => {
+  await emptyRemote(session, 'behind');
+  const branch = session.fixture.branch;
+  const first = await head(session);
+  await commitNote(session, 'From a colleague');
+  await session.git('push', 'origin', branch);
+  await session.git('reset', '--hard', first);
+  await session.git('update-ref', `refs/remotes/origin/${branch}`, first);
+  await commitNote(session, 'Mine');
+  expect(await pushAsShown(session)).toMatchObject({
+    state: 'rejected',
+    reason: 'NON_FAST_FORWARD',
+    message: 'This branch is behind its remote. Pull before pushing.',
+  });
+  expect(await linkOf(session)).toBe(`origin/${branch}`);
+});
+
+test('a branch deleted on the remote still reads, and a push creates it again', async ({
+  session,
+}) => {
+  await emptyRemote(session, 'deleted');
+  const branch = session.fixture.branch;
+  await pushAsShown(session);
+  await session.git('push', 'origin', '--delete', branch);
+  expect(
+    await read(session, { method: 'GET', path: gitPath(session, '/status') }),
+  ).toMatchObject({ branch: { name: branch, upstream: null } });
+  expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
+  expect(await linkOf(session)).toBe(`origin/${branch}`);
+});
+
 test('pushing to a remote whose URL Porcelain cannot use is rejected as unsupported', async ({
   session,
 }) => {

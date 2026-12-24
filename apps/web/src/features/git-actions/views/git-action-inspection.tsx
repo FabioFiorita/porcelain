@@ -30,7 +30,11 @@ import {
   actionFormInput,
   type FormAction,
 } from '@porcelain/client/git-actions/rules';
-import type { GitAction, GitScope } from '@porcelain/client/git-actions/rules';
+import type {
+  GitAction,
+  GitNotice,
+  GitScope,
+} from '@porcelain/client/git-actions/rules';
 import { gitActionLabel } from '@porcelain/client/git-actions/rules';
 import {
   changedSinceLooked,
@@ -52,6 +56,7 @@ type InspectionFormProps<Action> = {
   action: Action;
   status: GitActionStatus;
   onBusy: (busy: boolean) => void;
+  onDone: (notice: GitNotice) => void;
   onLookAgain?: (() => Promise<void>) | undefined;
 };
 
@@ -62,6 +67,7 @@ export function GitActionInspection({
   status,
   current,
   onBusy,
+  onDone,
   onLookAgain,
 }: {
   scope: GitScope;
@@ -70,6 +76,7 @@ export function GitActionInspection({
   status: GitActionStatus;
   current: GitActionStatus;
   onBusy: (busy: boolean) => void;
+  onDone: (notice: GitNotice) => void;
   onLookAgain?: (() => Promise<void>) | undefined;
 }) {
   if (
@@ -88,6 +95,7 @@ export function GitActionInspection({
         action={entry}
         status={status}
         onBusy={onBusy}
+        onDone={onDone}
         onLookAgain={onLookAgain}
       />
     );
@@ -100,6 +108,7 @@ export function GitActionInspection({
       status={status}
       current={current}
       onBusy={onBusy}
+      onDone={onDone}
       onLookAgain={onLookAgain}
     />
   );
@@ -111,6 +120,7 @@ function CommitActionForm({
   action,
   status,
   onBusy,
+  onDone,
   onLookAgain,
 }: InspectionFormProps<'commit' | 'amend'>) {
   return (
@@ -152,6 +162,7 @@ function CommitActionForm({
             }
             {...(head ? { replacedSubject: head.subject } : {})}
             onBusy={onBusy}
+            onDone={onDone}
             onLookAgain={onLookAgain}
           />
         );
@@ -182,6 +193,7 @@ function StashActionForm({
   status,
   current,
   onBusy,
+  onDone,
   onLookAgain,
 }: InspectionFormProps<FormAction> & { current: GitActionStatus }) {
   return (
@@ -199,6 +211,7 @@ function StashActionForm({
           expectedStatus={status}
           current={current}
           onBusy={onBusy}
+          onDone={onDone}
           onLookAgain={onLookAgain}
         />
       )}
@@ -245,6 +258,7 @@ function ActionForm({
   expectedStatus = status,
   current = status,
   onBusy,
+  onDone,
   onLookAgain,
 }: InspectionFormProps<FormAction> & {
   expectedStatus?: GitActionStatus;
@@ -259,11 +273,14 @@ function ActionForm({
   const writeBlock = useWorkspaceWriteBlock(context);
   const git = useActionForm(scope, action, context, {
     expectedStatus,
+    branch,
     onBusy,
+    onDone,
     onLookAgain,
   });
   const { busy, uncertain, outcome, error } = git;
   const stale = Boolean(outcome && changedSinceLooked(outcome));
+  const moved = stale ? changedSinceLookedPaths(expectedStatus, current) : [];
   return (
     <form
       className="flex min-w-0 flex-col gap-4"
@@ -347,9 +364,9 @@ function ActionForm({
       </fieldset>
       {stale ? (
         <p role="alert" className="text-sm">
-          {changedSinceLookedText(
-            changedSinceLookedPaths(expectedStatus, current),
-          )}
+          {outcome && moved.length === 0
+            ? receiptWords(outcome)
+            : changedSinceLookedText(moved)}
         </p>
       ) : (
         <ActionOutcome outcome={outcome} />
@@ -397,14 +414,7 @@ function ActionOutcome({ outcome }: { outcome: FormOutcome }) {
     return <GitActionError text={receiptWords(outcome)} />;
   return (
     <p role="status" className="text-sm">
-      {outcome.state}
-      {outcomeDetail(outcome)}
+      {receiptWords(outcome)}
     </p>
   );
-}
-
-function outcomeDetail({ message, reason }: NonNullable<FormOutcome>) {
-  if (message) return `: ${message}`;
-  if (reason) return `: ${reason.replaceAll('_', ' ').toLowerCase()}`;
-  return '';
 }

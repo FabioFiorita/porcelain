@@ -45,7 +45,7 @@ it('preserves upstream and worktree blockers with default pull settings', () => 
       },
       undefined,
     ),
-  ).toBe('No upstream branch to pull from.');
+  ).toBe('This branch is not linked to a remote branch yet. Pushing links it.');
   expect(
     networkActionBlocker(
       'fetch',

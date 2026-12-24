@@ -1,6 +1,8 @@
 # git-actions.push
 
-Pushing a branch without an upstream to a remote whose URL Porcelain cannot use is refused with how to change it, in the Git button's box, which keeps the reason until closed instead of a passing toast; Pull stays unavailable and the branch gains no upstream.
+The first push of a branch links it to its remote copy, so Pull, Fetch and the next push work. The link is left alone when the developer set one, chose another push remote (`remote.pushDefault`, `branch.<name>.pushRemote`) or turned `push.autoSetupRemote` off. A branch that was pushed without a link gets one on its next push, even when there is nothing new. A notice says how many commits went where.
+
+Pushing to a remote whose URL Porcelain cannot use is refused with how to change it, in the Git button's box, which keeps the reason until closed instead of a passing toast; Pull stays unavailable and the branch gains no upstream.
 
 ## How to get to it (user POV)
 
@@ -21,11 +23,13 @@ git -C "$REPO" remote add origin git://127.0.0.1:9/remote.git
 
 `git-actions-push.test.tsx` checks that Pull is unavailable, that Push is refused with its reason until Escape, and that a lost response offers Check outcome without pushing again.
 
-Not in the test: "Push did not run" is still there after about 6 seconds, longer than a toast lasts. Pull's reason reads "No upstream branch to pull from."
+Not in the test: "Push did not run" is still there after about 6 seconds, longer than a toast lasts. Pull's reason reads "This branch is not linked to a remote branch yet. Pushing links it."
 
 ### Observable proof
 
-Push did not run stays until Escape; no upstream is configured. Read `rev-parse --abbrev-ref main@{upstream}` failure and empty `config --get branch.main.remote`; retain action request.
+After a push that worked, `rev-parse --abbrev-ref main@{upstream}` answers `origin/main`; commit again and push again, and the notice reads Pushed 1 commit.
+
+After the refused push, Push did not run stays until Escape; no upstream is configured. Read `rev-parse --abbrev-ref main@{upstream}` failure and empty `config --get branch.main.remote`; retain action request.
 
 ## Gotchas
 
