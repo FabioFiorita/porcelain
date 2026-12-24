@@ -19,6 +19,7 @@ import {
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
+import { arrivingCode } from '@/shared/lib/pending-shape';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { notify } from '@/shared/views/notify';
 import { DiscardButton } from '@/features/git-actions/index';
@@ -623,7 +624,7 @@ function CodeSurface({
   const whitespaceControl =
     expandable && column && !folded ? (
       <Button size="sm" variant="ghost" onClick={toggleWhitespace}>
-        {reading ? (
+        {reading && waiting.length === 0 ? (
           <Spinner aria-hidden="true" data-icon="inline-start" />
         ) : (
           <PilcrowIcon aria-hidden="true" data-icon="inline-start" />
@@ -840,6 +841,7 @@ function CodeSurface({
       )}
       {!folded && entries.length > 0 && (
         <CodeView
+          containerRef={arrivingCode}
           ref={(handle) => {
             if (!handle) return;
             const instance = handle.getInstance();
@@ -1050,6 +1052,9 @@ function CodeSurface({
             ) : null;
           }}
         />
+      )}
+      {!folded && fullHeight && entries.length > 0 && (
+        <PendingFiles paths={waiting} column={column} />
       )}
     </div>
   );

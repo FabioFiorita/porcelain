@@ -19,6 +19,7 @@ import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Atom } from 'effect/reactivity';
 import { useDeferredValue } from 'react';
 import { PREVIOUS_WORKTREE_MS } from '@/config/limits';
+import { cn } from '@/shared/lib/utils';
 
 type Props = Omit<
   ReviewWorkspaceProps,
@@ -59,7 +60,13 @@ export function WorkspaceReview(next: Props) {
           comparesBranch(next.search.entry)
         }
       />
-      <div className="contents" inert={leaving}>
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 flex-col transition-opacity duration-slow',
+          leaving && 'opacity-60 delay-100',
+        )}
+        inert={leaving}
+      >
         <ReviewBoundary
           pending={pending}
           connection={props.context.connection}

@@ -1,5 +1,5 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
-import { useState, type ReactNode } from 'react';
+import { useDeferredValue, useState, type ReactNode } from 'react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
@@ -273,9 +273,12 @@ function useReviewCode(
     useChanges(props.scope, props.context.connection),
     hidden,
   );
-  const result = useHeldWhileHidden(
-    useBranchChanges(props.scope, props.context.connection, props.base).result,
-    hidden,
+  const result = useDeferredValue(
+    useHeldWhileHidden(
+      useBranchChanges(props.scope, props.context.connection, props.base)
+        .result,
+      hidden,
+    ),
   );
   const branch = Option.getOrUndefined(AsyncResult.value(result));
   const sections = reviewCodeSections({

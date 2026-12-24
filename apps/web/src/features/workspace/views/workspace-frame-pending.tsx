@@ -10,10 +10,12 @@ import { surfaceNames } from './review-sidebar';
 export function WorkspaceFramePending({
   search,
   walkthroughTitle,
+  panel = true,
   className,
 }: {
   search?: WorkspaceSearch | undefined;
   walkthroughTitle?: string | undefined;
+  panel?: boolean;
   className?: string;
 }) {
   const { open } = useReviewPanelOpen(walkthroughTitle !== undefined);
@@ -30,7 +32,7 @@ export function WorkspaceFramePending({
           />
         </div>
       </div>
-      {open && desktop && (
+      {panel && open && desktop && (
         <div className="ml-2 flex w-80 shrink-0 flex-col overflow-hidden rounded-paper bg-card shadow-paper">
           <p className="flex h-11 shrink-0 items-center border-b pl-4 text-ui leading-5 font-semibold">
             {surfaceNames()[surface]}

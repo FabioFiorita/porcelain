@@ -20,7 +20,7 @@ export function WorkspacePending() {
           <PendingFileRows count={12} />
         </PendingShape>
       )}
-      <WorkspaceFramePending />
+      <WorkspaceFramePending panel={false} />
     </div>
   );
 }

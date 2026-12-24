@@ -31,9 +31,12 @@ import {
   useWorktreeChoices,
 } from '@/features/projects/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { useFileNavigationState, useQuickOpenQuery } from '../store';
+import { useFileNavigationState } from '../store';
 
-type WorktreeChoices = ReturnType<typeof useWorktreeChoices>;
+type WorktreeChoices = readonly (Omit<
+  ReturnType<typeof useWorktreeChoices>[number],
+  'open'
+> & { open: () => void })[];
 
 const FILES_BEFORE_WORKTREES = 5;
 
@@ -59,7 +62,7 @@ export function FilesQuickOpen(props: Props) {
 }
 
 function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
-  const { query, setQuery, select } = useQuickOpenActions(
+  const { query, setQuery, select, leave } = useQuickOpenActions(
     onOpen,
     quickOpenOperations,
   );
@@ -76,7 +79,15 @@ function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
     `${connection.environmentId}:${scope.projectId}:${scope.worktreeId}`,
   );
   const showHidden = navigation.state.showHidden;
-  const worktrees = useWorktreeChoices(query, scope.worktreeId);
+  const worktrees = useWorktreeChoices(query, scope.worktreeId).map(
+    (choice) => ({
+      ...choice,
+      open: () => {
+        leave();
+        choice.open();
+      },
+    }),
+  );
   return (
     <Command
       ref={bindPopup}
@@ -280,7 +291,6 @@ function QuickOpenSearch({
 }
 
 function QuickOpenWorktrees({ worktrees }: { worktrees: WorktreeChoices }) {
-  const { setQuery } = useQuickOpenQuery();
   return worktrees.map(({ key, title, place, open }) => (
     <TruncatedText
       key={key}
@@ -290,11 +300,7 @@ function QuickOpenWorktrees({ worktrees }: { worktrees: WorktreeChoices }) {
         <CommandItem
           value={key}
           aria-label={`Worktree ${title}, ${place}`}
-          onSelect={() => {
-            quickOpenOperations.close();
-            setQuery('');
-            open();
-          }}
+          onSelect={open}
         >
           <FolderGitIcon className="text-muted-foreground" />
           {label}

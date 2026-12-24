@@ -16,7 +16,7 @@ export function PendingFiles({
 }) {
   if (paths.length === 0) return null;
   return (
-    <PendingShape label="Loading review" className="w-full flex-1">
+    <PendingShape code label="Loading review" className="w-full flex-1">
       {column ? (
         <div className="flex flex-col gap-3 pt-3">
           {[...new Set(paths)].slice(0, CARDS).map((path, index) => (

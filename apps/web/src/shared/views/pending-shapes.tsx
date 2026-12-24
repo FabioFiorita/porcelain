@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
-import { pendingShape } from '@/shared/lib/pending-shape';
+import { pendingCode, pendingShape } from '@/shared/lib/pending-shape';
 import { TruncatedText } from '@/shared/views/truncated-text';
 
 const NAMES = [104, 148, 92, 126, 170, 84, 138, 112, 156, 98];
@@ -24,16 +24,18 @@ const LINES = [
 
 export function PendingShape({
   label,
+  code = false,
   className,
   children,
 }: {
   label: string;
+  code?: boolean;
   className?: string | undefined;
   children: ReactNode;
 }) {
   return (
     <div
-      ref={pendingShape}
+      ref={code ? pendingCode : pendingShape}
       role="status"
       aria-label={label}
       className={cn('pending-shape min-h-0 min-w-0 overflow-hidden', className)}

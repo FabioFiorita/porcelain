@@ -35,7 +35,10 @@ export function WalkthroughStanding({
   );
   const standing = walkthroughStanding({ pull, review });
   if (!standing) return null;
-  const { label, icon, quiet, pullState: state } = standing;
+  const { label, icon, quiet } = standing;
+  const settling =
+    pull?.detail?.state === 'open' && !pull.status && !pull.statusUnread;
+  const state = settling ? undefined : standing.pullState;
   return (
     <div
       role="status"
