@@ -194,8 +194,15 @@ const porcelainCollectGarbage: BrowserCommand<[], void> = (context) =>
 const porcelainPressPageCorner: BrowserCommand<[], void> = (context) =>
   context.iframe.locator('body').click({ position: { x: 8, y: 8 } });
 
-const porcelainPressGutterUtility: BrowserCommand<[], void> = (context) =>
-  context.iframe.locator('[data-utility-button]').first().click();
+const porcelainPressGutterUtility: BrowserCommand<[], boolean> = (context) =>
+  context.iframe
+    .locator('[data-utility-button]')
+    .first()
+    .click({ timeout: 500 })
+    .then(
+      () => true,
+      () => false,
+    );
 
 const porcelainAllowClipboardRead: BrowserCommand<[], void> = async (
   context,
