@@ -12,7 +12,6 @@ import {
   type ReadFileAssetInput,
   type ReadFileAssetResult,
 } from '../models/preview.ts';
-import type { FileRead } from '../models/file.ts';
 import { FileReader, StoredFileReader } from '../ports/file.ts';
 import { assetMediaType } from '../rules/asset-media-type.ts';
 

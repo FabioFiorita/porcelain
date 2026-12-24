@@ -14,10 +14,7 @@ import {
   type CaptureCommitDraftInput,
   type CaptureCommitDraftResult,
 } from '../models/commit-draft.ts';
-import {
-  type CommitDraftEvidence,
-  type CommitDraftUntrackedContent,
-} from '../models/commit-draft-evidence.ts';
+import { type CommitDraftUntrackedContent } from '../models/commit-draft-evidence.ts';
 import { type FingerprintedFile } from '../models/git-action-expectation.ts';
 import { changedPaths } from '../rules/changed-paths.ts';
 import { untrackedEvidence } from '../rules/untracked-evidence.ts';

@@ -42,8 +42,6 @@ export type CheckProjectResult = RegisteredProject;
 
 export type ForgetProjectRecordsInput = ProjectKey;
 
-export type ListRegisteredProjectsResult = Inventory;
-
 export type ProjectRepository = {
   commonDirectory: string;
   repositoryIdentity: string;

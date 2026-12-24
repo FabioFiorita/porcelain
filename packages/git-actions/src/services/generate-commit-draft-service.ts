@@ -10,7 +10,6 @@ import { CommitToolMissingError } from '../errors/commit-tool-missing-error.ts';
 import { UnsupportedCommitModelError } from '../errors/unsupported-commit-model-error.ts';
 import type {
   CommitDraftGeneration,
-  CommitGroup,
   GenerateCommitDraftInput,
   GenerateCommitDraftResult,
 } from '../models/commit-draft.ts';
