@@ -1343,6 +1343,64 @@ export const webRules = {
       };
     },
   },
+  'web-no-side-accents': {
+    create(context) {
+      const path = webPath(context);
+      if (
+        !path.startsWith(webSource) ||
+        path.startsWith(`${webSource}features/walkthroughs/`)
+      )
+        return {};
+      const thick = /^border-[lrse]-(?:[2-9]|\d{2,}|\[)/;
+      const coloured =
+        /^border-[lrse]-(?!\d|\[|(?:border|input|control|transparent)\b)/;
+      const line = /^border-[lrse]$/;
+      const colour =
+        /^border-(?:\(|\[|(?!(?:[xytblrse]|border|input|control|solid|dashed|dotted|double|none|collapse|separate|spacing)\b)[a-z])/;
+      const inset = /^shadow-\[inset_-?[1-9]\d*px_0(?:px)?_/;
+      const check = (node, text) => {
+        if (typeof text !== 'string') return;
+        const tokens = text
+          .split(/[\s"'`{}]+/)
+          .map((token) =>
+            token.replace(/^.*:(?=!?-?[a-z])/, '').replace(/^!|!$/g, ''),
+          );
+        const bar =
+          !path.startsWith(`${webSource}components/ui/`) &&
+          tokens.includes('absolute') &&
+          tokens.some((token) =>
+            /^(?:left|right|start|end|inset-x)-0$/.test(token),
+          ) &&
+          tokens.some((token) => /^(?:inset-y|top|inset)-/.test(token)) &&
+          tokens.some((token) => /^w-(?:0\.5|1|\[[1-4]px\])$/.test(token)) &&
+          tokens.some((token) =>
+            /^bg-(?!border\b|input\b|control\b|transparent\b)/.test(token),
+          );
+        const accent =
+          bar ||
+          tokens.some(
+            (token) =>
+              thick.test(token) || coloured.test(token) || inset.test(token),
+          ) ||
+          (tokens.some((token) => line.test(token)) &&
+            tokens.some((token) => colour.test(token)));
+        if (accent)
+          context.report({
+            node,
+            message:
+              'Mark a note, quote, card or selected row with a tinted background, a thin border on all sides or an icon that shows a real state, because a thick or coloured line on one side reads as a generated page. A plain border-l or border-r still divides panes, joins buttons and guides a tree.',
+          });
+      };
+      return {
+        Literal(node) {
+          check(node, node.value);
+        },
+        TemplateElement(node) {
+          check(node, node.value.raw);
+        },
+      };
+    },
+  },
   'web-shadcn-wrapper': {
     create(context) {
       if (!inWeb(webPath(context))) return {};

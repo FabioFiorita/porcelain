@@ -444,7 +444,7 @@ export function checkLogHeading(
   excerpt: Extract<ReadCheckLogResponse, { kind: 'available' }>['excerpt'],
   step: number,
 ) {
-  return `${excerpt.source === 'step' ? `Step ${step}` : 'End of the job log'} · ${excerpt.omitted > 0 ? 'last ' : ''}${excerpt.lines.length} lines`;
+  return `${excerpt.source === 'step' ? `Step ${step}` : 'End of the job log'}, ${excerpt.omitted > 0 ? 'last ' : ''}${excerpt.lines.length} lines`;
 }
 
 export function toggledKey<K>(current: ReadonlySet<K>, key: K): ReadonlySet<K> {

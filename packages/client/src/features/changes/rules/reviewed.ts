@@ -163,7 +163,7 @@ export function markAllPlan(entries: readonly ReviewableItem[]) {
   const unmarking = eligible.length === 0 && reviewed.length > 0;
   const completeLabel =
     unavailable > 0
-      ? `${fingerprintable.length} reviewed · ${unavailable} unavailable`
+      ? `${fingerprintable.length} reviewed, ${unavailable} unavailable`
       : 'All reviewed';
   const settled =
     fingerprintable.length === 0

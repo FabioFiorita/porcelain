@@ -47,7 +47,7 @@ On tablets with at least 700 units of content width the list stays beside the st
 ## How to get to it (user POV)
 
 - The Walkthrough tab of the selected worktree. With no run yet it shows one bordered bar, "Changes to review" with its scope ("1 commit · 1 file since main · 2 uncommitted", only the parts that exist), the writer button and Write walkthrough, over a "Branch" and an "Uncommitted" section (each only when it has files): All changes with its count, then each changed file, opening its diff. With no change since the base and no run it shows the one line "No changes to review." with a Files button. A Walkthrough saved in an older format counts as not written.
-- The writer button (for example "Claude / Opus 5.6 · medium") opens [the writer sheet](reviews.walkthrough-writer.md); the next Write, Update or Try again uses its choice.
+- The writer button (for example "Claude / Opus 5.6, medium") opens [the writer sheet](reviews.walkthrough-writer.md); the next Write, Update or Try again uses its choice.
 - See every changed file opens [All changes](reviews.all-changes.md) on Branch. Merge #N pushes the merge sheet (`/merge-pull-request`), Open #N the [pull request](reviews.pull-request.md). Native Back returns to the same place on the page.
 
 ## Driving it with agent-device

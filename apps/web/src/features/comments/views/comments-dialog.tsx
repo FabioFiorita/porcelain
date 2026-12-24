@@ -132,7 +132,7 @@ function ReviewStep({
     <>
       <DialogHeader>
         <StepTitle arrived={arrived}>
-          Review on #{preview.pullRequest.number} · {preview.pullRequest.title}
+          Review on #{preview.pullRequest.number}: {preview.pullRequest.title}
         </StepTitle>
         {comments > 0 && (
           <DialogDescription>
@@ -180,7 +180,7 @@ function ReviewStep({
         {preview.inline.length > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="text-caption font-medium text-muted-foreground">
-              On their lines · {preview.inline.length}
+              On their lines ({preview.inline.length})
             </h3>
             <ul className="flex flex-col gap-3">
               {preview.inline.map((comment) => (
@@ -197,7 +197,7 @@ function ReviewStep({
         {preview.general.length > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="text-caption font-medium text-muted-foreground">
-              In the review body · {preview.general.length}
+              In the review body ({preview.general.length})
             </h3>
             <ul className="flex flex-col gap-3">
               {preview.general.map((comment) => (
@@ -275,7 +275,7 @@ function PublishStep({
         <StepTitle arrived={arrived}>
           {count === 0
             ? 'Review'
-            : `Publish review · ${count === 1 ? '1 comment' : `${count} comments`}`}
+            : `Publish review of ${count === 1 ? '1 comment' : `${count} comments`}`}
         </StepTitle>
       </DialogHeader>
       <ul className="flex flex-col rounded-lg border">
@@ -360,7 +360,7 @@ function ListStep({
     <>
       <DialogHeader>
         <StepTitle arrived={arrived}>
-          Comments{open.length > 0 ? ` · ${open.length}` : ''}
+          Comments{open.length > 0 ? ` (${open.length})` : ''}
         </StepTitle>
         {view && (
           <DialogDescription>
@@ -397,7 +397,7 @@ function ListStep({
         {posted.length > 0 && (
           <details className="mt-2 text-ui">
             <summary className="cursor-default text-caption text-muted-foreground">
-              Posted · {posted.length}
+              Posted ({posted.length})
             </summary>
             <div className="mt-2 flex flex-col gap-2">
               {posted.map((comment) => (

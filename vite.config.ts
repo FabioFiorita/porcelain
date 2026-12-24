@@ -84,6 +84,7 @@ export default {
       'porcelain/web-shadcn-wrapper': 'error',
       'porcelain/web-truncated-text': 'error',
       'porcelain/web-design-tokens': 'error',
+      'porcelain/web-no-side-accents': 'error',
       'porcelain/web-selection-keeps-weight': 'error',
       'porcelain/web-motion-tokens': 'error',
       'porcelain/web-journey-imports': 'error',

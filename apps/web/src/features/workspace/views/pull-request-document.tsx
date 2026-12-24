@@ -47,7 +47,7 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { atomRegistry } from '@/shared/store';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import type { DocumentRef } from '../rules/documents';
-import { Dot, PullStatePill } from './pull-request-parts';
+import { PullStatePill } from './pull-request-parts';
 import {
   checkRowSelector,
   PullRequestChecks,
@@ -180,7 +180,6 @@ export function PullRequestDocument({
             <h2>Description</h2>
             <div className="ml-auto flex min-w-0 items-center gap-1.5 font-normal">
               {pull.author && <TruncatedText text={`by ${pull.author}`} />}
-              {pull.author && pull.createdAt && <Dot />}
               {pull.createdAt && (
                 <time dateTime={pull.createdAt}>
                   <TimeAgo time={pull.createdAt} />
@@ -311,13 +310,7 @@ function PullRequestActions({
 
 function MetaItem({ children }: { children: ReactNode }) {
   return (
-    <span className="relative flex max-w-full min-w-0 items-center gap-2.5 pl-6">
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 flex w-6 items-center justify-center"
-      >
-        ·
-      </span>
+    <span className="flex max-w-full min-w-0 items-center gap-2.5">
       {children}
     </span>
   );
@@ -335,10 +328,7 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
         />
         <span className="shrink-0">Pull request</span>
         {repository && (
-          <>
-            <Dot />
-            <TruncatedText text={repository} />
-          </>
+          <TruncatedText text={repository} className="font-normal" />
         )}
       </div>
       <h1 className="mt-3 text-4xl leading-10 font-semibold tracking-pr-title wrap-anywhere">
@@ -346,7 +336,7 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
         {pull.title}
       </h1>
       <div className="mt-3.5 min-w-0 overflow-hidden">
-        <div className="-ml-6 flex min-w-0 flex-wrap items-center gap-y-2 text-ui leading-5 text-muted-foreground">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-ui leading-5 text-muted-foreground">
           <MetaItem>
             <PullStatePill pull={pull} />
             {pull.author && (
@@ -467,7 +457,7 @@ function PullRequestConversation({
               {comments.length > 0 && (
                 <ol
                   aria-label={`Comments on review by ${item.author ?? 'Unknown author'}`}
-                  className="mt-3 flex min-w-0 flex-col gap-3 border-l pl-3"
+                  className="mt-3 flex min-w-0 flex-col gap-3"
                 >
                   {comments.map((comment) => (
                     <PullRequestTimelineItem
@@ -485,7 +475,7 @@ function PullRequestConversation({
                   </summary>
                   <ol
                     aria-label={`Resolved comments on review by ${item.author ?? 'Unknown author'}`}
-                    className="mt-3 flex min-w-0 flex-col gap-3 border-l pl-3"
+                    className="mt-3 flex min-w-0 flex-col gap-3"
                   >
                     {resolved.map((comment) => (
                       <PullRequestTimelineItem
@@ -586,7 +576,7 @@ function PullRequestTimelineItem({
             </Badge>
           )}
           <span>
-            {!review && item.kind === 'comment' ? 'commented · ' : ''}
+            {!review && item.kind === 'comment' ? 'commented ' : ''}
             <TimeAgo time={item.time} />
           </span>
           <Tooltip>

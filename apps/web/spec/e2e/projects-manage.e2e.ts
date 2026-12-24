@@ -37,7 +37,7 @@ test('project header actions survive filtering and support pointer and keyboard'
   await filter.click();
   await page
     .getByRole('menuitemcheckbox', {
-      name: `${project.name} · ${computer}`,
+      name: `${project.name}, ${computer}`,
       exact: true,
     })
     .click();
@@ -89,7 +89,7 @@ test('project header actions survive filtering and support pointer and keyboard'
   await filter.click();
   await expect(
     page.getByRole('menuitemcheckbox', {
-      name: `${name} · ${computer}`,
+      name: `${name}, ${computer}`,
       exact: true,
     }),
   ).toHaveAttribute('aria-checked', 'true');
@@ -113,7 +113,7 @@ test('the worktree filter stays open while the workspace settles its address', a
       .getByRole('button', { name: 'Filter worktrees', exact: true })
       .click();
     const option = page.getByRole('menuitemcheckbox', {
-      name: `${project.name} · ${computer}`,
+      name: `${project.name}, ${computer}`,
       exact: true,
     });
     await expect(option).toBeVisible();

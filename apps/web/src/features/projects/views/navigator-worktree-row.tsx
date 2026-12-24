@@ -97,20 +97,13 @@ export function NavigatorWorktreeRow({
   const line = (piece: (part: (typeof subtitle)[number]) => ReactNode) => (
     <span
       className={cn(
-        '-mt-1 flex h-5 min-w-0 items-center gap-1 pr-2 pb-1 leading-4',
+        '-mt-1 flex h-5 min-w-0 items-center gap-2.5 pr-2 pb-1 leading-4',
         quiet,
         project ? 'pl-2' : 'pl-3',
       )}
     >
-      {subtitle.map((part, index) => (
-        <Fragment key={part.kind}>
-          {index > 0 && (
-            <span aria-hidden="true" className="shrink-0">
-              ·
-            </span>
-          )}
-          {piece(part)}
-        </Fragment>
+      {subtitle.map((part) => (
+        <Fragment key={part.kind}>{piece(part)}</Fragment>
       ))}
     </span>
   );

@@ -90,7 +90,7 @@ it.each([
     true,
     {
       tone: 'none',
-      label: '2+ checks listed · result incomplete',
+      label: '2+ checks listed, result incomplete',
       short: 'Checks incomplete',
     },
   ],
@@ -186,7 +186,7 @@ it.each([
     undefined,
     {
       tone: 'none',
-      label: '1+ checks listed · result incomplete',
+      label: '1+ checks listed, result incomplete',
       short: 'Checks incomplete',
     },
   ],

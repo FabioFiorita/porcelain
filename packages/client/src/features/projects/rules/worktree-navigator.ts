@@ -299,7 +299,7 @@ export function navigatorFilterSections(
       label: 'Projects',
       options: projects.map((source) => ({
         id: source.key,
-        label: `${source.name} · ${source.environmentName}`,
+        label: `${source.name}, ${source.environmentName}`,
       })),
     },
   ];

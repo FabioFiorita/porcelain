@@ -32,10 +32,9 @@ export function CommentsSummary({ owner }: { owner: CommentOwner }) {
       {count > 0 &&
         row(
           <>
-            {label}
-            <span className="text-muted-foreground">
-              {' '}
-              · {commentSpread(comments)}
+            {label}{' '}
+            <span className="pl-1.5 text-muted-foreground">
+              {commentSpread(comments)}
             </span>
           </>,
           'View comments',

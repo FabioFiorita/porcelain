@@ -12,7 +12,7 @@ Preconditions: [surface baseline](README.md).
 
 Create untracked `search.ts` and `search.spec.ts` in `REPO` before loading. Keep the initial modified README.md, for three changes.
 
-1. Open Review → Changes. Changed files lists search.ts only. Expand Supporting files · 2 files: Tests · 1 file holds search.spec.ts and Docs · 1 file holds README.md. A section with more than eight files starts collapsed.
+1. Open Review → Changes. Changed files lists search.ts only. Expand Supporting files (2 files): Tests (1 file) holds search.spec.ts and Docs (1 file) holds README.md. A section with more than eight files starts collapsed.
 2. Open Code changes: "1 uncommitted code change", search.ts only. Open all supporting files shows "2 uncommitted supporting files", unfolded. Mark all and verify `$C server reviewed-files` contains README.md and search.spec.ts only.
 3. Open All changes: search.ts is first and open; search.spec.ts and README.md follow, folded, the first file of each section labelled with its name. The table above lists the same order.
 4. Delete a committed source file: it moves to a Deleted section after the others. Remove search.ts and its deletion so no code is left: the ordinary list returns, with no group and no Code changes row.

@@ -60,23 +60,22 @@ export function ConnectionHistory({
                 {records.map(({ diagnostic }, index) => (
                   <li
                     key={records.length - index}
-                    className="flex flex-wrap gap-x-2"
+                    className="flex flex-wrap gap-x-3"
                   >
                     <time className="font-mono text-muted-foreground">
                       {new Date(diagnostic.at).toISOString().slice(11, 23)}
                     </time>
-                    <span>
-                      {diagnostic.event}
-                      {'code' in diagnostic &&
-                        diagnostic.code !== undefined &&
-                        ` · ${diagnostic.code}`}
-                      {'reason' in diagnostic &&
-                        diagnostic.reason &&
-                        ` · ${diagnostic.reason}`}
-                      {'retryMs' in diagnostic &&
-                        diagnostic.retryMs !== undefined &&
-                        ` · within ${diagnostic.retryMs} ms`}
-                    </span>
+                    <span>{diagnostic.event}</span>
+                    {'code' in diagnostic && diagnostic.code !== undefined && (
+                      <span>{diagnostic.code}</span>
+                    )}
+                    {'reason' in diagnostic && diagnostic.reason && (
+                      <span>{diagnostic.reason}</span>
+                    )}
+                    {'retryMs' in diagnostic &&
+                      diagnostic.retryMs !== undefined && (
+                        <span>within {diagnostic.retryMs} ms</span>
+                      )}
                   </li>
                 ))}
               </ul>

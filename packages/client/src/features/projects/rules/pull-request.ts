@@ -69,7 +69,7 @@ export function pullRequestChecks(
     return rollup.tone === 'none'
       ? {
           tone: 'none',
-          label: `${total} checks listed · result incomplete`,
+          label: `${total} checks listed, result incomplete`,
           short: 'Checks incomplete',
         }
       : { tone: rollup.tone, label: rollup.label, short: rollup.label };

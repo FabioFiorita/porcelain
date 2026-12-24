@@ -16,7 +16,7 @@ test('Changes lists code first with supporting files by section, opens either al
   const rows = sidebar.getByRole('button', {
     name: /^(README\.md|search\.spec\.ts|search\.ts)( · .+)?$/,
   });
-  const supporting = sidebar.getByText('Supporting files · 2 files', {
+  const supporting = sidebar.getByText('Supporting files (2 files)', {
     exact: true,
   });
   const openChanges = async () => {
@@ -45,7 +45,7 @@ test('Changes lists code first with supporting files by section, opens either al
 
   await openChanges();
   await supporting.click();
-  for (const name of ['Tests · 1 file', 'Docs · 1 file'])
+  for (const name of ['Tests (1 file)', 'Docs (1 file)'])
     await expect(
       sidebar.getByRole('button', { name, exact: true }),
     ).toHaveAttribute('aria-expanded', 'true');

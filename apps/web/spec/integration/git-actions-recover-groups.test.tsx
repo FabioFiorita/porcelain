@@ -58,7 +58,7 @@ test('a lost grouped-commit response is read once, then the remaining group comm
     .getByRole('button', { name: 'Check outcome', exact: true })
     .click();
   await expect
-    .element(dialog.getByText('Commit 1 · committed', { exact: true }))
+    .element(dialog.getByText('Commit 1: committed', { exact: true }))
     .toBeVisible();
   await expect.poll(() => traffic.writes.length).toBe(1);
   await expect.poll(() => traffic.reads.length).toBe(1);
@@ -69,7 +69,7 @@ test('a lost grouped-commit response is read once, then the remaining group comm
     .getByRole('button', { name: 'Commit groups in order', exact: true })
     .click();
   await expect
-    .element(dialog.getByText('Commit 2 · committed', { exact: true }))
+    .element(dialog.getByText('Commit 2: committed', { exact: true }))
     .toBeVisible();
   await expect
     .poll(async () =>

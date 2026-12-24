@@ -113,7 +113,7 @@ test('Use groups drafts one commit per group, and committing lands them in order
     .click();
   await expect
     .element(
-      dialog.getByText(`Commit ${groups.length} · committed`, { exact: true }),
+      dialog.getByText(`Commit ${groups.length}: committed`, { exact: true }),
     )
     .toBeVisible();
   await expect

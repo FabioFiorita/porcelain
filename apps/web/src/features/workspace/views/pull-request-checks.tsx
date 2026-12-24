@@ -431,12 +431,11 @@ function CheckRow({
       <>
         <span className="text-foreground">
           Step {progress.position} of {progress.total}
-        </span>
-        <span className="hidden @min-2xl/pr:inline">
-          {' · '}
+        </span>{' '}
+        <span className="hidden pl-1 @min-2xl/pr:inline">
           {progress.step.name}
-        </span>
-        {duration && ` · ${duration}`}
+        </span>{' '}
+        {duration && <span className="pl-2">{duration}</span>}
       </>
     );
   else if (state === 'running') detail = 'Queued';
@@ -444,9 +443,9 @@ function CheckRow({
     detail = (
       <>
         <span className="hidden text-del-fg @min-2xl/pr:inline">
-          Step {failed.number} · {failed.name} ·{' '}
-        </span>
-        <span className="hidden @min-2xl/pr:inline">{duration}</span>
+          Step {failed.number}: {failed.name}
+        </span>{' '}
+        <span className="hidden pl-2 @min-2xl/pr:inline">{duration}</span>
       </>
     );
   return (
@@ -482,11 +481,11 @@ function CheckRow({
           {failed && (
             <span className="col-span-2 col-start-3 -mt-0.5 pb-1 text-xs leading-4 text-del-fg @min-2xl/pr:hidden">
               {check.required && (
-                <span className="text-muted-foreground @min-xl/pr:hidden">
-                  Required ·{' '}
+                <span className="pr-1 text-muted-foreground @min-xl/pr:hidden">
+                  Required{' '}
                 </span>
               )}
-              Step {failed.number} · {failed.name}
+              Step {failed.number}: {failed.name}
             </span>
           )}
         </button>
@@ -863,7 +862,7 @@ function Annotations({ check }: { check: PullCheck }) {
             )}
             <p className="wrap-anywhere">
               {annotation.title && (
-                <span className="font-medium">{annotation.title} · </span>
+                <span className="block font-medium">{annotation.title}</span>
               )}
               {annotation.message}
             </p>

@@ -43,7 +43,7 @@ const PIN_STATES: Record<PinnedFileEntry['state'], string> = {
   resolved: 'Not followed',
   loading: '',
   missing: 'Missing',
-  unavailable: 'Listing unavailable · Open as file',
+  unavailable: 'Listing unavailable. Open as file',
 };
 
 export function PinnedFiles({

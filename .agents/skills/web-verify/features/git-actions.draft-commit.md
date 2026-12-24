@@ -45,8 +45,8 @@ Then Wait for button named `Mark NOTES.md as reviewed` and wait for button named
    Expect: dialog "Commit changes" listing "NOTES.md" and "README.md".
 2. Click tab `Use groups`, then click button `Generate with AI` and wait for button `Commit groups in order`
    Expect: status "Proposing commits…" then region "Commit 1" with textbox "Message for commit 1" holding "Explain the change to review in the README" and combobox "Commit for README.md" on option "Commit 1", and region "Commit 2" with textbox "Message for commit 2" holding "Add notes for the reviewer" and combobox "Commit for NOTES.md" on "Commit 2"; buttons "Add group", "Single commit" and "Commit groups in order".
-3. Click button `Commit groups in order`, then wait for 'Commit 2 · committed'
-   Expect: paragraphs "Commit 1 · committed" and "Commit 2 · committed".
+3. Click button `Commit groups in order`, then wait for 'Commit 2: committed'
+   Expect: paragraphs "Commit 1: committed" and "Commit 2: committed".
    Disk: `git -C "$REPO" log -2 --format=%s` prints `Add notes for the reviewer` then `Explain the change to review in the README`.
 4. Press `Escape`
    Expect: the dialog is gone.

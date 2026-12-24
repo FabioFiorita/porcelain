@@ -478,7 +478,7 @@ export function GitButton({
                           />
                         </TooltipTrigger>
                         <TooltipContent>
-                          {label} · Kept until you restore it
+                          {label}. Kept until you restore it.
                         </TooltipContent>
                       </Tooltip>
                     );

@@ -168,9 +168,9 @@ function WriterForm({
                 .find((item) => item.key === field.state.value);
               let label = `${current?.profile ? (settings.profiles?.find((entry) => entry.id === current.profile)?.name ?? 'Removed profile') : current?.provider} / ${current?.model} (unavailable)`;
               if (selected)
-                label = `${selected.profileName ?? (selected.provider === 'claude' ? 'Claude' : 'Codex')} / ${latest ? `${latest.label} · ${latest.model}` : selected.label}`;
+                label = `${selected.profileName ?? (selected.provider === 'claude' ? 'Claude' : 'Codex')} / ${latest ? `${latest.label} (${latest.model})` : selected.label}`;
               if (field.state.value === 'default')
-                label = `Use the default · ${defaultStatus.label}`;
+                label = `Use the default: ${defaultStatus.label}`;
               return (
                 <div className="grid gap-2">
                   <Label htmlFor="walkthrough-writer">Writer</Label>
@@ -201,7 +201,7 @@ function WriterForm({
                     <SelectContent>
                       {project && (
                         <SelectItem value="default">
-                          Use the default · {defaultStatus.label}
+                          Use the default: {defaultStatus.label}
                         </SelectItem>
                       )}
                       {!selected && field.state.value !== 'default' && (
@@ -213,7 +213,7 @@ function WriterForm({
                         <SelectGroup key={group.provider}>
                           {group.latest.map((item) => (
                             <SelectItem key={item.key} value={item.key}>
-                              {group.label} / {item.label} · {item.model}
+                              {group.label} / {item.label} ({item.model})
                             </SelectItem>
                           ))}
                           {group.exact.map((item) => (

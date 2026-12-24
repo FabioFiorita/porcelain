@@ -32,7 +32,7 @@ test('an issued pairing link keeps its route caption when the next link uses ano
       .getByRole('combobox', { name: 'Opens through', exact: true })
       .click();
     await pairedPage
-      .getByRole('option', { name: new RegExp(`^${route} ·`) })
+      .getByRole('option', { name: new RegExp(`^${route} `) })
       .click();
     const label = `Phone over ${route}`;
     await pairedPage
@@ -53,7 +53,7 @@ test('an issued pairing link keeps its route caption when the next link uses ano
       .click();
     await pairedPage
       .getByRole('option', {
-        name: new RegExp(`^${routes[(index + 1) % routes.length]} ·`),
+        name: new RegExp(`^${routes[(index + 1) % routes.length]} `),
       })
       .click();
     await expect(

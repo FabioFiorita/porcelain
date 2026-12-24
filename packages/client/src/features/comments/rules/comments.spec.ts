@@ -88,7 +88,7 @@ describe('review preview', () => {
     general: [
       {
         id: 'three',
-        location: 'Step · Keep it',
+        location: 'Step: Keep it',
         reason: 'step' as const,
         body: 'Third',
       },

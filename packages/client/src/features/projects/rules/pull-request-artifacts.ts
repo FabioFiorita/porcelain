@@ -42,7 +42,7 @@ export function artifactDetail(
     age,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 export function olderArtifactNote(

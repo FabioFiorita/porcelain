@@ -113,8 +113,7 @@ function RemoteDetails({
             {note && <ItemDescription>{note}</ItemDescription>}
             {!online && (
               <p className="text-xs leading-4.5 text-muted-foreground">
-                Saved details · Stale. This computer has not been verified
-                online.
+                Saved details. This computer has not been verified online.
               </p>
             )}
             <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
