@@ -30,7 +30,7 @@ export class AuthenticateDeviceUseCase extends Context.Service<
       return {
         execute: Effect.fn('AuthenticateDeviceUseCase.execute')(function* (
           input: AuthenticateDeviceInput,
-        ): Effect.fn.Return<AuthenticateDeviceResult, never> {
+        ) {
           const desktop =
             yield* authenticateDesktopSessionCapability.execute(input);
           if (desktop.kind === 'authenticated') return desktop;

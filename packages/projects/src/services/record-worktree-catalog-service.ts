@@ -20,7 +20,7 @@ export class RecordWorktreeCatalogService extends Context.Service<
       return {
         execute: Effect.fn('RecordWorktreeCatalogService.execute')(function* (
           input: RecordWorktreeCatalogInput,
-        ): Effect.fn.Return<void, never> {
+        ) {
           const observedAt = DateTime.formatIso(
             DateTime.makeUnsafe(yield* clockCapability.currentTimeMillis),
           );

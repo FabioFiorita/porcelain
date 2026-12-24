@@ -29,7 +29,7 @@ export class ListCommitModelsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ListCommitModelsUseCase.execute')(function* ({
           projectId,
-        }: ListCommitModelsQuery): Effect.fn.Return<ListCommitModelsResponse> {
+        }: ListCommitModelsQuery) {
           if (projectId) {
             const profileModels = yield* lanesCapability.run(
               keys.walkthroughs(),

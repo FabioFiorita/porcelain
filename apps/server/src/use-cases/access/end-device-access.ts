@@ -29,7 +29,7 @@ export class EndDeviceAccessUseCase extends Context.Service<
       return {
         execute: Effect.fn('EndDeviceAccessUseCase.execute')(function* (
           input: EndDeviceAccessInput,
-        ): Effect.fn.Return<AuthenticatedDevice | undefined, never> {
+        ) {
           return yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',

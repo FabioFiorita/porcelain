@@ -33,10 +33,7 @@ export class ReadChangesUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadChangesUseCase.execute')(function* (
           input: WorktreeParams,
-        ): Effect.fn.Return<
-          ReadChangesResponse,
-          MissingEnvironmentIdentityError | WorktreeAccessFailure | GitIoFailure
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const { worktreeId } = input;
             return accessCapability.read(worktreeId, () =>

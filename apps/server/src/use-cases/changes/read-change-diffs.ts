@@ -54,15 +54,7 @@ export class ReadChangeDiffsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadChangeDiffsUseCase.execute')(function* (
           input: WorktreeParams & ReadChangeDiffsRequest,
-        ): Effect.fn.Return<
-          ReadChangeDiffsResponse,
-          | MissingEnvironmentIdentityError
-          | WorktreeAccessFailure
-          | GitIoFailure
-          | SelectionMismatchError
-          | UnnamedDiffSelectionError
-          | IncompleteDiffReadError
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const {
               worktreeId,

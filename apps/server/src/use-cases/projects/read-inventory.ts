@@ -54,85 +54,77 @@ export class ReadInventoryUseCase extends Context.Service<
       );
 
       return {
-        execute: Effect.fn('ReadInventoryUseCase.execute')(
-          function* (): Effect.fn.Return<
-            ReadInventoryResponse,
-            MissingEnvironmentIdentityError
-          > {
-            const { inventory, listings } = yield* lanesCapability.run(
-              laneKeysCapability.inventory(),
-              'read',
-              () =>
-                Effect.gen(function* () {
-                  const inventory = yield* inventoryStore.read();
-                  return {
-                    inventory,
-                    listings: (yield* listKnownWorktreesCapability.execute(
-                      inventory,
-                    )).listings,
-                  };
-                }),
-            );
-            const { environmentId, environment } = yield* lanesCapability.run(
-              laneKeysCapability.access(),
-              'read',
-              () =>
-                Effect.gen(function* () {
-                  return {
-                    environmentId: (yield* readEnvironmentCapability.execute())
-                      .environmentId,
-                    environment:
-                      yield* readEnvironmentLabelCapability.execute(),
-                  };
-                }),
-            );
-            const report = inventoryReport(environmentId, inventory, listings);
-            const locations = new Map(
-              inventory.projects.map((project) => [
-                project.id,
-                project.commonDirectory,
-              ]),
-            );
-            const projects = yield* Effect.forEach(report.projects, (project) =>
+        execute: Effect.fn('ReadInventoryUseCase.execute')(function* () {
+          const { inventory, listings } = yield* lanesCapability.run(
+            laneKeysCapability.inventory(),
+            'read',
+            () =>
               Effect.gen(function* () {
-                const metadata = yield* walkthroughs.readProject({
-                  projectId: project.id,
-                  worktrees: project.worktrees,
-                });
-                const walkthroughSettings = metadata.settings;
-                const titles = metadata.titles;
-                const worktrees = project.worktrees.map((worktree) => {
-                  const walkthrough = metadata.walkthroughs.get(worktree.id);
-                  const pull = titles.find(
-                    (pull) => pull.branch === worktree.branch,
-                  );
-                  return {
-                    ...worktree,
-                    ...(walkthrough?.title
-                      ? { walkthroughTitle: walkthrough.title }
-                      : {}),
-                    ...(walkthrough
-                      ? { walkthrough: walkthrough.standing }
-                      : {}),
-                    ...(pull ? { pullRequestTitle: pull.title } : {}),
-                  };
-                });
-                const path = locations.get(project.id);
-                const repositoryKey =
-                  project.available && path
-                    ? yield* Cache.get(repositoryKeys, path)
-                    : undefined;
+                const inventory = yield* inventoryStore.read();
                 return {
-                  ...project,
-                  ...(repositoryKey ? { repositoryKey } : {}),
-                  walkthroughSettings,
-                  worktrees,
+                  inventory,
+                  listings: (yield* listKnownWorktreesCapability.execute(
+                    inventory,
+                  )).listings,
                 };
               }),
-            );
-            return { ...report, projects, environment };
-          },
-        ),
+          );
+          const { environmentId, environment } = yield* lanesCapability.run(
+            laneKeysCapability.access(),
+            'read',
+            () =>
+              Effect.gen(function* () {
+                return {
+                  environmentId: (yield* readEnvironmentCapability.execute())
+                    .environmentId,
+                  environment: yield* readEnvironmentLabelCapability.execute(),
+                };
+              }),
+          );
+          const report = inventoryReport(environmentId, inventory, listings);
+          const locations = new Map(
+            inventory.projects.map((project) => [
+              project.id,
+              project.commonDirectory,
+            ]),
+          );
+          const projects = yield* Effect.forEach(report.projects, (project) =>
+            Effect.gen(function* () {
+              const metadata = yield* walkthroughs.readProject({
+                projectId: project.id,
+                worktrees: project.worktrees,
+              });
+              const walkthroughSettings = metadata.settings;
+              const titles = metadata.titles;
+              const worktrees = project.worktrees.map((worktree) => {
+                const walkthrough = metadata.walkthroughs.get(worktree.id);
+                const pull = titles.find(
+                  (pull) => pull.branch === worktree.branch,
+                );
+                return {
+                  ...worktree,
+                  ...(walkthrough?.title
+                    ? { walkthroughTitle: walkthrough.title }
+                    : {}),
+                  ...(walkthrough ? { walkthrough: walkthrough.standing } : {}),
+                  ...(pull ? { pullRequestTitle: pull.title } : {}),
+                };
+              });
+              const path = locations.get(project.id);
+              const repositoryKey =
+                project.available && path
+                  ? yield* Cache.get(repositoryKeys, path)
+                  : undefined;
+              return {
+                ...project,
+                ...(repositoryKey ? { repositoryKey } : {}),
+                walkthroughSettings,
+                worktrees,
+              };
+            }),
+          );
+          return { ...report, projects, environment };
+        }),
       };
     }),
   );

@@ -12,13 +12,11 @@ export class ReadOwnerStatusService extends Context.Service<
       const runtimeStatusReader = yield* RuntimeStatusReader;
 
       return {
-        execute: Effect.fn('ReadOwnerStatusService.execute')(
-          function* (): Effect.fn.Return<ReadOwnerStatusResult, never> {
-            return yield* Effect.sync<ReadOwnerStatusResult>(() => {
-              return runtimeStatusReader.current();
-            });
-          },
-        ),
+        execute: Effect.fn('ReadOwnerStatusService.execute')(function* () {
+          return yield* Effect.sync<ReadOwnerStatusResult>(() => {
+            return runtimeStatusReader.current();
+          });
+        }),
       };
     }),
   );

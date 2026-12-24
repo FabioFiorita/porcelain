@@ -30,10 +30,7 @@ export class RemoveReviewedFilesUseCase extends Context.Service<
         execute: Effect.fn('RemoveReviewedFilesUseCase.execute')(function* (
           input: WorktreeParams &
             (RemoveReviewedFileQuery | RemoveReviewedFilesRequest),
-        ): Effect.fn.Return<
-          RemoveReviewedFilesResponse,
-          WorktreeAccessFailure
-        > {
+        ) {
           return yield* accessCapability
             .transaction(
               input.worktreeId,

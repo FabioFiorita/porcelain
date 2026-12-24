@@ -31,10 +31,7 @@ export class SaveReviewGitSettingsUseCase extends Context.Service<
       return {
         execute: Effect.fn('SaveReviewGitSettingsUseCase.execute')(function* (
           input: SaveReviewGitSettingsInput,
-        ): Effect.fn.Return<
-          SaveReviewGitSettingsResponse,
-          ReviewGitSettingsTrustRequiredError
-        > {
+        ) {
           return yield* lanesCapability.commit(
             laneKeysCapability.access(),
             () => Effect.uninterruptible(saveSettingsCapability.execute(input)),

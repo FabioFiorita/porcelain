@@ -36,11 +36,7 @@ export class ReadTextFileService extends Context.Service<
       return {
         execute: Effect.fn('ReadTextFileService.execute')(function* (
           input: ReadTextFileInput,
-        ): Effect.fn.Return<
-          ReadTextFileResult,
-          ReadTextFileFailure,
-          WorktreeRead
-        > {
+        ) {
           const read = yield* fileReaderCapability.readText({
             worktreeId: input.worktreeId,
             path: input.path,

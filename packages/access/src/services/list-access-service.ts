@@ -24,7 +24,7 @@ export class ListAccessService extends Context.Service<
       return {
         execute: Effect.fn('ListAccessService.execute')(function* (
           input?: ListAccessInput,
-        ): Effect.fn.Return<ListAccessResult, never> {
+        ) {
           const now = DateTime.formatIso(
             DateTime.makeUnsafe(yield* clock.currentTimeMillis),
           );

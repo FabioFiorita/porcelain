@@ -27,10 +27,7 @@ export class SetNotificationsUseCase extends Context.Service<
         execute: Effect.fn('SetNotificationsUseCase.execute')(function* ({
           viewer,
           token,
-        }: SetNotificationsInput): Effect.fn.Return<
-          SetNotificationsResponse,
-          DeviceViewerRequiredError
-        > {
+        }: SetNotificationsInput) {
           yield* lanes.run(keys.access(), 'write', () =>
             setPushToken.execute({ viewer, token: token ?? undefined }),
           );

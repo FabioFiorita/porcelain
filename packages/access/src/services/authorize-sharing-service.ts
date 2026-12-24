@@ -19,7 +19,7 @@ export class AuthorizeSharingService extends Context.Service<
       return {
         execute: Effect.fn('AuthorizeSharingService.execute')(function* (
           input: WaysInCaller,
-        ): Effect.fn.Return<void, SharingManagementRequiredError> {
+        ) {
           if (input.viewer.kind === 'owner') return;
           const device = yield* devices.find({
             deviceId: input.viewer.deviceId,

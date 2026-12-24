@@ -29,10 +29,7 @@ export class ListCommitsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ListCommitsUseCase.execute')(function* (
           input: WorktreeParams & ListCommitsQuery,
-        ): Effect.fn.Return<
-          ListCommitsResponse,
-          WorktreeAccessFailure | GitIoFailure
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const { worktreeId, limit, after, tip } = input;
             return accessCapability.read(worktreeId, () =>

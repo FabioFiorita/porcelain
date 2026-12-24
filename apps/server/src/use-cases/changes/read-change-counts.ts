@@ -45,10 +45,7 @@ export class ReadChangeCountsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadChangeCountsUseCase.execute')(function* (
           input: ReadChangeCountsQuery,
-        ): Effect.fn.Return<
-          ReadChangeCountsResponse,
-          MissingEnvironmentIdentityError
-        > {
+        ) {
           const { environmentId } = yield* readEnvironmentCapability.execute();
           const counts = yield* Effect.forEach(
             new Set(input.worktreeIds),

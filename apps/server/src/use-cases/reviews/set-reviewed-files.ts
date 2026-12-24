@@ -68,15 +68,7 @@ export class SetReviewedFilesUseCase extends Context.Service<
           input: WorktreeParams &
             (SetReviewedFilesRequest | SetReviewedFileRequest) &
             ReviewedFileConflictPolicy,
-        ): Effect.fn.Return<
-          SetReviewedFilesResponse,
-          | WorktreeAccessFailure
-          | ReviewedMarkConflictError
-          | GitIoFailure
-          | BranchBaseNotFoundError
-          | UnbornBranchError
-          | UnrelatedBranchError
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const { worktreeId } = input;
             return accessCapability

@@ -31,10 +31,7 @@ export class ReadGitStatusUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadGitStatusUseCase.execute')(function* (
           input: WorktreeParams,
-        ): Effect.fn.Return<
-          ReadGitStatusResponse,
-          WorktreeAccessFailure | GitIoFailure | MissingEnvironmentIdentityError
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const { worktreeId } = input;
             return sharedReadsCapability.run(`status\0${worktreeId}`, () =>

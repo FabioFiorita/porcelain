@@ -14,11 +14,9 @@ export class ReadEnvironmentLabelService extends Context.Service<
       const hostNames = yield* HostNameReader;
 
       return {
-        execute: Effect.fn('ReadEnvironmentLabelService.execute')(
-          function* (): Effect.fn.Return<EnvironmentLabel, never> {
-            return environmentLabel(yield* labels.read(), hostNames.hostName());
-          },
-        ),
+        execute: Effect.fn('ReadEnvironmentLabelService.execute')(function* () {
+          return environmentLabel(yield* labels.read(), hostNames.hostName());
+        }),
       };
     }),
   );

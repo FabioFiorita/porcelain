@@ -19,7 +19,7 @@ export class ReadReviewGitSettingsUseCase extends Context.Service<
 
       return {
         execute: Effect.fn('ReadReviewGitSettingsUseCase.execute')(
-          function* (): Effect.fn.Return<ReadReviewGitSettingsResponse> {
+          function* () {
             return yield* lanesCapability.run(
               laneKeysCapability.access(),
               'read',

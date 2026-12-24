@@ -45,11 +45,7 @@ export class CaptureCommitDraftService extends Context.Service<
           worktreeId: string,
           headOid: string | undefined,
           selected: readonly FileChange[],
-        ): Effect.fn.Return<
-          CommitDraftEvidence,
-          CommitDraftSelectionError | CommitDraftTooLargeError | GitIoFailure,
-          WorktreeRead
-        > {
+        ) {
           const compared = selected.flatMap((change) =>
             change.comparisons.filter(isTracked),
           );
@@ -93,11 +89,7 @@ export class CaptureCommitDraftService extends Context.Service<
       return {
         execute: Effect.fn('CaptureCommitDraftService.execute')(function* (
           input: CaptureCommitDraftInput,
-        ): Effect.fn.Return<
-          CaptureCommitDraftResult,
-          CommitDraftSelectionError | CommitDraftTooLargeError | GitIoFailure,
-          WorktreeRead
-        > {
+        ) {
           const { observation } = input;
           const paths = [...new Set(input.paths)];
           const selected = observation.changes.filter((change) =>

@@ -23,7 +23,7 @@ export class RenameEnvironmentService extends Context.Service<
       return {
         execute: Effect.fn('RenameEnvironmentService.execute')(function* (
           input: Pick<ChosenEnvironmentLabel, 'name'>,
-        ): Effect.fn.Return<EnvironmentLabel, never> {
+        ) {
           const chosen = { ...(yield* labels.read()), name: input.name };
           yield* labels.save(chosen);
           return environmentLabel(chosen, hostNames.hostName());

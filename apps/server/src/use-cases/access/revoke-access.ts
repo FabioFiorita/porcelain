@@ -34,10 +34,7 @@ export class RevokeAccessUseCase extends Context.Service<
       return {
         execute: Effect.fn('RevokeAccessUseCase.execute')(function* (
           input: RevokeAccessInput,
-        ): Effect.fn.Return<
-          RevokeAccessResponse,
-          SharingManagementRequiredError
-        > {
+        ) {
           return yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',

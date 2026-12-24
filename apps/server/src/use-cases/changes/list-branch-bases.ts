@@ -26,10 +26,7 @@ export class ListBranchBasesUseCase extends Context.Service<
       return {
         execute: Effect.fn('ListBranchBasesUseCase.execute')(function* (
           input: WorktreeParams,
-        ): Effect.fn.Return<
-          ListBranchBasesResponse,
-          WorktreeAccessFailure | GitIoFailure
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const { worktreeId } = input;
             return accessCapability.read(worktreeId, () =>

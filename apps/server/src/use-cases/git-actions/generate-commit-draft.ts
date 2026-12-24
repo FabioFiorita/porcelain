@@ -63,25 +63,7 @@ export class GenerateCommitDraftUseCase extends Context.Service<
       return {
         execute: Effect.fn('GenerateCommitDraftUseCase.execute')(function* (
           input: WorktreeParams & GenerateCommitDraftRequest,
-        ): Effect.fn.Return<
-          GenerateCommitDraftResponse,
-          | WorktreeAccessFailure
-          | GitIoFailure
-          | Effect.Error<
-              ReturnType<
-                Context.Service.Shape<
-                  typeof CaptureCommitDraftService
-                >['execute']
-              >
-            >
-          | Effect.Error<
-              ReturnType<
-                Context.Service.Shape<
-                  typeof GenerateCommitDraftService
-                >['execute']
-              >
-            >
-        > {
+        ) {
           const { worktreeId } = input;
           const { capture, projectId } = yield* accessCapability.read(
             worktreeId,

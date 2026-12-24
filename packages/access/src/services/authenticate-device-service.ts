@@ -35,7 +35,7 @@ export class AuthenticateDeviceService extends Context.Service<
       return {
         execute: Effect.fn('AuthenticateDeviceService.execute')(function* (
           input: RecognizeDeviceInput,
-        ): Effect.fn.Return<AuthenticateDeviceResult, never> {
+        ) {
           const credential = parseCredential('pcd', input.credential);
           if (!credential) return { kind: 'refused' };
           const device =

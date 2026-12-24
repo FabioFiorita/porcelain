@@ -29,10 +29,7 @@ export class ListFileCommitsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ListFileCommitsUseCase.execute')(function* (
           input: WorktreeParams & ListFileCommitsQuery,
-        ): Effect.fn.Return<
-          ListFileCommitsResponse,
-          WorktreeAccessFailure | GitIoFailure
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const { worktreeId, path, limit, after } = input;
             return accessCapability.read(worktreeId, () =>

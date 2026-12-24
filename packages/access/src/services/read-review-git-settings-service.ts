@@ -16,7 +16,7 @@ export class ReadReviewGitSettingsService extends Context.Service<
 
       return {
         execute: Effect.fn('ReadReviewGitSettingsService.execute')(
-          function* (): Effect.fn.Return<ReviewGitSettingsSnapshot, never> {
+          function* () {
             return (yield* settings.read()) ?? startingReviewGitSettings;
           },
         ),

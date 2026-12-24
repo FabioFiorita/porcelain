@@ -54,13 +54,7 @@ export class RegisterProjectUseCase extends Context.Service<
       return {
         execute: Effect.fn('RegisterProjectUseCase.execute')(function* (
           input: RegisterProjectRequest,
-        ): Effect.fn.Return<
-          RegisterProjectResponse,
-          | RepositoryUnavailableError
-          | RepositoryInspectionFailedError
-          | ProjectReconnectionRefusedError
-          | ProjectNotFoundError
-        > {
+        ) {
           const registered = yield* lanesCapability.run(
             laneKeysCapability.inventory(),
             'write',

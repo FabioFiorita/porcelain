@@ -44,12 +44,7 @@ export class CheckDiffSelectionService extends Context.Service<
       return {
         execute: Effect.fn('CheckDiffSelectionService.execute')(function* (
           input: DiffSelectionInput,
-        ): Effect.fn.Return<
-          DiffSelection,
-          | SelectionMismatchError
-          | UnnamedDiffSelectionError
-          | WorktreeChangedError
-        > {
+        ) {
           const problem = diffSelectionProblem(input);
           if (problem) return yield* Effect.fail(operationFailure(problem));
           return matchDiffSelections(input);
