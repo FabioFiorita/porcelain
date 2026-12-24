@@ -27,7 +27,7 @@ git -C "$REPO" remote add origin git://127.0.0.1:9/remote.git
 
 `git-actions-push.test.tsx` checks that Pull is unavailable, that Push is refused with its reason until Escape, that a lost response offers Check outcome without pushing again, and that a branch made from a remote copy pushes to its own name.
 
-Not in the test: "Push did not run" is still there after about 6 seconds, longer than a toast lasts. Pull's reason reads "This branch is not linked to a remote branch yet. Pushing links it."
+Not in the test: "Push did not run" is still there after about 6 seconds, longer than a toast lasts. Pull's reason reads "This branch is not linked to a remote branch yet. A push usually links it."
 
 ### Observable proof
 

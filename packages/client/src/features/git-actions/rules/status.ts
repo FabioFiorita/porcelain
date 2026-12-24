@@ -91,7 +91,7 @@ const LOCAL_UPSTREAM =
   'This branch follows a branch on this computer. Bring its changes in from a terminal.';
 
 export const UNLINKED_BRANCH =
-  'This branch is not linked to a remote branch yet. Pushing links it.';
+  'This branch is not linked to a remote branch yet. A push usually links it.';
 
 const wholeListWork: Partial<Record<GitAction, string>> = {
   'stash-create': 'stash these changes',
