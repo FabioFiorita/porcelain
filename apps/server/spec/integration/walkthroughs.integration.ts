@@ -1,10 +1,12 @@
 import {
   scriptedWalkthroughs,
   seedStoredWalkthroughs,
+  walkthroughDraft,
 } from '../kit/walkthrough-fixture.ts';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type {
+  WalkthroughDraft,
   WalkthroughJob,
   WalkthroughRun,
 } from '@porcelain/walkthroughs/models';
@@ -27,7 +29,8 @@ const WALKTHROUGH_ROUTES = [
   'POST /api/worktrees/:worktreeId/walkthrough',
   'POST /api/worktrees/:worktreeId/walkthrough/:runId/conversations/messages',
   'POST /api/worktrees/:worktreeId/walkthrough/:runId/conversations/messages/:messageId/retry',
-  'PUT /api/worktrees/:worktreeId/walkthrough/:runId/calls/:step/:call/decision',
+  'PUT /api/worktrees/:worktreeId/walkthrough/:runId/opened',
+  'PUT /api/worktrees/:worktreeId/walkthrough/:runId/steps/:step/decision',
 ].toSorted();
 
 test('reads the latest attempt and reports when its pinned head is out of date', async ({
@@ -111,14 +114,11 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
       writtenAt: '2026-11-09T00:00:00.000Z',
       durationMs: 1,
       content: {
-        version: 1 as const,
-        outcome: 'nothing',
+        version: 2,
         title: 'Earlier evidence fixture',
         summary: 'A completed walkthrough.',
-        growth: [],
+        facts: [],
         stops: [],
-        onlyInTranscript: [],
-        stillUnclear: [],
       },
     },
   } satisfies WalkthroughRun;
@@ -248,7 +248,8 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
     (route) =>
       route.includes('/walkthrough') &&
       !route.includes('/conversations') &&
-      !route.includes('/calls/') &&
+      !route.includes('/steps/') &&
+      !route.endsWith('/opened') &&
       !route.includes('/walkthrough-settings'),
   );
   const requested = await server.requestedRoutes();
@@ -262,7 +263,6 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
   const agentFails = join(session.projectHome, 'agent-fails');
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'It keeps the retry local.',
-    costUsd: 0.03,
     failurePath: agentFails,
     postsPath: join(session.projectHome, 'gh-comment-calls'),
     argumentsPath: join(session.projectHome, 'answer-writer-args'),
@@ -281,93 +281,28 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
   await session.writeFile('conversation-base.txt', 'Conversation base.\n');
   await session.git('add', 'conversation-base.txt');
   await session.git('commit', '-m', 'Prepare conversation fixture');
-  const headA = (await session.git('rev-parse', 'HEAD')).trim();
   let displayedRunId = '';
   const worktreeRoot = (runId = displayedRunId) =>
     `/api/worktrees/${session.worktreeId}/walkthrough/${runId}/conversations`;
   const stop = (title: string, path: string) => ({
     title,
-    explanation: 'Why it changed.',
-    blocks: [
-      { kind: 'files', files: [{ path, note: 'Owns the behavior' }] },
-    ] as const,
+    files: [{ note: 'Owns the behavior', paths: [path] }],
   });
   const currentBranch = (await session.git('branch', '--show-current')).trim();
-  const runJob = (
-    id: string,
-    head: string,
-    stops: readonly ReturnType<typeof stop>[],
-    pullRequestNumber: number | undefined,
-    branch = currentBranch,
-  ): WalkthroughJob => ({
-    run: {
-      id,
-      projectId: session.projectId,
-      worktreeId: session.worktreeId,
-      pullRequestNumber,
-      branch,
-      pullRequestRepository: { owner: 'FabioFiorita', repo: 'porcelain' },
-      baseOid: head,
-      baseRef: 'refs/heads/main',
-      contentTreeOid: head,
-      includesUncommitted: false,
-      headOid: head,
-      writer: { provider: 'claude', model: 'fixture', effort: 'high' },
-      sessionId: 'writer-session',
-      createdAt: '2026-11-09T00:00:00.000Z',
-      state: {
-        status: 'ready',
-        writtenAt: '2026-11-09T00:00:00.000Z',
-        durationMs: 1,
-        content: {
-          version: 1 as const,
-          outcome: 'worth_knowing',
-          title: 'Conversation fixture',
-          summary: 'A finished walkthrough.',
-          growth: [],
-          stops: [...stops],
-          onlyInTranscript: [],
-          stillUnclear: [],
-        },
-      },
-    },
-    worktreePath: session.repository,
-    patch: '',
-    files: [],
-  });
-  const seed = async (job: WalkthroughJob) => {
-    if (job.run.pullRequestRepository === undefined) {
-      seedStoredWalkthroughs(
-        join(session.projectHome, session.fixture.folders.state),
-        { jobs: [job] },
-      );
-      return job.run.id;
-    }
-    if (job.run.state.status !== 'ready')
-      throw new Error('This fixture writes a finished walkthrough');
-    return (
-      await writer.write(job.run.state.content, {
+  const write = async (
+    stops: Parameters<typeof walkthroughDraft>[1],
+    pullRequestNumber?: number,
+  ) =>
+    (
+      await writer.write(walkthroughDraft('Conversation fixture', stops), {
         base: 'refs/heads/conversation-fixture-base',
-        ...(job.run.pullRequestNumber === undefined
-          ? {}
-          : { pullRequestNumber: job.run.pullRequestNumber }),
+        ...(pullRequestNumber !== undefined && { pullRequestNumber }),
       })
     ).id;
-  };
-  let firstRunId = 'first-run';
-  let secondRunId = 'second-run';
-  let branchBRunId = 'branch-b-run';
-  firstRunId = await seed(
-    runJob(
-      firstRunId,
-      headA,
-      [
-        stop('Kept step', 'src/kept.ts'),
-        stop('Removed step', 'src/removed.ts'),
-      ],
-      undefined,
-    ),
-  );
+  const firstRunId = await write([
+    stop('Kept step', 'src/kept.ts'),
+    stop('Removed step', 'src/removed.ts'),
+  ]);
   displayedRunId = firstRunId;
   const conversations = async () =>
     Schema.decodeUnknownSync(walkthroughConversationsResponseSchema)(
@@ -413,9 +348,7 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     return text(last?.id);
   };
   const kept = await add('Kept step', 'Why here?');
-  await expect
-    .poll(() => agentState(kept), { timeout: 10000 })
-    .toBe('answered');
+  await expect.poll(() => agentState(kept)).toBe('answered');
   const view = await conversations();
   const reply = view.conversations[0]?.messages[1];
   expect(reply).toMatchObject({
@@ -424,7 +357,6 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     state: {
       status: 'answered',
       text: 'It keeps the retry local.',
-      costUsd: 0.03,
     },
   });
   expect(await conversations()).toEqual(view);
@@ -447,24 +379,18 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
   expect(unknownStop.status).toBe(404);
   await writeFile(agentFails, '');
   const removed = await add('Removed step', 'Should this stay?');
-  await expect
-    .poll(() => agentState(removed), { timeout: 10000 })
-    .toBe('failed');
+  await expect.poll(() => agentState(removed)).toBe('failed');
   await rm(agentFails);
   await read(session, {
     method: 'POST',
     path: `${worktreeRoot()}/messages/${removed}/retry`,
   });
-  await expect
-    .poll(() => agentState(removed), { timeout: 10000 })
-    .toBe('answered');
+  await expect.poll(() => agentState(removed)).toBe('answered');
   await session.writeFile('conversation.txt', 'Advance.\n');
   await session.git('add', 'conversation.txt');
   await session.git('commit', '-m', 'Advance the head');
   const headB = (await session.git('rev-parse', 'HEAD')).trim();
-  secondRunId = await seed(
-    runJob(secondRunId, headB, [stop('Kept step', 'src/kept.ts')], 423),
-  );
+  const secondRunId = await write([stop('Kept step', 'src/kept.ts')], 423);
   displayedRunId = secondRunId;
   const refreshed = await conversations();
   expect(refreshed.runId).toBe(secondRunId);
@@ -483,9 +409,7 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     model: 'sonnet',
     effort: 'xhigh',
   });
-  await expect
-    .poll(() => agentState(onPull), { timeout: 10000 })
-    .toBe('answered');
+  await expect.poll(() => agentState(onPull)).toBe('answered');
   const answerArgs = list(
     JSON.parse(
       (await readFile(join(session.projectHome, 'answer-writer-args'), 'utf8'))
@@ -503,15 +427,7 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     secondRunId,
   );
   await session.git('switch', '-c', 'conversation-branch-b');
-  branchBRunId = await seed(
-    runJob(
-      branchBRunId,
-      headB,
-      [stop('Kept step', 'src/kept.ts')],
-      424,
-      'conversation-branch-b',
-    ),
-  );
+  const branchBRunId = await write([stop('Kept step', 'src/kept.ts')], 424);
   displayedRunId = branchBRunId;
   const branchB = await add(
     undefined,
@@ -536,14 +452,27 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     path: worktreeRoot(branchBRunId),
   });
   expect(pinnedB.runId).toBe(branchBRunId);
-  const foreign = runJob('foreign-run', headB, [], 999);
+  const foreign: WalkthroughJob = {
+    run: {
+      id: 'foreign-run',
+      projectId: session.projectId,
+      worktreeId: 'f'.repeat(32),
+      baseOid: headB,
+      baseRef: 'refs/heads/main',
+      contentTreeOid: headB,
+      includesUncommitted: false,
+      headOid: headB,
+      writer: { provider: 'claude', model: 'fixture', effort: 'high' },
+      createdAt: '2026-11-09T00:00:00.000Z',
+      state: { status: 'queued' },
+    },
+    worktreePath: session.repository,
+    patch: '',
+    files: [],
+  };
   seedStoredWalkthroughs(
     join(session.projectHome, session.fixture.folders.state),
-    {
-      jobs: [
-        { ...foreign, run: { ...foreign.run, worktreeId: 'f'.repeat(32) } },
-      ],
-    },
+    { jobs: [foreign] },
   );
   for (const request of [
     { method: 'GET', path: worktreeRoot('foreign-run') },
@@ -606,7 +535,6 @@ test('announces screenshots attached to a ready walkthrough to a client that is 
 }) => {
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'Unused.',
-    costUsd: 0.01,
     failurePath: join(session.projectHome, 'evidence-writer-fails'),
     postsPath: join(session.projectHome, 'evidence-posts'),
   });
@@ -615,27 +543,12 @@ test('announces screenshots attached to a ready walkthrough to a client that is 
   await session.git('add', 'evidence-live.txt');
   await session.git('commit', '-m', 'Prepare live evidence fixture');
   const run = await writer.write(
-    {
-      version: 1 as const,
-      outcome: 'worth_knowing',
-      title: 'Live evidence',
-      summary: 'A walkthrough that gains screenshots.',
-      growth: [],
-      stops: [
-        {
-          title: 'Shown step',
-          explanation: 'Why it changed.',
-          blocks: [
-            {
-              kind: 'files',
-              files: [{ path: 'evidence-live.txt', note: 'Owns the behavior' }],
-            },
-          ] as const,
-        },
-      ],
-      onlyInTranscript: [],
-      stillUnclear: [],
-    },
+    walkthroughDraft('Live evidence', [
+      {
+        title: 'Shown step',
+        files: [{ note: 'Owns the behavior', paths: ['evidence-live.txt'] }],
+      },
+    ]),
     { base: 'refs/heads/evidence-live-base' },
   );
   const client = await session.live();
@@ -682,15 +595,16 @@ test('announces screenshots attached to a ready walkthrough to a client that is 
   );
   expect(
     shown.walkthrough?.state.status === 'ready'
-      ? shown.walkthrough.state.content.stops[0]?.blocks.find(
-          (block) => block.kind === 'before_after',
-        )
+      ? shown.walkthrough.state.content.stops[0]?.pictures
       : undefined,
-  ).toEqual({
-    kind: 'before_after',
-    before: { assetId: 'earlier-screen', shows: 'The previous screen' },
-    after: { assetId: 'live-screen', shows: 'The live screen' },
-  });
+  ).toEqual([
+    {
+      assetId: 'earlier-screen',
+      label: 'Before',
+      shows: 'The previous screen',
+    },
+    { assetId: 'live-screen', label: 'After', shows: 'The live screen' },
+  ]);
   const asset = await fetch(
     `${session.address}${path}/${run.id}/assets/live-screen`,
     {
@@ -705,13 +619,12 @@ test('announces screenshots attached to a ready walkthrough to a client that is 
   );
 });
 
-test('records a decision on a call with who made it, keeps it after a refresh, clears it and refuses a call or option the walkthrough does not offer', async ({
+test('counts the open calls once a walkthrough is opened, records a decision on a step with who made it, keeps it after a refresh, clears it and refuses a step or option the walkthrough does not offer', async ({
   session,
   server,
 }) => {
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'Unused.',
-    costUsd: 0.01,
     failurePath: join(session.projectHome, 'decision-writer-fails'),
     postsPath: join(session.projectHome, 'decision-posts'),
   });
@@ -719,51 +632,40 @@ test('records a decision on a call with who made it, keeps it after a refresh, c
   await session.writeFile('decision.txt', 'A change with a call to make.\n');
   await session.git('add', 'decision.txt');
   await session.git('commit', '-m', 'Add a change with a call');
-  const run = await writer.write(
-    {
-      version: 1,
-      outcome: 'worth_knowing',
-      title: 'Decision fixture',
-      summary: 'A walkthrough with two calls.',
-      growth: [],
-      stops: [
-        {
-          title: 'Choose the storage',
-          explanation: 'The change needs a place to keep its state.',
-          blocks: [
-            {
-              kind: 'callout',
-              attention: {
-                kind: 'tradeoff',
-                note: 'Both work.',
-                question: 'Which store?',
-              },
-              comparison: {
-                columns: ['SQLite', 'Files'],
-                rows: [['Durable', 'Simple']],
-              },
-            },
-            {
-              kind: 'callout',
-              attention: {
-                kind: 'risk',
-                note: 'It writes on every change.',
-                question: 'Is that acceptable?',
-              },
-            },
-          ],
-        },
-      ],
-      onlyInTranscript: [],
-      stillUnclear: [],
+  const choice = (
+    question: string,
+    labels: readonly string[],
+  ): WalkthroughDraft['stops'][number]['attention'] => ({
+    kind: 'cost',
+    note: 'Both work.',
+    decision: {
+      question,
+      options: labels.map((label, at) => ({
+        label,
+        effect: `What ${label} means.`,
+        implemented: at === 0,
+      })),
     },
+  });
+  const run = await writer.write(
+    walkthroughDraft('Decision fixture', [
+      {
+        title: 'Choose the storage',
+        attention: choice('Which store?', ['SQLite', 'Files']),
+      },
+      {
+        title: 'Write on every change',
+        attention: choice('Is that acceptable?', []),
+      },
+      { title: 'Nothing to decide' },
+    ]),
     { base: 'refs/heads/decision-base' },
   );
   const root = `/api/worktrees/${session.worktreeId}/walkthrough/${run.id}`;
-  const decide = (step: number, call: number, body: object, runId = run.id) =>
+  const decide = (step: number, body: object, runId = run.id) =>
     session.send({
       method: 'PUT',
-      path: `/api/worktrees/${session.worktreeId}/walkthrough/${runId}/calls/${step}/${call}/decision`,
+      path: `/api/worktrees/${session.worktreeId}/walkthrough/${runId}/steps/${step}/decision`,
       body,
     });
   const summary = (body: unknown) =>
@@ -780,29 +682,48 @@ test('records a decision on a call with who made it, keeps it after a refresh, c
     );
   expect(await decisions()).toEqual([]);
 
-  const chosen = await decide(1, 0, { decided: true, option: 'SQLite' });
+  const standing = async () => {
+    const inventory = await read(session, {
+      method: 'GET',
+      path: '/api/inventory',
+    });
+    return list(inventory.projects)
+      .flatMap((project) => list(record(project).worktrees))
+      .map(record)
+      .find((worktree) => worktree.id === session.worktreeId)?.walkthrough;
+  };
+  const ready = { runId: run.id, state: 'ready' };
+  expect(await standing()).toEqual({ ...ready, opened: false, openCalls: 2 });
+  const opened = () =>
+    session.send({ method: 'PUT', path: `${root}/opened`, body: {} });
+  expect(await opened()).toMatchObject({ status: 200, body: true });
+  expect(await opened()).toMatchObject({ status: 200, body: false });
+  expect(await standing()).toEqual({ ...ready, opened: true, openCalls: 2 });
+
+  const chosen = await decide(1, { decided: true, option: 'SQLite' });
   expect(chosen.status).toBe(200);
   const afterChoice = summary(chosen.body);
   expect(afterChoice).toEqual([
-    { step: 1, call: 0, option: 'SQLite', decidedBy: 'device', dated: true },
+    { step: 1, option: 'SQLite', decidedBy: 'device', dated: true },
   ]);
   expect(await decisions()).toEqual(afterChoice);
 
-  expect((await decide(1, 1, { decided: true })).status).toBe(200);
+  expect((await decide(2, { decided: true })).status).toBe(200);
   expect(await decisions()).toEqual([
     afterChoice[0],
-    { step: 1, call: 1, option: undefined, decidedBy: 'device', dated: true },
+    { step: 2, option: undefined, decidedBy: 'device', dated: true },
   ]);
+  expect(await standing()).toEqual({ ...ready, opened: true, openCalls: 0 });
 
   const before = await decisions();
-  for (const [step, call, body] of [
-    [1, 0, { decided: true, option: 'Postgres' }],
-    [1, 1, { decided: true, option: 'Yes' }],
-    [1, 2, { decided: true }],
-    [2, 0, { decided: true }],
+  for (const [step, body] of [
+    [1, { decided: true, option: 'Postgres' }],
+    [2, { decided: true, option: 'Yes' }],
+    [3, { decided: true }],
+    [4, { decided: true }],
   ] as const) {
-    const refused = await decide(step, call, body);
-    expect(refused.status, `${step}/${call}`).toBe(404);
+    const refused = await decide(step, body);
+    expect(refused.status, `step ${step}`).toBe(404);
     expect(refused.body).toEqual(
       apiError(
         404,
@@ -813,104 +734,19 @@ test('records a decision on a call with who made it, keeps it after a refresh, c
   }
   const foreign = await decide(
     1,
-    0,
     { decided: true, option: 'Files' },
     '00000000-0000-4000-8000-000000000001',
   );
   expect(foreign.status).toBe(404);
   expect(await decisions()).toEqual(before);
 
-  expect((await decide(1, 0, { decided: false })).status).toBe(200);
-  expect((await decisions()).map(({ step, call }) => [step, call])).toEqual([
-    [1, 1],
-  ]);
+  expect((await decide(1, { decided: false })).status).toBe(200);
+  expect((await decisions()).map(({ step }) => step)).toEqual([2]);
 
-  const registered = server.routes.filter((route) => route.includes('/calls/'));
-  expect(registered).toHaveLength(1);
+  const registered = server.routes.filter((route) =>
+    /\/(steps|opened)/.test(route),
+  );
+  expect(registered).toHaveLength(2);
   const requested = await server.requestedRoutes();
   expect(() => handlerCoverage([{ registered, requested }])).not.toThrow();
-});
-
-test('serves only the requested captured hunk when the client asks for excerpt mode', async ({
-  session,
-  server,
-}) => {
-  const path = `/api/worktrees/${session.worktreeId}/walkthrough`;
-  await session.git('switch', '-c', 'thin-excerpt-review');
-  await session.git('branch', 'thin-excerpt-base');
-  const base = 'refs/heads/thin-excerpt-base';
-  const writer = await scriptedWalkthroughs(session, server.manifestPath, {
-    answer: '',
-    costUsd: 0,
-    failurePath: join(session.projectHome, 'thin-excerpt-failure'),
-    postsPath: join(session.projectHome, 'thin-excerpt-posts'),
-  });
-  const write = () =>
-    writer.write(
-      {
-        version: 1,
-        outcome: 'worth_knowing',
-        title: 'Explain the note',
-        summary: 'The change adds one note.',
-        growth: [],
-        onlyInTranscript: [],
-        stillUnclear: [],
-        stops: [
-          {
-            title: 'Read the note',
-            explanation: 'The note defines the new behavior.',
-            blocks: [
-              {
-                kind: 'diff_excerpt',
-                path: 'thin-excerpt.txt',
-                side: 'new',
-                start: 1,
-                end: 3,
-                caption: 'The saved note',
-              },
-            ],
-          },
-        ],
-      },
-      { base },
-    );
-  await session.writeFile(
-    'thin-excerpt.txt',
-    'First capture\nline two\nline three\n',
-  );
-  const first = await write();
-  const excerpt = (id: string) =>
-    read(session, {
-      method: 'GET',
-      path,
-      query: { excerptRunId: id, excerptStep: 1, excerptBlock: 1 },
-    });
-  const captured = await excerpt(first.id);
-  expect(captured.capturedPatch).toEqual(
-    expect.stringContaining('+First capture'),
-  );
-  expect(captured).toEqual({
-    walkthrough: null,
-    freshness: 'unknown',
-    capturedRunId: first.id,
-    capturedPatch: captured.capturedPatch,
-  });
-  await session.writeFile(
-    'thin-excerpt.txt',
-    'Replacement capture\nline two\nline three\n',
-  );
-  expect((await read(session, { method: 'GET', path })).freshness).toBe(
-    'changed',
-  );
-  expect((await excerpt(first.id)).capturedPatch).toBe(captured.capturedPatch);
-  const second = await write();
-  expect(await excerpt(first.id)).toEqual({
-    walkthrough: null,
-    freshness: 'unknown',
-  });
-  const replacement = await excerpt(second.id);
-  expect(replacement.capturedRunId).toBe(second.id);
-  expect(replacement.capturedPatch).toEqual(
-    expect.stringContaining('+Replacement capture'),
-  );
 });

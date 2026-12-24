@@ -1,39 +1,64 @@
+export type {
+  WalkthroughContent,
+  WalkthroughExcerpt,
+  WalkthroughStop,
+} from '@porcelain/contracts/walkthroughs';
 export {
-  groupFilesByStep,
   walkthroughCodeScopes,
+  walkthroughFileCode,
   reviewCodeSections,
   uncoveredPaths,
   reviewCodeCount,
   reviewCodeIn,
-  eagerSections,
+  OLDER_VERSION_TEXT,
   plainText,
   richParts,
   stopPaths,
-  callDecisionProgress,
   walkthroughFailureCopy,
   walkthroughTabTitle,
   walkthroughPhase,
-  walkthroughVerdict,
   type ReviewCode,
-  type WalkthroughContent,
   type WalkthroughFailure,
   type WalkthroughRun,
 } from './walkthrough.ts';
 export {
-  scenarioParting,
-  stepScreenshots,
-  type CitedAnchor,
-  type DiagramNode,
-  type ScenarioMoment,
-  type StepBlock,
-  type StepDiagram,
-  type StepScenario,
-  type WalkthroughComparison,
-  type WalkthroughEvidence,
-  type WalkthroughExcerpt,
-  type WalkthroughScreenshot,
-  type WalkthroughStop,
-} from './blocks.ts';
+  attentionLabel,
+  callDecision,
+  callState,
+  decidedOption,
+  DECIDING,
+  NEEDS_A_COMMIT,
+  walkthroughCalls,
+  type CallState,
+  type StepAttention,
+  type StepDecision,
+} from './decisions.ts';
+export type { WalkthroughPicture } from './step.ts';
+export {
+  readingAt,
+  readingOfRun,
+  readingSchema,
+  type WalkthroughReading,
+} from './reading.ts';
+export {
+  continuesInStep,
+  excerptLines,
+  nextStepLabel,
+  stepFilesLabel,
+} from './step.ts';
+export {
+  closingFiles,
+  reviewFilesLabel,
+  reviewItemsIn,
+  reviewProgress,
+  type ReviewItems,
+} from './review-progress.ts';
+export {
+  askedText,
+  lineQuestion,
+  stepTurns,
+  type LineTurn,
+} from './line-questions.ts';
 export {
   answerTo,
   conversationFailure,
@@ -42,50 +67,18 @@ export {
   developerTurns,
   stopConversations,
   type AgentMessage,
-  type Conversation,
   type WalkthroughAnchor,
 } from './conversations.ts';
-export {
-  careLabel,
-  changeMapColumns,
-  choiceLabel,
-  nextScreenLabel,
-  screenPlace,
-  stepViews,
-  type ChangeMap,
-  type ChangeMapCard,
-} from './guide.ts';
 export { stepMarkdown } from './step-markdown.ts';
 export { worktreeOpening, type WorktreeOpening } from './opening.ts';
 export {
-  decidedOption,
-  nothingCaptured,
-  walkthroughVerified,
-} from './briefing.ts';
-export {
-  attentionLabel,
-  NEEDS_A_COMMIT,
-  callChoices,
-  briefingCalls,
-  callState,
-  callStateLabel,
-  type CallState,
-  stepCallState,
-  callDeciding,
-  screenshotClaim,
   failureCopy,
   readyUpdate,
   initialWriteFailure,
-  foldedGrowth,
-  foldedNotSaid,
-  growthSign,
   walkthroughModelLabel,
   walkthroughMeta,
-  type MetaFiles,
-  walkthroughScope,
   walkthroughEvidenceNotice,
 } from './page.ts';
-
 export {
   acknowledgedWalkthrough,
   acknowledgedWalkthroughPhase,
@@ -95,17 +88,3 @@ export {
   walkthroughFreshnessText,
 } from './progress.ts';
 export { fileComparison, fileOpening } from './file-comparison.ts';
-export {
-  diagramConnections,
-  diagramEdgeTone,
-  diagramNeighbours,
-  diagramNodeDescription,
-  diagramNodeFacts,
-  diagramNodeSign,
-  diagramStep,
-  diagramTextMeasure,
-  layoutDiagram,
-  type DiagramEdgeTone,
-  type DiagramGeometry,
-  type DiagramKey,
-} from './diagram-layout.ts';

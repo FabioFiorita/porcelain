@@ -17,6 +17,7 @@ export function webSocket(url: string) {
 export function sameOriginLiveUpdates(
   activity: StatusActivity,
   diagnostic: (event: LiveDiagnostic) => void,
+  recoverUnauthorized: () => Effect.Effect<boolean>,
 ) {
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const address =
@@ -25,5 +26,6 @@ export function sameOriginLiveUpdates(
   return createLiveUpdates(webSocket(address), undefined, {
     activity,
     diagnostic,
+    recoverUnauthorized,
   });
 }

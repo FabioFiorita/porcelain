@@ -83,9 +83,16 @@ export const readChangeDiffWindow = Atom.family(
     read: number;
     expectedFiles: readonly ExpectedFile[];
     selections: readonly ChangeSelection[];
+    hideWhitespace?: boolean;
   }) => {
-    const { connection, scope, statusToken, read } = selection;
-    const kept = keptDiffs({ connection, scope });
+    const {
+      connection,
+      scope,
+      statusToken,
+      read,
+      hideWhitespace = false,
+    } = selection;
+    const kept = keptDiffs({ connection, scope, hideWhitespace });
     const { contents, expectedFiles, selections } = splitKeptDiffs(
       kept,
       selection.expectedFiles,
@@ -100,6 +107,7 @@ export const readChangeDiffWindow = Atom.family(
         expectedStatusToken: statusToken,
         expectedFiles: batch.expectedFiles,
         selections: batch.selections,
+        ...(hideWhitespace ? { hideWhitespace } : {}),
       };
       const key = JSON.stringify(input);
       return {

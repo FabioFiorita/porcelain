@@ -16,6 +16,7 @@ export function useChangeDiffs(
   read: number,
   expectedFiles: readonly ExpectedFile[],
   selections: readonly ChangeSelection[],
+  hideWhitespace = false,
 ) {
   const window = readChangeDiffWindow({
     scope,
@@ -24,6 +25,7 @@ export function useChangeDiffs(
     read,
     expectedFiles,
     selections,
+    hideWhitespace,
   });
   const { result, recovery } = useAtomValue(window);
   const recovering = recovery.pending;

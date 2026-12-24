@@ -11,6 +11,7 @@ import {
   COMMIT_MESSAGE_BYTES,
   DEVICE_LABEL_LENGTH,
   DEVICE_PLATFORM_LENGTH,
+  DEVICE_UNUSED_DAYS,
   DIRECTORY_ENTRIES,
   ENVIRONMENT_PROTOCOL,
   PATH_LENGTH,
@@ -18,7 +19,9 @@ import {
   REVIEWED_BRANCH_FILE_MARKS,
   REVIEWED_FILE_MARKS,
   TEXT_BYTES,
+  TEXT_START_BYTES,
   WORKTREE_ID_LENGTH,
+  SEARCH_LINES,
   WORKTREE_PATHS,
 } from '@porcelain/contracts/shared';
 
@@ -30,7 +33,7 @@ const YEAR_MS = 365 * DAY_MS;
 const KIBIBYTE = 1024;
 const MEBIBYTE = 1024 * KIBIBYTE;
 const FILE_ASSET_BYTES = 10 * MEBIBYTE;
-const DEVICE_LIFETIME_MS = 90 * DAY_MS;
+const DEVICE_LIFETIME_MS = DEVICE_UNUSED_DAYS * DAY_MS;
 const PROCESS_GROUP = { lingerMs: 250, cleanupMs: 5 * SECOND_MS, pollMs: 10 };
 
 type ProcessGroupLimits = typeof PROCESS_GROUP;
@@ -68,18 +71,6 @@ export type Limits = {
       outputBytes: number;
       processGroup: ProcessGroupLimits;
     };
-    pairingAttempts: {
-      windowMs: number;
-      attemptsPerPeer: number;
-      attemptsOverall: number;
-      maxPeers: number;
-    };
-    crossOriginPairingAttempts: {
-      windowMs: number;
-      attemptsPerPeer: number;
-      attemptsOverall: number;
-      maxPeers: number;
-    };
   };
   projects: {
     presence: { graceMs: number };
@@ -88,7 +79,7 @@ export type Limits = {
     worktreeIds: { length: number };
   };
   files: {
-    readTextFile: { maxBytes: number };
+    readTextFile: { maxBytes: number; startBytes: number };
     editFile: { maxCurrentBytes: number; maxCopyBytes: number };
     readFileAsset: { maxBytes: number; base64ChunkBytes: number };
     readPreviewAssets: {
@@ -102,7 +93,6 @@ export type Limits = {
   };
   changes: {
     status: { maxChanges: number };
-    changeLines: { maxLines: number };
     fingerprints: { maxDigestBytes: number; maxPathLength: number };
     worktreeReads: { chunkBytes: number; concurrency: number };
   };
@@ -113,6 +103,7 @@ export type Limits = {
   gitActions: {
     deadlineMs: number;
     processDeadlineMs: number;
+    remoteChecks: { everyMs: number };
     receipts: { maxReceipts: number };
     progress: { progressLines: number };
     commitDraft: {
@@ -142,13 +133,13 @@ export type Limits = {
     eventBuffer: number;
     burst: Duration.Duration;
     linger: Duration.Duration;
-    heartbeat: Duration.Duration;
     ping: Duration.Duration;
     messageBytes: number;
   };
   fileWatcher: { heartbeat: Duration.Duration; answer: Duration.Duration };
   jobs: {
     scanInventory: Duration.Duration;
+    checkOpenRemotes: Duration.Duration;
     collectAbsentWorktrees: Duration.Duration;
     flushDeviceActivity: Duration.Duration;
     openRemoteRoutes: Duration.Duration;
@@ -157,9 +148,10 @@ export type Limits = {
   http: {
     bodyBytes: number;
     editFileBodyBytes: number;
+    unpairedBodyBytes: number;
     corsMaxAgeSeconds: number;
   };
-  locks: { startupWaitMs: number; pollMs: number; staleTakeovers: number };
+  locks: { startupWaitMs: number; pollMs: number };
   installer: {
     command: {
       timeoutMs: number;
@@ -242,18 +234,6 @@ export const LIMITS: Limits = {
       outputBytes: KIBIBYTE,
       processGroup: PROCESS_GROUP,
     },
-    pairingAttempts: {
-      windowMs: MINUTE_MS,
-      attemptsPerPeer: 10,
-      attemptsOverall: 60,
-      maxPeers: 1024,
-    },
-    crossOriginPairingAttempts: {
-      windowMs: MINUTE_MS,
-      attemptsPerPeer: 10,
-      attemptsOverall: 30,
-      maxPeers: 1024,
-    },
   },
   projects: {
     presence: { graceMs: 30 * DAY_MS },
@@ -262,7 +242,7 @@ export const LIMITS: Limits = {
     worktreeIds: { length: WORKTREE_ID_LENGTH },
   },
   files: {
-    readTextFile: { maxBytes: TEXT_BYTES },
+    readTextFile: { maxBytes: TEXT_BYTES, startBytes: TEXT_START_BYTES },
     editFile: { maxCurrentBytes: TEXT_BYTES, maxCopyBytes: FILE_ASSET_BYTES },
     readFileAsset: {
       maxBytes: FILE_ASSET_BYTES,
@@ -282,7 +262,6 @@ export const LIMITS: Limits = {
   },
   changes: {
     status: { maxChanges: CHANGED_PATHS },
-    changeLines: { maxLines: 2000 },
     fingerprints: { maxDigestBytes: 64 * MEBIBYTE, maxPathLength: PATH_LENGTH },
     worktreeReads: { chunkBytes: MEBIBYTE, concurrency: 8 },
   },
@@ -294,8 +273,9 @@ export const LIMITS: Limits = {
     summaryLink: { lifetimeMs: HOUR_MS, secretBytes: 32 },
   },
   gitActions: {
-    deadlineMs: 2 * MINUTE_MS,
+    deadlineMs: 10 * MINUTE_MS,
     processDeadlineMs: 2 * MINUTE_MS,
+    remoteChecks: { everyMs: 5 * MINUTE_MS },
     receipts: { maxReceipts: 200 },
     progress: { progressLines: 200 },
     commitDraft: {
@@ -334,6 +314,10 @@ export const LIMITS: Limits = {
       filterAttributesBytes: 16 * MEBIBYTE,
       trackedPathsBytes: 4 * MEBIBYTE,
       maxTrackedPaths: WORKTREE_PATHS,
+      textSearchBytes: 8 * MEBIBYTE,
+      maxSearchLines: SEARCH_LINES,
+      maxSearchLinesPerFile: 20,
+      searchLineLength: 240,
       headCommitBytes: 64 * KIBIBYTE,
       branchTrackingBytes: MEBIBYTE,
       discardedRefsBytes: 64 * KIBIBYTE,
@@ -351,8 +335,8 @@ export const LIMITS: Limits = {
     },
     actions: {
       maxCommitPaths: CHANGED_PATHS,
-      hookBytes: MEBIBYTE,
       maxNewFiles: 10_000,
+      remoteCheckTimeoutMs: MINUTE_MS,
     },
   },
   inventory: {
@@ -373,14 +357,14 @@ export const LIMITS: Limits = {
     maxWatchedWorktrees: 64,
     eventBuffer: 256,
     burst: Duration.millis(150),
-    linger: Duration.seconds(5),
-    heartbeat: Duration.seconds(25),
+    linger: Duration.minutes(10),
     ping: Duration.seconds(30),
     messageBytes: 64 * KIBIBYTE,
   },
   fileWatcher: { heartbeat: Duration.seconds(5), answer: Duration.minutes(2) },
   jobs: {
     scanInventory: Duration.seconds(30),
+    checkOpenRemotes: Duration.seconds(10),
     collectAbsentWorktrees: Duration.hours(1),
     flushDeviceActivity: Duration.minutes(1),
     openRemoteRoutes: Duration.seconds(5),
@@ -389,9 +373,10 @@ export const LIMITS: Limits = {
   http: {
     bodyBytes: MEBIBYTE,
     editFileBodyBytes: 8 * MEBIBYTE,
+    unpairedBodyBytes: 4 * KIBIBYTE,
     corsMaxAgeSeconds: (10 * MINUTE_MS) / SECOND_MS,
   },
-  locks: { startupWaitMs: 10 * SECOND_MS, pollMs: 25, staleTakeovers: 3 },
+  locks: { startupWaitMs: 10 * SECOND_MS, pollMs: 25 },
   installer: {
     command: {
       timeoutMs: MINUTE_MS,

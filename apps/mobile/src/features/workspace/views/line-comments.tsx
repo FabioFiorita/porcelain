@@ -9,6 +9,7 @@ import {
   editCommentParams,
   newCommentParams,
   useComments,
+  useUnfinishedComments,
 } from '../../comments/index';
 import type { ReviewRange } from '../../../components/ui/code-range';
 import { FloatingBar } from '../../../components/ui/floating-bar';
@@ -19,10 +20,12 @@ import type { TopBarAction } from '../../../components/ui/top-bar-items';
 import type { RenderLine } from '../../../shared/rules/render-model';
 import type { Workspace } from '../../projects/index';
 import {
+  attachedDrafts,
   lineCommentAnchor,
   noteComment,
   selectionLabel,
   withDraftNotes,
+  withUnfinished,
 } from '../rules/line-comments';
 import { lineSelection } from '../store';
 
@@ -57,17 +60,26 @@ export function useLineComments({
   path,
   section = path,
   lines,
+  attachedOnly = false,
 }: {
   workspace: Workspace;
   page: string;
   path: string;
   section?: string | undefined;
   lines: readonly RenderLine[];
+  attachedOnly?: boolean;
 }): LineComments {
   const view = useDraftComments(workspace);
   const open = useOpenComment(workspace);
   const [selected, setSelected] = useAtom(lineSelection(page));
-  const drafts = commentsAt(view, (anchor) => anchorPath(anchor) === path);
+  const unfinished = useUnfinishedComments(workspace).filter(
+    ({ anchor }) => anchorPath(anchor) === path,
+  );
+  const onFile = withUnfinished(
+    commentsAt(view, (anchor) => anchorPath(anchor) === path),
+    unfinished,
+  );
+  const drafts = attachedOnly ? attachedDrafts(lines, onFile) : onFile;
   return {
     selection: selected?.section === section ? selected.range : undefined,
     onSelect: (range) =>
@@ -78,8 +90,10 @@ export function useLineComments({
       }),
     decorate: (shown) => withDraftNotes(shown, drafts),
     onExpand: (id) => {
-      const commentId = noteComment(id);
-      if (commentId) open({ commentId });
+      const noted = noteComment(id);
+      if (!noted) return;
+      const kept = unfinished.find((comment) => comment.id === noted);
+      open(kept ? { anchor: kept.anchor } : { commentId: noted });
     },
   };
 }

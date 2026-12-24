@@ -1,15 +1,12 @@
 import { expect, it } from 'vite-plus/test';
 import {
   worktreePullRequest,
-  currentWalkthroughChecks,
   editPullRequestCommentDraft,
-  recordedCheckNow,
   mergeConfirmation,
   pullRequestBase,
   pullRequestCheckout,
   pullRequestWorktreeChoices,
   callNotesAtHead,
-  walkthroughCheckRows,
   githubUnavailable,
   pullRequestChecks,
   pullRequestCommentBlock,
@@ -23,7 +20,6 @@ import {
   pullRequestState,
   pullRequestStateLabel,
   pullReviewState,
-  recordedChecks,
 } from './pull-request.ts';
 
 const passed = { name: 'static', status: 'COMPLETED', conclusion: 'SUCCESS' };
@@ -91,10 +87,20 @@ it.each([
   ],
   [
     [passed, skipped],
+    false,
+    { tone: 'passed', label: '1 check passed, 1 skipped', short: '1 check' },
+  ],
+  [
+    [skipped],
+    false,
+    { tone: 'none', label: '1 check skipped', short: '1 skipped' },
+  ],
+  [
+    [passed, skipped],
     true,
     {
       tone: 'none',
-      label: '2+ checks listed · result incomplete',
+      label: '2+ checks listed, result incomplete',
       short: 'Checks incomplete',
     },
   ],
@@ -190,7 +196,7 @@ it.each([
     undefined,
     {
       tone: 'none',
-      label: '1+ checks listed · result incomplete',
+      label: '1+ checks listed, result incomplete',
       short: 'Checks incomplete',
     },
   ],
@@ -256,56 +262,17 @@ it('nests inline comments under their review while retaining orphan and older-se
     { id: 'issue', comments: [] },
     { id: 'review', comments: ['inline'] },
   ]);
-  expect(pullRequestConversation([])).toEqual([]);
-});
-
-it('names each recorded check result and the commit it ran on', () => {
-  const recorded = (
-    state: string,
-    results: readonly { name: string; status: string }[],
-  ) =>
-    recordedChecks({
-      headOid: 'abcdef1234567',
-      state,
-      checksTruncated: true,
-      results,
-    });
   expect(
-    recorded('FAILURE', [
-      { name: 'Unit', status: 'SUCCESS' },
-      { name: 'Browser', status: 'FAILURE' },
-      { name: 'Deploy', status: 'TIMED_OUT' },
-      { name: 'Lint', status: 'IN_PROGRESS' },
-      { name: 'Docs', status: 'SKIPPED' },
-      { name: 'Audit', status: 'NEUTRAL' },
-      { name: 'Future', status: 'SOMETHING_NEW' },
+    pullRequestConversation([
+      item('review', 'review'),
+      { ...item('settled', 'review-comment', 'review'), resolved: true },
+      { ...item('open', 'review-comment', 'review'), resolved: false },
+    ]).map(({ comments, resolved }) => [
+      comments.map(({ id }) => id),
+      resolved.map(({ id }) => id),
     ]),
-  ).toEqual({
-    label: 'Checks failing at abcdef1',
-    whenWritten: 'Failing when written, at abcdef1',
-    more: true,
-    results: [
-      { name: 'Unit', tone: 'passed', label: 'Passed', detail: undefined },
-      { name: 'Browser', tone: 'failed', label: 'Failed', detail: undefined },
-      {
-        name: 'Deploy',
-        tone: 'failed',
-        label: 'Timed out',
-        detail: 'Timed out',
-      },
-      { name: 'Lint', tone: 'running', label: 'Running', detail: undefined },
-      { name: 'Docs', tone: 'none', label: 'Skipped', detail: 'Skipped' },
-      { name: 'Audit', tone: 'none', label: 'Neutral', detail: 'Neutral' },
-      {
-        name: 'Future',
-        tone: 'none',
-        label: 'Something new',
-        detail: 'Something new',
-      },
-    ],
-  });
-  expect(recorded('PENDING', []).label).toBe('Checks running at abcdef1');
-  expect(recorded('SOMETHING_NEW', []).label).toBe('Checks at abcdef1');
+  ).toEqual([[['open'], ['settled']]]);
+  expect(pullRequestConversation([])).toEqual([]);
 });
 
 const mergeablePull = {
@@ -386,168 +353,6 @@ it('offers the merge methods the repository allows, or all three when unknown', 
     'squash',
     'rebase',
   ]);
-});
-
-it('puts the live result first when the same captured head starts failing', () => {
-  const captured = {
-    headOid: 'abc1234',
-    state: 'SUCCESS',
-    checksTruncated: false,
-    results: [{ name: 'Browser tests', status: 'SUCCESS' }],
-  };
-  const live = {
-    headSha: 'abc1234',
-    checks: [
-      { name: 'Browser tests', status: 'COMPLETED', conclusion: 'FAILURE' },
-    ],
-    checksTruncated: false,
-  };
-  expect(currentWalkthroughChecks(captured, live)).toEqual({
-    tone: 'failed',
-    label: 'Failing now',
-    names: ['Browser tests'],
-    changed: [{ name: 'Browser tests', tone: 'failed', label: 'Failing now' }],
-  });
-  expect(recordedChecks(captured).label).toBe('Checks passing at abc1234');
-  expect(recordedChecks(captured).whenWritten).toBe(
-    'Passing when written, at abc1234',
-  );
-  expect(
-    currentWalkthroughChecks(captured, { ...live, headSha: 'def5678' }),
-  ).toBeUndefined();
-  expect(currentWalkthroughChecks(captured, undefined)).toBeUndefined();
-  expect(
-    currentWalkthroughChecks(captured, {
-      ...live,
-      checks: [
-        { name: 'Browser tests', status: 'COMPLETED', conclusion: 'SUCCESS' },
-      ],
-    }),
-  ).toBeUndefined();
-});
-
-it('says what each check does now beside what it did when written', () => {
-  const captured = {
-    headOid: 'abc1234',
-    state: 'SUCCESS',
-    checksTruncated: false,
-    results: [
-      { name: 'Browser tests', status: 'SUCCESS' },
-      { name: 'Unit tests', status: 'SUCCESS' },
-    ],
-  };
-  const live = currentWalkthroughChecks(captured, {
-    headSha: 'abc1234',
-    checks: [
-      { name: 'Browser tests', status: 'COMPLETED', conclusion: 'FAILURE' },
-      { name: 'Unit tests', status: 'COMPLETED', conclusion: 'SUCCESS' },
-    ],
-    checksTruncated: false,
-  });
-  const [browser, unit] = recordedChecks(captured).results;
-  expect(browser && recordedCheckNow(browser, live)).toEqual({
-    tone: 'failed',
-    label: 'Failing now',
-    detail: 'Failing now · passed when written',
-  });
-  expect(unit && recordedCheckNow(unit, live)).toEqual({
-    tone: 'passed',
-    label: 'Passed',
-    detail: 'Passed',
-  });
-});
-
-it('moves passing checks out of Verified while GitHub now disagrees with what was written', () => {
-  const passing = {
-    headOid: 'abc1234',
-    state: 'SUCCESS',
-    checksTruncated: false,
-    results: [{ name: 'Browser tests', status: 'SUCCESS' }],
-  };
-  const failing = { ...passing, headOid: 'fed4321' };
-  const rows = walkthroughCheckRows(
-    [
-      { step: 1, checks: passing },
-      { step: 2, checks: failing },
-    ],
-    {
-      headSha: 'abc1234',
-      checksTruncated: false,
-      checks: [
-        { name: 'Browser tests', status: 'COMPLETED', conclusion: 'FAILURE' },
-      ],
-    },
-  );
-  expect(rows.changed).toEqual([
-    {
-      step: 1,
-      checks: passing,
-      live: {
-        tone: 'failed',
-        label: 'Failing now',
-        names: ['Browser tests'],
-        changed: [
-          { name: 'Browser tests', tone: 'failed', label: 'Failing now' },
-        ],
-      },
-    },
-  ]);
-  expect(rows.unchanged).toEqual([{ step: 2, checks: failing }]);
-  expect(
-    walkthroughCheckRows([{ step: 1, checks: passing }], undefined),
-  ).toEqual({ changed: [], unchanged: [{ step: 1, checks: passing }] });
-});
-
-it('never keeps checks that failed or were still running when written under Verified', () => {
-  const written = (state: string) => ({
-    headOid: 'abc1234',
-    state,
-    checksTruncated: false,
-    results: [{ name: 'Browser tests', status: state }],
-  });
-  const rows = walkthroughCheckRows(
-    [
-      { step: 1, checks: written('FAILURE') },
-      { step: 2, checks: written('PENDING') },
-      { step: 3, checks: written('SUCCESS') },
-    ],
-    undefined,
-  );
-  expect(rows.changed.map((row) => [row.step, row.live])).toEqual([
-    [1, undefined],
-    [2, undefined],
-  ]);
-  expect(rows.unchanged.map((row) => row.step)).toEqual([3]);
-});
-
-it('recognizes that the failing check changed even when the overall rollup stayed red', () => {
-  const captured = {
-    headOid: 'abc1234',
-    state: 'FAILURE',
-    checksTruncated: false,
-    results: [
-      { name: 'Build', status: 'FAILURE' },
-      { name: 'Browser tests', status: 'SUCCESS' },
-    ],
-  };
-  expect(
-    currentWalkthroughChecks(captured, {
-      headSha: 'abc1234',
-      checksTruncated: false,
-      checks: [
-        { name: 'Build', status: 'COMPLETED', conclusion: 'SUCCESS' },
-        { name: 'Browser tests', status: 'COMPLETED', conclusion: 'FAILURE' },
-      ],
-    }),
-  ).toEqual({
-    tone: 'failed',
-    label: 'Failing now',
-    names: ['Browser tests'],
-    changed: [
-      { name: 'Build', tone: 'passed', label: 'Passing now' },
-      { name: 'Browser tests', tone: 'failed', label: 'Failing now' },
-    ],
-  });
 });
 
 it('finds the checkout of a pull request by its head branch', () => {

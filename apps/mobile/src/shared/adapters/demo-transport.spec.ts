@@ -73,18 +73,6 @@ test('a fresh demo exposes a navigable project and a complete sample Walkthrough
   expect(walkthrough.walkthrough?.state).toMatchObject({
     content: { title: 'A warmer welcome for every visitor' },
   });
-  expect(walkthrough.capturedPatch).toBeUndefined();
-  const excerpt = Schema.decodeUnknownSync(readWalkthroughResponseSchema)(
-    await (
-      await send(
-        `${worktree}/walkthrough?excerptRunId=${walkthrough.walkthrough?.id}&excerptStep=1&excerptBlock=2`,
-      )
-    ).json(),
-  );
-  expect(excerpt.walkthrough).toBeUndefined();
-  expect(excerpt.freshness).toBe('unknown');
-  expect(excerpt.capturedRunId).toBe(walkthrough.walkthrough?.id);
-  expect(excerpt.capturedPatch).toContain('+  const trimmed = name.trim();');
 });
 
 test('sample source is readable and file mutations require a real computer', async () => {
@@ -329,7 +317,7 @@ test('the sample branch comparison loads through the shared client using its adv
   }
 });
 
-test('draft comments are added, edited and deleted, and an empty review has nothing to post', async () => {
+test('draft comments are added, edited and deleted, and a review without them can still approve', async () => {
   const send = createDemoTransport();
   const comments = `${worktree}/comments`;
   const read = async (response: Response) => {
@@ -358,7 +346,7 @@ test('draft comments are added, edited and deleted, and an empty review has noth
   );
   const id = added.comments[0]?.id ?? '';
   expect(added.markdown).toContain(
-    'greet · Choose the fallback greeting: Keep this short.',
+    'greet: Choose the fallback greeting: Keep this short.',
   );
   const edited = await read(
     await send(`${comments}/${id}`, request('PATCH', { text: 'Shorter.' })),
@@ -371,18 +359,23 @@ test('draft comments are added, edited and deleted, and an empty review has noth
   const preview = Schema.decodeUnknownSync(reviewPreviewResponseSchema)(
     await (await send(`${comments}/review`)).json(),
   );
-  expect(preview).toEqual({ kind: 'unavailable', reason: 'no-comments' });
+  expect(preview).toMatchObject({
+    kind: 'available',
+    deciding: 'allowed',
+    inline: [],
+    general: [],
+  });
 });
 
 test('a call is decided with its option and undone', async () => {
   const send = createDemoTransport();
-  const decision = `${worktree}/walkthrough/demo-welcome/calls/1/0/decision`;
+  const decision = `${worktree}/walkthrough/demo-welcome/steps/1/decision`;
   const decide = async (body: unknown) =>
     Schema.decodeUnknownSync(walkthroughConversationsResponseSchema)(
       await (await send(decision, request('PUT', body))).json(),
     ).decisions;
   expect(await decide({ decided: true, option: 'Keep “friend”' })).toEqual([
-    expect.objectContaining({ step: 1, call: 0, option: 'Keep “friend”' }),
+    expect.objectContaining({ step: 1, option: 'Keep “friend”' }),
   ]);
   expect(await decide({ decided: false })).toEqual([]);
 });
@@ -528,6 +521,7 @@ test('a draft on demo lines is previewed inline on pull request #7 and published
     request('POST', {
       pullRequest: preview.pullRequest,
       comparison: preview.comparison,
+      verdict: 'comment',
       summary: '',
       bodies: { [id]: 'Trim earlier?' },
     }),

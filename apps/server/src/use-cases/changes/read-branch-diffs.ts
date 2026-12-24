@@ -36,15 +36,10 @@ export class ReadBranchDiffsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadBranchDiffsUseCase.execute')(function* (
           input: WorktreeParams & ReadBranchDiffsRequest,
-        ): Effect.fn.Return<
-          ReadBranchDiffsResponse,
-          | WorktreeAccessFailure
-          | GitIoFailure
-          | CommitNotFoundError
-          | IncompleteDiffReadError
-        > {
+        ) {
           return yield* Effect.suspend(() => {
-            const { worktreeId, baseOid, headOid, paths } = input;
+            const { worktreeId, baseOid, headOid, paths, hideWhitespace } =
+              input;
             return accessCapability.read(worktreeId, () =>
               Effect.gen(function* () {
                 const diffs = yield* readBranchDiffsCapability.execute({
@@ -52,6 +47,7 @@ export class ReadBranchDiffsUseCase extends Context.Service<
                   baseOid,
                   headOid,
                   paths,
+                  hideWhitespace,
                 });
                 return diffs;
               }),

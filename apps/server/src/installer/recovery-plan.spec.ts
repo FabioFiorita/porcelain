@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { recoveryPlan } from './recovery-plan.ts';
 
-const journal = { installed: { version: '1.0.0' }, backup: '/backups/one' };
+const journal = {
+  installed: { version: '1.0.0' },
+  backup: '/backups/one',
+  target: '2.0.0',
+};
 
 describe('recovery plan', () => {
   it('leaves a healthy installation alone', () => {

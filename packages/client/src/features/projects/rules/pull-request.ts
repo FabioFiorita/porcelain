@@ -52,92 +52,14 @@ const failedConclusions = new Set([
   'STALE',
 ]);
 
-const runningStatuses = new Set([
-  'QUEUED',
-  'IN_PROGRESS',
-  'PENDING',
-  'EXPECTED',
-  'WAITING',
-  'REQUESTED',
-]);
-function checkResultTone(result: string): PullChecksTone {
-  if (result === 'SUCCESS') return 'passed';
-  if (failedConclusions.has(result)) return 'failed';
-  if (runningStatuses.has(result)) return 'running';
-  return 'none';
-}
-
-const TONE_WORDS: Record<PullChecksTone, string | undefined> = {
-  passed: 'Passed',
-  failed: 'Failed',
-  running: 'Running',
-  none: undefined,
-};
-
-function recordedOutcome(result: string) {
-  if (result === 'SUCCESS') return 'Passed';
-  if (result === 'FAILURE' || result === 'ERROR') return 'Failed';
-  if (result === 'IN_PROGRESS') return 'Running';
-  const words = result.toLowerCase().replaceAll('_', ' ');
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
-}
-
-export type RecordedCheck = {
-  readonly name: string;
-  readonly tone: PullChecksTone;
-  readonly label: string;
-  readonly detail: string | undefined;
-};
-
-type CapturedChecks = {
-  readonly headOid: string;
-  readonly state: string;
-  readonly checksTruncated: boolean;
-  readonly results: readonly {
-    readonly name: string;
-    readonly status: string;
-  }[];
-};
-
-const WRITTEN_WORDS: Record<PullChecksTone, string> = {
-  passed: 'Passing when written',
-  failed: 'Failing when written',
-  running: 'Running when written',
-  none: 'Checks when written',
-};
-
-export function recordedChecks(checks: CapturedChecks): {
-  label: string;
-  whenWritten: string;
-  more: boolean;
-  results: readonly RecordedCheck[];
-} {
-  const rollup = pullRequestRollup(checks.state);
-  const commit = checks.headOid.slice(0, 7);
-  return {
-    label:
-      rollup.tone === 'none'
-        ? `Checks at ${commit}`
-        : `${rollup.label} at ${commit}`,
-    whenWritten: `${WRITTEN_WORDS[rollup.tone]}, at ${commit}`,
-    more: checks.checksTruncated,
-    results: checks.results.map(({ name, status }) => {
-      const tone = checkResultTone(status);
-      const label = recordedOutcome(status);
-      return {
-        name,
-        tone,
-        label,
-        detail: label === TONE_WORDS[tone] ? undefined : label,
-      };
-    }),
-  };
-}
-
 function checkOutcome(check: PullCheck): Exclude<PullChecksTone, 'none'> {
   if (check.status !== 'COMPLETED' || check.conclusion === 'EXPECTED')
     return 'running';
   return failedConclusions.has(check.conclusion ?? '') ? 'failed' : 'passed';
+}
+
+function isSkipped(check: PullCheck) {
+  return check.conclusion === 'SKIPPED' || check.conclusion === 'NEUTRAL';
 }
 
 export function pullRequestChecks(
@@ -151,7 +73,7 @@ export function pullRequestChecks(
     return rollup.tone === 'none'
       ? {
           tone: 'none',
-          label: `${total} checks listed · result incomplete`,
+          label: `${total} checks listed, result incomplete`,
           short: 'Checks incomplete',
         }
       : { tone: rollup.tone, label: rollup.label, short: rollup.label };
@@ -173,130 +95,19 @@ export function pullRequestChecks(
       label: `${running.length} of ${checksLabel} running`,
       short: `${running.length} running`,
     };
+  const skipped = checks.filter(isSkipped).length;
+  if (skipped === checks.length)
+    return {
+      tone: 'none',
+      label: `${checksLabel} skipped`,
+      short: `${skipped} skipped`,
+    };
+  const passed = checks.length - skipped;
+  const passedLabel = `${passed} ${passed === 1 ? 'check' : 'checks'}`;
   return {
     tone: 'passed',
-    label: `${checksLabel} passed`,
-    short: checksLabel,
-  };
-}
-
-export function currentWalkthroughChecks(
-  captured: CapturedChecks,
-  live:
-    | {
-        readonly headSha: string;
-        readonly checksTruncated: boolean;
-        readonly checksSummary?: string | undefined;
-        readonly checks: readonly PullCheck[];
-      }
-    | undefined,
-) {
-  if (!live || live.headSha !== captured.headOid) return undefined;
-  const { tone } = pullRequestChecks(
-    live.checks,
-    live.checksTruncated,
-    live.checksSummary,
-  );
-  if (
-    tone === 'none' &&
-    (live.checksTruncated || live.checksSummary !== undefined)
-  )
-    return undefined;
-  const capturedTone = pullRequestRollup(captured.state).tone;
-  const changed = live.checks.filter((check) => {
-    const previous = captured.results.find(
-      (result) => result.name === check.name,
-    );
-    return (
-      previous !== undefined &&
-      checkResultTone(previous.status) !== checkOutcome(check)
-    );
-  });
-  if (tone === capturedTone && changed.length === 0) return undefined;
-  const labels: Record<PullChecksTone, string> = {
-    failed: 'Failing now',
-    passed: 'Passing now',
-    running: 'Running now',
-    none: 'No checks now',
-  };
-  const names = live.checks
-    .filter((check) => checkOutcome(check) === tone)
-    .map((check) => check.name);
-  return {
-    tone,
-    label: labels[tone],
-    names,
-    changed: changed.map((check) => ({
-      name: check.name,
-      tone: checkOutcome(check),
-      label: labels[checkOutcome(check)],
-    })),
-  };
-}
-
-export function recordedCheckNow(
-  result: RecordedCheck,
-  live: ReturnType<typeof currentWalkthroughChecks>,
-): { tone: PullChecksTone; label: string; detail: string } {
-  const now = live?.changed.find((check) => check.name === result.name);
-  return now
-    ? {
-        tone: now.tone,
-        label: now.label,
-        detail: `${now.label} · ${result.label.toLowerCase()} when written`,
-      }
-    : {
-        tone: result.tone,
-        label: result.label,
-        detail: result.detail ?? result.label,
-      };
-}
-
-export function checksHeadline(
-  captured: CapturedChecks,
-  live: Parameters<typeof currentWalkthroughChecks>[1],
-): {
-  tone: PullChecksTone;
-  label: string;
-  names: readonly string[];
-  note: string | undefined;
-} {
-  const recorded = recordedChecks(captured);
-  const now = currentWalkthroughChecks(captured, live);
-  if (!now)
-    return {
-      tone: pullRequestRollup(captured.state).tone,
-      label: recorded.label,
-      names: [],
-      note: undefined,
-    };
-  return {
-    tone: now.tone,
-    label: now.label,
-    names: now.names,
-    note: recorded.whenWritten,
-  };
-}
-
-export function walkthroughCheckRows<
-  Entry extends { readonly checks: CapturedChecks },
->(
-  entries: readonly Entry[],
-  live: Parameters<typeof currentWalkthroughChecks>[1],
-) {
-  const rows = entries.map((entry) => ({
-    ...entry,
-    live: currentWalkthroughChecks(entry.checks, live),
-  }));
-  const settled = (row: (typeof rows)[number]) => {
-    const tone = pullRequestRollup(row.checks.state).tone;
-    return !row.live && tone !== 'failed' && tone !== 'running';
-  };
-  return {
-    changed: rows.filter((row) => !settled(row)),
-    unchanged: rows
-      .filter(settled)
-      .map(({ live: _settled, ...entry }) => entry),
+    label: `${passedLabel} passed${skipped > 0 ? `, ${skipped} skipped` : ''}`,
+    short: passedLabel,
   };
 }
 
@@ -506,8 +317,6 @@ export function samePullRepository(
   repository: PullRepository,
 ) {
   return (
-    displayed !== undefined &&
-    repository !== undefined &&
     displayed.owner.toLowerCase() === repository.owner.toLowerCase() &&
     displayed.repo.toLowerCase() === repository.repo.toLowerCase()
   );
@@ -517,6 +326,7 @@ export type PullRequestPage = {
   readonly pull: LinkedPullRequest | undefined;
   readonly problem: GitHubUnavailableReason | 'failed' | undefined;
   readonly reading: boolean;
+  readonly reviewable: boolean;
 };
 
 export function pullRequestPageView(input: {
@@ -531,6 +341,10 @@ export function pullRequestPageView(input: {
     pull: read?.kind === 'available' ? read.pullRequest : input.previous,
     problem: input.failed ? 'failed' : refused,
     reading: input.waiting,
+    reviewable:
+      read?.kind === 'available' &&
+      read.pullRequest.state === 'open' &&
+      read.pullRequest.author?.toLowerCase() !== read.account.toLowerCase(),
   };
 }
 
@@ -558,7 +372,7 @@ export function editPullRequestCommentDraft(
 
 export function pullRequestCommentBlock(
   draft: PullRequestCommentDraft | undefined,
-  repository: NonNullable<PullRepository>,
+  repository: PullRepository,
 ): string | undefined {
   if (draft && !samePullRepository(draft.repository, repository))
     return 'This draft belongs to a different repository. Copy or clear it before commenting here.';
@@ -578,18 +392,34 @@ export function pullRequestConversation(
         item.reviewId === undefined ||
         !reviews.has(item.reviewId),
     )
-    .map((item) => ({
-      item,
-      comments:
+    .map((item) => {
+      const comments =
         item.kind === 'review'
           ? timeline.filter(
               (comment) =>
                 comment.kind === 'review-comment' &&
                 comment.reviewId === item.id,
             )
-          : [],
-    }));
+          : [];
+      return {
+        item,
+        comments: comments.filter((comment) => !comment.resolved),
+        resolved: comments.filter((comment) => comment.resolved),
+      };
+    });
 }
+
+export function resolvedCommentsLabel(count: number) {
+  return count === 1 ? '1 resolved comment' : `${count} resolved comments`;
+}
+
+export function conversationCount(
+  pull: Pick<LinkedPullRequest, 'timeline' | 'olderConversation'>,
+) {
+  return `${pull.timeline.length}${pull.olderConversation ? '+' : ''}`;
+}
+
+export const OLDER_CONVERSATION = 'Older comments and reviews are on GitHub.';
 
 export function pullRequestBaseRef(baseBranch: string) {
   return `refs/remotes/origin/${baseBranch}`;

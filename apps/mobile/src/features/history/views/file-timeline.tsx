@@ -1,5 +1,9 @@
-import { useAtom, useAtomSet } from '@effect/atom-react';
-import { historyPlace, focusCommitFile } from '@porcelain/client/history';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
+import {
+  historyPlace,
+  focusCommitFile,
+  minuteClock,
+} from '@porcelain/client/history';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncResult } from 'effect/reactivity';
 import { commitEntry, timelineChange } from '@porcelain/client/history/rules';
@@ -26,6 +30,7 @@ function FileTimelineContent({
   const [place, setPlace] = useAtom(
     historyPlace({ ...selection, kind: 'file', path }),
   );
+  const now = useAtomValue(minuteClock);
   const value = timeline.value;
   const failed = AsyncResult.isFailure(timeline.result);
   return (
@@ -55,7 +60,7 @@ function FileTimelineContent({
         entries={
           value?.commits.map((entry) => ({
             ...commitEntry(entry.commit),
-            time: relativeTime(entry.commit.author.timestamp, Date.now()),
+            time: relativeTime(entry.commit.author.timestamp, now),
             change: timelineChange(entry, path),
           })) ?? []
         }

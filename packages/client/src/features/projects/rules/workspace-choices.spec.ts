@@ -56,7 +56,7 @@ describe('choosing a workspace across paired environments', () => {
         project.id,
       ]),
     ).toEqual([['laptop/one', 'Laptop', 'one']]);
-    expect(result.messages).toEqual(['Remote · Could not read projects']);
+    expect(result.messages).toEqual(['Remote: Could not read projects']);
     expect(result.canReadAgain).toBe(true);
   });
 
@@ -174,7 +174,7 @@ it('shows an unavailable project reason without a saved selection and offers ano
     undefined,
   );
   expect(result.messages).toEqual([
-    'Laptop · Porcelain: Porcelain cannot read this repository because access is denied.',
+    'Laptop, Porcelain: Porcelain cannot read this repository because access is denied.',
   ]);
   expect(result.canReadAgain).toBe(true);
 });

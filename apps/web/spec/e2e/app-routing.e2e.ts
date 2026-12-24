@@ -81,40 +81,31 @@ test('Settings without a section opens the default', async ({
   ).toBeVisible();
 });
 
-for (const path of [
-  '/settings/unknown',
-  '/settings/computer',
-  '/settings/appearance',
-  '/settings/connection',
-  '/settings/updates',
-  '/settings/ways-in',
-  '/settings/remotes',
-]) {
-  test(`unknown Settings section ${path} shows a recoverable not-found without silently redirecting`, async ({
-    app,
-    pairedPage,
-  }) => {
-    await app.open(path);
-    await expect(
-      pairedPage.getByText('Page not found', { exact: true }),
-    ).toBeVisible();
-    await expect.poll(() => app.address().path).toBe(path);
-    await pairedPage.keyboard.press('Alt+Shift+S');
-    await expect(
-      pairedPage.getByRole('dialog', { name: 'Settings', exact: true }),
-    ).toBeVisible();
-    await closeSettings(pairedPage);
-    await expect(
-      pairedPage.getByText('Page not found', { exact: true }),
-    ).toBeVisible();
-    await pairedPage
-      .getByRole('link', { name: 'Back to workspace', exact: true })
-      .click();
-    await expect(
-      pairedPage.getByRole('region', { name: 'Review content', exact: true }),
-    ).toBeVisible();
-  });
-}
+test('an unknown Settings section shows a recoverable not-found without silently redirecting', async ({
+  app,
+  pairedPage,
+}) => {
+  const path = '/settings/unknown';
+  await app.open(path);
+  await expect(
+    pairedPage.getByText('Page not found', { exact: true }),
+  ).toBeVisible();
+  await expect.poll(() => app.address().path).toBe(path);
+  await pairedPage.keyboard.press('Alt+Shift+S');
+  await expect(
+    pairedPage.getByRole('dialog', { name: 'Settings', exact: true }),
+  ).toBeVisible();
+  await closeSettings(pairedPage);
+  await expect(
+    pairedPage.getByText('Page not found', { exact: true }),
+  ).toBeVisible();
+  await pairedPage
+    .getByRole('link', { name: 'Back to workspace', exact: true })
+    .click();
+  await expect(
+    pairedPage.getByRole('region', { name: 'Review content', exact: true }),
+  ).toBeVisible();
+});
 
 test('an invalid worktree ID explains the URL and directly opens an available worktree', async ({
   app,

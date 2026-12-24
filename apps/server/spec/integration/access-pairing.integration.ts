@@ -116,6 +116,26 @@ test('redeeming a pairing code a second time is refused without saying why', asy
   expect(response.body).toStrictEqual(invalidLink);
 });
 
+test('a valid link still works after many wrong codes, and an oversized request is refused', async ({
+  session,
+}) => {
+  const code = await issuePairing(session, 'Phone');
+  const pair = (body: unknown) =>
+    session.send({ method: 'POST', path: '/api/pair', auth: 'none', body });
+  const wrong = code.slice(0, -43) + 'A'.repeat(43);
+
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const refused = await pair({ code: wrong, platform: 'iOS' });
+    expect(refused.status).toBe(401);
+    expect(refused.body).toStrictEqual(invalidLink);
+  }
+  expect(
+    (await pair({ code, platform: 'iOS', extra: 'x'.repeat(5000) })).status,
+  ).toBe(413);
+
+  expect((await pair({ code, platform: 'iOS' })).status).toBe(200);
+});
+
 test('a control-character platform or a blank device name is refused without consuming the code', async ({
   session,
 }) => {

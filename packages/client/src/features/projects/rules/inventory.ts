@@ -38,7 +38,7 @@ export function removeProjectPrompt(project: Pick<Project, 'name'>) {
   return {
     title: `Remove ${project.name} from Porcelain?`,
     description:
-      'Removes this project and its reviews and comments from Porcelain; files and Git history stay on disk.',
+      'Removes this project and deletes its Walkthroughs and comments from Porcelain; files and Git history stay on disk.',
   };
 }
 

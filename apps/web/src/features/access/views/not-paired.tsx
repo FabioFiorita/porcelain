@@ -1,3 +1,5 @@
+import { UNUSED_ACCESS_LIMIT } from '../rules/unused-access';
+import { reachesOwnAddress } from '@porcelain/client/access/rules';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { CheckIcon, CopyIcon, XIcon } from 'lucide-react';
@@ -25,12 +27,21 @@ function pairingAddress() {
 
 export function NotPaired({
   reason,
+  ended,
   pending = false,
 }: {
   reason?: string | undefined;
+  ended?: string | undefined;
   pending?: boolean;
 }) {
-  const command = `porcelain pair "This browser" --address ${pairingAddress()}`;
+  const address = pairingAddress();
+  const command = `porcelain pair "This browser" --address ${address}`;
+  let linkNote = reachesOwnAddress(address)
+    ? undefined
+    : 'On a phone, scan the QR code printed with the link.';
+  if (pending) {
+    linkNote = 'Checking that the link belongs to this Porcelain installation.';
+  }
   let firstStep = 'On your computer, run this';
   if (reason) {
     firstStep = 'On your computer, run it again';
@@ -52,6 +63,11 @@ export function NotPaired({
       <h2 className="text-4xl font-semibold leading-none tracking-tighter md:text-6xl">
         This browser is not paired
       </h2>
+      {ended && (
+        <p role="status" className="max-w-3xl text-base leading-relaxed">
+          {ended}
+        </p>
+      )}
       <ol aria-label="How pairing works" className="flex max-w-3xl flex-col">
         <PairingStep number={1} current={!pending} done={pending}>
           <h3 className="font-semibold">{firstStep}</h3>
@@ -93,24 +109,24 @@ export function NotPaired({
           <h3 className="font-semibold">
             {pending ? 'Checking the link' : 'Open the link it prints, here'}
           </h3>
-          <p
-            role={reason ? 'alert' : undefined}
-            className={cn(
-              'mt-1 text-ui leading-relaxed [overflow-wrap:anywhere]',
-              reason ? 'text-destructive' : 'text-muted-foreground',
-            )}
-          >
-            {reason ??
-              (pending
-                ? 'Checking that the link belongs to this Porcelain installation.'
-                : 'On a phone, scan the QR code printed with the link.')}
-          </p>
+          {(reason ?? linkNote) && (
+            <p
+              role={reason ? 'alert' : undefined}
+              className={cn(
+                'mt-1 text-ui leading-relaxed [overflow-wrap:anywhere]',
+                reason ? 'text-destructive' : 'text-muted-foreground',
+              )}
+            >
+              {reason ?? linkNote}
+            </p>
+          )}
         </PairingStep>
         <PairingStep number={3}>
           <h3 className="font-semibold">Read what your agents changed</h3>
           {!pending && (
             <p className="mt-1 text-ui text-muted-foreground">
-              This browser stays paired until you revoke it.
+              This browser stays paired until you revoke it or go{' '}
+              {UNUSED_ACCESS_LIMIT} without opening Porcelain here.
             </p>
           )}
         </PairingStep>

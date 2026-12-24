@@ -3,6 +3,7 @@ export { checkIgnored } from './commands/check-ignored.ts';
 export { listIgnoredPaths } from './commands/list-ignored-paths.ts';
 export { listNestedCheckouts } from './commands/list-nested-checkouts.ts';
 export { listTrackedPaths } from './commands/list-tracked-paths.ts';
+export { searchText } from './commands/search-text.ts';
 export {
   readDiffs,
   readCommitDiffsEffect,
@@ -22,13 +23,13 @@ export type {
   EffectCheckoutSession,
 } from './interfaces/git-session.ts';
 export { readCheckoutStatus, readBranchDetails } from './inspection-git.ts';
+export { readBranchTracking } from './commands/read-branch-tracking.ts';
 export { readHeadBranch } from './commands/read-head-branch.ts';
 export { readSubmoduleHeads } from './commands/read-submodule-heads.ts';
-export { readBlobAtOid } from './commands/read-blob-at-oid.ts';
+export { readBlob } from './commands/read-blob.ts';
+export { isGitObject } from './parsers/git-object-id.ts';
 
 export { pinReviewRevision } from './commands/pin-review-revision.ts';
-
-export { readWorktreeSummary } from './commands/read-worktree-summary.ts';
 
 export { readWorkingTree } from './commands/read-working-tree.ts';
 export { readMergeBase } from './commands/read-merge-base.ts';

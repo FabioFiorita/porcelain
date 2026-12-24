@@ -158,7 +158,7 @@ it('compares ahead and behind against the labelled upstream', () => {
   expect(branchTracking({ ...tracked, ahead: 2, behind: 3 }, attached)).toEqual(
     {
       name: 'topic',
-      counts: '2 ahead · 3 behind',
+      counts: '2 ahead, 3 behind',
       upstream: 'against origin/topic',
     },
   );

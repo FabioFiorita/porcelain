@@ -1,5 +1,10 @@
 import { type Change, changePath } from './changes.ts';
 
+function commitFileKind(change: Change) {
+  if (change.scope === 'untracked') return 'added';
+  return change.scope === 'unmerged' ? 'conflict' : change.kind;
+}
+
 export function commitFiles(changes: readonly Change[]) {
   const files = new Map<
     string,
@@ -11,7 +16,7 @@ export function commitFiles(changes: readonly Change[]) {
       files.set(path, {
         path,
         paths: [path],
-        kind: 'kind' in change ? change.kind : 'changed',
+        kind: commitFileKind(change),
       });
   }
   return [...files.values()];

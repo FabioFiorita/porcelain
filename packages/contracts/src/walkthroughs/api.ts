@@ -1,9 +1,7 @@
-import { Schema, SchemaTransformation } from 'effect';
+import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api';
 import {
   walkthroughRunSchema as domainRunSchema,
-  walkthroughContentSchema,
-  walkthroughBlockSchema,
   writerSchema,
   walkthroughModelSchema,
   writerProfileSchema,
@@ -48,51 +46,6 @@ export const changeWriterProfileSchema = Schema.Union([
   }),
 ]);
 export type ChangeWriterProfile = typeof changeWriterProfileSchema.Type;
-const fileList = walkthroughBlockSchema.members[2];
-const fileWire = Schema.Union([
-  fileList,
-  Schema.Struct({
-    kind: Schema.Literal('files'),
-    note: Schema.String,
-    paths: Schema.Array(Schema.String),
-  }),
-]);
-const files = fileWire.pipe(
-  Schema.decodeTo(
-    fileList,
-    SchemaTransformation.transform<typeof fileList.Type, typeof fileWire.Type>({
-      decode: (block) =>
-        'paths' in block
-          ? {
-              kind: 'files',
-              files: block.paths.map((path) => ({ path, note: block.note })),
-            }
-          : block,
-      encode: ({ files }) => {
-        const note = files[0]?.note;
-        return note !== undefined && files.every((file) => file.note === note)
-          ? { kind: 'files', note, paths: files.map((file) => file.path) }
-          : { kind: 'files', files };
-      },
-    }),
-  ),
-);
-const stop = walkthroughContentSchema.fields.stops.value;
-const readySchema = Schema.Struct({
-  status: Schema.Literal('ready'),
-  content: Schema.Struct({
-    ...walkthroughContentSchema.fields,
-    stops: Schema.Array(
-      Schema.Struct({
-        ...stop.fields,
-        blocks: Schema.Array(Schema.Union([files, walkthroughBlockSchema])),
-      }),
-    ),
-  }),
-  writtenAt: Schema.String,
-  durationMs: Schema.Number,
-  costUsd: nullableAsUndefined(Schema.Number),
-});
 const walkthroughRunSchema = Schema.Struct({
   ...domainRunSchema.fields,
   contentTreeOid: Schema.String,
@@ -100,12 +53,6 @@ const walkthroughRunSchema = Schema.Struct({
   includesUncommitted: Schema.Boolean,
   pullRequestNumber: nullableAsUndefined(Schema.Int),
   sessionId: nullableAsUndefined(Schema.String),
-  state: Schema.Union([
-    Schema.Struct({ status: Schema.Literal('queued') }),
-    Schema.Struct({ status: Schema.Literal('running') }),
-    readySchema,
-    domainRunSchema.fields.state.members[3],
-  ]),
 });
 const walkthroughAssetParamsSchema = Schema.Struct({
   ...worktreeParamsSchema.fields,
@@ -120,23 +67,11 @@ const startWalkthroughRequestSchema = Schema.Struct({
   pullRequestNumber: Schema.optional(Schema.Int.check(Schema.isGreaterThan(0))),
   writer: Schema.optional(writerSchema),
 });
-const readWalkthroughQuerySchema = Schema.Struct({
-  excerptRunId: Schema.optional(Schema.String),
-  excerptStep: Schema.optional(
-    Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThan(0)),
-  ),
-  excerptBlock: Schema.optional(
-    Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThan(0)),
-  ),
-  excerptNode: Schema.optional(Schema.String),
-});
-export type ReadWalkthroughQuery = typeof readWalkthroughQuerySchema.Type;
 export const readWalkthroughResponseSchema = Schema.Struct({
   walkthrough: nullableAsUndefined(walkthroughRunSchema),
   attempt: Schema.optional(walkthroughRunSchema),
   freshness: walkthroughFreshnessSchema,
-  capturedPatch: Schema.optional(Schema.String),
-  capturedRunId: Schema.optional(Schema.String),
+  olderVersion: Schema.optional(Schema.Boolean),
 });
 const walkthroughWriterSettingsQuerySchema = Schema.Struct({
   projectId: Schema.optional(Schema.String),
@@ -148,9 +83,11 @@ export const walkthroughWriterSettingsSchema = Schema.Struct({
   writer: writerSchema,
   models: Schema.Array(walkthroughModelSchema),
   profiles: Schema.optional(Schema.Array(writerProfileSchema)),
-  availability: Schema.optional(
-    Schema.Literals(['ready', 'missing-model', 'unsupported-effort']),
-  ),
+  availability: Schema.Literals([
+    'ready',
+    'missing-model',
+    'unsupported-effort',
+  ]),
 });
 export type WalkthroughWriterSettings =
   typeof walkthroughWriterSettingsSchema.Type;
@@ -224,7 +161,6 @@ export class WalkthroughsApi extends porcelainApi.add(
         {
           disableCodecs: true,
           params: worktreeParamsSchema,
-          query: readWalkthroughQuerySchema.fields,
           success: readWalkthroughResponseSchema,
           error: [...worktreeFailures, ...gitReadFailures],
         },
@@ -240,6 +176,16 @@ export class WalkthroughsApi extends porcelainApi.add(
             ...worktreeFailures,
             httpFailure(WalkthroughAssetNotFoundError, 'NotFound'),
           ],
+        },
+      ),
+      HttpApiEndpoint.put(
+        'openWalkthrough',
+        '/api/worktrees/:worktreeId/walkthrough/:runId/opened',
+        {
+          disableCodecs: true,
+          params: walkthroughConversationParamsSchema,
+          success: Schema.Boolean,
+          error: worktreeFailures,
         },
       ),
       HttpApiEndpoint.get(
@@ -285,7 +231,7 @@ export class WalkthroughsApi extends porcelainApi.add(
       ),
       HttpApiEndpoint.put(
         'decideWalkthroughCall',
-        '/api/worktrees/:worktreeId/walkthrough/:runId/calls/:step/:call/decision',
+        '/api/worktrees/:worktreeId/walkthrough/:runId/steps/:step/decision',
         {
           disableCodecs: true,
           params: walkthroughCallParamsSchema,

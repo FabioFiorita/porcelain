@@ -23,16 +23,9 @@ export type DocumentRef =
   | { kind: 'branch-code' }
   | { kind: 'branch-file'; path: string }
   | { kind: 'graph' }
-  | { kind: 'timeline'; path: string }
-  | { kind: 'walkthrough-step'; step: number };
+  | { kind: 'timeline'; path: string };
 
-const REVIEW: DocumentRef = { kind: 'review' };
-const REVIEW_LINKS = [
-  'review',
-  'handoff',
-  'walkthrough',
-  'walkthrough-changes',
-];
+export const REVIEW: DocumentRef = { kind: 'review' };
 export const ALL_CHANGES: DocumentRef = { kind: 'all-changes' };
 export const CODE_CHANGES: DocumentRef = { kind: 'code' };
 export const SUPPORTING_FILES: DocumentRef = { kind: 'supporting' };
@@ -95,17 +88,15 @@ export function entryKey(ref: DocumentRef): string {
       return 'graph';
     case 'timeline':
       return `timeline:${ref.path}`;
-    case 'walkthrough-step':
-      return `walkthrough-step:${ref.step}`;
   }
 }
 
 export function parseEntry(entry: string | undefined): DocumentRef | null {
   if (entry === null || entry === undefined || entry === '') return null;
-  if (REVIEW_LINKS.includes(entry)) return REVIEW;
+  if (entry === 'review') return REVIEW;
   if (entry === 'all-changes') return ALL_CHANGES;
   if (entry === 'code') return CODE_CHANGES;
-  if (entry === 'supporting' || entry === 'specs') return SUPPORTING_FILES;
+  if (entry === 'supporting') return SUPPORTING_FILES;
   if (entry === 'branch') return BRANCH;
   if (entry === 'branch-code') return BRANCH_CODE;
   if (entry === 'graph') return GRAPH;
@@ -123,10 +114,6 @@ export function parseEntry(entry: string | undefined): DocumentRef | null {
       return { kind, path: value };
     case 'branch':
       return { kind: 'branch-file', path: value };
-    case 'walkthrough-step':
-      return /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(Number(value))
-        ? { kind, step: Number(value) }
-        : null;
     case 'commit':
       return /^[0-9a-f]{4,64}$/.test(value) ? { kind, oid: value } : null;
     case 'pull-request': {
@@ -160,8 +147,6 @@ export function documentSubject(ref: DocumentRef | null): string {
       return 'This worktree';
     case 'review':
       return 'The Walkthrough';
-    case 'walkthrough-step':
-      return 'This step';
     case 'file':
       return 'This file';
     case 'commit':
@@ -240,7 +225,7 @@ export const surfaceTitles: Record<Surface, string> = {
 function documentTitle(ref: DocumentRef): string {
   switch (ref.kind) {
     case 'review':
-      return 'Review';
+      return 'Walkthrough';
     case 'all-changes':
       return 'All changes';
     case 'code':
@@ -263,8 +248,6 @@ function documentTitle(ref: DocumentRef): string {
       return ref.path.split('/').at(-1) ?? ref.path;
     case 'timeline':
       return `Timeline of ${ref.path.split('/').at(-1) ?? ref.path}`;
-    case 'walkthrough-step':
-      return `Step ${ref.step}`;
   }
 }
 

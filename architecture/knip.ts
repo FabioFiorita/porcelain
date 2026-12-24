@@ -59,7 +59,7 @@ function expoEntries(source: string, path: string): string {
       (node.type === 'ExportNamedDeclaration' &&
         node.specifiers.length === 1 &&
         node.specifiers[0]?.exported.type === 'Identifier' &&
-        ['default', 'unstable_settings'].includes(
+        ['default', 'unstable_settings', 'ErrorBoundary'].includes(
           node.specifiers[0].exported.name,
         )) ||
       (node.type === 'ExportNamedDeclaration' &&
@@ -102,18 +102,18 @@ export default {
   workspaces: {
     '.': {
       entry: [
-        'scripts/*.ts',
-        'scripts/cli/**/*.ts',
+        'scripts/*.ts!',
+        'scripts/cli/**/*.ts!',
         'architecture/rule-tests.mjs',
         'architecture/guardrail-tests.mjs',
       ],
-      project: ['scripts/**/*.ts', 'architecture/**/*.{ts,mjs}'],
+      project: ['scripts/**/*.ts!', 'architecture/**/*.{ts,mjs}'],
       includeEntryExports: false,
     },
     '.agents/skills': {
       includeEntryExports: false,
       entry: [
-        '*/scripts/cli.ts',
+        '*/scripts/cli.ts!',
         '*/scripts/*.spec.ts',
         'spec/integration/*.integration.ts',
       ],
@@ -125,43 +125,43 @@ export default {
     },
     'apps/desktop': {
       entry: [
-        'src/{main,preload,server}.ts',
+        'src/{main,preload,server}.ts!',
         'src/**/*.spec.ts',
         'spec/**/*.e2e.ts',
       ],
-      project: ['src/**/*.ts', 'spec/**/*.ts'],
+      project: ['src/**/*.ts!', 'spec/**/*.ts'],
     },
     'apps/server': {
       entry: [
-        'src/bootstrap/main.ts',
-        'src/bootstrap/watch-host.ts',
+        'src/bootstrap/main.ts!',
+        'src/bootstrap/watch-host.ts!',
         'src/**/*.spec.ts',
         'spec/**/*.{spec,integration}.ts',
       ],
-      project: ['src/**/*.ts', 'spec/**/*.ts'],
+      project: ['src/**/*.ts!', 'spec/**/*.ts'],
     },
     'apps/web': {
       entry: [
-        'src/main.tsx',
-        'src/app/startup.ts',
+        'src/main.tsx!',
+        'src/app/startup.ts!',
         'src/**/*.spec.ts',
         'spec/**/*.{test,e2e}.tsx',
         'spec/**/*.e2e.ts',
       ],
-      project: ['src/**/*.{ts,tsx,css}', 'spec/**/*.{ts,tsx}'],
+      project: ['src/**/*.{ts,tsx,css}!', 'spec/**/*.{ts,tsx}'],
       ignoreIssues: {
         'src/components/ui/**': [],
       },
     },
     'apps/mobile': {
       entry: [
-        'src/app/**/*.tsx',
+        'src/app/**/*.tsx!',
         'src/**/*.spec.ts',
         'spec/**/*.spec.ts',
         'metro.config.cjs',
         'babel.config.js',
       ],
-      project: ['src/**/*.{ts,tsx,css}', 'spec/**/*.ts'],
+      project: ['src/**/*.{ts,tsx,css}!', 'spec/**/*.ts'],
       tailwind: true,
       metro: { config: [] },
     },
@@ -171,7 +171,7 @@ export default {
         'spec/**/*.{spec,integration}.ts',
         'spec/fixtures/isolated-git.ts',
       ],
-      project: ['src/**/*.ts', 'spec/**/*.ts'],
+      project: ['src/**/*.ts!', 'spec/**/*.ts'],
     },
   },
   compilers: { tsx: expoEntries },

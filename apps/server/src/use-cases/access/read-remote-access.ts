@@ -31,10 +31,7 @@ export class ReadRemoteAccessUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadRemoteAccessUseCase.execute')(function* (
           input: ReadRemoteAccessRequest,
-        ): Effect.fn.Return<
-          ReadRemoteAccessResponse,
-          WaysInPermissionRequiredError
-        > {
+        ) {
           yield* lanesCapability.run(laneKeysCapability.access(), 'read', () =>
             authorizeWaysInCapability.execute(input),
           );

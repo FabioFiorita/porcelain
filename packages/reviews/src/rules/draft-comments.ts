@@ -6,6 +6,7 @@ import type {
   GeneralReviewComment,
   InlineReviewComment,
   PullRequestDiff,
+  ReviewDeciding,
   ReviewPlan,
 } from '../models/draft-comment.ts';
 
@@ -273,9 +274,22 @@ export function reviewPayload(plan: ReviewPlan, summary: string) {
     })),
     body:
       body ||
-      (comments.length === 1
-        ? '1 inline comment.'
-        : `${comments.length} inline comments.`),
+      (comments.length === 0
+        ? ''
+        : comments.length === 1
+          ? '1 inline comment.'
+          : `${comments.length} inline comments.`),
     comments,
   };
+}
+
+export function reviewDeciding(input: {
+  readonly author: string | undefined;
+  readonly account: string;
+  readonly headOid: string;
+  readonly readOid: string;
+}): ReviewDeciding {
+  if (input.author?.toLowerCase() === input.account.toLowerCase())
+    return 'own-pull-request';
+  return input.headOid === input.readOid ? 'allowed' : 'other-commit';
 }

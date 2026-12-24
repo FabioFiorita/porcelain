@@ -3,7 +3,6 @@ import {
   writerSchema,
   answerStateSchema,
   callDecisionSchema,
-  walkthroughFailureSchema,
 } from '@porcelain/walkthroughs/models';
 import { nullableAsUndefined } from '../shared/schema.ts';
 import type { WalkthroughConversationsView } from '@porcelain/walkthroughs/models';
@@ -46,10 +45,6 @@ export type AddWalkthroughMessageRequest =
 export const walkthroughCallParamsSchema = Schema.Struct({
   ...walkthroughConversationParamsSchema.fields,
   step: Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThan(0)),
-  call: Schema.NumberFromString.check(
-    Schema.isInt(),
-    Schema.isGreaterThanOrEqualTo(0),
-  ),
 });
 type WalkthroughCallParams = typeof walkthroughCallParamsSchema.Type;
 export const decideWalkthroughCallRequestSchema = Schema.Union([
@@ -66,10 +61,6 @@ export type DecideWalkthroughCallRequest =
 export type DecideWalkthroughCallInput = WalkthroughCallParams &
   DecideWalkthroughCallRequest & { readonly caller: Principal };
 
-const answeredSchema = Schema.Struct({
-  ...answerStateSchema.members[1].fields,
-  costUsd: nullableAsUndefined(Schema.Number),
-});
 const developerMessageSchema = Schema.Struct({
   author: Schema.Literal('developer'),
   id: Schema.String,
@@ -81,14 +72,7 @@ const agentMessageSchema = Schema.Struct({
   id: Schema.String,
   replyTo: Schema.String,
   createdAt: Schema.String,
-  state: Schema.Union([
-    Schema.Struct({ status: Schema.Literal('answering') }),
-    answeredSchema,
-    Schema.Struct({
-      status: Schema.Literal('failed'),
-      failure: walkthroughFailureSchema,
-    }),
-  ]),
+  state: answerStateSchema,
 });
 const walkthroughConversationSchema = Schema.Struct({
   runId: Schema.String,

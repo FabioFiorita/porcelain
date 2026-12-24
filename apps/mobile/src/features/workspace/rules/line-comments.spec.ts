@@ -6,6 +6,7 @@ import {
   noteComment,
   selectionLabel,
   withDraftNotes,
+  withUnfinished,
 } from './line-comments';
 
 const diff = [
@@ -191,4 +192,42 @@ it('keeps a draft above the diff when the cited lines are split across hunks', (
   ]);
   expect(lines[0]?.text).toBe('Original lines 2–5 · Draft: Why?');
   expect(lines.slice(1)).toEqual(sparse);
+});
+
+it('shows a half-written comment on its line, an unsaved edit in place of its draft, and one whose line changed above the diff', () => {
+  const on = (start: number, text: string): DraftComment['anchor'] => ({
+    kind: 'lines',
+    path: 'src/a.ts',
+    side: 'additions',
+    start,
+    end: start,
+    text,
+  });
+  const lines = withDraftNotes(
+    diff,
+    withUnfinished(
+      [draft('saved', on(3, 'three'))],
+      [
+        { id: 'new', anchor: on(2, 'TWO'), text: 'Why cap' },
+        { id: 'gone', anchor: on(2, 'too'), text: 'Rename' },
+        {
+          id: 'edit',
+          anchor: on(3, 'three'),
+          commentId: 'saved',
+          text: 'Why, and',
+        },
+        { id: 'blank', anchor: on(2, 'TWO'), text: '  ' },
+      ],
+    ),
+  );
+  expect(lines.map(({ text }) => text)).toEqual([
+    'Original line 2 · Unfinished: Rename',
+    '@@ -1,3 +1,3 @@',
+    'one',
+    'two',
+    'TWO',
+    'Line 2 · Unfinished: Why cap',
+    'three',
+    'Line 3 · Unfinished: Why, and',
+  ]);
 });

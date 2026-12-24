@@ -96,6 +96,7 @@ describe('RunGitActionService', () => {
     expect(ran.outcome).toEqual({
       state: 'rejected',
       reason: 'CHANGED_SINCE_LOOKED',
+      message: 'The files changed after you looked at them.',
       refreshRequired: false,
     });
     expect(lines).toEqual([]);

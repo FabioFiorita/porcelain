@@ -23,7 +23,7 @@ test('document tabs use one Tab stop per pane and activate on demand', async ({
 
   const left = page.getByRole('region', { name: 'Left pane', exact: true });
   const right = page.getByRole('region', { name: 'Right pane', exact: true });
-  const review = left.getByRole('tab', { name: 'Review', exact: true });
+  const review = left.getByRole('tab', { name: 'Walkthrough', exact: true });
   const readme = left.getByRole('tab', { name: repo.readme.path, exact: true });
   const leftSecond = left.getByRole('tab', { name: 'second.txt', exact: true });
   const rightSecond = right.getByRole('tab', {
@@ -79,11 +79,11 @@ test('document tabs use one Tab stop per pane and activate on demand', async ({
   await page.keyboard.press('Alt+w');
   await expect(right).not.toBeAttached();
   await expect(
-    page.getByRole('tab', { name: 'Review', exact: true }),
+    page.getByRole('tab', { name: 'Walkthrough', exact: true }),
   ).toBeFocused();
 });
 
-test('Alt+W keeps the permanent Review tab active beside a file', async ({
+test('Alt+W keeps the permanent Walkthrough tab active beside a file', async ({
   pairedPage: page,
   app,
   repo,
@@ -95,7 +95,7 @@ test('Alt+W keeps the permanent Review tab active beside a file', async ({
   });
   const file = tabs.getByRole('tab', { name: repo.readme.path, exact: true });
   await expect(file).toHaveAttribute('aria-selected', 'true');
-  const permanent = tabs.getByRole('tab', { name: 'Review', exact: true });
+  const permanent = tabs.getByRole('tab', { name: 'Walkthrough', exact: true });
   await permanent.click();
   await expect
     .poll(() => new URLSearchParams(app.address().query).get('entry'))
@@ -113,25 +113,49 @@ test('Alt+W keeps the permanent Review tab active beside a file', async ({
   await expect(permanent).toHaveAttribute('aria-selected', 'true');
 });
 
-for (const entry of ['handoff', 'walkthrough']) {
-  test(`an old ${entry} link lands on the one Review tab`, async ({
-    pairedPage: page,
-    app,
-  }) => {
-    await app.open(`${app.address().path}?entry=${entry}`);
-    const tabs = page.getByRole('tablist', {
-      name: 'Open documents',
-      exact: true,
-    });
-    await expect(tabs.getByRole('tab')).toHaveText(['Review']);
+test('closed tabs come back in place, and Close others comes back in one step', async ({
+  pairedPage: page,
+  repo,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const paths = ['first.txt', 'second.txt', 'third.txt'];
+  for (const path of paths) await repo.write(path, `${path}\n`);
+  for (const path of paths) {
+    await page.keyboard.press('ControlOrMeta+p');
+    await page
+      .getByRole('combobox', { name: 'Find a file by name', exact: true })
+      .fill(path);
+    await page.getByRole('option', { name: path, exact: true }).click();
     await expect(
-      tabs.getByRole('tab', { name: 'Review', exact: true }),
-    ).toHaveAttribute('aria-selected', 'true');
-    await expect
-      .poll(() => new URLSearchParams(app.address().query).get('entry'))
-      .toBe('review');
-  });
-}
+      page.getByRole('tab', { name: path, exact: true }),
+    ).toBeFocused();
+  }
+  const tabs = page
+    .getByRole('tablist', { name: 'Open documents', exact: true })
+    .getByRole('tab');
+  const tab = (path: string) =>
+    page.getByRole('tab', { name: path, exact: true });
+  await tab('second.txt').click({ button: 'right' });
+  await page
+    .getByRole('menuitem', { name: 'Close others', exact: true })
+    .click();
+  await expect(tabs).toHaveText(['Walkthrough', 'second.txt']);
+  await tab('second.txt').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /^Reopen closed tab/ }).click();
+  await expect(tabs).toHaveText(['Walkthrough', ...paths]);
+  await expect(tab('third.txt')).toBeFocused();
+
+  await tab('second.txt').click();
+  await page.keyboard.press('Alt+w');
+  await expect(tabs).toHaveText(['Walkthrough', 'first.txt', 'third.txt']);
+  await page.keyboard.press('Alt+Shift+t');
+  await expect(tabs).toHaveText(['Walkthrough', ...paths]);
+  await expect(tab('second.txt')).toHaveAttribute('aria-selected', 'true');
+  await tab('second.txt').click({ button: 'right' });
+  await expect(
+    page.getByRole('menuitem', { name: /^Reopen closed tab/ }),
+  ).toBeDisabled();
+});
 
 test('a branch diff identifies its comparison beside the source tab', async ({
   pairedPage: page,

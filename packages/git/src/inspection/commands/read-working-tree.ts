@@ -75,7 +75,7 @@ export const readWorkingTree = Effect.fn('Git.readWorkingTree')(function* (
       '--no-color',
       `--find-renames=${limits.renames.similarityPercent}%`,
       '--diff-algorithm=myers',
-      '--no-indent-heuristic',
+      '--indent-heuristic',
       `--unified=${limits.inspection.contextLines}`,
       '--src-prefix=a/',
       '--dst-prefix=b/',
@@ -87,7 +87,13 @@ export const readWorkingTree = Effect.fn('Git.readWorkingTree')(function* (
       treeOid,
       '--',
     ],
-    { storage, maxBytes: limits.inspection.diffBatchBytes },
+    {
+      storage,
+      maxBytes: limits.inspection.diffBatchBytes,
+      config: [
+        `core.bigFileThreshold=${Math.floor(limits.inspection.diffBatchBytes / 2)}`,
+      ],
+    },
   );
   const sections = yield* parseDiff(output, limits);
   return {

@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import {
   WalkthroughModelReader,
   WalkthroughStore,
@@ -6,6 +7,8 @@ import {
   ReadCommitProfileModelsService,
   ResolveWalkthroughWriterService,
 } from '@porcelain/walkthroughs/services';
+import { ReviewGitSettingsStore } from '@porcelain/access/ports';
+import { ReadReviewGitSettingsService } from '@porcelain/access/services';
 import { FileReader } from '@porcelain/files/ports';
 import { FindProjectService } from '@porcelain/projects/services';
 import { InventoryStore } from '@porcelain/projects/ports';
@@ -17,13 +20,12 @@ import { EventPublisher } from '../ports/event-publisher.ts';
 import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
 import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts';
-import { Effect, Layer, Clock } from 'effect';
+import { Context, Effect, Layer, Clock } from 'effect';
 import { GitActionWorkflow } from '../runtime/git-action-workflow.ts';
 import { WorktreeAccess } from '../runtime/worktree-access.ts';
 import { gitActionsRoutes } from '../http/routes/git-actions/git-actions-api.ts';
 import {
   ConfirmDiffObservationService,
-  ReadWorktreeStatusService,
   ReadChangeFingerprintsService,
 } from '@porcelain/changes/services';
 import {
@@ -38,10 +40,11 @@ import {
   AcceptGitActionService,
   BeginGitActionService,
   CaptureCommitDraftService,
+  CheckRemoteService,
+  RecordRemoteMoveService,
   FinishGitActionService,
   GenerateCommitDraftService,
   InterruptGitActionService,
-  ListCommitModelsService,
   ReadGitActionReceiptService,
   ReadQueuedGitActionService,
   RecordGitActionProgressService,
@@ -49,6 +52,10 @@ import {
 } from '@porcelain/git-actions/services';
 import { filesystemUntrackedFileReaderLayer } from '../adapters/git-actions/filesystem-untracked-file-reader.ts';
 import { gitGitActionRunnerLayer } from '../adapters/git-actions/git-git-action-runner.ts';
+import { gitRemoteCheckerLayer } from '../adapters/git-actions/git-remote-checker.ts';
+import { OpenWorktrees } from '../ports/open-worktrees.ts';
+import { RemoteCheckSchedule } from '../runtime/remote-check-schedule.ts';
+import { CheckOpenRemotesUseCase } from '../use-cases/git-actions/check-open-remotes.ts';
 import { gitSelectedDiffReaderLayer } from '../adapters/git-actions/git-selected-diff-reader.ts';
 import { GenerateCommitDraftUseCase } from '../use-cases/git-actions/generate-commit-draft.ts';
 import { ListCommitModelsUseCase } from '../use-cases/git-actions/list-commit-models.ts';
@@ -68,6 +75,7 @@ type GitActionsDependencies = {
   checkWorktree: CheckWorktreeUseCasePort;
   commitDraftSource: CommitDraftSource;
   commitModelReader: CommitModelReader;
+  openWorktrees: OpenWorktrees;
 };
 
 export function composeGitActions(
@@ -92,7 +100,7 @@ export function composeGitActions(
     Layer.succeed(WorktreeConsistencyProbe, shared.confirmWorktree),
     Layer.succeed(Lanes, lanes),
     Layer.succeed(LaneKeys, laneKeys),
-    Layer.succeed(ReadWorktreeStatusService, shared.readWorktreeStatus),
+    Layer.succeed(ChangeStatusReader, shared.changeStatusReader),
     Layer.succeed(ReadChangeFingerprintsService, shared.readChangeFingerprints),
     gitGitActionRunnerLayer(shared.worktreeAccess, context.settings.limits.git),
     Layer.succeed(RecordGitActionProgressOptions, limits.progress),
@@ -119,6 +127,14 @@ export function composeGitActions(
       deadlineMs: limits.processDeadlineMs,
     }),
     Layer.succeed(InventoryStore, stores.inventory),
+    Layer.succeed(OpenWorktrees, dependencies.openWorktrees),
+    gitRemoteCheckerLayer(shared.worktreeAccess, context.settings.limits.git),
+    RemoteCheckSchedule.layer({ everyMs: limits.remoteChecks.everyMs }),
+    ReadReviewGitSettingsService.layer.pipe(
+      Layer.provide(
+        Layer.succeed(ReviewGitSettingsStore, stores.reviewGitSettings),
+      ),
+    ),
   );
   const services = Layer.mergeAll(
     FindProjectService.layer,
@@ -130,10 +146,11 @@ export function composeGitActions(
     InterruptGitActionService.layer,
     ReadGitActionReceiptService.layer,
     ReadQueuedGitActionService.layer,
-    ListCommitModelsService.layer,
     ConfirmDiffObservationService.layer,
     CaptureCommitDraftService.layer,
     GenerateCommitDraftService.layer,
+    CheckRemoteService.layer,
+    RecordRemoteMoveService.layer,
   ).pipe(Layer.provideMerge(ports));
   const queued = Layer.effect(
     RunQueuedGitActionUseCasePort,
@@ -153,21 +170,16 @@ export function composeGitActions(
     ReadGitActionReceiptUseCase.layer,
     ListCommitModelsUseCase.layer,
     GenerateCommitDraftUseCase.layer,
+    CheckOpenRemotesUseCase.layer,
   ).pipe(Layer.provideMerge(workflow));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(operations);
-    return yield* Effect.gen(function* () {
-      const useCases = {
-        runGitAction: yield* RunGitActionUseCase,
-        readGitActionReceipt: yield* ReadGitActionReceiptUseCase,
-        listCommitModels: yield* ListCommitModelsUseCase,
-        generateCommitDraft: yield* GenerateCommitDraftUseCase,
-      };
-      return {
-        ...useCases,
-        gitActionWorkflow: yield* GitActionWorkflow,
-        routes: gitActionsRoutes(useCases),
-      };
-    }).pipe(Effect.provideContext(runtime));
+    return {
+      gitActionWorkflow: Context.get(runtime, GitActionWorkflow),
+      checkOpenRemotes: Context.get(runtime, CheckOpenRemotesUseCase),
+      routes: gitActionsRoutes.pipe(
+        Layer.provide(Layer.succeedContext(runtime)),
+      ),
+    };
   });
 }

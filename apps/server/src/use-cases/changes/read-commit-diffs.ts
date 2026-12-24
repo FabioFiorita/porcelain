@@ -34,12 +34,9 @@ export class ReadCommitDiffsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadCommitDiffsUseCase.execute')(function* (
           input: ReadCommitDiffsParams & ReadCommitDiffsRequest,
-        ): Effect.fn.Return<
-          ReadCommitDiffsResponse,
-          WorktreeAccessFailure | GitIoFailure | CommitNotFoundError
-        > {
+        ) {
           return yield* Effect.suspend(() => {
-            const { worktreeId, oid, parent, paths } = input;
+            const { worktreeId, oid, parent, paths, hideWhitespace } = input;
             return accessCapability.read(worktreeId, () =>
               Effect.gen(function* () {
                 yield* checkCommitCapability.execute({
@@ -52,6 +49,7 @@ export class ReadCommitDiffsUseCase extends Context.Service<
                   oid,
                   parent,
                   paths,
+                  hideWhitespace,
                 });
                 return diffs;
               }),

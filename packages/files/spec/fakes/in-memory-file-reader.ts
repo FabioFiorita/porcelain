@@ -28,4 +28,8 @@ export class InMemoryFileReader implements FileReader {
   readText(input: FileReadInput): Effect.Effect<TextRead> {
     return Effect.succeed(this.texts.get(input.path) ?? missingText);
   }
+
+  readTextStart(input: FileReadInput): Effect.Effect<TextRead> {
+    return this.readText(input);
+  }
 }

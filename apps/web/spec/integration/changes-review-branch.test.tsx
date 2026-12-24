@@ -52,7 +52,7 @@ test('reviewing the branch lists the files committed since the default branch an
       .click();
 
     await expect
-      .element(page.getByText('notes.md · on the branch', { exact: true }))
+      .element(page.getByText('notes.md on the branch', { exact: true }))
       .toBeVisible();
     await expect
       .element(

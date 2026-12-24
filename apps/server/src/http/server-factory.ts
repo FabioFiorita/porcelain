@@ -1,4 +1,3 @@
-import type { TooManyPairingAttemptsError } from '@porcelain/access/errors';
 import { createServer } from 'node:http';
 import { HttpServer } from 'effect/http';
 import { NetAddress } from 'effect/net';
@@ -19,6 +18,7 @@ import {
 } from 'effect';
 import type { HttpServerError } from 'effect/http';
 import {
+  Cookies,
   HttpIncomingMessage,
   HttpRouter,
   HttpServerRequest,
@@ -28,6 +28,7 @@ import type { HttpApplication } from './application.ts';
 import type { Logger } from '../ports/logger.ts';
 import { RequestContext, requestServices } from './request-context.ts';
 import { crossOriginHeaders } from './hooks/cross-origin-clients.ts';
+import { deviceCookieName } from './hooks/device-cookie.ts';
 import { errorResponse } from './error-handler.ts';
 import type { Observability } from '../runtime/observability.ts';
 
@@ -203,10 +204,11 @@ export function requestBoundary(options: {
   logger: Logger;
   observability: Context.Service.Shape<typeof Observability>;
   bodyBytes: number;
+  deviceCookieName?: string;
 }) {
   return HttpRouter.middleware<{
     provides: RequestContext;
-    handles: TooManyPairingAttemptsError | HttpServerError.HttpServerError;
+    handles: HttpServerError.HttpServerError;
   }>()((app) =>
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
@@ -214,6 +216,8 @@ export function requestBoundary(options: {
       const response = NodeHttpServerRequest.toServerResponse(request);
       const context = RequestContext.of({
         requestId: crypto.randomUUID(),
+        deviceCookieName:
+          options.deviceCookieName ?? deviceCookieName(undefined),
         request,
         incoming,
         response,
@@ -237,6 +241,8 @@ export function requestBoundary(options: {
         path: request.url.split('?', 1)[0],
         kit: request.headers['x-porcelain-journey'] === 'kit',
       });
+      const refuse = (error: unknown) =>
+        Effect.succeed(errorResponse(error, request, options.logger));
       const answer = yield* options.observability.measure(
         { kind: 'request', name: route.route.path, method: request.method },
         Effect.provideService(app, RequestContext, context).pipe(
@@ -244,15 +250,8 @@ export function requestBoundary(options: {
             HttpIncomingMessage.MaxBodySize,
             ByteSize.fromInputUnsafe(options.bodyBytes),
           ),
-          Effect.catchTags({
-            TooManyPairingAttemptsError: (error) =>
-              Effect.succeed(errorResponse(error, request, options.logger)),
-            HttpServerError: (error) =>
-              Effect.succeed(errorResponse(error, request, options.logger)),
-          }),
-          Effect.catchDefect((error) =>
-            Effect.succeed(errorResponse(error, request, options.logger)),
-          ),
+          Effect.catchTag('HttpServerError', refuse),
+          Effect.catchDefect(refuse),
           Effect.tap((answer) =>
             Effect.annotateCurrentSpan(
               'http.response.status_code',
@@ -272,10 +271,9 @@ export function requestBoundary(options: {
       const withCookies =
         headers['set-cookie'] === undefined
           ? answer
-          : HttpServerResponse.setHeader(
+          : HttpServerResponse.mergeCookies(
               answer,
-              'Set-Cookie',
-              String(headers['set-cookie']),
+              Cookies.fromSetCookie([headers['set-cookie']].flat().map(String)),
             );
       const withTransport = context.client.secure
         ? HttpServerResponse.setHeader(

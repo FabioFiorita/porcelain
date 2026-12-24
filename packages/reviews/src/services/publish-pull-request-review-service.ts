@@ -20,10 +20,11 @@ export class PublishPullRequestReviewService extends Context.Service<
       const clock = yield* Clock.Clock;
       return {
         execute: Effect.fn('PublishPullRequestReviewService.execute')(
-          function* ({ worktreeId, target, commitId, review }) {
+          function* ({ worktreeId, target, commitId, verdict, review }) {
             const posted = yield* reviewer.post({
               ...target,
               commitId,
+              verdict,
               body: review.body,
               comments: review.comments,
             });

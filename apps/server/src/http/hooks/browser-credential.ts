@@ -2,7 +2,12 @@ import { Effect } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 import { RequestContext } from '../request-context.ts';
 import { RequestError } from '../../runtime/errors/request-error.ts';
-import { clearDeviceCookie, setDeviceCookie } from './device-cookie.ts';
+import { bearerCredential } from './authenticate.ts';
+import {
+  clearDeviceCookie,
+  deviceCookie,
+  setDeviceCookie,
+} from './device-cookie.ts';
 
 const BROWSER_HEADER = 'x-porcelain-browser';
 export function deliverBrowserCredential(
@@ -40,9 +45,17 @@ export function deliverBrowserCredential(
     });
   });
 }
-export const requireBrowserRequest = Effect.gen(function* () {
+export function replacedCredential(context: RequestContext['Service']) {
+  return context.request.headers[BROWSER_HEADER] === '1' && !context.crossOrigin
+    ? (deviceCookie(context) ?? undefined)
+    : undefined;
+}
+export const requireBrowserOrBearer = Effect.gen(function* () {
   const context = yield* RequestContext;
-  if (context.request.headers[BROWSER_HEADER] !== '1')
+  if (
+    context.request.headers[BROWSER_HEADER] !== '1' &&
+    bearerCredential(context) === undefined
+  )
     return yield* Effect.die(
       new RequestError({
         statusCode: 403,
@@ -50,6 +63,12 @@ export const requireBrowserRequest = Effect.gen(function* () {
       }),
     );
 });
-export const clearBrowserCredential = Effect.gen(function* () {
-  clearDeviceCookie(yield* RequestContext);
-});
+export function clearBrowserCredential(
+  response: HttpServerResponse.HttpServerResponse,
+) {
+  return Effect.gen(function* () {
+    const context = yield* RequestContext;
+    if (response.status < 300) clearDeviceCookie(context);
+    return response;
+  });
+}

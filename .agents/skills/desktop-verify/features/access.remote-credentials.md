@@ -10,7 +10,6 @@ selectors:
   - 'Saved computers could not be read'
   - 'Read saved computers'
   - 'Walkthrough'
-  - 'Review'
 tests:
   - apps/desktop/spec/e2e/bridge.e2e.ts
 api: []

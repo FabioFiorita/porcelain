@@ -87,10 +87,17 @@ export function WriterProfiles({ connection }: { connection: Connection }) {
             <ItemContent className="min-w-0 basis-60">
               <ItemTitle>{profile.name}</ItemTitle>
               <ItemDescription className="break-all">
-                {profile.home} · {profile.executable || profile.provider}
-                {!available &&
-                  ' · Unavailable. Check the path and sign in on the connected computer.'}
+                <span className="flex flex-wrap gap-x-3">
+                  <span>{profile.home}</span>
+                  <span>{profile.executable || profile.provider}</span>
+                </span>
               </ItemDescription>
+              {!available && (
+                <ItemDescription>
+                  Unavailable. Check the path and sign in on the connected
+                  computer.
+                </ItemDescription>
+              )}
               {removing === profile.id && (
                 <ItemDescription>
                   Projects using this profile will stop generating until you

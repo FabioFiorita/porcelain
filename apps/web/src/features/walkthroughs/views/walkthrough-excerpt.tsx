@@ -1,18 +1,33 @@
 import { useState } from 'react';
+import { processFile } from '@pierre/diffs';
+import { FileDiff } from '@pierre/diffs/react';
 import {
   CommentThread,
   commentRange,
   diffLineText,
+  hasLines,
   useComments,
+  useUnfinishedPlaces,
+  type CommentBox,
   type LineRange,
 } from '@/features/comments/index';
-import type { DraftComment } from '@porcelain/client/comments/rules';
-import { FileDiff } from '@pierre/diffs/react';
-import { AsyncResult } from 'effect/reactivity';
-import { ChevronRightIcon } from 'lucide-react';
+import { basename } from '@porcelain/client/changes/rules';
+import {
+  newCommentId,
+  type CommentAnchor,
+  type DraftComment,
+} from '@porcelain/client/comments/rules';
+import {
+  excerptLines,
+  lineQuestion,
+  plainText,
+  walkthroughFileCode,
+  type LineTurn,
+  type WalkthroughExcerpt as Excerpt,
+} from '@porcelain/client/walkthroughs/rules';
 import { Button } from '@/components/ui/button';
 import { usePreferences, useTheme } from '@/features/preferences/index';
-import type { DocumentProps } from '@/features/workspace/index';
+import { FileReviewed, type DocumentProps } from '@/features/workspace/index';
 import {
   PIERRE_HIGHLIGHTER,
   PIERRE_COMMENT_CSS,
@@ -20,192 +35,276 @@ import {
   PIERRE_THEME,
   PIERRE_TOKEN_WRAP_CSS,
 } from '@/shared/lib/pierre';
-import { cn } from '@/shared/lib/utils';
-import { PendingSpinner } from '@/shared/views/state-notice';
-import type { WalkthroughExcerpt as Excerpt } from '@porcelain/client/walkthroughs/rules';
-import { capturedExcerpt } from '../adapters/captured-excerpt';
-import { useCapturedWalkthroughPatch } from '../queries/walkthrough';
+import { TruncatedText } from '@/shared/views/truncated-text';
+import type { FileReview } from '../queries/review';
+import { useAsk } from '../commands/conversations';
+import type { ConversationScope } from '../queries/conversations';
+import { ConversationTurn } from './walkthrough-conversation';
 import { RichText } from './rich-text';
 import { useCitedFiles } from './cited-files';
 
-type ExcerptProps = {
-  document: DocumentProps;
-  runId: string;
-  step: number;
-  excerpt: Excerpt;
+type Side = LineRange['side'];
+type LineEntry = {
+  side: Side;
+  line: number;
+  notes: Excerpt['notes'][number][];
+  drafts: DraftComment[];
+  turns: LineTurn[];
+  boxes: LineBox[];
+};
+type LineBox = CommentBox & {
+  anchor: Extract<CommentAnchor, { kind: 'lines' }>;
 };
 
-function CapturedLines({ document, runId, step, excerpt }: ExcerptProps) {
-  const { result, retry } = useCapturedWalkthroughPatch(
-    document.scope,
-    document.context,
-    runId,
-    step,
-    excerpt.position,
-    excerpt.node,
-  );
-  const { dark } = useTheme();
-  const { preferences } = usePreferences();
-  const owner = { scope: document.scope, context: document.context };
+const diffSide = (side: Excerpt['side']): Side =>
+  side === 'old' ? 'deletions' : 'additions';
+
+function useLineEntries(
+  owner: ConversationScope,
+  excerpt: Excerpt,
+  turns: readonly LineTurn[],
+  boxes: readonly LineBox[],
+) {
   const { view } = useComments(owner);
-  const [composing, setComposing] = useState<LineRange>();
-  if (AsyncResult.isInitial(result))
-    return (
-      <div className="px-3 py-2">
-        <PendingSpinner label="Loading captured lines" />
-      </div>
-    );
-  if (AsyncResult.isFailure(result))
-    return (
-      <div
-        className="flex flex-wrap items-center gap-2 px-3 py-2 text-ui"
-        role="alert"
-      >
-        <p>The captured diff could not be read.</p>
-        <Button size="sm" variant="outline" onClick={retry}>
-          Try again
-        </Button>
-      </div>
-    );
-  const answer = result.value;
-  const file =
-    answer.capturedRunId === runId && answer.capturedPatch
-      ? capturedExcerpt(answer.capturedPatch, excerpt)
-      : undefined;
-  if (!file)
-    return (
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-ui">
-        <p>These lines are unavailable in the saved walkthrough.</p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => document.onOpen({ kind: 'walkthrough-step', step })}
-        >
-          Open step code
-        </Button>
-      </div>
-    );
-  const side = excerpt.side === 'old' ? 'deletions' : 'additions';
-  const notes = new Map<
-    string,
-    { side: LineRange['side']; line: number; drafts: DraftComment[] }
-  >();
-  const note = (at: LineRange['side'], line: number) => {
-    const key = `${at}:${line}`;
-    const found = notes.get(key) ?? { side: at, line, drafts: [] };
-    notes.set(key, found);
-    return found;
+  const entries = new Map<string, LineEntry>();
+  const at = (side: Side, line: number) => {
+    const key = `${side}:${line}`;
+    const entry = entries.get(key) ?? {
+      side,
+      line,
+      notes: [],
+      drafts: [],
+      turns: [],
+      boxes: [],
+    };
+    entries.set(key, entry);
+    return entry;
   };
+  for (const note of excerpt.notes)
+    at(diffSide(excerpt.side), note.line).notes.push(note);
+  for (const turn of turns)
+    at(diffSide(turn.asked.side), turn.asked.end).turns.push(turn);
   for (const draft of view?.comments ?? []) {
-    const anchor = draft.anchor;
+    const { anchor } = draft;
     if (
       draft.publication.status === 'draft' &&
       anchor.kind === 'lines' &&
       anchor.path === excerpt.path
     )
-      note(anchor.side, anchor.end).drafts.push(draft);
+      at(anchor.side, anchor.end).drafts.push(draft);
   }
-  if (composing) note(composing.side, composing.end);
+  for (const box of boxes) at(box.anchor.side, box.anchor.end).boxes.push(box);
+  return [...entries.values()];
+}
+
+function useLineBoxes(
+  owner: ConversationScope,
+  path: string,
+  file: ReturnType<typeof processFile>,
+) {
+  const [composing, setComposing] = useState<LineRange>();
+  const [arriving, setArriving] = useState(false);
+  const boxes = new Map<string, LineBox>();
+  const unfinished = useUnfinishedPlaces(owner);
+  if (file && composing) {
+    const anchor = {
+      kind: 'lines' as const,
+      path,
+      ...composing,
+      text: diffLineText(file, composing),
+    };
+    const id = newCommentId(anchor);
+    const kept = unfinished.find((comment) => comment.id === id)?.anchor;
+    boxes.set(id, {
+      id,
+      anchor,
+      arriving,
+      changed: kept?.kind === 'lines' && kept.text !== anchor.text,
+    });
+  }
+  for (const { id, anchor, commentId } of unfinished)
+    if (
+      file &&
+      commentId === undefined &&
+      anchor.kind === 'lines' &&
+      anchor.path === path &&
+      hasLines(file, anchor) &&
+      diffLineText(file, anchor) === anchor.text &&
+      !boxes.has(id)
+    )
+      boxes.set(id, { id, anchor });
+  return {
+    boxes: [...boxes.values()],
+    open: (range: LineRange | undefined) => {
+      setComposing(range);
+      setArriving(true);
+    },
+    arrived: () => setArriving(false),
+    close: (id: string) => {
+      if (boxes.get(id)?.arriving !== undefined) setComposing(undefined);
+    },
+  };
+}
+
+function LineNote({ note }: { note: Excerpt['notes'][number] }) {
   return (
-    <FileDiff<{ side: LineRange['side']; line: number; drafts: DraftComment[] }>
+    <div
+      role="note"
+      className="max-w-reading rounded-md bg-brand-soft px-3 py-2 font-sans text-ui whitespace-normal"
+    >
+      <p className="font-semibold text-foreground">
+        <RichText text={note.title} />
+      </p>
+      <p className="text-pretty text-foreground-2">
+        <RichText text={note.body} />
+      </p>
+    </div>
+  );
+}
+
+function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
+  const { dark } = useTheme();
+  const { preferences } = usePreferences();
+  const asking = useAsk(owner, title);
+  const file = processFile(excerpt.patch);
+  const { boxes, open, arrived, close } = useLineBoxes(
+    owner,
+    excerpt.path,
+    file,
+  );
+  const entries = useLineEntries(owner, excerpt, turns, boxes);
+  if (!file)
+    return (
+      <p className="px-3 py-2 text-ui text-muted-foreground">
+        These lines could not be shown.
+      </p>
+    );
+  return (
+    <FileDiff<LineEntry>
       fileDiff={file}
-      lineAnnotations={[...notes.values()].map((entry) => ({
+      lineAnnotations={entries.map((entry) => ({
         side: entry.side,
         lineNumber: entry.line,
         metadata: entry,
       }))}
-      renderAnnotation={(annotation) => {
-        const entry = annotation.metadata;
-        const open =
-          composing?.side === entry.side && composing.end === entry.line;
-        return (
+      renderAnnotation={({ metadata: entry }) => (
+        <div className="flex flex-col gap-2 px-3 py-2 empty:hidden">
+          {entry.notes.map((note, index) => (
+            <LineNote key={index} note={note} />
+          ))}
+          {entry.turns.map((turn) => (
+            <div key={turn.message.id} className="max-w-reading font-sans">
+              <ConversationTurn
+                owner={owner}
+                turn={turn}
+                stepTitle={plainText(title)}
+              />
+            </div>
+          ))}
           <CommentThread
-            owner={owner}
+            owner={{ scope: document.scope, context: document.context }}
             drafts={entry.drafts}
-            anchor={
-              open
-                ? {
-                    kind: 'lines',
-                    path: excerpt.path,
-                    ...composing,
-                    text: diffLineText(file, composing),
-                  }
-                : undefined
-            }
-            composing={open}
-            onClose={() => setComposing(undefined)}
-            className="mx-3 my-2"
+            boxes={entry.boxes}
+            place={`walkthrough:${owner.run.id}:${excerpt.path}:${entry.side}:${entry.line}`}
+            ask={(anchor) => ({
+              waiting: asking.waiting,
+              failure: asking.failure,
+              send: (text, onAsked) => {
+                if (anchor.kind === 'lines')
+                  asking.ask(
+                    lineQuestion({
+                      path: anchor.path,
+                      side: anchor.side === 'deletions' ? 'old' : 'new',
+                      start: anchor.start,
+                      end: anchor.end,
+                      code: anchor.text,
+                      text,
+                    }),
+                    onAsked,
+                  );
+              },
+            })}
+            onArrived={arrived}
+            onClose={close}
+            onLeave={() => undefined}
+            className="max-w-reading"
           />
-        );
-      }}
+        </div>
+      )}
       options={{
         preferredHighlighter: PIERRE_HIGHLIGHTER,
         theme: PIERRE_THEME,
         themeType: dark ? 'dark' : 'light',
         overflow: preferences.lineOverflow,
         disableFileHeader: true,
+        hunkSeparators: 'simple',
         unsafeCSS: `${PIERRE_SURFACE_CSS}${PIERRE_COMMENT_CSS}${PIERRE_TOKEN_WRAP_CSS}`,
         diffStyle: 'unified',
         enableGutterUtility: true,
-        onGutterUtilityClick: (range) => setComposing(commentRange(range)),
-      }}
-      selectedLines={{
-        start: excerpt.start,
-        end: excerpt.end,
-        side,
-        endSide: side,
+        onGutterUtilityClick: (range) => open(commentRange(range)),
       }}
     />
   );
 }
 
+type ExcerptProps = {
+  document: DocumentProps;
+  owner: ConversationScope;
+  title: string;
+  excerpt: Excerpt;
+  turns: readonly LineTurn[];
+  review: FileReview;
+  continues: string | undefined;
+};
+
 export function WalkthroughExcerpt(props: ExcerptProps) {
-  const [open, setOpen] = useState(true);
-  const { excerpt, document } = props;
-  const cited = useCitedFiles(document, []);
-  const opening = cited.opening(excerpt.path);
+  const { excerpt, document, review, continues } = props;
+  const cited = useCitedFiles(document);
+  const code = walkthroughFileCode(
+    { branch: review.branchFiles, worktree: review.changes.changes },
+    excerpt.path,
+  );
   return (
-    <figure className="flex min-w-0 flex-col gap-1.5">
+    <figure className="flex min-w-0 flex-col gap-2">
       {excerpt.caption && (
-        <figcaption className="text-ui text-foreground-2">
+        <figcaption className="max-w-reading text-ui text-pretty text-foreground-2">
           <RichText text={excerpt.caption} />
         </figcaption>
       )}
-      <div className="min-w-0 overflow-hidden rounded-md border">
-        <div
-          className={cn(
-            'flex min-h-8 items-center gap-1 bg-muted/50 pr-1',
-            open && 'border-b',
+      <div className="min-w-0 overflow-hidden rounded-lg border">
+        <div className="flex min-h-9 min-w-0 items-center gap-2 border-b bg-muted/50 pr-1.5 pl-3 text-caption">
+          <TruncatedText
+            className="min-w-0 shrink font-mono font-medium"
+            text={basename(excerpt.path)}
+          />
+          <TruncatedText
+            className="min-w-0 shrink-[99] text-muted-foreground"
+            text={excerpt.path.split('/').slice(0, -1).join('/')}
+          />
+          <span className="shrink-0 text-muted-foreground tabular-nums">
+            {excerptLines(excerpt)}
+          </span>
+          {continues && (
+            <span className="shrink-0 text-muted-foreground">{continues}</span>
           )}
-        >
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-label={`${open ? 'Hide' : 'Show'} the lines: ${excerpt.path} · ${excerpt.lines}`}
-            onClick={() => setOpen(!open)}
-            className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch px-2 py-1 text-left font-mono text-caption text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-          >
-            <ChevronRightIcon
-              aria-hidden
-              className={cn('size-3.5 shrink-0', open && 'rotate-90')}
-            />
-            <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-              <span className="text-foreground wrap-anywhere">
-                {excerpt.path}
-              </span>
-              <span>{excerpt.lines}</span>
-            </span>
-          </button>
           <Button
             size="sm"
-            variant="ghost"
-            disabled={opening === undefined}
+            variant="ghost-muted"
+            className="ml-auto"
+            aria-label={`Open ${excerpt.path}`}
+            disabled={cited.opening(excerpt.path) === undefined}
             onClick={() => cited.open(excerpt.path)}
           >
             Open file
           </Button>
+          <FileReviewed
+            {...review}
+            path={excerpt.path}
+            committed={code.branch}
+            dirty={code.worktree}
+          />
         </div>
-        {open && <CapturedLines {...props} />}
+        <ExcerptCode {...props} />
       </div>
     </figure>
   );

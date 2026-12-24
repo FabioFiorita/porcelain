@@ -11,6 +11,16 @@ export function apiError(
 
 export const invalidRequest = apiError(400, 'Bad Request', 'Invalid request');
 
+export const revokedDevice = apiError(
+  401,
+  'Unauthorized',
+  'Access for this device was revoked. Pair it again to continue.',
+);
+export const otherWayIn = apiError(
+  401,
+  'Unauthorized',
+  'This device was paired for another way in. Open Porcelain the way you paired it, or pair it here too.',
+);
 export const unauthenticated = apiError(
   401,
   'Unauthorized',
@@ -49,12 +59,12 @@ export const credentialForm = new RegExp(`^${issued('pcd')}$`);
 export const liveTicketForm = new RegExp(`^${issued('pct')}$`);
 
 export const deviceCookieForm = new RegExp(
-  `^porcelain_device=[^;]+; ${literally('Path=/api; HttpOnly; SameSite=Strict; Max-Age=7776000')}$`,
+  `^porcelain_device_[0-9a-f-]{36}=[^;]+; ${literally('Max-Age=7776000; Path=/api; HttpOnly; SameSite=Strict')}$`,
 );
 
-export function pairingLinkForm(address: string, environmentId: string) {
+export function localPairingLinkForm(address: string, environmentId: string) {
   return new RegExp(
-    `^${literally('https://porcelain.fabiofiorita.com/open/pair')}#c=${issued('pcp')}&e=${literally(environmentId)}&a=${literally(encodeURIComponent(address))}$`,
+    `^${literally(`${address}/pair`)}#c=${issued('pcp')}&e=${literally(environmentId)}$`,
   );
 }
 

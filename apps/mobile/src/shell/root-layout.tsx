@@ -4,6 +4,9 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { StatusBar, type ColorValue } from 'react-native';
 import { useCSSVariable, useUniwind } from 'uniwind';
 import { NotificationViewport } from '../components/ui/notify';
+import { unsentStorage } from '@porcelain/client/unsent';
+import { lastPlaceValues } from './last-place';
+import { deviceUnsentStorage } from '../shared/adapters/unsent-storage';
 import { ShellStartup } from './shell-startup';
 import {
   RegistryProvider,
@@ -21,9 +24,14 @@ function themeColor(
   return typeof value === 'string' ? value : fallback;
 }
 
+const startingValues = [
+  ...lastPlaceValues,
+  [unsentStorage, deviceUnsentStorage] as const,
+];
+
 export function RootLayout({ children }: { children?: ReactNode }) {
   return (
-    <RegistryProvider>
+    <RegistryProvider initialValues={startingValues}>
       <ThemedShell>{children}</ThemedShell>
     </RegistryProvider>
   );

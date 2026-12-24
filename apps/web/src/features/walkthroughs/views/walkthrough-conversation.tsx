@@ -1,37 +1,31 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
-import { useState } from 'react';
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip';
-import { ArrowUpIcon } from 'lucide-react';
 import {
+  askedText,
   developerTurns,
   earlierConversations,
-  stopConversations,
   type AgentMessage,
-  type Conversation,
 } from '@porcelain/client/walkthroughs/rules';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
-import {
-  Message,
-  MessageContent,
-  MessageGroup,
-  MessageHeader,
-} from '@/components/ui/message';
+import { Message, MessageContent } from '@/components/ui/message';
 import {
   InputGroup,
   InputGroupTextarea,
   InputGroupAddon,
   InputGroupButton,
 } from '@/components/ui/input-group';
+import { useAnswerActivity } from '../queries/walkthrough';
 import { useRetryAnswer, useSendMessage } from '../commands/conversations';
 import {
   useConversations,
   type ConversationScope,
 } from '../queries/conversations';
+import { TruncatedText } from '@/shared/views/truncated-text';
 import { RichText } from './rich-text';
 import { commentsAt, quotedAnswer } from '@porcelain/client/comments/rules';
 import {
@@ -41,6 +35,28 @@ import {
 } from '@/features/comments/index';
 
 type Props = { owner: ConversationScope };
+type Turn = ReturnType<typeof developerTurns>[number];
+
+function Answering({ owner, messageId }: Props & { messageId: string }) {
+  const activity = useAnswerActivity(owner.scope, owner.context, messageId);
+  return (
+    <>
+      <p
+        role="status"
+        className={activity === undefined ? 'text-muted-foreground' : 'sr-only'}
+      >
+        Working…
+      </p>
+      {activity !== undefined && (
+        <TruncatedText
+          text={activity}
+          className="text-muted-foreground"
+          render={<p />}
+        />
+      )}
+    </>
+  );
+}
 
 function AgentReply({
   message,
@@ -52,64 +68,41 @@ function AgentReply({
   question: string;
   stepTitle: string | undefined;
 }) {
-  const [open, setOpen] = useState(false);
-  const [clipped, setClipped] = useState(false);
-  const [attach] = useState(() => (element: HTMLSpanElement | null) => {
-    if (!element) return;
-    const measure = () =>
-      setClipped(element.scrollHeight > element.clientHeight);
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  });
   const { failure, waiting, retry } = useRetryAnswer(owner, message.replyTo);
   const state = message.state;
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   return (
     <Message>
       <MessageContent className="max-w-reading">
-        <MessageHeader>Walkthrough agent</MessageHeader>
         <Bubble variant="ghost" className="max-w-full">
           <BubbleContent className="whitespace-pre-wrap">
-            {state.status === 'answered' ? (
-              <span ref={attach} className={open ? undefined : 'line-clamp-3'}>
-                <RichText text={state.text} />
-              </span>
-            ) : null}
+            {state.status === 'answered' && <RichText text={state.text} />}
             {state.status === 'answering' && (
-              <span role="status" className="text-muted-foreground">
-                Working…
-              </span>
+              <Answering owner={owner} messageId={message.replyTo} />
             )}
             {state.status === 'failed' && <span>{state.failure.message}</span>}
           </BubbleContent>
         </Bubble>
-        <div className="flex flex-wrap items-center gap-3">
-          {state.status === 'answered' && !open && clipped && (
-            <Button variant="link" size="flush" onClick={() => setOpen(true)}>
-              Read all
-            </Button>
-          )}
-          {state.status === 'failed' && (
-            <Button
-              variant="link"
-              size="flush"
-              disabled={waiting || Boolean(writeBlock)}
-              aria-description={writeBlock}
-              onClick={() => retry()}
-            >
-              Try again
-            </Button>
-          )}
-          {state.status === 'answered' && stepTitle !== undefined && (
-            <AddToReview
-              owner={owner}
-              stepTitle={stepTitle}
-              from={message.id}
-              text={quotedAnswer(question, state.text)}
-            />
-          )}
-        </div>
+        {state.status === 'failed' && (
+          <Button
+            variant="link"
+            size="flush"
+            className="self-start"
+            disabled={waiting || Boolean(writeBlock)}
+            aria-description={writeBlock}
+            onClick={() => retry()}
+          >
+            Try again
+          </Button>
+        )}
+        {state.status === 'answered' && stepTitle !== undefined && (
+          <AddToReview
+            owner={owner}
+            stepTitle={stepTitle}
+            from={message.id}
+            text={quotedAnswer(question, state.text)}
+          />
+        )}
         {failure && (
           <p role="alert" className="text-caption text-destructive">
             {failure}
@@ -143,6 +136,7 @@ function AddToReview({
       <Button
         variant="link"
         size="flush"
+        className="self-start"
         disabled={review.waiting || Boolean(writeBlock)}
         aria-description={writeBlock}
         onClick={() => void review.submit(text)}
@@ -158,18 +152,19 @@ function AddToReview({
   );
 }
 
-function Messages({
-  conversation,
+export function ConversationTurn({
+  turn: { message, reply },
   owner,
   stepTitle,
-}: Props & { conversation: Conversation; stepTitle: string | undefined }) {
-  return developerTurns(conversation).map(({ message, reply }) => (
-    <div key={message.id} className="flex flex-col gap-3">
-      <Message align="end">
+}: Props & { turn: Turn; stepTitle: string | undefined }) {
+  const question = askedText(message);
+  return (
+    <div className="flex flex-col gap-2">
+      <Message>
         <MessageContent className="max-w-reading">
-          <Bubble align="end" variant="secondary">
+          <Bubble variant="secondary">
             <BubbleContent className="whitespace-pre-wrap">
-              <RichText text={message.text} />
+              <RichText text={question} />
             </BubbleContent>
           </Bubble>
         </MessageContent>
@@ -178,12 +173,12 @@ function Messages({
         <AgentReply
           owner={owner}
           message={reply}
-          question={message.text}
+          question={question}
           stepTitle={stepTitle}
         />
       )}
     </div>
-  ));
+  );
 }
 
 function Composer({
@@ -222,7 +217,7 @@ function Composer({
   };
   return (
     <>
-      <InputGroup>
+      <InputGroup data-comment-composer="">
         <InputGroupTextarea
           value={text}
           rows={1}
@@ -234,18 +229,36 @@ function Composer({
           onKeyDown={(event) => {
             if (
               event.key === 'Enter' &&
-              !event.shiftKey &&
+              (event.metaKey || event.ctrlKey) &&
               !event.nativeEvent.isComposing
             ) {
               event.preventDefault();
-              send();
+              if (!commenting) comment();
             }
           }}
         />
         <InputGroupAddon align="inline-end">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <InputGroupButton
+                  size="xs"
+                  variant="outline"
+                  aria-label="Ask"
+                  focusableWhenDisabled
+                  disabled={!text.trim() || waiting || Boolean(writeBlock)}
+                  aria-description={writeBlock}
+                  onClick={send}
+                >
+                  Ask
+                </InputGroupButton>
+              }
+            />
+            <TooltipContent>Ask the agent that wrote this</TooltipContent>
+          </Tooltip>
           <InputGroupButton
             size="xs"
-            variant="outline"
+            variant="default"
             focusableWhenDisabled
             disabled={!text.trim() || commenting || Boolean(writeBlock)}
             aria-description={writeBlock}
@@ -253,26 +266,6 @@ function Composer({
           >
             Comment
           </InputGroupButton>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <InputGroupButton
-                  size="xs"
-                  variant="default"
-                  aria-label="Ask"
-                  focusableWhenDisabled
-                  disabled={!text.trim() || waiting || Boolean(writeBlock)}
-                  aria-description={writeBlock}
-
-                  onClick={send}
-                >
-                  Ask
-                  <ArrowUpIcon />
-                </InputGroupButton>
-              }
-            />
-            <TooltipContent>Ask the Walkthrough agent</TooltipContent>
-          </Tooltip>
         </InputGroupAddon>
       </InputGroup>
       {(failure ?? commentFailure) && (
@@ -305,33 +298,34 @@ export function WalkthroughConversation({
   owner,
   title,
   stepTitle,
-}: Props & { title: string; stepTitle: string }) {
-  const { view, failed, refresh } = useConversations(owner);
-  const conversations = stopConversations(view, title);
+  turns,
+}: Props & {
+  title: string;
+  stepTitle: string;
+  turns: readonly Turn[];
+}) {
+  const { failed, refresh } = useConversations(owner);
   return (
-    <div className="flex flex-col gap-3">
+    <section
+      aria-label="Questions and comments"
+      className="flex max-w-reading flex-col gap-3 border-t pt-5"
+    >
       {failed && (
         <p role="alert" className="text-caption">
-          Comments could not be read.{' '}
+          Questions could not be read.{' '}
           <Button variant="link" size="flush" onClick={refresh}>
             Try again
           </Button>
         </p>
       )}
-      {conversations.length > 0 && (
-        <div className="border-t pt-3">
-          <MessageGroup>
-            {conversations.map((conversation) => (
-              <Messages
-                key={conversation.runId}
-                owner={owner}
-                conversation={conversation}
-                stepTitle={stepTitle}
-              />
-            ))}
-          </MessageGroup>
-        </div>
-      )}
+      {turns.map((turn) => (
+        <ConversationTurn
+          key={turn.message.id}
+          owner={owner}
+          turn={turn}
+          stepTitle={stepTitle}
+        />
+      ))}
       <StepDrafts owner={owner} title={stepTitle} />
       <Composer
         owner={owner}
@@ -339,7 +333,7 @@ export function WalkthroughConversation({
         stepTitle={stepTitle}
         placeholder="Comment on this step, or ask the agent"
       />
-    </div>
+    </section>
   );
 }
 
@@ -348,21 +342,19 @@ export function EarlierComments({
   titles,
 }: Props & { titles: readonly string[] }) {
   const { view } = useConversations(owner);
-  const conversations = earlierConversations(view, titles);
-  if (conversations.length === 0) return null;
+  const turns = earlierConversations(view, titles).flatMap(developerTurns);
+  if (turns.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3 border-t pt-5">
-      <h2 className="text-section font-semibold">Earlier comments</h2>
-      <MessageGroup>
-        {conversations.map((conversation, index) => (
-          <Messages
-            key={`${conversation.runId}:${index}`}
-            owner={owner}
-            conversation={conversation}
-            stepTitle={undefined}
-          />
-        ))}
-      </MessageGroup>
+    <section className="flex flex-col gap-3">
+      <h3 className="text-card-title font-semibold">Earlier questions</h3>
+      {turns.map((turn) => (
+        <ConversationTurn
+          key={turn.message.id}
+          owner={owner}
+          turn={turn}
+          stepTitle={undefined}
+        />
+      ))}
     </section>
   );
 }

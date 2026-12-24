@@ -17,8 +17,10 @@ export type WatchedProjectLookup = { projectId: string };
 
 export type IgnoreRulesRefresh = 'unchanged' | 'changed';
 
+export type FollowedPathsCoverage = 'unchanged' | 'grown';
+
 export type FileWatch = {
-  follow(paths: readonly string[]): Effect.Effect<void>;
+  follow(paths: readonly string[]): Effect.Effect<FollowedPathsCoverage>;
   refreshIgnoreRules(): Effect.Effect<IgnoreRulesRefresh>;
 };
 

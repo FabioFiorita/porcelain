@@ -8,7 +8,7 @@ test('the browser tab follows the open surface, file and commit', async ({
 }, testInfo) => {
   const project = (await server.project()).name;
   const title = () => app.title();
-  await expect.poll(title).toBe(`Review — ${project}`);
+  await expect.poll(title).toBe(`Walkthrough — ${project}`);
 
   await pairedPage
     .getByRole('button', { name: 'Side panel', exact: true })

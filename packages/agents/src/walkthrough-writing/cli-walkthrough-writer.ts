@@ -11,21 +11,16 @@ import {
   WalkthroughModelReader,
   WalkthroughWriter,
 } from '@porcelain/walkthroughs/ports';
-import { openWalkthroughMcp } from './walkthrough-mcp.ts';
 import type { ReadProfiles } from '../shared/commands/provider-profile.ts';
-import type { WalkthroughWriterChoice } from '@porcelain/walkthroughs/models';
+import {
+  walkthroughDraftSchema,
+  type WalkthroughWriterChoice,
+} from '@porcelain/walkthroughs/models';
 import { WalkthroughFailedError } from '@porcelain/walkthroughs/errors';
 import type { ProcessGroupLimits } from '@porcelain/process';
 import { agentTurns, type AgentTurnWording } from './agent-turn.ts';
 import { failure, unavailableWriter } from './provider-failure.ts';
-import {
-  answerPrompts,
-  claudeWritingSchema,
-  codexWritingSchema,
-  decodeClaudeWriting,
-  firstPassSchema,
-  writingPrompts,
-} from './writing-prompts.ts';
+import { answerPrompts, writingPrompt } from './writing-prompts.ts';
 
 const WRITING: AgentTurnWording = {
   timedOut: 'The walkthrough writer timed out after 20 minutes.',
@@ -104,7 +99,7 @@ export const cliWalkthroughWriterLayer = (options: {
               yield* Effect.tryPromise(() => writeFile(path, asset.bytes));
               images.push(path);
             }
-            const prompts = writingPrompts(
+            const prompt = writingPrompt(
               input,
               input.evidence,
               input.transcript,
@@ -116,72 +111,31 @@ export const cliWalkthroughWriterLayer = (options: {
                 .join('\n'),
             );
             const { provider, model, effort } = input.run.writer;
-            let sessionId = input.run.sessionId ?? randomUUID();
-            let costUsd: number | undefined = undefined;
-            let answer: unknown;
-            const mcp =
-              provider === 'codex' ? yield* openWalkthroughMcp() : undefined;
-            const writingSchema =
-              provider === 'codex' ? codexWritingSchema : claudeWritingSchema;
-            for (let pass = 0; pass < 2; pass++) {
-              if (provider === 'claude') yield* input.recordSession(sessionId);
-              const resumed =
-                pass === 1 ||
-                (provider === 'claude' && input.run.sessionId !== undefined);
-              const turn = yield* turns.run({
-                profile,
-                provider,
-                model,
-                effort,
-                worktreePath: input.worktreePath,
-                folder,
-                session: { kind: resumed ? 'resume' : 'new', id: sessionId },
-                label: String(pass),
-                schema: pass === 0 ? firstPassSchema : writingSchema,
-                walkthroughMcp: pass === 1 ? mcp : undefined,
-                images,
-                prompt: pass === 0 ? prompts.first : prompts.second,
-                timeoutMs: options.deadlineMs ?? 20 * 60 * 1000,
-                idleMs: options.idleMs ?? IDLE_LIMIT_MS,
-                onActivity: input.reportActivity,
-                wording: WRITING,
-              });
-              sessionId = turn.sessionId;
-              if (turn.costUsd !== undefined)
-                costUsd = (costUsd ?? 0) + turn.costUsd;
-              answer = turn.output;
-              yield* input.recordSession(sessionId);
-              if (pass === 0)
-                yield* Schema.decodeUnknownEffect(
-                  provider === 'codex'
-                    ? Schema.toCodecJson(firstPassSchema)
-                    : firstPassSchema,
-                )(answer);
-            }
-            const content =
-              mcp === undefined
-                ? yield* decodeClaudeWriting(answer)
-                : yield* Schema.decodeUnknownEffect(
-                    Schema.toCodecJson(codexWritingSchema),
-                  )(answer).pipe(
-                    Effect.map(({ stops, ...prose }) => ({
-                      ...prose,
-                      stops: stops.map(({ blockIds, ...stop }) => ({
-                        ...stop,
-                        blocks: mcp.resolveBlocks(blockIds),
-                      })),
-                    })),
-                  );
+            const sessionId = randomUUID();
+            if (provider === 'claude') yield* input.recordSession(sessionId);
+            const turn = yield* turns.run({
+              profile,
+              provider,
+              model,
+              effort,
+              worktreePath: input.worktreePath,
+              folder,
+              session: { kind: 'new', id: sessionId },
+              label: 'write',
+              schema: walkthroughDraftSchema,
+              images,
+              prompt,
+              timeoutMs: options.deadlineMs ?? 20 * 60 * 1000,
+              idleMs: options.idleMs ?? IDLE_LIMIT_MS,
+              onActivity: input.reportActivity,
+              wording: WRITING,
+            });
             return {
-              content: {
-                ...content,
-                growth: [],
-                onlyInTranscript: [],
-                version: 1 as const,
-              },
-              sessionId,
+              content: yield* Schema.decodeUnknownEffect(
+                walkthroughDraftSchema,
+              )(turn.output),
+              sessionId: turn.sessionId,
               durationMs: (yield* Clock.currentTimeMillis) - started,
-              costUsd,
             };
           },
           Effect.scoped,
@@ -223,6 +177,7 @@ export const cliWalkthroughWriterLayer = (options: {
                   prompt,
                   timeoutMs,
                   idleMs: options.idleMs ?? IDLE_LIMIT_MS,
+                  onActivity: input.reportActivity,
                   wording: ANSWERING,
                 })
                 .pipe(
@@ -232,17 +187,12 @@ export const cliWalkthroughWriterLayer = (options: {
                     ),
                   ),
                 );
-            const finish = (turn: {
-              sessionId: string;
-              costUsd: number | undefined;
-              text: string;
-            }) =>
+            const finish = (turn: { sessionId: string; text: string }) =>
               Clock.currentTimeMillis.pipe(
                 Effect.map((now) => ({
                   text: turn.text,
                   sessionId: turn.sessionId,
                   durationMs: now - started,
-                  costUsd: turn.costUsd,
                 })),
               );
             if (input.run.sessionId !== undefined) {

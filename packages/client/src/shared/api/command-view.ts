@@ -1,5 +1,6 @@
 import { Cause } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
+import { ConnectionError } from './connection-error.ts';
 
 type Command = Atom.Writable<
   AsyncResult.AsyncResult<unknown, unknown>,
@@ -38,7 +39,12 @@ export function settledFailure<A>(
   result: AsyncResult.AsyncResult<unknown, unknown>,
   describe: (error: unknown) => A,
 ): A | undefined {
-  return AsyncResult.isFailure(result) && !result.waiting
-    ? describe(Cause.squash(result.cause))
-    : undefined;
+  if (!AsyncResult.isFailure(result) || result.waiting) return undefined;
+  return describe(
+    Cause.hasInterruptsOnly(result.cause)
+      ? new ConnectionError({
+          message: 'Porcelain did not answer in time. Try again.',
+        })
+      : Cause.squash(result.cause),
+  );
 }

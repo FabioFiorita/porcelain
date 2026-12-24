@@ -93,6 +93,7 @@ const discardHunk = Effect.fn('Git.discardHunk')(function* (
   if (selection.kind === 'missing')
     return yield* new GitActionRejectedError({
       reason: 'CHANGED_SINCE_LOOKED',
+      detail: 'These lines changed after you looked at them.',
     });
   const saved = yield* saveRecoveryBlob(process, {
     id: command.id,

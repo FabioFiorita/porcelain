@@ -63,7 +63,7 @@ const diffArguments = [
   '--no-color',
   '--find-renames=50%',
   '--diff-algorithm=myers',
-  '--no-indent-heuristic',
+  '--indent-heuristic',
   '--unified=3',
   '--src-prefix=a/',
   '--dst-prefix=b/',

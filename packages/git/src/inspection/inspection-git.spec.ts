@@ -82,10 +82,147 @@ describe('native checkout inspection', () => {
       remoteName: null,
       sourceRef: null,
       upstreamOid: null,
+      pushTarget: {
+        remoteName: 'origin',
+        destinationRef: 'refs/heads/main',
+        ahead: null,
+      },
       stashes: [],
       discarded: [],
       headCommit: { subject: 'Base', body: 'Body' },
     });
+  });
+
+  it.each<{ asked: string; settings: [string, string][] }>([
+    { asked: 'the same name', settings: [['push.default', 'current']] },
+    { asked: 'the upstream', settings: [['push.default', 'upstream']] },
+    {
+      asked: 'the upstream as before',
+      settings: [['push.default', 'tracking']],
+    },
+    { asked: 'one remote for all', settings: [['remote.pushDefault', 'fork']] },
+    {
+      asked: 'its own remote',
+      settings: [['branch.topic.pushRemote', 'fork']],
+    },
+    {
+      asked: 'a renamed copy',
+      settings: [
+        ['remote.origin.push', 'refs/heads/topic:refs/heads/me/topic'],
+      ],
+    },
+    { asked: 'the current head', settings: [['remote.origin.push', 'HEAD']] },
+    {
+      asked: 'a review',
+      settings: [['remote.origin.push', 'HEAD:refs/for/main']],
+    },
+    {
+      asked: 'a renamed copy, in short',
+      settings: [['remote.origin.push', 'topic:refs/heads/me/topic']],
+    },
+    {
+      asked: 'another head, in short',
+      settings: [['remote.origin.push', '@:next']],
+    },
+    {
+      asked: 'a short name for a full one',
+      settings: [['remote.origin.push', 'refs/heads/topic:next']],
+    },
+    {
+      asked: 'a refspec over the upstream',
+      settings: [
+        ['remote.origin.push', '+HEAD:next'],
+        ['push.default', 'upstream'],
+      ],
+    },
+  ])(
+    'names the place Git itself pushes to when the settings ask for $asked',
+    async ({ settings }) => {
+      for (const remote of ['origin', 'fork']) {
+        git('init', '-q', '--bare', '-b', 'main', `.git/${remote}.git`);
+        git('remote', 'add', remote, join(checkout, `.git/${remote}.git`));
+        git('push', '-q', remote, 'main', 'main:refs/heads/next');
+      }
+      git('switch', '-qc', 'topic', 'origin/main');
+      git('commit', '-q', '--allow-empty', '-m', 'Topic');
+      for (const [key, value] of settings) git('config', key, value);
+      const details = await run(
+        Effect.flatMap(session(), (opened) =>
+          readBranchDetails(
+            opened,
+            'topic',
+            git('rev-parse', 'HEAD'),
+            gitLimits,
+          ),
+        ),
+      );
+      const [to = '', line = ''] = git(
+        'push',
+        '--dry-run',
+        '--porcelain',
+      ).split('\n');
+      expect(details.pushTarget).toMatchObject({
+        remoteName: /(\w+)\.git$/u.exec(to)?.[1],
+        destinationRef: line.split('\t')[1]?.split(':')[1],
+      });
+    },
+  );
+
+  it('counts commits against the copy of the branch, not against branches grouped under its name', async () => {
+    git('switch', '-qc', 'topic');
+    git('config', 'branch.topic.remote', 'origin');
+    git('config', 'branch.topic.merge', 'refs/heads/main');
+    git('config', 'remote.origin.fetch', '+refs/heads/*:refs/remotes/origin/*');
+    git('update-ref', 'refs/remotes/origin/main', 'main');
+    git('commit', '-q', '--allow-empty', '-m', 'Topic');
+    for (const child of ['a', 'b'])
+      git('update-ref', `refs/remotes/origin/topic/${child}`, 'HEAD');
+    const ahead = async () =>
+      (
+        await run(
+          Effect.flatMap(session(), (opened) =>
+            readBranchDetails(opened, 'topic', null, gitLimits),
+          ),
+        )
+      ).pushTarget?.ahead;
+    expect(await ahead()).toBeNull();
+    for (const child of ['a', 'b'])
+      git('update-ref', '-d', `refs/remotes/origin/topic/${child}`);
+    git('update-ref', 'refs/remotes/origin/topic', 'main');
+    expect(await ahead()).toBe(1);
+  });
+
+  it('takes the only remote whatever its name, and never swaps a pull request for a branch of its own', async () => {
+    const target = async () =>
+      (
+        await run(
+          Effect.flatMap(session(), (opened) =>
+            readBranchDetails(opened, 'main', null, gitLimits),
+          ),
+        )
+      ).pushTarget;
+    git('remote', 'add', 'github', checkout);
+    expect(await target()).toMatchObject({
+      remoteName: 'github',
+      destinationRef: 'refs/heads/main',
+    });
+    git('config', 'branch.main.remote', 'github');
+    git('config', 'branch.main.pushRemote', 'github');
+    git('config', 'branch.main.merge', 'refs/pull/12/head');
+    expect(await target()).toMatchObject({
+      remoteName: 'github',
+      destinationRef: 'refs/pull/12/head',
+    });
+  });
+
+  it('keeps the address of a remote without a name out of the status', async () => {
+    git('config', 'branch.main.pushRemote', 'https://token@example.com/a.git');
+    const details = await run(
+      Effect.flatMap(session(), (opened) =>
+        readBranchDetails(opened, 'main', null, gitLimits),
+      ),
+    );
+    expect(details.pushTarget?.remoteName).toBe('another remote');
   });
 
   it.each([

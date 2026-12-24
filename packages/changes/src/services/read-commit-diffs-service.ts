@@ -26,12 +26,13 @@ export class ReadCommitDiffsService extends Context.Service<
       return {
         execute: Effect.fn('ReadCommitDiffsService.execute')(function* (
           input: ReadCommitDiffsInput,
-        ): Effect.fn.Return<ReadCommitDiffsResult, GitIoFailure, WorktreeRead> {
+        ) {
           const read = yield* commitHistoryReaderCapability.readCommitPatches({
             worktreeId: input.worktreeId,
             oid: input.oid,
             parent: input.parent,
             paths: input.paths,
+            hideWhitespace: input.hideWhitespace,
           });
           const patches = new Map(
             read.patches.map((patch) => [

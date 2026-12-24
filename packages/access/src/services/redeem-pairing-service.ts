@@ -40,10 +40,7 @@ export class RedeemPairingService extends Context.Service<
       return {
         execute: Effect.fn('RedeemPairingService.execute')(function* (
           input: RedeemPairingInput,
-        ): Effect.fn.Return<
-          RedeemPairingResult,
-          InvalidPairingError | InvalidDeviceDetailsError
-        > {
+        ) {
           const code = parseCredential('pcp', input.code);
           if (!code) return yield* Effect.fail(new InvalidPairingError());
           const label =

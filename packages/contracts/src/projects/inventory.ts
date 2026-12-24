@@ -1,4 +1,7 @@
-import { walkthroughSettingsSchema } from '@porcelain/walkthroughs/models';
+import {
+  walkthroughSettingsSchema,
+  walkthroughStandingSchema,
+} from '@porcelain/walkthroughs/models';
 import { projectUnavailableReasonSchema } from '@porcelain/projects/models';
 import { environmentSchema } from '../shared/environment.ts';
 import { Schema, SchemaTransformation } from 'effect';
@@ -26,6 +29,7 @@ const worktreeSchema = Schema.Struct({
   branch: nullableAsUndefined(Schema.String),
   headCommittedAt: Schema.optionalKey(isoDateTimeSchema),
   walkthroughTitle: Schema.optionalKey(Schema.String),
+  walkthrough: Schema.optionalKey(walkthroughStandingSchema),
   pullRequestTitle: Schema.optionalKey(Schema.String),
   available: Schema.Boolean,
 });

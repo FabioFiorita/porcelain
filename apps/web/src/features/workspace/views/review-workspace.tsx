@@ -1,9 +1,10 @@
 import { CommentsDialog, useCommentList } from '@/features/comments/index';
 import { useHotkeysEnabled } from '@/shared/hooks/use-hotkeys-enabled';
 import type { ComponentType } from 'react';
-import type { DocumentProps, WalkthroughCodeProps } from './documents';
+import type { DocumentProps } from './documents';
 import type { ReviewIndexProps } from './review-index';
 
+import { useAtomMount } from '@effect/atom-react';
 import { StateSpinner } from '@/shared/views/state-notice';
 import { useElement, type ElementTarget } from '@/shared/hooks/use-element';
 import { AsyncResult } from 'effect/reactivity';
@@ -47,7 +48,8 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { useBranchChanges, useReviewOverview } from '@/features/changes/index';
 import { worktreeLabel, type Project } from '@porcelain/client/projects/rules';
 import { ConflictGuidance, GitButton } from '@/features/git-actions/index';
-import { SHORTCUTS } from '@/shared/workspace/shortcuts';
+import { desktopActions } from '@/shared/adapters/desktop';
+import { MODAL_CONTENT, SHORTCUTS } from '@/shared/workspace/shortcuts';
 import type {
   SetWorkspaceSearch,
   Surface,
@@ -76,10 +78,16 @@ import { DocumentView } from './documents';
 import { BranchBasePicker } from './branch-base-picker';
 import { usePullRequestBase } from '../queries/pull-request';
 import { ReviewBoundary } from './review-boundary';
-import { ReviewSidebar, SURFACES, surfaceNames } from './review-sidebar';
+import {
+  ReviewSidebar,
+  SIDE_PANEL_HEADER,
+  SURFACES,
+  surfaceNames,
+} from './review-sidebar';
+import { focusWhenShown } from '@/shared/lib/focus-when-shown';
 import { SideRail } from './side-rail';
 import { type ConnectionContext } from '@/shared/workspace/connection';
-import { FilesQuickOpen } from '@/features/files/index';
+import { FilesQuickOpen, FilesTextSearch } from '@/features/files/index';
 
 type Worktree = Project['worktrees'][number];
 
@@ -91,7 +99,6 @@ export type FirstDocument = {
 type ReviewContentProps = {
   review: ComponentType<DocumentProps>;
   changesNavigation: ComponentType<ReviewIndexProps>;
-  walkthroughCode: ComponentType<WalkthroughCodeProps>;
   firstDocument: FirstDocument;
 };
 
@@ -113,10 +120,11 @@ export function ReviewWorkspace({
   navigationTrigger,
   review,
   changesNavigation,
-  walkthroughCode,
   firstDocument,
 }: ReviewWorkspaceProps) {
-  const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen();
+  const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen(
+    firstDocument.guided,
+  );
   const [commentsOpen, setCommentsOpen] = useCommentList(worktree.id);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sheetReturnsFocus, setSheetReturnsFocus] = useState(true);
@@ -252,6 +260,13 @@ export function ReviewWorkspace({
     setSheetReturnsFocus(false);
     setMobileOpen(false);
   };
+  const openAtLine = (path: string, line?: number) =>
+    open(
+      { kind: 'file', path },
+      line === undefined
+        ? undefined
+        : { path, lines: { side: 'additions', start: line, end: line } },
+    );
   const setSurface = (next: Surface) => {
     onSearch({ surface: next });
   };
@@ -260,13 +275,17 @@ export function ReviewWorkspace({
     if (desktop) setPanelOpen(true);
     else setMobileOpen(true);
   };
-  useHotkey(SHORTCUTS.surfaceChanges, () => showSurface('changes'), {
+  const goToSurface = (next: Surface) => {
+    showSurface(next);
+    if (desktop) focusWhenShown(SIDE_PANEL_HEADER);
+  };
+  useHotkey(SHORTCUTS.surfaceChanges, () => goToSurface('changes'), {
     ignoreInputs: true,
   });
-  useHotkey(SHORTCUTS.surfaceFiles, () => showSurface('files'), {
+  useHotkey(SHORTCUTS.surfaceFiles, () => goToSurface('files'), {
     ignoreInputs: true,
   });
-  useHotkey(SHORTCUTS.surfaceHistory, () => showSurface('history'), {
+  useHotkey(SHORTCUTS.surfaceHistory, () => goToSurface('history'), {
     ignoreInputs: true,
   });
   const browseTrigger = useElement<HTMLElement>();
@@ -352,7 +371,7 @@ export function ReviewWorkspace({
           scope,
           context,
           base,
-          jump: openCommentLines(open),
+          jump: (anchor, surface) => openCommentLines(open)(anchor, surface),
         }}
         open={commentsOpen}
         onOpenChange={setCommentsOpen}
@@ -362,7 +381,13 @@ export function ReviewWorkspace({
         openFiles={layout.recentFiles}
         scope={scope}
         connection={context.connection}
-        onOpen={(path) => open({ kind: 'file', path })}
+        onOpen={openAtLine}
+      />
+      <FilesTextSearch
+        bindPopup={layout.bindQuickOpen}
+        scope={scope}
+        connection={context.connection}
+        onOpen={openAtLine}
       />
       <div className="flex min-h-0 flex-1">
         <ResizablePanelGroup
@@ -381,7 +406,6 @@ export function ReviewWorkspace({
               <DocumentArea
                 worktreeName={worktreeLabel(worktree.branch)}
                 review={review}
-                walkthroughCode={walkthroughCode}
                 firstDocument={firstDocument}
                 changesNavigation={changesNavigation}
                 fileTarget={fileTarget}
@@ -537,7 +561,6 @@ function DocumentArea(props: DocumentAreaProps) {
 function DocumentPanes({
   review,
   changesNavigation,
-  walkthroughCode,
   firstDocument,
   layout,
   fileTarget,
@@ -567,14 +590,18 @@ function DocumentPanes({
   };
   useHotkey(SHORTCUTS.nextTab, () => layout.step(focused, 1), shortcuts);
   useHotkey(SHORTCUTS.previousTab, () => layout.step(focused, -1), shortcuts);
-  useHotkey(
-    SHORTCUTS.closeTab,
-    () =>
-      focusedPane.active !== null &&
-      focusedPane.active !== undefined &&
-      layout.close(focused, focusedPane.active),
-    shortcuts,
+  const closeActive = () => {
+    if (focusedPane.active !== null) layout.close(focused, focusedPane.active);
+  };
+  useHotkey(SHORTCUTS.closeTab, closeActive, shortcuts);
+  useAtomMount(
+    desktopActions((action) => {
+      if (!hotkeysEnabled || document.querySelector(MODAL_CONTENT)) return;
+      if (action === 'close-tab') closeActive();
+      else if (action === 'reopen-tab') layout.reopen();
+    }),
   );
+  useHotkey(SHORTCUTS.reopenTab, () => layout.reopen(), shortcuts);
   useHotkey(
     SHORTCUTS.openToSide,
     () =>
@@ -587,7 +614,6 @@ function DocumentPanes({
   const paneProps = (index: PaneIndex) => ({
     review,
     changesNavigation,
-    walkthroughCode,
     firstDocument,
     fileTarget,
     index,
@@ -645,7 +671,6 @@ function paneSide(split: boolean, index: PaneIndex): 'left' | 'right' | null {
 
 function PaneView({
   review,
-  walkthroughCode,
   firstDocument,
   fileTarget,
   index,
@@ -841,7 +866,6 @@ function PaneView({
               {ref && (
                 <DocumentView
                   review={review}
-                  walkthroughCode={walkthroughCode}
                   scope={scope}
                   context={context}
                   document={ref}

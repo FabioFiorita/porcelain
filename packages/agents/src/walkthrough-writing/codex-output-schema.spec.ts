@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Predicate, Schema } from 'effect';
-import { codexWritingSchema, firstPassSchema } from './writing-prompts.ts';
+import { walkthroughDraftSchema } from '@porcelain/walkthroughs/models';
 import { codexOutputSchema } from './codex-output-schema.ts';
 
 const supported = new Set([
@@ -41,15 +41,9 @@ const strict = (node: unknown): void => {
 };
 
 describe('Codex writer output formats', () => {
-  it.each([
-    ['first pass', firstPassSchema],
-    ['content', codexWritingSchema],
-  ] as const)(
-    '%s satisfies strict structured output at every level',
-    (_name, schema) => {
-      strict(codexOutputSchema(schema));
-    },
-  );
+  it('satisfies strict structured output at every level', () => {
+    strict(codexOutputSchema(walkthroughDraftSchema));
+  });
 
   it('decodes null for an absent optional back to the canonical value', () => {
     const schema = Schema.Struct({ question: Schema.optional(Schema.String) });

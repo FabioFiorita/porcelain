@@ -36,12 +36,7 @@ export class CheckWorktreeUseCase extends Context.Service<
       return {
         execute: Effect.fn('CheckWorktreeUseCase.execute')(function* (
           input: CheckWorktreeInput,
-        ): Effect.fn.Return<
-          ListedWorktree,
-          | WorktreeNotFoundError
-          | WorktreeUnavailableError
-          | ProjectNotFoundError
-        > {
+        ) {
           const checked = yield* checkWorktreeCapability.execute(input);
           if (checked.kind === 'found') return checked.worktree;
           yield* scanInventoryCapability.execute();

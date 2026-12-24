@@ -3,12 +3,22 @@ import type { CodeViewHandle } from '@pierre/diffs/react';
 import type { CodeViewLineSelection } from '@pierre/diffs';
 import { atomRegistry } from '@/shared/store';
 import { DIFF_WINDOW_FILES } from '@/config/limits';
-import { useAtomSet, useAtomValue, useAtomMount } from '@effect/atom-react';
-import { Atom, AsyncResult } from 'effect/reactivity';
-import { Clock, Option, Schema, SchemaGetter, Stream } from 'effect';
+import {
+  useAtom,
+  useAtomSet,
+  useAtomValue,
+  useAtomMount,
+} from '@effect/atom-react';
+import { Atom } from 'effect/reactivity';
+import { Option, Schema, SchemaGetter } from 'effect';
 import { storageRuntime } from '@/shared/adapters/storage';
+import {
+  readingAt,
+  readingOfRun,
+  readingSchema,
+} from '@porcelain/client/walkthroughs/rules';
 import { parseCodeFolds, withFolds } from './rules/code-folds';
-import { type Pane, parseTabLayout } from './rules/tab-strip';
+import { type ClosedTabs, type Pane, parseTabLayout } from './rules/tab-strip';
 import { releaseTitle, type OwnedTitle } from './rules/first-document-title';
 
 const savedFlag = Schema.decodeUnknownOption(
@@ -91,6 +101,9 @@ export const tabActivationState = Atom.family((_worktreeId: string) =>
     actives: readonly [string | null, string | null] | null;
   }>({ recent: [], actives: null }).pipe(Atom.keepAlive),
 );
+const closedTabs = Atom.family((_worktreeId: string) =>
+  Atom.make<readonly ClosedTabs[]>([]).pipe(Atom.keepAlive),
+);
 const folds = Atom.family((key: string) =>
   Atom.kvs({
     runtime: storageRuntime,
@@ -100,14 +113,41 @@ const folds = Atom.family((key: string) =>
   }),
 );
 
+const walkthroughReading = Atom.family((worktreeId: string) =>
+  Atom.kvs({
+    runtime: storageRuntime,
+    key: `porcelain.walkthrough.${worktreeId}`,
+    schema: Schema.NullOr(readingSchema),
+    defaultValue: () => null,
+  }).pipe(Atom.keepAlive),
+);
+
+export function useWalkthroughReading(
+  worktreeId: string,
+  run: string,
+  total: number,
+) {
+  const [saved, set] = useAtom(walkthroughReading(worktreeId));
+  return {
+    reading: readingOfRun(saved ?? undefined, run, total),
+    goTo: (step: number) =>
+      set((current) =>
+        readingAt(readingOfRun(current ?? undefined, run, total), step, total),
+      ),
+  };
+}
+
 export function useTabLayoutStore(worktreeId: string) {
   const atom = tabs(worktreeId);
   const { panes, saved, focused, activeEntries } = useAtomValue(atom);
   const set = useAtomSet(atom);
   const registry = useAtomValue(atomRegistry);
   const activation = tabActivationState(worktreeId);
+  const closed = closedTabs(worktreeId);
   return {
     panes,
+    closed: useAtomValue(closed),
+    setClosed: useAtomSet(closed),
     saved,
     focused,
     activeEntries,
@@ -244,11 +284,15 @@ const reviewPanelOpen = Atom.kvs({
   schema: Schema.Boolean,
   defaultValue: () => true,
 }).pipe(Atom.keepAlive);
-export function useReviewPanelOpen() {
-  return {
-    open: useAtomValue(reviewPanelOpen),
-    setOpen: useAtomSet(reviewPanelOpen),
-  };
+const guidePanelOpen = Atom.kvs({
+  runtime: storageRuntime,
+  key: 'porcelain.review-panel.open-beside-guide',
+  schema: Schema.Boolean,
+  defaultValue: () => false,
+}).pipe(Atom.keepAlive);
+export function useReviewPanelOpen(guided = false) {
+  const panel = guided ? guidePanelOpen : reviewPanelOpen;
+  return { open: useAtomValue(panel), setOpen: useAtomSet(panel) };
 }
 
 export const firstDocumentTitle = Atom.family((_worktreeId: string) =>
@@ -270,24 +314,6 @@ export const firstDocumentTitleOwner = Atom.family(
       });
     }),
 );
-
-const stillClock = Atom.make(AsyncResult.success<number>(0));
-const tickingClock = Atom.make(
-  Stream.fromEffect(Clock.currentTimeMillis).pipe(
-    Stream.concat(
-      Stream.tick('1 second').pipe(
-        Stream.mapEffect(() => Clock.currentTimeMillis),
-      ),
-    ),
-  ),
-);
-
-export function useSecondsClock(ticking: boolean) {
-  const value = useAtomValue<AsyncResult.AsyncResult<number, unknown>>(
-    ticking ? tickingClock : stillClock,
-  );
-  return Option.getOrElse(AsyncResult.value(value), () => 0);
-}
 
 export const pullRequestCheckFocus = Atom.make<
   { projectId: string; number: number; name: string } | undefined

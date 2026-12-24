@@ -10,15 +10,8 @@ import {
   sampleWalkthroughCommits,
   sampleWalkthroughDraft,
 } from '@porcelain/server/kit/walkthrough-sample';
-import {
-  fixtureCheckResults,
-  fixtureScreenshot,
-} from '@porcelain/server/kit/fixture-screenshot';
+import { fixtureScreenshot } from '@porcelain/server/kit/fixture-screenshot';
 import { Usage } from '../../verify-core/cli.ts';
-
-type Content = Parameters<
-  Awaited<ReturnType<typeof scriptedWalkthroughs>>['write']
->[0];
 
 const SHORT_ANSWER =
   'An empty query shows every note. The `findNotes` boundary is deliberate.';
@@ -27,28 +20,6 @@ const LONG_ANSWER = [
   'Moving that choice into the view would hide it from the search and make every caller decide again, even the ones that only need matching.',
   'The `findNotes` boundary is deliberate: it keeps matching where the behavior lives, and it is cheap to change later if the owner prefers a quiet first view.',
 ].join(' ');
-
-const secondCall = {
-  kind: 'callout' as const,
-  attention: {
-    kind: 'tradeoff' as const,
-    question: 'Keep the count wording beside the label?',
-    note: 'Either choice ships; only the owner can pick where wording lives.',
-  },
-  comparison: {
-    columns: ['Beside the label', 'In a copy table'],
-    rows: [['One file to read', 'Every string in one place']],
-  },
-};
-
-function sampleContent(): Content {
-  const [first, second] = sampleWalkthroughDraft.stops;
-  if (!first || !second) throw new Error('The sample has two steps.');
-  return {
-    ...sampleWalkthroughDraft,
-    stops: [first, { ...second, blocks: [secondCall, ...second.blocks] }],
-  };
-}
 
 export async function walkthroughCommand(
   manifest: string,
@@ -69,7 +40,6 @@ export async function walkthroughCommand(
   await rm(join(bin, 'claude'), { force: true });
   const writer = await scriptedWalkthroughs(session, manifest, {
     answer: SHORT_ANSWER,
-    costUsd: 0.01,
     failurePath: failure,
     postsPath: posts,
   });
@@ -90,35 +60,25 @@ export async function walkthroughCommand(
     await session.git('add', commit.path);
     await session.git('commit', '-m', commit.message);
   }
-  const content = sampleContent();
-  const run = await writer.write(content, {
+  const run = await writer.write(sampleWalkthroughDraft, {
     base: 'refs/heads/walkthrough-sample-base',
     pullRequestNumber: 423,
   });
   if (run.state.status !== 'ready')
     throw new Error('The sample walkthrough did not finish.');
-  await writer.attachEvidence(
-    run.id,
-    2,
-    [
-      {
-        id: 'sample-screen-1',
-        mediaType: 'image/png',
-        caption: 'The search results without a count',
-        bytes: fixtureScreenshot([37, 99, 235]),
-      },
-      {
-        id: 'sample-screen-2',
-        mediaType: 'image/png',
-        caption: 'The search results with “3 notes found”',
-        bytes: fixtureScreenshot([220, 38, 38]),
-      },
-    ],
+  await writer.attachEvidence(run.id, 2, [
     {
-      state: 'FAILURE',
-      checksTruncated: false,
-      results: fixtureCheckResults,
+      id: 'sample-screen-1',
+      mediaType: 'image/png',
+      caption: 'The search results without a count',
+      bytes: fixtureScreenshot([37, 99, 235]),
     },
-  );
-  return `wrote walkthrough ${run.id} for pull request #423: a call on each step, diagrams on both steps, checks and two screenshots on step 2\n`;
+    {
+      id: 'sample-screen-2',
+      mediaType: 'image/png',
+      caption: 'The search results with “3 notes found”',
+      bytes: fixtureScreenshot([220, 38, 38]),
+    },
+  ]);
+  return `wrote walkthrough ${run.id} for pull request #423: a decision and code on step 1, code and two screenshots on step 2\n`;
 }

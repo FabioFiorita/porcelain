@@ -1,5 +1,6 @@
 import { profileEnvironment } from '../shared/commands/provider-profile.ts';
 import { findExecutable } from '../shared/commands/find-executable.ts';
+import { claudeDenyRules } from '../shared/commands/claude-deny-rules.ts';
 import { claudeEnvironment } from '../shared/commands/claude-environment.ts';
 import {
   classifyProviderFailure,
@@ -7,10 +8,6 @@ import {
   logProviderFailure,
 } from './provider-failure.ts';
 import { codexOutputSchema } from './codex-output-schema.ts';
-import {
-  WALKTHROUGH_MCP_NAME,
-  WALKTHROUGH_MCP_TOKEN_ENV,
-} from './walkthrough-mcp.ts';
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -37,10 +34,20 @@ const envelopeSchema = Schema.Struct({
   type: Schema.Literal('result'),
   structured_output: Schema.optional(Schema.Unknown),
   session_id: Schema.optional(Schema.String),
-  total_cost_usd: Schema.optional(Schema.Number),
   is_error: Schema.optional(Schema.Boolean),
   result: Schema.optional(Schema.String),
+  errors: Schema.optional(Schema.Array(Schema.String)),
 });
+const withoutEvents = (output: string) =>
+  output
+    .split('\n')
+    .filter((line) => !line.startsWith('{'))
+    .join('\n')
+    .trim();
+const envelopeDetail = (envelope: typeof envelopeSchema.Type | undefined) =>
+  envelope?.is_error
+    ? [envelope.result ?? '', ...(envelope.errors ?? [])].join('\n').trim()
+    : '';
 const eventSchema = Schema.Struct({
   type: Schema.String,
   thread_id: Schema.optional(Schema.String),
@@ -99,7 +106,6 @@ const mcpServersSchema = Schema.fromJsonString(
         Schema.Struct({
           type: Schema.Literal('streamable_http'),
           url: Schema.String,
-          bearer_token_env_var: Schema.optional(Schema.NullOr(Schema.String)),
         }),
       ]),
     }),
@@ -131,15 +137,11 @@ export type AgentTurn = {
   readonly timeoutMs: number;
   readonly idleMs?: number | undefined;
   readonly onActivity?: ((message: string) => Effect.Effect<void>) | undefined;
-  readonly walkthroughMcp?:
-    | { readonly url: string; readonly token: string }
-    | undefined;
   readonly wording: AgentTurnWording;
 };
 
 type AgentTurnResult = {
   readonly sessionId: string;
-  readonly costUsd: number | undefined;
   readonly output: unknown;
 };
 
@@ -187,13 +189,6 @@ export const agentTurns = (options: {
       const configArgs = [...CODEX_ISOLATION];
       configArgs.push(...(yield* codexCredentialArgs(fs, env.CODEX_HOME)));
       const mcpOverrides: string[] = [];
-      const catalog = turn.walkthroughMcp;
-      const trustedServer = (server: (typeof mcpServersSchema.Type)[number]) =>
-        catalog !== undefined &&
-        server.name === WALKTHROUGH_MCP_NAME &&
-        server.transport.type === 'streamable_http' &&
-        server.transport.url === catalog.url &&
-        server.transport.bearer_token_env_var === WALKTHROUGH_MCP_TOKEN_ENV;
       for (let check = 0; check < 2; check++) {
         const servers = yield* runProvider({
           command,
@@ -218,25 +213,12 @@ export const agentTurns = (options: {
           ),
         );
         if (check === 0) {
-          const disabled = servers
-            .filter(
-              (server) =>
-                catalog === undefined || server.name !== WALKTHROUGH_MCP_NAME,
-            )
-            .map(
-              (server) =>
-                `${JSON.stringify(server.name)}={enabled=false,${server.transport.type === 'stdio' ? `command=${JSON.stringify(server.transport.command)}` : `url=${JSON.stringify(server.transport.url)}`}}`,
-            );
-          if (catalog !== undefined)
-            disabled.push(
-              `${WALKTHROUGH_MCP_NAME}={enabled=true,url=${JSON.stringify(catalog.url)},bearer_token_env_var=${JSON.stringify(WALKTHROUGH_MCP_TOKEN_ENV)},required=true}`,
-            );
+          const disabled = servers.map(
+            (server) =>
+              `${JSON.stringify(server.name)}={enabled=false,${server.transport.type === 'stdio' ? `command=${JSON.stringify(server.transport.command)}` : `url=${JSON.stringify(server.transport.url)}`}}`,
+          );
           mcpOverrides.push('-c', `mcp_servers={${disabled.join(',')}}`);
-        } else if (
-          servers.some((server) => server.enabled && !trustedServer(server)) ||
-          (catalog !== undefined &&
-            !servers.some((server) => server.enabled && trustedServer(server)))
-        )
+        } else if (servers.some((server) => server.enabled))
           return yield* failure(
             'other',
             'The Codex MCP servers could not be disabled. Check its configuration, then try again.',
@@ -245,11 +227,10 @@ export const agentTurns = (options: {
       return [...configArgs, ...mcpOverrides];
     });
     const run = Effect.fn('AgentTurns.run')(function* (turn: AgentTurn) {
-      const isolated = {
-        ...isolatedEnvironment(turn.folder),
-        [WALKTHROUGH_MCP_TOKEN_ENV]: turn.walkthroughMcp?.token ?? '',
-      };
-      const env = profileEnvironment(
+      const isolated = isolatedEnvironment(turn.folder);
+      const env: ReturnType<typeof isolatedEnvironment> & {
+        CLAUDE_CONFIG_DIR?: string | undefined;
+      } = profileEnvironment(
         turn.provider === 'claude' ? claudeEnvironment(isolated) : isolated,
         turn.profile,
       );
@@ -278,6 +259,10 @@ export const agentTurns = (options: {
       const answerPath = join(turn.folder, `answer-${turn.label}.json`);
       const args: string[] = [];
       if (turn.provider === 'claude') {
+        const deny = yield* claudeDenyRules(fs, {
+          config: env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
+          worktree: turn.worktreePath,
+        });
         args.push(
           '-p',
           '--safe-mode',
@@ -305,7 +290,10 @@ export const agentTurns = (options: {
           '--setting-sources',
           '',
           '--settings',
-          '{"disableAllHooks":true}',
+          JSON.stringify({
+            disableAllHooks: true,
+            ...(deny.length > 0 && { permissions: { deny } }),
+          }),
           '--strict-mcp-config',
           '--mcp-config',
           '{"mcpServers":{}}',
@@ -342,7 +330,7 @@ export const agentTurns = (options: {
         args.push('--output-last-message', answerPath);
         if (resuming) args.push(turn.session.id);
         args.push('-');
-        if (resuming) for (const path of turn.images) args.push('-i', path);
+        for (const path of turn.images) args.push('-i', path);
       }
       const failureTurn = {
         provider: turn.provider,
@@ -388,9 +376,8 @@ export const agentTurns = (options: {
         }
       });
       const failureDetail = (detail = '') =>
-        turn.provider === 'codex'
-          ? (lastError ?? detail)
-          : [detail, envelope?.result ?? ''].join('\n').trim();
+        (turn.provider === 'codex' ? lastError : envelopeDetail(envelope)) ||
+        withoutEvents(detail);
       yield* runProvider({
         command,
         args,
@@ -429,17 +416,17 @@ export const agentTurns = (options: {
         if (envelope === undefined)
           return yield* failure('unusable_output', turn.wording.unusable);
         if (envelope.is_error) {
+          const detail = envelopeDetail(envelope);
           const error = classifyProviderFailure(
             failureTurn,
-            envelope.result ?? '',
+            detail,
             failure('other', turn.wording.stopped),
           );
-          yield* logProviderFailure(error, envelope.result);
+          yield* logProviderFailure(error, detail);
           return yield* error;
         }
         return {
           sessionId: envelope.session_id ?? turn.session.id,
-          costUsd: envelope.total_cost_usd,
           output:
             turn.schema === undefined
               ? (envelope.result ?? '')
@@ -472,7 +459,6 @@ export const agentTurns = (options: {
       }
       return {
         sessionId,
-        costUsd: undefined,
         output: answer.success,
       } satisfies AgentTurnResult;
     });

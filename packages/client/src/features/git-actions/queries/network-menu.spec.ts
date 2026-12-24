@@ -130,16 +130,15 @@ it.each(['succeeded', 'rejected'] as const)(
       store.accept({
         ...receipt,
         state,
-        message:
-          state === 'rejected' ? 'Remote refused Pull' : 'Pulled one commit',
+        ...(state === 'rejected' ? { message: 'Remote refused Pull' } : {}),
       }),
     );
     const returned = networkMenuFeedback(store.state.value, scope);
     expect(returned.running).toBeUndefined();
     expect(returned.result).toEqual({
-      title: state === 'rejected' ? 'Pull did not run' : 'Pull',
+      title: state === 'rejected' ? 'Pull did not run' : 'Pulled',
       description:
-        state === 'rejected' ? 'Remote refused Pull' : 'Pulled one commit',
+        state === 'rejected' ? 'Remote refused Pull' : 'From `origin/main`',
       type: state === 'rejected' ? 'error' : 'success',
     });
     expect(returned.retryAction).toBe(
@@ -172,12 +171,11 @@ it('replaces a retained recovery error when a later terminal receipt arrives', a
     store.accept({
       ...receipt,
       state: 'succeeded',
-      message: 'Pulled one commit',
     }),
   );
   expect(networkMenuFeedback(store.state.value, scope, notice).result).toEqual({
-    title: 'Pull',
-    description: 'Pulled one commit',
+    title: 'Pulled',
+    description: 'From `origin/main`',
     type: 'success',
   });
 });
@@ -188,7 +186,6 @@ it('keeps Check outcome success authoritative when the original Pull later rejec
     store.accept({
       ...receipt,
       state: 'succeeded',
-      message: 'Pulled one commit',
     }),
   );
   const originalRequestError = {
@@ -206,8 +203,8 @@ it('keeps Check outcome success authoritative when the original Pull later rejec
     originalRequestError,
   );
   expect(history.result).toEqual({
-    title: 'Pull',
-    description: 'Pulled one commit',
+    title: 'Pulled',
+    description: 'From `origin/main`',
     type: 'success',
   });
   expect(history.retryAction).toBeUndefined();

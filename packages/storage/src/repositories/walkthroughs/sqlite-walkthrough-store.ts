@@ -8,6 +8,7 @@ import {
 import {
   writerProfileSchema,
   answerStateSchema,
+  walkthroughVersionSchema,
   callDeciderSchema,
   type CallDecision,
   type CallTarget,
@@ -22,6 +23,7 @@ import {
   type WalkthroughFailure,
   type WalkthroughJob,
   type WalkthroughRun,
+  type WalkthroughStanding,
 } from '@porcelain/walkthroughs/models';
 
 type MessageRow = {
@@ -36,7 +38,6 @@ type MessageRow = {
 };
 type DecisionRow = {
   step: number;
-  call: number;
   option: string | null;
   decidedBy: string;
   decidedAt: string;
@@ -46,7 +47,6 @@ const decodeDecider = Schema.decodeUnknownSync(
 );
 const decision = (row: DecisionRow): CallDecision => ({
   step: row.step,
-  call: row.call,
   ...(row.option === null ? {} : { option: row.option }),
   decidedBy: decodeDecider(row.decidedBy),
   decidedAt: row.decidedAt,
@@ -185,17 +185,20 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       }),
       deleteClosedPullRequestRuns: Effect.fn(
         'WalkthroughStore.deleteClosedPullRequestRuns',
-      )(function* (worktreeId: string, openPullRequests: readonly number[]) {
+      )(function* (
+        worktreeId: string,
+        isClosed: (pullRequest: number) => boolean,
+      ) {
         return yield* Effect.gen(function* () {
           const runs = yield* sql<{
             id: string;
             pullRequestNumber: number | null;
-          }>`SELECT id, json_extract(payload, '$.run.pullRequestNumber') AS pull_request_number FROM walkthrough_runs WHERE worktree_id = ${worktreeId}`;
+          }>`SELECT id, json_extract(payload, '$.run.pullRequestNumber') AS pull_request_number FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND status <> 'running'`;
           const ids = runs
             .filter(
               (run) =>
                 run.pullRequestNumber !== null &&
-                !openPullRequests.includes(run.pullRequestNumber),
+                isClosed(run.pullRequestNumber),
             )
             .map((run) => run.id);
           if (ids.length === 0) return false;
@@ -211,7 +214,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           if (automaticKey !== undefined) {
             const previous = yield* sql<{
               payload: string | null;
-            }>`SELECT walkthrough_runs.payload FROM walkthrough_automatic LEFT JOIN walkthrough_runs ON walkthrough_runs.id = walkthrough_automatic.run_id WHERE pr_key = ${automaticKey}`;
+            }>`SELECT walkthrough_runs.payload FROM walkthrough_automatic LEFT JOIN walkthrough_runs ON walkthrough_runs.id = walkthrough_automatic.run_id AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}) WHERE pr_key = ${automaticKey}`;
             if (previous[0]) {
               if (previous[0].payload === null)
                 return yield* new WalkthroughFailedError({
@@ -224,7 +227,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           }
           const latest = yield* sql<{
             payload: string;
-          }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${job.run.worktreeId} AND json_extract(payload, '$.run.branch') IS ${job.run.branch ?? null} ORDER BY sequence DESC LIMIT 1`;
+          }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${job.run.worktreeId} AND json_extract(payload, '$.run.branch') IS ${job.run.branch ?? null} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}) ORDER BY sequence DESC LIMIT 1`;
           const current =
             latest[0] === undefined ? undefined : decode(latest[0].payload).run;
           const same =
@@ -256,7 +259,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       ) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} ORDER BY sequence DESC`.pipe(
+        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}) ORDER BY sequence DESC`.pipe(
           Effect.orDie,
         );
         return rows
@@ -265,6 +268,18 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
             (run) => current === undefined || run.branch === current.branch,
           );
       }),
+      findOlderVersion: Effect.fn('WalkthroughStore.findOlderVersion')(
+        function* (
+          worktreeId: string,
+          current: { branch: string | undefined },
+        ) {
+          const rows =
+            yield* sql`SELECT 1 FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND json_extract(payload, '$.run.branch') IS ${current.branch ?? null} AND status = 'ready' AND json_extract(payload, '$.run.state.content.version') IS NOT ${walkthroughVersionSchema.literal} LIMIT 1`.pipe(
+              Effect.orDie,
+            );
+          return rows.length > 0;
+        },
+      ),
       listPending: Effect.fn('WalkthroughStore.listPending')(function* () {
         const rows = yield* sql<{
           payload: string;
@@ -321,7 +336,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       readJob: Effect.fn('WalkthroughStore.readJob')(function* (runId: string) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE id = ${runId}`.pipe(
+        }>`SELECT payload FROM walkthrough_runs WHERE id = ${runId} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal})`.pipe(
           Effect.orDie,
         );
         return rows[0] === undefined ? undefined : decode(rows[0].payload);
@@ -331,7 +346,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       ) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND status = 'ready' ORDER BY sequence`.pipe(
+        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND status = 'ready' AND json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal} ORDER BY sequence`.pipe(
           Effect.orDie,
         );
         return rows.map((row) => decode(row.payload).run);
@@ -399,27 +414,37 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           );
         return rows.length === 1;
       }),
+      markOpened: Effect.fn('WalkthroughStore.markOpened')(function* (
+        worktreeId: string,
+        runId: string,
+      ) {
+        const rows =
+          yield* sql`UPDATE walkthrough_runs SET opened = 1 WHERE worktree_id = ${worktreeId} AND status IN ('ready', 'failed') AND opened = 0 AND sequence <= (SELECT sequence FROM walkthrough_runs WHERE id = ${runId} AND worktree_id = ${worktreeId}) RETURNING id`.pipe(
+            Effect.orDie,
+          );
+        return rows.length > 0;
+      }),
       listDecisions: Effect.fn('WalkthroughStore.listDecisions')(function* (
         worktreeId: string,
         runId: string,
       ) {
         const rows =
-          yield* sql<DecisionRow>`SELECT step, call, option, decided_by, decided_at FROM walkthrough_decisions WHERE worktree_id = ${worktreeId} AND run_id = ${runId} ORDER BY step, call`.pipe(
+          yield* sql<DecisionRow>`SELECT step, option, decided_by, decided_at FROM walkthrough_decisions WHERE worktree_id = ${worktreeId} AND run_id = ${runId} ORDER BY step`.pipe(
             Effect.orDie,
           );
         return rows.map(decision);
       }),
       saveDecision: Effect.fn('WalkthroughStore.saveDecision')(function* (
         target: CallTarget,
-        value: Omit<CallDecision, 'step' | 'call'> | undefined,
+        value: Omit<CallDecision, 'step'> | undefined,
       ) {
         if (value === undefined) {
-          yield* sql`DELETE FROM walkthrough_decisions WHERE worktree_id = ${target.worktreeId} AND run_id = ${target.runId} AND step = ${target.step} AND call = ${target.call}`.pipe(
+          yield* sql`DELETE FROM walkthrough_decisions WHERE worktree_id = ${target.worktreeId} AND run_id = ${target.runId} AND step = ${target.step}`.pipe(
             Effect.orDie,
           );
           return;
         }
-        yield* sql`INSERT INTO walkthrough_decisions (run_id, worktree_id, step, call, option, decided_by, decided_at) VALUES (${target.runId}, ${target.worktreeId}, ${target.step}, ${target.call}, ${value.option ?? null}, ${JSON.stringify(value.decidedBy)}, ${value.decidedAt}) ON CONFLICT (run_id, step, call) DO UPDATE SET option = excluded.option, decided_by = excluded.decided_by, decided_at = excluded.decided_at`.pipe(
+        yield* sql`INSERT INTO walkthrough_decisions (run_id, worktree_id, step, call, option, decided_by, decided_at) VALUES (${target.runId}, ${target.worktreeId}, ${target.step}, 0, ${value.option ?? null}, ${JSON.stringify(value.decidedBy)}, ${value.decidedAt}) ON CONFLICT (run_id, step, call) DO UPDATE SET option = excluded.option, decided_by = excluded.decided_by, decided_at = excluded.decided_at`.pipe(
           Effect.orDie,
         );
       }),
@@ -433,19 +458,53 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           ) {
             const settings = yield* store.readSettings(input.projectId);
             const titles = yield* store.readTitles(input.projectId);
-            const walkthroughTitles = new Map<string, string>();
+            const walkthroughs = new Map<
+              string,
+              { title: string | undefined; standing: WalkthroughStanding }
+            >();
             for (const { id, branch } of input.worktrees) {
               if (branch === undefined) continue;
-              const [row] = yield* sql<{ title: string }>`
-                SELECT json_extract(payload, '$.run.state.content.title') AS title
+              const [latest] = yield* sql<{
+                id: string;
+                status: WalkthroughRun['state']['status'];
+                opened: number;
+              }>`
+                SELECT id, status, opened
                 FROM walkthrough_runs
-                WHERE worktree_id = ${id} AND status = 'ready'
+                WHERE worktree_id = ${id} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal})
                   AND json_extract(payload, '$.run.branch') = ${branch}
                 ORDER BY sequence DESC LIMIT 1
               `.pipe(Effect.orDie);
-              if (row) walkthroughTitles.set(id, row.title);
+              if (!latest) continue;
+              const [ready] = yield* sql<{ title: string; openCalls: number }>`
+                SELECT json_extract(payload, '$.run.state.content.title') AS title,
+                  (
+                    SELECT count(*) FROM json_each(payload, '$.run.state.content.stops') AS stop
+                    WHERE json_type(stop.value, '$.attention.decision') = 'object'
+                      AND NOT EXISTS (
+                        SELECT 1 FROM walkthrough_decisions
+                        WHERE run_id = walkthrough_runs.id AND step = stop.key + 1
+                      )
+                  ) AS open_calls
+                FROM walkthrough_runs
+                WHERE worktree_id = ${id} AND status = 'ready' AND json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}
+                  AND json_extract(payload, '$.run.branch') = ${branch}
+                ORDER BY sequence DESC LIMIT 1
+              `.pipe(Effect.orDie);
+              walkthroughs.set(id, {
+                title: ready?.title,
+                standing: {
+                  runId: latest.id,
+                  state:
+                    latest.status === 'ready' || latest.status === 'failed'
+                      ? latest.status
+                      : 'writing',
+                  opened: latest.opened === 1,
+                  openCalls: ready?.openCalls ?? 0,
+                },
+              });
             }
-            return { settings, titles, walkthroughTitles };
+            return { settings, titles, walkthroughs };
           },
         ),
       }),

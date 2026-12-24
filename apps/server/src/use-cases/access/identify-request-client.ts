@@ -24,7 +24,7 @@ export class IdentifyRequestClientUseCase extends Context.Service<
       return {
         execute: Effect.fn('IdentifyRequestClientUseCase.execute')(function* (
           input: IdentifyRequestClientInput,
-        ): Effect.fn.Return<RequestClient, never> {
+        ) {
           return yield* lanesCapability.unqueued(() =>
             Effect.gen(function* () {
               return yield* identifyRequestClientCapability.execute(input);

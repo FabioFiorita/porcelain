@@ -37,7 +37,7 @@
     "check:static": "node ci/check-plan.ts static",
     "check:unit": "node ci/check-plan.ts unit",
     "check:local": "vp run check:static",
-    "knip": "knip --config architecture/knip.ts --no-progress"
+    "knip": "knip --config architecture/knip.ts --no-progress && knip --config architecture/knip.ts --no-progress --production --exclude exports,types,nsExports,nsTypes,dependencies && node scripts/endpoint-callers.ts"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",

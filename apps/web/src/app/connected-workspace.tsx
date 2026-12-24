@@ -23,6 +23,7 @@ import type { Sheet } from '@/components/ui/sheet';
 import { StateNotice, StateSpinner } from '@/shared/views/state-notice';
 import { Sidebar, SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Kbd } from '@/components/ui/kbd';
 import {
   Tooltip,
@@ -62,7 +63,7 @@ import type {
   SetWorkspaceSearch,
   WorkspaceSearch,
 } from '@/shared/workspace/search';
-import { SHORTCUTS } from '@/shared/workspace/shortcuts';
+import { MODAL_CONTENT, SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { desktopShell } from '@/shared/shell';
 import { cn } from '@/shared/lib/utils';
 import type { ConnectionContext } from '@/shared/workspace/connection';
@@ -78,9 +79,6 @@ type Review = {
   search: WorkspaceSearch;
   inventory: Inventory;
 };
-
-const modalContent =
-  '[data-slot=dialog-content], [data-slot=alert-dialog-content]';
 
 const workspaceMessages = {
   'not-found': 'Page not found',
@@ -274,7 +272,7 @@ export function ConnectedWorkspace({
   };
 
   useHotkey(SHORTCUTS.toggleNavigator, ({ target }) => {
-    if (target instanceof Element && target.closest(modalContent)) return;
+    if (target instanceof Element && target.closest(MODAL_CONTENT)) return;
     if (document.activeElement?.closest('[data-slot=sidebar]') && !isMobile)
       navigationTrigger.element?.focus();
     toggleSidebar();
@@ -422,9 +420,20 @@ function EmptyWorkspaceContent({
     );
   if (firstRun)
     return (
-      <Button size="sm" onClick={onOpenProject}>
-        Open project
-      </Button>
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>
+            Porcelain helps you understand what your coding agent changed.
+          </EmptyTitle>
+        </EmptyHeader>
+        <p className="max-w-sm text-xs/relaxed text-muted-foreground">
+          Open a project and pick a worktree. Then read its changes, or ask for
+          a Walkthrough that explains them one step at a time.
+        </p>
+        <Button size="sm" onClick={onOpenProject}>
+          Open project
+        </Button>
+      </Empty>
     );
   return notice;
 }

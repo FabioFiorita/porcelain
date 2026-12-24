@@ -1,15 +1,12 @@
 import {
   scriptedWalkthroughs,
   seedStoredWalkthroughs,
+  walkthroughDraft,
 } from '@porcelain/server/kit/walkthrough-fixture';
 import { serverReaders } from './readers.ts';
 import { readFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ReadWalkthroughResult as WalkthroughRun } from '@porcelain/contracts/walkthroughs';
-type WalkthroughDraft = Extract<
-  WalkthroughRun['state'],
-  { status: 'ready' }
->['content'];
 import type { World } from './world.ts';
 
 type Worktrees = Awaited<
@@ -44,7 +41,7 @@ export async function walkthroughConversationsFixture(
     | 'failed-update'
     | 'other-worktree'
     | 'revision'
-    | 'legacy-line'
+    | 'phone-line'
     | 'two-branches',
 ): Promise<string> {
   const server = world.server;
@@ -72,7 +69,7 @@ export async function walkthroughConversationsFixture(
       'https://github.com/example/sample.git',
     );
     await session.git('branch', 'walkthrough-conversation-base');
-    if (action === 'legacy-line')
+    if (action === 'phone-line')
       await session.git('checkout', '-b', 'line-review');
     await session.writeFile(
       'walkthrough-fixture.txt',
@@ -84,45 +81,27 @@ export async function walkthroughConversationsFixture(
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer:
       'Keep the retry beside its owner. The `local` boundary is deliberate.',
-    costUsd: 0.01,
     failurePath: failure,
     postsPath: calls,
   });
-  const stop = (
-    title: string,
-    call: boolean,
-  ): WalkthroughDraft['stops'][number] => ({
-    title,
-    explanation: 'Keep the behavior close to its owner.',
-    blocks: call
-      ? [
-          {
-            kind: 'files',
-            files: [
-              { path: 'walkthrough-fixture.txt', note: 'Owns the behavior' },
-            ],
-          },
-          {
-            kind: 'callout',
-            attention: {
-              kind: 'product',
-              question: 'Keep retries local?',
-              note: 'The owner chooses the boundary.',
-            },
-          },
-        ]
-      : [],
-  });
-  const content: WalkthroughDraft = {
-    version: 1,
-    outcome: 'needs_you',
-    title: 'Keep retries beside their owner',
-    summary: 'Two decisions to discuss.',
-    growth: [],
-    stops: [stop('Retry boundary', true), stop('Failure handling', false)],
-    onlyInTranscript: [],
-    stillUnclear: [],
-  };
+  const content = walkthroughDraft('Keep retries beside their owner', [
+    {
+      title: 'Retry boundary',
+      summary: 'Keep the behavior close to its owner.',
+      attention: {
+        kind: 'behavior',
+        note: 'The owner chooses the boundary.',
+        decision: { question: 'Keep retries local?', options: [] },
+      },
+      files: [
+        { note: 'Owns the behavior', paths: ['walkthrough-fixture.txt'] },
+      ],
+    },
+    {
+      title: 'Failure handling',
+      summary: 'Keep the behavior close to its owner.',
+    },
+  ]);
   const base = 'refs/heads/walkthrough-conversation-base';
   if (action === 'other-worktree' || action === 'revision') {
     return (
@@ -143,7 +122,7 @@ export async function walkthroughConversationsFixture(
     base,
     ...(hasPr ? { pullRequestNumber: 423 } : {}),
   });
-  if (action === 'legacy-line') {
+  if (action === 'phone-line') {
     await session.read({
       method: 'POST',
       path: `/api/worktrees/${session.worktreeId}/comments`,

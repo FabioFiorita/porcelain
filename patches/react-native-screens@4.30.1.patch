@@ -1,0 +1,77 @@
+diff --git a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
+index b72e709dfdca8f55db49356daa4306a4f4608601..cb21ef9e15a3352d145ac2dce89349e8f9584afc 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
+@@ -117,6 +117,22 @@ class TabsContainer internal constructor(
+      */
+     private var isInExternalOperationContext: Boolean = false
+ 
++    /**
++     * Selecting a tab dispatches events, and an event can mount pending views, which asks for
++     * another update before this one ends. That request has to wait for this one.
++     */
++    private var isUpdating: Boolean = false
++
++    private inline fun <T> updating(block: () -> T): T {
++        val wasUpdating = isUpdating
++        isUpdating = true
++        try {
++            return block()
++        } finally {
++            isUpdating = wasUpdating
++        }
++    }
++
+     private var fragmentManager: FragmentManager? = null
+     private val requireFragmentManager: FragmentManager
+         get() = checkNotNull(fragmentManager) { "[RNScreens] Attempt to use nullish FragmentManager" }
+@@ -176,7 +192,7 @@ class TabsContainer internal constructor(
+         addView(contentView)
+         addView(bottomNavigationView)
+ 
+-        bottomNavigationView.setOnItemSelectedListener(this::onMenuItemSelected)
++        bottomNavigationView.setOnItemSelectedListener { item -> updating { onMenuItemSelected(item) } }
+         invalidationFlags.invalidateAll()
+     }
+ 
+@@ -208,8 +224,12 @@ class TabsContainer internal constructor(
+      * No-op when nothing is dirty or the view is detached.
+      */
+     fun flushPendingUpdates() {
++        if (isUpdating) {
++            post { flushPendingUpdates() }
++            return
++        }
+         if (invalidationFlags.any() && isAttachedToWindow) {
+-            performContainerUpdate()
++            updating { performContainerUpdate() }
+         }
+     }
+ 
+@@ -305,7 +325,7 @@ class TabsContainer internal constructor(
+         // transaction is currently being committed. If this happens to be problematic, we might need
+         // to reevaluate our approach. See #4035.
+         if (navState.isNotEmpty()) {
+-            restoreNavigationStateIfNeeded()
++            updating { restoreNavigationStateIfNeeded() }
+         }
+ 
+         flushPendingUpdates()
+@@ -521,7 +541,7 @@ class TabsContainer internal constructor(
+                 stateUpdateRequest,
+                 TabsNavigationStateRejectionReason.STALE,
+             )
+-            pendingStateUpdateRequest = null
++            if (pendingStateUpdateRequest === stateUpdateRequest) pendingStateUpdateRequest = null
+             return
+         }
+ 
+@@ -538,7 +558,7 @@ class TabsContainer internal constructor(
+             )
+         }
+ 
+-        pendingStateUpdateRequest = null
++        if (pendingStateUpdateRequest === stateUpdateRequest) pendingStateUpdateRequest = null
+     }
+ 
+     private fun updateNavigationMenuStructure() {

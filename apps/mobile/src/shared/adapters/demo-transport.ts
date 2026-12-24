@@ -19,10 +19,9 @@ import {
 } from '@porcelain/contracts/files';
 import {
   readChangesResponseSchema,
+  readChangeCountsResponseSchema,
   readGitStatusResponseSchema,
-  readWorktreeSummaryResponseSchema,
   readChangeDiffsResponseSchema,
-  readChangeLinesResponseSchema,
   listReviewedFilesResponseSchema,
   setReviewedFilesResponseSchema,
   listCommitsResponseSchema,
@@ -168,8 +167,6 @@ export function createDemoTransport(): Transport {
   let preferences: { path: string; pinned: boolean; hidden: boolean }[] = [];
   const pullRequests = demoPullRequests();
   const worktree = `/api/worktrees/${demoWorktreeId}`;
-  const original = (path: string) =>
-    path === 'src/welcome.ts' ? demoOldText : (demoFiles[path] ?? '');
   const diff = { kind: 'text' as const, patch: demoPatch };
   const commitPaths = (oid: string) =>
     oid === demoHead
@@ -213,9 +210,16 @@ export function createDemoTransport(): Transport {
       });
     if (path === '/api/review-git-settings' && method === 'GET')
       return json(readReviewGitSettingsResponseSchema, {
-        kind: 'unconfigured',
+        revision: 0,
+        settings: {
+          pullStrategy: 'merge',
+          collapseSpecs: true,
+          archiveDeleteWorktree: true,
+          archiveDeleteLocalBranch: true,
+          archiveDeleteRemoteBranch: false,
+        },
       });
-    if (path === '/api/remote-access')
+    if (path === '/api/remote-access' || path === '/api/access')
       return refused(403, 'The local demo has no network sharing settings.');
     if (path === '/api/inventory' || path === '/api/inventory/refresh')
       return json(readInventoryResponseSchema, demoInventory);
@@ -238,16 +242,18 @@ export function createDemoTransport(): Transport {
       }
       return json(listFilePreferencesResponseSchema, { preferences });
     }
-    if (path === `${worktree}/summary`)
-      return json(readWorktreeSummaryResponseSchema, {
-        environmentId: demoRemote.environmentId,
-        worktreeId: demoWorktreeId,
-        additions: 2,
-        deletions: 1,
-        binaryFiles: 0,
-      });
     if (path === `${worktree}/changes`)
       return json(readChangesResponseSchema, demoChanges);
+    if (path === '/api/change-counts')
+      return json(readChangeCountsResponseSchema, {
+        environmentId: demoRemote.environmentId,
+        counts: [
+          {
+            worktreeId: demoWorktreeId,
+            changedFiles: demoChanges.changes.length,
+          },
+        ],
+      });
     if (path === `${worktree}/git/status`)
       return json(readGitStatusResponseSchema, {
         ...demoChanges,
@@ -290,22 +296,6 @@ export function createDemoTransport(): Transport {
           },
           content: diff,
         })),
-      });
-    }
-    if (path === `${worktree}/changes/lines`) {
-      const file = url.searchParams.get('path') ?? '';
-      const from = Number(url.searchParams.get('from'));
-      const to = Number(url.searchParams.get('to'));
-      const at = url.searchParams.get('at') === 'head' ? 'head' : 'worktree';
-      const text = at === 'head' ? original(file) : (files.get(file) ?? '');
-      return json(readChangeLinesResponseSchema, {
-        environmentId: demoRemote.environmentId,
-        worktreeId: demoWorktreeId,
-        at,
-        path: file,
-        from,
-        to,
-        lines: text.split('\n').slice(from - 1, to),
       });
     }
     if (path === `${worktree}/text`) {
@@ -483,6 +473,7 @@ export function createDemoTransport(): Transport {
     if (path === '/api/walkthrough-settings' && method === 'GET')
       return json(walkthroughWriterSettingsSchema, {
         writer: demoWalkthrough.writer,
+        availability: 'ready',
         models: [
           {
             ...demoWalkthrough.writer,
@@ -493,17 +484,10 @@ export function createDemoTransport(): Transport {
         ],
       });
     if (path === `${worktree}/walkthrough` && method === 'GET')
-      return json(
-        readWalkthroughResponseSchema,
-        url.searchParams.has('excerptStep')
-          ? {
-              walkthrough: undefined,
-              freshness: 'unknown',
-              capturedRunId: demoWalkthrough.id,
-              capturedPatch: demoPatch,
-            }
-          : { walkthrough: demoWalkthrough, freshness: 'current' },
-      );
+      return json(readWalkthroughResponseSchema, {
+        walkthrough: demoWalkthrough,
+        freshness: 'current',
+      });
     const conversationPath = `${worktree}/walkthrough/${demoWalkthrough.id}/conversations`;
     const view = () => ({
       runId: demoWalkthrough.id,
@@ -532,7 +516,6 @@ export function createDemoTransport(): Transport {
               text: 'Simulated demo reply: trimming removes accidental spaces. When the result is blank, the greeting uses “friend”. In a connected project, your signed-in agent answers questions about the actual change.',
               answeredAt: demoTime,
               durationMs: 0,
-              costUsd: undefined,
             },
           },
         ];
@@ -552,27 +535,23 @@ export function createDemoTransport(): Transport {
     }
     if (path === conversationPath)
       return json(walkthroughConversationsResponseSchema, view());
-    const decisionPath = `${worktree}/walkthrough/${demoWalkthrough.id}/calls/`;
-    if (path.startsWith(decisionPath) && method === 'PUT') {
-      const [step, call] = path
-        .slice(decisionPath.length)
-        .split('/')
-        .map((part) => Number(part));
+    const decided = new RegExp(
+      `^${worktree}/walkthrough/${demoWalkthrough.id}/steps/(\\d+)/decision$`,
+    ).exec(path);
+    if (decided && method === 'PUT') {
+      const step = Number(decided[1]);
       const choice = Schema.decodeUnknownSync(
         Schema.Struct({
           decided: Schema.Boolean,
           option: Schema.optional(Schema.String),
         }),
       )(body);
-      decisions = decisions.filter(
-        (entry) => entry.step !== step || entry.call !== call,
-      );
-      if (choice.decided && step !== undefined && call !== undefined)
+      decisions = decisions.filter((entry) => entry.step !== step);
+      if (choice.decided)
         decisions = [
           ...decisions,
           {
             step,
-            call,
             option: choice.option,
             decidedBy: {
               kind: 'device',
@@ -587,55 +566,52 @@ export function createDemoTransport(): Transport {
     const drafts = () =>
       comments.filter((comment) => comment.publication.status === 'draft');
     if (path === `${commentsPath}/review` && method === 'GET')
-      return json(
-        reviewPreviewResponseSchema,
-        drafts().length === 0
-          ? { kind: 'unavailable', reason: 'no-comments' }
-          : {
-              kind: 'available',
-              pullRequest: {
-                ...demoPullRequestIdentity,
-                url: demoPullRequestUrl,
-                title: 'A warmer welcome for every visitor',
-              },
-              comparison: {
-                headOid: demoHead,
-                baseRef: 'main',
-                mergeBaseOid: demoBase,
-              },
-              inline: drafts().flatMap((comment) =>
-                comment.anchor.kind === 'lines'
-                  ? [
-                      {
-                        id: comment.id,
-                        path: comment.anchor.path,
-                        side:
-                          comment.anchor.side === 'additions'
-                            ? ('RIGHT' as const)
-                            : ('LEFT' as const),
-                        ...(comment.anchor.start === comment.anchor.end
-                          ? {}
-                          : { startLine: comment.anchor.start }),
-                        line: comment.anchor.end,
-                        body: comment.text,
-                      },
-                    ]
-                  : [],
-              ),
-              general: drafts().flatMap((comment) =>
-                comment.anchor.kind === 'lines'
-                  ? []
-                  : [
-                      {
-                        id: comment.id,
-                        location: anchorLabel(comment.anchor),
-                        reason: comment.anchor.kind,
-                        body: comment.text,
-                      },
-                    ],
-              ),
-            },
-      );
+      return json(reviewPreviewResponseSchema, {
+        kind: 'available',
+        pullRequest: {
+          ...demoPullRequestIdentity,
+          url: demoPullRequestUrl,
+          title: 'A warmer welcome for every visitor',
+        },
+        comparison: {
+          headOid: demoHead,
+          baseRef: 'main',
+          mergeBaseOid: demoBase,
+        },
+        readOid: demoHead,
+        deciding: 'allowed',
+        inline: drafts().flatMap((comment) =>
+          comment.anchor.kind === 'lines'
+            ? [
+                {
+                  id: comment.id,
+                  path: comment.anchor.path,
+                  side:
+                    comment.anchor.side === 'additions'
+                      ? ('RIGHT' as const)
+                      : ('LEFT' as const),
+                  ...(comment.anchor.start === comment.anchor.end
+                    ? {}
+                    : { startLine: comment.anchor.start }),
+                  line: comment.anchor.end,
+                  body: comment.text,
+                },
+              ]
+            : [],
+        ),
+        general: drafts().flatMap((comment) =>
+          comment.anchor.kind === 'lines'
+            ? []
+            : [
+                {
+                  id: comment.id,
+                  location: anchorLabel(comment.anchor),
+                  reason: comment.anchor.kind,
+                  body: comment.text,
+                },
+              ],
+        ),
+      });
     if (path === `${commentsPath}/review` && method === 'POST') {
       const { bodies } = Schema.decodeUnknownSync(publishReviewRequestSchema)(
         body,

@@ -2,7 +2,11 @@ import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import {
+  artifactBody,
+  listPullRequestArtifacts,
+  pullRequestArtifacts,
   pullRequestPage,
+  readPullRequestArtifact,
   readProjectPullRequest,
   watchProjectPullStatus,
   watchPullStatusView,
@@ -16,6 +20,7 @@ import {
   pullRequestMergeBlock,
   callNotesAtHead,
   withPullRequestStatus,
+  type PullRequestArtifact,
 } from '@porcelain/client/projects/rules';
 import {
   readWalkthrough,
@@ -36,6 +41,28 @@ export function usePullRequestPage(target: PullRequestRef) {
   return {
     ...useAtomValue(pullRequestPage(target)),
     refresh: useAtomRefresh(readProjectPullRequest(target)),
+  };
+}
+
+export function usePullRequestArtifacts(target: PullRequestRef) {
+  return {
+    ...useAtomValue(pullRequestArtifacts(target)),
+    refresh: useAtomRefresh(listPullRequestArtifacts(target)),
+  };
+}
+
+export function useArtifactBody(
+  target: PullRequestRef,
+  artifact: PullRequestArtifact,
+) {
+  const input = {
+    ...target,
+    artifact: artifact.number,
+    updatedAt: artifact.updatedAt,
+  };
+  return {
+    content: useAtomValue(artifactBody(input)),
+    retry: useAtomRefresh(readPullRequestArtifact(input)),
   };
 }
 

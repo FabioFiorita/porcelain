@@ -33,10 +33,9 @@ const readJournalLink = Effect.fn('ServiceCutover.readJournalLink')(function* (
     );
 });
 
-export const hasLinkedUpdateJournal = Effect.fn(
-  'ServiceCutover.hasLinkedJournal',
-)((directory: string, journal: string) =>
-  readJournalLink(directory).pipe(Effect.map((linked) => linked === journal)),
+const hasLinkedUpdateJournal = Effect.fn('ServiceCutover.hasLinkedJournal')(
+  (directory: string, journal: string) =>
+    readJournalLink(directory).pipe(Effect.map((linked) => linked === journal)),
 );
 
 export const linkUpdateJournal = Effect.fn('ServiceCutover.linkJournal')(

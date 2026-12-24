@@ -47,7 +47,7 @@ export class QueueWalkthroughUseCase extends Context.Service<
                 }),
               (accept) => accept(),
               (accepted) =>
-                queue.execute(accepted.id).pipe(
+                queue.execute(accepted).pipe(
                   Effect.ensuring(
                     events.worktreeChanged({
                       worktreeId: input.worktreeId,

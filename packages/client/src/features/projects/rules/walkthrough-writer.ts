@@ -89,7 +89,7 @@ export function walkthroughWriterLabel(
       entry.provider === writer.provider &&
       entry.model === writer.model,
   );
-  return `${model?.profileName ?? profiles?.find((entry) => entry.id === writer.profile)?.name ?? (writer.profile ? 'Removed profile' : providerLabel(writer.provider))} / ${model?.label ?? writer.model} · ${writer.effort}`;
+  return `${model?.profileName ?? profiles?.find((entry) => entry.id === writer.profile)?.name ?? (writer.profile ? 'Removed profile' : providerLabel(writer.provider))} / ${model?.label ?? writer.model}, ${writer.effort}`;
 }
 
 export function walkthroughWriterMenu(models: readonly WriterModel[]) {

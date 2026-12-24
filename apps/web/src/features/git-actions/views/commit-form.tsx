@@ -3,7 +3,7 @@ import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { AsyncResult } from 'effect/reactivity';
 import { Option } from 'effect';
-import { PlusIcon, SparklesIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -32,6 +32,7 @@ import {
   changedSinceLooked,
   gitErrorMessage,
   receiptFailed,
+  receiptWords,
 } from '@porcelain/client/git-actions/rules';
 import { BranchTracking } from '@/features/history/index';
 import { branchTracking } from '@porcelain/client/history/rules';
@@ -152,6 +153,10 @@ export function CommitForm(
                 ? undefined
                 : (message) => {
                     message.focus();
+                    message.setSelectionRange(
+                      message.value.length,
+                      message.value.length,
+                    );
                     setMessageFocused(true);
                   }
             }
@@ -174,7 +179,7 @@ export function CommitForm(
       )}
       {receipt && !(error && receiptFailed(receipt)) && (
         <div role="status" className="text-sm">
-          <p>{receipt.state}</p>
+          <p>{receiptWords(receipt)}</p>
           {receipt.progress.map((line) => (
             <p key={line} className="text-xs text-muted-foreground">
               {line}
@@ -182,7 +187,9 @@ export function CommitForm(
           ))}
         </div>
       )}
-      {uncertain && !receipt && <p role="status">Outcome not yet confirmed</p>}
+      {uncertain && !working && !receipt && (
+        <p role="status">Outcome not yet confirmed</p>
+      )}
       {error ? <GitActionError text={gitErrorMessage(error)} /> : null}
       {(staleDraft || (receipt && changedSinceLooked(receipt))) &&
         onLookAgain && (
@@ -280,7 +287,11 @@ function CommitFiles({
           const body = (
             <>
               <FileTreeIcon path={file.path} className="size-3.5 shrink-0" />
-              <TruncatedText className="min-w-0 flex-1" text={file.path} />
+              <TruncatedText
+                className="min-w-0 flex-1"
+                cut="start"
+                text={file.path}
+              />
               <span
                 aria-hidden={choosing}
                 className="shrink-0 text-muted-foreground"
@@ -358,7 +369,6 @@ function CommitGeneration({
         aria-description={writeBlock}
         onClick={() => form.generate()}
       >
-        <SparklesIcon />
         {form.generator.result.waiting ? 'Generating…' : 'Generate with AI'}
       </Button>
       {(reading || Boolean(choices?.length)) && (
@@ -491,7 +501,11 @@ function CommitGroups({ form }: { form: CommitFormState }) {
                 key={file.path}
                 className="flex min-w-0 items-center gap-2 text-xs"
               >
-                <TruncatedText className="min-w-0 flex-1" text={file.path} />
+                <TruncatedText
+                  className="min-w-0 flex-1"
+                  cut="start"
+                  text={file.path}
+                />
                 <Select
                   items={assignments}
                   value={group.id}
@@ -529,7 +543,11 @@ function CommitGroups({ form }: { form: CommitFormState }) {
               key={file.path}
               className="flex min-w-0 items-center gap-2 text-xs"
             >
-              <TruncatedText className="min-w-0 flex-1" text={file.path} />
+              <TruncatedText
+                className="min-w-0 flex-1"
+                cut="start"
+                text={file.path}
+              />
               <Select
                 items={assignments}
                 value="uncommitted"
@@ -595,8 +613,8 @@ function groupProgress(
   done: CommitFormState['done'],
   activeGroup: CommitFormState['activeGroup'],
 ) {
-  if (done.has(id)) return ' · committed';
-  if (activeGroup === id) return ' · in progress';
+  if (done.has(id)) return ': committed';
+  if (activeGroup === id) return ': in progress';
   return '';
 }
 

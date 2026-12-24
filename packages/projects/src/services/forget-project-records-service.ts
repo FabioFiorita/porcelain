@@ -20,7 +20,7 @@ export class ForgetProjectRecordsService extends Context.Service<
       return {
         execute: Effect.fn('ForgetProjectRecordsService.execute')(function* (
           input: ForgetProjectRecordsInput,
-        ): Effect.fn.Return<void, never> {
+        ) {
           const { projectId } = input;
           yield* worktreePresenceCapability.remove({
             worktreeIds: (yield* worktreePresenceCapability.read({

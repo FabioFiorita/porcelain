@@ -150,7 +150,7 @@ describe('AuthenticateDeviceService', () => {
         Effect.runSync(
           service.execute({ credential: token, route, address: '10.0.0.1' }),
         ),
-      ).toEqual({ kind: 'refused' });
+      ).toEqual({ kind: 'refused', ended: 'other-way-in' });
       expect(sightings.find({ deviceId })).toBeUndefined();
     },
   );
@@ -167,6 +167,7 @@ describe('AuthenticateDeviceService', () => {
       Effect.runSync(service.execute({ credential: token, route: 'lan' })),
     ).toEqual({
       kind: 'refused',
+      ended: 'other-way-in',
     });
   });
 
@@ -178,6 +179,7 @@ describe('AuthenticateDeviceService', () => {
       Effect.runSync(service.execute({ credential: token, route: 'lan' })),
     ).toEqual({
       kind: 'refused',
+      ended: 'revoked',
     });
   });
 
@@ -204,33 +206,33 @@ describe('AuthenticateDeviceService', () => {
       ),
     ).toEqual({
       kind: 'refused',
+      ended: 'unused',
     });
   });
 
-  it('refuses a device whose records lie in the future of the clock', async () => {
-    const seenLater = await setup();
+  it('keeps accepting a device after the computer clock steps back', async () => {
+    const { clock, service, sightings, token } = await setup();
     await Effect.runPromise(
-      seenLater.clock.setTime(Date.parse('2026-09-23T09:59:59.999Z')),
+      clock.setTime(Date.parse('2026-09-20T00:00:00.000Z')),
     );
     expect(
-      Effect.runSync(
-        seenLater.service.execute({
-          credential: seenLater.token,
-          route: 'lan',
-        }),
-      ),
-    ).toEqual({
-      kind: 'refused',
-    });
-    const createdLater = await setup({ createdAt: '2026-09-24T00:00:00.000Z' });
-    expect(
-      Effect.runSync(
-        createdLater.service.execute({
-          credential: createdLater.token,
-          route: 'lan',
-        }),
-      ),
-    ).toEqual({ kind: 'refused' });
+      Effect.runSync(service.execute({ credential: token, route: 'lan' })),
+    ).toEqual({ kind: 'authenticated', deviceId });
+    expect(sightings.find({ deviceId })).toBeUndefined();
+  });
+
+  it('keeps accepting a device used while the clock was months behind, once the clock is right again', async () => {
+    const { clock, service, token } = await setup();
+    const authenticate = () =>
+      Effect.runSync(service.execute({ credential: token, route: 'lan' }));
+    await Effect.runPromise(
+      clock.setTime(Date.parse('1970-01-01T00:00:00.000Z')),
+    );
+    expect(authenticate()).toEqual({ kind: 'authenticated', deviceId });
+    await Effect.runPromise(
+      clock.setTime(Date.parse('2026-09-24T00:00:00.000Z')),
+    );
+    expect(authenticate()).toEqual({ kind: 'authenticated', deviceId });
   });
 
   it('keeps a device usable while it authenticates again within its lifetime', async () => {

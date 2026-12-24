@@ -1,4 +1,3 @@
-import { worktreeSummarySchema } from '@porcelain/changes/models';
 import { Schema, SchemaTransformation } from 'effect';
 import { nullableAsUndefined } from '../shared/schema.ts';
 import { fingerprintSchema } from '../shared/fingerprint.ts';
@@ -114,6 +113,14 @@ export const gitBranchSummarySchema = Schema.Struct({
   ),
 });
 
+const gitPushTargetSchema = Schema.Struct({
+  remoteName: Schema.String,
+  destinationRef: Schema.String,
+  ahead: nullableAsUndefined(
+    Schema.Number.check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(0)),
+  ),
+});
+
 export const readGitStatusResponseSchema = Schema.Struct({
   environmentId: Schema.String.check(Schema.isUUID()),
   worktreeId: worktreeIdSchema,
@@ -124,6 +131,7 @@ export const readGitStatusResponseSchema = Schema.Struct({
       remoteName: nullableAsUndefined(Schema.String),
       sourceRef: nullableAsUndefined(Schema.String),
       upstreamOid: nullableAsUndefined(oidSchema),
+      pushTarget: Schema.optional(gitPushTargetSchema),
       stashes: Schema.Array(
         Schema.Struct({ oid: oidSchema, message: Schema.String }),
       ),
@@ -153,20 +161,3 @@ export const readGitStatusResponseSchema = Schema.Struct({
 });
 
 export type ReadGitStatusResponse = typeof readGitStatusResponseSchema.Type;
-
-export const readWorktreeSummaryResponseSchema = Schema.Struct({
-  environmentId: Schema.String.check(Schema.isUUID()),
-  worktreeId: worktreeIdSchema,
-  ...worktreeSummarySchema.fields,
-  additions: worktreeSummarySchema.fields.additions.check(
-    Schema.isGreaterThanOrEqualTo(0),
-  ),
-  deletions: worktreeSummarySchema.fields.deletions.check(
-    Schema.isGreaterThanOrEqualTo(0),
-  ),
-  binaryFiles: worktreeSummarySchema.fields.binaryFiles.check(
-    Schema.isGreaterThanOrEqualTo(0),
-  ),
-});
-export type ReadWorktreeSummaryResponse =
-  typeof readWorktreeSummaryResponseSchema.Type;

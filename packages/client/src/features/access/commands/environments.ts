@@ -7,6 +7,8 @@ import { ConnectionError } from '../../../shared/api/connection-error.ts';
 import { UNSAVED_DRAFTS_MESSAGE } from '../rules/connection-error-message.ts';
 import { remoteLink } from '../rules/pairing-link.ts';
 import { AccessPlatform } from '../ports/access-platform.ts';
+import { connectionRoutes, type ConnectionRoute } from '../rules/remotes.ts';
+import { endAccess } from './end-access.ts';
 import { pairEnvironment } from './pairing.ts';
 
 const makeEnvironmentCommands = Effect.gen(function* () {
@@ -15,6 +17,21 @@ const makeEnvironmentCommands = Effect.gen(function* () {
   const mutations = yield* EnvironmentMutations;
   const drafts = yield* FileDrafts;
   const selection = yield* WorkspaceSelectionCleanup;
+  const savedRoutes = (environmentId: string) => {
+    const remote = access.state.value.remotes.find(
+      (entry) => entry.environmentId === environmentId,
+    );
+    return remote ? connectionRoutes(remote) : [];
+  };
+  const endEvery = (
+    environmentId: string,
+    routes: readonly ConnectionRoute[],
+  ) =>
+    Effect.forEach(
+      routes,
+      (route) => endAccess(environmentId, route, platform.send),
+      { concurrency: 'unbounded' },
+    ).pipe(Effect.map((ended) => ended.every(Boolean)));
   return {
     read: Effect.fn('Environments.read')(() =>
       mutations.run('access', access.load()),
@@ -62,7 +79,16 @@ const makeEnvironmentCommands = Effect.gen(function* () {
               return yield* Effect.fail(
                 new ConnectionError({ message: UNSAVED_DRAFTS_MESSAGE }),
               );
+            const removed =
+              input.kind === 'remove'
+                ? savedRoutes(input.environmentId).filter(
+                    (route) => route.address === input.address,
+                  )
+                : [];
             yield* access.route(input);
+            return {
+              accessEnded: yield* endEvery(input.environmentId, removed),
+            };
           }),
         ),
     ),
@@ -74,11 +100,18 @@ const makeEnvironmentCommands = Effect.gen(function* () {
             return yield* Effect.fail(
               new ConnectionError({ message: UNSAVED_DRAFTS_MESSAGE }),
             );
+          const routes = savedRoutes(environmentId);
+          const unreachable = access.state.value.missingCredentials.some(
+            (entry) => entry.environmentId === environmentId,
+          );
+          const ended = yield* endEvery(environmentId, routes);
+          const accessEnded = ended && routes.length > 0 && !unreachable;
           yield* Effect.gen(function* () {
             yield* access.forget(environmentId);
             yield* selection.forgetEnvironment(environmentId);
             yield* drafts.drop(environmentId);
           }).pipe(Effect.uninterruptible);
+          return { accessEnded };
         }),
       ),
     ),

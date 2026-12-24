@@ -1,5 +1,5 @@
 import { readTextFileResponseSchema } from '@porcelain/contracts/files';
-import { TEXT_BYTES } from '@porcelain/contracts/shared';
+import { TEXT_BYTES, TEXT_START_BYTES } from '@porcelain/contracts/shared';
 import * as Schema from 'effect/Schema';
 import { expect } from 'vite-plus/test';
 import { apiError, CREDENTIAL_LINK, unreadablePath } from '../kit/answers.ts';
@@ -85,6 +85,28 @@ test('reading a file beyond the text read limit is refused as too large', async 
       'file_too_large',
     ),
   );
+});
+
+test('reading the start of a file beyond the limit answers whole lines, its full size and no fingerprint', async ({
+  session,
+}) => {
+  const line = 'naïve résumé\n';
+  const content = line.repeat(100_000);
+  await session.writeFile('large.txt', content);
+
+  const response = await session.send({
+    ...text(session, 'large.txt'),
+    query: { path: 'large.txt', part: 'start' },
+  });
+
+  expect(response.status).toBe(200);
+  expect(response.body).toStrictEqual({
+    worktreeId: session.worktreeId,
+    path: 'large.txt',
+    encoding: 'utf-8',
+    byteLength: Buffer.byteLength(content),
+    text: line.repeat(Math.floor(TEXT_START_BYTES / Buffer.byteLength(line))),
+  });
 });
 
 test('reading a file that does not exist is not found', async ({ session }) => {

@@ -3,11 +3,14 @@ import { worktreeIdSchema } from '../shared/schema.ts';
 import {
   PATH_LENGTH,
   PREVIEW_ASSETS,
+  SEARCH_LINES,
+  SEARCH_TEXT_LENGTH,
   TEXT_BYTES,
   WORKTREE_PATHS,
 } from '../shared/limits.ts';
 import { relativePathSchema } from '../shared/relative-path.ts';
 import { fingerprintSchema } from '../shared/fingerprint.ts';
+import { oidSchema } from '../shared/oid.ts';
 import { utf8ByteLength } from '../shared/utf8-byte-length.ts';
 
 const directoryPath = Schema.Union([Schema.Literal(''), relativePathSchema]);
@@ -55,8 +58,44 @@ export const listWorktreePathsResponseSchema = Schema.toStandardSchemaV1(
   }),
 );
 
+export const readFileVersionQuerySchema = Schema.Struct({
+  path: relativePathSchema,
+  objectId: oidSchema,
+});
+export const readFileVersionResponseSchema = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    worktreeId: worktreeIdSchema,
+    objectId: oidSchema,
+    text: Schema.String,
+  }),
+);
+export const searchTextQuerySchema = Schema.Struct({
+  text: Schema.String.check(
+    Schema.isMaxLength(SEARCH_TEXT_LENGTH),
+    Schema.isPattern(/^[^\0\r\n]*\S[^\0\r\n]*$/),
+  ),
+});
+export const searchTextResponseSchema = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    worktreeId: worktreeIdSchema,
+    files: Schema.Array(
+      Schema.Struct({
+        path: Schema.String,
+        lines: Schema.Array(
+          Schema.Struct({
+            line: Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0)),
+            text: Schema.String,
+          }),
+        ),
+      }),
+    ).check(Schema.isMaxLength(SEARCH_LINES)),
+    complete: Schema.Boolean,
+  }),
+);
+
 export const readTextFileQuerySchema = Schema.Struct({
   path: relativePathSchema,
+  part: Schema.optional(Schema.Literal('start')),
 });
 export const readTextFileResponseSchema = Schema.toStandardSchemaV1(
   Schema.Struct({
@@ -102,6 +141,7 @@ export const editFileResponseSchema = Schema.toStandardSchemaV1(
 
 export const readFileAssetQuerySchema = Schema.Struct({
   path: relativePathSchema,
+  objectId: Schema.optional(oidSchema),
 });
 export const readFileAssetResponseSchema = Schema.toStandardSchemaV1(
   Schema.Struct({
@@ -157,6 +197,10 @@ export type ReadPreviewAssetsRequest =
   typeof readPreviewAssetsRequestSchema.Type;
 export type ReadFileAssetResponse = typeof readFileAssetResponseSchema.Type;
 export type ReadTextFileResponse = typeof readTextFileResponseSchema.Type;
+export type ReadFileVersionQuery = typeof readFileVersionQuerySchema.Type;
+export type ReadFileVersionResponse = typeof readFileVersionResponseSchema.Type;
+export type SearchTextQuery = typeof searchTextQuerySchema.Type;
+export type SearchTextResponse = typeof searchTextResponseSchema.Type;
 export type ListWorktreePathsResponse =
   typeof listWorktreePathsResponseSchema.Type;
 export type EditFileResponse = typeof editFileResponseSchema.Type;

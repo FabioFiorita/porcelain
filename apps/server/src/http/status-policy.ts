@@ -14,13 +14,11 @@ import {
   MissingEnvironmentIdentityError,
   MissingTunnelHostnameError,
   NoLocalNetworkError,
-  ReviewGitSettingsNotConfiguredError,
   ReviewGitSettingsTrustRequiredError,
   ServiceNotManagedError,
   UnidentifiedLocalNetworkError,
   ServiceUpdateNotOfferedError,
   ServiceUpdateRunningError,
-  TooManyPairingAttemptsError,
   TooManyLiveTicketsError,
   UntrustedDeviceError,
   RemoteRouteInUseError,
@@ -94,7 +92,6 @@ import {
   UnsupportedPathEncodingError,
 } from '@porcelain/git/errors';
 import {
-  InvalidLineRangeError,
   WorktreeChangedError,
   WorktreeNotFoundError,
   RepositoryUnavailableError,
@@ -175,7 +172,6 @@ const rules: readonly StatusRule[] = [
   {
     errors: [
       SelectionMismatchError,
-      InvalidLineRangeError,
       UnnamedDiffSelectionError,
       InvalidHunkRangeError,
 
@@ -247,7 +243,6 @@ const rules: readonly StatusRule[] = [
       UnidentifiedLocalNetworkError,
       WaysInChangedError,
       RemoteRouteInUseError,
-      ReviewGitSettingsNotConfiguredError,
     ],
     statusCode: 409,
   },
@@ -262,7 +257,7 @@ const rules: readonly StatusRule[] = [
     message: 'File preference limit reached',
   },
   {
-    errors: [TooManyPairingAttemptsError, TooManyLiveTicketsError],
+    errors: [TooManyLiveTicketsError],
     statusCode: 429,
   },
   {

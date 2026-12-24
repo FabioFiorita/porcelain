@@ -1,9 +1,9 @@
+import { InventoryStore } from '@porcelain/projects/ports';
 import { Effect, Context, Layer } from 'effect';
 import { type ProjectNotFoundError } from '@porcelain/projects/errors';
 import {
   ListKnownWorktreesService,
   ListProjectWorktreesService,
-  ListRegisteredProjectsService,
   RecordWorktreeCatalogService,
   RecordWorktreePresenceService,
   UpdateProjectAvailabilityService,
@@ -20,8 +20,7 @@ export class ScanInventoryUseCase extends Context.Service<
   static readonly layer = Layer.effect(
     ScanInventoryUseCase,
     Effect.gen(function* () {
-      const listRegisteredProjectsCapability =
-        yield* ListRegisteredProjectsService;
+      const inventoryStore = yield* InventoryStore;
       const listKnownWorktreesCapability = yield* ListKnownWorktreesService;
       const listProjectWorktreesCapability = yield* ListProjectWorktreesService;
       const updateProjectAvailabilityCapability =
@@ -35,49 +34,45 @@ export class ScanInventoryUseCase extends Context.Service<
       const eventsCapability = yield* EventPublisher;
 
       return {
-        execute: Effect.fn('ScanInventoryUseCase.execute')(
-          function* (): Effect.fn.Return<void, ProjectNotFoundError> {
-            const changed = yield* lanesCapability.run(
-              laneKeysCapability.inventory(),
-              'write',
-              () =>
-                Effect.gen(function* () {
-                  const inventory =
-                    yield* listRegisteredProjectsCapability.execute();
-                  const { listings: before } =
-                    yield* listKnownWorktreesCapability.execute(inventory);
-                  const listings = yield* Effect.forEach(
-                    inventory.projects,
-                    (project) =>
-                      listProjectWorktreesCapability.execute({ project }),
-                    { concurrency: 'unbounded' },
-                  );
-                  return yield* Effect.uninterruptible(
-                    Effect.gen(function* () {
-                      for (const worktrees of listings) {
-                        yield* updateProjectAvailabilityCapability.execute({
-                          worktrees,
-                        });
-                        yield* recordWorktreePresenceCapability.execute({
-                          worktrees,
-                        });
-                      }
-                      yield* recordWorktreeCatalogCapability.execute({
-                        projects: inventory.projects,
-                        listings,
+        execute: Effect.fn('ScanInventoryUseCase.execute')(function* () {
+          const changed = yield* lanesCapability.run(
+            laneKeysCapability.inventory(),
+            'write',
+            () =>
+              Effect.gen(function* () {
+                const inventory = yield* inventoryStore.read();
+                const { listings: before } =
+                  yield* listKnownWorktreesCapability.execute(inventory);
+                const listings = yield* Effect.forEach(
+                  inventory.projects,
+                  (project) =>
+                    listProjectWorktreesCapability.execute({ project }),
+                  { concurrency: 'unbounded' },
+                );
+                return yield* Effect.uninterruptible(
+                  Effect.gen(function* () {
+                    for (const worktrees of listings) {
+                      yield* updateProjectAvailabilityCapability.execute({
+                        worktrees,
                       });
-                      const refreshed =
-                        yield* listRegisteredProjectsCapability.execute();
-                      const { listings: after } =
-                        yield* listKnownWorktreesCapability.execute(refreshed);
-                      return knownWorktreesChanged(before, after);
-                    }),
-                  );
-                }),
-            );
-            if (changed) yield* eventsCapability.inventoryChanged();
-          },
-        ),
+                      yield* recordWorktreePresenceCapability.execute({
+                        worktrees,
+                      });
+                    }
+                    yield* recordWorktreeCatalogCapability.execute({
+                      projects: inventory.projects,
+                      listings,
+                    });
+                    const refreshed = yield* inventoryStore.read();
+                    const { listings: after } =
+                      yield* listKnownWorktreesCapability.execute(refreshed);
+                    return knownWorktreesChanged(before, after);
+                  }),
+                );
+              }),
+          );
+          if (changed) yield* eventsCapability.inventoryChanged();
+        }),
       };
     }),
   );

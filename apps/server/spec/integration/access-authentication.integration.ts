@@ -27,7 +27,7 @@ function parameter(session: Session, name: string, route: string): string {
   if (name === 'projectId') return session.projectId;
   if (name === 'worktreeId') return session.worktreeId;
   if (name === 'number') return '423';
-  if (['jobId', 'step'].includes(name)) return '1';
+  if (['jobId', 'step', 'artifact'].includes(name)) return '1';
   if (name === 'call') return '0';
   if (name === 'oid') return unknownOid;
   if (

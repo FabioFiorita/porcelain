@@ -198,3 +198,23 @@ it('retains a pending review as the parent of its inline comments', () => {
     'review',
   );
 });
+
+it('says when older conversation is on GitHub and marks the comments of resolved threads', () => {
+  const raw = githubPullRequest();
+  const mapped = mapPullRequest({
+    ...raw,
+    comments: { ...raw.comments, pageInfo: { hasPreviousPage: true } },
+    reviewThreads: {
+      nodes: [
+        { isResolved: true, comments: { nodes: [{ id: 'inline' }] } },
+        { isResolved: false, comments: { nodes: [{ id: 'comment' }] } },
+      ],
+    },
+  });
+  expect(mapped).toMatchObject({ olderConversation: true, truncated: false });
+  expect(mapped.timeline.map(({ id, resolved }) => [id, resolved])).toEqual([
+    ['inline', true],
+    ['comment', undefined],
+    ['review', undefined],
+  ]);
+});

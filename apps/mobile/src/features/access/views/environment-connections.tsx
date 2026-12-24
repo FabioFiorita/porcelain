@@ -14,6 +14,7 @@ import { Text } from '../../../components/ui/text';
 import { Button } from '../../../components/ui/button';
 import { Badge } from '../../../components/ui/badge';
 import { useManageConnection } from '../commands/pairing';
+import { OtherWaysIn } from './other-ways-in';
 import { PairEnvironmentForm } from './pair-environment-form';
 
 function ActiveRoute({
@@ -50,8 +51,8 @@ export function EnvironmentConnections({
   return (
     <Box gap={3}>
       <Text variant="caption" tone="muted">
-        Connections are tried in this order when reconnecting. A healthy
-        connection stays in use.
+        Connections are tried in this order. Porcelain goes back to an earlier
+        one when it answers again.
       </Text>
       {routes.map((route, index) => (
         <Box key={route.address} gap={2}>
@@ -103,6 +104,13 @@ export function EnvironmentConnections({
         <Text accessibilityRole="alert" variant="secondary" tone="destructive">
           {connectionErrorMessage(Cause.squash(command.result.cause))}
         </Text>
+      ) : null}
+      {connection && !adding ? (
+        <OtherWaysIn
+          connection={connection}
+          remote={remote}
+          disabled={unavailable}
+        />
       ) : null}
       {adding ? (
         <PairEnvironmentForm

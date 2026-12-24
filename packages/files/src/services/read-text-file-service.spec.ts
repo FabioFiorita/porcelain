@@ -1,8 +1,4 @@
-import {
-  FileReader,
-  HeadTextReader,
-  ReadTextFileOptions,
-} from '@porcelain/files/ports';
+import { FileReader, ReadTextFileOptions } from '@porcelain/files/ports';
 import { Effect } from 'effect';
 import { withReadLease } from '@porcelain/effects/worktree';
 import { describe, expect, it } from 'vite-plus/test';
@@ -23,20 +19,15 @@ function text(content: string, byteLength: number): TextRead {
   return { kind: 'text', text: content, byteLength, revision: 'r1' };
 }
 
-function serviceWith(
-  texts: Record<string, TextRead>,
-  maxBytes = 1024 * 1024,
-  head: Record<string, TextRead> = {},
-) {
+function serviceWith(texts: Record<string, TextRead>, maxBytes = 1024 * 1024) {
   return Effect.runSync(
     ReadTextFileService.pipe(
       Effect.provide(ReadTextFileService.layer),
       Effect.provideService(FileReader, new InMemoryFileReader({ texts })),
-      Effect.provideService(
-        HeadTextReader,
-        new InMemoryFileReader({ texts: head }),
-      ),
-      Effect.provideService(ReadTextFileOptions, { maxBytes }),
+      Effect.provideService(ReadTextFileOptions, {
+        maxBytes,
+        startBytes: maxBytes / 2,
+      }),
     ),
   );
 }
@@ -61,48 +52,6 @@ describe('ReadTextFileService', () => {
         '7b49b9e063bd91a4f9252b413261f5557b9c570aa61516989499f64a62dbcdd6',
     });
   });
-
-  it('reads the committed text from HEAD rather than the worktree', async () => {
-    const service = serviceWith({ 'README.md': text('edited\n', 7) }, 1024, {
-      'README.md': text('committed\n', 10),
-    });
-    await expect(
-      Effect.runPromise(
-        withReadLease(
-          worktreeId,
-          service.execute({ worktreeId, path: 'README.md', at: 'head' }),
-        ),
-      ),
-    ).resolves.toMatchObject({ text: 'committed\n', byteLength: 10 });
-  });
-
-  it.each([
-    {
-      name: 'too large',
-      read: { kind: 'too-large' as const },
-      error: FileTooLargeError,
-    },
-    {
-      name: 'not text',
-      read: { kind: 'failed' as const, failure: 'unsupported-text' as const },
-      error: UnsupportedTextError,
-    },
-  ])(
-    'refuses committed text that is $name, as it refuses the worktree side',
-    async ({ read, error }) => {
-      const service = serviceWith({ 'README.md': text('edited\n', 7) }, 1024, {
-        'README.md': read,
-      });
-      await expect(
-        Effect.runPromise(
-          withReadLease(
-            worktreeId,
-            service.execute({ worktreeId, path: 'README.md', at: 'head' }),
-          ),
-        ),
-      ).rejects.toThrow(error);
-    },
-  );
 
   it('refuses a file the reader stopped reading at the limit', async () => {
     const service = serviceWith({ 'big.txt': { kind: 'too-large' } });
@@ -144,6 +93,31 @@ describe('ReadTextFileService', () => {
         ),
       ),
     ).rejects.toThrow(FileTooLargeError);
+  });
+
+  it.each([
+    ['drops a last line it only read in part', 'one\ntwo\nthr', 'one\ntwo\n'],
+    [
+      'stops inside a line too long to draw',
+      `one\n${'x'.repeat(50_000)}\ntwo\n`,
+      `one\n${'x'.repeat(10_000)}`,
+    ],
+  ])('the start of a large file %s', async (_, read, shown) => {
+    const service = serviceWith({ 'big.js': text(read, 3_000_000) });
+    await expect(
+      Effect.runPromise(
+        withReadLease(
+          worktreeId,
+          service.execute({ worktreeId, path: 'big.js', part: 'start' }),
+        ),
+      ),
+    ).resolves.toEqual({
+      worktreeId,
+      path: 'big.js',
+      encoding: 'utf-8',
+      byteLength: 3_000_000,
+      text: shown,
+    });
   });
 
   it('reports a missing path as not found', async () => {

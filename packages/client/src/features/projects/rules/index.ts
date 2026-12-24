@@ -36,6 +36,7 @@ export {
   type NavigatorFilterSection,
   type NavigatorEntry,
 } from './worktree-navigator.ts';
+export { worktreeChoices } from './worktree-choices.ts';
 
 export {
   navigatorBranchParts,
@@ -43,6 +44,7 @@ export {
   navigatorComputerSections,
   navigatorRowSubtitle,
   navigatorRowSummary,
+  navigatorWalkthroughState,
   navigatorUncommittedLabel,
 } from './navigator-rows.ts';
 
@@ -54,6 +56,7 @@ export {
   worktreeCleanupFields,
   worktreeBranchChoices,
   worktreeCleanupDescription,
+  WORKTREE_CLEANUP_INTRODUCTION,
   worktreeCleanupFailureMessage,
 } from './worktree-actions.ts';
 
@@ -82,12 +85,14 @@ export {
 } from './walkthrough-writer.ts';
 
 export * from './pull-request.ts';
-export {
-  capturedCheckNames,
-  capturedCheckRest,
-  movedPullHead,
-  stepChecksCard,
-  verifiedChecks,
-} from './walkthrough-checks.ts';
 export * from './pull-request-checks.ts';
+export { typedPullRequestNumber } from './pull-request-picker.ts';
 export * from './merge-readiness.ts';
+
+export {
+  artifactDetail,
+  artifactUrl,
+  limitedHtmlNote,
+  olderArtifactNote,
+  type PullRequestArtifact,
+} from './pull-request-artifacts.ts';

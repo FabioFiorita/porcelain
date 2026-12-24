@@ -5,10 +5,7 @@ import {
   watchProjectPullStatus,
   watchPullStatusView,
 } from '@porcelain/client/projects';
-import {
-  checkCitations,
-  type PullStatus,
-} from '@porcelain/client/projects/rules';
+import type { PullStatus } from '@porcelain/client/projects/rules';
 import { readWalkthrough } from '@porcelain/client/walkthroughs';
 import { walkthroughPhase } from '@porcelain/client/walkthroughs/rules';
 import { readReviewedFiles } from '@porcelain/client/changes';
@@ -31,7 +28,7 @@ export function usePullRequestStatus(
   connection: Connection,
   projectId: string,
   number: number,
-  repository: PullStatus['repository'] | undefined,
+  repository: PullStatus['repository'],
 ) {
   const input = {
     connection,
@@ -84,16 +81,6 @@ export function useBranchStanding(
       headOid: ready.run.headOid,
       content: ready.content,
     },
-    citations: checkCitations(
-      (ready?.content.stops ?? []).map((stop, index) => ({
-        number: index + 1,
-        names: stop.blocks.flatMap((block) =>
-          block.kind === 'checks'
-            ? block.checks.results.map((result) => result.name)
-            : [],
-        ),
-      })),
-    ),
     changedSinceReview:
       branch && marks
         ? mergeBranchChanges(branch.files, marks)

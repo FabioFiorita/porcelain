@@ -8,6 +8,8 @@ import {
   generalReviewCommentSchema,
   githubUnavailableReasonSchema,
   inlineReviewCommentSchema,
+  reviewDecidingSchema,
+  reviewVerdictSchema,
 } from '@porcelain/reviews/models';
 import { relativePathSchema } from '../shared/relative-path.ts';
 import { worktreeParamsSchema } from '../shared/worktree-params.ts';
@@ -86,6 +88,8 @@ export const reviewPreviewResponseSchema = Schema.Union([
       title: Schema.String,
     }),
     comparison: pullRequestComparisonSchema,
+    readOid: Schema.String,
+    deciding: reviewDecidingSchema,
     inline: Schema.Array(inlineReviewCommentSchema),
     general: Schema.Array(generalReviewCommentSchema),
   }),
@@ -93,7 +97,7 @@ export const reviewPreviewResponseSchema = Schema.Union([
     kind: Schema.Literal('unavailable'),
     reason: Schema.Union([
       githubUnavailableReasonSchema,
-      Schema.Literals(['no-pull-request', 'no-comments']),
+      Schema.Literal('no-pull-request'),
     ]),
   }),
 ]);
@@ -102,10 +106,12 @@ export type ReviewPreviewResponse = typeof reviewPreviewResponseSchema.Type;
 export const publishReviewRequestSchema = Schema.Struct({
   pullRequest: reviewPullRequestIdentity,
   comparison: pullRequestComparisonSchema,
+  verdict: reviewVerdictSchema,
   summary: Schema.String.check(Schema.isMaxLength(MAX_COMMENT_LENGTH)),
   bodies: Schema.Record(Schema.String, commentText),
 });
 export type PublishReviewRequest = typeof publishReviewRequestSchema.Type;
+export type ReviewVerdict = PublishReviewRequest['verdict'];
 
 export const publishReviewResponseSchema = Schema.Struct({
   url: Schema.String,

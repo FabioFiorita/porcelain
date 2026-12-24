@@ -4,7 +4,7 @@ The Open project dialog browses the server's folders, starting in its project ho
 
 ## How to get to it (user POV)
 
-- Sidebar (phone width: `Toggle Sidebar` first, or `ControlOrMeta+b`) → `Open project` (plus button in the navigator header) → dialog "Open project" → region "Browse for a folder": click a folder to enter it, `Up` to go to the parent, a breadcrumb button (navigation "Folder path") to jump to an ancestor → `Open repository`.
+- Sidebar (phone width: `Toggle Sidebar` first, or `ControlOrMeta+b`) → `Open project` (plus button in the navigator header) → dialog "Open project" → region "Browse for a folder": click a folder to enter it, or type in `Folder name or full path`: a name narrows the list and Enter opens the first match, a pasted full path goes straight there, and a typed one goes on Enter. `Up` goes to the parent, a breadcrumb button (navigation "Folder path") to jump to an ancestor → `Open repository`.
 - Desktop shell with remote computers added: `Open project` is a menu → `This computer` (see `projects.open-remote`). The desktop app with its bridge opens the native folder picker instead of this dialog.
 
 ## Driving it with browser
@@ -25,37 +25,18 @@ git -C "$REPO/../browsed" add README.md
 git -C "$REPO/../browsed" -c user.name=Verify -c user.email=verify@example.invalid commit -q -m "Initial commit"
 ```
 
-### A plain folder cannot be opened
+`projects-open-folder.test.tsx` refuses the plain folder and opens a repository from the phone's sidebar; `projects-open-folder.e2e.ts` opens one by search, by keyboard and with `Up`. Not in the tests:
 
-1. Navigate to `/`, then click button `Toggle Sidebar`
-   Expect: dialog "Sidebar" with button "Open project", an always-visible search field and Filter worktrees. The scoped "repository · <computer>" project header is registered.
-2. Click button `Open project`
-   Expect: dialog "Open project", text "Browse for a repository on the Porcelain server."; folder buttons "plain", "browsed", "repository"; the project home is no repository, so text "Pick a folder that is a Git repository." and a disabled `Open repository` button.
-3. Click button `plain`
-   Expect: text "No subfolders."; text "Pick a folder that is a Git repository."; button "Open repository" disabled; button "Up" present.
-
-### A repository opens as a project
-
-4. Click button `Up`
-   Expect: back in the project home (folder buttons "plain", "browsed" again).
-5. Click button `browsed`
-   Expect: text "Every worktree appears in the sidebar."; button "Open repository" enabled.
-6. Click button `Open repository`
-   Expect: dialog "Open project" is gone; URL `/<new projectId>/<worktreeId>`; title "Review — browsed"; at phone width the sidebar sheet (dialog "Sidebar") has closed on the new review, as it does after selecting a worktree. Click `Toggle Sidebar`: "browsed" is marked "Current" and "repository" is also listed. Press Escape.
-7. Inspect HTTP traffic
-   Expect: `GET /api/projects/folders` (no query), `GET /api/projects/folders?path=…plain`, and one `POST /api/projects` with status 200; no POST while "plain" was shown.
-8. Navigate to `/`, then click button `Toggle Sidebar` and inspect the project headers
-   Expect: after the reload the project headers still list "browsed" and "repository" with computer identity, and no "plain".
+1. Watch the requests: `GET /api/projects/folders` for each folder shown, and no `POST /api/projects` while "plain" is shown.
+2. After opening "browsed", navigate to `/`: the project headers list "browsed" and "repository", and no "plain".
 
 ### Observable proof
 
 No registration POST for the plain folder; exactly one after choosing browsed. Reload inventory retains browsed.
 
-Automated coverage: `projects-open-folder.e2e.ts`, `projects-open-folder.test.tsx`.
-
 ## Gotchas
 
-- The navigator sheet stays open after dialog close. Reopening the folder browser starts at project home.
+- Reopening the folder browser starts at project home.
 - Fixture names home/repository/state/web already exist; avoid collisions with directory/sidebar controls. Remove browsed or reset before another map.
 
 ## Repository recovery

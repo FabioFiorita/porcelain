@@ -19,6 +19,11 @@ test('the root answers the web shell, revalidated, and HEAD answers its headers 
   expect(get.body).toBe(session.fixture.web.shell);
   expect(get.headers['content-type']).toBe('text/html; charset=utf-8');
   expect(get.headers['cache-control']).toBe('no-cache');
+  expect(get.headers).toMatchObject({
+    'content-security-policy': "frame-ancestors 'none'",
+    'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
+  });
   expect(head.status).toBe(200);
   expect(head.body).toBeUndefined();
   expect(head.headers['content-length']).toBe(

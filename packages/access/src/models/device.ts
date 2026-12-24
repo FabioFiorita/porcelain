@@ -10,7 +10,6 @@ export type Device = {
   lastSeenAt: string;
   lastSeenAddress?: string | undefined;
   route: DeviceRoute;
-  routeInferred?: boolean | undefined;
   trusted?: boolean | undefined;
   canManageSharing?: boolean | undefined;
   canEditWaysIn?: boolean | undefined;
@@ -19,6 +18,7 @@ export type Device = {
 export type StoredDevice = Device & {
   secretHash: string;
   revokedAt?: string | undefined;
+  pushToken?: string | undefined;
 };
 
 export type DeviceDetailLimits = {
@@ -33,6 +33,11 @@ export type DeviceSighting = { device: StoredDevice };
 export type DeviceRevocation = { device: StoredDevice; revokedAt: string };
 
 export type DeviceTrust = { device: StoredDevice; trusted: boolean };
+
+export type DevicePushToken = {
+  device: StoredDevice;
+  token: string | undefined;
+};
 
 export type DeviceManagementPermission = {
   device: StoredDevice;
@@ -49,17 +54,33 @@ export type AuthenticateDeviceInput = {
   address?: string | undefined;
 };
 
+export type RecognizeDeviceInput =
+  | AuthenticateDeviceInput
+  | (EndDeviceAccessInput & { route: 'any'; address?: undefined });
+
+export type EndDeviceAccessInput = { credential: string };
+
 export type AuthenticatedDevice = { deviceId: string };
+
+type DeviceEnding = 'revoked' | 'unused' | 'other-way-in';
 
 export type AuthenticateDeviceResult =
   | { kind: 'authenticated'; deviceId: string }
-  | { kind: 'refused' };
+  | { kind: 'refused'; ended?: DeviceEnding | undefined };
 
 export type AuthenticateDeviceOptions = { unusedLifetimeMs: number };
 
-export type RevokeDeviceInput = { id: string };
+export type RevokeDeviceInput = {
+  id: string;
+  links: 'cancelled' | 'kept';
+};
 
 export type RevokeDeviceResult = { kind: 'revoked' } | { kind: 'not-revoked' };
+
+export type SetPushTokenInput = {
+  viewer: Viewer;
+  token: string | undefined;
+};
 
 export type SetDeviceTrustInput = { id: string; trusted: boolean };
 

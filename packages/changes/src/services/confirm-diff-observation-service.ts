@@ -28,7 +28,7 @@ export class ConfirmDiffObservationService extends Context.Service<
       return {
         execute: Effect.fn('ConfirmDiffObservationService.execute')(function* (
           input: DiffObservation,
-        ): Effect.fn.Return<void, WorktreeChangedError> {
+        ) {
           const problem = observationProblem(input);
           if (problem) return yield* Effect.fail(operationFailure(problem));
         }),

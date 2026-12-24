@@ -11,7 +11,11 @@ import type {
 import { DEFAULT_VIRTUAL_FILE_METRICS } from '@pierre/diffs';
 import { CodeView, type CodeViewReactOptions } from '@pierre/diffs/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
+import {
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  PilcrowIcon,
+} from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -42,13 +46,18 @@ import {
   type LineCounts,
   lineCounts,
   entryLineCounts,
+  reopenHiddenLines,
+  shownDiff,
 } from '../adapters/code-entries';
 
+import { useOpenHiddenLines } from '../commands/hidden-lines';
 import { useToggleReviewed } from '../commands/reviewed';
 import { ChangeCounts } from './change-counts';
 import { FoldButton } from './fold-button';
 import { isFolded } from '../rules/code-folds';
 import { discardSelection } from '../rules/discard-selection';
+import { stepLine } from '../adapters/code-lines';
+import { focusWhenShown } from '@/shared/lib/focus-when-shown';
 import type { DocumentInteraction } from '../rules/documents';
 import { type ReviewScope } from '@porcelain/client/changes/rules';
 import type { ReviewRange } from '@porcelain/client/changes/rules';
@@ -60,18 +69,29 @@ import {
   commentRange,
   diffLineText,
   fileLineText,
+  hasLines,
+  isInHunk,
   useComments,
-  useKeepCommentText,
+  useKeepOpenEdits,
+  useUnfinishedPlaces,
+  type CommentBox,
   type LineRange,
 } from '@/features/comments/index';
-import type { DraftComment } from '@porcelain/client/comments/rules';
+import {
+  newCommentId,
+  type CommentAnchor,
+  type DraftComment,
+  type UnfinishedPlace,
+} from '@porcelain/client/comments/rules';
 
 type CommentNote = {
   side: LineRange['side'];
   line: number;
   drafts: DraftComment[];
-  composing?: LineRange;
+  boxes: string[];
 };
+type LinesAnchor = Extract<CommentAnchor, { kind: 'lines' }>;
+type PlacedBox = CommentBox & { entry: string; anchor: LinesAnchor };
 
 type Props = {
   onReview?: (entry: CodeEntry) => void;
@@ -99,15 +119,21 @@ type Props = {
   folded?: boolean | undefined;
   gutters?: boolean;
   comments?: boolean;
+  expandable?: boolean;
 };
 export type ListedComparison = {
   id: string;
   path: string;
   state: 'code' | 'pending' | 'omitted';
 };
-type PendingJump = { path: string; id?: string | undefined };
+type PendingJump = {
+  path: string;
+  id?: string | undefined;
+  focus?: boolean;
+};
 export type CodeHeaderControls = {
   collapse: ReactNode;
+  whitespace: ReactNode;
   current: string | undefined;
   counts: ReadonlyMap<string, LineCounts>;
   open: (path: string) => void;
@@ -143,11 +169,15 @@ function CommentedSurface(
     onToggleReviewed: (entry: CodeEntry) => void;
   },
 ) {
-  const { view } = useComments({ scope: props.scope, context: props.context });
+  const owner = { scope: props.scope, context: props.context };
+  const { view } = useComments(owner);
+  const unfinished = useUnfinishedPlaces(owner);
   const drafts = (view?.comments ?? []).filter(
     (comment) => comment.publication.status === 'draft',
   );
-  return <CodeSurface {...props} commentDrafts={drafts} />;
+  return (
+    <CodeSurface {...props} commentDrafts={drafts} unfinished={unfinished} />
+  );
 }
 function CodeSurface({
   entries,
@@ -159,7 +189,7 @@ function CodeSurface({
   header,
   footer,
   headerLeading,
-  headerActions,
+  headerActions: givenHeaderActions,
   emptyActions,
   toolbar,
   foundMatch,
@@ -173,31 +203,28 @@ function CodeSurface({
   folded = false,
   gutters = column,
   range,
+  expandable = false,
   onToggleReviewed,
   writeBlock,
   commentDrafts,
+  unfinished = [],
 }: Props & {
   writeBlock: string | undefined;
   onToggleReviewed: (entry: CodeEntry) => void;
   commentDrafts?: readonly DraftComment[];
+  unfinished?: readonly UnfinishedPlace[];
 }) {
-  const [composer, setComposer] = useState<(LineRange & { id: string }) | null>(
-    null,
-  );
-  const writing = useId();
-  const { clearNewComment } = useKeepCommentText(writing);
-  const openComposer = (next: LineRange & { id: string }) => {
-    if (
-      composer?.id !== next.id ||
-      composer.side !== next.side ||
-      composer.start !== next.start ||
-      composer.end !== next.end
-    )
-      clearNewComment();
-    setComposer(next);
-  };
+  const [composer, setComposer] = useState<
+    (LineRange & { id: string; arriving: boolean }) | null
+  >(null);
+  const place = useId();
+  const [surfaceKey] = useState(() => ({}));
+  useKeepOpenEdits(place);
+  const openComposer = (next: LineRange & { id: string }) =>
+    setComposer({ ...next, arriving: true });
   const { dark } = useTheme();
-  const { preferences } = usePreferences();
+  const openHiddenLines = useOpenHiddenLines(gitContext.connection, scope);
+  const { preferences, setPreference } = usePreferences();
   const comparisons: readonly ListedComparison[] =
     givenListed ??
     entries.map((entry) => ({ id: entry.id, path: entry.path, state: 'code' }));
@@ -227,6 +254,10 @@ function CodeSurface({
     saveSelection(selected);
     viewer.rememberSelection(selected);
   };
+  const [cursor, setCursor] = useState<CodeViewLineSelection | null>(null);
+  const [spoken, speak] = useState('');
+  const headers = useId();
+  const focusHeader = (id: string) => focusWhenShown(`${headers}-${id}`);
   const discard = discardSelection(selection?.range);
   const [focusedId, focus] = useState(() => viewer.focused());
   const [awaited, awaitJump] = useState<PendingJump>();
@@ -277,7 +308,7 @@ function CodeSurface({
   const followScroll = (view: ScrolledView) => {
     const top = view.getScrollTop();
     const atEnd = top + view.getHeight() >= view.getScrollHeight() - 1;
-    if (awaited !== undefined || atEnd) return;
+    if (awaited !== undefined || cursor || atEnd) return;
     const line = top + FOLLOW_SLACK;
     let inView: string | undefined;
     for (const item of view.getRenderedItems()) {
@@ -322,21 +353,104 @@ function CodeSurface({
   const focusEntry = (index: number) => {
     const entry = listed[index];
     if (!entry) return;
+    setSelection(null);
+    setCursor(null);
     setFocusedId(entry.id);
-    if (entries.some((shown) => shown.id === entry.id))
+    if (entries.some((shown) => shown.id === entry.id)) {
       viewer.scrollTo({ type: 'item', id: entry.id, align: 'start' });
-    else awaitJump({ path: entry.path, id: entry.id });
+      focusHeader(entry.id);
+    } else awaitJump({ path: entry.path, id: entry.id, focus: true });
+  };
+  const moveLine = (by: 1 | -1, extend: boolean) => {
+    const from = cursor ?? selection;
+    const started = entries.find((item) => item.id === from?.id);
+    const entry = cursor && started ? started : focusedEntry;
+    if (!entry) return;
+    const range = from && from.id === entry.id ? from.range : undefined;
+    const step = stepLine(entry, range, { by, extend });
+    if (!step) return;
+    const lines = { id: entry.id, range: step.range };
+    setFocusedId(entry.id);
+    folds.setCollapsed([entry.id], false);
+    setSelection(lines);
+    setCursor(lines);
+    speak(step.label);
+    viewer.scrollTo({
+      type: 'line',
+      id: entry.id,
+      lineNumber: step.range.end,
+      side: step.range.side,
+      align: 'nearest',
+    });
   };
   const keepView = () => {
+    if (cursor) setCursor(null);
     if (awaited !== undefined) awaitJump(undefined);
   };
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const linesOf = (entry: CodeEntry, lines: LineRange) => {
+    if (entry.kind === 'file') {
+      const shown =
+        lines.side === 'additions' &&
+        lines.end <= entry.contents.split('\n').length;
+      return shown ? fileLineText(entry.contents, lines) : undefined;
+    }
+    const diff = shownDiff(entry, surfaceKey);
+    return hasLines(diff, lines) ? diffLineText(diff, lines) : undefined;
+  };
+  const surface = commentSurface(compactThreads, range);
+  const boxes = new Map<string, PlacedBox>();
+  const composedIn = composer && byId.get(composer.id);
+  if (composer && composedIn) {
+    const { side, start, end } = composer;
+    const hidden =
+      composedIn.kind === 'diff' && !isInHunk(composedIn.fileDiff, composer);
+    const anchor = {
+      kind: 'lines' as const,
+      surface: hidden ? ('file' as const) : surface,
+      path: composedIn.path,
+      side,
+      start,
+      end,
+      text: linesOf(composedIn, composer) ?? '',
+    };
+    const id = newCommentId(anchor);
+    const kept = unfinished.find((comment) => comment.id === id);
+    boxes.set(id, {
+      id,
+      anchor,
+      entry: composer.id,
+      arriving: composer.arriving,
+      changed:
+        kept?.anchor.kind === 'lines' && kept.anchor.text !== anchor.text,
+    });
+  }
+  for (const { id, anchor, commentId } of unfinished) {
+    if (commentId !== undefined || anchor.kind !== 'lines' || boxes.has(id))
+      continue;
+    const onPath = entries.filter((entry) => entry.path === anchor.path);
+    const same = onPath.find((entry) => linesOf(entry, anchor) === anchor.text);
+    const changed =
+      anchor.surface === surface
+        ? onPath.find((entry) => linesOf(entry, anchor) !== undefined)
+        : undefined;
+    const entry = same ?? changed;
+    if (entry) boxes.set(id, { id, anchor, entry: entry.id, changed: !same });
+  }
+  const closeBox = (id: string) => {
+    const box = boxes.get(id);
+    if (!box) return;
+    focusHeader(box.entry);
+    if (box.arriving === undefined) return;
+    setComposer(null);
+    setSelection(null);
+  };
   const notesFor = (entry: CodeEntry): CommentNote[] => {
     if (commentDrafts === undefined) return [];
     const notes = new Map<string, CommentNote>();
     const note = (side: LineRange['side'], line: number) => {
       const key = `${side}:${line}`;
-      const found = notes.get(key) ?? { side, line, drafts: [] };
+      const found = notes.get(key) ?? { side, line, drafts: [], boxes: [] };
       notes.set(key, found);
       return found;
     };
@@ -346,12 +460,9 @@ function CodeSurface({
       if (entry.kind === 'file' && anchor.side !== 'additions') continue;
       note(anchor.side, anchor.end).drafts.push(draft);
     }
-    if (composer?.id === entry.id)
-      note(composer.side, composer.end).composing = {
-        side: composer.side,
-        start: composer.start,
-        end: composer.end,
-      };
+    for (const box of boxes.values())
+      if (box.entry === entry.id)
+        note(box.anchor.side, box.anchor.end).boxes.push(box.id);
     return [...notes.values()];
   };
   const items: CodeViewItem<CommentNote>[] = entries.map((entry) => {
@@ -363,7 +474,7 @@ function CodeSurface({
         JSON.stringify([entry.version, collapsed.has(entry.id), notes]),
       ),
     };
-    const target = codeTarget(entry);
+    const target = codeTarget(entry, surfaceKey);
     return target.type === 'diff'
       ? {
           ...shared,
@@ -396,6 +507,7 @@ function CodeSurface({
       firstReviewEntryByPath.set(entry.review.path, entry.id);
   }
   const paddingBottom = fullHeight || footer ? 12 : 160;
+  const bare = disableFileHeader || compactHeight;
   const options: CodeViewReactOptions<CommentNote, undefined> = {
     preferredHighlighter: PIERRE_HIGHLIGHTER,
     theme: PIERRE_THEME,
@@ -404,6 +516,7 @@ function CodeSurface({
     diffStyle: preferences.diffStyle,
     diffIndicators: 'classic',
     hunkSeparators: 'line-info',
+    ...(expandable ? { loadDiffFiles: openHiddenLines } : {}),
     stickyHeaders: !disableFileHeader && !fullHeight,
     scrollWithAncestor: fullHeight,
     disableFileHeader: disableFileHeader || compactHeight,
@@ -419,23 +532,18 @@ function CodeSurface({
     onLineClick: (_, context) => setFocusedId(context.item.id),
     onLineNumberClick: (_, context) => setFocusedId(context.item.id),
     onPostRender: (host, _file, phase, context) => {
-      if (context.item.type === 'file' && phase !== 'unmount')
-        revealMatch(host);
+      if (phase === 'unmount') return;
+      if (context.item.type === 'file') revealMatch(host);
+      else if (expandable && context.type === 'diff')
+        reopenHiddenLines(context.item.fileDiff, context.instance);
     },
     lineHoverHighlight: 'number',
     unsafeCSS: `${compactThreads ? '[data-line-annotation]:has([data-file-thread-marker]) { margin-left: 0; }' : ''}${fileChangeBars(fileDiff)}${column ? PIERRE_CARD_CSS + PIERRE_CHANGES_HEADER_CSS : ''}${PIERRE_SURFACE_CSS}${commentDrafts === undefined ? '' : PIERRE_COMMENT_CSS}${disableFileHeader || compactHeight ? '[data-code] { padding-top: 0 !important; }' : PIERRE_HEADER_CSS}${disableFileHeader || compactHeight || column ? '' : PIERRE_INSET_CSS}${compactThreads ? PIERRE_FILE_CSS : ''}${compactHeight ? '[data-diffs-header], pre { border: 0; border-radius: 0; }' : ''}`,
-    ...(column
-      ? {
-          itemMetrics: {
-            lineHeight: 22,
-            diffHeaderHeight: 41,
-            paddingBottom: 1,
-          },
-        }
-      : {}),
-    ...(disableFileHeader || compactHeight
-      ? { itemMetrics: { paddingTop: 0 } }
-      : {}),
+    itemMetrics: {
+      ...(column && !bare ? COLUMN_METRICS : {}),
+      ...(bare ? { paddingTop: 0 } : {}),
+      ...CODE_SIZE_METRICS[preferences.codeSize],
+    },
     layout: {
       paddingTop: disableFileHeader || compactHeight ? 0 : 12,
       paddingBottom: compactHeight ? 0 : paddingBottom,
@@ -473,7 +581,44 @@ function CodeSurface({
       {collapseLabel}
     </Button>
   );
+  const whitespaceHidden = preferences.whitespace === 'hide';
+  const whitespaceLabel = whitespaceHidden
+    ? 'Show whitespace'
+    : 'Hide whitespace';
+  const toggleWhitespace = () =>
+    setPreference('whitespace', whitespaceHidden ? 'show' : 'hide');
+  const whitespaceControl =
+    expandable && column && !folded ? (
+      <Button size="sm" variant="ghost" onClick={toggleWhitespace}>
+        <PilcrowIcon aria-hidden="true" data-icon="inline-start" />
+        {whitespaceLabel}
+      </Button>
+    ) : null;
+  const whitespaceAction =
+    expandable && !column ? (
+      <BarAction
+        label={whitespaceLabel}
+        icon={PilcrowIcon}
+        iconOnly={!whitespaceHidden}
+        onClick={toggleWhitespace}
+      />
+    ) : null;
+  const headerActions = whitespaceAction ? (
+    <>
+      {givenHeaderActions}
+      {whitespaceAction}
+    </>
+  ) : (
+    givenHeaderActions
+  );
   const collapseControl = entries.length > 1 && !folded ? collapseButton : null;
+  const viewControls =
+    whitespaceControl || collapseControl ? (
+      <>
+        {whitespaceControl}
+        {collapseControl}
+      </>
+    ) : null;
   const paneFile =
     interaction.toolbarTarget !== undefined &&
     /^(file|review-file|review-change|change|branch):/.test(interaction.entry);
@@ -502,13 +647,17 @@ function CodeSurface({
         {headerActions}
       </>
     ) : (
-      (emptyActions ?? headerActions)
+      <>
+        {emptyActions ?? givenHeaderActions}
+        {whitespaceAction}
+      </>
     ));
   const renderHeader =
     header &&
     (() =>
       header({
         collapse: collapseControl,
+        whitespace: whitespaceControl,
         current: listed[focused]?.path,
         counts: lineCounts(entries),
         open: (path) => {
@@ -549,22 +698,42 @@ function CodeSurface({
         createPortal(paneActions, interaction.toolbarTarget)}
       {interaction.active && listed.length > 0 && (
         <CodeShortcuts
-          reviewEnabled={!interaction.entry.startsWith('walkthrough-step:')}
           next={() => focusEntry(Math.min(focused + 1, listed.length - 1))}
           previous={() => focusEntry(Math.max(focused - 1, 0))}
+          line={moveLine}
           review={() => {
-            if (focusedEntry?.review) onToggleReviewed(focusedEntry);
+            if (!focusedEntry?.review) return;
+            onToggleReviewed(focusedEntry);
+            speak(
+              writeBlock ??
+                `${focusedEntry.path} ${focusedEntry.review.reviewed ? 'is not reviewed' : 'is reviewed'}`,
+            );
           }}
           comment={() => {
             const lines = selection ? commentRange(selection.range) : null;
-            if (!selection || !lines || commentDrafts === undefined) return;
+            if (commentDrafts === undefined) return;
+            if (!selection || !lines) {
+              speak('Select a line first with N or P.');
+              return;
+            }
             const entry = entries.find((item) => item.id === selection.id);
             if (entry?.kind === 'file' && lines.side !== 'additions') return;
             folds.setCollapsed([selection.id], false);
             openComposer({ id: selection.id, ...lines });
+            if (cursor)
+              viewer.scrollTo({
+                type: 'line',
+                id: selection.id,
+                lineNumber: lines.end,
+                side: lines.side,
+                align: 'center',
+              });
           }}
         />
       )}
+      <p aria-live="polite" className="sr-only">
+        {spoken}
+      </p>
       {staleSelection && !folded && (
         <p
           role="status"
@@ -591,7 +760,7 @@ function CodeSurface({
           </div>
         )}
       {toolbar
-        ? toolbar(collapseControl)
+        ? toolbar(viewControls)
         : !column &&
           collapseControl && (
             <div className="flex shrink-0 justify-end px-3">
@@ -660,6 +829,7 @@ function CodeSurface({
                   align: 'start',
                 });
                 setFocusedId(arrived.id);
+                if (awaited?.focus) focusHeader(arrived.id);
               }
               const requested = interaction.fileTarget;
               const requestedEntry = requested
@@ -730,42 +900,26 @@ function CodeSurface({
           selectedLines={selection}
           onSelectedLinesChange={(next) => {
             setSelection(next);
+            setCursor(null);
             if (next) setFocusedId(next.id);
           }}
           renderAnnotation={(...[annotation]) => {
             const note = annotation.metadata;
-            const entry = entries.find(
-              (candidate) => candidate.id === composer?.id,
-            );
-            const composing = note.composing;
-            const diffSurface =
-              range?.kind === 'branch' ? 'branch-file' : 'change';
-            const surface: 'file' | 'branch-file' | 'change' = compactThreads
-              ? 'file'
-              : diffSurface;
-            const anchor =
-              composing && entry
-                ? {
-                    kind: 'lines' as const,
-                    surface,
-                    path: entry.path,
-                    ...composing,
-                    text:
-                      entry.kind === 'diff'
-                        ? diffLineText(entry.fileDiff, composing)
-                        : fileLineText(entry.contents, composing),
-                  }
-                : undefined;
             return (
               <CommentThread
                 owner={{ scope, context: gitContext }}
                 drafts={note.drafts}
-                anchor={anchor}
-                composing={composing !== undefined}
-                writing={writing}
-                onClose={() => {
-                  setComposer(null);
-                  setSelection(null);
+                boxes={note.boxes.flatMap((id) => boxes.get(id) ?? [])}
+                place={place}
+                onArrived={() =>
+                  setComposer(
+                    (current) => current && { ...current, arriving: false },
+                  )
+                }
+                onClose={closeBox}
+                onLeave={(id) => {
+                  const box = boxes.get(id);
+                  if (box) focusHeader(box.entry);
                 }}
                 className="mx-3 my-2 max-w-[min(100%,48rem)]"
               />
@@ -778,13 +932,14 @@ function CodeSurface({
             const actions = !paneFile && first ? headerActions : null;
             const leading = item.id === entries[0]?.id ? headerLeading : null;
             const stale = entry.review?.stale ? (
-              <span className="rounded-md bg-graph-4/15 px-1.5 py-0.5 font-sans text-2xs text-graph-4">
-                Changed since reviewed
-              </span>
+              <TruncatedText
+                className="rounded-md bg-graph-4/15 px-1.5 py-0.5 font-sans text-2xs text-graph-4"
+                text="Changed since reviewed"
+              />
             ) : null;
             if (column)
               return (
-                <span className="flex items-center gap-1.5">
+                <span className="flex min-w-0 items-center gap-1.5">
                   {stale}
                   <ChangeCounts counts={entryLineCounts(entry)} />
                 </span>
@@ -820,7 +975,14 @@ function CodeSurface({
                 : null;
             return (
               <span
-                className={cn('flex items-center', column ? 'gap-2' : 'gap-1')}
+                id={`${headers}-${item.id}`}
+                role="group"
+                aria-label={`${entry.path}, file ${listed.findIndex((file) => file.id === item.id) + 1} of ${listed.length}`}
+                tabIndex={-1}
+                className={cn(
+                  'flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  column ? 'gap-2' : 'gap-1',
+                )}
               >
                 {sectionStarts.has(item.id) && (
                   <span className="mr-2 border-r pr-2 font-sans text-xs font-medium">
@@ -854,9 +1016,28 @@ function CodeSurface({
   );
 }
 
+function commentSurface(compactThreads: boolean, range?: ReviewRange) {
+  if (compactThreads) return 'file' as const;
+  return range?.kind === 'branch'
+    ? ('branch-file' as const)
+    : ('change' as const);
+}
+
 const ICON_STATUSES = new Set(['added', 'deleted', 'modified', 'renamed']);
 
 const FOLLOW_SLACK = 8;
+
+const COLUMN_METRICS = {
+  lineHeight: 22,
+  diffHeaderHeight: 41,
+  paddingBottom: 1,
+};
+
+const CODE_SIZE_METRICS = {
+  small: { lineHeight: 20 },
+  default: {},
+  large: { lineHeight: 24 },
+};
 
 type ScrolledView = {
   getScrollTop(): number;
@@ -879,23 +1060,27 @@ const SCROLL_KEYS = new Set([
 export const CODE_GUTTERS = 'px-4 @2xl/pane:px-6';
 
 function CodeShortcuts({
-  reviewEnabled,
   next,
   previous,
+  line,
   review,
   comment,
 }: {
-  reviewEnabled: boolean;
   next: () => void;
   previous: () => void;
+  line: (by: 1 | -1, extend: boolean) => void;
   review: () => void;
   comment: () => void;
 }) {
   const options = { ignoreInputs: true };
   useHotkey(SHORTCUTS.nextFile, next, options);
   useHotkey(SHORTCUTS.previousFile, previous, options);
+  useHotkey(SHORTCUTS.nextLine, () => line(1, false), options);
+  useHotkey(SHORTCUTS.previousLine, () => line(-1, false), options);
+  useHotkey(SHORTCUTS.extendDown, () => line(1, true), options);
+  useHotkey(SHORTCUTS.extendUp, () => line(-1, true), options);
   useHotkey(SHORTCUTS.comment, comment, options);
-  return reviewEnabled ? <FileReviewShortcut review={review} /> : null;
+  return <FileReviewShortcut review={review} />;
 }
 
 function FileReviewShortcut({ review }: { review: () => void }) {

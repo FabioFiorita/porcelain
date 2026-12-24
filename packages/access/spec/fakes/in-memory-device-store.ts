@@ -8,6 +8,7 @@ export class InMemoryDeviceStore implements DeviceStore {
   private readonly devices = new Map<string, StoredDevice>();
   private readonly revocations = new Map<string, string>();
   private readonly sightings = new Map<string, Sighting>();
+  private readonly pushTokens = new Map<string, string | undefined>();
   private readonly trust = new Map<string, true | undefined>();
   private readonly management = new Map<string, true | undefined>();
   private readonly waysIn = new Map<string, true | undefined>();
@@ -16,6 +17,7 @@ export class InMemoryDeviceStore implements DeviceStore {
     this.devices.set(device.id, { ...device });
     this.revocations.delete(device.id);
     this.sightings.delete(device.id);
+    this.pushTokens.set(device.id, device.pushToken);
     this.trust.set(device.id, device.trusted || undefined);
     this.management.set(device.id, device.canManageSharing || undefined);
     this.waysIn.set(device.id, device.canEditWaysIn || undefined);
@@ -42,6 +44,7 @@ export class InMemoryDeviceStore implements DeviceStore {
   }): Effect.Effect<void> {
     return Effect.sync(() => {
       this.revocations.set(input.device.id, input.revokedAt);
+      this.pushTokens.delete(input.device.id);
     });
   }
 
@@ -51,6 +54,15 @@ export class InMemoryDeviceStore implements DeviceStore {
         lastSeenAt: input.device.lastSeenAt,
         lastSeenAddress: input.device.lastSeenAddress,
       });
+    });
+  }
+
+  recordPushToken(input: {
+    device: StoredDevice;
+    token: string | undefined;
+  }): Effect.Effect<void> {
+    return Effect.sync(() => {
+      this.pushTokens.set(input.device.id, input.token);
     });
   }
 
@@ -85,6 +97,7 @@ export class InMemoryDeviceStore implements DeviceStore {
     return {
       ...device,
       ...this.sightings.get(device.id),
+      pushToken: this.pushTokens.get(device.id),
       trusted: this.trust.get(device.id),
       canEditWaysIn: this.waysIn.get(device.id),
       canManageSharing: this.management.get(device.id),

@@ -50,6 +50,7 @@ export const pairingPlatform: AccessPlatformValue = {
 };
 import { type Remote } from '@porcelain/client/access/rules';
 import { REQUEST_TIMEOUT_MS } from '@/config/limits';
+import { browserAccess } from '@/shared/api/browser-access';
 import { browserTransport } from '@/shared/api/transport';
 import type { Transport } from '@porcelain/client/transport';
 import {
@@ -63,6 +64,8 @@ import {
   webSocket,
 } from '@/shared/adapters/live-socket';
 import { FileDrafts } from '@porcelain/client/files';
+import { forgetUnsentTexts } from '@porcelain/client/unsent';
+import { browserUnsentStorage } from './adapters/unsent-storage';
 import { BrowserCrypto } from '@effect/platform-browser';
 import {
   type Connection,
@@ -148,6 +151,8 @@ function localConnection({ inventory, principal }: BrowserSession): Connection {
     liveUpdates: sameOriginLiveUpdates(
       statusActivity,
       recordConnectionDiagnostic(inventory.environmentId),
+      () =>
+        browserAccess.pipe(Effect.map((access) => access.kind === 'paired')),
     ),
   });
   connection.atoms.addGlobalLayer(
@@ -183,12 +188,17 @@ const snapshots = WorktreeSnapshots.layer.pipe(
     Layer.succeed(WorktreeSnapshotStorage, worktreeSnapshotStorage),
   ),
 );
-const cleanup = Layer.effect(
-  WorkspaceSelectionCleanup,
-  Effect.map(WorktreeSnapshots, (store) => ({
-    forgetEnvironment: (environmentId) => store.remove(environmentId),
-  })),
-).pipe(Layer.provide(snapshots));
+const cleanup = forgetUnsentTexts(browserUnsentStorage).pipe(
+  Layer.provide(
+    Layer.effect(
+      WorkspaceSelectionCleanup,
+      Effect.map(WorktreeSnapshots, (store) => ({
+        forgetEnvironment: (environmentId) => store.remove(environmentId),
+      })),
+    ),
+  ),
+  Layer.provide(snapshots),
+);
 const services = Layer.mergeAll(
   stores,
   snapshots,

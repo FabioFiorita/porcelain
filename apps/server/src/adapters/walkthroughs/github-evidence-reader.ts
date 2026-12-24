@@ -189,7 +189,11 @@ export const githubEvidenceReaderLayer = (limits: Limits['git']) =>
             const remote =
               /^refs\/remotes\/([^/]+)\//.exec(baseRef)?.[1] ?? 'origin';
             const containing = yield* github
-              .list({ ...repository, account: account.value })
+              .list({
+                ...repository,
+                account: account.value,
+                branches: [pr.headRefName],
+              })
               .pipe(
                 Effect.flatMap(({ open }) => {
                   const own = open.find((pull) => pull.number === number);
@@ -234,13 +238,11 @@ export const githubEvidenceReaderLayer = (limits: Limits['git']) =>
                         containing.length > OTHER_PULLS_SHOWN
                           ? ` and ${containing.length - OTHER_PULLS_SHOWN} more`
                           : ''
-                      }`,
-                      text: `${containing
+                      }.`,
+                      text: `Merging ${containing
                         .slice(0, OTHER_PULLS_SHOWN)
-                        .map((other) => `#${other.number} is “${other.title}”.`)
-                        .join(
-                          ' ',
-                        )} Merging one of those brings all of this in too.`,
+                        .map((other) => `“${other.title}”`)
+                        .join(' or ')} brings all of this in too.`,
                     },
                   ];
             return { title: pr.title, body: pr.body, checks, assets, facts };

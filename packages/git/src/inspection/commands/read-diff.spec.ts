@@ -2,7 +2,13 @@ import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { Effect } from 'effect';
 import { NodeServices } from '@effect/platform-node';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import {
@@ -23,7 +29,13 @@ const git = (...args: string[]) =>
 const write = (path: string, content: string | Buffer) =>
   writeFileSync(join(checkout, path), content);
 
-const short = (revision: string) => git('rev-parse', '--short=7', revision);
+const objectId = (revision: string) => git('rev-parse', revision);
+
+const linkId = (target: string) =>
+  execFileSync('git', ['-C', checkout, 'hash-object', '--stdin'], {
+    encoding: 'utf8',
+    input: target,
+  }).trim();
 
 const session = (): Parameters<typeof readDiff>[0] => ({
   path: checkout,
@@ -78,7 +90,7 @@ describe('readDiff', () => {
       await run(readDiff(session(), change('unstaged', 'a.txt'), gitLimits)),
     ).toEqual({
       kind: 'text',
-      patch: `${modifiedPatch('a.txt', short('HEAD:a.txt'), git('hash-object', 'a.txt').slice(0, 7))}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
+      patch: `${modifiedPatch('a.txt', objectId('HEAD:a.txt'), git('hash-object', 'a.txt'))}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
     });
   });
 
@@ -90,7 +102,7 @@ describe('readDiff', () => {
       await run(readDiff(session(), change('staged', 'a.txt'), gitLimits)),
     ).toEqual({
       kind: 'text',
-      patch: `${modifiedPatch('a.txt', short('HEAD:a.txt'), short(':a.txt'))}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
+      patch: `${modifiedPatch('a.txt', objectId('HEAD:a.txt'), objectId(':a.txt'))}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
     });
   });
 
@@ -109,16 +121,37 @@ describe('readDiff', () => {
       await run(readDiff(session(), change('unstaged', 'a.txt'), gitLimits)),
     ).toEqual({
       kind: 'text',
-      patch: `${modifiedPatch('a.txt', short('HEAD:a.txt'), git('hash-object', 'a.txt').slice(0, 7))}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
+      patch: `${modifiedPatch('a.txt', objectId('HEAD:a.txt'), git('hash-object', 'a.txt'))}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
     });
   });
 
-  it('reports a binary change without a patch', async () => {
+  it('reads a file replaced by a link as one change, with both sides whole', async () => {
+    rmSync(join(checkout, 'a.txt'));
+    symlinkSync('gone/target', join(checkout, 'a.txt'));
+    const read = await run(
+      readDiff(
+        session(),
+        change('unstaged', 'a.txt', {
+          kind: 'type-changed',
+          newMode: '120000',
+        }),
+        gitLimits,
+      ),
+    );
+    expect(read).toEqual({
+      kind: 'text',
+      patch: `diff --git a/a.txt b/a.txt\nold mode 100644\nnew mode 120000\nindex ${objectId('HEAD:a.txt')}..${linkId('gone/target')}\n--- a/a.txt\n+++ b/a.txt\n@@ -1,3 +1 @@\n-one\n-two\n-three\n+gone/target\n\\ No newline at end of file\n`,
+    });
+  });
+
+  it('names the two versions of a binary file instead of a patch', async () => {
     write('a.txt', Buffer.from([0, 1, 2, 0]));
     expect(
       await run(readDiff(session(), change('unstaged', 'a.txt'), gitLimits)),
     ).toEqual({
       kind: 'binary',
+      oldObjectId: objectId('HEAD:a.txt'),
+      newObjectId: git('hash-object', 'a.txt'),
     });
   });
 
@@ -227,8 +260,8 @@ describe('readDiffs', () => {
     write('a.txt', 'one\nTWO\nthree\n');
     git('add', 'a.txt');
     write('a.txt', 'one\nTHREE\nthree\n');
-    const staged = short(':a.txt');
-    const worktree = git('hash-object', 'a.txt').slice(0, 7);
+    const staged = objectId(':a.txt');
+    const worktree = git('hash-object', 'a.txt');
     expect(
       await run(
         readDiffs(
@@ -244,7 +277,7 @@ describe('readDiffs', () => {
       },
       {
         kind: 'text',
-        patch: `${modifiedPatch('a.txt', short('HEAD:a.txt'), staged)}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
+        patch: `${modifiedPatch('a.txt', objectId('HEAD:a.txt'), staged)}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
       },
     ]);
   });
@@ -330,7 +363,7 @@ describe('readCommitDiffs', () => {
           'a.txt',
           {
             kind: 'text',
-            patch: `${modifiedPatch('a.txt', short(`${oid}^:a.txt`), short(`${oid}:a.txt`))}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
+            patch: `${modifiedPatch('a.txt', objectId(`${oid}^:a.txt`), objectId(`${oid}:a.txt`))}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`,
           },
         ],
       ]),
@@ -347,7 +380,7 @@ describe('readCommitDiffs', () => {
           'a.txt',
           {
             kind: 'text',
-            patch: `diff --git a/a.txt b/a.txt\nnew file mode 100644\nindex 0000000..${short(`${root}:a.txt`)}\n--- /dev/null\n+++ b/a.txt\n@@ -0,0 +1,3 @@\n+one\n+two\n+three\n`,
+            patch: `diff --git a/a.txt b/a.txt\nnew file mode 100644\nindex ${'0'.repeat(40)}..${objectId(`${root}:a.txt`)}\n--- /dev/null\n+++ b/a.txt\n@@ -0,0 +1,3 @@\n+one\n+two\n+three\n`,
           },
         ],
       ]),
@@ -465,6 +498,39 @@ describe('reading files the way their listing paired them', () => {
         ),
       ),
     ).toEqual(['a.txt', 'moved.txt']);
+  });
+
+  it('leaves out whitespace changes on request and says which files hold nothing else', async () => {
+    const spaced = 'spa"ced\té.txt';
+    write('b.txt', 'one\ntwo\n');
+    write(spaced, 'one two\n');
+    const base = commit('more files');
+    write('a.txt', '  one\n  TWO\nthree\n');
+    write('b.txt', '  one\n\ttwo\n');
+    write(spaced, 'one  two\n');
+    const files = ['a.txt', 'b.txt', spaced];
+    const unstaged = await run(
+      readDiffs(
+        session(),
+        files.map((path) => change('unstaged', path)),
+        gitLimits,
+        true,
+      ),
+    );
+    const tip = commit('indent');
+    const committed = await run(
+      readRangeDiffsEffect(checkout, base, tip, files, gitLimits, true),
+    );
+    const onlyWhitespace = { kind: 'omitted', reason: 'only-whitespace' };
+    expect(unstaged).toEqual([
+      {
+        kind: 'text',
+        patch: `${modifiedPatch('a.txt', objectId(`${base}:a.txt`), objectId('HEAD:a.txt'))}@@ -1,3 +1,3 @@\n   one\n-two\n+  TWO\n three\n`,
+      },
+      onlyWhitespace,
+      onlyWhitespace,
+    ]);
+    expect(files.map((path) => committed.get(path))).toEqual(unstaged);
   });
 });
 

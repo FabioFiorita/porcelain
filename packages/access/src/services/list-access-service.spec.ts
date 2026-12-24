@@ -1,5 +1,9 @@
 import { testClock } from '@porcelain/kernel/test-kit';
-import { PairingGrantStore, DeviceStore } from '@porcelain/access/ports';
+import {
+  AuthenticateDeviceOptions,
+  PairingGrantStore,
+  DeviceStore,
+} from '@porcelain/access/ports';
 import { Effect, Clock } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 import type {
@@ -46,6 +50,9 @@ async function setup() {
       Effect.provide(ListAccessService.layer),
       Effect.provideService(PairingGrantStore, grants),
       Effect.provideService(DeviceStore, devices),
+      Effect.provideService(AuthenticateDeviceOptions, {
+        unusedLifetimeMs: 90 * 24 * 60 * 60 * 1000,
+      }),
       Effect.provideService(
         Clock.Clock,
         await testClock('2026-09-23T10:05:00.000Z'),
@@ -127,21 +134,6 @@ describe('ListAccessService', () => {
     ]);
   });
 
-  it('says which devices had their route inferred from where they were last seen', async () => {
-    const { devices, service } = await setup();
-    devices.add(device('1', { routeInferred: true }));
-    devices.add(device('2', { routeInferred: false }));
-
-    expect(
-      Effect.runSync(service.execute()).devices.map(
-        ({ id, routeInferred }) => ({ id, routeInferred }),
-      ),
-    ).toEqual([
-      { id: '1', routeInferred: true },
-      { id: '2', routeInferred: undefined },
-    ]);
-  });
-
   it('says which devices and which pending links the owner trusts', async () => {
     const { devices, grants, service } = await setup();
     devices.add(device('1', { trusted: true }));
@@ -160,6 +152,22 @@ describe('ListAccessService', () => {
     expect(listing.grants.map(({ id, trusted }) => ({ id, trusted }))).toEqual([
       { id: '1', trusted: true },
       { id: '2', trusted: false },
+    ]);
+  });
+
+  it('marks a device left unused for its whole lifetime as ended', async () => {
+    const { devices, service } = await setup();
+    devices.add(device('1', { lastSeenAt: '2026-06-25T10:05:00.000Z' }));
+    devices.add(device('2'));
+
+    expect(
+      Effect.runSync(service.execute()).devices.map(({ id, lapsed }) => ({
+        id,
+        lapsed,
+      })),
+    ).toEqual([
+      { id: '1', lapsed: true },
+      { id: '2', lapsed: undefined },
     ]);
   });
 

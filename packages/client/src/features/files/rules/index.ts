@@ -9,6 +9,7 @@ export {
   type TreeAction,
 } from './tree-actions.ts';
 export { type FilesScope } from './scope.ts';
+export { fileStartNote } from './file-start-note.ts';
 export {
   createEntryErrorMessage,
   fileErrorMessage,
@@ -28,10 +29,15 @@ export {
 export {
   fileSearchMatches,
   quickOpenMatches,
+  quickOpenLine,
   quickOpenPath,
 } from './quick-open.ts';
 export { isImagePath, playableKind } from './image-path.ts';
-export { PREVIEW_BRIDGE_SCRIPT, previewLinkHref } from './preview-bridge.ts';
+export {
+  PREVIEW_BRIDGE_SCRIPT,
+  previewLinkHref,
+  previewScrollTop,
+} from './preview-bridge.ts';
 export {
   branchChangeMarks,
   branchChangeStatus,

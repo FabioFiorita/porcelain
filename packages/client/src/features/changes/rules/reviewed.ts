@@ -126,28 +126,6 @@ function unavailableCompletionText(paths: readonly string[]) {
   return `${unavailableReviewText(paths)} This stop stays open until every file can be marked reviewed.`;
 }
 
-export function completionPlan(entries: readonly ReviewableItem[]) {
-  const { files, report } = bulkMarkPlan(entries);
-  const unavailable = report.skipped
-    .filter((entry) => entry.reason === 'not-fingerprintable')
-    .map((entry) => entry.path);
-  return {
-    eligible: files.length,
-    unavailable,
-    blocked: unavailable.length > 0 && files.length === 0,
-    action:
-      unavailable.length === 0
-        ? undefined
-        : files.length > 0
-          ? 'Mark available files reviewed'
-          : 'Review unavailable',
-    explanation:
-      unavailable.length > 0
-        ? unavailableCompletionText(unavailable)
-        : undefined,
-  };
-}
-
 export function completionRefusal(
   report: BulkReviewReport,
 ): ReviewNotice | undefined {
@@ -185,7 +163,7 @@ export function markAllPlan(entries: readonly ReviewableItem[]) {
   const unmarking = eligible.length === 0 && reviewed.length > 0;
   const completeLabel =
     unavailable > 0
-      ? `${fingerprintable.length} reviewed · ${unavailable} unavailable`
+      ? `${fingerprintable.length} reviewed, ${unavailable} unavailable`
       : 'All reviewed';
   const settled =
     fingerprintable.length === 0

@@ -22,7 +22,7 @@ export class RemoveReviewedFilesService extends Context.Service<
       return {
         execute: Effect.fn('RemoveReviewedFilesService.execute')(function* (
           input: RemoveReviewedFilesInput,
-        ): Effect.fn.Return<RemoveReviewedFilesResult, never> {
+        ) {
           const { worktreeId, scope, branch } = input;
           const wanted = new Set(input.paths);
           const removed = (yield* reviewedFilesCapability.list({

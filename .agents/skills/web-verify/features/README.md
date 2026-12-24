@@ -6,7 +6,7 @@ Read [web verification](../SKILL.md) for lifecycle, pairing and failure injectio
 
 - From the repository root set `C=.agents/skills/web-verify/scripts/cli`; run `$C doctor`, then `$C start --browser-fixture`. Read its card and private `connection.json`. Set `REPO` to `fixtures.repositoryPath`, `HOME_DIR` to `fixtures.projectHome`, and `WEB` to `webUrl`.
 - Open the card’s `browser fixture` URL in a fresh browser context. For a map that starts unpaired, use plain `$C start` and open the web URL. Reloads keep the browser session.
-- The default recipe viewport is phone width, 414 × 896; use 1280 × 800 for desktop proof unless the map specifies another size. At phone width: `Toggle Sidebar` opens the navigator; `Review` or `Alt+Shift+R` opens the `Worktree review` sheet. Opening a document closes that sheet; reopen it for the next tree action. Actions that open no document leave it open, so do not click the covered Review button.
+- The default recipe viewport is phone width, 414 × 896; use 1280 × 800 for desktop proof unless the map specifies another size. At phone width: `Toggle Sidebar` opens the navigator; `Side panel` or `Alt+Shift+R` opens the `Worktree review` sheet. Opening a document closes that sheet; reopen it for the next tree action. Actions that open no document leave it open, so do not click the covered Review button.
 - At 1280px and wider the rail (navigation "Side panel" of toggle buttons) switches the docked panel; clicking its pressed button hides the panel, so choose a different view or use the keys. Without a `surface` selection the panel opens on Changes when the worktree has uncommitted or branch changes, and on Files when it has neither. Choose Files before using the tree. `Alt+1`, `Alt+2`, `Alt+3` open Files, Changes/Review and History (and the sheet at phone width). Explicit surface/document URL selections survive this default.
 - A map tagged (desktop) below, `shell: desktop` in `$C features`, needs `$C start --desktop` for desktop-mode views. Native bridge, menu and sheet proof requires desktop verification. Drafting maps need `$C start --coding-tool`.
 
@@ -22,6 +22,8 @@ Read [web verification](../SKILL.md) for lifecycle, pairing and failure injectio
 
 Each map has one short behavior paragraph, then three sections: How to get to it (user POV), Driving it with the surface harness, and Gotchas. Keep user paths, stable handles, required state, commands and observable proof. `apps/web/features.ts` names each map under its route with its tests, API endpoints and optional desktop shell tag for `pnpm features:check`; it is not evidence that a journey passed.
 
+When a map names a test for a journey, that test is the list of steps: read it for the control names and their order. Do the journey by hand when your change touches it, and check by hand what the map lists as not in the test. In a map, write only what no test does. When you delete a test, move the steps only it had back into the map.
+
 ## Evidence
 
 Use the [shared evidence reference](../../verify-core/evidence.md) for screenshots, readbacks, measurements and gaps.
@@ -30,7 +32,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 
 - [reviews.workspace-shell](reviews.workspace-shell.md) — Navigator pixel width, document menu and compact comparison controls.
 
-- [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Review tab, its Step documents and the Changes panel by step.
+- [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Walkthrough tab, its steps and the Changes panel by step.
 
 - [access.device-trust](access.device-trust.md) (desktop) — Trust grants, revocation and trusted pairing links.
 - [access.disconnect](access.disconnect.md) — Session disconnect, draft refusal and return to pairing.
@@ -57,9 +59,12 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [changes.branch-marks](changes.branch-marks.md) — Branch-scoped reviewed marks.
 - [changes.branch-read-more](changes.branch-read-more.md) — Diff pagination and retained content.
 - [changes.diff-recovery](changes.diff-recovery.md) — Changed-worktree recovery during diff loading.
+- [changes.image-versions](changes.image-versions.md) — A changed image before and after.
+- [changes.hidden-lines](changes.hidden-lines.md) — Opening the unmodified lines of a diff.
 - [changes.live-update](changes.live-update.md) — External writes, additions and removals.
 - [changes.many-diffs](changes.many-diffs.md) — Large change lists and complete diff loading.
 - [changes.review-branch](changes.review-branch.md) — Uncommitted and branch comparisons.
+- [changes.whitespace](changes.whitespace.md) — Hiding changes to spaces and tabs.
 - [files.create](files.create.md) — Create files and folders, cancel and validate names.
 - [files.duplicate](files.duplicate.md) — Duplicate files beside the original and open the copy.
 - [files.edit-conflict](files.edit-conflict.md) — Concurrent changes and conflict recovery.
@@ -75,6 +80,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [files.quick-open](files.quick-open.md) — Keyboard file search and opening.
 - [files.return](files.return.md) — Retained file reading and browsing position; explicit diff review.
 - [files.rename](files.rename.md) — Rename entries and preserve navigation.
+- [files.text-search](files.text-search.md) — Find text in every file and open one at the line.
 - [files.timeline](files.timeline.md) — Per-file history and commit navigation.
 - [files.trash](files.trash.md) — Trash confirmation, persistence and missing-path refusal.
 - [files.tree-expansion](files.tree-expansion.md) — Folder expansion, collapse and refresh.
@@ -102,16 +108,17 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [projects.remove](projects.remove.md) — Project removal and cancellation.
 - [projects.rename](projects.rename.md) — Project naming and persistence.
 - [projects.review-pull-request](projects.review-pull-request.md) — Open a project's pull request as a worktree from the project menu.
-- [preferences.reviews-git](preferences.reviews-git.md) — Changes & Git settings each computer keeps, the first import and the computer picker.
+- [preferences.reviews-git](preferences.reviews-git.md) — Changes & Git settings each computer keeps, their starting defaults and the computer picker.
 - [projects.search](projects.search.md) — Search, filters, checkout selection and deferred summaries.
 - [projects.worktree-actions](projects.worktree-actions.md) — Worktree branch switching and one-off deletion choices.
 - [projects.pull-request-document](projects.pull-request-document.md) — PR source links keep their checkout and computer; archive returns after cleanup.
 - [reviews.changed-file-menu](reviews.changed-file-menu.md) — File menus, marking and timeline.
 - [reviews.mark-all](reviews.mark-all.md) — Batch file marking and completion.
+- [reviews.by-keyboard](reviews.by-keyboard.md) — Files, lines, comments and panels without the mouse.
 - [reviews.mark-file](reviews.mark-file.md) — File marking, unmarking and changed content.
 - [reviews.open-to-side](reviews.open-to-side.md) — Open files and commits in the other document pane.
 - [reviews.reload-layout](reviews.reload-layout.md) — Reload and retained document layout.
-- [reviews.side-panel](reviews.side-panel.md) — The rail and its docked Files, Review and History panel.
+- [reviews.side-panel](reviews.side-panel.md) — The rail and its docked Files, Changes and History panel.
 - [reviews.supporting-files](reviews.supporting-files.md) — Keep tests, docs, data and assets after the code.
 - [reviews.split-shortcuts](reviews.split-shortcuts.md) — Split views and keyboard controls.
 

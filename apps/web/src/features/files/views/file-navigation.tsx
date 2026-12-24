@@ -2,7 +2,7 @@ import { useHotkeysEnabled } from '@/shared/hooks/use-hotkeys-enabled';
 import { Cause, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { GitStatusEntry } from '@pierre/trees';
-import { useHotkey } from '@tanstack/react-hotkeys';
+import { formatForDisplay, useHotkey } from '@tanstack/react-hotkeys';
 import {
   EyeOffIcon,
   FilePlusIcon,
@@ -10,6 +10,7 @@ import {
   ListChevronsUpDownIcon,
   PlusIcon,
   SearchIcon,
+  TextSearchIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -39,6 +40,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Kbd } from '@/components/ui/kbd';
 import { notify } from '@/shared/views/notify';
 import { changePath } from '@porcelain/client/changes/rules';
 import { useReviewOverview } from '@/features/changes/index';
@@ -87,6 +89,7 @@ import {
   entryTreeActions,
   type TreeAction,
 } from '@porcelain/client/files/rules';
+import { textSearchOperations } from '../overlays';
 import { FileTreeMenu } from './file-tree-menu';
 import { PinnedFiles } from './pinned-files';
 import { FileSectionHeader } from './file-section-header';
@@ -409,6 +412,24 @@ function ScopedFileNavigation({
             <SearchIcon />
           </InputGroupAddon>
         </InputGroup>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Find text in all files"
+                onClick={() => textSearchOperations.toggle()}
+              />
+            }
+          >
+            <TextSearchIcon className="text-muted-foreground" />
+          </TooltipTrigger>
+          <TooltipContent role="tooltip">
+            Find text in all files{' '}
+            <Kbd>{formatForDisplay(SHORTCUTS.findText)}</Kbd>
+          </TooltipContent>
+        </Tooltip>
       </div>
       {actionsTarget &&
         createPortal(
@@ -572,7 +593,6 @@ function ScopedFileNavigation({
                 (path) => kinds.get(path) ?? kinds.get(`${path}/`),
               )}
             </span>
-            <span aria-hidden="true">·</span>
             <Button
               variant="link"
               size="xs"

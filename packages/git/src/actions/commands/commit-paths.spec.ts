@@ -66,7 +66,6 @@ const runner: Runner = {
 const preview = (): Preview => ({
   headOid: head(),
   branch: 'refs/heads/main',
-  staged: true,
   trackedChanges: true,
   untrackedCount: 0,
 });
@@ -213,7 +212,6 @@ describe('commitPaths', () => {
       seen: {
         headOid: null,
         branch: 'refs/heads/main',
-        staged: false,
         trackedChanges: false,
         untrackedCount: 1,
       },

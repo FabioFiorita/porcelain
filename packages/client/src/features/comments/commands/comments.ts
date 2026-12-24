@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Cause, Effect } from 'effect';
 import { Atom, Reactivity } from 'effect/reactivity';
 import {
   MAX_COMMENT_LENGTH,
@@ -76,70 +76,84 @@ export function postReviewFailure(error: unknown): {
   };
 }
 
-export const commentCommands = Atom.family(
-  ({ connection, scope }: WorktreeSelection) => {
-    const runtime = clientRuntime(connection);
-    const worktreeId = scope.worktreeId;
-    const commentsKey = queryKeys.reviewSurface(
-      connection.environmentId,
-      scope,
-      ['comments'],
-    );
-    const key = { environmentId: connection.environmentId, worktreeId };
-    return {
-      preview: runtime.fn(
-        Effect.fn('Comments.preview')(function* (_: void, get: Atom.FnContext) {
-          const answer = yield* requestApi(connection, (api) =>
-            api.comments.previewCommentReview({ params: { worktreeId } }),
-          );
-          if (answer.kind === 'available') {
-            const open = new Set(
-              [...answer.inline, ...answer.general].map(({ id }) => id),
-            );
+export const reviewKey = ({ connection, scope }: WorktreeSelection) => ({
+  environmentId: connection.environmentId,
+  worktreeId: scope.worktreeId,
+});
+
+const previewReview = Atom.family((selection: WorktreeSelection) => {
+  const { connection, scope } = selection;
+  const worktreeId = scope.worktreeId;
+  const key = reviewKey(selection);
+  return clientRuntime(connection).fn(
+    Effect.fn('Comments.preview')(function* (_: void, get: Atom.FnContext) {
+      const answer = yield* requestApi(connection, (api) =>
+        api.comments.previewCommentReview({ params: { worktreeId } }),
+      );
+      if (answer.kind === 'available') {
+        const open = new Set(
+          [...answer.inline, ...answer.general].map(({ id }) => id),
+        );
+        get.set(
+          unconfirmedReview(key),
+          get(unconfirmedReview(key)).filter((id) => open.has(id)),
+        );
+      }
+      return answer;
+    }),
+  );
+});
+
+const publishReview = Atom.family((selection: WorktreeSelection) => {
+  const { connection, scope } = selection;
+  const worktreeId = scope.worktreeId;
+  const key = reviewKey(selection);
+  const commentsKey = queryKeys.reviewSurface(connection.environmentId, scope, [
+    'comments',
+  ]);
+  return clientRuntime(connection).fn(
+    Effect.fn('Comments.publish')(function* (
+      payload: PublishReviewRequest,
+      get: Atom.FnContext,
+    ) {
+      const answer = yield* requestApi(connection, (api) =>
+        api.comments.publishCommentReview({
+          params: { worktreeId },
+          payload,
+        }),
+      ).pipe(
+        Effect.tap(() => Reactivity.invalidate([commentsKey])),
+        Effect.tapCause((cause) =>
+          Effect.sync(() =>
             get.set(
               unconfirmedReview(key),
-              get(unconfirmedReview(key)).filter((id) => open.has(id)),
-            );
-          }
-          return answer;
-        }),
-      ),
-      publish: runtime.fn(
-        Effect.fn('Comments.publish')(function* (
-          payload: PublishReviewRequest,
-          get: Atom.FnContext,
-        ) {
-          const answer = yield* requestApi(connection, (api) =>
-            api.comments.publishCommentReview({
-              params: { worktreeId },
-              payload,
-            }),
-          ).pipe(
-            Effect.tap(() => Reactivity.invalidate([commentsKey])),
-            Effect.tapError((error) =>
-              Effect.sync(() =>
-                get.set(
-                  unconfirmedReview(key),
-                  postReviewFailure(error).message === REVIEW_MAY_HAVE_POSTED
-                    ? Object.keys(payload.bodies)
-                    : [],
-                ),
-              ),
+              postReviewFailure(Cause.squash(cause)).message ===
+                REVIEW_MAY_HAVE_POSTED
+                ? Object.keys(payload.bodies)
+                : [],
             ),
-            Effect.ensuring(
-              Reactivity.invalidate([
-                queryKeys.projectPullRequests(
-                  connection.environmentId,
-                  scope.projectId,
-                ),
-              ]),
+          ),
+        ),
+        Effect.ensuring(
+          Reactivity.invalidate([
+            queryKeys.projectPullRequests(
+              connection.environmentId,
+              scope.projectId,
             ),
-          );
-          get.set(keptReview(key), undefined);
-          get.set(unconfirmedReview(key), []);
-          return answer;
-        }),
-      ),
-    };
-  },
-);
+          ]),
+        ),
+      );
+      get.set(
+        keptReview({ ...key, pullRequest: payload.pullRequest }),
+        undefined,
+      );
+      get.set(unconfirmedReview(key), []);
+      return answer;
+    }),
+  );
+});
+
+export const commentCommands = (selection: WorktreeSelection) => ({
+  preview: previewReview(selection),
+  publish: publishReview(selection),
+});

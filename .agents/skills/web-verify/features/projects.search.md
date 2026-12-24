@@ -20,13 +20,13 @@ Preconditions: [surface baseline](README.md). Run at 1440 and 414 in light and d
 2. **Rows.** Select each row and check its exact address, with the computer prefix for a remote one. The current row has aria-current=page and a filled background, with no change of weight. Its accessible name and tooltip carry the full branch and path. Long branches shorten in the middle and long titles at the end.
 3. **PR.** Click the PR on the second line: its document opens and the selected worktree stays selected. Failed checks turn it red. Tab goes from the row to its PR.
 4. **Folding.** The whole heading is the button: its name changes between Collapse and Expand <project> · <computer>. This device keeps folded projects, the sidebar's width and whether it is hidden: reload and expect all three as they were left.
-5. **Search.** Search by branch, path, project, computer and PR number. Matches open folded projects for as long as the search lasts. ArrowDown and ArrowUp move to the first and last row. Escape clears the field and keeps it focused. Search and filters start empty after a reload.
+5. **Search.** Search by branch, path, project, computer and PR number. Matches open folded projects for as long as the search lasts. ArrowDown and ArrowUp move to the first and last row. From a row, heading or Show more, the arrows move one stop at a time, and ArrowUp from the first returns to the field. Escape clears the field and keeps it focused. Search and filters start empty after a reload.
 6. **Filter.** Tick computers and projects: options within a group add up, groups narrow each other. Nothing ticked shows No matching worktrees. A dot marks an active filter. With one computer chosen, the field reads Search on <computer> and section labels go. Clear filters keeps the search.
 7. **Project order.** Drag a heading, or use Move to top, Move up and Move down in Project actions. Reload and expect the same order.
 8. **Several computers.** Pair two computers with the same repository, one cloned over HTTPS and one over SSH. Expect one heading and two sections; open a row in each. Disconnect one and reload: its saved rows stay, disabled, and the footer names the offline computer.
 9. **Menus.** Right-click a worktree for its actions ([projects.worktree-actions](projects.worktree-actions.md)). Escape from Project actions returns focus to its button.
 
-Only rows on screen read Git status and checks: folded projects and rows behind Show more wait until they are shown.
+Only rows on screen read their uncommitted count and checks, and rows shown together share one count request: folded projects and rows behind Show more wait until they are shown.
 
 ## Archive a completed pull request
 
@@ -36,6 +36,6 @@ Automated coverage: projects-search.e2e.ts, projects-manage.e2e.ts, projects-ret
 
 ## Failed background reads
 
-A failed change-status, pull-request or inventory read adds nothing to the navigator: no toast, no sentence and no Read again. The row keeps the last value it showed. A worktree whose status was never read shows no trailing count; its context menu still offers Retry changes. When no inventory has ever loaded and nothing is listed, the navigator shows one line, Couldn’t reach Porcelain, with Try again. Write a file in a worktree, then answer its status reads (`GET /api/worktrees/<id>/git/status`) with 503 and write again: the count stays as it was and no dialog or status text appears; restore and write once more to see the new count. worktree-navigator.spec.ts covers keeping the last count when a later status read fails.
+A failed count, pull-request or inventory read adds nothing to the navigator: no toast, no sentence and no Read again. The row keeps the last value it showed. A worktree never counted shows no trailing count; its context menu still offers Retry changes. When no inventory has ever loaded and nothing is listed, the navigator shows one line, Couldn’t reach Porcelain, with Try again. Write a file in a worktree, then answer the count reads (`GET /api/change-counts`) with 503 and write again: the count stays as it was and no dialog or status text appears; restore and write once more to see the new count. worktree-navigator.spec.ts covers keeping the last count when a later count fails.
 
 For title proof, seed a ready walkthrough and a known PR in the disposable database, read `/api/inventory` back, then search by each title and by its branch. Retain a sidebar screenshot. Matching and aria labels keep the branch identity.

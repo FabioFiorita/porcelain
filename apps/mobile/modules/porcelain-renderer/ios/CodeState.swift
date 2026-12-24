@@ -8,6 +8,9 @@ final class CodeState {
   var tokens = RenderTokens()
   private(set) var gutterDigits = 1
   private(set) var lines: [CodeLine] = []
+  private(set) var widestCandidates: [CodeLine] = []
+  // Context lines in a diff keep an empty marker slot so their code lines up with the +/− rows.
+  private(set) var marked = false
   private(set) var selection: ReviewSelection?
   @ObservationIgnored private var anchor: CodeLocation?
   var wrap = true
@@ -25,6 +28,8 @@ final class CodeState {
       before.id == after.id && before.text == after.text && before.oldLine == after.oldLine && before.newLine == after.newLine && before.kind == after.kind
     }) { anchor = nil }
     lines = next
+    widestCandidates = CodeLine.widestCandidates(next)
+    marked = next.contains { $0.kind == "added" || $0.kind == "removed" }
     gutterDigits = String(lines.compactMap { max($0.oldLine ?? 0, $0.newLine ?? 0) }.max() ?? 1).count
   }
   // JavaScript owns the selection; clearing it also drops the anchor so the next tap cannot extend a finished range.

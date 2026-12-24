@@ -1,6 +1,5 @@
 import { Effect } from 'effect';
 import type { ActionFailure, ActionPlatform } from '../dtos/action-failure.ts';
-import { shortBranchName } from '../../shared/parsers/refs.ts';
 import type {
   GitActionExpectation,
   GitActionIntent,
@@ -8,6 +7,8 @@ import type {
 import type { GitActionSnapshot } from '../dtos/git-action-snapshot.ts';
 import { GitActionRejectedError } from '../../shared/errors/git-action-rejected-error.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
+import { whatMoved } from '../parsers/what-moved.ts';
+import { checkPushTarget } from './check-push-target.ts';
 import { checkStashCollisions } from './check-stash-collisions.ts';
 import { inspectActionConfig } from './inspect-action-config.ts';
 import { inspectActionRemote } from './inspect-action-remote.ts';
@@ -28,29 +29,31 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
       process,
       intent.action === 'commit',
     );
-    if (inProgress !== expected.inProgress)
-      return yield* new GitActionRejectedError({
-        reason: 'CHANGED_SINCE_LOOKED',
-      });
     const mergeHeadOid =
       inProgress === 'merge'
         ? yield* readOptionalActionOid(process, 'MERGE_HEAD')
         : null;
-    if (mergeHeadOid !== expected.mergeHeadOid)
-      return yield* new GitActionRejectedError({
-        reason: 'CHANGED_SINCE_LOOKED',
-      });
     yield* inspectActionConfig(process, intent.action);
     const headOid = yield* readOptionalActionOid(process, 'HEAD');
     const branch = yield* readActionBranch(process);
-    if (
-      headOid !== expected.headOid ||
-      (branch === null ? null : shortBranchName(branch)) !== expected.branch
-    )
+    const moved = whatMoved(
+      {
+        ...expected,
+        branch:
+          expected.branch === null ? null : `refs/heads/${expected.branch}`,
+      },
+      { headOid, branch, inProgress, mergeHeadOid },
+    );
+    if (moved)
       return yield* new GitActionRejectedError({
         reason: 'CHANGED_SINCE_LOOKED',
+        detail: moved,
       });
 
+    const pushPlan =
+      intent.action === 'push'
+        ? yield* checkPushTarget(process, intent, branch)
+        : undefined;
     const remote =
       intent.action === 'fetch' ||
       intent.action === 'pull' ||
@@ -60,9 +63,15 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
     const trackingOid = remote
       ? yield* readOptionalActionOid(process, remote.trackingRef)
       : null;
-    if (remote && trackingOid !== expected.upstreamOid)
+    if (
+      intent.action === 'push' &&
+      !intent.allowCreate &&
+      trackingOid !== expected.upstreamOid
+    )
       return yield* new GitActionRejectedError({
         reason: 'CHANGED_SINCE_LOOKED',
+        detail:
+          'The remote branch changed after you looked at it. Check what arrived, then push again.',
       });
 
     const stash =
@@ -74,11 +83,21 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
       stash
         ? yield* readActionStatus(process)
         : [];
+    if (intent.action === 'switch' && changes.length > 0)
+      return yield* new GitActionRejectedError({
+        reason: 'CHECKOUT_BUSY',
+        detail: 'Commit or stash local changes before switching branches.',
+      });
     if (
-      (intent.action === 'pull' || intent.action === 'switch') &&
+      intent.action === 'pull' &&
+      intent.strategy === 'rebase' &&
       changes.length > 0
     )
-      return yield* new GitActionRejectedError({ reason: 'CHECKOUT_BUSY' });
+      return yield* new GitActionRejectedError({
+        reason: 'CHECKOUT_BUSY',
+        detail:
+          'Commit or stash local changes first. A pull that rebases needs a clean worktree.',
+      });
     const stashLog = stash ? yield* readStashLog(process) : '';
     if (stash) {
       const objectType = yield* readActionCommand(process, [
@@ -91,11 +110,12 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
     }
     return {
       stashLog,
-      ...(remote ? { remote } : {}),
+      ...(remote
+        ? { remote: { ...remote, acceptedByGit: pushPlan?.acceptedByGit } }
+        : {}),
       preview: {
         headOid,
         branch,
-        staged: false,
         trackedChanges: changes.some((change) => change.scope !== 'untracked'),
         untrackedCount: changes.filter((change) => change.scope === 'untracked')
           .length,

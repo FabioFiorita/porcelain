@@ -12,7 +12,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 import { Fragment, useState, type ReactNode } from 'react';
-import { useAtomSet } from '@effect/atom-react';
+import { useAtomMount, useAtomSet } from '@effect/atom-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -39,6 +39,7 @@ import {
   ReviewsGitSettings,
 } from '@/features/preferences/index';
 import { useInventory } from '@/features/projects/index';
+import { desktopActions } from '@/shared/adapters/desktop';
 import { useDocumentTitle } from '@/shared/hooks/use-document-title';
 import { cn } from '@/shared/lib/utils';
 import { plainClick } from '@/shared/views/settings-section';
@@ -115,7 +116,7 @@ function SectionOutline({
 }) {
   if (sections.length < 2) return null;
   return (
-    <div className="my-0.5 ml-4.5 flex flex-col border-l">
+    <div className="my-0.5 ml-5.5 flex flex-col">
       {sections.map(({ id, title }) => (
         <a
           key={id}
@@ -127,8 +128,8 @@ function SectionOutline({
             onGo(id);
           }}
           className={cn(
-            '-ml-px flex h-6 min-w-0 items-center border-l border-transparent pr-2 pl-3 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30',
-            active === id && 'border-foreground text-foreground',
+            'flex h-6 min-w-0 items-center rounded-md px-2 text-xs text-muted-foreground outline-none hover:text-foreground-2 focus-visible:ring-2 focus-visible:ring-ring/30',
+            active === id && 'text-foreground hover:text-foreground',
           )}
         >
           <TruncatedText text={title} className="min-w-0" />
@@ -339,6 +340,15 @@ export function SettingsDialog({
         () => void navigate({ to: '/', replace: true }),
       );
   };
+  useAtomMount(
+    desktopActions((action) => {
+      if (
+        action === 'close-tab' &&
+        !document.querySelector('[data-slot=alert-dialog-content]')
+      )
+        leave();
+    }),
+  );
   return (
     <Dialog
       open

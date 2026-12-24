@@ -387,7 +387,9 @@ async function checkCiInputs(entry) {
     doNotFollow: { path: `node_modules|${productSource.source}` },
   };
   const browserSpecs = globSync('apps/web/spec/integration/*.test.tsx');
-  for (const [suite, { roots, files }] of Object.entries(entry.runtimeSuites)) {
+  for (const [suite, { roots, files = [] }] of Object.entries(
+    entry.runtimeSuites,
+  )) {
     const entries = roots.flatMap((pattern) => {
       const paths = globSync(pattern);
       strictEqual(paths.length > 0, true, `${suite} harness entry: ${pattern}`);
@@ -595,8 +597,10 @@ async function styleConfigFixture(entry) {
         [
           'src/fixture.ts',
           'spec/fixture.ts',
+          'public/first-paint.js',
           'features.ts',
           'vite.config.ts',
+          'bundle-budget.ts',
           'dev-pair.ts',
           'vitest.config.ts',
           'playwright.config.ts',
@@ -719,9 +723,9 @@ async function styleConfigFixture(entry) {
       strictEqual(checked.stdout, entry.stdout, output);
     if (entry.findings)
       deepStrictEqual(
-        [...checked.stdout.matchAll(/:\d+:\d+: error ([^:]+):/g)].map(
-          (match) => match[1],
-        ),
+        [...checked.stdout.matchAll(/:\d+:\d+: error ([^:]+):/g)]
+          .map((match) => match[1])
+          .toSorted((left, right) => left.localeCompare(right)),
         entry.findings,
         output,
       );
@@ -1051,8 +1055,36 @@ ${reuse.run}`;
     deepStrictEqual(workflow.env, {
       RELEASE_LANE:
         "${{ github.event_name == 'push' || github.base_ref == 'release' }}",
-      DIFF_BASE: '${{ github.event.pull_request.base.sha }}',
     });
+    const planner = workflow.jobs.affected;
+    strictEqual(
+      planner.steps.find((step) => step.id === 'base')?.run,
+      'sha=$(git rev-parse --verify HEAD^1)\necho "sha=$sha" >> "$GITHUB_OUTPUT"\n',
+    );
+    strictEqual(planner.outputs.base, '${{ steps.base.outputs.sha }}');
+    strictEqual(
+      planner.steps.find((step) => step.id === 'affected')?.env?.DIFF_BASE,
+      '${{ steps.base.outputs.sha }}',
+    );
+    for (const job of ['static', 'units']) {
+      strictEqual(
+        workflow.jobs[job].env?.DIFF_BASE,
+        '${{ needs.affected.outputs.base }}',
+        `${job}: compares with the commit the pull request is merged onto`,
+      );
+      ok(
+        !workflow.jobs[job].steps.some((step) => step.env?.DIFF_BASE),
+        `${job}: no step replaces the base the job compares with`,
+      );
+    }
+    for (const job of ['affected', 'static', 'units'])
+      strictEqual(
+        workflow.jobs[job].steps.find((step) =>
+          step.uses?.startsWith('actions/checkout@'),
+        )?.with?.ref,
+        undefined,
+        `${job}: the base is the merge commit's first parent, so the job checks out that merge commit`,
+      );
     deepStrictEqual(workflow.concurrency, {
       group:
         '${{ github.workflow }}-${{ github.event.pull_request.number || github.ref_name }}',

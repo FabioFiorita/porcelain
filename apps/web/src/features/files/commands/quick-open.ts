@@ -1,7 +1,8 @@
+import { quickOpenLine } from '@porcelain/client/files/rules';
 import { useQuickOpenQuery } from '../store';
 
 export function useQuickOpenActions(
-  onOpen: (path: string) => void,
+  onOpen: (path: string, line?: number) => void,
   overlay: { toggle: () => void; close: () => void },
 ) {
   const { query, setQuery } = useQuickOpenQuery();
@@ -12,7 +13,7 @@ export function useQuickOpenActions(
     select: (path: string) => {
       overlay.close();
       setQuery('');
-      onOpen(path);
+      onOpen(path, quickOpenLine(query));
     },
   };
 }

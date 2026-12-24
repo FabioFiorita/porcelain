@@ -24,7 +24,7 @@ export function PullRequestReadState({
     pull: AvailablePullRequest,
     page: Pick<
       ReturnType<typeof usePullRequestPage>,
-      'problem' | 'reading' | 'refresh'
+      'problem' | 'reading' | 'refresh' | 'reviewable'
     >,
   ) => ReactNode;
 }) {
