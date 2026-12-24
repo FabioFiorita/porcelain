@@ -1,24 +1,26 @@
 import { useAtomValue } from '@effect/atom-react';
 import { openPullRequestCount } from '@porcelain/client/projects';
 import type { RuntimeConnection } from '@porcelain/client/transport';
-import { SidebarMenuItem } from '@/components/ui/sidebar';
+import { SidebarMenu, SidebarMenuItem } from '@/components/ui/sidebar';
 import { reviewPullRequestDialog, type ProjectTarget } from '../overlays';
 
 export function NavigatorPullRequestsRow({
   connection,
   target,
   environmentName,
+  ownList,
 }: {
   connection: RuntimeConnection;
   target: ProjectTarget;
   environmentName: string;
+  ownList: boolean;
 }) {
   const count = useAtomValue(
     openPullRequestCount({ connection, projectId: target.project.id }),
   );
   if (count === 0) return null;
   const total = count.toLocaleString('en-US');
-  return (
+  const row = (
     <SidebarMenuItem>
       <button
         type="button"
@@ -36,4 +38,5 @@ export function NavigatorPullRequestsRow({
       </button>
     </SidebarMenuItem>
   );
+  return ownList ? <SidebarMenu>{row}</SidebarMenu> : row;
 }

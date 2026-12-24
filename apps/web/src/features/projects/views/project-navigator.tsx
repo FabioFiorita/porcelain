@@ -316,7 +316,10 @@ export function ProjectNavigator({
       />
     );
   };
-  const pullRequestsRow = (source: (typeof allProjects)[number]) =>
+  const pullRequestsRow = (
+    source: (typeof allProjects)[number],
+    ownList: boolean,
+  ) =>
     query.trim().length === 0 &&
     source.project.available && (
       <NavigatorPullRequestsRow
@@ -326,6 +329,7 @@ export function ProjectNavigator({
           remote: remoteId(source.connection.environmentId),
         }}
         environmentName={source.environmentName}
+        ownList={ownList}
       />
     );
   return (
@@ -580,7 +584,8 @@ export function ProjectNavigator({
                                     : undefined,
                                 }),
                               )}
-                              {sections.length > 1 && pullRequestsRow(source)}
+                              {sections.length > 1 &&
+                                pullRequestsRow(source, false)}
                             </SidebarMenu>
                           )
                         );
@@ -602,11 +607,9 @@ export function ProjectNavigator({
                           </SidebarMenuItem>
                         </SidebarMenu>
                       )}
-                      {sections.length === 1 && rows[0] && (
-                        <SidebarMenu>
-                          {pullRequestsRow(rows[0].source)}
-                        </SidebarMenu>
-                      )}
+                      {sections.length === 1 &&
+                        rows[0] &&
+                        pullRequestsRow(rows[0].source, true)}
                       {rows.length === 0 &&
                         missing.length === 0 &&
                         !loading && (
