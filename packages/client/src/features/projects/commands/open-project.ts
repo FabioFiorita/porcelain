@@ -1,8 +1,9 @@
-import { Effect } from 'effect';
-import { Atom } from 'effect/reactivity';
+import { Effect, Option } from 'effect';
+import { AsyncResult, Atom } from 'effect/reactivity';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
 import type { ConnectionError } from '../../../shared/api/connection-error.ts';
 import type { RegisterProjectResponse } from '@porcelain/contracts/projects';
+import { readInventory } from '../queries/inventory.ts';
 import { reconnectProject, registerProject } from './projects.ts';
 
 type WorktreeTarget = {
@@ -22,7 +23,7 @@ export const openProject = Atom.family((connection: RuntimeConnection) =>
           path: string,
         ) => void;
         readonly remote: string | null;
-        readonly complete: () => void;
+        readonly complete: (added: RegisterProjectResponse | undefined) => void;
         readonly select: (
           target: WorktreeTarget,
         ) => Effect.Effect<void, ConnectionError>;
@@ -31,6 +32,9 @@ export const openProject = Atom.family((connection: RuntimeConnection) =>
     ) =>
       Effect.gen(function* () {
         const path = input.path.trim();
+        const known = Option.getOrUndefined(
+          AsyncResult.value(get(readInventory(connection))),
+        )?.projects.map((project) => project.id);
         const project = input.reconnectProjectId
           ? yield* get.setResult(reconnectProject(connection), {
               path,
@@ -48,7 +52,9 @@ export const openProject = Atom.family((connection: RuntimeConnection) =>
             projectId: project.id,
             worktreeId: worktree.id,
           });
-        input.complete();
+        input.complete(
+          !known || known.includes(project.id) ? undefined : project,
+        );
       }),
   ),
 );

@@ -100,6 +100,12 @@ test('the Open project button opens the chosen Git repository through the native
 
   await app.answerPicker({ canceled: false, filePaths: [desktop.repository] });
   await page.waitForURL((url) => url.pathname !== '/');
+  const question = page.getByRole('dialog', {
+    name: 'Who starts a Walkthrough for desktop-smoke?',
+    exact: true,
+  });
+  await question.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(question).toHaveCount(0);
   const review = page.getByRole('tab', { name: 'Walkthrough', exact: true });
   await expect(review).toBeVisible();
   const project = page

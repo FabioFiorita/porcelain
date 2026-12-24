@@ -4,13 +4,23 @@ import { DesktopHost } from '@/shared/adapters/desktop';
 import type { WorktreeTarget } from '../rules/worktree-target';
 import { projectFolder } from '../store';
 import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
-import { openProjectDialog } from '../overlays';
+import { openProjectDialog, walkthroughSettingsDialog } from '../overlays';
 import type { RegisterProjectResponse } from '@porcelain/contracts/projects';
 import { openProject } from '@porcelain/client/projects';
 import { ConnectionError } from '@porcelain/client/transport';
 import { type Connection } from '@/shared/workspace/connection';
 
 type Opened = (target: WorktreeTarget) => Promise<void>;
+
+function askWhoStartsWalkthroughs(
+  added: RegisterProjectResponse | undefined,
+  remote: string | null,
+) {
+  if (added)
+    void walkthroughSettingsDialog.open({
+      payload: { project: added, remote, added: true },
+    });
+}
 
 export function useOpenProject(
   connection: Connection,
@@ -31,9 +41,10 @@ export function useOpenProject(
       remote,
       recover,
       ...(reconnectProjectId ? { reconnectProjectId } : {}),
-      complete: () => {
+      complete: (added) => {
         setFolder(undefined);
         close();
+        askWhoStartsWalkthroughs(added, remote);
       },
       select: (target) =>
         Effect.tryPromise({
@@ -73,7 +84,7 @@ const pickProject = Atom.family((connection: Connection) =>
           void openProjectDialog.open({
             payload: { remote: null, project, path },
           }),
-        complete: () => undefined,
+        complete: (added) => askWhoStartsWalkthroughs(added, null),
         select: (target) =>
           Effect.tryPromise({
             try: () => selectWorktree(target),
