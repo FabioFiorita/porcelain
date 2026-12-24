@@ -33,27 +33,35 @@ export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
           (input: ReadWorktreeStatusInput) =>
             admittedRead(
               input.worktreeId,
-              statusReads.run(input.worktreeId, () =>
-                settleGitFailures(
-                  Effect.gen(function* () {
-                    const { checkout, limits } = yield* open(input.worktreeId);
-                    const status = yield* readCheckoutStatus(checkout, limits);
-                    return {
-                      statusToken: status.statusToken,
-                      headOid: status.headOid ?? undefined,
-                      inProgress: status.inProgress ?? undefined,
-                      mergeHeadOid: status.mergeHeadOid ?? undefined,
-                      branch: status.branch && {
-                        name: status.branch.name ?? undefined,
-                        upstream: status.branch.upstream ?? undefined,
-                        ahead: status.branch.ahead,
-                        behind: status.branch.behind,
-                      },
-                      changes: status.changes.map(fromGitChange),
-                      omittedChanges: status.omittedChanges,
-                    };
-                  }).pipe(provideGit),
-                ),
+              statusReads.run(
+                JSON.stringify([input.worktreeId, input.paths ?? []]),
+                () =>
+                  settleGitFailures(
+                    Effect.gen(function* () {
+                      const { checkout, limits } = yield* open(
+                        input.worktreeId,
+                      );
+                      const status = yield* readCheckoutStatus(
+                        checkout,
+                        limits,
+                        input.paths,
+                      );
+                      return {
+                        statusToken: status.statusToken,
+                        headOid: status.headOid ?? undefined,
+                        inProgress: status.inProgress ?? undefined,
+                        mergeHeadOid: status.mergeHeadOid ?? undefined,
+                        branch: status.branch && {
+                          name: status.branch.name ?? undefined,
+                          upstream: status.branch.upstream ?? undefined,
+                          ahead: status.branch.ahead,
+                          behind: status.branch.behind,
+                        },
+                        changes: status.changes.map(fromGitChange),
+                        omittedChanges: status.omittedChanges,
+                      };
+                    }).pipe(provideGit),
+                  ),
               ),
             ),
         ),

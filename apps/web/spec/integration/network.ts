@@ -320,6 +320,11 @@ export function createFetchGate(filePath: string) {
           (init?.method ?? 'GET') === 'GET' &&
           url.pathname.endsWith('/reviewed'),
       ),
+    holdNextMark: () =>
+      holdNextFetch(
+        (url, init) =>
+          init?.method === 'PUT' && url.pathname.endsWith('/reviewed-bulk'),
+      ),
     holdNextWriterSettings: () =>
       holdNextFetch(
         (url, init) =>

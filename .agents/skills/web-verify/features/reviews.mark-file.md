@@ -21,4 +21,4 @@ Read marks after each toggle; reload after marking preserves Unmark README.md as
 ## Gotchas
 
 - Press lowercase r outside text fields; Escape a composer first. It targets the focused pane/document/entry; J/K, line clicks and header toggles move the entry.
-- Pending writes disable controls. Wait for diff load after toolbar; leave README unmarked afterward.
+- A mark shows before the server answers; read the server for the saved state. Wait for diff load after toolbar; leave README unmarked afterward.

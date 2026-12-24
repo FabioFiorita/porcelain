@@ -3,6 +3,7 @@ import type { CommitFile } from './commit-history.ts';
 
 export type BranchRangeRequest = {
   base?: string;
+  paths?: readonly string[];
 };
 
 export type BranchFile = CommitFile & {

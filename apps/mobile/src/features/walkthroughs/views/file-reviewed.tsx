@@ -26,7 +26,7 @@ export function FileReviewed({
         reviewed ? `Unmark ${path} reviewed` : `Mark ${path} reviewed`
       }
       tone={reviewed ? 'add' : 'muted'}
-      disabled={marking.disabled}
+      disabled={marking.blocked}
       onPress={() => marking.toggle(items)}
     />
   );

@@ -18,6 +18,13 @@ type Look<A, E> = (
 type Change<A, E> = (
   worktree: ListedWorktree,
 ) => Effect.Effect<A, E, WorktreeRead | WorktreeWrite>;
+type PreparedChange = <Prepared, A, E, F>(
+  worktreeId: string,
+  prepare: Look<Prepared, E>,
+  commit: (prepared: Prepared) => Effect.Effect<A, F>,
+  committed: (value: A) => Effect.Effect<void>,
+  options?: { requireAvailableProject?: boolean },
+) => Effect.Effect<A, E | F | WorktreeAccessFailure>;
 
 export class WorktreeAccess extends Context.Service<
   WorktreeAccess,
@@ -53,15 +60,12 @@ export class WorktreeAccess extends Context.Service<
       mode: 'read' | 'write',
       operation: Look<A, E>,
     ) => Effect.Effect<A, E | WorktreeAccessFailure>;
-    readonly transaction: <Prepared, A, E, F>(
+    readonly reviewedMarks: <A, E>(
       worktreeId: string,
-      prepare: (
-        worktree: ListedWorktree,
-      ) => Effect.Effect<Prepared, E, WorktreeRead>,
-      commit: (prepared: Prepared) => Effect.Effect<A, F>,
-      committed: (value: A) => Effect.Effect<void>,
-      options?: { requireAvailableProject?: boolean },
-    ) => Effect.Effect<A, E | F | WorktreeAccessFailure>;
+      operation: Look<A, E>,
+    ) => Effect.Effect<A, E | WorktreeAccessFailure>;
+    readonly changeReviewedMarks: PreparedChange;
+    readonly transaction: PreparedChange;
   }
 >()('@porcelain/server/WorktreeAccess') {
   static readonly layer = Layer.effect(
@@ -193,34 +197,30 @@ export class WorktreeAccess extends Context.Service<
               { requireAvailableProject: false },
             );
       }
-      function transaction<Prepared, A, E, F>(
-        worktreeId: string,
-        prepare: (
-          worktree: ListedWorktree,
-        ) => Effect.Effect<Prepared, E, WorktreeRead>,
-        commit: (prepared: Prepared) => Effect.Effect<A, F>,
-        committed: (value: A) => Effect.Effect<void>,
-        options: { requireAvailableProject?: boolean } = {},
-      ): Effect.Effect<A, E | F | WorktreeAccessFailure> {
-        return Effect.gen(function* () {
-          const worktree = yield* checkWorktree.execute({
-            worktreeId,
-            requireAvailableProject: options.requireAvailableProject ?? false,
-          });
-          return yield* lanes.transaction(
-            keys.reviews(worktree),
-            () =>
-              Effect.flatMap(consistency.execute({ worktree }), () =>
-                withReadLease(worktree.id, prepare(worktree)),
-              ),
-            (prepared) =>
-              Effect.flatMap(consistency.execute({ worktree }), () =>
-                commit(prepared),
-              ),
-            committed,
-          );
-        });
+      function reviewedMarks<A, E>(worktreeId: string, operation: Look<A, E>) {
+        return look(worktreeId, keys.reviewedMarks, operation);
       }
+      const preparedChange =
+        (lane: (worktree: ListedWorktree) => string): PreparedChange =>
+        (worktreeId, prepare, commit, committed, options = {}) =>
+          Effect.gen(function* () {
+            const worktree = yield* checkWorktree.execute({
+              worktreeId,
+              requireAvailableProject: options.requireAvailableProject ?? false,
+            });
+            return yield* lanes.transaction(
+              lane(worktree),
+              () =>
+                Effect.flatMap(consistency.execute({ worktree }), () =>
+                  withReadLease(worktree.id, prepare(worktree)),
+                ),
+              (prepared) =>
+                Effect.flatMap(consistency.execute({ worktree }), () =>
+                  commit(prepared),
+                ),
+              committed,
+            );
+          });
       return {
         read,
         write,
@@ -229,7 +229,9 @@ export class WorktreeAccess extends Context.Service<
         checkRemote,
         exclusive,
         reviews,
-        transaction,
+        reviewedMarks,
+        changeReviewedMarks: preparedChange(keys.reviewedMarks),
+        transaction: preparedChange(keys.reviews),
       };
     }),
   );
