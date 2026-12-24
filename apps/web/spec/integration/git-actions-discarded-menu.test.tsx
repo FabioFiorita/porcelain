@@ -46,7 +46,9 @@ test('one Escape closes the Git menu while the chosen action shows its explanati
   reviewLayout.focus(trigger);
   await userEvent.keyboard('{Enter}');
   await expect
-    .element(app.getByRole('tooltip', { name: 'Commit selected files' }))
+    .element(
+      app.getByRole('tooltip', { name: 'Commit selected files', exact: true }),
+    )
     .toBeVisible();
   await userEvent.keyboard('{Escape}');
   await expect.element(app.getByRole('menu')).not.toBeInTheDocument();
