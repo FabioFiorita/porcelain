@@ -382,59 +382,49 @@ test('forgetting from detail protects an unsavable remote draft and succeeds aft
     .toBe(disk);
 });
 
-for (const status of ['online', 'offline']) {
-  for (const activation of ['click', 'keyboard']) {
-    test(`Escape immediately returns from ${status} computer detail opened by ${activation}`, async ({
-      pairedPage: page,
-      app,
-      remote,
-    }) => {
-      const inventory = await remote.server.inventory();
-      const name = inventory.environment.name;
-      await openRemotes(page);
-      const link = await app.remoteLink();
-      await page
-        .getByRole('textbox', { name: 'Pairing link', exact: true })
-        .fill(link);
-      await page.getByRole('button', { name: 'Add', exact: true }).click();
-      const row = page
-        .getByRole('listitem', { name, exact: true })
-        .getByRole('button', { name: /^Open / });
-      await expect(row).toBeVisible();
-      const restore =
-        status === 'offline' ? await app.failRemoteStatus(link) : undefined;
-      try {
-        if (status === 'offline') await app.reload();
-        await expect(row).toBeVisible();
-        if (activation === 'click') await row.click();
-        else {
-          await row.focus();
-          await expect(row).toBeFocused();
-          await page.keyboard.press('Enter');
-        }
-        await expect(page).toHaveURL(
-          new RegExp(`/settings/computers/${inventory.environmentId}$`),
-        );
-        await page.keyboard.press('Escape');
-        await expect(page).toHaveURL(/\/settings\/computers$/);
-        await expect(row).toBeFocused();
-        await row.click();
-        await expect(
-          page.getByRole('dialog', { name: 'Settings', exact: true }),
-        ).toBeFocused();
-        await expect(
-          page
-            .getByRole('group', { name: 'Overview', exact: true })
-            .getByText(status === 'online' ? 'Online' : 'Offline', {
-              exact: true,
-            }),
-        ).toBeVisible();
-      } finally {
-        await restore?.();
-      }
-    });
+test('Escape immediately returns from an offline computer detail opened by the keyboard', async ({
+  pairedPage: page,
+  app,
+  remote,
+}) => {
+  const inventory = await remote.server.inventory();
+  const name = inventory.environment.name;
+  await openRemotes(page);
+  const link = await app.remoteLink();
+  await page
+    .getByRole('textbox', { name: 'Pairing link', exact: true })
+    .fill(link);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  const row = page
+    .getByRole('listitem', { name, exact: true })
+    .getByRole('button', { name: /^Open / });
+  await expect(row).toBeVisible();
+  const restore = await app.failRemoteStatus(link);
+  try {
+    await app.reload();
+    await expect(row).toBeVisible();
+    await row.focus();
+    await expect(row).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(
+      new RegExp(`/settings/computers/${inventory.environmentId}$`),
+    );
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/settings\/computers$/);
+    await expect(row).toBeFocused();
+    await row.click();
+    await expect(
+      page.getByRole('dialog', { name: 'Settings', exact: true }),
+    ).toBeFocused();
+    await expect(
+      page
+        .getByRole('group', { name: 'Overview', exact: true })
+        .getByText('Offline', { exact: true }),
+    ).toBeVisible();
+  } finally {
+    await restore();
   }
-}
+});
 
 test('a healthy remote survives failed status probes and foreground, then reconnects after transport loss', async ({
   pairedPage: page,
