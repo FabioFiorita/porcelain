@@ -18,7 +18,7 @@ test('a changed image shows before and after, uncommitted and in its commit', as
   const version = (name: string) =>
     app.page.getByRole('img', { name: `${name}: logo.svg`, exact: true });
   await expect
-    .element(app.page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(app.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toBeVisible();
   await app.navigate(`${app.location().split('?')[0]}?entry=all-changes`);
   await expect
