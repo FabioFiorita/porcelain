@@ -111,7 +111,7 @@ export function usePostReview(
 
 export function useRemoveComment(owner: CommentOwner, commentId: string) {
   const target = { ...ownerSelection(owner), commentId };
-  const { pending, failure } = useAtomValue(commentRemoval(target));
+  const { gone, failure } = useAtomValue(commentRemoval(target));
   const remove = useAtomSet(removeComment(target));
-  return { failure, waiting: pending, remove: () => remove(undefined) };
+  return { failure, gone, remove: () => remove(undefined) };
 }

@@ -23,6 +23,7 @@ function DraftCard({
   const remove = useRemoveComment(workspace, comment.id);
   const blocked = useWritesBlocked(workspace.connection.environmentId);
   const published = comment.publication.status === 'published';
+  if (remove.gone) return null;
   return (
     <Card padding={2} gap={1}>
       <Box className="min-h-8 flex-row items-center" gap={2}>
@@ -61,7 +62,6 @@ function DraftCard({
             size="sm"
             accessibilityLabel="Delete comment"
             disabled={blocked}
-            pending={remove.pending}
             onPress={() => void remove.remove()}
           />
         ) : null}

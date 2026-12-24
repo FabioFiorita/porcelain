@@ -41,7 +41,7 @@ const empty = {
   markdown: '',
 };
 
-it('marks only the comment being deleted as pending, and explains why it stayed', async () => {
+it('hides only the comment being deleted, and brings it back with the reason when it stayed', async () => {
   const answer = Effect.runSync(Deferred.make<Response>());
   const { connection, registry } = create((target, init) =>
     init?.method === 'DELETE' && target.endsWith('/first')
@@ -55,10 +55,11 @@ it('marks only the comment being deleted as pending, and explains why it stayed'
   try {
     registry.set(removeComment(first), undefined);
     await expect
-      .poll(() => registry.get(commentRemoval(first)).pending)
+      .poll(() => registry.get(commentRemoval(first)).gone)
       .toBe(true);
     expect(registry.get(commentRemoval(second))).toEqual({
       pending: false,
+      gone: false,
       failure: undefined,
     });
     Effect.runSync(
@@ -78,6 +79,7 @@ it('marks only the comment being deleted as pending, and explains why it stayed'
       .poll(() => registry.get(commentRemoval(first)))
       .toEqual({
         pending: false,
+        gone: false,
         failure: 'This comment was already deleted.',
       });
     expect(registry.get(commentRemoval(second)).failure).toBeUndefined();
