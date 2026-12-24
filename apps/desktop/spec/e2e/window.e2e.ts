@@ -365,6 +365,60 @@ test('Quit still completes when the renderer never answers the draft check', asy
   await app.quit();
 });
 
+test('a page that crashes comes back at the same place, and quitting does not ask about edits it lost', async ({
+  desktop,
+}) => {
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  const place = page.url();
+  await answerQuitQuestion(app, 0);
+  await app.electron.evaluate(({ BrowserWindow }) => {
+    const view = BrowserWindow.getAllWindows()[0];
+    if (view === undefined) throw new Error('The app window is missing');
+    view.webContents.forcefullyCrashRenderer();
+  });
+  await expect
+    .poll(
+      () => app.output.join('').split('Porcelain: renderer ready').length - 1,
+      { timeout: 15_000 },
+    )
+    .toBe(3);
+  expect(
+    await app.electron.evaluate(({ BrowserWindow }) => {
+      const contents = BrowserWindow.getAllWindows()[0]?.webContents;
+      return { crashed: contents?.isCrashed(), url: contents?.getURL() };
+    }),
+  ).toEqual({ crashed: false, url: place });
+  await app.quit();
+  expect(app.output.join('')).not.toContain(QUIT_QUESTION_MARKER);
+  expect(
+    await readFile(join(desktop.profile, 'logs', 'server.log'), 'utf8'),
+  ).toContain('Porcelain: the page stopped (');
+});
+
+test('a server that stops offers to restart Porcelain', async ({ desktop }) => {
+  const app = await desktop.launch();
+  await app.window();
+  await expect
+    .poll(() => app.output.join(''))
+    .toContain('Porcelain: renderer ready');
+  await app.electron.evaluate(({ app, dialog }) => {
+    dialog.showMessageBoxSync = (options: unknown) => {
+      process.stderr.write(`Porcelain e2e: ${JSON.stringify(options)}\n`);
+      return 0;
+    };
+    app.relaunch = () => {
+      process.stderr.write('Porcelain e2e: relaunched\n');
+    };
+  });
+  process.kill((await app.server()).pid, 'SIGKILL');
+  await app.exited;
+  const output = app.output.join('');
+  expect(output).toContain('"buttons":["Restart Porcelain","Quit"]');
+  expect(output).toContain('Porcelain e2e: relaunched');
+});
+
 test('the app serves its window from a private loopback server that refuses other callers and keeps its credential from the renderer', async ({
   desktop,
 }) => {
