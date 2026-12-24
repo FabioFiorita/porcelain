@@ -353,6 +353,46 @@ it.effect(
     }),
 );
 
+it.effect(
+  'gives an action its whole time limit from when it starts, not from when it was queued',
+  () =>
+    Effect.gen(function* () {
+      const test = yield* fixture();
+      const ahead = yield* Deferred.make<void>();
+      try {
+        const busy = yield* Effect.forkChild(
+          test.lanes.run('git-actions:repo', 'write', () =>
+            Deferred.await(ahead),
+          ),
+          { startImmediately: true },
+        );
+        const running = yield* Effect.forkChild(test.useCase.execute(input), {
+          startImmediately: true,
+        });
+        yield* TestClock.adjust(900);
+        yield* Deferred.succeed(ahead, undefined);
+        yield* Fiber.await(busy);
+        yield* Deferred.await(test.started);
+        yield* TestClock.adjust(900);
+        expect((yield* test.receipts.read({ requestId }))?.state).toBe(
+          'running',
+        );
+        const expiring = yield* Effect.forkChild(TestClock.adjust(200));
+        yield* Deferred.await(test.aborted);
+        yield* Deferred.succeed(test.cleanup, undefined);
+        yield* Fiber.join(expiring);
+        yield* Fiber.await(running);
+        expect(yield* test.receipts.read({ requestId })).toMatchObject({
+          state: 'interrupted',
+          reason: 'DEADLINE_EXCEEDED',
+        });
+      } finally {
+        yield* Deferred.succeed(test.cleanup, undefined);
+        yield* test.lanes.close();
+      }
+    }),
+);
+
 describe.each(['Receiving objects: 50%', 'Receiving objects: 100%'])(
   '%s',
   (line) => {

@@ -6,8 +6,10 @@ import {
 } from '@porcelain/changes/services';
 import {
   type BeginGitActionInput,
+  type GitActionOutcome,
   type GitActionReceipt,
 } from '@porcelain/git-actions/models';
+import { rewritesFiles } from '@porcelain/git-actions/rules';
 import {
   ReadQueuedGitActionService,
   BeginGitActionService,
@@ -23,6 +25,12 @@ import { RunGitActionUseCaseOptions } from '../../ports/run-git-action-use-case-
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
+
+const DEADLINE_EXCEEDED: GitActionOutcome = {
+  state: 'interrupted',
+  reason: 'DEADLINE_EXCEEDED',
+  refreshRequired: true,
+};
 
 export class RunQueuedGitActionUseCase extends Context.Service<
   RunQueuedGitActionUseCase,
@@ -108,8 +116,12 @@ export class RunQueuedGitActionUseCase extends Context.Service<
         const { requestId, acceptedAt } = input;
         yield* Effect.uninterruptibleMask((restore) =>
           restore(
-            access
-              .write(receipt.worktreeId, () =>
+            access.gitAction(
+              receipt.worktreeId,
+              {
+                rewritesFiles: rewritesFiles(receipt.intent.action),
+              },
+              () =>
                 Effect.uninterruptibleMask((restoreWrite) =>
                   Effect.gen(function* () {
                     const begun = yield* beginAction.execute({
@@ -120,7 +132,7 @@ export class RunQueuedGitActionUseCase extends Context.Service<
                       return;
                     }
                     const { run } = begun;
-                    const ran = yield* restoreWrite(
+                    const outcome = yield* restoreWrite(
                       Effect.gen(function* () {
                         const status =
                           run.target.kind === 'unchecked'
@@ -137,7 +149,7 @@ export class RunQueuedGitActionUseCase extends Context.Service<
                                 comparisons: status.changes,
                                 paths: run.target.paths,
                               })).changes;
-                        return yield* runAction.execute({
+                        const ran = yield* runAction.execute({
                           run,
                           changes,
                           omittedChanges: status?.omittedChanges ?? 0,
@@ -153,17 +165,22 @@ export class RunQueuedGitActionUseCase extends Context.Service<
                                 );
                             }),
                         });
-                      }),
+                        return ran.outcome;
+                      }).pipe(
+                        Effect.timeoutOrElse({
+                          duration: options.deadlineMs,
+                          orElse: () => Effect.succeed(DEADLINE_EXCEEDED),
+                        }),
+                      ),
                     );
                     yield* finishAction
-                      .execute({ requestId, outcome: ran.outcome })
+                      .execute({ requestId, outcome })
                       .pipe(Effect.orDie);
                   }).pipe(
                     Effect.catchCause((cause) => interrupt(input, cause)),
                   ),
                 ),
-              )
-              .pipe(Effect.timeout(options.deadlineMs)),
+            ),
           ).pipe(Effect.catchCause((cause) => interruptAdmitted(input, cause))),
         );
       });

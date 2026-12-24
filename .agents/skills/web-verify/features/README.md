@@ -78,6 +78,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [files.quick-open](files.quick-open.md) — Keyboard file search and opening.
 - [files.return](files.return.md) — Retained file reading and browsing position; explicit diff review.
 - [files.rename](files.rename.md) — Rename entries and preserve navigation.
+- [files.text-search](files.text-search.md) — Find text in every file and open one at the line.
 - [files.timeline](files.timeline.md) — Per-file history and commit navigation.
 - [files.trash](files.trash.md) — Trash confirmation, persistence and missing-path refusal.
 - [files.tree-expansion](files.tree-expansion.md) — Folder expansion, collapse and refresh.
