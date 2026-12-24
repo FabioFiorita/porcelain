@@ -189,7 +189,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           const runs = yield* sql<{
             id: string;
             pullRequestNumber: number | null;
-          }>`SELECT id, json_extract(payload, '$.run.pullRequestNumber') AS pull_request_number FROM walkthrough_runs WHERE worktree_id = ${worktreeId}`;
+          }>`SELECT id, json_extract(payload, '$.run.pullRequestNumber') AS pull_request_number FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND status <> 'running'`;
           const ids = runs
             .filter(
               (run) =>

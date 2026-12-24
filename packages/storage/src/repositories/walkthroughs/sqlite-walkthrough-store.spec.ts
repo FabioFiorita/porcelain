@@ -679,6 +679,8 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
     await runtime.runPromise(store.accept(on('next', 'default', 1101)));
     await runtime.runPromise(store.accept(on('local', 'default', undefined)));
     await runtime.runPromise(store.accept(on('elsewhere', 'feature', 1093)));
+    await runtime.runPromise(store.accept(on('writing', 'default', 1094)));
+    await runtime.runPromise(store.claim('writing'));
     await runtime.runPromise(
       store.addMessage({
         id: 'question',
@@ -704,6 +706,7 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
     expect(await remaining('next')).toBe('next');
     expect(await remaining('local')).toBe('local');
     expect(await remaining('elsewhere')).toBe('elsewhere');
+    expect(await remaining('writing')).toBe('writing');
     expect(
       await runtime.runPromise(
         store.deleteClosedPullRequestRuns('default', [1101]),
