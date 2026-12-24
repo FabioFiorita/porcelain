@@ -23,7 +23,7 @@ test('document tabs use one Tab stop per pane and activate on demand', async ({
 
   const left = page.getByRole('region', { name: 'Left pane', exact: true });
   const right = page.getByRole('region', { name: 'Right pane', exact: true });
-  const review = left.getByRole('tab', { name: 'Review', exact: true });
+  const review = left.getByRole('tab', { name: 'Walkthrough', exact: true });
   const readme = left.getByRole('tab', { name: repo.readme.path, exact: true });
   const leftSecond = left.getByRole('tab', { name: 'second.txt', exact: true });
   const rightSecond = right.getByRole('tab', {
@@ -79,11 +79,11 @@ test('document tabs use one Tab stop per pane and activate on demand', async ({
   await page.keyboard.press('Alt+w');
   await expect(right).not.toBeAttached();
   await expect(
-    page.getByRole('tab', { name: 'Review', exact: true }),
+    page.getByRole('tab', { name: 'Walkthrough', exact: true }),
   ).toBeFocused();
 });
 
-test('Alt+W keeps the permanent Review tab active beside a file', async ({
+test('Alt+W keeps the permanent Walkthrough tab active beside a file', async ({
   pairedPage: page,
   app,
   repo,
@@ -95,7 +95,7 @@ test('Alt+W keeps the permanent Review tab active beside a file', async ({
   });
   const file = tabs.getByRole('tab', { name: repo.readme.path, exact: true });
   await expect(file).toHaveAttribute('aria-selected', 'true');
-  const permanent = tabs.getByRole('tab', { name: 'Review', exact: true });
+  const permanent = tabs.getByRole('tab', { name: 'Walkthrough', exact: true });
   await permanent.click();
   await expect
     .poll(() => new URLSearchParams(app.address().query).get('entry'))
@@ -139,17 +139,17 @@ test('closed tabs come back in place, and Close others comes back in one step', 
   await page
     .getByRole('menuitem', { name: 'Close others', exact: true })
     .click();
-  await expect(tabs).toHaveText(['Review', 'second.txt']);
+  await expect(tabs).toHaveText(['Walkthrough', 'second.txt']);
   await tab('second.txt').click({ button: 'right' });
   await page.getByRole('menuitem', { name: /^Reopen closed tab/ }).click();
-  await expect(tabs).toHaveText(['Review', ...paths]);
+  await expect(tabs).toHaveText(['Walkthrough', ...paths]);
   await expect(tab('third.txt')).toBeFocused();
 
   await tab('second.txt').click();
   await page.keyboard.press('Alt+w');
-  await expect(tabs).toHaveText(['Review', 'first.txt', 'third.txt']);
+  await expect(tabs).toHaveText(['Walkthrough', 'first.txt', 'third.txt']);
   await page.keyboard.press('Alt+Shift+t');
-  await expect(tabs).toHaveText(['Review', ...paths]);
+  await expect(tabs).toHaveText(['Walkthrough', ...paths]);
   await expect(tab('second.txt')).toHaveAttribute('aria-selected', 'true');
   await tab('second.txt').click({ button: 'right' });
   await expect(
@@ -158,7 +158,7 @@ test('closed tabs come back in place, and Close others comes back in one step', 
 });
 
 for (const entry of ['handoff', 'walkthrough']) {
-  test(`an old ${entry} link lands on the one Review tab`, async ({
+  test(`an old ${entry} link lands on the one Walkthrough tab`, async ({
     pairedPage: page,
     app,
   }) => {
@@ -167,9 +167,9 @@ for (const entry of ['handoff', 'walkthrough']) {
       name: 'Open documents',
       exact: true,
     });
-    await expect(tabs.getByRole('tab')).toHaveText(['Review']);
+    await expect(tabs.getByRole('tab')).toHaveText(['Walkthrough']);
     await expect(
-      tabs.getByRole('tab', { name: 'Review', exact: true }),
+      tabs.getByRole('tab', { name: 'Walkthrough', exact: true }),
     ).toHaveAttribute('aria-selected', 'true');
     await expect
       .poll(() => new URLSearchParams(app.address().query).get('entry'))

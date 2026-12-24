@@ -78,7 +78,7 @@ describe('parseTabLayout', () => {
     ]);
   });
 
-  it('restores a saved Changes and Walkthrough pair as one Review tab', () => {
+  it('restores a saved Changes and Walkthrough pair as one Walkthrough tab', () => {
     expect(
       parseTabLayout({
         panes: [
@@ -285,7 +285,7 @@ describe('session tab activation order', () => {
   });
 });
 
-it('closing a file returns to the Review tab', () => {
+it('closing a file returns to the Walkthrough tab', () => {
   const before = primaryPane({ tabs: ['file:notes.md'], pinned: [] });
   expect(
     neighbourAfterClose(

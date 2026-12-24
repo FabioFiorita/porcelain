@@ -5,8 +5,6 @@ import { porcelainApi } from '../shared/http-api.ts';
 import { httpFailure } from '../shared/http-failure.ts';
 import { worktreeFailures } from '../shared/worktree-failures.ts';
 import { gitReadFailures } from '../shared/git-read-failures.ts';
-import { textReadFailures } from '../files/failures.ts';
-import { InvalidLineRangeError } from '@porcelain/kernel/errors';
 import {
   BranchBaseNotFoundError,
   CommitNotFoundError,
@@ -27,8 +25,6 @@ import {
 import {
   readChangeDiffsRequestSchema,
   readChangeDiffsResponseSchema,
-  readChangeLinesQuerySchema,
-  readChangeLinesResponseSchema,
   changesPayloadSchema,
 } from './changes.ts';
 import {
@@ -147,23 +143,6 @@ export class ChangesApi extends porcelainApi.add(
               message: 'Invalid request',
             }),
             httpFailure(IncompleteDiffReadError, 'UnprocessableEntity'),
-          ],
-        },
-      ),
-      HttpApiEndpoint.get(
-        'readChangeLines',
-        '/api/worktrees/:worktreeId/changes/lines',
-        {
-          disableCodecs: true,
-          params: worktreeParamsSchema,
-          query: readChangeLinesQuerySchema.fields,
-          success: readChangeLinesResponseSchema,
-          error: [
-            environmentUnavailable,
-            ...textReadFailures,
-            httpFailure(InvalidLineRangeError, 'BadRequest', {
-              message: 'Invalid request',
-            }),
           ],
         },
       ),

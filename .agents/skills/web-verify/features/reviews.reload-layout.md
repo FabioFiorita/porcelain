@@ -29,7 +29,7 @@ printf '# Notes\n' > "$REPO/notes.md"
 4. Right-click tab `/README.md/`, then click menuitem `Pin`
    Expect: button "Unpin README.md" (the README.md tab now reads "README.md Unpin README.md" and sits first); no "Close README.md".
 5. Click button `Side panel`, then click tab `Changes`, then click button `All changes`
-   Expect: the sheet closes; tab "All changes" selected after "Review"; heading "2 uncommitted changes", buttons "Collapse README.md" and "Collapse notes.md". URL carries `entry=all-changes`.
+   Expect: the sheet closes; tab "All changes" selected after "Walkthrough"; heading "2 uncommitted changes", buttons "Collapse README.md" and "Collapse notes.md". URL carries `entry=all-changes`.
 6. Click button `Collapse README.md`
    Expect: button "Expand README.md" (aria-expanded false).
 7. Navigate to `<path and query of the URL step 6 printed>` (the reload)

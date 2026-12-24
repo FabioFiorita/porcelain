@@ -403,9 +403,9 @@ it('lists every reason the pull request cannot merge and which of them hold the 
   expect(readiness).toMatchObject({
     tone: 'failed',
     label:
-      'Not ready to merge: 2 checks failing, 1 check running, review required, 1 call open',
+      'Not ready to merge: 2 checks failing, 1 check running, review required, 1 decision open',
     waitsFor:
-      'Merge waits for: 2 checks failing, 1 check running, review required, 1 call open.',
+      'Merge waits for: 2 checks failing, 1 check running, review required, 1 decision open.',
   });
 });
 
@@ -506,7 +506,7 @@ it('names the open calls and a Walkthrough written for another commit', () => {
       baseBranch: 'main',
       review: { headOid: head, undecidedCallStep: 1, undecidedCalls: 2 },
     }).label,
-  ).toBe('Not ready to merge: 2 calls open');
+  ).toBe('Not ready to merge: 2 decisions open');
   expect(
     mergeReadiness({
       status: pull([]),
@@ -530,8 +530,8 @@ it('holds Merge while a call is decided against what the change does, until a ne
     }),
   ).toMatchObject({
     tone: 'waiting',
-    label: 'Not ready to merge: 1 call needs a new commit',
-    waitsFor: 'Merge waits for: 1 call needs a new commit.',
+    label: 'Not ready to merge: 1 decision needs a new commit',
+    waitsFor: 'Merge waits for: 1 decision needs a new commit.',
   });
   expect(buttonBlock(live, { ...decided, callsNeedingCommit: [2] })).toBe(
     'Your call in step 2 needs a new commit.',
@@ -547,7 +547,7 @@ it('holds Merge while a call is decided against what the change does, until a ne
         callsNeedingCommit: [2, 3],
       },
     }).waitsFor,
-  ).toBe('Merge waits for: 1 call open, 2 calls need a new commit.');
+  ).toBe('Merge waits for: 1 decision open, 2 decisions need a new commit.');
   const moved = {
     ...decided,
     headOid: 'b'.repeat(40),
@@ -602,7 +602,7 @@ it('stands behind the merge rule at the top of the Walkthrough, with the pull re
       review: { headOid: head, undecidedCallStep: 1, undecidedCalls: 1 },
     }),
   ).toEqual({
-    label: 'Not ready to merge: draft, 1 check failing, 1 call open',
+    label: 'Not ready to merge: draft, 1 check failing, 1 decision open',
     icon: 'failed',
     quiet: false,
     pullState: 'Draft',
@@ -626,7 +626,7 @@ it('stands behind the merge rule at the top of the Walkthrough, with the pull re
 it('counts only open calls when there is no pull request or its status cannot be read', () => {
   const calls = { headOid: head, undecidedCallStep: 2, undecidedCalls: 2 };
   expect(walkthroughStanding({ pull: undefined, review: calls })).toEqual({
-    label: '2 calls open',
+    label: '2 decisions open',
     icon: 'none',
     quiet: false,
     pullState: undefined,
@@ -636,7 +636,7 @@ it('counts only open calls when there is no pull request or its status cannot be
       pull: { status: undefined, statusUnread: true, detail },
       review: calls,
     }),
-  ).toMatchObject({ label: '2 calls open', pullState: 'Open' });
+  ).toMatchObject({ label: '2 decisions open', pullState: 'Open' });
   expect(walkthroughStanding({ pull: undefined, review: decided })).toBe(
     undefined,
   );
@@ -655,9 +655,9 @@ it('holds the Merge button for every merge rule reason, reviews included', () =>
   expect(
     mergeButtonReason(
       'Decide the call first.',
-      'Merge waits for: 1 call open.',
+      'Merge waits for: 1 decision open.',
     ),
-  ).toBe('Merge waits for: 1 call open.');
+  ).toBe('Merge waits for: 1 decision open.');
   expect(mergeButtonReason('Decide the call first.', undefined)).toBe(
     'Decide the call first.',
   );

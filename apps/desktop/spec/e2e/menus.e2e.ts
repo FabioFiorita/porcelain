@@ -66,7 +66,7 @@ test('Close Tab closes tabs and Settings but never the window, and Reopen Closed
   await appRequest(page, 'POST', '/api/projects', { path: desktop.repository });
   await page.reload();
   const tab = (name: string) => page.getByRole('tab', { name, exact: true });
-  await expect(tab('Review')).toBeVisible();
+  await expect(tab('Walkthrough')).toBeVisible();
   for (const file of files) {
     await page.keyboard.press('ControlOrMeta+p');
     await page
@@ -93,7 +93,7 @@ test('Close Tab closes tabs and Settings but never the window, and Reopen Closed
   await app.clickMenu('close-tab');
   await expect(tab('first.txt')).toBeHidden();
   await app.clickMenu('close-tab');
-  await expect(tab('Review')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab('Walkthrough')).toHaveAttribute('aria-selected', 'true');
   await app.clickMenu('reopen-tab');
   await expect(tab('first.txt')).toHaveAttribute('aria-selected', 'true');
   expect(app.electron.windows()).toHaveLength(1);

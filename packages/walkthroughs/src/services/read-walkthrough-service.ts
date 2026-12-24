@@ -7,7 +7,6 @@ import type {
   WalkthroughRun,
   WalkthroughFreshness,
 } from '../models/walkthrough.ts';
-import { capturedExcerpt } from '../rules/captured-excerpt.ts';
 
 export class ReadWalkthroughService extends Context.Service<
   ReadWalkthroughService,
@@ -15,17 +14,11 @@ export class ReadWalkthroughService extends Context.Service<
     readonly execute: (input: {
       worktreeId: string;
       worktreePath: string;
-      excerptRunId?: string | undefined;
-      excerptStep?: number | undefined;
-      excerptBlock?: number | undefined;
-      excerptNode?: string | undefined;
     }) => Effect.Effect<
       {
         walkthrough: WalkthroughRun | undefined;
         attempt: WalkthroughRun | undefined;
         freshness: WalkthroughFreshness;
-        capturedPatch?: string;
-        capturedRunId?: string;
       },
       GitIoFailure,
       WorktreeRead
@@ -50,29 +43,6 @@ export class ReadWalkthroughService extends Context.Service<
                   (run) => run.branch === head.branch,
                 );
           const walkthrough = ready ?? latest;
-          if (input.excerptStep !== undefined) {
-            const job =
-              walkthrough !== undefined && walkthrough.id === input.excerptRunId
-                ? yield* store.readJob(walkthrough.id)
-                : undefined;
-            const capturedPatch =
-              job === undefined
-                ? undefined
-                : capturedExcerpt(
-                    job,
-                    input.excerptStep,
-                    input.excerptBlock,
-                    input.excerptNode,
-                  );
-            return {
-              walkthrough: undefined,
-              attempt: undefined,
-              freshness: 'unknown' as const,
-              ...(capturedPatch === undefined || job === undefined
-                ? {}
-                : { capturedPatch, capturedRunId: job.run.id }),
-            };
-          }
           const identity =
             walkthrough === undefined
               ? undefined

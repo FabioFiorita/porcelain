@@ -111,7 +111,10 @@ test('Back returns from a file to Review at a bare empty-worktree URL', async ({
   if (!main) throw new Error('The fixture has no main worktree');
   const workspace = `/${project.id}/${main.id}`;
   const route = await render.route(workspace);
-  const review = route.page.getByRole('tab', { name: 'Review', exact: true });
+  const review = route.page.getByRole('tab', {
+    name: 'Walkthrough',
+    exact: true,
+  });
   const notes = route.page.getByText('Notes in a clean worktree', {
     exact: true,
   });
@@ -155,7 +158,10 @@ test.for(['single pane', 'split panes'] as const)(
       ? route.page.getByRole('region', { name: 'Left pane', exact: true })
       : route.page;
     const notes = primary.getByRole('tab', { name: 'notes.md', exact: true });
-    const review = route.page.getByRole('tab', { name: 'Review', exact: true });
+    const review = route.page.getByRole('tab', {
+      name: 'Walkthrough',
+      exact: true,
+    });
     const readme = route.page
       .getByRole('region', { name: 'Right pane', exact: true })
       .getByRole('tab', { name: 'README.md', exact: true });
@@ -240,7 +246,7 @@ test('the old All changes link lands on Review over a saved file tab', async ({
     `/${project.id}/${worktree.id}?entry=walkthrough-changes`,
   );
   await expect
-    .element(route.page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(route.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toHaveAttribute('aria-selected', 'true');
   await expect
     .element(route.page.getByRole('tab', { name: 'README.md', exact: true }))
@@ -276,7 +282,7 @@ test('an old Walkthrough entry for the right pane keeps that pane on its own doc
     .element(right.getByRole('tab', { name: 'notes.txt', exact: true }))
     .toHaveAttribute('aria-selected', 'true');
   await expect
-    .element(right.getByRole('tab', { name: 'Review', exact: true }))
+    .element(right.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .not.toBeInTheDocument();
   await route.navigate(
     `/${project.id}/${worktree.id}?entry=review&side=walkthrough`,
@@ -290,10 +296,10 @@ test('an old Walkthrough entry for the right pane keeps that pane on its own doc
     .element(right.getByRole('tab', { name: 'notes.txt', exact: true }))
     .toHaveAttribute('aria-selected', 'true');
   await expect
-    .element(right.getByRole('tab', { name: 'Review', exact: true }))
+    .element(right.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .not.toBeInTheDocument();
   await expect
-    .element(route.page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(route.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toHaveAttribute('aria-selected', 'true');
 });
 
@@ -313,7 +319,7 @@ test('each document panel is labelled by its own tab as the keyboard switches ta
   );
   const screen = route.page;
   for (const [name, keys] of [
-    ['Review', '{Alt>}{ArrowLeft}{/Alt}'],
+    ['Walkthrough', '{Alt>}{ArrowLeft}{/Alt}'],
     ['notes.md', '{Alt>}{ArrowLeft}{/Alt}'],
     ['README.md', '{Alt>}{ArrowLeft}{/Alt}'],
   ] as const) {

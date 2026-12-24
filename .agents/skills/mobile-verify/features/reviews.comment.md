@@ -23,12 +23,12 @@ api:
 
 # reviews.comment
 
-One draft comment in a native sheet: a new one on a Walkthrough step, a diagram node, a file or a range of lines, or an existing draft to edit or delete. Its title names the anchor ("Step · …", "<node> · …", the path, or "<path> · lines 3–5"). Drafts stay on the connected computer until [Publish review](reviews.publish-comments.md) posts or copies them.
+One draft comment in a native sheet: a new one on a Walkthrough step, a file or a range of lines, or an existing draft to edit or delete. Its title names the anchor ("Step · …", the path, or "<path> · lines 3–5"). Drafts stay on the connected computer until [Publish review](reviews.publish-comments.md) posts or copies them.
 
 ## How to get to it (user POV)
 
-- [Walkthrough](reviews.walkthrough-page.md) → a step's Comment, or a diagram node → "Comment on <node>".
-- A draft under a step or node → Edit comment.
+- [Walkthrough](reviews.walkthrough-page.md) → a step → Comment.
+- A draft under a step → Edit comment.
 - The pull request and file screens push the same sheet for file and line anchors (`/comment?workspace=<key>&anchor=<JSON>`; a `lines` anchor carries `path`, `side`, `start`, `end` and the `text` snapshot the contract requires). A comment on lines shows that text above the box with its line numbers, removed lines tinted; past about five rows it scrolls inside its own frame.
 - Close (iOS sheet X, Android Back) returns without saving.
 

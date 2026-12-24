@@ -234,13 +234,11 @@ export const githubEvidenceReaderLayer = (limits: Limits['git']) =>
                         containing.length > OTHER_PULLS_SHOWN
                           ? ` and ${containing.length - OTHER_PULLS_SHOWN} more`
                           : ''
-                      }`,
-                      text: `${containing
+                      }.`,
+                      text: `Merging ${containing
                         .slice(0, OTHER_PULLS_SHOWN)
-                        .map((other) => `#${other.number} is “${other.title}”.`)
-                        .join(
-                          ' ',
-                        )} Merging one of those brings all of this in too.`,
+                        .map((other) => `“${other.title}”`)
+                        .join(' or ')} brings all of this in too.`,
                     },
                   ];
             return { title: pr.title, body: pr.body, checks, assets, facts };

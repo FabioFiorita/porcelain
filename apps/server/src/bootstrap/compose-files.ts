@@ -6,6 +6,7 @@ import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts
 import {
   ListDirectoryOptions,
   FileReader,
+  ReadTextFileOptions,
   ReadFileAssetOptions,
   ReadPreviewAssetsOptions,
   EditFileOptions,
@@ -16,6 +17,7 @@ import {
   ListDirectoryService,
   ListWorktreePathsService,
   ReadFileAssetService,
+  ReadFileVersionService,
   ReadPreviewAssetsService,
   ReadPreviewFileService,
   ReadTextFileService,
@@ -25,6 +27,7 @@ import { gitDirectoryName, temporaryWriteName } from '@porcelain/kernel/rules';
 import { filesystemDirectoryReaderLayer } from '../adapters/files/filesystem-directory-reader.ts';
 import { filesystemFileWriterLayer } from '../adapters/files/filesystem-file-writer.ts';
 import { gitIgnoredEntriesReaderLayer } from '../adapters/files/git-ignored-entries-reader.ts';
+import { gitStoredTextReaderLayer } from '../adapters/files/git-stored-text-reader.ts';
 import { gitWorktreePathsReaderLayer } from '../adapters/files/git-worktree-paths-reader.ts';
 import { gitTextSearcherLayer } from '../adapters/files/git-text-searcher.ts';
 import { filesystemPreviewFileReaderLayer } from '../adapters/files/filesystem-file-reader.ts';
@@ -38,6 +41,7 @@ import { EditFileUseCase } from '../use-cases/files/edit-file.ts';
 import { ListDirectoryUseCase } from '../use-cases/files/list-directory.ts';
 import { ListWorktreePathsUseCase } from '../use-cases/files/list-worktree-paths.ts';
 import { ReadFileAssetUseCase } from '../use-cases/files/read-file-asset.ts';
+import { ReadFileVersionUseCase } from '../use-cases/files/read-file-version.ts';
 import { ReadPreviewAssetsUseCase } from '../use-cases/files/read-preview-assets.ts';
 import { ReadTextFileUseCase } from '../use-cases/files/read-text-file.ts';
 import { SearchTextUseCase } from '../use-cases/files/search-text.ts';
@@ -74,6 +78,8 @@ export function composeFiles(
     Layer.succeed(ListDirectoryOptions, limits.files.listDirectory),
     Layer.succeed(ReadTextFileService, dependencies.shared.readTextFileService),
     Layer.succeed(FileReader, fileReader),
+    Layer.succeed(ReadTextFileOptions, limits.files.readTextFile),
+    gitStoredTextReaderLayer(dependencies.shared.openInspection),
     filesystemPreviewFileReaderLayer(worktreeAccess),
     Layer.succeed(ReadFileAssetOptions, limits.files.readFileAsset),
     Layer.succeed(ReadPreviewAssetsOptions, limits.files.readPreviewAssets),
@@ -95,6 +101,7 @@ export function composeFiles(
     WorktreeAccess.layer,
     ListDirectoryService.layer,
     ReadFileAssetService.layer,
+    ReadFileVersionService.layer,
     ReadPreviewAssetsService.layer,
     ReadPreviewFileService.layer,
     EditFileService.layer,
@@ -105,6 +112,7 @@ export function composeFiles(
     ListDirectoryUseCase.layer,
     ReadTextFileUseCase.layer,
     ReadFileAssetUseCase.layer,
+    ReadFileVersionUseCase.layer,
     ReadPreviewAssetsUseCase.layer,
     ReadPreviewFileUseCase.layer,
     EditFileUseCase.layer,
@@ -118,6 +126,7 @@ export function composeFiles(
         listDirectory: yield* ListDirectoryUseCase,
         readTextFile: yield* ReadTextFileUseCase,
         readFileAsset: yield* ReadFileAssetUseCase,
+        readFileVersion: yield* ReadFileVersionUseCase,
         readPreviewAssets: yield* ReadPreviewAssetsUseCase,
         readPreviewFile: yield* ReadPreviewFileUseCase,
         editFile: yield* EditFileUseCase,

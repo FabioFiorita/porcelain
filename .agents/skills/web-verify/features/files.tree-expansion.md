@@ -22,7 +22,7 @@ printf 'Lazy sibling\n' > "$REPO/w/loaded.txt"
 printf 'Stay closed\n' > "$REPO/closed/b/x/closed.txt"
 ```
 
-1. Navigate to `/`. At phone width open Review, then choose Files.
+1. Navigate to `/`. At phone width open Walkthrough, then choose Files.
 2. Click treeitem "a" once. Wait for the lazy reads: treeitem "a / b" is expanded and both "first.txt" and "second.txt" are visible. Save a screenshot after this first click.
 3. Click "a / b" once: its files disappear. With that row still focused, ArrowRight shows them and ArrowLeft hides them again.
 4. Click "c" once. After the reads for `c`, `c/d` and `c/d/e`, "c / d / e" is expanded and "deep.txt" is visible.

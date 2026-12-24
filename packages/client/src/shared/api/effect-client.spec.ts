@@ -1,5 +1,6 @@
 import { AccessApi } from '@porcelain/contracts/access';
 import { ChangesApi } from '@porcelain/contracts/changes';
+import { FilesApi } from '@porcelain/contracts/files';
 import { GitActionsApi } from '@porcelain/contracts/git-actions';
 import {
   ContentChangedError,
@@ -36,9 +37,15 @@ const changes = (transport: Transport) =>
       Effect.provide(transportLayer(transport)),
     ),
   ).changes;
-const linesInput = {
+const files = (transport: Transport) =>
+  Effect.runSync(
+    HttpApiClient.make(FilesApi).pipe(
+      Effect.provide(transportLayer(transport)),
+    ),
+  ).files;
+const versionInput = {
   params: { worktreeId },
-  query: { path: 'README.md', from: 1, to: 2, at: 'worktree' as const },
+  query: { path: 'README.md', objectId: 'a'.repeat(40) },
 };
 const environment = {
   environmentId: 'remote',
@@ -78,16 +85,16 @@ describe('native HTTP client boundary', () => {
 
   it('encodes reserved query characters and the OID frontier exactly once', async () => {
     const paths: string[] = [];
-    const api = changes((path) => {
+    const unavailable: Transport = (path) => {
       paths.push(path);
       return Promise.resolve(new Response('unavailable', { status: 503 }));
-    });
+    };
     await expect(
       Effect.runPromise(
         mapRequestErrors(
-          api.readChangeLines({
-            ...linesInput,
-            query: { ...linesInput.query, path: 'a b/#?.txt' },
+          files(unavailable).readFileVersion({
+            ...versionInput,
+            query: { ...versionInput.query, path: 'a b/#?.txt' },
           }),
         ),
         { signal: signal() },
@@ -96,7 +103,7 @@ describe('native HTTP client boundary', () => {
     await expect(
       Effect.runPromise(
         mapRequestErrors(
-          api.listCommits({
+          changes(unavailable).listCommits({
             params: { worktreeId },
             query: { after: ['a'.repeat(40), 'b'.repeat(40)] },
           }),
@@ -105,7 +112,7 @@ describe('native HTTP client boundary', () => {
       ),
     ).rejects.toBeInstanceOf(RequestError);
     expect(paths).toEqual([
-      `/api/worktrees/${worktreeId}/changes/lines?path=a+b%2F%23%3F.txt&from=1&to=2&at=worktree`,
+      `/api/worktrees/${worktreeId}/file-version?path=a+b%2F%23%3F.txt&objectId=${'a'.repeat(40)}`,
       `/api/worktrees/${worktreeId}/commits?after=${'a'.repeat(40)}%2C${'b'.repeat(40)}`,
     ]);
   });
@@ -144,14 +151,14 @@ describe('native HTTP client boundary', () => {
     async ({ code, status, error, message, failure }) => {
       const failed = await Effect.runPromise(
         mapRequestErrors(
-          changes(() =>
+          files(() =>
             Promise.resolve(
               Response.json(
                 { statusCode: status, error, message, code },
                 { status },
               ),
             ),
-          ).readChangeLines(linesInput),
+          ).readFileVersion(versionInput),
         ),
         { signal: signal() },
       ).catch((error: unknown) => error);
@@ -175,14 +182,14 @@ describe('native HTTP client boundary', () => {
   ])('refuses to manufacture a domain failure from $message', async (body) => {
     const error = await Effect.runPromise(
       mapRequestErrors(
-        changes(() =>
+        files(() =>
           Promise.resolve(
             Response.json(
               { ...body, statusCode: body.status, error: 'Refused' },
               { status: body.status },
             ),
           ),
-        ).readChangeLines(linesInput),
+        ).readFileVersion(versionInput),
       ),
       { signal: signal() },
     ).catch((error: unknown) => error);

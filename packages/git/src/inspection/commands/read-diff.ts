@@ -236,6 +236,7 @@ function diffArguments(
     '--no-ext-diff',
     '--no-textconv',
     '--no-color',
+    '--full-index',
     renames
       ? `--find-renames=${limits.renames.similarityPercent}%`
       : '--no-renames',

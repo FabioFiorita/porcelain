@@ -125,6 +125,13 @@ export function withDraftNotes(
   ];
 }
 
+export function attachedDrafts(
+  lines: readonly RenderLine[],
+  drafts: readonly DraftComment[],
+) {
+  return drafts.filter((draft) => attachedLine(lines, draft) !== undefined);
+}
+
 export function noteComment(id: string) {
   return id.startsWith(NOTE) ? id.slice(NOTE.length) : undefined;
 }
