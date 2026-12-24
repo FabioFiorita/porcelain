@@ -10,6 +10,7 @@ export {
   uncoveredPaths,
   reviewCodeCount,
   reviewCodeIn,
+  OLDER_VERSION_TEXT,
   plainText,
   richParts,
   stopPaths,

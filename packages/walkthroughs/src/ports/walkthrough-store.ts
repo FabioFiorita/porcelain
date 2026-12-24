@@ -44,6 +44,10 @@ export interface WalkthroughStore {
     worktreeId: string,
     current?: { branch: string | undefined },
   ): Effect.Effect<WalkthroughRun | undefined>;
+  findOlderVersion(
+    worktreeId: string,
+    current: { branch: string | undefined },
+  ): Effect.Effect<boolean>;
   listPending(): Effect.Effect<readonly WalkthroughJob[]>;
   claim(id: string): Effect.Effect<boolean>;
   save(run: WalkthroughRun): Effect.Effect<void>;

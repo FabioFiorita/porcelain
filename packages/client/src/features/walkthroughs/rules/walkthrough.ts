@@ -15,7 +15,7 @@ export type WalkthroughFailure = Extract<
 export type WalkthroughWriter = WalkthroughRun['writer'];
 
 export type WalkthroughPhase =
-  | { kind: 'unwritten' }
+  | { kind: 'unwritten'; olderVersion?: boolean | undefined }
   | { kind: 'writing'; run: WalkthroughRun }
   | { kind: 'failed'; run: WalkthroughRun; failure: WalkthroughFailure }
   | {
@@ -26,9 +26,13 @@ export type WalkthroughPhase =
       attempt?: WalkthroughRun | undefined;
     };
 
+export const OLDER_VERSION_TEXT =
+  'The last walkthrough here was written by an older version of Porcelain and can’t be shown.';
+
 export function walkthroughPhase(read: WalkthroughRead): WalkthroughPhase {
   const run = read.walkthrough;
-  if (run === undefined) return { kind: 'unwritten' };
+  if (run === undefined)
+    return { kind: 'unwritten', olderVersion: read.olderVersion };
   switch (run.state.status) {
     case 'queued':
     case 'running':
