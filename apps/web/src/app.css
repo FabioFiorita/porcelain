@@ -122,6 +122,17 @@
     backwards;
 }
 
+.startup-frame {
+  display: none;
+}
+
+[data-starts-in-workspace] .startup-frame {
+  display: flex;
+  height: 100svh;
+  padding: 0.5rem;
+  background: var(--frame);
+}
+
 .pending-shape {
   animation: pending-appear var(--transition-duration-slow) var(--ease-out)
     backwards;
