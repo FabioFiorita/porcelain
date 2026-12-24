@@ -1,6 +1,5 @@
 import {
   ReviewWorkspace,
-  ReviewIndex,
   ReviewBoundary,
   firstDocumentTitleOwner,
   type FirstDocument,
@@ -8,16 +7,12 @@ import {
 } from '@/features/workspace/index';
 import {
   ReviewDocument,
-  WalkthroughIndex,
   useWalkthroughTabTitle,
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
 import { useAtomMount } from '@effect/atom-react';
 
-type Props = Omit<
-  ReviewWorkspaceProps,
-  'review' | 'changesNavigation' | 'firstDocument'
->;
+type Props = Omit<ReviewWorkspaceProps, 'review' | 'firstDocument'>;
 
 export function WorkspaceReview(props: Props) {
   return (
@@ -48,9 +43,6 @@ function WorkspaceReviewContent(props: Props) {
     <ReviewWorkspace
       {...props}
       review={ReviewDocument}
-      changesNavigation={
-        worktreeFirstDocument.guided ? WalkthroughIndex : ReviewIndex
-      }
       firstDocument={firstDocument}
     />
   );
