@@ -185,8 +185,8 @@ function RemoteDetails({
             <ItemContent>
               <ItemTitle>Forget {name}</ItemTitle>
               <p className="text-xs/relaxed text-muted-foreground">
-                Removes this computer from this app. Other devices keep their
-                access.
+                Removes this computer from this app and ends this app’s access
+                to it. Other devices keep their access.
               </p>
               {AsyncResult.isFailure(forget.result) && (
                 <Alert variant="destructive">

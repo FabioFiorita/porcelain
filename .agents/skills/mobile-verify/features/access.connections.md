@@ -46,5 +46,6 @@ Automated coverage: `remotes.spec.ts`, `store.spec.ts`, `route-transport.spec.ts
 
 ## Gotchas
 
+- Remove connection also ends that connection's access on the computer; when the computer does not confirm, an alert says so.
 - Route probes have a 2.5-second deadline. Cancelling a read must keep a healthy active route; failed HTTP/live routes advance before retrying, and an exhausted cycle may retry all.
 - Real Tailscale needs an authorized disposable endpoint. A loopback proxy proves fallback mechanics only. Save route requests, device readbacks and cold-launch evidence.

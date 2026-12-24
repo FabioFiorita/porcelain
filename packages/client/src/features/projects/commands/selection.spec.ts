@@ -15,6 +15,7 @@ import {
   EnvironmentCommands,
   EnvironmentMutations,
   EnvironmentStorage,
+  type EnvironmentSnapshot,
 } from '@porcelain/client/access';
 import type { Remote } from '@porcelain/client/access/rules';
 import { FileDrafts } from '@porcelain/client/files';
@@ -44,6 +45,8 @@ afterEach(async () => {
 function fixture(
   input: {
     readonly remotes?: Remote[];
+    readonly missingCredentials?: EnvironmentSnapshot['missingCredentials'];
+    readonly send?: (address: URL, init?: RequestInit) => Promise<Response>;
     readonly selection?: ProjectSelectionSnapshot;
     readonly readEnvironments?: () => Promise<Remote[]>;
     readonly writeEnvironments?: (value: readonly Remote[]) => Promise<void>;
@@ -71,7 +74,12 @@ function fixture(
               ? input.readEnvironments()
               : Promise.resolve(savedEnvironments),
           catch: (cause) => new Cause.UnknownError(cause),
-        }).pipe(Effect.map((remotes) => ({ remotes, missingCredentials: [] }))),
+        }).pipe(
+          Effect.map((remotes) => ({
+            remotes,
+            missingCredentials: input.missingCredentials ?? [],
+          })),
+        ),
       write: ({ remotes: value }) =>
         Effect.tryPromise({
           try: async () => {
@@ -125,7 +133,9 @@ function fixture(
   const cleanup = workspaceSelectionCleanupLayer.pipe(Layer.provide(services));
   const platform = Layer.succeed(AccessPlatform, {
     name: () => 'Test device',
-    send: () => Promise.reject(new Error('Selection must not use HTTP.')),
+    send:
+      input.send ??
+      (() => Promise.reject(new Error('Selection must not use HTTP.'))),
   });
   const application = Layer.merge(
     EnvironmentCommands.layer,
@@ -177,6 +187,113 @@ it('deletes only the forgotten computer’s saved Worktrees through workspace cl
   expect([...f.savedWorktrees.keys()]).toEqual(['first', 'second']);
   await f.runtime.runPromise(f.environments.forget('first'));
   expect([...f.savedWorktrees.keys()]).toEqual(['second']);
+});
+
+async function leaving(
+  input: {
+    readonly answers?: Record<string, string>;
+    readonly missingCredentials?: EnvironmentSnapshot['missingCredentials'];
+  } = {},
+) {
+  const answers = input.answers ?? { first: 'first' };
+  const sent: string[] = [];
+  const f = fixture({
+    remotes: [
+      {
+        ...remote('first'),
+        alternateRoutes: [
+          {
+            address: 'http://first.ts.net:4738',
+            credential: Redacted.make('first-tailnet'),
+          },
+        ],
+      },
+      remote('second'),
+    ],
+    ...(input.missingCredentials && {
+      missingCredentials: input.missingCredentials,
+    }),
+    send: (address, init) => {
+      const environmentId = answers[address.hostname.split('.')[0] ?? ''];
+      if (!environmentId) return Promise.reject(new Error('Unreachable.'));
+      const authorization = new Headers(init?.headers).get('authorization');
+      if (authorization)
+        sent.push(`${init?.method} ${address.href} ${authorization}`);
+      return Promise.resolve(
+        address.pathname === '/api/health'
+          ? Response.json({ status: 'ok', environmentId })
+          : new Response(null, { status: 204 }),
+      );
+    },
+  });
+  await f.runtime.runPromise(f.environments.read());
+  await f.runtime.runPromise(f.commands.execute({ kind: 'read' }));
+  return {
+    f,
+    sent,
+    forget: (environmentId: string) =>
+      f.runtime.runPromise(f.environments.forget(environmentId)),
+  };
+}
+
+it('ends its access on every way in when it forgets a computer, and says when one did not confirm', async () => {
+  const { f, sent, forget } = await leaving();
+
+  expect(await forget('first')).toEqual({ accessEnded: true });
+  expect(await forget('second')).toEqual({ accessEnded: false });
+
+  expect([...sent].sort()).toEqual([
+    'DELETE http://first.local:4738/api/session Bearer first-credential',
+    'DELETE http://first.ts.net:4738/api/session Bearer first-tailnet',
+  ]);
+  expect(f.saved().environments).toEqual([]);
+});
+
+it('ends access on the way in it removes and keeps the others', async () => {
+  const { f, sent } = await leaving();
+
+  expect(
+    await f.runtime.runPromise(
+      f.environments.route({
+        environmentId: 'first',
+        address: 'http://first.ts.net:4738',
+        kind: 'remove',
+      }),
+    ),
+  ).toEqual({ accessEnded: true });
+
+  expect(sent).toEqual([
+    'DELETE http://first.ts.net:4738/api/session Bearer first-tailnet',
+  ]);
+  expect(f.saved().environments.map((entry) => entry.address)).toEqual([
+    'http://first.local:4738',
+    'http://second.local:4738',
+  ]);
+});
+
+it('sends no credential to another computer that answers at a forgotten address', async () => {
+  const { f, sent, forget } = await leaving({
+    answers: { first: 'someone-else' },
+  });
+
+  expect(await forget('first')).toEqual({ accessEnded: false });
+
+  expect(sent).toEqual([]);
+  expect(f.saved().environments).toEqual([remote('second')]);
+});
+
+it('says access may remain when a way in lost its saved credential', async () => {
+  const { forget } = await leaving({
+    missingCredentials: [
+      {
+        environmentId: 'first',
+        name: 'first',
+        routes: [{ address: 'http://192.168.1.2:4738', deviceId: 'lost' }],
+      },
+    ],
+  });
+
+  expect(await forget('first')).toEqual({ accessEnded: false });
 });
 
 it('waits for saved environments before restoring and pruning remembered workspaces', async () => {

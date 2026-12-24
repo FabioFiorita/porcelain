@@ -244,6 +244,12 @@ export function remoteStatusNote(status: RemoteStatus): string | undefined {
   }
 }
 
+export const ACCESS_LEFT_BEHIND = {
+  title: 'This device may still have access',
+  message:
+    'The computer did not confirm that access ended. Revoke this device there, under Devices.',
+};
+
 export function incompatibleNote(update: 'computer' | 'app') {
   return update === 'computer'
     ? 'It runs an older Porcelain than this app. Update Porcelain on that computer.'

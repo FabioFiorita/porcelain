@@ -2,10 +2,13 @@ import type { RequestBoundary } from '../server-factory.ts';
 import { Effect, Layer } from 'effect';
 import { HttpRouter } from 'effect/http';
 import type { Limits } from '../../config/limits.ts';
-import type { HttpApplication } from '../application.ts';
+import type {
+  HttpApplication,
+  RequestHttpApplication,
+} from '../application.ts';
 import {
   clearBrowserCredential,
-  requireBrowserRequest,
+  requireBrowserOrBearer,
 } from '../hooks/browser-credential.ts';
 import {
   pairingResponse,
@@ -24,12 +27,15 @@ import {
 } from '../hooks/authenticate.ts';
 import { RequestContext } from '../request-context.ts';
 
-export type PublicUseCases = {
+export type PublicUseCases = Pick<
+  PairingAttemptOptions,
+  'deviceConnections'
+> & {
   access: PairingAttemptOptions['access'] &
     RequestOriginOptions['access'] & {
       routes: {
         public: HttpApplication;
-        browser: HttpApplication;
+        browser: RequestHttpApplication;
         pairing: HttpApplication;
       };
     };
@@ -72,10 +78,10 @@ export function publicScope(options: {
     application.access.routes.browser.pipe(
       Layer.provide(
         requestPolicy(
-          checkRequestOrigin(origins, { crossOrigin: 'refused' }).pipe(
-            Effect.andThen(requireBrowserRequest),
-            Effect.andThen(clearBrowserCredential),
+          checkRequestOrigin(origins, { crossOrigin: 'bearer' }).pipe(
+            Effect.andThen(requireBrowserOrBearer),
           ),
+          clearBrowserCredential,
         ).combine(options.boundary).layer,
       ),
     ),

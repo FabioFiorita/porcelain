@@ -131,7 +131,7 @@ export const revokeAccess = Effect.fn('revokeAccess')(function* (
   output.stdout(
     answer.kind === 'grant'
       ? 'That pairing link can no longer be used.\n'
-      : 'That device is revoked; anything it had open is closed.\n',
+      : 'That device is revoked; anything it had open is closed, and every pairing link still waiting is cancelled.\n',
   );
   return true;
 });

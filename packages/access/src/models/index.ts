@@ -1,4 +1,5 @@
 export type {
+  EndDeviceAccessInput,
   AuthenticateDeviceInput,
   AuthenticateDeviceResult,
   AuthenticatedDevice,
