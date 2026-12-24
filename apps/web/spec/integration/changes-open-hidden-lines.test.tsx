@@ -23,11 +23,11 @@ test('hidden lines open in a diff, stay open through a save, and a comment and a
     name: 'Code content',
     exact: true,
   });
-  const text = (line: string) => code.getByText(line, { exact: true });
+  const text = (line: string) => code.getByText(line, { exact: true }).last();
   await expect.element(text('twenty')).toBeVisible();
   await expect.element(text('line 30')).not.toBeInTheDocument();
 
-  await code.getByText('13 unmodified lines', { exact: true }).click();
+  await code.getByText('13 unmodified lines', { exact: true }).last().click();
   await expect.element(text('line 30')).toBeVisible();
 
   await repo.write(
@@ -37,7 +37,7 @@ test('hidden lines open in a diff, stay open through a save, and a comment and a
   await expect.element(text('twenty-five')).toBeVisible();
   await expect.element(text('line 30')).toBeVisible();
 
-  await text('30').last().click();
+  await text('30').click();
   await userEvent.keyboard('c');
   await code
     .getByRole('textbox', { name: 'New comment', exact: true })
@@ -56,7 +56,7 @@ test('hidden lines open in a diff, stay open through a save, and a comment and a
   await expect.element(comment.getByText(/Outdated/u)).not.toBeInTheDocument();
   await userEvent.keyboard('{Escape}');
 
-  await text('40').last().click();
+  await text('40').click();
   await app.page
     .getByRole('button', { name: `Discard line 40 of ${path}`, exact: true })
     .click();
@@ -93,7 +93,7 @@ test('a file that changed since its diff was read never opens with the newer lin
   gate.arm();
   await repo.write(path, `a new first line\n${written({ 20: 'twenty' })}`);
   await gate.requested;
-  await code.getByText('16 unmodified lines', { exact: true }).click();
+  await code.getByText('16 unmodified lines', { exact: true }).last().click();
   await expect
     .element(
       app.page.getByText('This file has changed since this diff was read.', {
