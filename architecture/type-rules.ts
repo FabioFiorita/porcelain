@@ -68,7 +68,6 @@ const tableLanes: Readonly<
   ReviewGitSettingsStore: { any: ['access'] },
   RemoteAccessStore: { any: ['remoteAccess'] },
   DeviceSightingStore: { any: ['access'] },
-  PairingAttemptStore: { any: ['access'] },
   LiveTicketStore: { any: ['access'] },
   RouteStateStore: { any: ['remoteAccess'] },
   TunnelConnectionStore: { any: ['remoteAccess'] },

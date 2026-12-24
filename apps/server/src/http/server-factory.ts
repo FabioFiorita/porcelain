@@ -1,4 +1,3 @@
-import type { TooManyPairingAttemptsError } from '@porcelain/access/errors';
 import { createServer } from 'node:http';
 import { HttpServer } from 'effect/http';
 import { NetAddress } from 'effect/net';
@@ -209,7 +208,7 @@ export function requestBoundary(options: {
 }) {
   return HttpRouter.middleware<{
     provides: RequestContext;
-    handles: TooManyPairingAttemptsError | HttpServerError.HttpServerError;
+    handles: HttpServerError.HttpServerError;
   }>()((app) =>
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
@@ -242,6 +241,8 @@ export function requestBoundary(options: {
         path: request.url.split('?', 1)[0],
         kit: request.headers['x-porcelain-journey'] === 'kit',
       });
+      const refuse = (error: unknown) =>
+        Effect.succeed(errorResponse(error, request, options.logger));
       const answer = yield* options.observability.measure(
         { kind: 'request', name: route.route.path, method: request.method },
         Effect.provideService(app, RequestContext, context).pipe(
@@ -249,15 +250,8 @@ export function requestBoundary(options: {
             HttpIncomingMessage.MaxBodySize,
             ByteSize.fromInputUnsafe(options.bodyBytes),
           ),
-          Effect.catchTags({
-            TooManyPairingAttemptsError: (error) =>
-              Effect.succeed(errorResponse(error, request, options.logger)),
-            HttpServerError: (error) =>
-              Effect.succeed(errorResponse(error, request, options.logger)),
-          }),
-          Effect.catchDefect((error) =>
-            Effect.succeed(errorResponse(error, request, options.logger)),
-          ),
+          Effect.catchTag('HttpServerError', refuse),
+          Effect.catchDefect(refuse),
           Effect.tap((answer) =>
             Effect.annotateCurrentSpan(
               'http.response.status_code',
