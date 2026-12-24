@@ -24,6 +24,7 @@ tests:
   - packages/client/src/features/preferences/store.spec.ts
   - packages/client/src/features/preferences/store/saved-preferences.spec.ts
   - apps/mobile/spec/screens/general-settings.spec.tsx
+  - apps/mobile/spec/screens/walkthrough-notification.spec.tsx
 api:
   - PUT /api/session/notifications
 ---

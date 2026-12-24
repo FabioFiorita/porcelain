@@ -21,6 +21,18 @@ export function getExpoPushTokenAsync() {
 export const setNotificationHandler = () => undefined;
 export const getLastNotificationResponse = () => null;
 export const clearLastNotificationResponse = () => undefined;
-export const addNotificationResponseReceivedListener = () => ({
-  remove: () => undefined,
-});
+
+type Opened = (response: {
+  notification: { request: { content: { data: unknown } } };
+}) => void;
+const listeners = new Set<Opened>();
+
+export function addNotificationResponseReceivedListener(listener: Opened) {
+  listeners.add(listener);
+  return { remove: () => listeners.delete(listener) };
+}
+
+export function openNotification(data: unknown) {
+  for (const listener of listeners)
+    listener({ notification: { request: { content: { data } } } });
+}
