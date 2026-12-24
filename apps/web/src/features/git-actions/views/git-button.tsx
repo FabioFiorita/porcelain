@@ -474,7 +474,6 @@ export function GitButton({
                           <TruncatedText
                             className="min-w-0"
                             text={label}
-                            propagateEscape
                           />
                         </TooltipTrigger>
                         <TooltipContent>

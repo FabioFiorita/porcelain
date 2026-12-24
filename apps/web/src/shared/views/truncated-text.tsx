@@ -103,7 +103,6 @@ export function TruncatedText({
   className,
   render,
   renderTrigger,
-  propagateEscape = false,
   disclose = 'clipped',
   cut = 'end',
 }: {
@@ -111,7 +110,6 @@ export function TruncatedText({
   children?: ReactNode;
   className?: string;
   render?: ReactElement<HTMLAttributes<HTMLElement>>;
-  propagateEscape?: boolean;
   disclose?: 'clipped' | 'always';
   cut?: Cut;
   renderTrigger?: (
@@ -162,12 +160,6 @@ export function TruncatedText({
         setOwnerOpen(true);
     };
     const hide = () => setOwnerOpen(false);
-    const dismiss = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !element.hasAttribute('data-open')) return;
-      setOwnerOpen(false);
-      setSelfOpen(false);
-      if (!propagateEscape) event.stopPropagation();
-    };
     const schedule = () => measureSoon(measure);
     setOwned(owner !== null);
     const observer = new ResizeObserver(schedule);
@@ -185,7 +177,6 @@ export function TruncatedText({
     measureWhenFontsLoad(measure);
     owner?.addEventListener('focus', show);
     owner?.addEventListener('blur', hide);
-    owner?.addEventListener('keydown', dismiss);
     return () => {
       active = false;
       cancelMeasure(measure);
@@ -194,7 +185,6 @@ export function TruncatedText({
       content.disconnect();
       owner?.removeEventListener('focus', show);
       owner?.removeEventListener('blur', hide);
-      owner?.removeEventListener('keydown', dismiss);
     };
   });
 
