@@ -37,7 +37,6 @@ export {
   type DraftedFiles,
   type Drafts,
   type Group,
-  type KeptMessage,
 } from './commit-form.ts';
 export {
   isNetworkAction,
