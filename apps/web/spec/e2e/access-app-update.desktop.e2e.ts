@@ -20,7 +20,7 @@ async function openUpdates(page: Page) {
   return settings;
 }
 
-test('the release app checks on demand, shows each result and installs the offered release', async ({
+test('the release app checks on demand, shows each result and restarts into the downloaded release', async ({
   page,
   app,
 }, testInfo) => {
@@ -80,51 +80,35 @@ test('the release app checks on demand, shows each result and installs the offer
 
   await check.click();
   await page.evaluate(() =>
-    window.updateFixture.finish({ status: 'available', version: '0.66.0' }),
+    window.updateFixture.finish({ status: 'downloading', version: '0.66.0' }),
   );
   await expect(
     settings.getByText('Release feed is offline', { exact: true }),
   ).not.toBeAttached();
   await expect(
-    settings.getByText('0.65.4 → 0.66.0', { exact: true }),
+    settings.getByText('Downloading 0.66.0…', { exact: true }),
   ).toBeVisible();
-  await page.screenshot({
-    path: testInfo.outputPath('app-update-available.png'),
-  });
+  await expect(check).toBeDisabled();
   const install = settings.getByRole('button', {
     name: 'Restart to update',
     exact: true,
   });
-  await page.evaluate(() => window.updateFixture.refuseNext());
-  await check.click();
-  await expect(
-    settings.getByText('Could not check for an app update.', { exact: true }),
-  ).toBeVisible();
-  await expect(install).not.toBeAttached();
-  await check.click();
-  await expect(check).toBeDisabled();
   await expect(install).not.toBeAttached();
   await page.evaluate(() =>
-    window.updateFixture.publish({ status: 'available', version: '0.67.0' }),
+    window.updateFixture.publish({ status: 'ready', version: '0.66.0' }),
   );
-  const newer = settings.getByRole('button', {
-    name: 'Restart to update',
-    exact: true,
-  });
-  await expect(newer).not.toBeAttached();
   await expect(
-    settings.getByText('Up to date', {
+    settings.getByText('0.65.4 → 0.66.0', { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('app-update-ready.png') });
+  await install.click();
+  await expect(
+    settings.getByText('Installing 0.66.0; the app restarts in a moment.', {
       exact: true,
     }),
-  ).not.toBeAttached();
-  await page.evaluate(() => window.updateFixture.answer());
-  await expect(newer).toBeEnabled();
-  await newer.click();
-  await expect(
-    settings.getByText('Downloading 0.67.0…', { exact: true }),
   ).toBeVisible();
   await expect(check).toBeDisabled();
-  await expect(newer).not.toBeAttached();
+  await expect(install).not.toBeAttached();
   await closeSettings(settings.page());
   await expect(settings).not.toBeAttached();
 });
@@ -150,7 +134,7 @@ test('update errors remain readable and restore focus', async ({
     .toBe(1);
   await page.evaluate(() =>
     window.updateFixture.publish({
-      status: 'available',
+      status: 'ready',
       version: '0.66.0',
     }),
   );
@@ -226,7 +210,7 @@ test('a desktop build without app updates keeps the global computer check availa
   ).toBeEnabled();
 });
 
-for (const recovery of ['available', 'idle'] as const) {
+for (const recovery of ['ready', 'idle'] as const) {
   test(`the footer retries a failed Mac app check and recovers to ${recovery}`, async ({
     page,
     app,
@@ -240,7 +224,7 @@ for (const recovery of ['available', 'idle'] as const) {
       .poll(() => page.evaluate(() => window.updateFixture.checks))
       .toBe(1);
     await page.evaluate(() =>
-      window.updateFixture.publish({ status: 'available', version: '0.66.0' }),
+      window.updateFixture.publish({ status: 'ready', version: '0.66.0' }),
     );
     await page.getByRole('button', { name: 'Update', exact: true }).click();
     const updates = page.getByRole('dialog', {
@@ -289,15 +273,15 @@ for (const recovery of ['available', 'idle'] as const) {
     await page.evaluate(
       (status) =>
         window.updateFixture.finish(
-          status === 'available' ? { status, version: '0.67.0' } : { status },
+          status === 'ready' ? { status, version: '0.67.0' } : { status },
         ),
       recovery,
     );
     await expect(updates).toHaveAccessibleName(
-      recovery === 'available' ? 'Updates available' : 'No updates available',
+      recovery === 'ready' ? 'Updates available' : 'No updates available',
     );
     await expect(retry).not.toBeAttached();
-    if (recovery === 'available') {
+    if (recovery === 'ready') {
       await expect(
         updates.getByText('0.65.4 → 0.67.0', { exact: true }),
       ).toBeVisible();
@@ -335,7 +319,7 @@ test('the footer Update badge offers the Mac app through its bridge without post
     .getByRole('button', { name: 'Toggle Sidebar', exact: true })
     .click();
   await page.evaluate(() =>
-    window.updateFixture.publish({ status: 'available', version: '0.66.0' }),
+    window.updateFixture.publish({ status: 'ready', version: '0.66.0' }),
   );
   const navigator = page.getByRole('navigation', {
     name: 'Projects and worktrees',
@@ -402,7 +386,9 @@ test('the footer Update badge offers the Mac app through its bridge without post
     .getByRole('button', { name: 'Restart to update', exact: true })
     .click();
   await expect(
-    updates.getByText('Downloading 0.66.0…', { exact: true }),
+    updates.getByText('Installing 0.66.0; the app restarts in a moment.', {
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
     updates.getByRole('button', { name: 'Update all (0)', exact: true }),

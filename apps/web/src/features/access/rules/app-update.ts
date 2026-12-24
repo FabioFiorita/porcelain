@@ -6,8 +6,6 @@ export function appUpdateProgress(state: AppUpdateState): string | undefined {
   switch (state.status) {
     case 'downloading':
       return `Downloading ${state.version}…`;
-    case 'ready':
-      return `${state.version} is ready; the app restarts to finish.`;
     case 'installing':
       return `Installing ${state.version}; the app restarts in a moment.`;
     default:

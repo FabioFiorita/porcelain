@@ -118,12 +118,14 @@ function unsavedEditsQuestion(
 function releaseUpdater() {
   const updater = electronUpdater.autoUpdater;
   updater.autoDownload = false;
+  updater.autoInstallOnAppQuit = true;
   return updater;
 }
 
-const appUpdate = openAppUpdate(
-  settings.updateFeed ? releaseUpdater() : undefined,
-  (state) => window?.webContents.send('porcelain:app-update-state', state),
+const updater = settings.updateFeed ? releaseUpdater() : undefined;
+let restartToUpdate: ((restarting: boolean) => void) | undefined;
+const appUpdate = openAppUpdate(updater, (state) =>
+  window?.webContents.send('porcelain:app-update-state', state),
 );
 
 function trusted(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
@@ -478,6 +480,15 @@ function beginQuit(unresponsiveWindow?: BrowserWindow) {
   Deferred.doneUnsafe(quit, Effect.succeed(unresponsiveWindow));
 }
 
+const installAndRestart = Effect.fn('Desktop.installAndRestart')(function* (
+  feed: ReturnType<typeof releaseUpdater>,
+) {
+  feed.once('error', () => app.quit());
+  feed.quitAndInstall();
+  yield* Effect.sleep('30 seconds');
+  app.quit();
+});
+
 const confirmQuit = Effect.fn('Desktop.confirmQuit')(function* (
   view: BrowserWindow,
 ) {
@@ -533,6 +544,7 @@ app.on('before-quit', (event) => {
       Effect.tap(({ confirmed, unresponsiveWindow }) =>
         Effect.sync(() => {
           if (confirmed) beginQuit(unresponsiveWindow);
+          else restartToUpdate?.(false);
         }),
       ),
       Effect.ensuring(
@@ -605,7 +617,17 @@ const start = Effect.fn('start')(function* () {
   });
   ipcMain.handle('porcelain:app-update-install', (event) => {
     authorize(event);
-    return runtime.runPromise(appUpdate.install());
+    return runtime.runPromise(
+      appUpdate.install(
+        Effect.callback<boolean>((resume) => {
+          restartToUpdate = (restarting) => {
+            restartToUpdate = undefined;
+            resume(Effect.succeed(restarting));
+          };
+          app.quit();
+        }),
+      ),
+    );
   });
   ipcMain.on('porcelain:app-update-watch', (event) => {
     if (trusted(event))
@@ -921,12 +943,13 @@ if (!app.requestSingleInstanceLock()) {
         }),
       ),
       Effect.ensuring(
-        Effect.sync(() => {
-          if (quitting) {
-            closed = true;
-            process.stderr.write('Porcelain: server stopped, exiting app\n');
-            app.quit();
-          }
+        Effect.suspend(() => {
+          if (!quitting) return Effect.void;
+          closed = true;
+          process.stderr.write('Porcelain: server stopped, exiting app\n');
+          return restartToUpdate !== undefined && updater !== undefined
+            ? installAndRestart(updater)
+            : Effect.sync(() => app.quit());
         }),
       ),
     ),

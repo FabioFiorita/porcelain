@@ -23,10 +23,6 @@ export const desktopAppUpdateStateSchema = Schema.Union([
   Schema.Struct({ status: Schema.Literal('checking') }),
   Schema.Struct({ status: Schema.Literal('unavailable') }),
   Schema.Struct({
-    status: Schema.Literal('available'),
-    version: Schema.String,
-  }),
-  Schema.Struct({
     status: Schema.Literal('downloading'),
     version: Schema.String,
   }),

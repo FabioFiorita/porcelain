@@ -90,7 +90,7 @@ const updateRows = Atom.make((get) => {
             name: 'Mac app',
             available:
               AsyncResult.isSuccess(check) &&
-              state?.status === 'available' &&
+              state?.status === 'ready' &&
               !check.waiting,
             latest: state && 'version' in state ? state.version : undefined,
             update: install,

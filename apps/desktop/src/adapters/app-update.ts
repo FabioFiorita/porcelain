@@ -1,4 +1,4 @@
-import { Data, Deferred, Effect } from 'effect';
+import { Data, Effect } from 'effect';
 import type { DesktopAppUpdateState } from '@porcelain/contracts/desktop';
 
 export class AppUpdateError extends Data.TaggedError('AppUpdateError')<{
@@ -14,15 +14,8 @@ export type Updater = {
     readonly updateInfo: Release;
   } | null>;
   downloadUpdate: () => Promise<unknown>;
-  quitAndInstall: () => void;
-  on: ((event: 'error', listener: (error: Error) => void) => unknown) &
-    ((
-      event: 'update-downloaded',
-      listener: (info: Release) => void,
-    ) => unknown);
+  on: (event: 'error', listener: (error: Error) => void) => unknown;
 };
-
-const localBuild = 'App updates are unavailable for this local build';
 
 function failure(error: unknown, fallback: string): AppUpdateError {
   return new AppUpdateError({
@@ -35,76 +28,71 @@ export function openAppUpdate(
   updater: Updater | undefined,
   receive: (state: DesktopAppUpdateState) => void,
 ) {
-  let state: DesktopAppUpdateState = { status: 'unavailable' };
-  let downloading: Deferred.Deferred<void, AppUpdateError> | undefined;
+  let state: DesktopAppUpdateState =
+    updater === undefined ? { status: 'unavailable' } : { status: 'idle' };
   let refreshing = false;
   const read = () => state;
   const publish = (next: DesktopAppUpdateState) => {
     state = next;
     receive(next);
   };
-  const installationActive = () =>
+  const underway = () =>
     state.status === 'downloading' ||
     state.status === 'ready' ||
     state.status === 'installing';
-  const busy = () => state.status === 'checking' || installationActive();
-  if (updater !== undefined) {
-    state = { status: 'idle' };
-    updater.on('update-downloaded', () => {
-      if (downloading !== undefined)
-        Deferred.doneUnsafe(downloading, Effect.void);
-    });
-    updater.on('error', (error) => {
-      if (refreshing && !busy()) return;
-      publish({ status: 'error', message: error.message });
-      if (downloading !== undefined)
-        Deferred.doneUnsafe(
-          downloading,
-          Effect.fail(failure(error, 'The app update failed')),
-        );
-    });
-  }
-  const check = Effect.fn('AppUpdate.check')(
-    function* (): Effect.fn.Return<void, AppUpdateError> {
-      if (installationActive()) return;
-      publish({ status: 'checking' });
-      if (updater === undefined) {
-        publish({ status: 'unavailable' });
-        return;
-      }
-      const result = yield* Effect.tryPromise({
-        try: () => updater.checkForUpdates(),
-        catch: (error) => failure(error, 'Could not check for an app update'),
-      });
-      if (result === null) {
-        publish({ status: 'unavailable' });
-        return;
-      }
-      publish(
-        result.isUpdateAvailable
-          ? { status: 'available', version: result.updateInfo.version }
-          : { status: 'idle' },
-      );
-    },
-    Effect.catch((error) =>
-      Effect.sync(() => {
-        publish({ status: 'error', message: error.message });
+  const busy = () => state.status === 'checking' || underway();
+  updater?.on('error', (error) => {
+    if (refreshing && !busy()) return;
+    publish({ status: 'error', message: error.message });
+  });
+  const download = Effect.fn('AppUpdate.download')(function* (
+    feed: Updater,
+    version: string,
+  ) {
+    publish({ status: 'downloading', version });
+    yield* Effect.tryPromise({
+      try: () => feed.downloadUpdate(),
+      catch: (error) => failure(error, 'The app update did not download'),
+    }).pipe(
+      Effect.match({
+        onSuccess: () => publish({ status: 'ready', version }),
+        onFailure: ({ message }) => publish({ status: 'error', message }),
       }),
-    ),
-  );
+    );
+  });
+  const look = Effect.fn('AppUpdate.look')(function* (feed: Updater) {
+    const result = yield* Effect.tryPromise({
+      try: () => feed.checkForUpdates(),
+      catch: (error) => failure(error, 'Could not check for an app update'),
+    });
+    if (underway()) return;
+    if (result === null) publish({ status: 'unavailable' });
+    else if (result.isUpdateAvailable)
+      yield* Effect.forkDetach(download(feed, result.updateInfo.version), {
+        startImmediately: true,
+      });
+    else publish({ status: 'idle' });
+  });
+  const check = Effect.fn('AppUpdate.check')(function* () {
+    if (underway()) return;
+    publish({ status: 'checking' });
+    if (updater === undefined) publish({ status: 'unavailable' });
+    else
+      yield* look(updater).pipe(
+        Effect.catch(({ message }) =>
+          Effect.sync(() => publish({ status: 'error', message })),
+        ),
+      );
+  });
   const refresh = Effect.fn('AppUpdate.refresh')(function* () {
     if (updater === undefined || refreshing || busy()) return;
     refreshing = true;
-    const result = yield* Effect.tryPromise({
-      try: () => updater.checkForUpdates(),
-      catch: (error) => failure(error, 'Could not check for an app update'),
-    }).pipe(
-      Effect.catch((error) =>
+    yield* look(updater).pipe(
+      Effect.catch(({ message }) =>
         Effect.sync(() => {
           process.stderr.write(
-            `Porcelain: app update not checked: ${error.message}\n`,
+            `Porcelain: app update not checked: ${message}\n`,
           );
-          return null;
         }),
       ),
       Effect.ensuring(
@@ -113,50 +101,21 @@ export function openAppUpdate(
         }),
       ),
     );
-    if (result === null || busy()) return;
-    publish(
-      result.isUpdateAvailable
-        ? { status: 'available', version: result.updateInfo.version }
-        : { status: 'idle' },
-    );
   });
-  const download = Effect.fn('AppUpdate.download')(
-    function* (feed: Updater, version: string) {
-      publish({ status: 'downloading', version });
-      const downloaded = yield* Deferred.make<void, AppUpdateError>();
-      downloading = downloaded;
-      yield* Deferred.await(downloaded).pipe(
-        Effect.raceFirst(
-          Effect.tryPromise({
-            try: () => feed.downloadUpdate(),
-            catch: (error) => failure(error, 'The app update did not download'),
-          }).pipe(Effect.andThen(Effect.never)),
-        ),
-        Effect.ensuring(
-          Effect.sync(() => {
-            downloading = undefined;
-          }),
-        ),
-      );
-      publish({ status: 'ready', version });
-      publish({ status: 'installing', version });
-      feed.quitAndInstall();
-    },
-    Effect.tapError((error) =>
-      Effect.sync(() => publish({ status: 'error', message: error.message })),
-    ),
-  );
-  const install = Effect.fn('AppUpdate.install')(function* () {
-    if (updater === undefined) {
-      publish({ status: 'error', message: localBuild });
-      return yield* new AppUpdateError({ message: localBuild });
-    }
-    if (installationActive()) return;
-    if (state.status !== 'available')
+  const install = Effect.fn('AppUpdate.install')(function* (
+    restart: Effect.Effect<boolean>,
+  ) {
+    if (state.status !== 'ready')
       return yield* new AppUpdateError({
-        message: 'Check for an app update before installing it',
+        message: 'No app update is ready to install',
       });
-    yield* download(updater, state.version);
+    const { version } = state;
+    publish({ status: 'installing', version });
+    if (yield* restart) return;
+    publish({ status: 'ready', version });
+    return yield* new AppUpdateError({
+      message: 'Porcelain did not restart. The update is still ready.',
+    });
   });
   return { read, check, refresh, install };
 }

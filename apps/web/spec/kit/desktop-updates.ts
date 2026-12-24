@@ -81,8 +81,8 @@ export async function updateFeed(
           });
         },
         install: async () => {
-          if (state.status === 'available')
-            publish({ status: 'downloading', version: state.version });
+          if (state.status === 'ready')
+            publish({ status: 'installing', version: state.version });
         },
         onState: (receive) => {
           listeners.add(receive);
