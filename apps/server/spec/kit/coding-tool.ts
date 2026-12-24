@@ -165,7 +165,7 @@ function walkthroughContent(files: readonly string[], outcome: string) {
       attention:
         index === 0
           ? {
-              kind: 'product',
+              kind: 'behavior',
               note: 'Either choice ships; only the owner can pick.',
               decision: {
                 question: 'Should `notes` stay in the sample?',

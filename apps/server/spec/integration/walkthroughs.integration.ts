@@ -646,7 +646,7 @@ test('records a decision on a step with who made it, keeps it after a refresh, c
     question: string,
     labels: readonly string[],
   ): WalkthroughDraft['stops'][number]['attention'] => ({
-    kind: 'tradeoff',
+    kind: 'cost',
     note: 'Both work.',
     decision: {
       question,

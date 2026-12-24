@@ -803,7 +803,7 @@ it('starts one fresh read-only session given the walkthrough when the stored ses
   expect(fresh?.args).not.toContain('--resume');
   expect(fresh?.prompt).toContain('<walkthrough>');
   expect(fresh?.prompt).toContain('Before and after.');
-  expect(fresh?.prompt).toContain('do not mention sessions');
+  expect(fresh?.prompt).toContain('without mentioning sessions');
   expect(result).toMatchObject({
     _tag: 'Success',
     success: { text: 'Answered from the walkthrough.', sessionId: freshId },
