@@ -19,20 +19,13 @@ Preconditions: [surface baseline](README.md).
 git -C "$REPO" remote add origin git://127.0.0.1:9/remote.git
 ```
 
-1. Click button `Git actions`
-   Expect: menuitem starting "Push" is enabled; menuitem starting "Pull" has `aria-disabled="true"` and reads "No upstream branch to pull from."
-2. Click menuitem `/^Push/`
-   Expect: a `dialog` "Push did not run" anchored to the Git button, with an `alert` reading "The remote URL is not one Porcelain can use. It supports a local path, SSH, and HTTPS without a user name, password or query in the URL. Change it with git remote set-url, or run this action from a terminal." (`git remote set-url` in code style).
-3. Wait about 6 seconds (longer than a toast lasts), then inspect the accessibility tree
-   Expect: dialog "Push did not run" is still there (it does not time out like a toast).
-4. Press `Escape`
-   Expect: dialog "Push did not run" is gone.
+`git-actions-push.test.tsx` checks that Pull is unavailable, that Push is refused with its reason until Escape, and that a lost response offers Check outcome without pushing again.
+
+Not in the test: "Push did not run" is still there after about 6 seconds, longer than a toast lasts. Pull's reason reads "No upstream branch to pull from."
 
 ### Observable proof
 
 Push did not run stays until Escape; no upstream is configured. Read `rev-parse --abbrev-ref main@{upstream}` failure and empty `config --get branch.main.remote`; retain action request.
-
-Automated coverage: `git-actions-push.test.tsx`.
 
 ## Gotchas
 

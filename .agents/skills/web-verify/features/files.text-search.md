@@ -24,11 +24,12 @@ printf 'needle\n' > "$REPO/build.log"
 
 ### 1. Find text and open its line
 
-1. Press `ControlOrMeta+Shift+f`. Expect: the dialog with a focused, empty combobox and the note "Ignored, hidden and binary files are left out."
-2. Fill `needle`. Expect: the groups "search-target.md" and "search-target.ts", each with its line number and the match highlighted, and no `build.log`.
-3. Choose the `search-target.ts` line. Expect: the file opens with line 3 selected.
-4. Search again and choose the `search-target.md` line. Expect: the file opens on Source, with line 3 selected.
-5. Fill text no file contains. Expect: "No file contains that text."
+`files-text-search.test.tsx` opens a Markdown match on Source with its line selected. The server's `files-search-text.integration.ts` covers which files match.
+
+Not in the tests:
+
+- Before typing, the dialog shows "Ignored, hidden and binary files are left out." Text no file contains gives "No file contains that text."
+- `needle` lists the groups "search-target.md" and "search-target.ts", each with its line number and the match highlighted, and no `build.log`. Choosing the `search-target.ts` line opens the file with line 3 selected.
 
 ### 2. Too many matches
 
@@ -41,5 +42,3 @@ Press `ControlOrMeta+p`, paste `search-target.ts:3` and press Enter. Expect: the
 ### Observable proof
 
 `GET /api/worktrees/<worktreeId>/search?text=needle` answers 200 once typing pauses. Typing on cancels the request before it.
-
-Automated coverage: `files-text-search.test.tsx` and the server's `files-search-text.integration.ts`.

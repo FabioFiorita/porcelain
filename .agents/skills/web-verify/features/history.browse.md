@@ -19,29 +19,15 @@ Preconditions: [surface baseline](README.md).
 git -C "$REPO" branch before-commit
 ```
 
-### 1. A commit made on disk shows above the start of history
+`history-browse.test.tsx` commits on disk with History open, opens the initial commit from its "before-commit" chip, then switches to that branch and checks that the newer commit leaves the list.
 
-1. Click button `Side panel`
-   Expect: dialog "Worktree review" with a tablist holding tabs "Files", "Changes", "History".
-2. Click tab `History`
-   Expect: tab "History" selected; URL has `surface=history`; the current document stays open (title "Walkthrough — repository" on the start fixture); one row, a button whose name starts "Initial commit" and goes on with the 7-character id, "Porcelain Development", the age and the ref chips "before-commit" and "main"; text "Start of history." below it.
-3. On disk: `git -C "$REPO" commit -am "Commit made on disk"`, then inspect the accessibility tree
-   Expect: a new first row, button starting "Commit made on disk" with ref chip "main"; the "Initial commit" row now carries only "before-commit"; "Start of history." still last. Run an accessibility inspection again if the watcher has not caught up yet.
-
-### 2. Switching to a branch without that commit drops it
-
-Continue from section 1 (or on a fresh instance run the setup line and `git -C "$REPO" commit -am "Commit made on disk"` first, then steps 1 and 2 of section 1).
-
-1. On disk: `git -C "$REPO" switch before-commit`, then inspect the accessibility tree
-   Expect: the branch name above the list reads "before-commit"; no button starting "Commit made on disk"; the button starting "Initial commit" remains with the chip "before-commit" only (main still points at the commit made on disk).
+Not in the test: each row goes on with the short id, author, age and ref chips, and the branch name above the list follows the switch.
 
 ### Observable proof
 
 Compare live rows with Git after commit and branch switch; commits GET/200 repeats without reload.
 
-Automated coverage: `history-browse.test.tsx`.
-
 ## Gotchas
 
 - At phone width close the sheet with Escape before addressing document tabs/Git controls. Rows include subject, short OID, author, age and refs: match `/^Commit made on disk/`.
-- Section 2 leaves before-commit; switch main or reset before another map.
+- Switching branches leaves before-commit; switch main or reset before another map.

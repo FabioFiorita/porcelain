@@ -59,17 +59,11 @@ For a slow connection, hold responses to one open folder and its open text file 
 
 For route fallback, put two independent forwarders in front of the second server and add each address with a freshly minted pairing link. While one address still answers, hold the preferred address's health response and reload the already saved remote workspace. Check that the browser opens the alternate's live socket before the preferred probe's 2.5-second deadline and that the review appears. The held request ends once the alternate is verified.
 
-At 1440px wide with both sidebars open, open README.md from Files, choose Edit, and type a draft. Before autosave, close the remote live WebSocket and refuse both replacement sockets and HTTP requests to that remote origin. Confirm a failed remote health check.
-
-- Review content, the Files tree, the selected README.md tab, and the draft stay visible at the same address. Done, Git actions and Create file or folder are disabled and describe why.
-- The remote project's computer badge shows Reconnecting only after two seconds. The draft still says Unsaved changes. Check the remote README on disk to confirm the draft never reached it.
-- Add a file on the remote disk while it is unreachable. Restore HTTP and the WebSocket. The reconnect badge clears, the new file appears in the same tree, Done becomes enabled, and the editor retains the draft.
+`access-remote-detail.desktop.e2e.ts` drops the computer while README.md holds a draft, and checks the disabled controls, the delayed Reconnecting badge, the unsaved draft and the refreshed tree on return.
 
 ### Observable proof
 
 Read both servers: only remote marks/text change. Remote summary opens its decision; local README/marks remain unchanged.
-
-Automated coverage: `access-remote-detail.desktop.e2e.ts`.
 
 ## Gotchas
 

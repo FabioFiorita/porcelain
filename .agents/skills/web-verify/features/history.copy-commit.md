@@ -21,30 +21,11 @@ git -C "$REPO" rev-parse HEAD
 
 Keep the 40-character id the second line prints for the clipboard comparison.
 
-1. Click button `Side panel`
-   Expect: dialog "Worktree review".
-2. Click tab `History`
-   Expect: a row, button starting "Explain the change to review", above the "Initial commit" row.
-3. Right-click button `/^Explain the change to review/`
-   Expect: a menu with menuitems "Copy commit id" and "Copy message".
-4. Click menuitem `Copy commit id`
-   Expect: in region "Notifications", a title-only toast reading "Copied commit id". Read the clipboard and compare it with the full id from setup.
-5. Right-click button `/^Explain the change to review/`
-   Expect: the menu again.
-6. Click menuitem `Copy message`
-   Expect: a title-only toast reading "Copied commit message". Read the clipboard and compare it with "Explain the change to review".
-7. Click button `/^Explain the change to review/`
-   Expect: the sheet closes; heading "Explain the change to review"; title "<7-character id> — repository"; toolbar buttons "Copy hash" and "Copy message".
-8. Click button `Copy message`
-   Expect: a new title-only toast reading "Copied commit message". Check the clipboard holds the commit message again.
-9. Click button `Copy hash`
-   Expect: a new title-only toast reading "Copied commit id". Check the clipboard holds the full id again.
+`history-copy-commit.test.tsx` copies the id and the message from the row's menu and from the commit's toolbar, and reads the clipboard after each.
 
 ### Observable proof
 
 Compare clipboard text with Git. The Copied… toast shows the title only. Failure shows Could not copy commit id/message; a toast alone does not establish exact contents.
-
-Automated coverage: `history-copy-commit.test.tsx`.
 
 ## Gotchas
 

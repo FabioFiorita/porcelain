@@ -12,25 +12,15 @@ Preconditions: [surface baseline](README.md).
 
 ### Setup
 
-None before step 2. The branch switch happens on disk AFTER the dialog opens (step 3); switching before opening the dialog makes the commit succeed on the new branch instead.
+None. The branch switch happens on disk AFTER the dialog opens; switching before opening the dialog makes the commit succeed on the new branch instead.
 
-1. Navigate to `/`
-   Expect: button "Commit" enabled.
-2. Click button `Commit`
-   Expect: dialog "Commit changes" whose branch strip reads "main".
-3. On disk: `git -C "$REPO" switch -c journey-moved`, then inspect the accessibility tree
-   Expect: the dialog's branch strip now reads "journey-moved" (repeat an accessibility inspection until it does; the README.md change stays in the working tree).
-4. Fill textbox `Message` with 'Moved commit'
-   Expect: button "Commit selected files" enabled.
-5. Click button `Commit selected files`
-   Expect: an alert in the dialog reads "The files changed after you looked at them."; button "Look again" appears; button "Commit selected files" is disabled.
-   Disk: `git -C "$REPO" log -1 --format=%s` prints `Initial commit`; `git -C "$REPO" branch --show-current` prints `journey-moved`.
+`git-actions-commit-branch-moved.test.tsx` opens the dialog, switches branch on disk and checks the refusal, the unchanged history and the branch.
+
+Not in the test: after the refusal the dialog offers "Look again" and "Commit selected files" is disabled.
 
 ### Observable proof
 
 Read Git: branch journey-moved still has Initial commit. Action returns a rejected receipt with `CHANGED_SINCE_LOOKED`, not an HTTP error.
-
-Automated coverage: `git-actions-commit-branch-moved.test.tsx`.
 
 ## Gotchas
 

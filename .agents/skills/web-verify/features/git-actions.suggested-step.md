@@ -13,28 +13,11 @@ Pull works before the user visits Settings: a new computer starts with merge. A 
 
 Preconditions: [surface baseline](README.md).
 
-1. Inspect the accessibility tree
-   Expect: group "Git controls" holds button "Commit" and button "Git actions"; no button "Apply stash".
-2. Click button `Git actions`
-   Expect: menuitem starting "Stash changes".
-3. Click menuitem `/^Stash changes/`
-   Expect: dialog "Stash changes".
-4. Click button `Stash changes`
-   Expect: `status` "succeeded" in the dialog.
-5. Press `Escape`
-   Expect: the dialog is gone; group "Git controls" now holds button "Apply stash" (visible text "Apply stash") instead of "Commit"; README.md is no longer listed.
-6. Click button `Apply stash`
-   Expect: dialog "Apply stash" with the description "Its changes come back into the working tree and the stash is kept.", combobox "Stash" showing "On main: Porcelain review (<id>)" and button "Apply stash".
-7. Click button `Apply stash`
-   Expect: `status` "succeeded" in the dialog.
-8. Press `Escape`
-   Expect: the dialog is gone; the Git button is "Commit" again (no button "Apply stash"); README.md is listed again.
+`git-actions-suggested-step.test.tsx` stashes the change, applies it with the suggested "Apply stash" button and checks that the stash is kept and "Apply stash" is gone. Not in the test: the button reads "Commit" again.
 
 ### Observable proof
 
 Read README ending A change to review. and retained `stash@{0}: On main: Porcelain review`; Apply keeps the stash.
-
-Automated coverage: `git-actions-suggested-step.test.tsx`.
 
 ### First-use Pull
 
