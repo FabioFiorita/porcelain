@@ -6,6 +6,9 @@ import {
   inlineReviewLocation,
   openComments,
   postedComments,
+  postedReview,
+  reviewVerdicts,
+  type PostedReview,
 } from '@porcelain/client/comments/rules';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { copyText } from '@/shared/workspace/copy';
@@ -115,27 +119,60 @@ function ReviewStep({
   owner: CommentOwner;
   preview: ReviewPreview;
   onBack: () => void;
-  onPosted: (url: string) => void;
+  onPosted: (posted: PostedReview) => void;
 }) {
-  const { failure, waiting, post } = usePostReview(owner, onPosted);
-  const writeBlock = useWorkspaceWriteBlock(owner.context);
   const review = useReviewForm(owner, preview);
+  const { failure, waiting, post } = usePostReview(owner, (url) =>
+    onPosted(postedReview(preview, review.verdict, url)),
+  );
+  const writeBlock = useWorkspaceWriteBlock(owner.context);
+  const verdicts = reviewVerdicts(preview);
+  const comments = preview.inline.length + preview.general.length;
   return (
     <>
       <DialogHeader>
         <StepTitle arrived={arrived}>
           Review on #{preview.pullRequest.number} · {preview.pullRequest.title}
         </StepTitle>
-        <DialogDescription>
-          These drafts will be posted as one review if they are still open.
-        </DialogDescription>
+        {comments > 0 && (
+          <DialogDescription>
+            These drafts will be posted as one review if they are still open.
+          </DialogDescription>
+        )}
       </DialogHeader>
+      {verdicts.length > 1 && (
+        <Tabs
+          value={review.verdict}
+          onValueChange={(value) => {
+            const chosen = verdicts.find((entry) => entry.verdict === value);
+            if (chosen) review.setVerdict(chosen.verdict);
+          }}
+        >
+          <TabsList aria-label="Review" className="w-full">
+            {verdicts.map((entry) => (
+              <TabsTrigger
+                key={entry.verdict}
+                value={entry.verdict}
+                className="flex-1"
+                disabled={waiting || entry.disabled}
+              >
+                {entry.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      )}
+      <p className="text-caption text-muted-foreground">{review.note}</p>
       <div className="-mx-1 flex max-h-[60vh] flex-col gap-4 overflow-auto px-1">
         <label className="flex flex-col gap-1.5">
           <span className="text-caption text-muted-foreground">Summary</span>
           <Textarea
             value={review.summary}
-            placeholder="Optional"
+            placeholder={
+              review.verdict === 'request-changes' && comments === 0
+                ? 'What should change?'
+                : 'Optional'
+            }
             className="min-h-10"
             onChange={(event) => review.setSummary(event.target.value)}
           />
@@ -209,7 +246,7 @@ function ReviewStep({
             if (review.request) void post(review.request);
           }}
         >
-          Post review
+          {verdicts.find((entry) => entry.verdict === review.verdict)?.action}
         </Button>
       </DialogFooter>
     </>
@@ -236,54 +273,64 @@ function PublishStep({
     <>
       <DialogHeader>
         <StepTitle arrived={arrived}>
-          Publish review · {count === 1 ? '1 comment' : `${count} comments`}
+          {count === 0
+            ? 'Review'
+            : `Publish review · ${count === 1 ? '1 comment' : `${count} comments`}`}
         </StepTitle>
       </DialogHeader>
       <ul className="flex flex-col rounded-lg border">
         <OutputRow
           title="Review on the pull request"
           detail={
-            unavailable ?? 'One review, each comment on its file and line.'
+            unavailable ??
+            (count === 0
+              ? 'Approve it or request changes. You have no draft comments.'
+              : 'One review, each comment on its file and line.')
           }
           action={
             <Button size="sm" disabled={waiting} onClick={() => void read()}>
-              Preview review
+              {count === 0 ? 'Continue' : 'Preview review'}
             </Button>
           }
         />
-        <OutputRow
-          title="Copy for an agent"
-          detail="Markdown with each file, line range and the head commit."
-          action={
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => copyText(markdown, 'comments')}
-            >
-              Copy Markdown
-            </Button>
-          }
-        />
-        <OutputRow
-          title="From the CLI"
-          detail={
-            <>
-              Run <code className="font-mono text-foreground">{COMMAND}</code>{' '}
-              in this worktree. Add{' '}
-              <code className="font-mono text-foreground">--json</code> for
-              JSON.
-            </>
-          }
-          action={
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => copyText(COMMAND, 'the command')}
-            >
-              Copy command
-            </Button>
-          }
-        />
+        {count > 0 && (
+          <>
+            <OutputRow
+              title="Copy for an agent"
+              detail="Markdown with each file, line range and the head commit."
+              action={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => copyText(markdown, 'comments')}
+                >
+                  Copy Markdown
+                </Button>
+              }
+            />
+            <OutputRow
+              title="From the CLI"
+              detail={
+                <>
+                  Run{' '}
+                  <code className="font-mono text-foreground">{COMMAND}</code>{' '}
+                  in this worktree. Add{' '}
+                  <code className="font-mono text-foreground">--json</code> for
+                  JSON.
+                </>
+              }
+              action={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => copyText(COMMAND, 'the command')}
+                >
+                  Copy command
+                </Button>
+              }
+            />
+          </>
+        )}
       </ul>
       <DialogFooter>
         <Button variant="ghost" className="mr-auto" onClick={onBack}>
@@ -388,7 +435,7 @@ export function CommentsDialog({
 }) {
   const [step, setStep] = useState<Step>(initialStep);
   const [preview, setPreview] = useState<ReviewPreview>();
-  const [posted, setPosted] = useState<string>();
+  const [posted, setPosted] = useState<PostedReview>();
   const [arrived, setArrived] = useState(false);
   const go = (next: Step) => {
     setArrived(true);
@@ -401,15 +448,15 @@ export function CommentsDialog({
       return (
         <>
           <DialogHeader>
-            <StepTitle arrived={arrived}>Review posted</StepTitle>
-            <DialogDescription>
-              The comments are marked as posted.
-            </DialogDescription>
+            <StepTitle arrived={arrived}>{posted.title}</StepTitle>
+            {posted.detail && (
+              <DialogDescription>{posted.detail}</DialogDescription>
+            )}
           </DialogHeader>
           <DialogFooter>
             <Button
               variant="outline"
-              render={<a href={posted} target="_blank" rel="noreferrer" />}
+              render={<a href={posted.url} target="_blank" rel="noreferrer" />}
             >
               Open on GitHub
               <ExternalLinkIcon data-icon="inline-end" />
@@ -424,9 +471,9 @@ export function CommentsDialog({
           owner={owner}
           preview={preview}
           onBack={() => go('publish')}
-          onPosted={(url) => {
+          onPosted={(review) => {
             setArrived(true);
-            setPosted(url);
+            setPosted(review);
           }}
         />
       );

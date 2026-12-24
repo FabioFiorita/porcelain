@@ -19,6 +19,7 @@ import {
   commentCommands,
   postReviewFailure,
   REVIEW_MAY_HAVE_POSTED,
+  reviewKey,
 } from './comments.ts';
 
 type CommentTarget = WorktreeSelection & { readonly commentId: string };
@@ -52,11 +53,6 @@ export type CommentReviewPost = {
 
 const selectionOf = ({ connection, scope }: WorktreeSelection) =>
   commentSelection(connection, scope);
-
-const reviewKey = ({ connection, scope }: WorktreeSelection) => ({
-  environmentId: connection.environmentId,
-  worktreeId: scope.worktreeId,
-});
 
 const draftKey = (target: CommentDraftTarget): CommentDraftTarget => {
   const selection = selectionOf(target);

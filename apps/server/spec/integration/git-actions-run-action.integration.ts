@@ -323,55 +323,36 @@ test('an action against a worktree that no longer matches is rejected without to
   });
 });
 
-test('fetch, pull and push after the upstream moved are rejected and the tracking branch does not move', async ({
+test('a push after the upstream moved is rejected, while a fetch and a pull go ahead', async ({
   session,
 }) => {
   const upstream = await upstreamRemote(session);
   const source = `refs/heads/${session.fixture.branch}`;
   const stale = { upstreamOid: unknownOid };
   const remote = { remoteName: 'origin' };
-  const bodies = [
-    await action(
-      session,
-      { action: 'fetch', ...remote, sourceRef: source },
-      stale,
-    ),
-    await action(
-      session,
-      { action: 'pull', ...remote, sourceRef: source },
-      stale,
-    ),
-    await action(
-      session,
-      {
-        action: 'push',
-        ...remote,
-        destinationRef: source,
-        allowCreate: false,
-      },
-      stale,
-    ),
-  ];
+  const settle = async (intent: Parameters<typeof action>[1]) => {
+    const body = await action(session, intent, stale);
+    expect((await session.send(run(session, body))).status).toBe(202);
+    return (await settledReceipt(session, body.requestId)).receipt;
+  };
 
-  const responses = [];
-  for (const body of bodies)
-    responses.push(await session.send(run(session, body)));
-
-  expect(responses.map((response) => response.status)).toStrictEqual([
-    202, 202, 202,
-  ]);
-  for (const [index, body] of bodies.entries()) {
-    expect(responses[index]?.body).toMatchObject({
-      requestId: body.requestId,
-      state: 'running',
-    });
-    expect(
-      (await settledReceipt(session, body.requestId)).receipt,
-    ).toMatchObject({ state: 'rejected', reason: 'CHANGED_SINCE_LOOKED' });
-  }
+  expect(
+    await settle({
+      action: 'push',
+      ...remote,
+      destinationRef: source,
+      allowCreate: false,
+    }),
+  ).toMatchObject({ state: 'rejected', reason: 'CHANGED_SINCE_LOOKED' });
   expect(
     (await session.git('rev-parse', `origin/${session.fixture.branch}`)).trim(),
   ).toBe(upstream);
+  expect(
+    await settle({ action: 'fetch', ...remote, sourceRef: source }),
+  ).toMatchObject({ state: 'no-change' });
+  expect(
+    await settle({ action: 'pull', ...remote, sourceRef: source }),
+  ).toMatchObject({ state: 'no-change' });
 });
 
 test('pushing to a remote whose URL Porcelain cannot use is rejected as unsupported', async ({

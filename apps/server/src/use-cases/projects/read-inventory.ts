@@ -104,13 +104,18 @@ export class ReadInventoryUseCase extends Context.Service<
                 const walkthroughSettings = metadata.settings;
                 const titles = metadata.titles;
                 const worktrees = project.worktrees.map((worktree) => {
-                  const title = metadata.walkthroughTitles.get(worktree.id);
+                  const walkthrough = metadata.walkthroughs.get(worktree.id);
                   const pull = titles.find(
                     (pull) => pull.branch === worktree.branch,
                   );
                   return {
                     ...worktree,
-                    ...(title ? { walkthroughTitle: title } : {}),
+                    ...(walkthrough?.title
+                      ? { walkthroughTitle: walkthrough.title }
+                      : {}),
+                    ...(walkthrough
+                      ? { walkthrough: walkthrough.standing }
+                      : {}),
                     ...(pull ? { pullRequestTitle: pull.title } : {}),
                   };
                 });

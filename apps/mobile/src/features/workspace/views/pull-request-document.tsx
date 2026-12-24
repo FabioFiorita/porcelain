@@ -81,6 +81,7 @@ function ConnectedPullRequest({ target }: { target: PullRequestRef }) {
         <PullRequestPage
           target={target}
           pull={pull}
+          reviewable={page.reviewable}
           problem={
             page.problem ? (
               <ReadProblem
@@ -100,10 +101,12 @@ function ConnectedPullRequest({ target }: { target: PullRequestRef }) {
 function PullRequestPage({
   target,
   pull,
+  reviewable,
   problem,
 }: {
   target: PullRequestRef;
   pull: PullRequest;
+  reviewable: boolean;
   problem: ReactNode;
 }) {
   const activity = useScreenActivity();
@@ -131,7 +134,11 @@ function PullRequestPage({
       >
         {link.error ? <ErrorState message={link.error} /> : null}
         <PullRequestHeader pull={merge.pull} />
-        <PullRequestMergeArea target={target} merge={merge} />
+        <PullRequestMergeArea
+          target={target}
+          merge={merge}
+          reviewable={reviewable}
+        />
         {merge.problem ? (
           <ReadProblem
             reason={checksProblem(merge.problem)}

@@ -24,3 +24,4 @@ export { ReadWalkthroughTargetService } from './read-walkthrough-target-service.
 export { DecideWalkthroughCallService } from './decide-walkthrough-call-service.ts';
 export { ChangeWriterProfileService } from './change-writer-profile-service.ts';
 export { ReadCommitProfileModelsService } from './read-commit-profile-models-service.ts';
+export { OpenWalkthroughService } from './open-walkthrough-service.ts';

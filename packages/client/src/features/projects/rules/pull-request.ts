@@ -315,6 +315,7 @@ export type PullRequestPage = {
   readonly pull: LinkedPullRequest | undefined;
   readonly problem: GitHubUnavailableReason | 'failed' | undefined;
   readonly reading: boolean;
+  readonly reviewable: boolean;
 };
 
 export function pullRequestPageView(input: {
@@ -329,6 +330,10 @@ export function pullRequestPageView(input: {
     pull: read?.kind === 'available' ? read.pullRequest : input.previous,
     problem: input.failed ? 'failed' : refused,
     reading: input.waiting,
+    reviewable:
+      read?.kind === 'available' &&
+      read.pullRequest.state === 'open' &&
+      read.pullRequest.author?.toLowerCase() !== read.account.toLowerCase(),
   };
 }
 

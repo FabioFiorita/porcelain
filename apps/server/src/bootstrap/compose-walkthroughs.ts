@@ -27,6 +27,7 @@ import {
   AddWalkthroughMessageService,
   RetryWalkthroughAnswerService,
   DecideWalkthroughCallService,
+  OpenWalkthroughService,
   AnswerWalkthroughMessageService,
 } from '@porcelain/walkthroughs/services';
 import {
@@ -61,6 +62,7 @@ import { ListWalkthroughConversationsUseCase } from '../use-cases/walkthroughs/l
 import { AddWalkthroughMessageUseCase } from '../use-cases/walkthroughs/add-walkthrough-message.ts';
 import { RetryWalkthroughAnswerUseCase } from '../use-cases/walkthroughs/retry-walkthrough-answer.ts';
 import { DecideWalkthroughCallUseCase } from '../use-cases/walkthroughs/decide-walkthrough-call.ts';
+import { OpenWalkthroughUseCase } from '../use-cases/walkthroughs/open-walkthrough.ts';
 import { walkthroughsRoutes } from '../http/routes/walkthroughs/walkthroughs-api.ts';
 import type { ComposeContext } from './compose-context.ts';
 import type { Shared } from './compose-shared.ts';
@@ -136,6 +138,7 @@ export function composeWalkthroughs(
     AddWalkthroughMessageService.layer,
     RetryWalkthroughAnswerService.layer,
     DecideWalkthroughCallService.layer,
+    OpenWalkthroughService.layer,
     AnswerWalkthroughMessageService.layer,
     Layer.effect(AnnounceWalkthroughUseCasePort, AnnounceWalkthroughUseCase),
   ).pipe(
@@ -156,6 +159,7 @@ export function composeWalkthroughs(
     AddWalkthroughMessageUseCase.layer,
     RetryWalkthroughAnswerUseCase.layer,
     DecideWalkthroughCallUseCase.layer,
+    OpenWalkthroughUseCase.layer,
   ).pipe(Layer.provideMerge(workflow));
   const queued = Layer.effect(
     QueueWalkthroughUseCasePort,
@@ -191,6 +195,7 @@ export function composeWalkthroughs(
       addMessage: Context.get(runtime, AddWalkthroughMessageUseCase),
       retryAnswer: Context.get(runtime, RetryWalkthroughAnswerUseCase),
       decideCall: Context.get(runtime, DecideWalkthroughCallUseCase),
+      open: Context.get(runtime, OpenWalkthroughUseCase),
     };
     return {
       poll: Context.get(runtime, PollAutomaticWalkthroughsUseCase),

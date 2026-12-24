@@ -23,6 +23,7 @@ export type {
   EffectCheckoutSession,
 } from './interfaces/git-session.ts';
 export { readCheckoutStatus, readBranchDetails } from './inspection-git.ts';
+export { readBranchTracking } from './commands/read-branch-tracking.ts';
 export { readHeadBranch } from './commands/read-head-branch.ts';
 export { readSubmoduleHeads } from './commands/read-submodule-heads.ts';
 export { readBlob } from './commands/read-blob.ts';
