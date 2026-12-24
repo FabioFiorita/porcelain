@@ -1,5 +1,5 @@
 import { Atom } from 'effect/reactivity';
-import { unsentTexts } from '../../unsent/index.ts';
+import { unsentTexts } from '../../unsent/store/unsent.ts';
 import {
   readUnfinished,
   type UnfinishedComment,

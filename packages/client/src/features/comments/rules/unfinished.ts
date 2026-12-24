@@ -1,4 +1,4 @@
-import { Option, Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 import {
   addCommentRequestSchema,
   type CommentsResponse,
@@ -45,13 +45,10 @@ export function readUnfinished(
   id: string,
   entry: { readonly text: string; readonly about?: unknown } | undefined,
 ): UnfinishedComment | undefined {
-  return Option.getOrUndefined(
-    Option.map(decodeAbout(entry?.about), (about) => ({
-      ...about,
-      id,
-      text: entry?.text ?? '',
-    })),
-  );
+  const about = decodeAbout(entry?.about);
+  return about._tag === 'Some'
+    ? { ...about.value, id, text: entry?.text ?? '' }
+    : undefined;
 }
 
 export function unfinishedElsewhere(

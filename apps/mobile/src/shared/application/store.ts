@@ -10,11 +10,11 @@ import {
   EnvironmentStorage,
 } from '@porcelain/client/access';
 import { FileDrafts } from '@porcelain/client/files';
+import { forgetUnsentTexts } from '@porcelain/client/unsent';
 import {
   ProjectSelectionCommands,
   ProjectSelectionStorage,
   ProjectSelectionStore,
-  WorkspaceSelectionCleanup,
   WorktreeSnapshots,
   WorktreeSnapshotStorage,
   workspaceSelectionCleanupLayer,
@@ -54,19 +54,7 @@ const snapshots = WorktreeSnapshots.layer.pipe(
     Layer.succeed(WorktreeSnapshotStorage, worktreeSnapshotStorage),
   ),
 );
-const cleanup = Layer.effect(
-  WorkspaceSelectionCleanup,
-  Effect.map(WorkspaceSelectionCleanup, (workspace) => ({
-    forgetEnvironment: (environmentId) =>
-      workspace
-        .forgetEnvironment(environmentId)
-        .pipe(
-          Effect.ensuring(
-            Effect.sync(() => deviceUnsentStorage.remove(environmentId)),
-          ),
-        ),
-  })),
-).pipe(
+const cleanup = forgetUnsentTexts(deviceUnsentStorage).pipe(
   Layer.provide(workspaceSelectionCleanupLayer),
   Layer.provide(Layer.merge(stores, snapshots)),
 );

@@ -1,7 +1,7 @@
 import { Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { commentOnPullRequestRequestSchema } from '@porcelain/contracts/projects';
-import { unsentTexts } from '../../unsent/index.ts';
+import { unsentTexts } from '../../unsent/store/unsent.ts';
 import type { PullRequestCommentDraft } from '../rules/pull-request.ts';
 
 const decodeRepository = Schema.decodeUnknownOption(

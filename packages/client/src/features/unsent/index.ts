@@ -1,3 +1,4 @@
+export { forgetUnsentTexts } from './commands/forget.ts';
 export {
   unsentStorage,
   unsentTexts,

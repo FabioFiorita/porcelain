@@ -1,4 +1,4 @@
-import { Option, Schema } from 'effect';
+import * as Schema from 'effect/Schema';
 
 const unsentTextSchema = Schema.Struct({
   text: Schema.String,
@@ -15,7 +15,8 @@ const decode = Schema.decodeUnknownOption(savedSchema);
 const encode = Schema.encodeSync(savedSchema);
 
 export function readUnsent(saved: string | null): UnsentTexts {
-  return Option.getOrElse(decode(saved), () => ({}));
+  const decoded = decode(saved);
+  return decoded._tag === 'Some' ? decoded.value : {};
 }
 
 export function writeUnsent(texts: UnsentTexts): string | null {

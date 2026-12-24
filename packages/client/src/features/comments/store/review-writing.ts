@@ -1,7 +1,7 @@
 import { Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { PublishReviewRequest } from '@porcelain/contracts/comments';
-import { unsentTexts } from '../../unsent/index.ts';
+import { unsentTexts } from '../../unsent/store/unsent.ts';
 import type { KeptReview } from '../rules/comments.ts';
 
 type Key = { readonly environmentId: string; readonly worktreeId: string };

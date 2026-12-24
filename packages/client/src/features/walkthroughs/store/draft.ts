@@ -1,6 +1,6 @@
 import { Atom } from 'effect/reactivity';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
-import { unfinishedComment } from '../../comments/index.ts';
+import { unfinishedComment } from '../../comments/store/unfinished.ts';
 import { plainText, type WalkthroughRun } from '../rules/walkthrough.ts';
 
 type DraftSending = {
