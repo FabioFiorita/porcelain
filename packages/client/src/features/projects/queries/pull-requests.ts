@@ -1,15 +1,12 @@
-import { Effect, Option } from 'effect';
+import { Effect, Option, Semaphore } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 import type {
   ReadCheckLogResponse,
   PullRequestStatus,
 } from '@porcelain/contracts/projects';
+import { PULL_REQUEST_REREADS } from '../../../config/limits.ts';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
-import {
-  inBackground,
-  requestApi,
-  type PorcelainApi,
-} from '../../../shared/api/client.ts';
+import { requestApi, type PorcelainApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
@@ -22,6 +19,9 @@ import {
   type PullRequestPage,
 } from '../rules/pull-request.ts';
 
+const rereads = Atom.family((_: RuntimeConnection) =>
+  Semaphore.makeUnsafe(PULL_REQUEST_REREADS),
+);
 type ProjectInput = { connection: RuntimeConnection; projectId: string };
 type PullInput = ProjectInput & { number: number };
 function query<A, E>(
@@ -40,7 +40,9 @@ function query<A, E>(
             AsyncResult.value,
           ),
         );
-        const answer = yield* inSidebar && answered ? inBackground(read) : read;
+        const answer = yield* inSidebar && answered
+          ? rereads(input.connection).withPermit(read)
+          : read;
         yield* currentAnswerEffect(input.connection, accepts(answer));
         return answer;
       }),

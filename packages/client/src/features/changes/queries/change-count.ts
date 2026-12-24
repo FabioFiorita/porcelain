@@ -1,8 +1,8 @@
 import { CHANGE_COUNTS_PER_REQUEST } from '@porcelain/contracts/shared';
-import { Effect, Request, RequestResolver } from 'effect';
+import { Effect, Request, RequestResolver, Semaphore } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { CHANGE_COUNT_GATHER_MS } from '../../../config/limits.ts';
-import { inBackground, requestApi } from '../../../shared/api/client.ts';
+import { requestApi } from '../../../shared/api/client.ts';
 import type {
   RuntimeConnection,
   WorktreeSelection,
@@ -37,12 +37,13 @@ class ChangeCount extends Request.TaggedClass('ChangeCount')<
   Effect.Services<CountsRequest>
 > {}
 
-const changeCounts = Atom.family((connection: RuntimeConnection) =>
-  RequestResolver.make<ChangeCount>(
+const changeCounts = Atom.family((connection: RuntimeConnection) => {
+  const turn = Semaphore.makeUnsafe(1);
+  return RequestResolver.make<ChangeCount>(
     Effect.fn('Changes.readCounts')(function* (entries) {
       const counts = yield* requestCounts(connection, [
         ...new Set(entries.map(({ request }) => request.worktreeId)),
-      ]).pipe(inBackground, Effect.provideContext(entries[0].context));
+      ]).pipe(turn.withPermit, Effect.provideContext(entries[0].context));
       for (const entry of entries) {
         const count = counts.get(entry.request.worktreeId);
         yield* count === undefined
@@ -58,10 +59,15 @@ const changeCounts = Atom.family((connection: RuntimeConnection) =>
       }
     }),
   ).pipe(
-    RequestResolver.setDelay(CHANGE_COUNT_GATHER_MS),
+    RequestResolver.setDelayEffect(
+      Effect.andThen(
+        Effect.sleep(CHANGE_COUNT_GATHER_MS),
+        turn.withPermit(Effect.void),
+      ),
+    ),
     RequestResolver.batchN(CHANGE_COUNTS_PER_REQUEST),
-  ),
-);
+  );
+});
 
 export const readChangeCount = Atom.family(
   ({ connection, scope }: WorktreeSelection) =>
