@@ -57,7 +57,12 @@ export function stepLine(
     | { kind: 'file'; contents: string },
   current: SelectedLineRange | undefined,
   move: { by: 1 | -1; extend: boolean },
-): { range: SelectedLineRange; label: string } | undefined {
+):
+  | {
+      range: SelectedLineRange & { side: CodeLine['side'] };
+      label: string;
+    }
+  | undefined {
   const lines =
     source.kind === 'diff'
       ? diffLines(source.fileDiff)
