@@ -15,11 +15,11 @@ import { Button } from '@/components/ui/button';
 import {
   changeId,
   changePath,
-  comparisonNote,
   selectionKey,
 } from '@porcelain/client/changes/rules';
 import {
   diffEntry,
+  newFileEntry,
   useChangeDiffs,
   useChanges,
 } from '@/features/changes/index';
@@ -30,7 +30,7 @@ import {
 } from '@/features/files/index';
 import { type ImageVersion, imageVersions } from '../rules/image-versions';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
-import { type CodeEntry, fileEntry } from '../adapters/code-entries';
+import type { CodeEntry } from '../adapters/code-entries';
 
 import { omittedReasonText } from '../rules/omitted-reasons';
 import { usePrefetchReviewed, useReviewChangeItems } from '../queries/reviewed';
@@ -220,10 +220,12 @@ export function ReviewCodeDocument({
   const unrenderable = items.flatMap((item) => {
     const reasons = item.comparisons.flatMap((change) => {
       if (change.scope === 'unmerged') return ['Conflict'];
-      if (change.scope === 'untracked')
-        return textOf(change.path) !== undefined || untracked.pending
-          ? []
-          : ['Not readable'];
+      if (change.scope === 'untracked') {
+        const text = textOf(change.path);
+        if (text === undefined)
+          return untracked.pending ? [] : ['Not readable'];
+        return newFileEntry(change, text) ? [] : ['Not readable'];
+      }
       if (!change.supported) return ['Unsupported comparison'];
       const content = patchOf(change);
       if (!content) return [];
@@ -253,20 +255,19 @@ export function ReviewCodeDocument({
       const review = fileReviewControl(scope, context, item, writes.review);
       if (change.scope === 'untracked') {
         const text = textOf(change.path);
-        if (text === undefined) return [];
-        return [
-          {
-            ...fileEntry(
-              changeId(change),
-              item.path,
-              text,
-              notes.get(item.path) ?? comparisonNote(change),
-            ),
-            section: sectionOf(item.path),
-            current: writes.discard,
-            review,
-          },
-        ];
+        const entry = text === undefined ? null : newFileEntry(change, text);
+        const note = notes.get(item.path);
+        return entry
+          ? [
+              {
+                ...entry,
+                ...(note ? { note } : {}),
+                section: sectionOf(item.path),
+                current: writes.discard,
+                review,
+              },
+            ]
+          : [];
       }
       if (change.scope === 'unmerged' || !change.supported) return [];
       const content = focusedDiff(patchOf(change), focus?.[item.path]);

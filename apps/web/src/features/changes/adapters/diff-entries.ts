@@ -1,7 +1,9 @@
 import { parsePatchFiles, type FileDiffMetadata } from '@pierre/diffs';
 import { contentVersion } from '@/shared/lib/pierre';
-import { changeId } from '@porcelain/client/changes/rules';
 import {
+  changeId,
+  comparisonNote,
+  newFileContent,
   changePath,
   type Change,
   type CommitFile,
@@ -13,6 +15,7 @@ import {
 } from '@porcelain/client/changes/rules';
 
 type OrdinaryChange = Extract<Change, { kind: string }>;
+type NewFile = Extract<Change, { scope: 'untracked' }>;
 
 type PatchContent = Extract<DiffContent, { patch: string }>;
 
@@ -40,6 +43,11 @@ function patchFiles(content: PatchContent, key: string) {
   return files;
 }
 
+const newFiles = new WeakMap<
+  NewFile,
+  { text: string; content: PatchContent }
+>();
+
 type DiffEntry = {
   id: string;
   kind: 'diff';
@@ -50,7 +58,7 @@ type DiffEntry = {
 };
 
 export function diffEntry(
-  change: OrdinaryChange,
+  change: OrdinaryChange | NewFile,
   content: DiffContent,
 ): DiffEntry | null {
   if (!showsWorktreeDiff(content)) return null;
@@ -64,8 +72,19 @@ export function diffEntry(
     path: changePath(change),
     fileDiff,
     version,
-    note: `${change.scope}, ${change.kind}`,
+    note:
+      change.scope === 'untracked'
+        ? comparisonNote(change)
+        : `${change.scope}, ${change.kind}`,
   };
+}
+
+export function newFileEntry(change: NewFile, text: string) {
+  const known = newFiles.get(change);
+  if (known?.text === text) return diffEntry(change, known.content);
+  const content = newFileContent(change.path, text);
+  newFiles.set(change, { text, content });
+  return diffEntry(change, content);
 }
 
 type CommitDiffEntry = DiffEntry & {

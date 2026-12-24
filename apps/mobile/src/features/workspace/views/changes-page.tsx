@@ -1,6 +1,7 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
+import { newFileContent } from '@porcelain/client/changes/rules';
 import { readTextFile } from '@porcelain/client/files';
 import type { ReviewComparison } from '../../../shared/rules/review-comparison';
 import {
@@ -21,9 +22,9 @@ import {
 } from '../rules/changes-page';
 import {
   chunkState,
+  diffBody,
   diffChunk,
   partState,
-  sourceBody,
   type DiffPageState,
 } from '../rules/diff-page';
 import { codeFirstSnapshot } from '../rules/comparison';
@@ -257,21 +258,22 @@ function UntrackedPart({ workspace, page, ...props }: ChangePartProps) {
     <DiffPagePart
       {...props}
       comments={{ workspace, page }}
-      state={untrackedState(result, refresh)}
+      state={untrackedState(props.file.path, result, refresh)}
     />
   );
 }
 
 function untrackedState(
+  path: string,
   result: AsyncResult.AsyncResult<
     { text: string } | { kind: string; reason: string },
     unknown
   >,
   retry: () => void,
 ): DiffPageState {
-  return partState(result, retry, (value) =>
-    'kind' in value
-      ? { kind: 'notice', title: value.reason }
-      : sourceBody(value.text),
-  );
+  return partState(result, retry, (value) => {
+    if ('kind' in value) return { kind: 'notice', title: value.reason };
+    if (value.text === '') return { kind: 'notice', title: 'Empty file' };
+    return diffBody(newFileContent(path, value.text));
+  });
 }

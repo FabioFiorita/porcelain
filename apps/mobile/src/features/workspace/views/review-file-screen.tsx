@@ -22,6 +22,7 @@ import {
 import { readTextFile } from '@porcelain/client/files';
 import {
   comparisonScope,
+  newFileContent,
   selectionKey,
   type Change,
 } from '@porcelain/client/changes/rules';
@@ -52,7 +53,6 @@ import { useReviewedAction } from './review-actions';
 import type { DiffContent } from '@porcelain/client/changes/rules';
 import { useDocumentReadingLine } from '../../../shared/application/document-reading';
 import { reviewFileScope } from '../store';
-import { codeLines } from '../rules/line-comments';
 import {
   LineSelectionBar,
   useFileCommentAction,
@@ -367,7 +367,14 @@ function UntrackedFile(props: FileProps) {
   const text = Option.getOrUndefined(AsyncResult.value(result));
   if (!text) return <ReviewReadState result={result} refresh={refresh} />;
   if ('kind' in text) return <Empty title={text.reason} />;
-  return <SelectableContent {...props} source={text.text} />;
+  if (text.text === '') return <Empty title="Empty file" />;
+  return (
+    <DiffContentView
+      {...props}
+      content={newFileContent(file.path, text.text)}
+      missing="This file could not be read."
+    />
+  );
 }
 
 function DiffContentView({
@@ -402,37 +409,27 @@ function SelectableContent({
   comparison,
   scope,
   page,
-  source,
   lines,
 }: FileProps & {
-  source?: string;
-  lines?: Parameters<typeof DiffView>[0]['lines'];
+  lines: Parameters<typeof DiffView>[0]['lines'];
 }) {
   const { preferences } = usePreferences();
   const comments = useLineComments({
     workspace,
     page,
     path: file.path,
-    lines: lines ?? codeLines(source ?? ''),
+    lines,
   });
   const reading = useDocumentReadingLine(
     workspace.key,
     reviewFileReadingKey(file.path, comparison, scope),
-    file.fingerprint ?? source ?? '',
+    file.fingerprint ?? '',
   );
-  return lines ? (
+  return (
     <DiffView
       {...reading}
       {...comments}
       lines={lines}
-      language={sourceLanguage(file.path)}
-      wrap={preferences.lineOverflow === 'wrap'}
-    />
-  ) : (
-    <CodeView
-      {...reading}
-      {...comments}
-      source={source ?? ''}
       language={sourceLanguage(file.path)}
       wrap={preferences.lineOverflow === 'wrap'}
     />
