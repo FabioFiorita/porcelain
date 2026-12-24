@@ -1,6 +1,12 @@
 import 'tsx/cjs';
 import { readFileSync } from 'node:fs';
 import { type ExpoConfig } from 'expo/config';
+import {
+  AndroidConfig,
+  withAndroidManifest,
+  withMainActivity,
+  type ConfigPlugin,
+} from 'expo/config-plugins';
 
 import { buildIdentity } from './src/shared/rules/build-identity.ts';
 
@@ -17,6 +23,8 @@ if (
 )
   throw new Error('The root package.json must name the release version.');
 const { version } = rootPackage;
+
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
 
 const config: ExpoConfig = {
   name: identity.name,
@@ -41,6 +49,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: identity.bundleIdentifier,
+    ...(googleServicesFile === undefined ? {} : { googleServicesFile }),
     intentFilters: [
       {
         action: 'VIEW',
@@ -64,7 +73,10 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
-    'expo-notifications',
+    [
+      'expo-notifications',
+      { icon: './assets/notification-icon.png', color: '#0a0a0a' },
+    ],
     'expo-sqlite',
     [
       'expo-camera',
@@ -133,4 +145,52 @@ const config: ExpoConfig = {
   extra: { eas: { projectId } },
 };
 
-export default config;
+const withFirebaseSilentUntilAsked: ConfigPlugin = (app) =>
+  withAndroidManifest(app, (android) => {
+    AndroidConfig.Manifest.addMetaDataItemToMainApplication(
+      AndroidConfig.Manifest.getMainApplicationOrThrow(android.modResults),
+      'firebase_messaging_auto_init_enabled',
+      'false',
+    );
+    return android;
+  });
+
+const beforeMainComponentName =
+  /\n {2}\/\*\*\n {3}\* Returns the name of the main component/;
+const beforeCreatingTheScreen = /\n {4}super\.onCreate\(null\)/;
+
+const notificationTapsWhileLoading = `
+  override fun onNewIntent(intent: android.content.Intent) {
+    super.onNewIntent(intent)
+    expo.modules.notifications.service.delegates.ExpoNotificationLifecycleListener().onNewIntent(intent)
+  }
+`;
+const forgetOpenedNotificationWhenRestored = `
+    if (savedInstanceState != null) intent?.removeExtra("google.message_id")`;
+
+const withNotificationTapsWhileLoading: ConfigPlugin = (app) =>
+  withMainActivity(app, (android) => {
+    const { contents } = android.modResults;
+    if (contents.includes(notificationTapsWhileLoading)) return android;
+    if (
+      !beforeMainComponentName.test(contents) ||
+      !beforeCreatingTheScreen.test(contents)
+    )
+      throw new Error(
+        'Expo changed MainActivity, so app.config.ts must find another place for the notification taps that arrive while the app is loading.',
+      );
+    android.modResults.contents = contents
+      .replace(
+        beforeCreatingTheScreen,
+        (match) => `${forgetOpenedNotificationWhenRestored}${match}`,
+      )
+      .replace(
+        beforeMainComponentName,
+        (match) => `${notificationTapsWhileLoading}${match}`,
+      );
+    return android;
+  });
+
+export default withNotificationTapsWhileLoading(
+  withFirebaseSilentUntilAsked(config),
+);

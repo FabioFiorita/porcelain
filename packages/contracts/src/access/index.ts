@@ -56,6 +56,7 @@ export {
 export {
   type SetNotificationsInput,
   type SetNotificationsResponse,
+  WALKTHROUGHS_CHANNEL,
 } from './notifications.ts';
 export {
   type Principal,

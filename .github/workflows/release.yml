@@ -227,6 +227,23 @@ jobs:
           set -euo pipefail
           npm install --global npm@11.21.0
           npm --version
+      # npm's response is discarded, so the token it grants is never seen or used. It expires after about an hour.
+      - name: Ask npm whether this job may publish
+        if: ${{ needs.version.outputs.publish == 'false' }}
+        run: |
+          set -euo pipefail
+          identity=$(curl -fsS --retry 3 -H @- "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org" \
+            <<< "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" | jq -er .value)
+          echo "::add-mask::$identity"
+          status=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X POST -H @- \
+            https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/@fabiofiorita%2fporcelain \
+            <<< "Authorization: Bearer $identity")
+          case "$status" in
+            201) answer=yes ;;
+            401 | 404) answer=no ;;
+            *) echo "npm did not answer the question (HTTP $status)." >&2; exit 1 ;;
+          esac
+          echo "::notice title=npm lets this job publish::$answer"
       - name: Publish or rehearse the checked npm tarball
         env:
           PUBLISH: ${{ needs.version.outputs.publish }}

@@ -1,31 +1,31 @@
 import * as Notifications from 'expo-notifications';
-import type { PushPermission } from '../rules/push-permission';
-
-export const pushNotificationsSupported = true;
-
-function permission({
-  granted,
-  canAskAgain,
-}: Notifications.NotificationPermissionsStatus): PushPermission {
-  if (granted) return 'allowed';
-  return canAskAgain ? 'not-asked' : 'refused';
-}
+import { firstTimeOpened } from './opened-notification';
+import { prepareToAsk, pushPermission } from './push-platform';
 
 export async function readPushPermission() {
-  return permission(await Notifications.getPermissionsAsync());
+  return pushPermission(await Notifications.getPermissionsAsync());
 }
 
 export async function requestPushPermission() {
-  return permission(await Notifications.requestPermissionsAsync());
+  await prepareToAsk();
+  return pushPermission(await Notifications.requestPermissionsAsync());
 }
 
+let stopping: Promise<void> = Promise.resolve();
+
 export async function readPushToken() {
+  await stopping.catch(() => {});
   return (await Notifications.getExpoPushTokenAsync()).data;
 }
 
-export async function stopPush() {
+async function giveUpToken() {
   await Notifications.setAutoServerRegistrationEnabledAsync(false);
   await Notifications.unregisterForNotificationsAsync();
+}
+
+export function stopPush() {
+  stopping = giveUpToken();
+  return stopping;
 }
 
 export function showNotificationsUnless(
@@ -48,7 +48,8 @@ export function showNotificationsUnless(
 export function onNotificationOpened(open: (data: unknown) => void) {
   const opened = ({ notification }: Notifications.NotificationResponse) => {
     Notifications.clearLastNotificationResponse();
-    open(notification.request.content.data);
+    const { identifier, content } = notification.request;
+    if (firstTimeOpened(identifier)) open(content.data);
   };
   const launch = Notifications.getLastNotificationResponse();
   if (launch) opened(launch);

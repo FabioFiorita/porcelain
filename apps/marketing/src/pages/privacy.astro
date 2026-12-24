@@ -55,7 +55,7 @@ const answers = [
   {
     question: 'What else talks to the internet?',
     answer:
-      'The Mac app asks GitHub whether a new version is out, and updating the server asks npm the same question. Those requests carry a version number, not your code. Mobile update checks go to Expo over HTTPS. They can include a previous launch error, so the mobile app is not network-silent even when you use the local demo. Notifications on iPhone and iPad, if you turn them on, go through Expo and Apple.',
+      'The Mac app asks GitHub whether a new version is out, and updating the server asks npm the same question. Those requests carry a version number, not your code. Mobile update checks go to Expo over HTTPS. They can include a previous launch error, so the mobile app is not network-silent even when you use the local demo. Phone and tablet notifications, if you turn them on, go through Expo and then Apple or Google.',
   },
   {
     question: 'What about working remotely?',
@@ -75,7 +75,7 @@ const answers = [
   {
     question: 'What about phone notifications?',
     answer:
-      'On iPhone and iPad you can ask to be told when a Walkthrough is ready. It is off until you turn it on in Settings. While it is on, the app sends Expo an installation id, the app’s id and the notification token Apple gave the device, and gives each paired computer the push address Expo answers with. When a Walkthrough is ready, that computer sends Expo the address, the words “A Walkthrough is ready” and “Tap to read it.”, and internal ids that open it, and Expo passes them on through Apple. No project, branch or file name is sent. Turning it off stops the device from receiving them at once. The address is deleted from a computer when you turn notifications off, forget the computer or revoke the device; for the first two, the computer has to answer. Porcelain sends no notifications on Android.',
+      'You can ask to be told when a Walkthrough is ready. It is off until you turn it on in Settings, and until then the app asks neither Apple nor Google for a notification token. While it is on, the app sends Expo an installation id, the app’s id and the token Apple or Google gave the device, and gives each paired computer the push address Expo answers with. When a Walkthrough is ready, that computer sends Expo the address, the words “A Walkthrough is ready” and “Tap to read it.”, and internal ids that open it, and Expo passes them on through Apple or, on Android, Google’s Firebase. No project, branch or file name is sent. Turning it off gives up the token, so the device stops receiving them; an Android device has to be online for that. On Android, asking for the token also gives Google an installation id and the app’s version, and Google can keep that id after you turn notifications off. The address is deleted from a computer when you turn notifications off, forget the computer or revoke the device; for the first two, the computer has to answer.',
   },
   {
     question: 'How long does Expo keep this?',
@@ -151,7 +151,7 @@ const answers = [
         </p>
         <div>
           <p class="text-2xl font-semibold tracking-[-0.035em] lg:text-3xl">Bytes of your code stored in a Porcelain cloud backend.</p>
-          <p class="mt-3 text-muted-foreground">There is no Porcelain cloud repository or account service. Your own computer holds the code. Mobile updates use Expo, which processes installation identifiers and diagnostics as described below. Notifications, if you turn them on, also go through Expo and Apple.</p>
+          <p class="mt-3 text-muted-foreground">There is no Porcelain cloud repository or account service. Your own computer holds the code. Mobile updates use Expo, which processes installation identifiers and diagnostics as described below. Notifications, if you turn them on, also go through Expo and then Apple or Google.</p>
           <p class="mt-5 font-mono text-sm text-muted-foreground/80">Your repository and the update service take different paths.</p>
         </div>
       </div>

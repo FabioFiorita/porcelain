@@ -711,7 +711,8 @@ function CodeSurface({
       onTouchMove={keepView}
       onPointerDown={keepView}
       onKeyDown={(event) => {
-        if (SCROLL_KEYS.has(event.key)) keepView();
+        if (SCROLL_KEYS.has(event.key) && !isTextField(event.target))
+          keepView();
       }}
       className={cn(
         '@container/code relative flex min-h-0 flex-1 flex-col',
@@ -1082,6 +1083,12 @@ const SCROLL_KEYS = new Set([
   'End',
   ' ',
 ]);
+
+function isTextField(target: EventTarget) {
+  return (
+    target instanceof Element && target.closest('input, textarea') !== null
+  );
+}
 
 export const CODE_GUTTERS = 'px-4 @2xl/pane:px-6';
 
