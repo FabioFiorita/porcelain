@@ -38,12 +38,20 @@ import {
   ConversationTurn,
   WalkthroughConversation,
 } from './walkthrough-conversation';
+import {
+  StepBar,
+  StepContents,
+  StepNumber,
+  scrollInPage,
+  useStepPosition,
+} from './before-after-steps';
 import { StepCall, StepWarning } from './walkthrough-decision';
 import { ComparedPicture } from './walkthrough-evidence';
 import { ExcerptCode } from './walkthrough-excerpt';
 
 const SIDE_BY_SIDE = 760;
 const NAMED_FAILURES = 5;
+const CALL_FROM_TOP = 200;
 const TEST_FILE =
   /(^|\/)(spec|test|tests|__tests__)\/|\.(spec|test|integration)\./;
 
@@ -83,8 +91,9 @@ function showStep(root: Element | null | undefined, step: number) {
   const target = root?.querySelector<HTMLElement>(
     `[data-step="${step}"] #walkthrough-call`,
   );
-  target?.scrollIntoView({ block: 'center' });
-  target?.focus({ preventScroll: true });
+  if (!target) return;
+  scrollInPage(target, CALL_FROM_TOP);
+  target.focus({ preventScroll: true });
 }
 
 function Merge({
@@ -326,14 +335,21 @@ function Step({
   );
   const { attention } = stop;
   const files = reviewCodeCount(code);
+  const numbered = content.stops.length > 1;
   return (
     <article
       data-step={step}
       aria-label={plainText(stop.title)}
-      className="flex min-w-0 flex-col gap-4"
+      className={cn('flex min-w-0 flex-col gap-4', numbered && 'border-t pt-6')}
     >
-      <h2 className="max-w-reading text-section font-semibold text-pretty">
-        <RichText text={stop.title} />
+      <h2
+        tabIndex={-1}
+        className="flex items-start gap-3 text-section font-semibold text-pretty outline-none"
+      >
+        {numbered && <StepNumber step={step} large />}
+        <span className="max-w-reading min-w-0">
+          <RichText text={stop.title} />
+        </span>
       </h2>
       <div className={cn('grid gap-x-8 gap-y-3', wide && 'grid-cols-2')}>
         <Side name="Before" text={sides.before} />
@@ -505,6 +521,8 @@ export function BeforeAfter({
   const { document, run, content } = source;
   const pull = useWalkthroughPull(document, run);
   const { wide, measure } = useWide();
+  const { current, goTo, track } = useStepPosition(content.stops.length);
+  const numbered = content.stops.length > 1;
   return (
     <div className="mx-auto w-full max-w-300 px-4 pt-8 pb-16 @2xl/pane:px-8">
       <div ref={measure} className="flex min-w-0 flex-col gap-12">
@@ -525,18 +543,31 @@ export function BeforeAfter({
             change={change}
             wide={wide}
           />
-          <p className="-mt-3 text-caption text-muted-foreground">{written}</p>
+          {numbered && <StepContents stops={content.stops} onSelect={goTo} />}
+          <p className="text-caption text-muted-foreground">{written}</p>
         </div>
-        {content.stops.map((_, index) => (
-          <Step
-            key={index}
-            {...source}
-            step={index + 1}
-            code={code.steps[index] ?? { branch: [], worktree: [] }}
-            branch={branch}
-            wide={wide}
-          />
-        ))}
+        <div ref={track} className="flex min-w-0 flex-col">
+          {numbered && (
+            <StepBar
+              document={document}
+              stops={content.stops}
+              current={current}
+              onSelect={goTo}
+            />
+          )}
+          <div className="flex min-w-0 flex-col gap-12">
+            {content.stops.map((_, index) => (
+              <Step
+                key={index}
+                {...source}
+                step={index + 1}
+                code={code.steps[index] ?? { branch: [], worktree: [] }}
+                branch={branch}
+                wide={wide}
+              />
+            ))}
+          </div>
+        </div>
         <Rest {...source} pull={pull} outside={code.outside} branch={branch} />
       </div>
     </div>
