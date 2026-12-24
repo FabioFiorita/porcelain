@@ -54,30 +54,6 @@ it('keeps every other saved preference when one changes and restores it after a 
   });
 });
 
-it('keeps the Reviews & Git import candidate unchanged when a General preference changes and after a restart', async () => {
-  const candidate = {
-    pullStrategy: 'rebase',
-    collapseSpecs: true,
-    archiveDeleteWorktree: false,
-    archiveDeleteLocalBranch: false,
-    archiveDeleteRemoteBranch: true,
-  } as const;
-  const storage = memoryStorage({
-    ...defaultPreferences,
-    reviewGitSettingsImportCandidate: candidate,
-  });
-  const store = fixture(storage);
-  await Effect.runPromise(store.load());
-  await Effect.runPromise(store.change({ appearance: 'dark' }));
-  const restarted = fixture(storage);
-  await Effect.runPromise(restarted.load());
-  expect(restarted.state.value.preferences).toEqual({
-    ...defaultPreferences,
-    appearance: 'dark',
-    reviewGitSettingsImportCandidate: candidate,
-  });
-});
-
 it('keeps the confirmed preferences in use when saving fails and asks for a fresh read', async () => {
   const store = fixture({
     read: () => Promise.resolve(defaultPreferences),

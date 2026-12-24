@@ -3,7 +3,7 @@ import { AsyncResult, Atom, AtomRegistry } from 'effect/reactivity';
 import { readChanges, readGitStatus } from '../../changes/queries/changes.ts';
 import { readReviewGitSettingsView } from '../../preferences/queries/review-git-settings.ts';
 import {
-  reviewGitPullStrategy,
+  confirmedReviewGitSettings,
   reviewGitSettingsBlock,
 } from '../../preferences/rules/review-git-settings.ts';
 import type { GitConnection } from '../ports/git-connection.ts';
@@ -82,9 +82,7 @@ export const networkMenu = Atom.family((selection: Selection) =>
     const status = get(readGitStatus(key(selection)));
     const settings = get(readReviewGitSettingsView(connection));
     const looked = Option.getOrUndefined(AsyncResult.value(status));
-    const pullBlock = reviewGitPullStrategy(settings)
-      ? undefined
-      : reviewGitSettingsBlock(settings);
+    const pullBlock = reviewGitSettingsBlock(settings);
     const state = (action: NetworkAction) => {
       const pending =
         !looked ||
@@ -136,7 +134,7 @@ function attemptControls(
     if (result) registry.set(networkMenuNotice(key(selection)), result);
   };
   const settings = registry.get(readReviewGitSettingsView(connection));
-  const strategy = reviewGitPullStrategy(settings);
+  const strategy = confirmedReviewGitSettings(settings)?.pullStrategy;
   const controls: GitMenuControls = {
     details: {
       result: registry.get(readGitStatus(key(selection))),

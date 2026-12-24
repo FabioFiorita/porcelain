@@ -11,7 +11,6 @@ import {
   MissingTailnetHostnameError,
   MissingTunnelHostnameError,
   NoLocalNetworkError,
-  ReviewGitSettingsNotConfiguredError,
   ReviewGitSettingsTrustRequiredError,
   ServiceNotManagedError,
   ServiceUpdateNotOfferedError,
@@ -160,10 +159,7 @@ const reviewGitSettingsGroup = HttpApiGroup.make('reviewGitSettings')
       disableCodecs: true,
       payload: saveReviewGitSettingsRequestSchema,
       success: saveReviewGitSettingsResponseSchema,
-      error: [
-        httpFailure(ReviewGitSettingsTrustRequiredError, 'Forbidden'),
-        httpFailure(ReviewGitSettingsNotConfiguredError, 'Conflict'),
-      ],
+      error: httpFailure(ReviewGitSettingsTrustRequiredError, 'Forbidden'),
     }),
   )
   .middleware(PairedRequest)
