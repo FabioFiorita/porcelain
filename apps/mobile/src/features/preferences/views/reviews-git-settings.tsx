@@ -16,7 +16,7 @@ import { Text } from '../../../components/ui/text';
 import { remoteConnectionState } from '../../../shared/application/store';
 import { useReviewGitSettings } from '../queries/review-git-settings';
 import { useReviewGitSettingsCommands } from '../commands/review-git-settings';
-import { PreferencesPage } from './preferences-page';
+import { PreferencesLayout } from './preferences-page';
 import { PreferenceChoice, PreferenceSwitch } from './preference-choice';
 
 function ComputerReviewGitSettings({
@@ -95,41 +95,37 @@ export function ReviewsGitSettings() {
     computers.find((entry) => entry.remote.environmentId === chosen) ??
     computers[0];
   return (
-    <PreferencesPage>
-      {() => (
-        <>
-          {computers.length > 1 && computer ? (
-            <PreferenceChoice
-              label="Computer"
-              description="Each computer keeps its own Changes & Git settings."
-              value={computer.remote.environmentId}
-              options={computers.map((entry) => ({
-                value: entry.remote.environmentId,
-                label: entry.remote.name,
-                id: `computer-${entry.remote.environmentId}`,
-              }))}
-              disabled={false}
-              onChange={setChosen}
-            />
-          ) : null}
-          {computers.length === 1 && computer ? (
-            <Text variant="secondary" tone="muted" numberOfLines={2}>
-              Settings for {computer.remote.name}
-            </Text>
-          ) : null}
-          {computer ? null : (
-            <Text variant="secondary" tone="muted">
-              Pair a computer to choose its Changes & Git settings.
-            </Text>
-          )}
-          {computer ? (
-            <ComputerReviewGitSettings
-              key={computer.remote.environmentId}
-              connection={computer.connection}
-            />
-          ) : null}
-        </>
+    <PreferencesLayout>
+      {computers.length > 1 && computer ? (
+        <PreferenceChoice
+          label="Computer"
+          description="Each computer keeps its own Changes & Git settings."
+          value={computer.remote.environmentId}
+          options={computers.map((entry) => ({
+            value: entry.remote.environmentId,
+            label: entry.remote.name,
+            id: `computer-${entry.remote.environmentId}`,
+          }))}
+          disabled={false}
+          onChange={setChosen}
+        />
+      ) : null}
+      {computers.length === 1 && computer ? (
+        <Text variant="secondary" tone="muted" numberOfLines={2}>
+          Settings for {computer.remote.name}
+        </Text>
+      ) : null}
+      {computer ? null : (
+        <Text variant="secondary" tone="muted">
+          Pair a computer to choose its Changes & Git settings.
+        </Text>
       )}
-    </PreferencesPage>
+      {computer ? (
+        <ComputerReviewGitSettings
+          key={computer.remote.environmentId}
+          connection={computer.connection}
+        />
+      ) : null}
+    </PreferencesLayout>
   );
 }
