@@ -130,6 +130,15 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
         }),
         notice.activity,
       );
+    if (notice.type === 'walkthrough' && notice.change === 'conversations')
+      registry.set(
+        walkthroughActivity({
+          environmentId: connection.environmentId,
+          worktreeId: notice.worktreeId,
+          change: 'conversations',
+        }),
+        undefined,
+      );
     if (notice.type === 'inventory')
       yield* reactivity.invalidate([
         queryKeys.inventory(connection.environmentId),

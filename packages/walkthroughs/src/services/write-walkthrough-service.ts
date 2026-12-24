@@ -1,4 +1,4 @@
-import { Context, DateTime, Effect, Layer } from 'effect';
+import { Context, DateTime, Duration, Effect, Layer } from 'effect';
 import type {
   WalkthroughActivity,
   WalkthroughJob,
@@ -14,6 +14,7 @@ import { WalkthroughWriter } from '../ports/walkthrough-writer.ts';
 import { activityReporter } from './activity-reporter.ts';
 
 import { qualifyWalkthrough } from '../rules/qualify-walkthrough.ts';
+const WRITING_LIMIT = Duration.minutes(45);
 export class WriteWalkthroughService extends Context.Service<
   WriteWalkthroughService,
   {
@@ -167,6 +168,17 @@ export class WriteWalkthroughService extends Context.Service<
             };
             yield* record('ready', 'Walkthrough written and saved.');
           }).pipe(
+            Effect.timeoutOrElse({
+              duration: WRITING_LIMIT,
+              orElse: () =>
+                Effect.fail(
+                  new WalkthroughFailedError({
+                    kind: 'timed_out',
+                    message:
+                      'Writing the walkthrough took longer than 45 minutes and was stopped.',
+                  }),
+                ),
+            }),
             Effect.catch(
               Effect.fn('WriteWalkthroughService.fail')(function* (failure) {
                 run = {

@@ -51,6 +51,12 @@ const tableLanes: Readonly<
 > = {
   GitActionReceiptStore: { any: ['receipts', 'repository'] },
   WalkthroughStore: {
+    claim: ['walkthroughWriting'],
+    saveAssets: ['walkthroughWriting'],
+    save: ['walkthroughs', 'walkthroughWriting', 'walkthroughAnswers'],
+    readOldestAnswering: ['walkthroughAnswers'],
+    settleAnswer: ['walkthroughAnswers'],
+    failAnswering: ['walkthroughAnswers'],
     any: [
       'walkthroughs',
       'walkthroughWriting',

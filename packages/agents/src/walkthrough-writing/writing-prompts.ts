@@ -119,7 +119,7 @@ function earlierExchanges(earlier: readonly EarlierExchange[]) {
   return kept.length === 0
     ? ''
     : `
-What the two of you have already said here, oldest first:
+What the two of you had already said here before this comment, oldest first:
 <earlier_comments>
 ${kept.join('\n\n')}
 </earlier_comments>
@@ -144,7 +144,7 @@ export function answerPrompts(input: {
 <comment>
 ${input.text}
 </comment>
-`;
+${earlierExchanges(input.earlier)}`;
   return {
     resume: ask,
     fresh: `You wrote the walkthrough below to explain a change in this repository, and its reader has come back to you. ${capturedChange(input)} Reply as the person who wrote it, without mentioning sessions or lost context. ${QUOTED_TEXT}
@@ -158,7 +158,7 @@ ${JSON.stringify({
   })),
 })}
 </walkthrough>
-${earlierExchanges(input.earlier)}
+
 ${ask}`,
   };
 }

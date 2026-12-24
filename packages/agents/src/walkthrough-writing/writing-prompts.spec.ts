@@ -86,7 +86,7 @@ it.each(['writing', 'answer'] as const)(
   },
 );
 
-it('gives an agent that starts over the latest earlier questions that fit', () => {
+it('repeats the latest earlier questions that fit, because another agent may have answered them', () => {
   const ask = (earlier: readonly { question: string; answer: string }[]) =>
     answerPrompts({
       ...job,
@@ -100,7 +100,7 @@ it('gives an agent that starts over the latest earlier questions that fit', () =
   expect(fresh).toContain(
     '<earlier_comments>\nDEVELOPER: What about a timeout?\nYOU: It retries.\n</earlier_comments>',
   );
-  expect(resume).not.toContain('What about a timeout?');
+  expect(resume).toContain('YOU: It retries.');
   const long = { question: 'Long', answer: 'x'.repeat(19_970) };
   expect(ask([first, long]).fresh).toContain('DEVELOPER: Long');
   expect(ask([first, long]).fresh).not.toContain('What about a timeout?');

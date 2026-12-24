@@ -18,9 +18,9 @@ import { RichText } from '../../../components/ui/rich-text';
 import { Separator } from '../../../components/ui/separator';
 import { Text } from '../../../components/ui/text';
 import { useSaveComment } from '../../comments';
+import { useAnswerActivity } from '../queries/walkthrough';
 import { useAnswerRetry, useAsk } from '../commands/conversations';
 import {
-  useAnswerActivity,
   useConversations,
   type ConversationOwner,
 } from '../queries/conversations';
@@ -90,7 +90,7 @@ function AddToReview({
 }
 
 function Answering({ owner, messageId }: Props & { messageId: string }) {
-  const activity = useAnswerActivity(owner, messageId);
+  const activity = useAnswerActivity(owner.workspace, messageId);
   return (
     <Box className="flex-row items-center py-4" gap={2}>
       <Spinner inline />

@@ -19,9 +19,9 @@ import {
   InputGroupAddon,
   InputGroupButton,
 } from '@/components/ui/input-group';
+import { useAnswerActivity } from '../queries/walkthrough';
 import { useRetryAnswer, useSendMessage } from '../commands/conversations';
 import {
-  useAnswerActivity,
   useConversations,
   type ConversationScope,
 } from '../queries/conversations';
@@ -38,7 +38,7 @@ type Props = { owner: ConversationScope };
 type Turn = ReturnType<typeof developerTurns>[number];
 
 function Answering({ owner, messageId }: Props & { messageId: string }) {
-  const activity = useAnswerActivity(owner, messageId);
+  const activity = useAnswerActivity(owner.scope, owner.context, messageId);
   return (
     <>
       <p
