@@ -3,9 +3,12 @@ import { expect } from 'vite-plus/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from '../kit/server-test.ts';
-import { scriptedWalkthroughs } from '../kit/walkthrough-fixture.ts';
+import {
+  scriptedWalkthroughs,
+  walkthroughDraft,
+} from '../kit/walkthrough-fixture.ts';
 import { record, text } from '../kit/session.ts';
-test('writes without evidence at another PR commit and attaches checks after push and Update', async ({
+test('writes without evidence at another PR commit and reads the evidence after push and Update', async ({
   session,
   server,
 }) => {
@@ -29,27 +32,10 @@ test('writes without evidence at another PR commit and attaches checks after pus
     JSON.parse(readFileSync(server.manifestPath, 'utf8')),
   );
   const gh = join(text(manifest.bin), 'gh');
-  const matching = readFileSync(gh, 'utf8').replace(
-    'commits:{nodes:[]}',
-    "commits:{nodes:[{commit:{statusCheckRollup:{state:'SUCCESS',contexts:{nodes:[],pageInfo:{hasNextPage:false}}}}}]}",
-  );
-  const headOid = (await session.git('rev-parse', 'HEAD')).trim();
-  const content = {
-    version: 1 as const,
-    outcome: 'worth_knowing' as const,
-    title: 'Local change',
-    summary: 'Explain local work.',
-    growth: [],
-    stops: [
-      {
-        title: 'Check the change',
-        explanation: 'Read the recorded checks.',
-        blocks: [{ kind: 'checks', headOid }],
-      },
-    ] as const,
-    onlyInTranscript: [],
-    stillUnclear: [],
-  };
+  const matching = readFileSync(gh, 'utf8');
+  const content = walkthroughDraft('Local change', [
+    { title: 'Read the change' },
+  ]);
   const input = { base: 'refs/heads/evidence-base', pullRequestNumber: 423 };
   for (const [reason, script] of [
     [
@@ -63,10 +49,6 @@ test('writes without evidence at another PR commit and attaches checks after pus
     const unavailable = await writer.write(content, input);
     expect(unavailable.evidenceUnavailable).toBe(reason);
     expect(unavailable.state.status).toBe('ready');
-    expect(
-      unavailable.state.status === 'ready' &&
-        unavailable.state.content.stops[0]?.blocks[0],
-    ).toBeUndefined();
   }
   await session.git('checkout', '--', 'notes.md');
   writeFileSync(
@@ -80,9 +62,6 @@ test('writes without evidence at another PR commit and attaches checks after pus
     pullRequestNumber: 423,
     pullRequestRepository: { owner: 'fixture', repo: 'project' },
   });
-  expect(
-    behind.state.status === 'ready' && behind.state.content.stops[0]?.blocks[0],
-  ).toBeUndefined();
   const database = new DatabaseSync(
     join(session.dataDirectory, 'inventory.sqlite'),
   );
@@ -100,15 +79,6 @@ test('writes without evidence at another PR commit and attaches checks after pus
   writeFileSync(gh, matching);
   const updated = await writer.write(content, input);
   expect(updated.id).not.toBe(behind.id);
+  expect(updated.state.status).toBe('ready');
   expect(updated.evidenceUnavailable).toBeUndefined();
-  expect(
-    updated.state.status === 'ready' &&
-      updated.state.content.stops[0]?.blocks[0],
-  ).toEqual({
-    kind: 'checks',
-    headOid,
-    state: 'SUCCESS',
-    results: [],
-    checksTruncated: false,
-  });
 });

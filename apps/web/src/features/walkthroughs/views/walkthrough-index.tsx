@@ -26,9 +26,10 @@ import {
   plainText,
   reviewCodeIn,
   reviewCodeSections,
-  stepCallState,
+  callState,
   type CallState,
   type WalkthroughContent,
+  type WalkthroughRun,
   type WalkthroughStop,
 } from '@porcelain/client/walkthroughs/rules';
 import { useBranchChanges, useChanges } from '@/features/changes/index';
@@ -38,6 +39,7 @@ import {
   ChangeCounts,
   StepReviewMenu,
   ALL_CHANGES,
+  REVIEW,
   CODE_CHANGES,
   entryKey,
   ReviewIndex,
@@ -49,6 +51,7 @@ import {
   type OpenDocument,
   type ReviewIndexProps,
   type UncommittedFileGrouping,
+  useWalkthroughReading,
 } from '@/features/workspace/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { useSupportingFilesApart } from '@/features/preferences/index';
@@ -81,17 +84,23 @@ const CALL_MARKS: Record<
 
 function StepCallMark({
   owner,
-  content,
+  stop,
   step,
 }: {
   owner: ConversationScope;
-  content: WalkthroughContent;
+  stop: WalkthroughStop;
   step: number;
 }) {
   const { view } = useConversations(owner);
-  const state = stepCallState(content, step, view?.decisions);
-  if (!state) return null;
-  const mark = CALL_MARKS[state];
+  const decision = stop.attention?.decision;
+  if (!decision) return null;
+  const mark =
+    CALL_MARKS[
+      callState(
+        decision,
+        view?.decisions.find((entry) => entry.step === step),
+      )
+    ];
   return (
     <span
       role="img"
@@ -103,6 +112,17 @@ function StepCallMark({
   );
 }
 type UncommittedSlot = ComponentProps<UncommittedFileGrouping>;
+
+function useReadyReading(
+  worktreeId: string,
+  ready: ReturnType<typeof useWalkthroughContent>,
+) {
+  return useWalkthroughReading(
+    worktreeId,
+    ready?.run.id ?? '',
+    ready?.content.stops.length ?? 1,
+  );
+}
 
 function useStepComments(scope: ReviewScope, context: ConnectionContext) {
   const { view } = useComments({ scope, context });
@@ -232,14 +252,18 @@ function StepList<File>({
   row,
   comments,
   elsewhere,
-  callMark,
+  run,
+  reading,
+  goTo,
 }: {
+  run: WalkthroughRun;
+  reading: { step: number };
+  goTo: (step: number) => void;
   review: Omit<
     ComponentProps<typeof StepReviewMenu>,
     'children' | 'label' | 'committed' | 'dirty'
   >;
   describe: (file: File) => ChangedFile;
-  callMark: (step: number) => ReactNode;
   steps: readonly StepRows<File>[];
   activeEntry: string | undefined;
   onOpen: OpenDocument;
@@ -263,8 +287,8 @@ function StepList<File>({
         const count = files.length + entry.elsewhere.length;
         const expanded = overrides[step] ?? (files.length > 0 && count <= 8);
         const Icon = expanded ? ChevronDownIcon : ChevronRightIcon;
-        const document = { kind: 'walkthrough-step', step } as const;
-        const active = activeEntry === entryKey(document);
+        const active =
+          activeEntry === entryKey(REVIEW) && reading.step === step;
         return (
           <div
             key={step}
@@ -294,7 +318,10 @@ function StepList<File>({
                   plain
                   label={`Step ${step}`}
                   active={active}
-                  onOpen={() => onOpen(document)}
+                  onOpen={() => {
+                    goTo(step);
+                    onOpen(REVIEW);
+                  }}
                 >
                   <span className="w-3.5 shrink-0 text-center font-mono text-2xs text-muted-foreground">
                     {step}
@@ -303,7 +330,15 @@ function StepList<File>({
                     className="min-w-0 flex-1"
                     text={plainText(stop.title)}
                   />
-                  {stop.callouts.length > 0 && callMark(step)}
+                  <StepCallMark
+                    owner={{
+                      scope: review.scope,
+                      context: review.context,
+                      run,
+                    }}
+                    stop={stop}
+                    step={step}
+                  />
                   {commented > 0 && (
                     <span
                       aria-label={
@@ -391,6 +426,7 @@ function BranchSteps({
   onOpen,
 }: BranchSlot) {
   const ready = useWalkthroughContent(scope, context);
+  const { reading, goTo } = useReadyReading(scope.worktreeId, ready);
   const comments = useStepComments(scope, context);
   const worktree = useChanges(scope, context.connection);
   const result = useBranchChanges(scope, context.connection, base).result;
@@ -446,13 +482,9 @@ function BranchSteps({
         }}
         comments={comments}
         elsewhere="worktree"
-        callMark={(step) => (
-          <StepCallMark
-            owner={{ scope, context, run: ready.run }}
-            content={ready.content}
-            step={step}
-          />
-        )}
+        reading={reading}
+        goTo={goTo}
+        run={ready.run}
       />
       <NotInWalkthrough
         files={items.filter((item) => outside.has(item.path))}
@@ -474,6 +506,7 @@ function UncommittedSteps({
   onOpen,
 }: UncommittedSlot) {
   const ready = useWalkthroughContent(scope, context);
+  const { reading, goTo } = useReadyReading(scope.worktreeId, ready);
   const branchResult = useBranchChanges(scope, context.connection, base).result;
   const branch = Option.getOrUndefined(AsyncResult.value(branchResult));
   const worktree = useChanges(scope, context.connection);
@@ -564,13 +597,9 @@ function UncommittedSteps({
         row={(path) => row(path, { tick: true })}
         comments={comments}
         elsewhere="branch"
-        callMark={(step) => (
-          <StepCallMark
-            owner={{ scope, context, run: ready.run }}
-            content={ready.content}
-            step={step}
-          />
-        )}
+        reading={reading}
+        goTo={goTo}
+        run={ready.run}
       />
       <NotInWalkthrough
         files={paths.filter((path) => outside.has(path))}

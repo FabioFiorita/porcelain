@@ -311,7 +311,7 @@ it.each(['signed_out', 'other'] as const)(
     await writeFile(
       command,
       '#!/usr/bin/env node\n' +
-        `const fs = require('fs'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const resumed = args.includes('--resume'); const session = args[args.indexOf(resumed ? '--resume' : '--session-id') + 1]; fs.appendFileSync('calls', resumed ? 'second\\n' : 'first\\n'); console.log(JSON.stringify({type:'result',session_id:session,structured_output:resumed ? {outcome:'worth_knowing',title:'A small change',summary:'The retry finished.',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'A small change',could_not_tell:[]}}));`,
+        `const fs = require('fs'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', 'written\\n'); console.log(JSON.stringify({type:'result',session_id:args[args.indexOf('--session-id') + 1],structured_output:{title:'A small change',summary:'The retry finished.',stops:[{title:'One step',summary:'Why.',attention:null,pictures:[],excerpts:[],files:[]}]}}));`,
       { mode: 0o700 },
     );
     const runtime = ManagedRuntime.make(
@@ -452,10 +452,10 @@ it.each(['signed_out', 'other'] as const)(
     expect(ready.latest?.id).toBe('retry');
     expect(ready.latest?.state).toMatchObject({
       status: 'ready',
-      content: { outcome: 'worth_knowing', summary: 'The retry finished.' },
+      content: { summary: 'The retry finished.' },
     });
     expect(ready.repeated.id).toBe('retry');
     expect(ready.repeated.state.status).toBe('ready');
-    expect(await readFile(join(repo, 'calls'), 'utf8')).toBe('first\nsecond\n');
+    expect(await readFile(join(repo, 'calls'), 'utf8')).toBe('written\n');
   },
 );

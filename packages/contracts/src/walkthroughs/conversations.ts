@@ -46,10 +46,6 @@ export type AddWalkthroughMessageRequest =
 export const walkthroughCallParamsSchema = Schema.Struct({
   ...walkthroughConversationParamsSchema.fields,
   step: Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThan(0)),
-  call: Schema.NumberFromString.check(
-    Schema.isInt(),
-    Schema.isGreaterThanOrEqualTo(0),
-  ),
 });
 type WalkthroughCallParams = typeof walkthroughCallParamsSchema.Type;
 export const decideWalkthroughCallRequestSchema = Schema.Union([

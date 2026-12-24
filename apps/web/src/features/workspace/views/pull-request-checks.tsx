@@ -121,8 +121,6 @@ export function PullRequestChecks({
   pendingReruns,
   rerunning,
   onRerun,
-  citations,
-  onOpenStep,
 }: {
   status: PullStatus;
   connection: Connection;
@@ -132,8 +130,6 @@ export function PullRequestChecks({
   pendingReruns: ReadonlySet<string>;
   rerunning: boolean;
   onRerun: (target: PullRequestRerunTarget, keys: readonly string[]) => void;
-  citations: ReadonlyMap<string, number>;
-  onOpenStep: ((step: number) => void) | undefined;
 }) {
   const groups = groupChecks(status.checks);
   const counts = checkCounts(status.checks);
@@ -214,8 +210,6 @@ export function PullRequestChecks({
               pendingReruns={pendingReruns}
               rerunning={rerunning}
               request={request}
-              citations={citations}
-              onOpenStep={onOpenStep}
             />
           ))}
         </div>
@@ -278,8 +272,6 @@ function ChecksGroup({
   pendingReruns: ReadonlySet<string>;
   rerunning: boolean;
   request: Request;
-  citations: ReadonlyMap<string, number>;
-  onOpenStep: ((step: number) => void) | undefined;
 }) {
   const passedKey = `passed:${group.key}`;
   const showPassed = controller.open.has(passedKey);
@@ -410,8 +402,6 @@ function CheckRow({
   projectId,
   number,
   now,
-  citations,
-  onOpenStep,
 }: {
   check: PullCheck;
   status: PullStatus;
@@ -424,14 +414,11 @@ function CheckRow({
   projectId: string;
   number: number;
   now: number;
-  citations: ReadonlyMap<string, number>;
-  onOpenStep: ((step: number) => void) | undefined;
 }) {
   const panelId = useId();
   const state = requested ? 'running' : checkState(check);
   const progress = checkProgress(check);
   const failed = failingStep(check);
-  const cited = citations.get(check.name);
   const duration = checkDurationLabel(
     elapsedMs(check.startedAt, check.completedAt, now),
   );
@@ -501,16 +488,6 @@ function CheckRow({
             </span>
           )}
         </button>
-        {cited !== undefined && onOpenStep && (
-          <button
-            type="button"
-            className="h-7 shrink-0 rounded-sm px-1.5 text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={`${check.name} is cited in Walkthrough step ${cited}`}
-            onClick={() => onOpenStep(cited)}
-          >
-            cited in Walkthrough step {cited}
-          </button>
-        )}
         {check.detailsUrl && (
           <Tooltip>
             <TooltipTrigger

@@ -31,6 +31,7 @@ import {
   StartWalkthroughService,
   WriteWalkthroughService,
 } from '@porcelain/walkthroughs/services';
+import { walkthroughDraft } from '../../../spec/kit/walkthrough-fixture.ts';
 import { AnnounceWalkthroughUseCasePort } from '../../ports/announce-walkthrough-use-case-port.ts';
 import { CheckWorktreeUseCasePort } from '../../ports/check-worktree-use-case-port.ts';
 import { EventPublisher } from '../../ports/event-publisher.ts';
@@ -45,14 +46,11 @@ import { QueueWalkthroughUseCase } from './queue-walkthrough.ts';
 import { RetryWalkthroughAnswerUseCase } from './retry-walkthrough-answer.ts';
 
 const content: WalkthroughContent = {
-  version: 1 as const,
-  outcome: 'worth_knowing',
+  version: 2,
   title: 'The captured change',
   summary: 'Summary.',
-  growth: [],
+  facts: [],
   stops: [],
-  onlyInTranscript: [],
-  stillUnclear: [],
 };
 
 const worktree: ListedWorktree = {
@@ -164,7 +162,7 @@ it.each(['start', 'ask', 'retry'] as const)(
         Effect.sync(() => {
           providerCalls.push(run.id);
           return {
-            content,
+            content: walkthroughDraft(content.title, [{ title: 'One step' }]),
             sessionId: 'session',
             durationMs: 1,
             costUsd: undefined,

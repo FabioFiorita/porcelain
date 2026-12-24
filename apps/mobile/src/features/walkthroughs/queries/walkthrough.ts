@@ -8,12 +8,7 @@ import {
   readWalkthroughAsset,
   walkthroughActivity,
 } from '@porcelain/client/walkthroughs';
-import {
-  reviewCodeSections,
-  uncoveredPaths,
-  walkthroughPhase,
-  type WalkthroughContent,
-} from '@porcelain/client/walkthroughs/rules';
+import { walkthroughPhase } from '@porcelain/client/walkthroughs/rules';
 import type { Workspace } from '../../projects/index';
 import { usePullRequestBase } from '../../workspace/index';
 
@@ -103,54 +98,5 @@ export function useBranchFileList(workspace: BranchSelection) {
     failed: AsyncResult.isFailure(result),
     waiting: result.waiting,
     retry: useAtomRefresh(atom),
-  };
-}
-
-export function useCapturedExcerpt(input: {
-  workspace: Selection;
-  runId: string;
-  step: number;
-  block: number;
-  node: string | undefined;
-}) {
-  const atom = readWalkthrough({
-    ...walkthroughSelection(input.workspace),
-    excerpt: {
-      runId: input.runId,
-      step: input.step,
-      block: input.block,
-      ...(input.node === undefined ? {} : { node: input.node }),
-    },
-  });
-  return { result: useAtomValue(atom), retry: useAtomRefresh(atom) };
-}
-
-export function useWalkthroughScope(
-  workspace: BranchSelection,
-  content: WalkthroughContent,
-) {
-  const branch = Option.getOrUndefined(
-    AsyncResult.value(
-      useAtomValue(readBranchChanges(useBranchSelection(workspace))),
-    ),
-  )?.files;
-  const worktree =
-    Option.getOrUndefined(
-      AsyncResult.value(
-        useAtomValue(readChanges(walkthroughSelection(workspace))),
-      ),
-    )?.changes ?? [];
-  const sections = reviewCodeSections({
-    content,
-    branch: branch ?? [],
-    worktree,
-  });
-  const uncommitted = worktree.map((change) => change.path);
-  return {
-    uncommitted,
-    uncovered: uncoveredPaths(sections.outside, branch !== undefined),
-    files: branch
-      ? { committed: branch.map((file) => file.path), uncommitted }
-      : null,
   };
 }

@@ -5,12 +5,8 @@ import { requestApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { retainRead, worktreeRead } from '../../../shared/api/worktree-read.ts';
 
-import {
-  undecidedCallStep,
-  undecidedCallCount,
-  type WalkthroughContent,
-} from '../rules/walkthrough.ts';
-import { callsNeedingCommit } from '../rules/page.ts';
+import type { WalkthroughContent } from '@porcelain/contracts/walkthroughs';
+import { undecidedCallStep, walkthroughCalls } from '../rules/decisions.ts';
 
 const readConversationsSnapshot = Effect.fn('Walkthroughs.readConversations')(
   function* ({
@@ -58,6 +54,9 @@ export const readWalkthroughMergeReview = Atom.family(
         }),
       );
       const view = Option.getOrUndefined(AsyncResult.value(result));
+      const calls = walkthroughCalls(selection.content, view?.decisions);
+      const inState = (state: (typeof calls)[number]['state']) =>
+        calls.filter((call) => call.state === state).map((call) => call.step);
       return {
         headOid: selection.headOid,
         undecidedCallStep: undecidedCallStep(
@@ -65,11 +64,8 @@ export const readWalkthroughMergeReview = Atom.family(
           view?.decisions,
           AsyncResult.isFailure(result),
         ),
-        undecidedCalls: undecidedCallCount(selection.content, view?.decisions),
-        callsNeedingCommit: callsNeedingCommit(
-          selection.content,
-          view?.decisions,
-        ),
+        undecidedCalls: inState('open').length,
+        callsNeedingCommit: inState('needs-commit'),
       };
     }),
 );

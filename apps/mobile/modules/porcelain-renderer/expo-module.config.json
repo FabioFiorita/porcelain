@@ -1,6 +1,8 @@
 {
   "platforms": ["apple", "android"],
-  "apple": { "modules": ["PorcelainRendererModule", "PorcelainKeyboardModule"] },
+  "apple": {
+    "modules": ["PorcelainRendererModule", "PorcelainKeyboardModule"]
+  },
   "android": {
     "modules": ["expo.modules.porcelainrenderer.PorcelainRendererModule"]
   }
