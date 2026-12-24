@@ -24,7 +24,6 @@ test('writes without evidence at another PR commit and reads the evidence after 
   await session.git('commit', '-m', 'Add local change');
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'Answer',
-    costUsd: 0,
     failurePath: join(session.projectHome, 'failure'),
     postsPath: join(session.projectHome, 'posts'),
   });

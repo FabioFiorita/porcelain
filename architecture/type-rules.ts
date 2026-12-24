@@ -50,7 +50,20 @@ const tableLanes: Readonly<
   Record<string, Readonly<Record<string, readonly string[]>>>
 > = {
   GitActionReceiptStore: { any: ['receipts', 'repository'] },
-  WalkthroughStore: { any: ['walkthroughs', 'repository'] },
+  WalkthroughStore: {
+    claim: ['walkthroughWriting'],
+    saveAssets: ['walkthroughWriting'],
+    save: ['walkthroughs', 'walkthroughWriting', 'walkthroughAnswers'],
+    readOldestAnswering: ['walkthroughAnswers'],
+    settleAnswer: ['walkthroughAnswers'],
+    failAnswering: ['walkthroughAnswers'],
+    any: [
+      'walkthroughs',
+      'walkthroughWriting',
+      'walkthroughAnswers',
+      'repository',
+    ],
+  },
   ReviewedFileStore: { any: repositoryTables },
   DraftCommentStore: { any: repositoryTables },
   FilePreferenceStore: { any: ['project'] },

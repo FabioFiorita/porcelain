@@ -2,6 +2,7 @@ import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import {
+  answerActivity,
   readingOf,
   readWalkthrough,
   readWalkthroughAsset,
@@ -51,6 +52,21 @@ export function useWalkthroughActivity(
     walkthroughActivity({
       environmentId: context.connection.environmentId,
       worktreeId: scope.worktreeId,
+      change: 'run',
+    }),
+  );
+}
+
+export function useAnswerActivity(
+  scope: ReviewScope,
+  context: ConnectionContext,
+  messageId: string,
+) {
+  return useAtomValue(
+    answerActivity({
+      environmentId: context.connection.environmentId,
+      worktreeId: scope.worktreeId,
+      messageId,
     }),
   );
 }

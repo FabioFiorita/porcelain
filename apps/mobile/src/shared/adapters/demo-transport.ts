@@ -497,7 +497,6 @@ export function createDemoTransport(): Transport {
               text: 'Simulated demo reply: trimming removes accidental spaces. When the result is blank, the greeting uses “friend”. In a connected project, your signed-in agent answers questions about the actual change.',
               answeredAt: demoTime,
               durationMs: 0,
-              costUsd: undefined,
             },
           },
         ];

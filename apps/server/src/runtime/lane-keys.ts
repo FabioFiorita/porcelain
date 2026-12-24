@@ -12,6 +12,8 @@ export class LaneKeys extends Context.Service<
   LaneKeys,
   {
     readonly walkthroughs: () => string;
+    readonly walkthroughWriting: (worktreeId: string) => string;
+    readonly walkthroughAnswers: () => string;
     readonly access: () => string;
     readonly remoteAccess: () => string;
     readonly serviceUpdate: () => string;
@@ -31,6 +33,12 @@ export class LaneKeys extends Context.Service<
     Effect.sync(() => {
       function walkthroughs(): string {
         return 'walkthroughs';
+      }
+      function walkthroughWriting(worktreeId: string): string {
+        return `walkthrough-writing:${worktreeId}`;
+      }
+      function walkthroughAnswers(): string {
+        return 'walkthrough-answers';
       }
       function access(): string {
         return ACCESS;
@@ -64,6 +72,8 @@ export class LaneKeys extends Context.Service<
       }
       return {
         walkthroughs,
+        walkthroughWriting,
+        walkthroughAnswers,
         access,
         remoteAccess,
         serviceUpdate,

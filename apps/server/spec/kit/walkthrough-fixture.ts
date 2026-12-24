@@ -180,7 +180,6 @@ export async function scriptedWalkthroughs(
   manifestPath: string,
   options: {
     answer: string;
-    costUsd: number;
     failurePath: string;
     postsPath: string;
     argumentsPath?: string;
@@ -202,7 +201,7 @@ ${options.argumentsPath === undefined ? '' : `fs.appendFileSync(${JSON.stringify
 const prompt = fs.readFileSync(0,'utf8');
 if (fs.existsSync(${JSON.stringify(options.failurePath)})) { console.error('The tool crashed.'); process.exit(1); }
 const output = args.includes('--json-schema') ? JSON.parse(fs.readFileSync(${JSON.stringify(contentPath)},'utf8')) : undefined;
-console.log(JSON.stringify({ type: 'result', session_id: args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id')+1], total_cost_usd:${options.costUsd}, ...(output === undefined ? {result:JSON.parse(fs.readFileSync(${JSON.stringify(answerPath)},'utf8'))} : {structured_output:output}) }));
+console.log(JSON.stringify({ type: 'result', session_id: args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id')+1], ...(output === undefined ? {result:JSON.parse(fs.readFileSync(${JSON.stringify(answerPath)},'utf8'))} : {structured_output:output}) }));
 `,
     { mode: 0o755 },
   );

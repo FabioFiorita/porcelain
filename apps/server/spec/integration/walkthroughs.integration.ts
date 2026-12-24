@@ -261,7 +261,6 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
   const agentFails = join(session.projectHome, 'agent-fails');
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'It keeps the retry local.',
-    costUsd: 0.03,
     failurePath: agentFails,
     postsPath: join(session.projectHome, 'gh-comment-calls'),
     argumentsPath: join(session.projectHome, 'answer-writer-args'),
@@ -358,7 +357,6 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     state: {
       status: 'answered',
       text: 'It keeps the retry local.',
-      costUsd: 0.03,
     },
   });
   expect(await conversations()).toEqual(view);
@@ -543,7 +541,6 @@ test('announces screenshots attached to a ready walkthrough to a client that is 
 }) => {
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'Unused.',
-    costUsd: 0.01,
     failurePath: join(session.projectHome, 'evidence-writer-fails'),
     postsPath: join(session.projectHome, 'evidence-posts'),
   });
@@ -634,7 +631,6 @@ test('records a decision on a step with who made it, keeps it after a refresh, c
 }) => {
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'Unused.',
-    costUsd: 0.01,
     failurePath: join(session.projectHome, 'decision-writer-fails'),
     postsPath: join(session.projectHome, 'decision-posts'),
   });

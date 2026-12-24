@@ -32,7 +32,7 @@ export class AnnounceWalkthroughUseCase extends Context.Service<
                 )
             : events.worktreeChanged({
                 worktreeId: input.worktreeId,
-                change: 'walkthrough',
+                change: input.change ?? 'walkthrough',
                 activity: input.activity,
               }),
         ),
