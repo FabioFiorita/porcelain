@@ -63,7 +63,6 @@ const discard = (path: string, hunk?: Hunk) =>
       preview: {
         headOid: git('rev-parse', 'HEAD').trim(),
         branch: 'refs/heads/main',
-        staged: false,
         trackedChanges: true,
         untrackedCount: 0,
       },
@@ -80,7 +79,6 @@ const restore = (stashOid = '') =>
         preview: {
           headOid: git('rev-parse', 'HEAD').trim(),
           branch: 'refs/heads/main',
-          staged: false,
           trackedChanges: false,
           untrackedCount: 0,
         },

@@ -25,11 +25,10 @@ export type {
 export { readCheckoutStatus, readBranchDetails } from './inspection-git.ts';
 export { readHeadBranch } from './commands/read-head-branch.ts';
 export { readSubmoduleHeads } from './commands/read-submodule-heads.ts';
-export { readBlobAtOid } from './commands/read-blob-at-oid.ts';
+export { readBlob } from './commands/read-blob.ts';
+export { isGitObject } from './parsers/git-object-id.ts';
 
 export { pinReviewRevision } from './commands/pin-review-revision.ts';
-
-export { readWorktreeSummary } from './commands/read-worktree-summary.ts';
 
 export { readWorkingTree } from './commands/read-working-tree.ts';
 export { readMergeBase } from './commands/read-merge-base.ts';

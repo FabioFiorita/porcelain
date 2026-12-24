@@ -7,8 +7,8 @@ Porcelain gives the change to a fresh agent that has never seen it. That agent w
 [Website](https://porcelain.fabiofiorita.com) · [Mac app](https://github.com/FabioFiorita/porcelain/releases) · [App Store](https://apps.apple.com/app/id6796720233) · [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain) · [npm](https://www.npmjs.com/package/@fabiofiorita/porcelain)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/src/assets/real-walkthrough-dark.webp">
-  <img alt="Step 2 of 7 of a Porcelain Walkthrough: two sentences, then the code with a note under the line it explains, and the list of steps beside it" src="apps/marketing/src/assets/real-walkthrough-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/walkthrough-dark.webp">
+  <img alt="The first step of a Porcelain walkthrough: the list of steps on the left, and beside it two sentences, the changed code with a note under one line, and a decision with two options" src=".github/images/walkthrough-light.webp">
 </picture>
 
 ## Why
@@ -21,11 +21,12 @@ Porcelain does not run your coding agent. It sits beside the one you already use
 
 ## What it does
 
-- **One step at a time.** A step is one or two sentences and then the real code, with notes under the line they explain. Marking its files reviewed takes you to the next one.
-- **The decisions it leaves to you.** The agent reads the pull request, the diff, the repository and what you asked the builder for. It marks a risk or a tradeoff worth your judgment, and asks what only you can decide.
-- **Proof where it belongs.** Screenshots from the pull request sit on the step they show. The agent never edits code and never makes evidence up: no proof, nothing shown.
-- **Ask, then publish.** Ask about a step and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent.
-- **Code by step.** The Changes panel groups committed and uncommitted work by step. Its checkboxes keep track of the files you reviewed.
+- **One step at a time.** Each step is a sentence or two above the real code, with notes under the lines they explain and a warning where it is worth slowing down.
+- **Reading is reviewing.** The button that ends a step marks its files as reviewed. A changed file that no step covers is listed at the end.
+- **Your decisions, in place.** When only you can settle something, the step asks, beside the code it is about. The agent has read your conversations with the builder too, so it can tell you where the work departs from what you asked for.
+- **Pictures where they belong.** Screenshots from the pull request sit on the step they show. The agent never edits code and never makes evidence up: no proof, nothing shown.
+- **Ask, then publish.** Ask about a step or a line and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent when there is no pull request.
+- **Code by step.** The Changes panel groups committed and uncommitted work by step.
 - **Made for big repositories.** Pin the files you read, hide the ones you never open, and browse History as a commit graph with a timeline for each file, with commit, pull and push in the same place.
 - **Every machine, one place.** Run a server where each repository lives and reach all of them from one Porcelain, locally, over your network or remotely.
 

@@ -105,14 +105,12 @@ export type ComparedEntry = ChangeEntry & {
 export function walkthroughChangeEntries(
   branch: ReviewSnapshot,
   working: ReviewSnapshot,
-  only?: readonly string[],
 ): ComparedEntry[] {
   const committed = changeEntries(branch);
   const dirty = changeEntries(working);
   const scopes = walkthroughCodeScopes({
     branch: committed,
     worktree: working.kind === 'worktree' ? working.answer.changes : dirty,
-    only,
   });
   return [
     ...committed

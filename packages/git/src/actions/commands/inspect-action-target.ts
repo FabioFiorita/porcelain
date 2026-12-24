@@ -74,11 +74,21 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
       stash
         ? yield* readActionStatus(process)
         : [];
+    if (intent.action === 'switch' && changes.length > 0)
+      return yield* new GitActionRejectedError({
+        reason: 'CHECKOUT_BUSY',
+        detail: 'Commit or stash local changes before switching branches.',
+      });
     if (
-      (intent.action === 'pull' || intent.action === 'switch') &&
+      intent.action === 'pull' &&
+      intent.strategy === 'rebase' &&
       changes.length > 0
     )
-      return yield* new GitActionRejectedError({ reason: 'CHECKOUT_BUSY' });
+      return yield* new GitActionRejectedError({
+        reason: 'CHECKOUT_BUSY',
+        detail:
+          'Commit or stash local changes first. A pull that rebases needs a clean worktree.',
+      });
     const stashLog = stash ? yield* readStashLog(process) : '';
     if (stash) {
       const objectType = yield* readActionCommand(process, [
@@ -95,7 +105,6 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
       preview: {
         headOid,
         branch,
-        staged: false,
         trackedChanges: changes.some((change) => change.scope !== 'untracked'),
         untrackedCount: changes.filter((change) => change.scope === 'untracked')
           .length,

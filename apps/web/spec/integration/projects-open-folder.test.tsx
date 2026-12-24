@@ -76,6 +76,6 @@ test('opening a new project from the phone sidebar registers only that repositor
     .element(page.getByRole('dialog', { name: 'Sidebar', exact: true }))
     .not.toBeInTheDocument();
   await expect
-    .element(page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toBeVisible();
 });

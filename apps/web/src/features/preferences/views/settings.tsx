@@ -444,6 +444,15 @@ export function GeneralSettings() {
               { value: 'wrap', label: 'Wrap long lines' },
             ]}
           />
+          <Choice
+            label="Whitespace changes"
+            description="Hide leaves out changes to spaces and tabs only. Parts of a file cannot be discarded while they are hidden."
+            name="whitespace"
+            options={[
+              { value: 'show', label: 'Show' },
+              { value: 'hide', label: 'Hide' },
+            ]}
+          />
         </SettingsGroup>
       </SettingsSection>
       <SettingsSection id="documents" title="Documents">

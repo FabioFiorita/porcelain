@@ -35,6 +35,8 @@ export const demoOldText =
   'export function welcome(name: string) {\n  return `Hello, ${name}!`;\n}\n';
 export const demoPatch =
   'diff --git a/src/welcome.ts b/src/welcome.ts\n--- a/src/welcome.ts\n+++ b/src/welcome.ts\n@@ -1,3 +1,4 @@\n export function welcome(name: string) {\n-  return `Hello, ${name}!`;\n+  const trimmed = name.trim();\n+  return `Hello, ${trimmed || "friend"}!`;\n }\n';
+const demoTestPatch =
+  'diff --git a/src/welcome.test.ts b/src/welcome.test.ts\n--- /dev/null\n+++ b/src/welcome.test.ts\n@@ -0,0 +1,6 @@\n+import { expect, test } from "vitest";\n+import { welcome } from "./welcome";\n+\n+test("greets visitors without a name", () => {\n+  expect(welcome("  ")).toBe("Hello, friend!");\n+});\n';
 export const demoInventory: ReadInventoryResponse = {
   environmentId: demoRemote.environmentId,
   environment: { name: demoRemote.name, custom: true, icon: 'laptop' },
@@ -142,97 +144,74 @@ export const demoWalkthrough: NonNullable<
     durationMs: 0,
     costUsd: undefined,
     content: {
-      version: 1 as const,
-      outcome: 'needs_you',
+      version: 2 as const,
       title: 'A warmer welcome for every visitor',
       summary:
-        'The greeting now trims whitespace and welcomes unnamed visitors as “friend”. This is a bundled example; no agent or computer is connected.',
-      growth: [
-        {
-          change: 'changed',
-          what: 'Visitor greeting',
-          note: 'Blank names receive a friendly fallback.',
-        },
-      ],
+        'Greetings now ignore stray spaces, and visitors without a name are welcomed as “friend”. This is a bundled example; no agent or computer is connected.',
+      facts: [],
       stops: [
         {
           title: 'Choose the fallback greeting',
-          explanation:
-            'Whitespace is removed before choosing the name. A blank value becomes “friend”, so every visitor receives a complete greeting.',
-          blocks: [
-            {
-              kind: 'callout',
-              attention: {
-                kind: 'product',
-                note: 'The fallback is visible to visitors.',
-                question: 'Does “friend” fit the voice of the product?',
-              },
-              comparison: {
-                columns: ['Keep “friend”', 'Use “there”'],
-                rows: [['Warm and personal', 'Neutral and short']],
-              },
-            },
-            {
-              kind: 'diagram',
-              title: 'A blank name, end to end',
-              layout: 'flow',
-              nodes: [
+          summary: 'A blank name used to print an empty greeting.',
+          attention: {
+            kind: 'behavior',
+            note: 'Every visitor without a name reads this word.',
+            decision: {
+              question: 'Does “friend” fit the voice of the product?',
+              options: [
                 {
-                  id: 'greet',
-                  label: 'greet',
-                  kind: 'function',
-                  note: 'Builds the greeting',
-                  mark: 'changed',
-                  anchor: {
-                    path: 'src/welcome.ts',
-                    lines: { side: 'new', start: 1, end: 4 },
-                  },
+                  label: 'Keep “friend”',
+                  effect: 'Warm and personal.',
+                  implemented: true,
                 },
                 {
-                  id: 'trim',
-                  label: 'name.trim()',
-                  kind: 'function',
-                  note: 'Drops stray spaces',
-                  mark: 'added',
-                },
-                {
-                  id: 'friend',
-                  label: '“friend”',
-                  kind: 'external',
-                  note: 'The fallback',
-                  mark: 'added',
+                  label: 'Use “there”',
+                  effect: 'Neutral and short.',
+                  implemented: false,
                 },
               ],
-              edges: [
-                { from: 'greet', to: 'trim', label: 'name' },
-                { from: 'trim', to: 'friend', label: 'when blank' },
-              ],
             },
+          },
+          pictures: [],
+          excerpts: [
             {
-              kind: 'diff_excerpt',
-              contentTreeOid: demoHead,
-              headOid: demoHead,
               path: 'src/welcome.ts',
               side: 'new',
               start: 1,
               end: 4,
-              caption: 'Trim the name before choosing the greeting.',
-            },
-            {
-              kind: 'files',
-              files: [
-                { path: 'src/welcome.ts', note: 'The greeting and fallback.' },
+              caption: '',
+              notes: [
                 {
-                  path: 'src/welcome.test.ts',
-                  note: 'An example of the intended behavior.',
+                  line: 3,
+                  title: 'Blank, not missing',
+                  body: 'A name made only of spaces also becomes “friend”.',
                 },
               ],
+              patch: demoPatch,
             },
+          ],
+          files: [],
+        },
+        {
+          title: 'Check the blank name',
+          summary: 'The test sends only spaces, the case that used to break.',
+          pictures: [],
+          excerpts: [
+            {
+              path: 'src/welcome.test.ts',
+              side: 'new',
+              start: 4,
+              end: 6,
+              caption: '',
+              notes: [],
+              patch: demoTestPatch,
+            },
+          ],
+          files: [
+            { note: 'The project’s introduction.', paths: ['README.md'] },
           ],
         },
       ],
-      onlyInTranscript: [],
-      stillUnclear: [],
     },
   },
 };

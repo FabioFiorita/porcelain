@@ -25,10 +25,12 @@ import type { LiveSubscription, LiveUpdatePort } from '../ports/live-update.ts';
 import {
   LIVE_ACCESS_REVOKED_CLOSE_CODE,
   LIVE_CONNECT_TIMEOUT_MS,
+  LIVE_LONG_ABSENCE_MS,
   LIVE_PROBE_TIMEOUT_MS,
   LIVE_RECONNECT_BACKOFF,
   LIVE_RECONNECT_FIRST_MS,
   LIVE_RECONNECT_MAX_MS,
+  LIVE_RETURN_PROBE_TIMEOUT_MS,
   LIVE_SUBSCRIPTION_BUFFER,
 } from '../../../config/limits.ts';
 
@@ -47,6 +49,8 @@ function unauthorized(error: unknown) {
     reason.code === LIVE_ACCESS_REVOKED_CLOSE_CODE
   );
 }
+
+const PING_FRAME = JSON.stringify({ _tag: 'Ping' });
 
 class RetryRequested extends Data.TaggedError('RetryRequested') {}
 
@@ -150,16 +154,29 @@ export function createLiveUpdates<E>(
         ),
         (unsubscribe) => Effect.sync(unsubscribe),
       );
+      let returnedFromAbsence = false;
       if (options?.activity) {
         const activity = options.activity;
         let suspended = false;
+        let awaySince: number | undefined;
         yield* Effect.acquireRelease(
           Effect.sync(() =>
             activity.subscribe((event) => {
               if (event) record({ event: activityEvents[event] });
               if (event) suspended = event === 'suspend';
-              if (!suspended && activity.isActive())
-                Queue.offerUnsafe(wakeups, undefined);
+              const now = clock.currentTimeMillisUnsafe();
+              if (event === 'resume') returnedFromAbsence = true;
+              if (suspended || !activity.isActive()) {
+                awaySince ??= now;
+                return;
+              }
+              if (
+                awaySince !== undefined &&
+                now - awaySince >= LIVE_LONG_ABSENCE_MS
+              )
+                returnedFromAbsence = true;
+              awaySince = undefined;
+              Queue.offerUnsafe(wakeups, undefined);
             }),
           ),
           (unsubscribe) => Effect.sync(unsubscribe),
@@ -180,7 +197,7 @@ export function createLiveUpdates<E>(
           deadline = 'Ready timeout';
           const ready = yield* Deferred.make<void>();
           const announced = yield* Deferred.make<void>();
-          const subscribed = yield* Deferred.make<number | undefined>();
+          const subscribed = yield* Deferred.make<number>();
           const disconnected = yield* Deferred.make<
             never,
             Socket.SocketError
@@ -247,7 +264,6 @@ export function createLiveUpdates<E>(
             yield* Deferred.succeed(ready, undefined);
             const catchUp =
               !pristine ||
-              revision === undefined ||
               (earliestRead !== undefined && earliestRead < revision);
             subscribedAt = catchUp ? undefined : revision;
             pristine = false;
@@ -264,12 +280,21 @@ export function createLiveUpdates<E>(
           );
 
           const probe = follow.pipe(Effect.timeout(LIVE_PROBE_TIMEOUT_MS));
+          const writer = yield* observedSocket.writer;
+          const probeAfterAbsence = writer
+            .write(PING_FRAME)
+            .pipe(
+              Effect.andThen(follow),
+              Effect.timeout(LIVE_RETURN_PROBE_TIMEOUT_MS),
+            );
           const monitor = Effect.forever(
             Effect.gen(function* () {
               yield* foreground;
               yield* Deferred.await(ready);
               const beforeProbe = receivedFrames;
-              yield* probe.pipe(
+              const quick = returnedFromAbsence;
+              returnedFromAbsence = false;
+              yield* (quick ? probeAfterAbsence : probe).pipe(
                 Effect.catchTag('TimeoutError', (error) =>
                   receivedFrames === beforeProbe ? Effect.fail(error) : probe,
                 ),

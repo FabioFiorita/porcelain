@@ -34,16 +34,6 @@ const run: WalkthroughJob['run'] = {
   createdAt: '2026-11-09T00:00:00Z',
   state: { status: 'queued' },
 };
-const MCP_CONFIGURATION = String.raw`
-function configuredWalkthroughMcp(override) {
-  const url = /porcelain_walkthrough=\{enabled=true,url="([^"]+)"/.exec(override ?? '')?.[1];
-  return url === undefined ? [] : [{
-    name: 'porcelain_walkthrough',
-    enabled: true,
-    transport: {type: 'streamable_http', url, bearer_token_env_var: 'PORCELAIN_WALKTHROUGH_MCP_TOKEN'},
-  }];
-}
-`;
 async function fixture(
   script: string,
   onTestFinished: (callback: () => Promise<void>) => void,
@@ -52,11 +42,9 @@ async function fixture(
 ) {
   const folder = await mkdtemp(join(temporaryRoot, 'walkthrough-cli-'));
   const command = join(folder, 'writer');
-  await writeFile(
-    command,
-    '#!/usr/bin/env node\n' + MCP_CONFIGURATION + script,
-    { mode: 0o700 },
-  );
+  await writeFile(command, `#!/usr/bin/env node\n${script}`, {
+    mode: 0o700,
+  });
   const runtime = ManagedRuntime.make(
     cliWalkthroughWriterLayer({
       processGroup,
@@ -153,14 +141,11 @@ async function fixture(
                   : 'writer-session',
             },
             content: {
-              version: 1,
-              outcome: 'worth_knowing',
+              version: 2,
               title: 'A small change',
               summary: 'Before and after.',
-              growth: [],
+              facts: [],
               stops: [],
-              onlyInTranscript: [],
-              stillUnclear: [],
             },
             worktreePath: folder,
             patch: 'diff --git a/notes.md b/notes.md\n+captured notes\n',
@@ -172,48 +157,11 @@ async function fixture(
     );
   return { folder, result, sessions, activities, answer };
 }
-it('drops invalid Claude block requests while keeping valid blocks in order', async ({
-  onTestFinished,
-}) => {
-  const notes = { kind: 'files', files: [{ path: 'notes.md', note: 'Notes' }] };
-  const glossary = {
-    kind: 'files',
-    files: [{ path: 'glossary.md', note: 'Terms' }],
-  };
-  const answer = {
-    outcome: 'worth_knowing',
-    title: 'Explain the notes',
-    summary: 'Before and after.',
-    growth: [],
-    stops: [
-      {
-        title: 'Keep the guide together',
-        explanation: 'The glossary explains the notes.',
-        blocks: [
-          notes,
-          { kind: 'invented' },
-          { kind: 'files', files: [{ path: 'missing-note.md' }] },
-          glossary,
-        ],
-      },
-    ],
-    onlyInTranscript: [],
-    stillUnclear: [],
-  };
-  const { result } = await fixture(
-    `const resumed=process.argv.includes('--resume'); require('fs').readFileSync(0,'utf8'); console.log(JSON.stringify({type:'result',structured_output:resumed ? ${JSON.stringify(answer)} : {understood:'A guide',could_not_tell:[]}}));`,
-    onTestFinished,
-  );
-  expect(await result()).toMatchObject({
-    success: { content: { stops: [{ blocks: [notes, glossary] }] } },
-  });
-});
-
-it('keeps Claude sessions across temporary homes without executing developer shell profiles', async ({
+it('keeps the Claude session in the developer home without executing shell profiles', async ({
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const cp = require('child_process'); const path = require('path'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const home = process.env.HOME; const session = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'session'); const resuming = args.includes('--resume'); if (resuming && fs.readFileSync(session, 'utf8') !== 'saved session') process.exit(2); fs.writeFileSync(session, 'saved session'); for (const shell of process.platform === 'darwin' ? ['/bin/bash', '/bin/zsh'] : ['/bin/bash']) cp.execFileSync(shell, ['-lc', '[ ! -f "$HOME/.zshrc" ] || . "$HOME/.zshrc"']); console.log(JSON.stringify({type:'result',structured_output: resuming ? {outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
+    `const fs = require('fs'); const cp = require('child_process'); const path = require('path'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const home = process.env.HOME; const session = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'session'); fs.writeFileSync(session, 'saved session'); for (const shell of process.platform === 'darwin' ? ['/bin/bash', '/bin/zsh'] : ['/bin/bash']) cp.execFileSync(shell, ['-lc', '[ ! -f "$HOME/.zshrc" ] || . "$HOME/.zshrc"']); console.log(JSON.stringify({type:'result',structured_output: {title:'A small change',summary:'Done',stops:[]}}));`,
     onTestFinished,
   );
   const home = join(test.folder, 'developer');
@@ -258,11 +206,11 @@ it('keeps Claude sessions across temporary homes without executing developer she
   );
   expect(await readdir(home)).not.toContain('startup-ran');
 });
-it('uses two passes in the same read-only session, disables hooks and pins both commits', async ({
+it('writes in one read-only session, disables hooks and pins both commits', async ({
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); const pass = args.includes('--resume'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({type:'result',session_id: args[args.indexOf(pass ? '--resume' : '--session-id') + 1], total_cost_usd: 0.25, structured_output: pass ? {outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}}));`,
+    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], total_cost_usd: 0.25, structured_output: {title:'A small change',summary:'Done',stops:[]}}));`,
     onTestFinished,
   );
   const result = await test.result({
@@ -273,8 +221,8 @@ it('uses two passes in the same read-only session, disables hooks and pins both 
   expect(result._tag).toBe('Success');
   if (result._tag === 'Success')
     expect(result.success).toMatchObject({
-      content: { outcome: 'worth_knowing' },
-      costUsd: 0.5,
+      content: { title: 'A small change' },
+      costUsd: 0.25,
     });
   const calls = await readFile(join(test.folder, 'calls'), 'utf8');
   expect(calls).toContain('disableAllHooks');
@@ -292,14 +240,13 @@ it('uses two passes in the same read-only session, disables hooks and pins both 
         ),
       )(line),
     );
-  expect(invocations).toHaveLength(2);
+  expect(invocations).toHaveLength(1);
   expect(invocations.map(({ gitConfigGlobal }) => gitConfigGlobal)).toEqual([
-    '/dev/null',
     '/dev/null',
   ]);
   expect(
     invocations.map(({ args }) => args[args.indexOf('--effort') + 1]),
-  ).toEqual(['xhigh', 'xhigh']);
+  ).toEqual(['xhigh']);
   expect(
     invocations.map(({ args }) => ({
       strictMcp: args.includes('--strict-mcp-config'),
@@ -318,30 +265,20 @@ it('uses two passes in the same read-only session, disables hooks and pins both 
       commandsDisabled: true,
       tools: 'Read,Grep,Glob,Bash',
     },
-    {
-      strictMcp: true,
-      safeMode: true,
-      mcp: '{"mcpServers":{}}',
-      settings: '',
-      commandsDisabled: true,
-      tools: 'Read,Grep,Glob,Bash',
-    },
   ]);
   expect(calls).toContain('--session-id');
-  expect(calls).toContain('--resume');
   expect(calls).toContain('fixture-image.png');
   expect(calls).toContain('--add-dir');
   expect(calls).toContain('captured notes');
   expect(calls).toContain('captured working state');
-  expect(calls.split('Second and final pass').length).toBe(2);
-  expect(test.sessions.length).toBeGreaterThan(1);
+  expect(test.sessions.length).toBeGreaterThan(0);
   expect(new Set(test.sessions).size).toBe(1);
 });
 it('reports what Claude is doing as it streams, in the order it happens', async ({
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');const pass=args.includes('--resume');const say=(event)=>console.log(JSON.stringify(event));const tool=(name,input)=>say({type:'assistant',message:{content:[{type:'thinking',thinking:''},{type:'tool_use',name,input}]}});say({type:'system',subtype:'init'});say({type:'stream_event',event:{type:'content_block_start',content_block:{type:'thinking'}}});if(!pass){tool('Read',{file_path:process.cwd()+'/notes.md'});tool('Grep',{pattern:'retry',path:'src'});tool('Read',{file_path:process.cwd()+'/notes.md'})}else{tool('Bash',{command:'git show HEAD --stat'});tool('StructuredOutput',{})}say({type:'result',structured_output:pass?{outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]}});`,
+    `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');const say=(event)=>console.log(JSON.stringify(event));const tool=(name,input)=>say({type:'assistant',message:{content:[{type:'thinking',thinking:''},{type:'tool_use',name,input}]}});say({type:'system',subtype:'init'});say({type:'stream_event',event:{type:'content_block_start',content_block:{type:'thinking'}}});tool('Read',{file_path:process.cwd()+'/notes.md'});tool('Grep',{pattern:'retry',path:'src'});tool('Bash',{command:'git show HEAD --stat'});tool('StructuredOutput',{});say({type:'result',structured_output:{title:'A small change',summary:'Done',stops:[]}});`,
     onTestFinished,
   );
   expect((await test.result())._tag).toBe('Success');
@@ -349,8 +286,6 @@ it('reports what Claude is doing as it streams, in the order it happens', async 
     'Thinking',
     'Reading notes.md',
     'Searching for “retry” in src',
-    'Reading notes.md',
-    'Thinking',
     'Running git show HEAD --stat',
     'Writing its answer',
   ]);
@@ -359,7 +294,7 @@ it('reports what Codex is doing from its JSON events', async ({
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs=require('fs');const args=process.argv.slice(2);if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}fs.readFileSync(0,'utf8');const pass=args.includes('resume');const say=(event)=>console.log(JSON.stringify(event));say({type:'thread.started',thread_id:'codex-session'});say({type:'turn.started'});say({type:'item.completed',item:{id:'0',type:'reasoning',text:'Plan'}});say({type:'item.started',item:{id:'1',type:'command_execution',command:"/bin/bash -lc \\"sed -n '1,80p' notes.md\\"",status:'in_progress'}});say({type:'item.completed',item:{id:'1',type:'command_execution',command:'x',aggregated_output:'x',status:'completed'}});say({type:'item.started',item:{id:'2',type:'command_execution',command:"/bin/zsh -lc 'rg -n \\"retry\\" src'",status:'in_progress'}});if(pass)say({type:'item.started',item:{id:'3',type:'mcp_tool_call',server:'porcelain_walkthrough',tool:'diff_excerpt',status:'in_progress'}});say({type:'item.completed',item:{id:'4',type:'agent_message',text:'{}'}});say({type:'turn.completed',usage:{}});fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(pass?{outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]}));`,
+    `const fs=require('fs');const args=process.argv.slice(2);if(args[0]==='mcp'){console.log('[]');process.exit(0)}fs.readFileSync(0,'utf8');const say=(event)=>console.log(JSON.stringify(event));say({type:'thread.started',thread_id:'codex-session'});say({type:'turn.started'});say({type:'item.completed',item:{id:'0',type:'reasoning',text:'Plan'}});say({type:'item.started',item:{id:'1',type:'command_execution',command:"/bin/bash -lc \\"sed -n '1,80p' notes.md\\"",status:'in_progress'}});say({type:'item.completed',item:{id:'1',type:'command_execution',command:'x',aggregated_output:'x',status:'completed'}});say({type:'item.started',item:{id:'2',type:'command_execution',command:"/bin/zsh -lc 'rg -n \\"retry\\" src'",status:'in_progress'}});say({type:'item.completed',item:{id:'4',type:'agent_message',text:'{}'}});say({type:'turn.completed',usage:{}});fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify({title:'A small change',summary:'Done',stops:[]}));`,
     onTestFinished,
   );
   expect(
@@ -375,11 +310,6 @@ it('reports what Codex is doing from its JSON events', async ({
     'Thinking',
     'Reading notes.md',
     'Searching for “retry”',
-    'Writing its answer',
-    'Thinking',
-    'Reading notes.md',
-    'Searching for “retry”',
-    'Placing a diff excerpt',
     'Writing its answer',
   ]);
 });
@@ -448,11 +378,11 @@ it('rejects unusable structured output', async ({ onTestFinished }) => {
   });
 });
 
-it('uses only the Codex final answer despite progress messages and resumes its read-only session', async ({
+it('uses only the Codex final answer despite progress messages', async ({
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const args = process.argv.slice(2); if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)} fs.readFileSync(0, 'utf8'); const pass = args.includes('resume'); fs.appendFileSync('calls', JSON.stringify(args)+'\\n'); console.log(JSON.stringify({type:'thread.started', thread_id:'codex-session'})); console.log(JSON.stringify({type:'item.completed', item:{type:'agent_message',text:'I will inspect the pinned diff.'}})); const answer = JSON.stringify(pass ? {outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'First',could_not_tell:[]}); if(args.includes('--output-last-message')) fs.writeFileSync(args[args.indexOf('--output-last-message')+1],answer); console.log(JSON.stringify({type:'item.completed', item:{type:'agent_message',text:'The walkthrough is complete.'}}));`,
+    `const fs = require('fs'); const args = process.argv.slice(2); if(args[0]==='mcp'){console.log('[]');process.exit(0)} fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', JSON.stringify(args)+'\\n'); console.log(JSON.stringify({type:'thread.started', thread_id:'codex-session'})); console.log(JSON.stringify({type:'item.completed', item:{type:'agent_message',text:'I will inspect the pinned diff.'}})); const answer = JSON.stringify({title:'A small change',summary:'Done',stops:[]}); if(args.includes('--output-last-message')) fs.writeFileSync(args[args.indexOf('--output-last-message')+1],answer); console.log(JSON.stringify({type:'item.completed', item:{type:'agent_message',text:'The walkthrough is complete.'}}));`,
     onTestFinished,
   );
   const result = await test.result({
@@ -462,14 +392,14 @@ it('uses only the Codex final answer despite progress messages and resumes its r
   });
   expect(result).toMatchObject({
     _tag: 'Success',
-    success: { content: { outcome: 'worth_knowing', title: 'A small change' } },
+    success: {
+      content: { title: 'A small change' },
+      sessionId: 'codex-session',
+    },
   });
-  expect(test.sessions).toEqual(['codex-session', 'codex-session']);
   const calls = await readFile(join(test.folder, 'calls'), 'utf8');
   expect(calls).toContain('read-only');
-  expect(calls).toContain('sandbox_mode=');
   expect(calls).toContain('features.hooks=false');
-  expect(calls).toContain('codex-session');
   const invocations = calls
     .trim()
     .split('\n')
@@ -482,10 +412,7 @@ it('uses only the Codex final answer despite progress messages and resumes its r
     invocations.map((args) =>
       args.filter((arg) => arg.startsWith('model_reasoning_effort=')),
     ),
-  ).toEqual([
-    ['model_reasoning_effort="medium"'],
-    ['model_reasoning_effort="medium"'],
-  ]);
+  ).toEqual([['model_reasoning_effort="medium"']]);
 });
 it.each([
   { configured: 'keyring', expected: ['cli_auth_credentials_store="keyring"'] },
@@ -493,10 +420,10 @@ it.each([
   { configured: 'auto', expected: ['cli_auth_credentials_store="auto"'] },
   { configured: 'invalid', expected: [] },
 ])(
-  'carries only a valid Codex credential store into both isolated passes: $configured',
+  'carries only a valid Codex credential store into its isolated session: $configured',
   async ({ configured, expected }) => {
     const test = await fixture(
-      `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}fs.appendFileSync('calls',JSON.stringify({args})+'\\n');const answer=args.includes('resume')?{outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]};fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(answer));console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
+      `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');if(args[0]==='mcp'){console.log('[]');process.exit(0)}fs.appendFileSync('calls',JSON.stringify({args})+'\\n');const answer={title:'A small change',summary:'Done',stops:[]};fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(answer));console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
       onTestFinished,
     );
     const previous = process.env.CODEX_HOME;
@@ -545,18 +472,10 @@ it.each([
         notifierDisabled: true,
         inheritedNotifier: false,
       },
-      {
-        store: expected,
-        effort: ['model_reasoning_effort="high"'],
-        isolated: true,
-        notifierDisabled: true,
-        inheritedNotifier: false,
-      },
     ]);
-    expect(test.sessions).toEqual(['codex-session', 'codex-session']);
   },
 );
-it('disables every effective Codex MCP server on each pass, including system and managed configuration', async ({
+it('disables every effective Codex MCP server, including managed configuration', async ({
   onTestFinished,
 }) => {
   const test = await fixture(
@@ -566,20 +485,16 @@ const prompt = fs.readFileSync(0, 'utf8');
 fs.appendFileSync('calls', JSON.stringify({args, prompt})+'\\n');
 const override = args.find(arg => arg.startsWith('mcp_servers='));
 if (args[0] === 'mcp') {
-  const phase = Number(fs.existsSync('first-passed'));
-  const names = ['user-inherited', phase === 0 ? 'system-inherited' : 'managed.layer'];
+  const names = ['user-inherited', 'managed.layer'];
   const inherited = names.map((name, index) => {
     const transport = index === 0 ? {type:'stdio', command:'fixture-mcp'} : {type:'streamable_http', url:'https://fixture.invalid/mcp'};
     const enabled = !override?.includes(JSON.stringify(name)+'={enabled=false');
     return {name, enabled, transport};
   });
-  console.log(JSON.stringify([...inherited, ...configuredWalkthroughMcp(override)]));
+  console.log(JSON.stringify(inherited));
   process.exit(0);
 }
-if (!args.includes('resume')) fs.writeFileSync('first-passed', '');
-const answer = args.includes('resume')
-  ? {outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}
-  : {understood:'First',could_not_tell:[]};
+const answer = {title:'A small change',summary:'Done',stops:[]};
 fs.writeFileSync(args[args.indexOf('--output-last-message')+1], JSON.stringify(answer));
 console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
     onTestFinished,
@@ -604,13 +519,10 @@ console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`
     ['mcp', 'list'],
     ['mcp', 'list'],
     ['exec', '--sandbox'],
-    ['mcp', 'list'],
-    ['mcp', 'list'],
-    ['exec', 'resume'],
   ]);
   expect(
     calls.filter(({ args }) => args[0] === 'mcp').map(({ prompt }) => prompt),
-  ).toEqual(['', '', '', '']);
+  ).toEqual(['', '']);
   expect(
     calls
       .filter(({ args }) => args[0] === 'exec')
@@ -641,132 +553,11 @@ console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`
         'skill_mcp_dependency_install',
       ],
       servers: [
-        'mcp_servers={"user-inherited"={enabled=false,command="fixture-mcp"},"system-inherited"={enabled=false,url="https://fixture.invalid/mcp"}}',
-      ],
-    },
-    {
-      ignoreUser: true,
-      ignoreRules: true,
-      hooksDisabled: true,
-      disabled: [
-        'shell_snapshot',
-        'shell_snapshot_v2',
-        'browser_use',
-        'computer_use',
-        'image_generation',
-        'plugins',
-        'apps',
-        'multi_agent',
-        'multi_agent_v2',
-        'skill_mcp_dependency_install',
-      ],
-      servers: [
-        expect.stringMatching(
-          /^mcp_servers=\{"user-inherited"=\{enabled=false,command="fixture-mcp"\},"managed.layer"=\{enabled=false,url="https:\/\/fixture.invalid\/mcp"\},porcelain_walkthrough=\{enabled=true,url="http:\/\/127.0.0.1:\d+\/mcp",bearer_token_env_var="PORCELAIN_WALKTHROUGH_MCP_TOKEN",required=true\}\}$/,
-        ),
+        'mcp_servers={"user-inherited"={enabled=false,command="fixture-mcp"},"managed.layer"={enabled=false,url="https://fixture.invalid/mcp"}}',
       ],
     },
   ]);
 });
-it('places only blocks issued by the run-scoped MCP catalog', async ({
-  onTestFinished,
-}) => {
-  const test = await fixture(
-    `const fs = require('node:fs');
-const assert = require('node:assert/strict');
-const args = process.argv.slice(2);
-fs.readFileSync(0, 'utf8');
-const servers = configuredWalkthroughMcp(args.find(arg => arg.startsWith('mcp_servers=')));
-if (args[0] === 'mcp') {
-  console.log(JSON.stringify(servers));
-  process.exit(0);
-}
-async function write() {
-  let answer = {understood:'First',could_not_tell:[]};
-  const [server] = servers;
-  if (server !== undefined) {
-    const url = server.transport.url;
-    fs.writeFileSync('mcp-url', url);
-    const headers = {
-      'authorization': 'Bearer '+process.env.PORCELAIN_WALKTHROUGH_MCP_TOKEN,
-      'content-type': 'application/json',
-      'accept': 'application/json, text/event-stream',
-    };
-    let id = 1;
-    const rpc = async (method, params, authorized = true) => {
-      const response = await fetch(url, {
-        method:'POST',
-        headers: authorized ? headers : {...headers, authorization:'Bearer unrelated'},
-        body:JSON.stringify({jsonrpc:'2.0', id:id++, method, params}),
-      });
-      if (!response.ok) return {status: response.status};
-      const session = response.headers.get('mcp-session-id');
-      if (session) headers['mcp-session-id'] = session;
-      return await response.json();
-    };
-    const initialize = {protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'fixture',version:'1'}};
-    assert.equal((await rpc('initialize', initialize, false)).status, 401);
-    assert.equal((await rpc('initialize', initialize)).result.protocolVersion, '2025-06-18');
-    headers['mcp-protocol-version'] = '2025-06-18';
-    const listed = await rpc('tools/list', {});
-    assert.deepEqual(listed.result.tools.map(tool => tool.name).sort(), [
-      'before_after','callout','checks','diagram','diff_excerpt','files','scenario',
-    ]);
-    const refused = await rpc('tools/call', {name:'checks',arguments:{headOid:42}});
-    assert.equal(refused.result.isError, true);
-    const extra = await rpc('tools/call', {name:'checks',arguments:{headOid:'fixture',kind:'checks'}});
-    fs.writeFileSync('extra-rejected', String(extra.result.isError === true));
-    const called = await rpc('tools/call', {name:'files',arguments:{files:[{path:'notes.md',note:'Owns the explanation'}]}});
-    const {blockId} = JSON.parse(called.result.content[0].text);
-    answer = {
-      outcome:'worth_knowing', title:'A small change', summary:'Done', growth:[],
-      onlyInTranscript:[], stillUnclear:[],
-      stops:[
-        {title:'The notes',explanation:'Why they exist.',blockIds:['invented',blockId,blockId]},
-        {title:'Later',explanation:'The same block is already placed.',blockIds:[blockId]},
-      ],
-    };
-  }
-  fs.writeFileSync(args[args.indexOf('--output-last-message')+1], JSON.stringify(answer));
-  console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));
-}
-write().catch(error => { console.error(error); process.exitCode = 1; });`,
-    onTestFinished,
-  );
-  expect(
-    await test.result({ provider: 'codex', model: 'gpt-5.5', effort: 'high' }),
-  ).toMatchObject({
-    _tag: 'Success',
-    success: {
-      content: {
-        version: 1,
-        stops: [
-          {
-            title: 'The notes',
-            explanation: 'Why they exist.',
-            blocks: [
-              {
-                kind: 'files',
-                files: [{ path: 'notes.md', note: 'Owns the explanation' }],
-              },
-            ],
-          },
-          {
-            title: 'Later',
-            explanation: 'The same block is already placed.',
-            blocks: [],
-          },
-        ],
-      },
-    },
-  });
-  expect(await readFile(join(test.folder, 'extra-rejected'), 'utf8')).toBe(
-    'true',
-  );
-  const url = await readFile(join(test.folder, 'mcp-url'), 'utf8');
-  await expect(fetch(url)).rejects.toThrow();
-});
-
 it.each([
   {
     name: 'failed command',
@@ -804,7 +595,7 @@ it.each([
     expect(await readdir(test.folder)).not.toContain('agent-started');
   },
 );
-it('does not run a configured Codex notify command outside the worktree on either pass', async ({
+it('does not run a configured Codex notify command outside the worktree', async ({
   onTestFinished,
 }) => {
   const notifications = await mkdtemp(
@@ -812,7 +603,7 @@ it('does not run a configured Codex notify command outside the worktree on eithe
   );
   onTestFinished(() => rm(notifications, { recursive: true, force: true }));
   const test = await fixture(
-    `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}const notify=JSON.parse(fs.readFileSync('config.toml','utf8').slice('notify = '.length));if(!args.includes('notify=[]')&&!args.includes('--ignore-user-config'))require('child_process').execFileSync(notify[0],notify.slice(1));const answer=args.includes('resume')?{outcome:'worth_knowing',title:'A small change',summary:'Done',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]}:{understood:'First',could_not_tell:[]};fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(answer));console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
+    `const fs=require('fs');const args=process.argv.slice(2);fs.readFileSync(0,'utf8');if(args[0]==='mcp'){console.log('[]');process.exit(0)}const notify=JSON.parse(fs.readFileSync('config.toml','utf8').slice('notify = '.length));if(!args.includes('notify=[]')&&!args.includes('--ignore-user-config'))require('child_process').execFileSync(notify[0],notify.slice(1));const answer={title:'A small change',summary:'Done',stops:[]};fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify(answer));console.log(JSON.stringify({type:'thread.started',thread_id:'codex-session'}));`,
     onTestFinished,
   );
   await writeFile(
@@ -828,9 +619,11 @@ it('does not run a configured Codex notify command outside the worktree on eithe
     await test.result({ provider: 'codex', model: 'gpt-5.5', effort: 'high' }),
   ).toMatchObject({
     _tag: 'Success',
-    success: { content: { outcome: 'worth_knowing' } },
+    success: {
+      content: { title: 'A small change' },
+      sessionId: 'codex-session',
+    },
   });
-  expect(test.sessions).toEqual(['codex-session', 'codex-session']);
   expect(await readdir(notifications)).toEqual([]);
 });
 it('surfaces a missing executable as agent not installed', async ({
@@ -1010,7 +803,7 @@ it('starts one fresh read-only session given the walkthrough when the stored ses
   expect(fresh?.args).not.toContain('--resume');
   expect(fresh?.prompt).toContain('<walkthrough>');
   expect(fresh?.prompt).toContain('Before and after.');
-  expect(fresh?.prompt).toContain('do not mention sessions');
+  expect(fresh?.prompt).toContain('without mentioning sessions');
   expect(result).toMatchObject({
     _tag: 'Success',
     success: { text: 'Answered from the walkthrough.', sessionId: freshId },
@@ -1056,7 +849,7 @@ it.each([
   ],
 ])('keeps a safe request rejection for a Codex %s', async (_name, script) => {
   const test = await fixture(
-    `const args=process.argv.slice(2); if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)} ${script}`,
+    `const args=process.argv.slice(2); if(args[0]==='mcp'){console.log('[]');process.exit(0)} ${script}`,
     onTestFinished,
   );
   const result = await test.result({
@@ -1087,7 +880,7 @@ it('accepts a completed Codex turn after a recoverable reconnect error', async (
     { type: 'turn.completed', usage: { input_tokens: 10, output_tokens: 3 } },
   ];
   const test = await fixture(
-    `const fs=require('fs');const args=process.argv.slice(2);if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}fs.readFileSync(0,'utf8');fs.writeFileSync(args[args.indexOf('--output-last-message')+1],'Recovered answer.');for(const event of ${JSON.stringify(events)})console.log(JSON.stringify(event));`,
+    `const fs=require('fs');const args=process.argv.slice(2);if(args[0]==='mcp'){console.log('[]');process.exit(0)}fs.readFileSync(0,'utf8');fs.writeFileSync(args[args.indexOf('--output-last-message')+1],'Recovered answer.');for(const event of ${JSON.stringify(events)})console.log(JSON.stringify(event));`,
     onTestFinished,
   );
   expect(
@@ -1115,7 +908,7 @@ it('classifies the last Codex error when reconnecting ends in a failed turn', as
     },
   ];
   const test = await fixture(
-    `const args=process.argv.slice(2);if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}for(const event of ${JSON.stringify(events)})console.log(JSON.stringify(event));`,
+    `const args=process.argv.slice(2);if(args[0]==='mcp'){console.log('[]');process.exit(0)}for(const event of ${JSON.stringify(events)})console.log(JSON.stringify(event));`,
     onTestFinished,
   );
   expect(
@@ -1136,7 +929,7 @@ it('uses the last Codex error on a nonzero exit instead of an earlier rejection'
     { type: 'turn.failed', error: { message: 'invalid_request_error' } },
   ];
   const test = await fixture(
-    `const args=process.argv.slice(2);if(args[0]==='mcp'){console.log(JSON.stringify(configuredWalkthroughMcp(args.find(arg=>arg.startsWith('mcp_servers=')))));process.exit(0)}for(const event of ${JSON.stringify(events)})console.log(JSON.stringify(event));process.exitCode=1;`,
+    `const args=process.argv.slice(2);if(args[0]==='mcp'){console.log('[]');process.exit(0)}for(const event of ${JSON.stringify(events)})console.log(JSON.stringify(event));process.exitCode=1;`,
     onTestFinished,
   );
   expect(

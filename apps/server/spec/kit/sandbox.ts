@@ -130,11 +130,6 @@ export async function buildIsolatedServer(output: string): Promise<void> {
     external: [...unbundled.map(({ name }) => name), ...optionalModules],
     logLevel: 'warning',
   });
-  await cp(
-    join(repositoryRoot, 'packages/storage/drizzle'),
-    join(output, 'server/drizzle'),
-    { recursive: true },
-  );
   const copied = new Set<string>();
   for (const { name, via } of unbundled) {
     const from = via.reduce(

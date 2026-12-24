@@ -2,11 +2,11 @@
 
 Discarding a changed file returns it to the last commit and the toast's Restore brings the change back; a file that changed on disk after the discard dialog opened is refused and keeps its newer text.
 
-Discarded hunks and renames remain available in Git actions. Their full-label and description tooltips let one Escape close the menu and return focus to Git actions; reopening the menu still lets the developer restore the discarded change.
+Discarded files, hunks and renames remain available in Git actions until they are restored (the ten latest files). Their full-label and description tooltips let one Escape close the menu and return focus to Git actions; reopening the menu still lets the developer restore the discarded change.
 
 ## How to get to it (user POV)
 
-- Button "Review" (phone width; `Alt+Shift+R` toggles it) → Changes → button "README.md · unstaged" opens the change document → its header button "Discard changes to README.md" → alertdialog "Discard README.md?" → button "Discard".
+- Button "Side panel" (phone width; `Alt+Shift+R` toggles it) → Changes → button "README.md · unstaged" opens the change document → its header button "Discard changes to README.md" → alertdialog "Discard README.md?" → button "Discard".
 - Right-click the row "README.md · unstaged" in the review sheet → menuitem "Discard" → the same alertdialog.
 - After a discard, the toast "Discarded README.md" carries button "Restore" for 10 s (`DISCARD_RESTORE_TOAST_MS`).
 
@@ -27,9 +27,9 @@ a fresh instance has README.md modified ("# Sample repository\n\nA change to rev
 3. Click button `Discard changes to README.md`
    Expect: alertdialog "Discard README.md?" reading "The file goes back to the last commit. You can restore the changes." (for an untracked file: "The new file is deleted. You can restore it."); buttons "Cancel" and "Discard".
 4. Click button `Discard`
-   Expect: the alertdialog is gone; in region "Notifications", dialog "Discarded README.md" with button "Restore"; the document reads "This change is no longer present."; the Git button in group "Git controls" now reads "Apply stash" (the discarded change is kept as a stash until Restore). Disk: `cat "$REPO/README.md"` prints `# Sample repository`.
+   Expect: the alertdialog is gone; in region "Notifications", dialog "Discarded README.md" with button "Restore"; the document reads "This change is no longer present."; the Git button in group "Git controls" is a disabled "Commit" (the discarded change waits under Discarded in Git actions until Restore). Disk: `cat "$REPO/README.md"` prints `# Sample repository`.
 5. Click button `Restore` (within 10 s of step 4)
-   Expect: in region "Notifications", dialog "Restored README.md"; the Git button reads "Commit" again. Disk: `cat "$REPO/README.md"` prints `# Sample repository`, a blank line, `A change to review.`
+   Expect: in region "Notifications", dialog "Restored README.md"; the Git button is enabled again. Disk: `cat "$REPO/README.md"` prints `# Sample repository`, a blank line, `A change to review.`
 
 ### Case 2: a file that changed after the dialog opened is refused and keeps its newer text
 
@@ -45,7 +45,7 @@ Fresh instance, or after case 1's Restore.
 
 ### Observable proof
 
-Read disk after discard/restore/refusal. Record action requests including recovery `stash-apply`.
+Read disk after discard/restore/refusal. Record action requests including recovery `stash-pop`.
 
 For discarded hunks and renames, open Git actions and focus a restore row with the keyboard, then reveal its description with the pointer. In each case, press Escape once and confirm the menu closes and Git actions regains focus. Repeat with a long path at 1440 and 414, in light and dark, then reopen and restore the change; verify the restored bytes and Git index independently.
 

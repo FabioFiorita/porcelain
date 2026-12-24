@@ -28,6 +28,7 @@ it.each([null, '{}', 'not-json', 'null', '[]'])(
       appearance: 'system',
       diffStyle: 'unified',
       lineOverflow: 'scroll',
+      whitespace: 'show',
       documentsDefault: 'rendered',
       reviewGitSettingsImportCandidate: {
         pullStrategy: 'merge',
@@ -100,6 +101,7 @@ const legacyRecord = {
   appearance: 'light',
   diffStyle: 'split',
   lineOverflow: 'wrap',
+  whitespace: 'show',
   documentsDefault: 'source',
   collapseSpecs: true,
   archiveDeleteWorktree: false,
@@ -118,6 +120,7 @@ const upgraded = {
   appearance: 'light',
   diffStyle: 'split',
   lineOverflow: 'wrap',
+  whitespace: 'show',
   documentsDefault: 'source',
   reviewGitSettingsImportCandidate: legacyCandidate,
   projectOrder: [],

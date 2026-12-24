@@ -1,3 +1,4 @@
+import { UNUSED_ACCESS_LIMIT } from '../rules/unused-access';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
@@ -74,6 +75,9 @@ export function PairedDevices({
                 {device.current && (
                   <Badge variant="secondary">This device</Badge>
                 )}
+                {device.lapsed && (
+                  <Badge variant="secondary">Access ended</Badge>
+                )}
                 <Badge variant="outline">
                   {deviceRouteTitles[device.route]}
                 </Badge>
@@ -82,7 +86,13 @@ export function PairedDevices({
                 Last seen {relativeTime(device.lastSeenAt, Date.now())} ·{' '}
                 {devicePlatformName(device.platform)}
               </ItemDescription>
-              {device.routeInferred && (
+              {device.lapsed && (
+                <ItemDescription>
+                  It went {UNUSED_ACCESS_LIMIT} without opening Porcelain. Pair
+                  it again to use it, or revoke it to clear it from this list.
+                </ItemDescription>
+              )}
+              {device.routeInferred && !device.lapsed && (
                 <ItemDescription>
                   Paired before each device was tied to one way in, so it now
                   works only through {deviceRouteTitles[device.route]}, where it
@@ -91,31 +101,34 @@ export function PairedDevices({
               )}
             </ItemContent>
             <ItemActions className="flex-wrap">
-              <div className="grid grid-cols-[auto_auto] items-center gap-x-2 gap-y-1.5">
-                <DeviceManagementControl
-                  disabled={disabled}
-                  connection={connection}
-                  id={device.id}
-                  label={device.label}
-                  allowed={device.canManageSharing === true}
-                />
-                <DeviceTrustControl
-                  disabled={disabled}
-                  connection={connection}
-                  id={device.id}
-                  label={device.label}
-                  trusted={device.trusted}
-                />
-                {!device.canManageSharing && waysInPermissionShown(device) && (
-                  <WaysInPermissionControl
+              {!device.lapsed && (
+                <div className="grid grid-cols-[auto_auto] items-center gap-x-2 gap-y-1.5">
+                  <DeviceManagementControl
                     disabled={disabled}
                     connection={connection}
                     id={device.id}
                     label={device.label}
-                    allowed={device.canEditWaysIn}
+                    allowed={device.canManageSharing === true}
                   />
-                )}
-              </div>
+                  <DeviceTrustControl
+                    disabled={disabled}
+                    connection={connection}
+                    id={device.id}
+                    label={device.label}
+                    trusted={device.trusted}
+                  />
+                  {!device.canManageSharing &&
+                    waysInPermissionShown(device) && (
+                      <WaysInPermissionControl
+                        disabled={disabled}
+                        connection={connection}
+                        id={device.id}
+                        label={device.label}
+                        allowed={device.canEditWaysIn}
+                      />
+                    )}
+                </div>
+              )}
               <div className="flex min-w-17 flex-col items-end gap-1">
                 {!device.current && (
                   <RevokeControl

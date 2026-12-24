@@ -11,6 +11,7 @@ import {
   COMMIT_MESSAGE_BYTES,
   DEVICE_LABEL_LENGTH,
   DEVICE_PLATFORM_LENGTH,
+  DEVICE_UNUSED_DAYS,
   DIRECTORY_ENTRIES,
   ENVIRONMENT_PROTOCOL,
   PATH_LENGTH,
@@ -31,7 +32,7 @@ const YEAR_MS = 365 * DAY_MS;
 const KIBIBYTE = 1024;
 const MEBIBYTE = 1024 * KIBIBYTE;
 const FILE_ASSET_BYTES = 10 * MEBIBYTE;
-const DEVICE_LIFETIME_MS = 90 * DAY_MS;
+const DEVICE_LIFETIME_MS = DEVICE_UNUSED_DAYS * DAY_MS;
 const PROCESS_GROUP = { lingerMs: 250, cleanupMs: 5 * SECOND_MS, pollMs: 10 };
 
 type ProcessGroupLimits = typeof PROCESS_GROUP;
@@ -103,7 +104,6 @@ export type Limits = {
   };
   changes: {
     status: { maxChanges: number };
-    changeLines: { maxLines: number };
     fingerprints: { maxDigestBytes: number; maxPathLength: number };
     worktreeReads: { chunkBytes: number; concurrency: number };
   };
@@ -143,7 +143,6 @@ export type Limits = {
     eventBuffer: number;
     burst: Duration.Duration;
     linger: Duration.Duration;
-    heartbeat: Duration.Duration;
     ping: Duration.Duration;
     messageBytes: number;
   };
@@ -160,7 +159,7 @@ export type Limits = {
     editFileBodyBytes: number;
     corsMaxAgeSeconds: number;
   };
-  locks: { startupWaitMs: number; pollMs: number; staleTakeovers: number };
+  locks: { startupWaitMs: number; pollMs: number };
   installer: {
     command: {
       timeoutMs: number;
@@ -283,7 +282,6 @@ export const LIMITS: Limits = {
   },
   changes: {
     status: { maxChanges: CHANGED_PATHS },
-    changeLines: { maxLines: 2000 },
     fingerprints: { maxDigestBytes: 64 * MEBIBYTE, maxPathLength: PATH_LENGTH },
     worktreeReads: { chunkBytes: MEBIBYTE, concurrency: 8 },
   },
@@ -356,7 +354,6 @@ export const LIMITS: Limits = {
     },
     actions: {
       maxCommitPaths: CHANGED_PATHS,
-      hookBytes: MEBIBYTE,
       maxNewFiles: 10_000,
     },
   },
@@ -379,7 +376,6 @@ export const LIMITS: Limits = {
     eventBuffer: 256,
     burst: Duration.millis(150),
     linger: Duration.seconds(5),
-    heartbeat: Duration.seconds(25),
     ping: Duration.seconds(30),
     messageBytes: 64 * KIBIBYTE,
   },
@@ -396,7 +392,7 @@ export const LIMITS: Limits = {
     editFileBodyBytes: 8 * MEBIBYTE,
     corsMaxAgeSeconds: (10 * MINUTE_MS) / SECOND_MS,
   },
-  locks: { startupWaitMs: 10 * SECOND_MS, pollMs: 25, staleTakeovers: 3 },
+  locks: { startupWaitMs: 10 * SECOND_MS, pollMs: 25 },
   installer: {
     command: {
       timeoutMs: MINUTE_MS,

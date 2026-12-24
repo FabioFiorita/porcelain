@@ -100,7 +100,9 @@ test('reading more of a long branch keeps its diffs during loading and after a n
     .getByRole('tabpanel', { name: 'All branch changes', exact: true })
     .getByText('note 25', { exact: true })
     .click();
-  await workspace.getByRole('tab', { name: 'Review', exact: true }).click();
+  await workspace
+    .getByRole('tab', { name: 'Walkthrough', exact: true })
+    .click();
   await workspace
     .getByRole('button', { name: 'Open document list', exact: true })
     .click();

@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { ReadChangesResponse } from '@porcelain/contracts/changes';
+import type {
+  WalkthroughContent,
+  WalkthroughStop,
+} from '@porcelain/contracts/walkthroughs';
 import {
   firstDocument,
   walkthroughCodeScopes,
+  walkthroughFileCode,
   reviewCodeSections,
   uncoveredPaths,
-  reviewCodeCount,
-  reviewCodeIn,
-  eagerSections,
-  groupFilesByStep,
   richParts,
   stopPaths,
   walkthroughFailureCopy,
@@ -16,34 +17,16 @@ import {
   walkthroughStartRequest,
   walkthroughStartFailure,
   walkthroughTabTitle,
-  walkthroughVerdict,
-  walkthroughCalls,
-  undecidedCallStep,
-  callDecisionProgress,
-  type WalkthroughContent,
   type WalkthroughRead,
   type WalkthroughRun,
 } from './walkthrough.ts';
-import type { WalkthroughStop } from './blocks.ts';
+import { callState, undecidedCallStep } from './decisions.ts';
 import { worktreeOpening } from './opening.ts';
 import { readingOf } from '../queries/reading.ts';
 import {
-  callChoices,
-  callDeciding,
-  callsNeedingCommit,
-  briefingCalls,
-  callState,
-  callStateLabel,
-  decidedAgainstChange,
-  stepCallState,
-  screenshotClaim,
   failureCopy,
-  foldedGrowth,
-  foldedNotSaid,
   readyUpdate,
   initialWriteFailure,
-  walkthroughMeta,
-  walkthroughScope,
   walkthroughEvidenceNotice,
 } from './page.ts';
 import {
@@ -53,51 +36,39 @@ import {
 } from './progress.ts';
 import { AsyncResult } from 'effect/reactivity';
 
-const excerpt = (path: string, side: 'new' | 'old' = 'new') => ({
+const stop = (
+  over: Partial<WalkthroughStop> & { paths?: readonly string[] } = {},
+): WalkthroughStop => {
+  const { paths = [], ...fields } = over;
+  return {
+    title: 'A step',
+    summary: 'Why it exists.',
+    pictures: [],
+    excerpts: [],
+    files: paths.length > 0 ? [{ note: '', paths }] : [],
+    ...fields,
+  };
+};
+const excerpt = (path: string): WalkthroughStop['excerpts'][number] => ({
   path,
-  side,
+  side: 'new',
   start: 1,
   end: 2,
-  caption: 'Lines',
-  position: 1,
-  lines: 'New lines 1–2',
-  span: { startLine: 1, endLine: 2 },
+  caption: '',
+  notes: [],
+  patch: '',
 });
 
-const stop = ({
-  callouts = [],
-  excerpts = [],
-  files = [],
-}: {
-  callouts?: WalkthroughStop['callouts'];
-  excerpts?: readonly ReturnType<typeof excerpt>[];
-  files?: readonly { path: string; note: string }[];
-} = {}): WalkthroughStop => ({
-  title: 'A step',
-  explanation: 'Why it exists.',
-  callouts,
-  blocks: [
-    ...excerpts.map((item) => ({ kind: 'excerpt' as const, excerpt: item })),
-    ...(files.length > 0 ? [{ kind: 'files' as const, files }] : []),
-  ],
-});
-
-const attention = {
-  kind: 'product',
-  note: 'It matters.',
-  question: 'Keep it?',
-} as const;
+const attention = { kind: 'behavior', note: 'It matters.' } as const;
 
 const content = (
   over: Partial<WalkthroughContent> = {},
 ): WalkthroughContent => ({
-  outcome: 'needs_you',
+  version: 2,
   title: 'A change',
   summary: 'What changed.',
-  growth: [],
+  facts: [],
   stops: [],
-  onlyInTranscript: [],
-  stillUnclear: [],
   ...over,
 });
 
@@ -125,54 +96,13 @@ const read = (
   freshness: outOfDate ? 'changed' : 'current',
 });
 
-describe('walkthroughVerdict', () => {
-  it('counts the calls that are the reader’s', () => {
-    expect(
-      walkthroughVerdict(
-        content({
-          stops: [stop({ callouts: [{ attention, comparison: undefined }] })],
-        }),
-      ),
-    ).toBe('One call is yours.');
-    expect(
-      walkthroughVerdict(
-        content({
-          stops: [
-            stop({ callouts: [{ attention, comparison: undefined }] }),
-            stop(),
-            stop({ callouts: [{ attention, comparison: undefined }] }),
-          ],
-        }),
-      ),
-    ).toBe('Two calls are yours.');
-  });
-
-  it('never promises a call when every call was filtered out', () => {
-    expect(walkthroughVerdict(content({ stops: [stop()] }))).toBe(
-      'Worth knowing.',
-    );
-  });
-
-  it('names the other two outcomes', () => {
-    expect(walkthroughVerdict(content({ outcome: 'worth_knowing' }))).toBe(
-      'Worth knowing.',
-    );
-    expect(walkthroughVerdict(content({ outcome: 'nothing' }))).toBe(
-      'Nothing needs you.',
-    );
-  });
-});
-
 describe('stopPaths', () => {
   it('lists each file of a step once, excerpted or merely claimed', () => {
     expect(
       stopPaths(
         stop({
           excerpts: [excerpt('a.ts'), excerpt('a.ts')],
-          files: [
-            { path: 'b.ts', note: 'x' },
-            { path: 'a.ts', note: 'y' },
-          ],
+          paths: ['b.ts', 'a.ts'],
         }),
       ),
     ).toEqual(['a.ts', 'b.ts']);
@@ -182,40 +112,22 @@ describe('stopPaths', () => {
 describe('stopPaths with the branch renames', () => {
   it('adds the new name of a file the step cites by its old name', () => {
     expect(
-      stopPaths(stop({ files: [{ path: 'old-name.ts', note: 'x' }] }), [
+      stopPaths(stop({ paths: ['old-name.ts'] }), [
         { path: 'new-name.ts', oldPath: 'old-name.ts' },
         { path: 'other.ts', oldPath: 'elsewhere.ts' },
       ]),
     ).toEqual(['old-name.ts', 'new-name.ts']);
   });
-
-  it('groups a local edit of a renamed file under the step citing its old name', () => {
-    const renamed = content({
-      stops: [stop({ excerpts: [excerpt('old-name.ts', 'old')] })],
-    });
-    const local = [{ path: 'new-name.ts' }];
-    expect(groupFilesByStep(renamed, local).outside).toEqual(local);
-    expect(
-      groupFilesByStep(renamed, local, [
-        { path: 'new-name.ts', oldPath: 'old-name.ts' },
-      ]).steps[0]?.files,
-    ).toEqual(local);
-  });
 });
 
 describe('walkthroughTabTitle', () => {
-  it('names the window after a written walkthrough, else Review', () => {
+  it('names the window after a written walkthrough, else Walkthrough', () => {
     expect(
       walkthroughTabTitle(
         read(
           run({
             status: 'ready',
-            content: {
-              ...content(),
-              title: 'Add `notes` to the sample.',
-              version: 1,
-              stops: [],
-            },
+            content: content({ title: 'Add `notes` to the sample.' }),
             writtenAt: '2026-11-09T00:00:01.000Z',
             durationMs: 1,
             costUsd: undefined,
@@ -223,56 +135,10 @@ describe('walkthroughTabTitle', () => {
         ),
       ),
     ).toBe('Add notes to the sample');
-    expect(walkthroughTabTitle(read(undefined))).toBe('Review');
+    expect(walkthroughTabTitle(read(undefined))).toBe('Walkthrough');
     expect(walkthroughTabTitle(read(run({ status: 'running' })))).toBe(
-      'Review',
+      'Walkthrough',
     );
-  });
-});
-
-describe('groupFilesByStep', () => {
-  const steps = content({
-    stops: [
-      stop({ excerpts: [excerpt('src/a.ts')] }),
-      stop({ files: [{ path: 'src/b.ts', note: 'x' }] }),
-    ],
-  });
-
-  it('puts each changed file under its step and leaves the rest outside', () => {
-    const grouped = groupFilesByStep(steps, [
-      { path: 'src/b.ts' },
-      { path: 'src/a.ts' },
-      { path: 'local-note.txt' },
-    ]);
-    expect(
-      grouped.steps.map((entry) => [
-        entry.step,
-        entry.files.map((file) => file.path),
-      ]),
-    ).toEqual([
-      [1, ['src/a.ts']],
-      [2, ['src/b.ts']],
-    ]);
-    expect(grouped.outside.map((file) => file.path)).toEqual([
-      'local-note.txt',
-    ]);
-  });
-
-  it('finds a renamed file that the step only excerpted on its old side', () => {
-    const renamed = content({
-      stops: [stop({ excerpts: [excerpt('old-name.ts', 'old')] })],
-    });
-    expect(
-      groupFilesByStep(renamed, [
-        { path: 'new-name.ts', oldPath: 'old-name.ts' },
-      ]).steps[0]?.files,
-    ).toEqual([{ path: 'new-name.ts', oldPath: 'old-name.ts' }]);
-  });
-
-  it('keeps a step that has no changed files, so the panel decides to hide it', () => {
-    expect(
-      groupFilesByStep(steps, [{ path: 'src/a.ts' }]).steps[1]?.files,
-    ).toEqual([]);
   });
 });
 
@@ -306,7 +172,7 @@ describe('walkthroughPhase', () => {
         read(
           run({
             status: 'ready',
-            content: { ...content(), version: 1, stops: [] },
+            content: content(),
             writtenAt: '2026-11-09T00:00:01.000Z',
             durationMs: 1,
             costUsd: undefined,
@@ -471,45 +337,7 @@ it.each([
 ] as const)('keeps ready steps while the newer attempt is $status', (state) => {
   const ready = run({
     status: 'ready',
-    content: {
-      ...content(),
-      version: 1,
-      stops: [
-        {
-          title: 'A step',
-          explanation: 'Why it exists.',
-          blocks: [
-            {
-              kind: 'checks',
-              state: 'SUCCESS',
-              headOid: 'abcdef12345',
-              checksTruncated: true,
-              results: [{ name: 'Test', status: 'SUCCESS' }],
-            },
-            {
-              kind: 'callout',
-              attention,
-              comparison: {
-                columns: ['Keep', 'Replace'],
-                rows: [['Two names', 'One name']],
-              },
-            },
-            {
-              kind: 'callout',
-              attention: {
-                kind: 'risk',
-                note: 'Old readers differ.',
-                question: 'Keep the old path?',
-              },
-              comparison: {
-                columns: ['Old', 'New'],
-                rows: [['Compatible', 'Shorter']],
-              },
-            },
-          ],
-        },
-      ],
-    },
+    content: content({ stops: [stop()] }),
     writtenAt: 'today',
     durationMs: 1,
     costUsd: undefined,
@@ -522,44 +350,10 @@ it.each([
   expect(phase).toMatchObject({
     kind: 'ready',
     run: { id: 'run', headOid: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },
-    content: {
-      stops: [
-        {
-          title: 'A step',
-          explanation: 'Why it exists.',
-          blocks: [{ kind: 'checks', checks: { headOid: 'abcdef12345' } }],
-        },
-      ],
-    },
+    content: { stops: [{ title: 'A step' }] },
     freshness: 'changed',
     attempt: { id: 'newer' },
   });
-  if (phase?.kind !== 'ready')
-    throw new Error('Expected the saved walkthrough');
-  expect(
-    walkthroughCalls(phase.content).map(({ attention: call, comparison }) => ({
-      question: call.question,
-      note: call.note,
-      comparison,
-    })),
-  ).toEqual([
-    {
-      question: 'Keep it?',
-      note: 'It matters.',
-      comparison: {
-        columns: ['Keep', 'Replace'],
-        rows: [['Two names', 'One name']],
-      },
-    },
-    {
-      question: 'Keep the old path?',
-      note: 'Old readers differ.',
-      comparison: {
-        columns: ['Old', 'New'],
-        rows: [['Compatible', 'Shorter']],
-      },
-    },
-  ]);
 });
 
 describe('worktreeOpening', () => {
@@ -606,96 +400,10 @@ describe('worktreeOpening', () => {
 });
 
 describe('walkthrough page rules', () => {
-  const growth = (what: string) =>
-    ({ change: 'added', what, note: 'Note.' }) as const;
-
-  it('folds growth after four items and unexplained points after three', () => {
-    const many = content({
-      growth: ['A', 'B', 'C', 'D', 'E', 'F'].map(growth),
-      onlyInTranscript: [
-        { point: 'Why?', answer: 'Because.' },
-        { point: 'When?', answer: 'Now.' },
-      ],
-      stillUnclear: ['Who?', 'Where?'],
-    });
-    expect(foldedGrowth(many, false).shown).toHaveLength(4);
-    expect(foldedGrowth(many, false).hidden).toBe(2);
-    expect(foldedGrowth(many, true).hidden).toBe(0);
-    expect(foldedNotSaid(many, false)).toMatchObject({
-      unclear: ['Who?'],
-      total: 4,
-      hidden: 1,
-    });
-  });
-
-  it('describes the pull request, files and commit a walkthrough was written for', () => {
-    const written = { ...run({ status: 'running' }), pullRequestNumber: 423 };
-    expect(
-      walkthroughMeta(
-        written,
-        content({
-          stops: [
-            stop({
-              files: [
-                { path: 'a.ts', note: 'A' },
-                { path: 'b.ts', note: 'B' },
-              ],
-            }),
-          ],
-        }),
-      ),
-    ).toBe('#423 · 2 files · written for bbbbbbb');
-    expect(
-      walkthroughMeta(written, content({ stops: [] }), undefined, {
-        committed: ['a.ts', 'b.ts', 'c.ts'],
-        uncommitted: ['README.md', 'docs.md', 'c.ts'],
-      }),
-    ).toBe('#423 · 5 files, 2 uncommitted · written for bbbbbbb');
-    expect(
-      walkthroughMeta(written, content({ stops: [] }), undefined, null),
-    ).toBe('#423 · written for bbbbbbb');
-    expect(walkthroughMeta(run({ status: 'running' }))).toBe(
-      'written for bbbbbbb',
-    );
-    expect(
-      walkthroughMeta(
-        run({ status: 'running' }),
-        content({ stops: [] }),
-        'Opus 5.5',
-      ),
-    ).toBe('written for bbbbbbb · by Opus 5.5 · high effort');
-  });
-
-  it('names uncommitted files outside the pull request and files no step covers', () => {
-    expect(
-      walkthroughScope({
-        uncommitted: ['README.md', 'docs/search.md'],
-        uncovered: ['docs/search.md'],
-        pullRequest: 57,
-        checkedCommit: 'abcdef1234',
-      }),
-    ).toEqual({
-      uncommitted:
-        'README.md and search.md are uncommitted, so not in #57. The checks cover abcdef1 only.',
-      uncovered: 'No step covers search.md.',
-    });
-    expect(
-      walkthroughScope({
-        uncommitted: ['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts'],
-        uncovered: [],
-        pullRequest: undefined,
-        checkedCommit: undefined,
-      }),
-    ).toEqual({
-      uncommitted: 'a.ts, b.ts, c.ts and 2 more are uncommitted.',
-      uncovered: undefined,
-    });
-  });
-
   it('keeps the ready page while an update runs, and blames the failed attempt’s writer', () => {
     const ready = run({
       status: 'ready',
-      content: { ...content(), version: 1, stops: [] },
+      content: content(),
       writtenAt: '2026-11-09T00:00:01.000Z',
       durationMs: 1,
       costUsd: undefined,
@@ -731,19 +439,10 @@ describe('walkthrough page rules', () => {
   });
 });
 
-it('describes captured uncommitted work in shared web and mobile metadata', () => {
-  expect(
-    walkthroughMeta({
-      ...run({ status: 'running' }),
-      includesUncommitted: true,
-    }),
-  ).toBe('written for bbbbbbb and uncommitted work');
-});
-
 describe('review code sections', () => {
   const steps = content({
     stops: [
-      stop({ files: [{ path: 'both.ts', note: 'Both.' }] }),
+      stop({ paths: ['both.ts'] }),
       stop({ excerpts: [excerpt('old-name.ts')] }),
     ],
   });
@@ -783,7 +482,7 @@ describe('review code sections', () => {
 
   it('keeps a committed file and its staged rename in the step that cites the new name', () => {
     const renamed = content({
-      stops: [stop({ files: [{ path: 'new-name.ts', note: 'Renamed.' }] })],
+      stops: [stop({ paths: ['new-name.ts'] })],
     });
     const working = [
       {
@@ -826,36 +525,6 @@ describe('review code sections', () => {
         worktree: ['both.ts', 'dirty-elsewhere.ts'],
       },
     });
-  });
-});
-
-describe('eager review sections', () => {
-  const code = (branch: number, worktree: number) => ({
-    branch: Array.from({ length: branch }, (_, index) => `b${index}`),
-    worktree: Array.from({ length: worktree }, (_, index) => `w${index}`),
-  });
-
-  it('loads sections in page order until the budget of files is spent', () => {
-    expect(
-      eagerSections(
-        {
-          steps: [code(1, 1), code(1, 1), code(25, 25), code(25, 25)],
-          outside: code(3, 0),
-        },
-        true,
-        25,
-      ),
-    ).toEqual({ steps: [true, true, true, false], outside: false });
-  });
-
-  it('counts only local files until the branch comparison is known', () => {
-    expect(
-      eagerSections(
-        { steps: [code(30, 1), code(30, 1)], outside: code(0, 0) },
-        false,
-        2,
-      ),
-    ).toEqual({ steps: [true, true], outside: false });
   });
 });
 
@@ -921,6 +590,12 @@ describe('walkthrough code scopes', () => {
         only: ['old.ts', 'renamed.ts'],
       }),
     ).toEqual({ branch: ['renamed.ts'], worktree: ['renamed-again.ts'] });
+    expect(
+      walkthroughFileCode(
+        { branch: [{ path: 'renamed.ts', oldPath: 'old.ts' }], worktree },
+        'renamed-again.ts',
+      ),
+    ).toEqual({ branch: ['renamed.ts'], worktree: ['renamed-again.ts'] });
   });
 });
 
@@ -957,7 +632,7 @@ describe('walkthrough update status', () => {
   const saved = () => ({
     ...run({
       status: 'ready',
-      content: { ...content(), version: 1, stops: [] },
+      content: content(),
       writtenAt: '2026-11-12T12:00:00Z',
       durationMs: 1,
       costUsd: undefined,
@@ -1139,277 +814,42 @@ it('shows a start failure only before a page exists and retains the failed run i
   ).toBeUndefined();
 });
 
-describe('undecidedCallStep', () => {
+describe('calls', () => {
+  const option = (label: string, implemented: boolean) => ({
+    label,
+    effect: '',
+    implemented,
+  });
+  const decision = {
+    question: 'Keep it?',
+    options: [option('Keep', true), option('Replace', false)],
+  };
   const calls = content({
     stops: [
-      { ...stop(), title: 'Read the list' },
-      {
-        ...stop({ callouts: [{ attention, comparison: undefined }] }),
-        title: 'Choose empty search',
-      },
-      {
-        ...stop({
-          callouts: [
-            { attention, comparison: undefined },
-            { attention, comparison: undefined },
-          ],
-        }),
-        title: 'Name the count',
-      },
+      stop(),
+      { ...stop(), attention: { ...attention, decision } },
+      { ...stop(), attention },
+      { ...stop(), attention: { ...attention, decision } },
     ],
   });
 
-  it('names the first step with a call nobody marked decided', () => {
-    expect(undecidedCallStep(calls, [])).toBe(2);
-    expect(undecidedCallStep(calls, [{ step: 2, call: 0 }])).toBe(3);
-    expect(
-      undecidedCallStep(calls, [
-        { step: 2, call: 0 },
-        { step: 3, call: 0 },
-      ]),
-    ).toBe(3);
-  });
-
-  it('waits for the decisions before calling the calls settled', () => {
+  it('waits for the decisions, then names the first call nobody settled', () => {
     expect(undecidedCallStep(calls, undefined)).toBe('reading');
     expect(undecidedCallStep(calls, undefined, true)).toBe('unreadable');
+    expect(undecidedCallStep(calls, [])).toBe(2);
+    expect(undecidedCallStep(calls, [{ step: 2 }])).toBe(4);
+    expect(undecidedCallStep(calls, [{ step: 2 }, { step: 4 }])).toBe(
+      undefined,
+    );
     expect(undecidedCallStep(content({ stops: [stop()] }), undefined)).toBe(
       undefined,
     );
   });
 
-  it('is settled once every call is decided, and counts them', () => {
-    const all = [
-      { step: 2, call: 0 },
-      { step: 3, call: 0 },
-      { step: 3, call: 1 },
-    ];
-    expect(undecidedCallStep(calls, all)).toBeUndefined();
-    expect(callDecisionProgress(calls, all)).toEqual({ total: 3, decided: 3 });
-    expect(callDecisionProgress(calls, [{ step: 3, call: 1 }])).toEqual({
-      total: 3,
-      decided: 1,
-    });
-    expect(callDecisionProgress(calls, [{ step: 1, call: 0 }])).toEqual({
-      total: 3,
-      decided: 0,
-    });
-  });
-});
-
-describe('call choices', () => {
-  const comparison = {
-    columns: ['Show all notes', 'Show no notes'],
-    rows: [['Browsing works', 'Quiet first view']],
-  };
-
-  it('marks the option the change implements and says what each choice means for the code', () => {
-    expect(
-      callChoices({ ...comparison, implemented: 'Show all notes' }),
-    ).toEqual([
-      {
-        option: 'Show all notes',
-        implemented: true,
-        effect: 'Keeps the code as it is.',
-      },
-      {
-        option: 'Show no notes',
-        implemented: false,
-        effect: 'Needs a new commit: this change does not do this yet.',
-      },
-    ]);
-  });
-
-  it('claims nothing about the code when the writer named no implemented option', () => {
-    expect(callChoices(comparison)).toEqual([
-      { option: 'Show all notes', implemented: false, effect: undefined },
-      { option: 'Show no notes', implemented: false, effect: undefined },
-    ]);
-  });
-
-  it('flags a decision the change does not implement', () => {
-    const implemented = { ...comparison, implemented: 'Show all notes' };
-    expect(decidedAgainstChange(implemented, 'Show no notes')).toBe(true);
-    expect(decidedAgainstChange(implemented, 'Show all notes')).toBe(false);
-    expect(decidedAgainstChange(comparison, 'Show no notes')).toBe(false);
-    expect(decidedAgainstChange(implemented, undefined)).toBe(false);
-  });
-
-  it('says what choosing does to Merge in words true for every option', () => {
-    expect(callDeciding(comparison)).toBe(
-      'Choosing records your call, and Merge stops waiting for it. Porcelain changes no code.',
-    );
-    expect(callDeciding({ ...comparison, implemented: 'Show all notes' })).toBe(
-      'Choosing records your call. Merge stops waiting for it unless the call needs a new commit. Porcelain changes no code.',
-    );
-    expect(callDeciding(undefined)).toBe(
-      'Choosing records your call, and Merge stops waiting for it. Porcelain changes no code.',
-    );
-  });
-
-  it('names the steps whose call was decided against what the change does', () => {
-    const implemented = { ...comparison, implemented: 'Show all notes' };
-    const calls = content({
-      stops: [
-        stop({ callouts: [{ attention, comparison: implemented }] }),
-        stop({ callouts: [{ attention, comparison }] }),
-        stop({
-          callouts: [
-            { attention, comparison: implemented },
-            { attention, comparison: implemented },
-          ],
-        }),
-      ],
-    });
-    expect(callsNeedingCommit(calls, undefined)).toEqual([]);
-    expect(callsNeedingCommit(calls, [])).toEqual([]);
-    expect(
-      callsNeedingCommit(calls, [
-        { step: 1, call: 0, option: 'Show all notes' },
-        { step: 2, call: 0, option: 'Show no notes' },
-        { step: 3, call: 0, option: undefined },
-      ]),
-    ).toEqual([]);
-    expect(
-      callsNeedingCommit(calls, [
-        { step: 3, call: 1, option: 'Show no notes' },
-        { step: 1, call: 0, option: 'Show no notes' },
-        { step: 3, call: 0, option: 'Show all notes' },
-      ]),
-    ).toEqual([1, 3]);
-  });
-
-  it('never calls a decision that holds Merge done', () => {
-    const implemented = { ...comparison, implemented: 'Show all notes' };
-    expect(callState(implemented, undefined)).toBe('open');
-    expect(callState(implemented, { option: 'Show all notes' })).toBe(
-      'decided',
-    );
-    expect(callState(implemented, { option: 'Show no notes' })).toBe(
-      'needs-commit',
-    );
-    expect(callState(comparison, { option: 'Show no notes' })).toBe('decided');
-    expect(callState(undefined, { option: undefined })).toBe('decided');
-  });
-
-  const implementedCalls = (second: ReturnType<typeof stop>) => {
-    const implemented = { ...comparison, implemented: 'Show all notes' };
-    return content({
-      stops: [
-        stop({
-          callouts: [
-            { attention, comparison: implemented },
-            { attention, comparison: implemented },
-          ],
-        }),
-        second,
-      ],
-    });
-  };
-
-  it('gives a step the state of its least settled call', () => {
-    const calls = implementedCalls(stop({}));
-    expect(stepCallState(calls, 1, undefined)).toBe('open');
-    expect(
-      stepCallState(calls, 1, [{ step: 1, call: 0, option: 'Show no notes' }]),
-    ).toBe('open');
-    expect(
-      stepCallState(calls, 1, [
-        { step: 1, call: 0, option: 'Show no notes' },
-        { step: 1, call: 1, option: 'Show all notes' },
-      ]),
-    ).toBe('needs-commit');
-    expect(
-      stepCallState(calls, 1, [
-        { step: 1, call: 0, option: 'Show all notes' },
-        { step: 1, call: 1, option: 'Show all notes' },
-      ]),
-    ).toBe('decided');
-    expect(stepCallState(calls, 2, [])).toBeUndefined();
-  });
-
-  it('lists each call in the briefing with its decision, state and spoken label', () => {
-    const calls = implementedCalls(
-      stop({
-        callouts: [
-          {
-            attention,
-            comparison: { ...comparison, implemented: 'Show all notes' },
-          },
-        ],
-      }),
-    );
-    const rows = briefingCalls(calls, [
-      { step: 1, call: 1, option: 'Show no notes' },
-      { step: 2, call: 0, option: 'Show all notes' },
-    ]);
-    expect(
-      rows.map(({ step, callIndex, decided, state }) => ({
-        step,
-        callIndex,
-        option: decided?.option,
-        state,
-        label: callStateLabel(state, 'Your call'),
-      })),
-    ).toEqual([
-      {
-        step: 1,
-        callIndex: 0,
-        option: undefined,
-        state: 'open',
-        label: 'Your call',
-      },
-      {
-        step: 1,
-        callIndex: 1,
-        option: 'Show no notes',
-        state: 'needs-commit',
-        label: 'Decided, needs a new commit',
-      },
-      {
-        step: 2,
-        callIndex: 0,
-        option: 'Show all notes',
-        state: 'decided',
-        label: 'Decided',
-      },
-    ]);
-  });
-});
-
-it('states what the after screenshot shows as the verified claim', () => {
-  const screenshot = (label: 'Before' | 'After', shows: string) => ({
-    assetId: label,
-    shows,
-    label,
-    enlarge: `Enlarge ${label}`,
-  });
-  expect(
-    screenshotClaim([
-      screenshot('Before', 'The results without a count'),
-      screenshot('After', 'The results with “3 notes found”'),
-    ]),
-  ).toBe('The results with “3 notes found”');
-});
-
-describe('a step’s files on one side of the Changes panel', () => {
-  const code = {
-    branch: ['src/search.ts', 'src/view.ts'],
-    worktree: ['README.md', 'src/view.ts'],
-  };
-
-  it('lists the committed files and names the uncommitted-only ones as elsewhere', () => {
-    expect(reviewCodeIn(code, 'branch')).toEqual({
-      here: ['src/search.ts', 'src/view.ts'],
-      elsewhere: ['README.md'],
-    });
-    expect(reviewCodeIn(code, 'worktree')).toEqual({
-      here: ['README.md', 'src/view.ts'],
-      elsewhere: ['src/search.ts'],
-    });
-  });
-
-  it('counts a file changed on both sides once, as the step’s full diff does', () => {
-    expect(reviewCodeCount(code)).toBe(3);
+  it('never calls a decision against the change done', () => {
+    expect(callState(decision, undefined)).toBe('open');
+    expect(callState(decision, { option: 'Keep' })).toBe('decided');
+    expect(callState(decision, { option: 'Replace' })).toBe('needs-commit');
+    expect(callState(decision, {})).toBe('decided');
   });
 });

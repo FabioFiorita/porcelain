@@ -41,9 +41,8 @@ export const liveNoticeSchema = Schema.Union([
   Schema.Struct({ type: Schema.Literal('ready') }),
   Schema.Struct({
     type: Schema.Literal('subscribed'),
-    revision: Schema.optional(liveRevisionSchema),
+    revision: liveRevisionSchema,
   }),
-  Schema.Struct({ type: Schema.Literal('heartbeat') }),
   Schema.Struct({ type: Schema.Literal('inventory') }),
   Schema.Struct({
     type: Schema.Literal('walkthrough'),

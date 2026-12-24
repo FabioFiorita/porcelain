@@ -8,6 +8,8 @@ import { processFailure } from '../parsers/parse-process-result.ts';
 import { fetchBranch } from './fetch-branch.ts';
 import { readActionBranch } from './read-action-branch.ts';
 import { readActionAncestry } from './read-action-ancestry.ts';
+import { ignoredFileInTheWay } from './ignored-file-in-the-way.ts';
+import { readActionCommand } from './read-action-command.ts';
 import { readActionHead } from './read-action-head.ts';
 import { readActionStatus } from './read-action-status.ts';
 
@@ -28,11 +30,11 @@ export const pullBranch = Effect.fn('Git.pullBranch')(function* (
     };
   const head = yield* readActionHead(process);
   const branch = yield* readActionBranch(process);
-  const changes = yield* readActionStatus(process);
+  const strategy = preparation.intent.strategy ?? 'ff-only';
   if (
     head !== preparation.preview.headOid ||
     branch !== preparation.preview.branch ||
-    changes.length > 0
+    (strategy === 'rebase' && (yield* readActionStatus(process)).length > 0)
   )
     return {
       state: 'rejected',
@@ -45,7 +47,6 @@ export const pullBranch = Effect.fn('Git.pullBranch')(function* (
       result: { headOid: head },
       refreshRequired: true,
     };
-  const strategy = preparation.intent.strategy ?? 'ff-only';
   const ancestry = yield* readActionAncestry(process, head, candidate);
   if (ancestry.kind === 'failed') return ancestry.outcome;
   if (ancestry.kind === 'not-ancestor') {
@@ -64,6 +65,25 @@ export const pullBranch = Effect.fn('Git.pullBranch')(function* (
         refreshRequired: true,
       };
   }
+  const arriving = (yield* readActionCommand(process, [
+    'diff-tree',
+    '-r',
+    '--name-only',
+    '--no-renames',
+    '--diff-filter=A',
+    '-z',
+    ...(head ? [head, candidate] : ['--root', candidate]),
+  ]))
+    .split('\0')
+    .filter(Boolean);
+  const inTheWay = yield* ignoredFileInTheWay(process, arriving);
+  if (inTheWay !== undefined)
+    return {
+      state: 'rejected',
+      reason: 'GIT_REJECTED',
+      message: `The pull brings its own ${inTheWay}, and yours is ignored by Git, so it would be replaced. Move or rename it, then pull again.`,
+      refreshRequired: true,
+    };
   const integrated = yield* process.execute(
     strategy === 'rebase'
       ? [

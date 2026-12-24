@@ -15,7 +15,6 @@ import {
 } from '@porcelain/client/walkthroughs/rules';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
-import { useBranchChanges } from '@/features/changes/index';
 
 function worktreeSelection(scope: ReviewScope, context: ConnectionContext) {
   return {
@@ -64,21 +63,12 @@ export function useWalkthroughContent(
   return phase?.kind === 'ready' ? phase : undefined;
 }
 
-export function useBranchRenames(
-  scope: ReviewScope,
-  context: ConnectionContext,
-  base: string | undefined,
-) {
-  const branch = useBranchChanges(scope, context.connection, base).result;
-  return Option.getOrUndefined(AsyncResult.value(branch))?.files ?? [];
-}
-
 export function useWalkthroughTabTitle(
   scope: ReviewScope,
   context: ConnectionContext,
 ) {
   const { read } = useWalkthrough(scope, context);
-  return read ? walkthroughTabTitle(read) : 'Review';
+  return read ? walkthroughTabTitle(read) : 'Walkthrough';
 }
 
 export function useWorktreeFirstDocument(
@@ -118,19 +108,4 @@ export function useWalkthroughAssetUrl(input: {
     url: useAtomValue(assetUrl(read)),
     retry: useAtomRefresh(readWalkthroughAsset(read)),
   };
-}
-
-export function useCapturedWalkthroughPatch(
-  scope: ReviewScope,
-  context: ConnectionContext,
-  runId: string,
-  step: number,
-  block: number,
-  node?: string,
-) {
-  const atom = readWalkthrough({
-    ...worktreeSelection(scope, context),
-    excerpt: { runId, step, block, ...(node === undefined ? {} : { node }) },
-  });
-  return { result: useAtomValue(atom), retry: useAtomRefresh(atom) };
 }

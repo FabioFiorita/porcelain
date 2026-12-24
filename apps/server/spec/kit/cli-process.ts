@@ -10,6 +10,7 @@ import { createCliRunner } from '../../src/cli/runner.ts';
 import { CliRuntime } from '../../src/cli/runner.ts';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { lockIsHeld } from './lock.ts';
 
 const repository = fileURLToPath(new URL('../../../../', import.meta.url));
 const PROGRAM = `
@@ -110,7 +111,7 @@ export async function stopCliProcess(signal: 'SIGINT' | 'SIGTERM') {
       signaled,
       exit,
       marker,
-      locked: existsSync(join(root, 'data', 'server.lock')),
+      locked: await lockIsHeld(join(root, 'data', 'server.lock')),
       socket: existsSync(join(root, 'data', 'server.sock')),
       stopped,
       stderr: child.stderr(),

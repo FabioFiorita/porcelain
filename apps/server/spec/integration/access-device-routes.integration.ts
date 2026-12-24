@@ -2,7 +2,7 @@ import * as Schema from 'effect/Schema';
 import { listAccessResponseSchema } from '@porcelain/contracts/access';
 import { readInventoryResponseSchema } from '@porcelain/contracts/projects';
 import { expect } from 'vite-plus/test';
-import { unauthenticated } from '../kit/answers.ts';
+import { otherWayIn } from '../kit/answers.ts';
 import { tunnelOn } from '../kit/reads.ts';
 import { issuePairing } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
@@ -30,7 +30,7 @@ test('the device paired on this computer is refused through the tunnel', async (
     ),
   );
   expect(tunnelled.status).toBe(401);
-  expect(tunnelled.body).toStrictEqual(unauthenticated);
+  expect(tunnelled.body).toStrictEqual(otherWayIn);
 });
 
 test('a device paired through the tunnel works only through the tunnel', async ({
@@ -65,7 +65,7 @@ test('a device paired through the tunnel works only through the tunnel', async (
   );
   const directRead = await session.send({ ...inventoryRead, auth: { bearer } });
   expect(directRead.status).toBe(401);
-  expect(directRead.body).toStrictEqual(unauthenticated);
+  expect(directRead.body).toStrictEqual(otherWayIn);
 });
 
 test('the listing names the route each device was paired over', async ({

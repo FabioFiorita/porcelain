@@ -53,12 +53,26 @@ export function useSendMessage(owner: ConversationScope, title: string) {
   );
 }
 
-export function useDecideCall(
-  owner: ConversationScope,
-  step: number,
-  call: number,
-) {
-  const target = { ...conversationSelection(owner), step, call };
+export function useAsk(owner: ConversationScope, title: string) {
+  const [failure, setFailure] = useState<string>();
+  const { run, waiting } = useCommand(
+    walkthroughConversationCommands(conversationSelection(owner)).addMessage,
+  );
+  return {
+    failure,
+    waiting,
+    ask: (question: string, onAsked?: () => void) => {
+      setFailure(undefined);
+      void run({ anchor: { kind: 'stop', title }, text: question.trim() }).then(
+        onAsked,
+        (error: unknown) => setFailure(conversationFailure(error)),
+      );
+    },
+  };
+}
+
+export function useDecideCall(owner: ConversationScope, step: number) {
+  const target = { ...conversationSelection(owner), step };
   const decide = useAtomSet(decideWalkthroughCall(target));
   return {
     ...useAtomValue(walkthroughCallDecision(target)),

@@ -59,5 +59,5 @@ it('preserves upstream and worktree blockers with default pull settings', () => 
       { ...status, changes: [{ scope: 'untracked', path: 'local.txt' }] },
       undefined,
     ),
-  ).toBe('Commit or stash local changes before pulling.');
+  ).toBeNull();
 });

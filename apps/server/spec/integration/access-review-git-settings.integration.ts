@@ -4,7 +4,7 @@ import {
   saveReviewGitSettingsResponseSchema,
 } from '@porcelain/contracts/access';
 import { expect } from 'vite-plus/test';
-import { apiError, invalidRequest, unauthenticated } from '../kit/answers.ts';
+import { apiError, invalidRequest, revokedDevice } from '../kit/answers.ts';
 import { inventoryNotice, watching } from '../kit/reads.ts';
 import { pairDevice, read } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
@@ -212,7 +212,7 @@ test('a revoked device can neither read nor change the settings', async ({
   );
 
   expect([reading.status, changing.status]).toStrictEqual([401, 401]);
-  expect(changing.body).toStrictEqual(unauthenticated);
+  expect(changing.body).toStrictEqual(revokedDevice);
   expect(await read(session, current)).toStrictEqual(before);
 });
 

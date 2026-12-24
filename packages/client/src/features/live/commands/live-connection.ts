@@ -3,6 +3,7 @@ import type { AtomRef } from 'effect/reactivity';
 import type { StatusActivity } from '../../access/ports/status-activity.ts';
 import { createRouteTransport } from '../../access/store/route-transport.ts';
 import type { ConnectionRoute } from '../../access/rules/remotes.ts';
+import type { RouteChecks } from '../../access/ports/connection-factory.ts';
 import { Equal, Layer, Option, Schema } from 'effect';
 import {
   LIVE_REVISION_HEADER,
@@ -40,6 +41,7 @@ export function openLiveConnection(
   input: Omit<WorktreeConnection, 'request' | 'scope' | 'isClosed'> & {
     readonly address: string;
     readonly activeRoute?: AtomRef.ReadonlyRef<ConnectionRoute | undefined>;
+    readonly routeChecks?: RouteChecks;
     readonly timeoutMs: number;
     readonly liveUpdates: LiveConnection['liveUpdates'];
     readonly onStatusChange?: (() => void) | undefined;
@@ -65,6 +67,7 @@ export function openLiveConnection(
       return input.activeRoute?.value?.address ?? input.address;
     },
     ...(input.activeRoute ? { activeRoute: input.activeRoute } : {}),
+    ...(input.routeChecks ? { routeChecks: input.routeChecks } : {}),
     liveUpdates: input.liveUpdates,
     ...(input.onStatusChange ? { onStatusChange: input.onStatusChange } : {}),
     operations: requests.runtime.runSync(OperationStore),
@@ -97,6 +100,7 @@ export function openRemoteConnection(
       transport,
       cacheIdentity: [input.address, input.deviceId ?? ''],
       activeRoute: routing.active,
+      routeChecks: routing.checks,
       liveUpdates: remoteLiveUpdates(
         input.address,
         transport,

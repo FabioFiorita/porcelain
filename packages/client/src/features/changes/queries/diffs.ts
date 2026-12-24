@@ -77,15 +77,17 @@ export const readCommitDiffs = Atom.family(
     oid,
     parent,
     paths,
+    hideWhitespace = false,
   }: Selection & {
     oid: string;
     parent: number;
     paths: readonly (readonly string[])[];
+    hideWhitespace?: boolean;
   }) =>
     worktreeRead(
       connection,
       scope,
-      ['commit-diffs', oid, parent, paths],
+      ['commit-diffs', oid, parent, paths, hideWhitespace],
       Effect.gen(function* () {
         const client = yield* porcelainClient(connection);
         const answer = yield* client.request((api) =>
@@ -94,6 +96,7 @@ export const readCommitDiffs = Atom.family(
             payload: {
               ...(parent === 1 ? {} : { parent }),
               paths: paths.map((entry) => [...entry]),
+              ...(hideWhitespace ? { hideWhitespace } : {}),
             },
           }),
         );

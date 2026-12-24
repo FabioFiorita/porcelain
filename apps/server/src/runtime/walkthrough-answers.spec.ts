@@ -54,20 +54,19 @@ const ready: WalkthroughJob = {
   files: [],
 };
 const content = {
-  version: 1 as const,
-  outcome: 'worth_knowing' as const,
+  version: 2 as const,
   title: 'Walkthrough',
   summary: 'Summary.',
-  growth: [],
+  facts: [],
   stops: [
     {
       title: 'Keep the retry local',
-      explanation: 'Why.',
-      blocks: [],
+      summary: 'Why.',
+      pictures: [],
+      excerpts: [],
+      files: [],
     },
   ],
-  onlyInTranscript: [],
-  stillUnclear: [],
 };
 
 const SCRIPT = (folder: string) => `#!/usr/bin/env node
@@ -98,7 +97,6 @@ async function fixture(
   let next = 0;
   const build = () => {
     const database = storageLayer(join(folder, 'data'), {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer));
     const services = Layer.mergeAll(
@@ -124,8 +122,8 @@ async function fixture(
                       provider: 'claude',
                       model: 'opus',
                       label: 'Opus',
-                      efforts: ['high'],
-                      defaultEffort: 'high',
+                      efforts: ['medium'],
+                      defaultEffort: 'medium',
                     },
                   ]),
               }),

@@ -87,9 +87,22 @@ export const rememberExpandedProjects = Atom.make((get) => {
 }).pipe(Atom.keepAlive);
 
 const navigatorPosition = Schema.fromJsonString(
-  Schema.Struct({ group: Schema.String, offset: Schema.Finite }),
+  Schema.Struct({ place: Schema.String, offset: Schema.Finite }),
 );
 const decodePosition = Schema.decodeUnknownOption(navigatorPosition);
+
+const navigatorPlaces = (viewport: HTMLDivElement) =>
+  Array.from(
+    viewport.querySelectorAll('[data-navigator-group], [data-navigator-card]'),
+    (element) => ({
+      id:
+        element.getAttribute('data-navigator-card') ??
+        element.getAttribute('data-navigator-group'),
+      top:
+        element.getBoundingClientRect().top -
+        viewport.getBoundingClientRect().top,
+    }),
+  );
 
 export const worktreeNavigatorViewport = Atom.family((environmentId: string) =>
   Atom.make(() => {
@@ -104,27 +117,30 @@ export const worktreeNavigatorViewport = Atom.family((environmentId: string) =>
     }
     return (viewport: HTMLDivElement | null) => {
       if (!viewport) return;
-      if (position && viewport.scrollTop === 0) {
-        const group = viewport.querySelector(
-          `[data-navigator-group="${CSS.escape(position.group)}"]`,
+      let restoring = position;
+      const restore = () => {
+        const place = navigatorPlaces(viewport).find(
+          ({ id }) => id === restoring?.place,
         );
-        if (group) {
-          const bounds = group.getBoundingClientRect();
-          const offset = position.offset < bounds.height ? position.offset : 0;
-          viewport.scrollTop =
-            bounds.top - viewport.getBoundingClientRect().top + offset;
-        }
-      }
+        if (restoring && place)
+          viewport.scrollTop += place.top + restoring.offset;
+      };
+      const settle = () => {
+        restoring = undefined;
+      };
+      restore();
+      const rowsLoading = new ResizeObserver(restore);
+      for (const group of viewport.children) rowsLoading.observe(group);
+      const moves = ['wheel', 'touchmove', 'pointerdown', 'focusin'] as const;
+      for (const move of moves)
+        viewport.addEventListener(move, settle, { passive: true });
       const save = () => {
-        if (!viewport.clientHeight || !viewport.firstElementChild) return;
-        const top = viewport.getBoundingClientRect().top;
-        const group = Array.from(viewport.children).find(
-          (child) => child.getBoundingClientRect().bottom > top,
-        );
-        const id = group?.getAttribute('data-navigator-group');
+        if (restoring || !viewport.clientHeight || !viewport.firstElementChild)
+          return;
+        const place = navigatorPlaces(viewport).findLast(({ top }) => top < 1);
         position =
-          viewport.scrollTop > 0 && group && id
-            ? { group: id, offset: top - group.getBoundingClientRect().top }
+          viewport.scrollTop > 0 && place?.id
+            ? { place: place.id, offset: -place.top }
             : undefined;
         try {
           if (position) sessionStorage.setItem(key, JSON.stringify(position));
@@ -135,6 +151,8 @@ export const worktreeNavigatorViewport = Atom.family((environmentId: string) =>
       };
       window.addEventListener('pagehide', save);
       return () => {
+        rowsLoading.disconnect();
+        for (const move of moves) viewport.removeEventListener(move, settle);
         window.removeEventListener('pagehide', save);
         save();
       };

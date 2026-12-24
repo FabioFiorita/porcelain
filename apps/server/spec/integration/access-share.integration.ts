@@ -9,7 +9,7 @@ import {
   apiError,
   invalidRequest,
   pairingLinkForm,
-  unauthenticated,
+  revokedDevice,
 } from '../kit/answers.ts';
 import { inventory } from '../kit/reads.ts';
 import { pairDevice, read } from '../kit/requests.ts';
@@ -203,7 +203,7 @@ test('revoking a device closes its live connection, refuses its next request and
     reason: 'Device access revoked',
   });
   expect(next.status).toBe(401);
-  expect(next.body).toStrictEqual(unauthenticated);
+  expect(next.body).toStrictEqual(revokedDevice);
   const remaining = await read(session, {
     method: 'GET',
     path: '/api/access',

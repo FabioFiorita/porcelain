@@ -1,5 +1,5 @@
 import { walkthroughConversationsFixture } from '../kit/walkthrough-conversations.ts';
-import { walkthroughBlocksFixture } from '../kit/walkthrough-blocks.ts';
+import { walkthroughStepsFixture } from '../kit/walkthrough-steps.ts';
 import type { IncomingMessage } from 'node:http';
 import { join, resolve } from 'node:path';
 import { temporaryServerBuild } from '@porcelain/server/kit/sandbox';
@@ -241,9 +241,8 @@ const porcelainWalkthroughConversations: BrowserCommand<
   return '';
 };
 
-const porcelainWalkthroughBlocks: BrowserCommand<[], string> = async (
-  context,
-) => walkthroughBlocksFixture(world(context));
+const porcelainWalkthroughSteps: BrowserCommand<[], string> = async (context) =>
+  walkthroughStepsFixture(world(context));
 
 const porcelainProfileMarkdownAutosave: BrowserCommand<
   [string, string, string],
@@ -280,7 +279,7 @@ const porcelainProfileMarkdownAutosave: BrowserCommand<
 
 export const hostCommands = {
   porcelainProfileMarkdownAutosave,
-  porcelainWalkthroughBlocks,
+  porcelainWalkthroughSteps,
   porcelainWalkthroughConversations,
   porcelainCollectGarbage,
   porcelainAllowClipboardRead,

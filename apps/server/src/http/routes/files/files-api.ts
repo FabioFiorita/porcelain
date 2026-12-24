@@ -15,6 +15,7 @@ import { type EditFileUseCase } from '../../../use-cases/files/edit-file.ts';
 import { type ListDirectoryUseCase } from '../../../use-cases/files/list-directory.ts';
 import { type ListWorktreePathsUseCase } from '../../../use-cases/files/list-worktree-paths.ts';
 import { type ReadFileAssetUseCase } from '../../../use-cases/files/read-file-asset.ts';
+import { type ReadFileVersionUseCase } from '../../../use-cases/files/read-file-version.ts';
 import { type ReadPreviewAssetsUseCase } from '../../../use-cases/files/read-preview-assets.ts';
 import { type ReadTextFileUseCase } from '../../../use-cases/files/read-text-file.ts';
 import { type SearchTextUseCase } from '../../../use-cases/files/search-text.ts';
@@ -25,6 +26,7 @@ type FilesUseCases = {
   searchText: Context.Service.Shape<typeof SearchTextUseCase>;
   readTextFile: Context.Service.Shape<typeof ReadTextFileUseCase>;
   readFileAsset: Context.Service.Shape<typeof ReadFileAssetUseCase>;
+  readFileVersion: Context.Service.Shape<typeof ReadFileVersionUseCase>;
   readPreviewFile: Context.Service.Shape<typeof ReadPreviewFileUseCase>;
   readPreviewAssets: Context.Service.Shape<typeof ReadPreviewAssetsUseCase>;
   editFile: Context.Service.Shape<typeof EditFileUseCase>;
@@ -44,6 +46,9 @@ function filesGroup(useCases: FilesUseCases, tickets: PreviewFileTickets) {
       )
       .handle('readTextFile', ({ params, query }) =>
         useCases.readTextFile.execute({ ...params, ...query }),
+      )
+      .handle('readFileVersion', ({ params, query }) =>
+        useCases.readFileVersion.execute({ ...params, ...query }),
       )
       .handle('readFileAsset', ({ params, query }) =>
         useCases.readFileAsset.execute({ ...params, ...query }),

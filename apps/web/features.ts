@@ -71,6 +71,17 @@ export const features = {
         'POST /api/worktrees/:worktreeId/changes/diffs',
       ],
     },
+    'changes.whitespace': {
+      tests: ['apps/web/spec/integration/changes-hide-whitespace.test.tsx'],
+      api: ['POST /api/worktrees/:worktreeId/changes/diffs'],
+    },
+    'changes.hidden-lines': {
+      tests: ['apps/web/spec/integration/changes-open-hidden-lines.test.tsx'],
+      api: [
+        'POST /api/worktrees/:worktreeId/changes/diffs',
+        'GET /api/worktrees/:worktreeId/file-version',
+      ],
+    },
     'changes.live-update': {
       tests: [
         'apps/web/spec/integration/changes-live-update.test.tsx',
@@ -490,7 +501,7 @@ export const features = {
     'reviews.walkthrough-page': {
       tests: [
         'apps/web/spec/integration/walkthroughs-page.test.tsx',
-        'apps/web/spec/integration/walkthrough-blocks.test.tsx',
+        'apps/web/spec/integration/walkthrough-steps.test.tsx',
         'apps/web/spec/integration/walkthrough-writer-availability.test.tsx',
         'apps/web/spec/integration/walkthrough-conversations.test.tsx',
         'apps/server/spec/integration/walkthroughs-fake-writer.integration.ts',
@@ -499,6 +510,7 @@ export const features = {
         'GET /api/worktrees/:worktreeId/walkthrough',
         'POST /api/worktrees/:worktreeId/walkthrough',
         'GET /api/worktrees/:worktreeId/walkthrough/:runId/assets/:assetId',
+        'PUT /api/worktrees/:worktreeId/walkthrough/:runId/steps/:step/decision',
         'GET /api/worktrees/:worktreeId/branch-changes',
       ],
     },

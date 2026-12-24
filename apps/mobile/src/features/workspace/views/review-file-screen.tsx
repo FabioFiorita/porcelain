@@ -302,7 +302,7 @@ function WorktreeDiff(
     <DiffContentView
       {...props}
       content={selection ? diffs.get(selectionKey(selection)) : undefined}
-      missing="This comparison did not return a diff. Return to Review and choose the current change."
+      missing="This comparison did not return a diff. Return to Changes and choose the current change."
     />
   );
 }

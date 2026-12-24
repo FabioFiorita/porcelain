@@ -13,6 +13,7 @@ const fields = Schema.Struct({
   appearance: appearanceSchema,
   diffStyle: Schema.Literals(['unified', 'split']),
   lineOverflow: Schema.Literals(['scroll', 'wrap']),
+  whitespace: Schema.Literals(['show', 'hide']),
   documentsDefault: Schema.Literals(['rendered', 'source']),
   reviewGitSettingsImportCandidate: reviewGitSettingsSchema,
   projectOrder: Schema.Array(Schema.String),
@@ -26,6 +27,7 @@ export const defaultPreferences: Preferences = {
   appearance: 'system',
   diffStyle: 'unified',
   lineOverflow: 'scroll',
+  whitespace: 'show',
   documentsDefault: 'rendered',
   reviewGitSettingsImportCandidate: defaultReviewGitSettings,
   projectOrder: [],
@@ -105,6 +107,11 @@ export const preferencesSchema = Schema.Unknown.pipe(
                   : 'scroll'
                 : undefined,
             defaultPreferences.lineOverflow,
+          ),
+          whitespace: savedField(
+            fields.fields.whitespace,
+            saved.whitespace,
+            defaultPreferences.whitespace,
           ),
           documentsDefault: savedField(
             fields.fields.documentsDefault,

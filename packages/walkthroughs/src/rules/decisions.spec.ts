@@ -1,45 +1,30 @@
-import { describe, expect, it } from 'vite-plus/test';
-import type { WalkthroughContent } from '../models/walkthrough.ts';
-import { callOptions, isDecisionAllowed } from './decisions.ts';
+import { expect, it } from 'vite-plus/test';
+import type { WalkthroughContent } from '../models/guide.ts';
+import { isDecisionAllowed } from './decisions.ts';
 
-type Block = WalkthroughContent['stops'][number]['blocks'][number];
-
-const callout = (columns?: string[]): Block => ({
-  kind: 'callout',
-  attention: { kind: 'product', note: 'Why.', question: 'Which?' },
-  ...(columns ? { comparison: { columns, rows: [] } } : {}),
-});
-
+const step = { summary: '', pictures: [], excerpts: [], files: [] };
+const attention = { kind: 'behavior', note: 'Why.' } as const;
 const stops: WalkthroughContent['stops'] = [
-  { title: 'Read', explanation: '', blocks: [] },
+  { ...step, title: 'Read' },
+  { ...step, title: 'Look', attention },
   {
+    ...step,
     title: 'Choose',
-    explanation: '',
-    blocks: [
-      { kind: 'files', files: [] },
-      callout(['Show all notes', 'Show no notes']),
-      callout(),
-    ],
+    attention: {
+      ...attention,
+      decision: {
+        question: 'Which?',
+        options: [{ label: 'Show all notes', effect: '', implemented: true }],
+      },
+    },
   },
 ];
 
-describe('call decisions', () => {
-  it('finds a call by its step and its position among the step callouts', () => {
-    expect(callOptions(stops, 2, 0)).toEqual([
-      'Show all notes',
-      'Show no notes',
-    ]);
-    expect(callOptions(stops, 2, 1)).toEqual([]);
-    expect(callOptions(stops, 1, 0)).toBeUndefined();
-    expect(callOptions(stops, 2, 2)).toBeUndefined();
-    expect(callOptions(stops, 3, 0)).toBeUndefined();
-  });
-
-  it('accepts only an option the comparison offers, or none', () => {
-    expect(isDecisionAllowed(stops, 2, 0, 'Show no notes')).toBe(true);
-    expect(isDecisionAllowed(stops, 2, 0, undefined)).toBe(true);
-    expect(isDecisionAllowed(stops, 2, 0, 'Show some notes')).toBe(false);
-    expect(isDecisionAllowed(stops, 2, 1, 'Show all notes')).toBe(false);
-    expect(isDecisionAllowed(stops, 1, 0, undefined)).toBe(false);
-  });
+it('records only a decision the step asks for, with an option it offers or none', () => {
+  expect(isDecisionAllowed(stops, 3, 'Show all notes')).toBe(true);
+  expect(isDecisionAllowed(stops, 3, undefined)).toBe(true);
+  expect(isDecisionAllowed(stops, 3, 'Show some notes')).toBe(false);
+  expect(isDecisionAllowed(stops, 2, undefined)).toBe(false);
+  expect(isDecisionAllowed(stops, 1, undefined)).toBe(false);
+  expect(isDecisionAllowed(stops, 4, undefined)).toBe(false);
 });

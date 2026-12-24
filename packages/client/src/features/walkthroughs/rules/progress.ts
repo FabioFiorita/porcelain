@@ -132,7 +132,6 @@ export type WalkthroughStatusInput = {
   activity?: WalkthroughActivity | undefined;
   requesting?: boolean;
   first?: boolean;
-  reused?: boolean;
   freshness?: WalkthroughRead['freshness'] | undefined;
   failure?: UpdateFailure | undefined;
   onUpdate?: () => void;

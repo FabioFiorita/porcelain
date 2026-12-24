@@ -9,7 +9,7 @@ import {
   apiError,
   invalidRequest,
   pairingLinkForm,
-  unauthenticated,
+  revokedDevice,
 } from '../kit/answers.ts';
 import { inventory } from '../kit/reads.ts';
 import { owner, pairDevice, read } from '../kit/requests.ts';
@@ -159,7 +159,7 @@ test('revoking a device stops its credential working while other devices keep ac
     auth: { bearer: device.credential },
   });
   expect(reading.status).toBe(401);
-  expect(reading.body).toStrictEqual(unauthenticated);
+  expect(reading.body).toStrictEqual(revokedDevice);
   const kept = await session.send({ method: 'GET', path: '/api/inventory' });
   expect(kept.status).toBe(200);
 });

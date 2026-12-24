@@ -1,7 +1,7 @@
 import { CommentsDialog, useCommentList } from '@/features/comments/index';
 import { useHotkeysEnabled } from '@/shared/hooks/use-hotkeys-enabled';
 import type { ComponentType } from 'react';
-import type { DocumentProps, WalkthroughCodeProps } from './documents';
+import type { DocumentProps } from './documents';
 import type { ReviewIndexProps } from './review-index';
 
 import { useAtomMount } from '@effect/atom-react';
@@ -93,7 +93,6 @@ export type FirstDocument = {
 type ReviewContentProps = {
   review: ComponentType<DocumentProps>;
   changesNavigation: ComponentType<ReviewIndexProps>;
-  walkthroughCode: ComponentType<WalkthroughCodeProps>;
   firstDocument: FirstDocument;
 };
 
@@ -115,10 +114,11 @@ export function ReviewWorkspace({
   navigationTrigger,
   review,
   changesNavigation,
-  walkthroughCode,
   firstDocument,
 }: ReviewWorkspaceProps) {
-  const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen();
+  const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen(
+    firstDocument.guided,
+  );
   const [commentsOpen, setCommentsOpen] = useCommentList(worktree.id);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sheetReturnsFocus, setSheetReturnsFocus] = useState(true);
@@ -396,7 +396,6 @@ export function ReviewWorkspace({
               <DocumentArea
                 worktreeName={worktreeLabel(worktree.branch)}
                 review={review}
-                walkthroughCode={walkthroughCode}
                 firstDocument={firstDocument}
                 changesNavigation={changesNavigation}
                 fileTarget={fileTarget}
@@ -552,7 +551,6 @@ function DocumentArea(props: DocumentAreaProps) {
 function DocumentPanes({
   review,
   changesNavigation,
-  walkthroughCode,
   firstDocument,
   layout,
   fileTarget,
@@ -606,7 +604,6 @@ function DocumentPanes({
   const paneProps = (index: PaneIndex) => ({
     review,
     changesNavigation,
-    walkthroughCode,
     firstDocument,
     fileTarget,
     index,
@@ -664,7 +661,6 @@ function paneSide(split: boolean, index: PaneIndex): 'left' | 'right' | null {
 
 function PaneView({
   review,
-  walkthroughCode,
   firstDocument,
   fileTarget,
   index,
@@ -860,7 +856,6 @@ function PaneView({
               {ref && (
                 <DocumentView
                   review={review}
-                  walkthroughCode={walkthroughCode}
                   scope={scope}
                   context={context}
                   document={ref}

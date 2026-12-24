@@ -77,6 +77,7 @@ import { operationDeadline } from '../config/operation-deadline.ts';
 import { type Limits } from '../config/limits.ts';
 import { createOwnerServer } from '../http/owner-server.ts';
 import { composeComments } from './compose-comments.ts';
+import { deviceCookieName } from '../http/hooks/device-cookie.ts';
 import { createNetworkServer } from '../http/server.ts';
 import { makeIntervalJob, jobSequence } from '../runtime/interval-job.ts';
 import { type Job } from '../ports/job.ts';
@@ -157,7 +158,6 @@ function serverResources(
   ).pipe(
     Layer.provideMerge(
       storageLayer(input.settings.dataDirectory, {
-        worktreeIdLength: input.settings.limits.projects.worktreeIds.length,
         busyTimeoutMs: input.settings.limits.storage.busyTimeoutMs,
       }).pipe(Layer.provide(NodeServices.layer)),
     ),
@@ -456,13 +456,6 @@ function serverResources(
             observability,
           ),
           yield* makeIntervalJob(
-            'heartbeat',
-            { execute: liveConnections.heartbeat },
-            { every: limits.liveUpdates.heartbeat },
-            logger,
-            observability,
-          ),
-          yield* makeIntervalJob(
             'ping-live-clients',
             { execute: liveConnections.ping },
             { every: limits.liveUpdates.ping },
@@ -503,6 +496,9 @@ function serverResources(
           files: Context.get(filesystemContext, WebRootReader),
           logger,
           observability,
+          deviceCookieName: deviceCookieName(
+            yield* stores.environmentIdentity.environmentId(),
+          ),
         });
         return {
           jobs,
@@ -550,7 +546,6 @@ export const composeServerWithLiveConnector =
   (adapters: RemoteRouteAdapters) =>
   (settings: ServerSettings, host: ServerHost) =>
     Effect.gen(function* () {
-      const clock = yield* Clock.Clock;
       const ownerContext = yield* Layer.build(socketOwnerProbeLayer);
       return yield* startApplication(settings, {
         openServer: openServerWith(adapters, liveConnector, host),
@@ -559,7 +554,6 @@ export const composeServerWithLiveConnector =
           packageRoot: host.servicePackageRoot,
           version: host.version,
         },
-        clock,
       });
     });
 

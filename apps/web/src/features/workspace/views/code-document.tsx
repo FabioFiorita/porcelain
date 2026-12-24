@@ -11,7 +11,11 @@ import type {
 import { DEFAULT_VIRTUAL_FILE_METRICS } from '@pierre/diffs';
 import { CodeView, type CodeViewReactOptions } from '@pierre/diffs/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
+import {
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  PilcrowIcon,
+} from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -42,8 +46,11 @@ import {
   type LineCounts,
   lineCounts,
   entryLineCounts,
+  reopenHiddenLines,
+  shownDiff,
 } from '../adapters/code-entries';
 
+import { useOpenHiddenLines } from '../commands/hidden-lines';
 import { useToggleReviewed } from '../commands/reviewed';
 import { ChangeCounts } from './change-counts';
 import { FoldButton } from './fold-button';
@@ -60,6 +67,7 @@ import {
   commentRange,
   diffLineText,
   fileLineText,
+  isInHunk,
   useComments,
   useKeepCommentText,
   type LineRange,
@@ -99,6 +107,7 @@ type Props = {
   folded?: boolean | undefined;
   gutters?: boolean;
   comments?: boolean;
+  expandable?: boolean;
 };
 export type ListedComparison = {
   id: string;
@@ -108,6 +117,7 @@ export type ListedComparison = {
 type PendingJump = { path: string; id?: string | undefined };
 export type CodeHeaderControls = {
   collapse: ReactNode;
+  whitespace: ReactNode;
   current: string | undefined;
   counts: ReadonlyMap<string, LineCounts>;
   open: (path: string) => void;
@@ -159,7 +169,7 @@ function CodeSurface({
   header,
   footer,
   headerLeading,
-  headerActions,
+  headerActions: givenHeaderActions,
   emptyActions,
   toolbar,
   foundMatch,
@@ -173,6 +183,7 @@ function CodeSurface({
   folded = false,
   gutters = column,
   range,
+  expandable = false,
   onToggleReviewed,
   writeBlock,
   commentDrafts,
@@ -185,6 +196,7 @@ function CodeSurface({
     null,
   );
   const writing = useId();
+  const [surfaceKey] = useState(() => ({}));
   const { clearNewComment } = useKeepCommentText(writing);
   const openComposer = (next: LineRange & { id: string }) => {
     if (
@@ -197,7 +209,8 @@ function CodeSurface({
     setComposer(next);
   };
   const { dark } = useTheme();
-  const { preferences } = usePreferences();
+  const openHiddenLines = useOpenHiddenLines(gitContext.connection, scope);
+  const { preferences, setPreference } = usePreferences();
   const comparisons: readonly ListedComparison[] =
     givenListed ??
     entries.map((entry) => ({ id: entry.id, path: entry.path, state: 'code' }));
@@ -363,7 +376,7 @@ function CodeSurface({
         JSON.stringify([entry.version, collapsed.has(entry.id), notes]),
       ),
     };
-    const target = codeTarget(entry);
+    const target = codeTarget(entry, surfaceKey);
     return target.type === 'diff'
       ? {
           ...shared,
@@ -404,6 +417,7 @@ function CodeSurface({
     diffStyle: preferences.diffStyle,
     diffIndicators: 'classic',
     hunkSeparators: 'line-info',
+    ...(expandable ? { loadDiffFiles: openHiddenLines } : {}),
     stickyHeaders: !disableFileHeader && !fullHeight,
     scrollWithAncestor: fullHeight,
     disableFileHeader: disableFileHeader || compactHeight,
@@ -419,8 +433,10 @@ function CodeSurface({
     onLineClick: (_, context) => setFocusedId(context.item.id),
     onLineNumberClick: (_, context) => setFocusedId(context.item.id),
     onPostRender: (host, _file, phase, context) => {
-      if (context.item.type === 'file' && phase !== 'unmount')
-        revealMatch(host);
+      if (phase === 'unmount') return;
+      if (context.item.type === 'file') revealMatch(host);
+      else if (expandable && context.type === 'diff')
+        reopenHiddenLines(context.item.fileDiff, context.instance);
     },
     lineHoverHighlight: 'number',
     unsafeCSS: `${compactThreads ? '[data-line-annotation]:has([data-file-thread-marker]) { margin-left: 0; }' : ''}${fileChangeBars(fileDiff)}${column ? PIERRE_CARD_CSS + PIERRE_CHANGES_HEADER_CSS : ''}${PIERRE_SURFACE_CSS}${commentDrafts === undefined ? '' : PIERRE_COMMENT_CSS}${disableFileHeader || compactHeight ? '[data-code] { padding-top: 0 !important; }' : PIERRE_HEADER_CSS}${disableFileHeader || compactHeight || column ? '' : PIERRE_INSET_CSS}${compactThreads ? PIERRE_FILE_CSS : ''}${compactHeight ? '[data-diffs-header], pre { border: 0; border-radius: 0; }' : ''}`,
@@ -473,7 +489,44 @@ function CodeSurface({
       {collapseLabel}
     </Button>
   );
+  const whitespaceHidden = preferences.whitespace === 'hide';
+  const whitespaceLabel = whitespaceHidden
+    ? 'Show whitespace'
+    : 'Hide whitespace';
+  const toggleWhitespace = () =>
+    setPreference('whitespace', whitespaceHidden ? 'show' : 'hide');
+  const whitespaceControl =
+    expandable && column && !folded ? (
+      <Button size="sm" variant="ghost" onClick={toggleWhitespace}>
+        <PilcrowIcon aria-hidden="true" data-icon="inline-start" />
+        {whitespaceLabel}
+      </Button>
+    ) : null;
+  const whitespaceAction =
+    expandable && !column ? (
+      <BarAction
+        label={whitespaceLabel}
+        icon={PilcrowIcon}
+        iconOnly={!whitespaceHidden}
+        onClick={toggleWhitespace}
+      />
+    ) : null;
+  const headerActions = whitespaceAction ? (
+    <>
+      {givenHeaderActions}
+      {whitespaceAction}
+    </>
+  ) : (
+    givenHeaderActions
+  );
   const collapseControl = entries.length > 1 && !folded ? collapseButton : null;
+  const viewControls =
+    whitespaceControl || collapseControl ? (
+      <>
+        {whitespaceControl}
+        {collapseControl}
+      </>
+    ) : null;
   const paneFile =
     interaction.toolbarTarget !== undefined &&
     /^(file|review-file|review-change|change|branch):/.test(interaction.entry);
@@ -502,13 +555,17 @@ function CodeSurface({
         {headerActions}
       </>
     ) : (
-      (emptyActions ?? headerActions)
+      <>
+        {emptyActions ?? givenHeaderActions}
+        {whitespaceAction}
+      </>
     ));
   const renderHeader =
     header &&
     (() =>
       header({
         collapse: collapseControl,
+        whitespace: whitespaceControl,
         current: listed[focused]?.path,
         counts: lineCounts(entries),
         open: (path) => {
@@ -549,7 +606,6 @@ function CodeSurface({
         createPortal(paneActions, interaction.toolbarTarget)}
       {interaction.active && listed.length > 0 && (
         <CodeShortcuts
-          reviewEnabled={!interaction.entry.startsWith('walkthrough-step:')}
           next={() => focusEntry(Math.min(focused + 1, listed.length - 1))}
           previous={() => focusEntry(Math.max(focused - 1, 0))}
           review={() => {
@@ -591,7 +647,7 @@ function CodeSurface({
           </div>
         )}
       {toolbar
-        ? toolbar(collapseControl)
+        ? toolbar(viewControls)
         : !column &&
           collapseControl && (
             <div className="flex shrink-0 justify-end px-3">
@@ -740,9 +796,12 @@ function CodeSurface({
             const composing = note.composing;
             const diffSurface =
               range?.kind === 'branch' ? 'branch-file' : 'change';
-            const surface: 'file' | 'branch-file' | 'change' = compactThreads
-              ? 'file'
-              : diffSurface;
+            const onHiddenLine =
+              composing &&
+              entry?.kind === 'diff' &&
+              !isInHunk(entry.fileDiff, composing);
+            const surface: 'file' | 'branch-file' | 'change' =
+              compactThreads || onHiddenLine ? 'file' : diffSurface;
             const anchor =
               composing && entry
                 ? {
@@ -752,7 +811,7 @@ function CodeSurface({
                     ...composing,
                     text:
                       entry.kind === 'diff'
-                        ? diffLineText(entry.fileDiff, composing)
+                        ? diffLineText(shownDiff(entry, surfaceKey), composing)
                         : fileLineText(entry.contents, composing),
                   }
                 : undefined;
@@ -879,13 +938,11 @@ const SCROLL_KEYS = new Set([
 export const CODE_GUTTERS = 'px-4 @2xl/pane:px-6';
 
 function CodeShortcuts({
-  reviewEnabled,
   next,
   previous,
   review,
   comment,
 }: {
-  reviewEnabled: boolean;
   next: () => void;
   previous: () => void;
   review: () => void;
@@ -895,7 +952,7 @@ function CodeShortcuts({
   useHotkey(SHORTCUTS.nextFile, next, options);
   useHotkey(SHORTCUTS.previousFile, previous, options);
   useHotkey(SHORTCUTS.comment, comment, options);
-  return reviewEnabled ? <FileReviewShortcut review={review} /> : null;
+  return <FileReviewShortcut review={review} />;
 }
 
 function FileReviewShortcut({ review }: { review: () => void }) {

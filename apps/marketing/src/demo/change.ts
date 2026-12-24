@@ -9,7 +9,10 @@ export interface CodeLine {
 export interface Step {
   readonly title: string;
   readonly summary: string;
-  readonly risk?: string;
+  readonly attention?: {
+    readonly kind: 'Security' | 'Data' | 'Compatibility' | 'Cost' | 'Behavior';
+    readonly note: string;
+  };
   readonly caption: string;
   readonly file: string;
   readonly lines: readonly CodeLine[];
@@ -81,7 +84,10 @@ export const change = {
       title: 'Lists leave deleted notes out',
       summary:
         'Folders, search and shared pages now read notes through one filter, so a deleted note disappears from all of them.',
-      risk: 'A new list that skips this filter would show deleted notes.',
+      attention: {
+        kind: 'Data',
+        note: 'An export still has deleted notes in it, because it does not use this filter.',
+      },
       caption: 'Every list starts here now',
       file: 'src/notes/list-notes.ts',
       lines: [

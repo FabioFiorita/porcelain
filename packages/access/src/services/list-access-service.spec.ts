@@ -1,5 +1,9 @@
 import { testClock } from '@porcelain/kernel/test-kit';
-import { PairingGrantStore, DeviceStore } from '@porcelain/access/ports';
+import {
+  AuthenticateDeviceOptions,
+  PairingGrantStore,
+  DeviceStore,
+} from '@porcelain/access/ports';
 import { Effect, Clock } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 import type {
@@ -46,6 +50,9 @@ async function setup() {
       Effect.provide(ListAccessService.layer),
       Effect.provideService(PairingGrantStore, grants),
       Effect.provideService(DeviceStore, devices),
+      Effect.provideService(AuthenticateDeviceOptions, {
+        unusedLifetimeMs: 90 * 24 * 60 * 60 * 1000,
+      }),
       Effect.provideService(
         Clock.Clock,
         await testClock('2026-09-23T10:05:00.000Z'),
@@ -160,6 +167,22 @@ describe('ListAccessService', () => {
     expect(listing.grants.map(({ id, trusted }) => ({ id, trusted }))).toEqual([
       { id: '1', trusted: true },
       { id: '2', trusted: false },
+    ]);
+  });
+
+  it('marks a device left unused for its whole lifetime as ended', async () => {
+    const { devices, service } = await setup();
+    devices.add(device('1', { lastSeenAt: '2026-06-25T10:05:00.000Z' }));
+    devices.add(device('2'));
+
+    expect(
+      Effect.runSync(service.execute()).devices.map(({ id, lapsed }) => ({
+        id,
+        lapsed,
+      })),
+    ).toEqual([
+      { id: '1', lapsed: true },
+      { id: '2', lapsed: undefined },
     ]);
   });
 
