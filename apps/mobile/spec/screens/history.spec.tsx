@@ -27,7 +27,7 @@ describe('The History tab on a phone', () => {
     await expect
       .element(
         page.getByRole('menu', { name: 'Git actions' }).getByRole('menuitem', {
-          name: 'Pull: This branch is not linked to a remote branch yet. Pushing links it.',
+          name: 'Pull: This branch is not linked to a remote branch yet. A push usually links it.',
         }),
       )
       .toBeDisabled();

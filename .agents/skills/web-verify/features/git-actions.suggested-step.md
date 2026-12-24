@@ -6,7 +6,7 @@ Pull works before the user visits Settings: a new computer starts with merge. A 
 
 ## How to get to it (user POV)
 
-- The Git button in group "Git controls": its accessible name is the suggestion ("Commit", "Pull", "Push", "Apply stash"); with nothing to suggest it reads "Commit" and is disabled with the hint "Nothing to commit, pull or push."
+- The Git button in group "Git controls": its accessible name is the suggestion ("Commit", "Pull", "Push", "Apply stash"); with nothing to suggest it reads "Commit" and is disabled with the hint "Nothing to commit, pull or push.", or, on a branch with no link, "Nothing to commit. This branch is not linked to a remote yet. Push it from Git actions."
 - Apply stash opens dialog "Apply stash" (combobox "Stash", checkbox "Restore staged changes", button "Apply stash"). The Git actions menu has no Apply stash entry; only the suggestion offers it.
 
 ## Driving it with browser

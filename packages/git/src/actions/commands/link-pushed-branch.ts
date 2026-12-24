@@ -43,7 +43,17 @@ export const linkPushedBranch = Effect.fn('Git.linkPushedBranch')(
       `--set-upstream-to=${remote.trackingRef}`,
       name,
     ]);
-    return linked.exitCode === 0;
+    if (linked.exitCode === 0) return true;
+    for (const [key, value] of [
+      ['remote', remote.name],
+      ['merge', destinationRef],
+    ])
+      yield* readActionCommand(process, [
+        'config',
+        `branch.${name}.${key}`,
+        `${value}`,
+      ]);
+    return false;
   },
   (effect, process) =>
     effect.pipe(
