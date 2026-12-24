@@ -866,13 +866,17 @@ function PullRequestLive({
           <div className={sectionHeading}>
             <h2>Checks</h2>
           </div>
-          {problem && (
+          {problem ? (
             <ReadProblem
               reason={checksProblem(problem)}
               reading={reading}
               onRetry={refresh}
               stale={false}
             />
+          ) : (
+            <p role="status" className="pt-3 text-ui text-muted-foreground">
+              Reading checks
+            </p>
           )}
         </section>
       )}
