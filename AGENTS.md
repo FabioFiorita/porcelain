@@ -17,7 +17,7 @@ The owner's own Porcelain and other agents' worktrees run on the computer you ar
 
 - **Processes:** record the PID of everything you start, stop it by that PID, and stop nothing else. A search by name or path also finds other worktrees, and your own agent, whose command line contains this worktree's path.
 - **The installed Porcelain:** leave the app and its service alone. Never build, install or launch them, and never point a test at their data. Develop in disposable instances or with `pnpm dev --desktop`, which opens Porcelain Dev on a profile of its own.
-- **Test runs:** never run every suite here, because full runs have exhausted these machines. Run `pnpm check:local` and the affected tests, integration ones included. A pull request that changes the server, the web app or a package runs every web journey, so leave those to it. Most integration suites run only on `main` after the merge, so run the affected ones by name first and fix `main` forward if it turns red.
+- **Test runs:** never run a whole app's or package's tests here, because full runs have exhausted these machines. Run `pnpm check:local` and the affected tests, integration ones included. A pull request that changes the server, the web app or a package runs every web journey, so leave those to it. Most integration suites run only on `main` after the merge, so run the affected ones by name first and fix `main` forward if it turns red.
 - **Secrets:** pairing links with their fragment, codes, bearer values and credentials stay out of output, screenshots and PR bodies. Never drive the person's own browser profile.
 
 ## Everywhere the change is used
