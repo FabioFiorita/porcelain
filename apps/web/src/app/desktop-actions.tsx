@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useAtomMount } from '@effect/atom-react';
 import { notify } from '@/shared/views/notify';
 import { connectionErrorMessage } from '@porcelain/client/access/rules';
@@ -11,7 +11,7 @@ import {
   type WorktreeTarget,
 } from '@/features/projects/index';
 import { defaultSettingsSection } from '@/app/settings-page';
-import { desktopActions } from '@/shared/adapters/desktop';
+import { desktopActions, desktopOpens } from '@/shared/adapters/desktop';
 import { useSidebar } from '@/components/ui/sidebar';
 import type { Connection } from '@/shared/workspace/connection';
 
@@ -40,6 +40,7 @@ export function DesktopActions({
   settingsOpen: boolean;
 }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const remotes = useRemoteConnections();
   const { setOpenMobile } = useSidebar();
   const openWorktree = (target: WorktreeTarget) => {
@@ -56,6 +57,12 @@ export function DesktopActions({
           params: { section: defaultSettingsSection },
         });
       else if (action === 'open-project') openHere();
+    }),
+  );
+  useAtomMount(
+    desktopOpens((route) => {
+      setOpenMobile(false);
+      router.history.push(route);
     }),
   );
   return (

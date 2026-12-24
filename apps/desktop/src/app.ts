@@ -410,6 +410,10 @@ const showLink = Effect.fn('showLink')(function* (link: OpenLink) {
   );
   const view = window;
   if (target === undefined || view === undefined || view.isDestroyed()) return;
+  if (actionsReady && !view.webContents.isCrashed()) {
+    view.webContents.send('porcelain:open', target);
+    return;
+  }
   yield* Effect.tryPromise(() =>
     view.loadURL(`${desktopAddress}${workspaceRoute(target)}`),
   ).pipe(Effect.ignore);
