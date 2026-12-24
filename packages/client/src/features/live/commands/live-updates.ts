@@ -11,6 +11,7 @@ import {
   Ref,
   Exit,
   Schedule,
+  Schema,
   Semaphore,
   Stream,
   type Scope,
@@ -82,6 +83,7 @@ function disconnectDiagnostic(
   if (reason?._tag === 'SocketOpenError' && reason.kind === 'Timeout')
     return { event: 'Connection setup timeout' };
   if (reason) return { event: 'Socket error' };
+  if (Schema.isSchemaError(error)) return { event: 'Unreadable live update' };
   return {
     event: unauthorized(error) ? 'Access refused' : 'Connection setup failed',
   };
@@ -318,6 +320,10 @@ export function createLiveUpdates<E>(
                 onUnauthorized();
                 return yield* Effect.never;
               }
+            }
+            if (Schema.isSchemaError(error)) {
+              state.set('outdated');
+              return yield* Effect.never;
             }
             state.set(readyCount === 0 ? 'unavailable' : 'reconnecting');
             if (error instanceof RetryRequested) continue;

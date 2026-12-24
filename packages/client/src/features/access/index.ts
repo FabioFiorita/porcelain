@@ -27,6 +27,10 @@ export {
   revalidateRemoteStatus,
 } from './queries/environments.ts';
 export {
+  localConnectionNotice,
+  localWritable,
+} from './queries/local-connection.ts';
+export {
   issuePairing,
   revokeAccess,
   setDeviceTrust,
