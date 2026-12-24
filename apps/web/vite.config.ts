@@ -80,6 +80,26 @@ export default defineConfig({
       },
     },
     {
+      name: 'porcelain-startup-failure',
+      buildStart() {
+        if (this.environment.mode === 'build')
+          this.emitFile({
+            type: 'chunk',
+            id: resolve(webRoot, 'src/app/startup.ts'),
+            fileName: 'startup.js',
+          });
+      },
+      transformIndexHtml: (_html, context) => [
+        {
+          tag: 'script',
+          attrs: {
+            type: 'module',
+            src: context.server ? '/src/app/startup.ts' : '/startup.js',
+          },
+        },
+      ],
+    },
+    {
       name: 'porcelain-dev-font-cache',
       apply: 'serve',
       configureServer(server) {

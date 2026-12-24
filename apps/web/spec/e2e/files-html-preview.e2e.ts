@@ -274,3 +274,36 @@ test('an unreadable linked HTML page offers Back and Reload', async ({
     }),
   ).toBeVisible();
 });
+
+test('an HTML preview keeps its place when the page is rewritten', async ({
+  pairedPage: page,
+  repo,
+}) => {
+  const rows = (version: string) =>
+    Array.from(
+      { length: 100 },
+      (_, row) => `<p>${version} row ${row}</p>`,
+    ).join('');
+  await repo.write('report.html', `<!doctype html>${rows('First')}`);
+  await page.getByRole('button', { name: 'Side panel', exact: true }).click();
+  await page.getByRole('tab', { name: 'Files', exact: true }).click();
+  await page
+    .getByRole('treeitem', { name: 'report.html', exact: true })
+    .click();
+  const preview = page
+    .getByLabel('report.html HTML preview', { exact: true })
+    .contentFrame()
+    .getByLabel('Preview content', { exact: true })
+    .contentFrame();
+  await preview.getByText('First row 60', { exact: true }).hover();
+  await expect(
+    preview.getByText('First row 60', { exact: true }),
+  ).toBeInViewport();
+  await repo.write('report.html', `<!doctype html>${rows('Second')}`);
+  await expect(
+    preview.getByText('Second row 60', { exact: true }),
+  ).toBeInViewport();
+  await expect(
+    preview.getByText('Second row 0', { exact: true }),
+  ).not.toBeInViewport();
+});

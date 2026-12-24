@@ -273,13 +273,15 @@ const connectionStatusAtoms = Atom.family(
         remote,
         get(readRemoteStatus(platform, remote)),
       );
+      if (state?.value === 'outdated')
+        return { kind: 'incompatible', update: 'app' };
+      if (status.kind === 'incompatible') return status;
       if (state?.value === 'connected')
         return status.kind === 'online'
           ? status
           : { kind: 'online', name: remote.name };
       if (state?.value === 'unauthorized') return { kind: 'needs-pairing' };
-      if (status.kind === 'other-server' || status.kind === 'incompatible')
-        return status;
+      if (status.kind === 'other-server') return status;
       if (state?.value === 'unavailable') return { kind: 'offline' };
       if (state?.value === 'reconnecting') return { kind: 'reconnecting' };
       if (state?.value === 'connecting')
