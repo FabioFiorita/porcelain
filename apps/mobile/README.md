@@ -16,6 +16,7 @@ The [Porcelain Expo project](https://expo.dev/accounts/fabiofiorita/projects/por
 | Profile       | Delivery                                                   | App           |
 | ------------- | ---------------------------------------------------------- | ------------- |
 | `development` | Local development client, loaded from Metro                | Porcelain Dev |
+| `preview`     | Emulator and simulator builds on their own update channel  | Porcelain     |
 | `production`  | iOS to TestFlight; Android to Google Play internal testing | Porcelain     |
 
 The app version is the `version` in the root `package.json`, shared with the npm package and the Mac app, so each release bumps it. The stores show the version of their last binary, which an OTA update doesn't change. One iOS build supports iPhone and iPad.
@@ -24,7 +25,20 @@ Each delivery fingerprints the production variant and looks for a compatible bui
 
 Production submits iOS binaries to App Store Connect for TestFlight and Android app bundles to Google Play internal testing. An OTA run submits its matching binary too when the store doesn't have it yet, so re-running a failed submission needs no new build for the 30 days EAS keeps the first one. A production OTA reaches compatible installations on the production channel, including TestFlight and any future store installations. Public store review and release remain separate actions. Build numbers increment on EAS.
 
-Expo Updates checks for compatible updates at launch without delaying startup for the network. Downloaded updates take effect on a later cold launch; the bundled code remains available offline and Expo's default error-recovery protections remain enabled. Expo Observe and behavioral analytics are not included; the privacy-page OTA disclosure is tracked separately.
+Expo Updates checks for compatible updates at launch without delaying startup for the network. The app also looks when someone returns to it after 15 minutes, when a computer runs a newer Porcelain, and from Settings → Check for updates. A downloaded update takes effect when someone presses Restart to update, or on a later cold launch; the bundled code remains available offline and Expo's default error-recovery protections remain enabled. Expo Observe and behavioral analytics are not included; the privacy-page OTA disclosure is tracked separately.
+
+### Check an update inside the app
+
+The development client cannot update over the air, so check the download and restart once per release that changes them, on a `preview` build. It publishes to its own channel, which no store installation reads. Building on this machine with `--local` uses no EAS build; publishing needs the owner's approval.
+
+1. From `apps/mobile`, at the release candidate, run `APP_VARIANT=production eas build --profile preview --platform android --local` and install the APK on an emulator.
+2. Open Porcelain → Settings → Try the demo. Open a worktree, then Files, open a file and scroll to a line you can recognise. Keep the app open.
+3. Change a visible label, such as Privacy policy, without committing it. Run `APP_VARIANT=production eas update --channel preview --environment production --message "In-app update check"`.
+4. In the same running app, press Settings → Check for updates. Restart to update replaces it, and the drawer's Settings row reads Update ready.
+5. Press Restart to update. The app returns to the same file and line, and Settings shows the changed label.
+6. Publish a second change. Leave the app in the background for 15 minutes and return: Settings already offers Restart to update.
+7. Turn the network off and press Check for updates: one message appears under the button and the app keeps working.
+8. Repeat steps 2 to 5 on an iPhone simulator with `--platform ios`, because iOS reopens its launch link after a restart.
 
 ## App Review notes for iPhone and iPad
 

@@ -1,6 +1,10 @@
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import { join } from 'node:path';
 import { buildIdentity, shellCommand } from '../../verify-core/connection.ts';
+import {
+  buildFingerprint,
+  type BuildInputs,
+} from '../../verify-core/fingerprint.ts';
 import {
   Registry,
   repositoryRoot as root,
@@ -12,6 +16,9 @@ const remoteSchema = Schema.Struct({
   address: Schema.String,
   repository: Schema.String,
 });
+const falseByDefault = Schema.Boolean.pipe(
+  Schema.withDecodingDefaultKey(Effect.succeed(false)),
+);
 const detailSchema = Schema.Struct({
   web: Schema.String,
   address: Schema.String,
@@ -24,9 +31,23 @@ const detailSchema = Schema.Struct({
   repository: Schema.String,
   projectHome: Schema.String,
   desktop: Schema.Boolean,
+  production: falseByDefault,
+  realTiming: falseByDefault,
+  webFingerprint: Schema.optional(Schema.String),
   manifest: Schema.String,
   remote: Schema.optional(remoteSchema),
 });
+const builtWebInputs: BuildInputs = {
+  roots: [
+    'apps/web/src',
+    'apps/web/public',
+    'apps/web/index.html',
+    'apps/web/vite.config.ts',
+  ],
+  apps: ['apps/web'],
+};
+export const builtWebFingerprint = () =>
+  buildFingerprint(root, builtWebInputs, []);
 export const registry = new Registry({
   name: 'web',
   cli: new URL('./cli.ts', import.meta.url).href,
@@ -34,13 +55,27 @@ export const registry = new Registry({
   inputs: { roots: [], apps: [] },
   format: 'json',
   connection: webConnection,
-  stale: (instance, changed) =>
-    changed
+  stale: (instance, changed) => {
+    const { webFingerprint } = instance.detail;
+    if (
+      webFingerprint !== undefined &&
+      webFingerprint !== builtWebFingerprint()
+    )
+      return `The code changed since instance ${instance.id} built its web app, so it no longer matches this checkout; stop and start it.`;
+    return changed
       ? `The server or CLI code changed since instance ${instance.id} started; Vite reloads web and client code, but this change needs stop and start.`
-      : undefined,
+      : undefined;
+  },
   stopWithinMs: 20_000,
 });
 export type WebInstance = Instance<typeof detailSchema.Type>;
+export function webMode({
+  desktop,
+  production,
+}: Pick<WebInstance['detail'], 'desktop' | 'production'>): string {
+  if (production) return desktop ? 'desktop production' : 'production';
+  return desktop ? 'desktop' : 'test';
+}
 function webConnection(instance: WebInstance) {
   const { detail } = instance;
   const cli = join(root, '.agents/skills/web-verify/scripts/cli');
@@ -74,7 +109,8 @@ function webConnection(instance: WebInstance) {
     statusCommand: command('status'),
     logsCommand: command('logs'),
     stopCommand: command('stop'),
-    webMode: detail.desktop ? 'desktop' : 'test',
+    webMode: webMode(detail),
+    realTiming: detail.realTiming,
     initialRoute: `/${detail.projectId}/${detail.worktreeId}`,
     remote: {
       startCommand: shellCommand([

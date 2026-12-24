@@ -97,6 +97,7 @@ export async function updateFeed(
       onFullscreen: () => () => undefined,
       onPowerState: () => () => undefined,
       onAction: () => () => undefined,
+      onOpen: () => () => undefined,
       setAppearance: () => undefined,
     };
   }, bridgeConfiguration);

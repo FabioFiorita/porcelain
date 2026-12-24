@@ -57,11 +57,12 @@ export class InventoryState extends Context.Service<
             connection,
             inventory.environmentId === connection.environmentId,
           );
-        const read = client.request((api) => api.projects.readInventory());
         const resource = yield* confirmedResource(
           connection,
           queryKeys.inventory(connection.environmentId),
-          read.pipe(Effect.tap(checkEnvironment)),
+          client
+            .request((api) => api.projects.readInventory())
+            .pipe(Effect.tap(checkEnvironment)),
           seed,
           [
             queryKeys.inventory(connection.environmentId),
@@ -91,12 +92,7 @@ export class InventoryState extends Context.Service<
             resource.refresh(
               client
                 .request((api) => api.projects.refreshInventory())
-                .pipe(
-                  Effect.catchTag('RequestError', (error) =>
-                    error.status === 404 ? read : Effect.fail(error),
-                  ),
-                  Effect.tap(checkEnvironment),
-                ),
+                .pipe(Effect.tap(checkEnvironment)),
             ),
         };
       }),

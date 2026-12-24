@@ -1,6 +1,7 @@
 import { Effect, Context, Layer } from 'effect';
 import type { ReviewGitSettingsSnapshot } from '../models/review-git-settings.ts';
 import { ReviewGitSettingsStore } from '../ports/review-git-settings-store.ts';
+import { startingReviewGitSettings } from '../rules/review-git-settings.ts';
 
 export class ReadReviewGitSettingsService extends Context.Service<
   ReadReviewGitSettingsService,
@@ -16,7 +17,7 @@ export class ReadReviewGitSettingsService extends Context.Service<
       return {
         execute: Effect.fn('ReadReviewGitSettingsService.execute')(
           function* (): Effect.fn.Return<ReviewGitSettingsSnapshot, never> {
-            return yield* settings.read();
+            return (yield* settings.read()) ?? startingReviewGitSettings;
           },
         ),
       };

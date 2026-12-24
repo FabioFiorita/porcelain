@@ -267,7 +267,7 @@ export function remoteWorktreeInterrupted(kind: RemoteStatus['kind']) {
 export type ReadingConnectionNotice = {
   readonly title: string;
   readonly interrupted: boolean;
-  readonly repair: boolean;
+  readonly action?: 'pair' | 'update-app';
 };
 
 export function readingConnectionNotice(
@@ -279,16 +279,17 @@ export function readingConnectionNotice(
     case 'checking':
     case 'reconnecting':
     case 'offline':
-      return { title: 'Reconnecting', interrupted: true, repair: false };
+      return { title: 'Reconnecting', interrupted: true };
     case 'needs-pairing':
-      return { title: 'Needs pairing', interrupted: false, repair: true };
+      return { title: 'Needs pairing', interrupted: false, action: 'pair' };
     case 'other-server':
       return {
         title: 'Another server answers',
         interrupted: false,
-        repair: false,
       };
     case 'incompatible':
-      return { title: 'Update needed', interrupted: false, repair: false };
+      return status.update === 'app'
+        ? { title: 'Update needed', interrupted: false, action: 'update-app' }
+        : { title: 'Computer needs an update', interrupted: false };
   }
 }

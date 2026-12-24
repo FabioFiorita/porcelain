@@ -28,6 +28,7 @@ const standIns = {
   'expo-linking': native('expo-linking.ts'),
   'expo-constants': native('expo-constants.ts'),
   'expo-notifications': native('expo-notifications.ts'),
+  'expo-updates': native('expo-updates.ts'),
   'expo-camera': native('expo-camera.tsx'),
   '@expo/ui/swift-ui/modifiers': native('expo-ui.tsx'),
   '@expo/ui/swift-ui': native('expo-ui.tsx'),

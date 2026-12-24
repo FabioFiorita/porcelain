@@ -59,8 +59,8 @@ import { PendingButton } from '@/shared/views/pending-button';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
 import type { Connection } from '@/shared/workspace/connection';
+import { copyText } from '@/shared/workspace/copy';
 import { rerunChecksDialog } from '../overlays';
-import { copyLog } from '../commands/pull-request-actions';
 import { useSecondsClock } from '../store';
 
 const stateIcons: Record<
@@ -755,7 +755,7 @@ function CheckLog({
           variant="ghost"
           size="sm"
           className="ml-auto"
-          onClick={() => void copyLog(text)}
+          onClick={() => copyText(text, 'the log lines')}
         >
           <CopyIcon aria-hidden="true" />
           Copy

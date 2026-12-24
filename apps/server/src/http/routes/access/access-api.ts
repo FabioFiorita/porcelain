@@ -420,7 +420,7 @@ export function accessRoutes(
             return yield* useCases.saveReviewGitSettings.execute({
               viewer,
               local,
-              save: payload,
+              change: payload,
             });
           }),
         ),

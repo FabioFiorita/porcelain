@@ -20,6 +20,7 @@ const kit = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(kit, '../../../..');
 const CHILD_BUNDLE = 'server/src/bootstrap/dev-server-child.mjs';
 const CODING_TOOL_BUNDLE = 'coding-tool/claude.mjs';
+export const BUILT_WEB = 'web';
 const unbundled = [
   { name: '@parcel/watcher', via: [] },
   { name: '@stroncium/procfs', via: ['trash'] },
@@ -482,6 +483,9 @@ async function main() {
             : {}),
           ...(process.env.PORCELAIN_TEST_CLOCK === '1'
             ? { PORCELAIN_TEST_CLOCK: '1' }
+            : {}),
+          ...(existsSync(join(installation.server, BUILT_WEB))
+            ? { PORCELAIN_DEV_WEB: join(installation.serverAt, BUILT_WEB) }
             : {}),
           PORCELAIN_DEV_BIN: bin,
           PORCELAIN_DEV_INSTALLATION: dirname(installation.serverAt),

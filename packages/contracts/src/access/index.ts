@@ -81,7 +81,6 @@ export {
   type SetRemoteAccessResponse,
 } from './remote-access.ts';
 export {
-  reviewGitSettingsSchema,
   readReviewGitSettingsResponseSchema,
   saveReviewGitSettingsResponseSchema,
   type ReadReviewGitSettingsResponse,

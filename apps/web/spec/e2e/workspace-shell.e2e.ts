@@ -1,4 +1,3 @@
-import { closeSettings } from '../kit/settings.ts';
 import { expect, test } from './fixtures.ts';
 import { documentTabIsRevealed } from '../kit/workspace-shell.ts';
 
@@ -239,22 +238,10 @@ test('the plain address reopens the last worktree with the sidebar as it was lef
     name: 'Delete last-topic?',
     exact: true,
   });
-  const startDeletion = async () => {
-    await navigator
-      .getByRole('button', { name: /^last-topic,/ })
-      .click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
-  };
-  await startDeletion();
-  await dialog
-    .getByRole('button', { name: 'Open Settings', exact: true })
-    .click();
-  await page.getByRole('button', { name: /^Use these settings/ }).click();
-  await expect(
-    page.getByRole('button', { name: /^Use these settings/ }),
-  ).not.toBeAttached();
-  await closeSettings(page);
-  await startDeletion();
+  await navigator
+    .getByRole('button', { name: /^last-topic,/ })
+    .click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
   await dialog
     .getByRole('button', { name: 'Review deletion', exact: true })
     .click();
