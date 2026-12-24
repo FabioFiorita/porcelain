@@ -216,31 +216,17 @@ export function composeProjects(
         ),
       ).pipe(Layer.provideMerge(reads)),
     );
-    return yield* Effect.gen(function* () {
-      const useCases = {
-        readInventory: yield* ReadInventoryUseCase,
-        scanInventory: yield* InventoryScanCoordinator,
-        checkWorktree: yield* CheckWorktreeUseCase,
-        registerProject: yield* RegisterProjectUseCase,
-        renameProject: yield* RenameProjectUseCase,
-        saveWalkthroughSettings: yield* SaveWalkthroughSettingsUseCase,
-        removeProject: yield* RemoveProjectUseCase,
-        deleteWorktree: yield* DeleteWorktreeUseCase,
-        browseProjectFolders: yield* BrowseProjectFoldersUseCase,
-        listFilePreferences: yield* ListFilePreferencesUseCase,
-        setFilePreference: yield* SetFilePreferenceUseCase,
-        collectAbsentWorktrees: yield* CollectAbsentWorktreesUseCase,
-      };
-      const resolveOpenTarget = yield* ResolveOpenTargetUseCase;
-      return {
-        ...useCases,
-        routes: projectsRoutes({
-          ...useCases,
-          refreshInventory: yield* RefreshInventoryUseCase,
-          resolveOpenTarget,
-        }),
-        owner: ownerProjectsRoutes({ resolveOpenTarget }),
-      };
-    }).pipe(Effect.provideContext(runtime));
+    const provideUseCases = Layer.provide(Layer.succeedContext(runtime));
+    return {
+      readInventory: Context.get(runtime, ReadInventoryUseCase),
+      scanInventory: Context.get(runtime, InventoryScanCoordinator),
+      checkWorktree: Context.get(runtime, CheckWorktreeUseCase),
+      collectAbsentWorktrees: Context.get(
+        runtime,
+        CollectAbsentWorktreesUseCase,
+      ),
+      routes: projectsRoutes.pipe(provideUseCases),
+      owner: ownerProjectsRoutes.pipe(provideUseCases),
+    };
   });
 }

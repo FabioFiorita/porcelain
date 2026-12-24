@@ -1,5 +1,5 @@
 import { ChangeStatusReader } from '@porcelain/changes/ports';
-import { Clock, Context, Effect, Layer } from 'effect';
+import { Clock, Effect, Layer } from 'effect';
 import { IdSource } from '@porcelain/kernel/ports';
 import { ReadTextFileService } from '@porcelain/files/services';
 import { DraftCommentStore } from '@porcelain/reviews/ports';
@@ -102,16 +102,10 @@ export function composeComments(
   ).pipe(Layer.provideMerge(list));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(application);
-    const useCases = {
-      listComments: Context.get(runtime, ListCommentsUseCase),
-      changeComment: Context.get(runtime, ChangeCommentUseCase),
-      previewReview: Context.get(runtime, PreviewCommentReviewUseCase),
-      publishReview: Context.get(runtime, PublishCommentReviewUseCase),
-      readOwnerComments: Context.get(runtime, ReadOwnerCommentsUseCase),
-    };
+    const provideUseCases = Layer.provide(Layer.succeedContext(runtime));
     return {
-      routes: commentsRoutes(useCases),
-      owner: ownerCommentsRoutes(useCases),
+      routes: commentsRoutes.pipe(provideUseCases),
+      owner: ownerCommentsRoutes.pipe(provideUseCases),
     };
   });
 }

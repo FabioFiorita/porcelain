@@ -10,6 +10,22 @@ import { expect, it } from 'vite-plus/test';
 import { openHttpApplication } from '@porcelain/server/kit/http';
 import { HttpRouter } from 'effect/http';
 import { deliverBrowserCredential } from '../../hooks/browser-credential.ts';
+import { IssuePairingUseCase } from '../../../use-cases/access/issue-pairing.ts';
+import { ListAccessUseCase } from '../../../use-cases/access/list-access.ts';
+import { ReadEnvironmentUseCase } from '../../../use-cases/access/read-environment.ts';
+import { ReadHealthUseCase } from '../../../use-cases/access/read-health.ts';
+import { ReadOwnerStatusUseCase } from '../../../use-cases/access/read-owner-status.ts';
+import { ReadRemoteAccessUseCase } from '../../../use-cases/access/read-remote-access.ts';
+import { ReadServiceUpdateUseCase } from '../../../use-cases/access/read-service-update.ts';
+import { RedeemPairingUseCase } from '../../../use-cases/access/redeem-pairing.ts';
+import { RenameEnvironmentUseCase } from '../../../use-cases/access/rename-environment.ts';
+import { RevokeAccessUseCase } from '../../../use-cases/access/revoke-access.ts';
+import { SetDeviceTrustUseCase } from '../../../use-cases/access/set-device-trust.ts';
+import { SetEnvironmentIconUseCase } from '../../../use-cases/access/set-environment-icon.ts';
+import { SetManagementPermissionUseCase } from '../../../use-cases/access/set-management-permission.ts';
+import { SetRemoteAccessUseCase } from '../../../use-cases/access/set-remote-access.ts';
+import { SetWaysInPermissionUseCase } from '../../../use-cases/access/set-ways-in-permission.ts';
+import { StartServiceUpdateUseCase } from '../../../use-cases/access/start-service-update.ts';
 import { accessRoutes } from './access-api.ts';
 
 const environmentId = 'e0000000-0000-4000-8000-000000000001';
@@ -17,86 +33,53 @@ const deviceId = 'd0000000-0000-4000-8000-000000000001';
 
 async function fixture(owner = false) {
   const calls: unknown[] = [];
-  const unused = {
-    execute: () => Effect.die(new Error('Unexpected operation')),
-  };
   const routes = accessRoutes(
-    {
-      endDeviceAccess: unused,
-      issueLiveTicket: unused,
-      issuePairing: unused,
-      listAccess: {
-        execute: () => Effect.succeed({ grants: [], devices: [] }),
-      },
-      readEnvironment: {
-        execute: () =>
-          Effect.succeed({
-            environmentId,
-            name: 'Workstation',
-            version: undefined,
-            protocol: 1,
-          }),
-      },
-      readHealth: {
-        execute: () => Effect.succeed({ status: 'ok', environmentId }),
-      },
-      readOwnerStatus: {
-        execute: () =>
-          Effect.succeed({
-            address: 'http://127.0.0.1:4173',
-            dataDirectory: '/disposable',
-            pid: 1234,
-          }),
-      },
-      readRemoteAccess: unused,
-      readServiceUpdate: {
-        execute: ({ refresh }) =>
-          Effect.sync(() => {
-            calls.push({ refresh });
-            return {
-              managed: true,
-              version: '1.0.0',
-              latest: '1.1.0',
-              available: true,
-              running: false,
-              last: undefined,
-              canUpdate: true,
-            };
-          }),
-      },
-      readSession: unused,
-      redeemPairing: {
-        execute: (input) =>
-          Effect.sync(() => {
-            calls.push(input);
-            return {
-              device: {
-                id: deviceId,
-                label: 'iPad',
-                platform: 'iPadOS',
-                createdAt: '2026-10-05T03:00:00.000Z',
-              },
-              credential: 'pcd_test_secret',
-            };
-          }),
-      },
-      renameEnvironment: unused,
-      setEnvironmentIcon: unused,
-      readReviewGitSettings: unused,
-      saveReviewGitSettings: unused,
-      revokeAccess: unused,
-      setDeviceTrust: unused,
-      setNotifications: unused,
-      setRemoteAccess: unused,
-      setWaysInPermission: unused,
-      setManagementPermission: unused,
-      startServiceUpdate: unused,
-    },
     { remove: () => undefined },
     { unpairedBodyBytes: 4096 },
   );
   const application = owner
-    ? Layer.merge(routes.owner, routes.updates)
+    ? Layer.merge(routes.owner, routes.updates).pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.mock(ListAccessUseCase, {
+              execute: () => Effect.succeed({ grants: [], devices: [] }),
+            }),
+            Layer.mock(IssuePairingUseCase, {}),
+            Layer.mock(RevokeAccessUseCase, {}),
+            Layer.mock(SetDeviceTrustUseCase, {}),
+            Layer.mock(SetWaysInPermissionUseCase, {}),
+            Layer.mock(SetManagementPermissionUseCase, {}),
+            Layer.mock(RenameEnvironmentUseCase, {}),
+            Layer.mock(SetEnvironmentIconUseCase, {}),
+            Layer.mock(ReadRemoteAccessUseCase, {}),
+            Layer.mock(SetRemoteAccessUseCase, {}),
+            Layer.mock(ReadOwnerStatusUseCase, {
+              execute: () =>
+                Effect.succeed({
+                  address: 'http://127.0.0.1:4173',
+                  dataDirectory: '/disposable',
+                  pid: 1234,
+                }),
+            }),
+            Layer.mock(ReadServiceUpdateUseCase, {
+              execute: ({ refresh }) =>
+                Effect.sync(() => {
+                  calls.push({ refresh });
+                  return {
+                    managed: true,
+                    version: '1.0.0',
+                    latest: '1.1.0',
+                    available: true,
+                    running: false,
+                    last: undefined,
+                    canUpdate: true,
+                  };
+                }),
+            }),
+            Layer.mock(StartServiceUpdateUseCase, {}),
+          ),
+        ),
+      )
     : Layer.merge(
         routes.public,
         routes.pairing.pipe(
@@ -118,6 +101,38 @@ async function fixture(owner = false) {
                 bodyBytes: 1024,
               }),
             ).layer,
+          ),
+        ),
+      ).pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.mock(ReadHealthUseCase, {
+              execute: () => Effect.succeed({ status: 'ok', environmentId }),
+            }),
+            Layer.mock(ReadEnvironmentUseCase, {
+              execute: () =>
+                Effect.succeed({
+                  environmentId,
+                  name: 'Workstation',
+                  version: undefined,
+                  protocol: 1,
+                }),
+            }),
+            Layer.mock(RedeemPairingUseCase, {
+              execute: (input) =>
+                Effect.sync(() => {
+                  calls.push(input);
+                  return {
+                    device: {
+                      id: deviceId,
+                      label: 'iPad',
+                      platform: 'iPadOS',
+                      createdAt: '2026-10-05T03:00:00.000Z',
+                    },
+                    credential: 'pcd_test_secret',
+                  };
+                }),
+            }),
           ),
         ),
       );

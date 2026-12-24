@@ -200,58 +200,21 @@ export function composeReviews(
   ).pipe(Layer.provideMerge(readPull));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(application);
-    const useCases = {
-      readProjectPullRequest: Context.get(
-        runtime,
-        ReadProjectPullRequestUseCase,
-      ),
-      readProjectPullChecks: Context.get(runtime, ReadProjectPullChecksUseCase),
-      archivePullRequest: Context.get(runtime, ArchivePullRequestUseCase),
-      openPullRequestWorktree: Context.get(
-        runtime,
-        OpenPullRequestWorktreeUseCase,
-      ),
-      mergePullRequest: Context.get(runtime, MergePullRequestUseCase),
-      readProjectPullStatus: Context.get(runtime, ReadProjectPullStatusUseCase),
-      listProjectPullArtifacts: Context.get(
-        runtime,
-        ListProjectPullArtifactsUseCase,
-      ),
-      readProjectPullArtifact: Context.get(
-        runtime,
-        ReadProjectPullArtifactUseCase,
-      ),
-      readProjectCheckLog: Context.get(runtime, ReadProjectCheckLogUseCase),
-      rerunPullRequestChecks: Context.get(
-        runtime,
-        RerunPullRequestChecksUseCase,
-      ),
-      commentOnPullRequest: Context.get(runtime, CommentOnPullRequestUseCase),
-      readProjectGitHubAccount: Context.get(
-        runtime,
-        ReadProjectGitHubAccountUseCase,
-      ),
+    return {
       listProjectPullRequests: Context.get(
         runtime,
         ListProjectPullRequestsUseCase,
       ),
-      listReviewedFiles: Context.get(runtime, ListReviewedFilesUseCase),
-      setReviewedFiles: Context.get(runtime, SetReviewedFilesUseCase),
-      removeReviewedFiles: Context.get(runtime, RemoveReviewedFilesUseCase),
       invalidateReviewedMarks: Context.get(
         runtime,
         InvalidateReviewedMarksUseCase,
       ),
-    };
-    return {
-      ...useCases,
       resolveProjectGitHub: Context.get(
         runtime,
         ResolveProjectGitHubUseCasePort,
       ),
-      routes: Layer.mergeAll(
-        reviewedFilesRoutes(useCases),
-        pullRequestsRoutes(useCases),
+      routes: Layer.mergeAll(reviewedFilesRoutes, pullRequestsRoutes).pipe(
+        Layer.provide(Layer.succeedContext(runtime)),
       ),
     };
   });
