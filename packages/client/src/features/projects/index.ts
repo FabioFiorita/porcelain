@@ -67,7 +67,6 @@ export {
 export {
   pullRequestPage,
   readProjectPullRequest,
-  readProjectPullRequests,
   readProjectGitHubAccount,
   checkLog,
   readCheckLogAgain,

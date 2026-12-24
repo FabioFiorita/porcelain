@@ -118,6 +118,15 @@ const unavailable = (error: {
     reason: error.reason === 'not-found' ? 'invalid-response' : error.reason,
   });
 
+const repositoryIn = <R>(
+  schema: Schema.Codec<{ readonly data: { readonly repository: R } }>,
+  json: string,
+) =>
+  Schema.decodeEffect(Schema.fromJsonString(schema))(json).pipe(
+    Effect.map((decoded) => decoded.data.repository),
+    Effect.mapError(() => new GitHubReadError({ reason: 'invalid-response' })),
+  );
+
 export const ghPullRequestReaderLayer = (
   limits: Limits['git'],
   access: GitHubAccessMemo,
@@ -155,14 +164,7 @@ export const ghPullRequestReaderLayer = (
               : unavailable(error),
           ),
         );
-        const decoded = yield* Schema.decodeEffect(
-          Schema.fromJsonString(schema),
-        )(json).pipe(
-          Effect.mapError(
-            () => new GitHubReadError({ reason: 'invalid-response' }),
-          ),
-        );
-        return decoded.data.repository;
+        return yield* repositoryIn(schema, json);
       });
       const readList = Effect.fn('GitHubReader.readList')(function* <R>(
         input: Parameters<GitHubReader['list']>[0],
@@ -179,14 +181,7 @@ export const ghPullRequestReaderLayer = (
           access.forgetWhenRefused(input, lacksAccess),
           Effect.mapError(unavailable),
         );
-        const decoded = yield* Schema.decodeEffect(
-          Schema.fromJsonString(schema),
-        )(json).pipe(
-          Effect.mapError(
-            () => new GitHubReadError({ reason: 'invalid-response' }),
-          ),
-        );
-        return decoded.data.repository;
+        return yield* repositoryIn(schema, json);
       });
       return GitHubReader.of({
         accounts: Effect.fn('GitHubReader.accounts')(function* (freshness) {
