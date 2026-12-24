@@ -43,4 +43,12 @@ test('saving over a file that changed on disk is refused and keeps both texts', 
   await expect
     .element(editor)
     .toHaveTextContent('Browser edit made before the disk changed');
+
+  await workspace
+    .getByRole('button', { name: 'Save mine', exact: true })
+    .click();
+  await expect
+    .poll(async () => (await server.text(readme)).text)
+    .toBe('Browser edit made before the disk changed');
+  await expect.element(workspace.getByRole('alert')).not.toBeInTheDocument();
 });

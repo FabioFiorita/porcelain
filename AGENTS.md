@@ -15,7 +15,7 @@ Type checks, lint, the architecture check, `pnpm agent-text:check` and the tests
 
 1. **Killing by pattern.** Stop only processes you started, by the PID you captured. Your agent's command line contains the worktree path, and other worktrees run on the same machine.
 2. **Touching the installed app.** Never build, install or launch the installed Porcelain app or service, and never point a test at its data. Development uses disposable instances and `pnpm dev --desktop` (Porcelain Dev, with its own profile).
-3. **Running whole suites locally.** Run `pnpm check:local` and the affected tests, integration ones included. A pull request runs only selected suites; most of the rest run on `main` after the merge, so fix `main` forward if it turns red. Full local runs have exhausted these machines.
+3. **Running whole suites locally.** Run `pnpm check:local` and the affected tests, integration ones included. A pull request that changes the server, the web app or a package runs every web journey, so leave those to it. Most integration suites run only on `main` after the merge, so run the affected ones by name first and fix `main` forward if it turns red. Full local runs have exhausted these machines.
 4. **Leaking secrets.** Pairing links with their fragment, codes, bearer values and credentials stay out of output, screenshots and PR bodies. Never drive the person's own browser profile.
 
 ## Hit every surface

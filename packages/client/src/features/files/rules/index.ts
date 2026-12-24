@@ -30,7 +30,7 @@ export {
   quickOpenMatches,
   quickOpenPath,
 } from './quick-open.ts';
-export { isImagePath } from './image-path.ts';
+export { isImagePath, playableKind } from './image-path.ts';
 export { PREVIEW_BRIDGE_SCRIPT, previewLinkHref } from './preview-bridge.ts';
 export {
   branchChangeMarks,

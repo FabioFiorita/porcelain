@@ -11,7 +11,12 @@ import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import { retainRead } from '../../../shared/api/worktree-read.ts';
 import { checkLogUnavailable } from '../rules/pull-request-checks.ts';
-import { pullRequestBase, samePullRepository } from '../rules/pull-request.ts';
+import {
+  pullRequestBase,
+  pullRequestPageView,
+  samePullRepository,
+  type PullRequestPage,
+} from '../rules/pull-request.ts';
 
 type ProjectInput = { connection: RuntimeConnection; projectId: string };
 type PullInput = ProjectInput & { number: number };
@@ -69,6 +74,24 @@ export const readProjectPullRequest = Atom.family((input: PullInput) =>
     (answer) =>
       answer.kind !== 'available' || answer.pullRequest.number === input.number,
   ),
+);
+
+export const pullRequestPage = Atom.family((input: PullInput) =>
+  Atom.readable((get): PullRequestPage => {
+    const result = get(
+      readProjectPullRequest({
+        connection: input.connection,
+        projectId: input.projectId,
+        number: input.number,
+      }),
+    );
+    return pullRequestPageView({
+      read: Option.getOrUndefined(AsyncResult.value(result)),
+      failed: AsyncResult.isFailure(result),
+      waiting: result.waiting,
+      previous: Option.getOrUndefined(get.self<PullRequestPage>())?.pull,
+    });
+  }).pipe(Atom.setIdleTTL(0)),
 );
 export const readProjectPullChecks = Atom.family((input: PullInput) =>
   query(

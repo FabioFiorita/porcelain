@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react';
-import { Option } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
 import {
-  githubUnavailable,
+  pullRequestPageProblem,
   type PullRequestRead,
 } from '@porcelain/client/projects/rules';
 import { ErrorState } from '../../../components/ui/error-state';
 import { Spinner } from '../../../components/ui/spinner';
 import {
-  usePullRequestRead,
+  usePullRequestPage,
   type PullRequestRef,
 } from '../queries/pull-request';
 
@@ -22,23 +20,24 @@ export function PullRequestReadState({
   children,
 }: {
   target: PullRequestRef;
-  children: (pull: AvailablePullRequest) => ReactNode;
+  children: (
+    pull: AvailablePullRequest,
+    page: Pick<
+      ReturnType<typeof usePullRequestPage>,
+      'problem' | 'reading' | 'refresh'
+    >,
+  ) => ReactNode;
 }) {
-  const { result, refresh } = usePullRequestRead(target);
-  const value = Option.getOrUndefined(AsyncResult.value(result));
-  if (!value && !AsyncResult.isFailure(result)) return <Spinner />;
-  if (value?.kind === 'available') return children(value.pullRequest);
+  const { pull, ...page } = usePullRequestPage(target);
+  if (pull) return children(pull, page);
+  if (!page.problem) return <Spinner />;
   return (
     <ErrorState
-      message={
-        value
-          ? githubUnavailable(value.reason).description
-          : 'The pull request could not be read.'
-      }
+      message={pullRequestPageProblem(page.problem)}
       retry={{
         label: 'Read pull request again',
-        onPress: refresh,
-        pending: result.waiting,
+        onPress: page.refresh,
+        pending: page.reading,
       }}
     />
   );

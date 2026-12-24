@@ -122,4 +122,4 @@ async function main(args: readonly string[]): Promise<string> {
   return output;
 }
 
-await runCli(main);
+await runCli(main, usage);

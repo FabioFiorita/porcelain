@@ -638,7 +638,10 @@ function CodeSurface({
             if (!instance) return;
             const release = viewer.attach(instance);
             const frame = requestAnimationFrame(() => {
-              if (!fullHeight)
+              if (
+                !fullHeight &&
+                listed.every((entry) => entry.state === 'code')
+              )
                 viewer.restorePosition(
                   instance,
                   options.stickyHeaders && !options.disableFileHeader

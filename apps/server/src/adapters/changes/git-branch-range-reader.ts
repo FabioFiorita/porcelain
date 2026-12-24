@@ -79,10 +79,8 @@ export const gitBranchRangeReaderLayer = (
           limits,
         );
         if (read.kind === 'missing') return read;
-        if (read.sections === null)
-          return { kind: 'over-limit' } satisfies BranchPatches;
         return {
-          kind: 'within-limit',
+          kind: 'found',
           patches: [...read.sections].map(([key, content]) => ({
             paths: key.split('\0'),
             content,

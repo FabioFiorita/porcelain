@@ -7,6 +7,7 @@ import {
   nodeCommentCounts,
   quotedAnswer,
   reviewForm,
+  reviewFormFrom,
   reviewRequest,
   type DraftComment,
 } from './comments.ts';
@@ -129,6 +130,31 @@ describe('review preview', () => {
     reviewFormBinding([form, update], preview).edit('two')('Second');
     reviewFormBinding([form, update], preview).setSummary('Ship it');
     expect(reviewFormBinding([form, update], preview).edited).toBe(true);
+  });
+
+  it('restores what was typed when the review is previewed again', () => {
+    const kept = {
+      preview,
+      form: {
+        summary: 'Two notes',
+        bodies: { one: 'First, typed', two: 'Second, typed', three: 'Third' },
+      },
+    };
+    const [one, two, ...rest] = [...preview.inline];
+    const again = {
+      ...preview,
+      inline: [one!, { ...two!, body: 'Second, changed in the list' }, ...rest],
+      general: [],
+    };
+    expect(reviewFormFrom(again, kept)).toEqual({
+      summary: 'Two notes',
+      bodies: { one: 'First, typed', two: 'Second, changed in the list' },
+    });
+    const elsewhere = {
+      ...preview,
+      pullRequest: { ...preview.pullRequest, number: 5 },
+    };
+    expect(reviewFormFrom(elsewhere, kept)).toEqual(reviewForm(elsewhere));
   });
 
   it('refuses to post while any previewed comment is emptied', () => {

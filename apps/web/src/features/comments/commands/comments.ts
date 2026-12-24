@@ -1,4 +1,4 @@
-import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
 import type {
   PublishReviewRequest,
@@ -10,11 +10,17 @@ import {
   commentReviewPost,
   commentReviewPreview,
   commentSaving,
+  keptReview,
   previewCommentReview,
   removeComment,
+  reviewFormBinding,
   saveComment,
   type CommentDraft,
 } from '@porcelain/client/comments';
+import {
+  reviewFormFrom,
+  type ReviewForm,
+} from '@porcelain/client/comments/rules';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
 
 export type ReviewPreview = Extract<
@@ -60,6 +66,27 @@ export function useReviewPreview(
       if (Exit.isSuccess(exit) && exit.value) onReview(exit.value);
     },
   };
+}
+
+export function useReviewForm(owner: CommentOwner, preview: ReviewPreview) {
+  const { connection, scope } = ownerSelection(owner);
+  const [kept, setKept] = useAtom(
+    keptReview({
+      environmentId: connection.environmentId,
+      worktreeId: scope.worktreeId,
+    }),
+  );
+  return reviewFormBinding(
+    [
+      reviewFormFrom(preview, kept),
+      (change: (form: ReviewForm) => ReviewForm) =>
+        setKept((current) => ({
+          preview,
+          form: change(reviewFormFrom(preview, current)),
+        })),
+    ],
+    preview,
+  );
 }
 
 export function usePostReview(

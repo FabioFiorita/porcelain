@@ -53,6 +53,22 @@ it.each(['', 'readme', '../.env'])(
   },
 );
 
+it.each(['edit file service', 'service EDIT', 'edit-file-service.ts:42:7'])(
+  'finds a file from %s',
+  (query) => {
+    expect(
+      fileSearchMatches(
+        ['files/src/edit-notes.ts', 'files/src/edit-file-service.ts'],
+        query,
+      ),
+    ).toEqual(['files/src/edit-file-service.ts']);
+  },
+);
+
+it('opens the explicit path of a pasted location', () => {
+  expect(quickOpenPath('src/.env:12')).toBe('src/.env');
+});
+
 it('tree search retains every match beyond the Quick Open result limit', () => {
   const paths = Array.from({ length: 60 }, (_, index) => `target/f${index}.ts`);
   const matches = fileSearchMatches([...paths, 'unrelated.ts'], 'TARGET/');
