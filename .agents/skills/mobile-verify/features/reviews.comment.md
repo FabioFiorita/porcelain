@@ -23,7 +23,7 @@ api:
 
 # reviews.comment
 
-One draft comment in a native sheet: a new one on a Walkthrough step, a diagram node, a file or a range of lines, or an existing draft to edit or delete. Its title names the anchor ("Step · …", "<node> · …", the path, or "<path> · lines 3–5"). Drafts stay on the connected computer until [Publish review](reviews.publish-comments.md) posts or copies them.
+One draft comment in a native sheet: a new one on a Walkthrough step, a diagram node, a file or a range of lines, or an existing draft to edit or delete. Its title names the anchor ("Step: …", "<node>: …", the path, or "<path>, lines 3–5"). Drafts stay on the connected computer until [Publish review](reviews.publish-comments.md) posts or copies them.
 
 ## How to get to it (user POV)
 
@@ -36,7 +36,7 @@ One draft comment in a native sheet: a new one on a Walkthrough step, a diagram 
 
 Preconditions: [reviews.walkthrough-page](reviews.walkthrough-page.md) after `$C walkthrough sample`, or the bundled demo.
 
-1. Step 1 → Comment: the sheet title reads "Step · Choose the empty search behavior"; Comment is disabled until the text has a non-space character. Type and press Comment: the sheet closes and the draft shows under step 1 with "Draft", Edit comment and Delete comment. `$C server` readback: `GET /api/worktrees/<id>/comments` lists it with the step anchor.
+1. Step 1 → Comment: the sheet title reads "Step: Choose the empty search behavior"; Comment is disabled until the text has a non-space character. Type and press Comment: the sheet closes and the draft shows under step 1 with "Draft", Edit comment and Delete comment. `$C server` readback: `GET /api/worktrees/<id>/comments` lists it with the step anchor.
 2. Edit comment: the sheet opens with the text, Save and Delete comment. Change it and Save: the draft under the step shows the new text. Delete comment from the sheet or the card removes it.
 3. With writes blocked, Comment, Save and Delete comment are disabled; a refused save shows its reason beside the button.
 4. Publish the draft elsewhere, then reopen its Edit link: "This comment is no longer a draft."

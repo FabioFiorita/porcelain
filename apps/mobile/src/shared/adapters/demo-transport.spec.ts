@@ -358,7 +358,7 @@ test('draft comments are added, edited and deleted, and an empty review has noth
   );
   const id = added.comments[0]?.id ?? '';
   expect(added.markdown).toContain(
-    'greet · Choose the fallback greeting: Keep this short.',
+    'greet: Choose the fallback greeting: Keep this short.',
   );
   const edited = await read(
     await send(`${comments}/${id}`, request('PATCH', { text: 'Shorter.' })),

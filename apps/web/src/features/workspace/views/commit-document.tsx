@@ -307,7 +307,7 @@ function CommitHeader({
       )}
       <section aria-label="Files changed" className="mt-6">
         <p className="border-b pb-2 text-caption font-medium tabular-nums">
-          <span>{counted(commit.files.length, 'file')} changed</span>
+          <span>{counted(commit.files.length, 'file')} changed</span>{' '}
           {total && (
             <span className="ml-3">
               <ChangeCounts counts={total} />

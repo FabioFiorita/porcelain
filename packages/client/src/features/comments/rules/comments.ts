@@ -46,13 +46,13 @@ function lineRangeLabel(start: number, end: number): string {
 export function anchorLabel(anchor: CommentAnchor): string {
   switch (anchor.kind) {
     case 'lines':
-      return `${anchor.path} · ${anchor.side === 'deletions' ? 'removed ' : ''}${lineRangeLabel(anchor.start, anchor.end).toLowerCase()}`;
+      return `${anchor.path}, ${anchor.side === 'deletions' ? 'removed ' : ''}${lineRangeLabel(anchor.start, anchor.end).toLowerCase()}`;
     case 'file':
       return anchor.path;
     case 'step':
-      return `Step · ${anchor.title}`;
+      return `Step: ${anchor.title}`;
     case 'node':
-      return `${anchor.node} · ${anchor.title}`;
+      return `${anchor.node}: ${anchor.title}`;
   }
 }
 
