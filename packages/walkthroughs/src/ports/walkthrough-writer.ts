@@ -1,7 +1,6 @@
 import { Context, type Effect } from 'effect';
+import type { WalkthroughContent, WalkthroughDraft } from '../models/guide.ts';
 import type {
-  WalkthroughContent,
-  WalkthroughDraft,
   WalkthroughEvidence,
   WalkthroughJob,
   WalkthroughRun,

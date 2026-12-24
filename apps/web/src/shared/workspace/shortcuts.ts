@@ -41,7 +41,7 @@ export const SHORTCUT_GROUPS: {
         label: 'Show or hide the side panel',
       },
       { keys: SHORTCUTS.surfaceFiles, label: 'Go to Files' },
-      { keys: SHORTCUTS.findFile, label: 'Find a file' },
+      { keys: SHORTCUTS.findFile, label: 'Find a file or worktree' },
       { keys: SHORTCUTS.findText, label: 'Find text in all files' },
       { keys: SHORTCUTS.surfaceChanges, label: 'Go to Changes' },
       { keys: SHORTCUTS.surfaceHistory, label: 'Go to History' },

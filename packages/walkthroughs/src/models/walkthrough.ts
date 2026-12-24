@@ -1,9 +1,5 @@
 import { Schema } from 'effect';
-import {
-  walkthroughBlockSchema,
-  type WalkthroughChecks,
-  type WalkthroughBlockRequest,
-} from './blocks.ts';
+import { walkthroughContentSchema, type WalkthroughFact } from './guide.ts';
 
 export const claudeEffortSchema = Schema.Literals([
   'low',
@@ -74,76 +70,6 @@ export const walkthroughFailureSchema = Schema.Struct({
   ]),
   message: Schema.String,
 });
-const careSchema = Schema.Struct({
-  level: Schema.Literals(['light', 'normal', 'close']),
-  why: Schema.String,
-});
-const headsUpSchema = Schema.Struct({
-  title: Schema.String,
-  text: Schema.String,
-});
-type HeadsUp = typeof headsUpSchema.Type;
-const pictureSchema = Schema.Struct({
-  assetId: Schema.String,
-  label: Schema.String,
-  shows: Schema.String,
-});
-const changeMapSchema = Schema.Struct({
-  cards: Schema.Array(
-    Schema.Struct({
-      id: Schema.String,
-      kind: Schema.Literals(['cause', 'change', 'result', 'worry']),
-      title: Schema.String,
-      text: Schema.String,
-      step: Schema.optional(Schema.Int),
-    }),
-  ),
-  links: Schema.Array(
-    Schema.Struct({
-      from: Schema.String,
-      to: Schema.String,
-    }),
-  ),
-});
-const choiceSchema = Schema.Struct({
-  by: Schema.Literals(['you', 'agent', 'unconfirmed']),
-  text: Schema.String,
-  quote: Schema.optional(Schema.String),
-});
-export const walkthroughContentSchema = Schema.Struct({
-  outcome: Schema.Literals(['needs_you', 'worth_knowing', 'nothing']),
-  title: Schema.String,
-  summary: Schema.String,
-  story: Schema.optional(Schema.String),
-  care: Schema.optional(careSchema),
-  headsUp: Schema.optional(Schema.Array(headsUpSchema)),
-  pictures: Schema.optional(Schema.Array(pictureSchema)),
-  map: Schema.optional(changeMapSchema),
-  growth: Schema.Array(
-    Schema.Struct({
-      change: Schema.Literals(['added', 'changed', 'removed']),
-      what: Schema.String,
-      note: Schema.String,
-    }),
-  ),
-  version: Schema.Literal(1),
-  stops: Schema.Array(
-    Schema.Struct({
-      title: Schema.String,
-      explanation: Schema.String,
-      detail: Schema.optional(Schema.String),
-      paths: Schema.optional(Schema.Array(Schema.String)),
-      choice: Schema.optional(choiceSchema),
-      watch: Schema.optional(Schema.String),
-      untested: Schema.optional(Schema.String),
-      blocks: Schema.Array(walkthroughBlockSchema),
-    }),
-  ),
-  onlyInTranscript: Schema.Array(
-    Schema.Struct({ point: Schema.String, answer: Schema.String }),
-  ),
-  stillUnclear: Schema.Array(Schema.String),
-});
 const walkthroughStageSchema = Schema.Literals([
   'queued',
   'evidence',
@@ -210,15 +136,6 @@ export const walkthroughRunSchema = Schema.Struct({
 });
 export type WalkthroughRun = typeof walkthroughRunSchema.Type;
 export type WalkthroughFailure = typeof walkthroughFailureSchema.Type;
-export type WalkthroughContent = typeof walkthroughContentSchema.Type;
-export type WalkthroughDraft = Omit<WalkthroughContent, 'stops'> & {
-  readonly stops: readonly (Omit<
-    WalkthroughContent['stops'][number],
-    'blocks'
-  > & {
-    readonly blocks: readonly WalkthroughBlockRequest[];
-  })[];
-};
 export type DiffFile = {
   readonly path: string;
   readonly oldPath?: string | undefined;
@@ -266,9 +183,18 @@ export type WalkthroughEvidence = {
   readonly unavailable?: WalkthroughRun['evidenceUnavailable'];
   readonly title: string;
   readonly body: string;
-  readonly checks: WalkthroughChecks | undefined;
+  readonly checks:
+    | {
+        readonly state: string;
+        readonly checksTruncated: boolean;
+        readonly results: readonly {
+          readonly name: string;
+          readonly status: string;
+        }[];
+      }
+    | undefined;
   readonly assets: readonly EvidenceAsset[];
-  readonly facts?: readonly HeadsUp[] | undefined;
+  readonly facts?: readonly WalkthroughFact[] | undefined;
 };
 
 export const walkthroughSettingsSchema = Schema.Struct({

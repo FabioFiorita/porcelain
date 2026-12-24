@@ -19,6 +19,7 @@ import type { TopBarAction } from '../../../components/ui/top-bar-items';
 import type { RenderLine } from '../../../shared/rules/render-model';
 import type { Workspace } from '../../projects/index';
 import {
+  attachedDrafts,
   lineCommentAnchor,
   noteComment,
   selectionLabel,
@@ -57,17 +58,20 @@ export function useLineComments({
   path,
   section = path,
   lines,
+  attachedOnly = false,
 }: {
   workspace: Workspace;
   page: string;
   path: string;
   section?: string | undefined;
   lines: readonly RenderLine[];
+  attachedOnly?: boolean;
 }): LineComments {
   const view = useDraftComments(workspace);
   const open = useOpenComment(workspace);
   const [selected, setSelected] = useAtom(lineSelection(page));
-  const drafts = commentsAt(view, (anchor) => anchorPath(anchor) === path);
+  const onFile = commentsAt(view, (anchor) => anchorPath(anchor) === path);
+  const drafts = attachedOnly ? attachedDrafts(lines, onFile) : onFile;
   return {
     selection: selected?.section === section ? selected.range : undefined,
     onSelect: (range) =>

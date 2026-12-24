@@ -36,6 +36,7 @@ export {
   type NavigatorFilterSection,
   type NavigatorEntry,
 } from './worktree-navigator.ts';
+export { worktreeChoices } from './worktree-choices.ts';
 
 export {
   navigatorBranchParts,
@@ -82,13 +83,6 @@ export {
 } from './walkthrough-writer.ts';
 
 export * from './pull-request.ts';
-export {
-  capturedCheckNames,
-  capturedCheckRest,
-  movedPullHead,
-  stepChecksCard,
-  verifiedChecks,
-} from './walkthrough-checks.ts';
 export * from './pull-request-checks.ts';
 export * from './merge-readiness.ts';
 

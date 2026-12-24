@@ -56,8 +56,8 @@ export function walkthroughsRoutes(useCases: {
             .execute({ ...params, ...payload })
             .pipe(Effect.map(presentWalkthrough)),
         )
-        .handle('readWalkthrough', ({ params, query }) =>
-          useCases.read.execute({ ...params, ...query }).pipe(
+        .handle('readWalkthrough', ({ params }) =>
+          useCases.read.execute(params).pipe(
             Effect.map((value) => ({
               ...value,
               attempt:

@@ -24,7 +24,7 @@ printf 'Notes to rename\n' > "$REPO/draft-notes.md"
 ### 1. Rename moves the file on disk
 
 1. Navigate to `/`
-   Expect: title "Review — repository".
+   Expect: title "Walkthrough — repository".
 2. Click button `Side panel`
    Expect: dialog "Worktree review".
 3. Click tab `Files`

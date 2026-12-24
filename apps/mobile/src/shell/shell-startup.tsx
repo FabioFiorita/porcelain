@@ -1,5 +1,5 @@
 import { useAtomMount } from '@effect/atom-react';
-import { Stack } from 'expo-router';
+import { Stack, useNavigationContainerRef } from 'expo-router';
 import { sheetOptions } from '../components/ui/sheet';
 import { shellStartup } from '../shared/application/store';
 import {
@@ -7,6 +7,7 @@ import {
   keyCommandSync,
 } from '../shared/application/key-commands';
 import { useAppKeyCommands } from './app-key-commands';
+import { rememberPlace } from './last-place';
 import { gitSuccessNotices } from '../features/git-actions';
 
 export function ShellStartup() {
@@ -14,6 +15,7 @@ export function ShellStartup() {
   useAtomMount(keyCommandSync);
   useAtomMount(keyCommandRouting);
   useAtomMount(gitSuccessNotices);
+  useAtomMount(rememberPlace(useNavigationContainerRef()));
   useAppKeyCommands();
   return (
     <Stack

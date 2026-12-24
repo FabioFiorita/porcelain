@@ -27,7 +27,7 @@ export const readCommentsView = Effect.fn('Comments.readView')(function* (
     branch,
   })) {
     const read = yield* capabilities.texts
-      .execute({ worktreeId, path, at: 'worktree' })
+      .execute({ worktreeId, path })
       .pipe(Effect.option);
     texts.set(path, read._tag === 'Some' ? read.value.text : undefined);
   }

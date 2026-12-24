@@ -43,6 +43,7 @@ export function NavigatorProjectHeader({
         disclose="always"
         renderTrigger={(_label, clip) => (
           <CollapsibleTrigger
+            data-navigator-row=""
             aria-label={`${expanded ? 'Collapse' : 'Expand'} ${identity}`}
             aria-description={description || undefined}
             className="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md pr-2 pl-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"

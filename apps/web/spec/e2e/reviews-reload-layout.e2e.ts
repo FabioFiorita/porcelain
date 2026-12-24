@@ -85,7 +85,7 @@ test('a reloaded split keeps shortcuts on the saved side pane and closing it pre
   await opened.keyboard.press('Alt+w');
   await expect(right).not.toBeAttached();
   await expect(
-    opened.getByRole('tab', { name: 'Review', exact: true }),
+    opened.getByRole('tab', { name: 'Walkthrough', exact: true }),
   ).toBeVisible();
 });
 
@@ -111,7 +111,7 @@ test('returning to a worktree restores its selected document and focused pane', 
   const mainPath = app.address().path;
   await opened.keyboard.press('Alt+1');
   const notes = opened.getByRole('tab', { name: 'notes.md', exact: true });
-  const review = opened.getByRole('tab', { name: 'Review', exact: true });
+  const review = opened.getByRole('tab', { name: 'Walkthrough', exact: true });
   const file = (name: string) =>
     opened.getByRole('treeitem', { name, exact: true });
   await file('notes.md').click();

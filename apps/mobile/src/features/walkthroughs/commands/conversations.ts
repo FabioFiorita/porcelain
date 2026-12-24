@@ -41,12 +41,8 @@ export function useAnswerRetry(owner: ConversationOwner) {
   };
 }
 
-export function useDecideCall(
-  owner: ConversationOwner,
-  step: number,
-  call: number,
-) {
-  const target = { ...conversationSelection(owner), step, call };
+export function useDecideCall(owner: ConversationOwner, step: number) {
+  const target = { ...conversationSelection(owner), step };
   const decide = useAtomSet(decideWalkthroughCall(target));
   const allowed = useWriteAllowed(owner.workspace.connection.environmentId);
   return {

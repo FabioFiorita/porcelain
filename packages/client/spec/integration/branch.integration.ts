@@ -42,6 +42,7 @@ test('read the branch range and its patch using the same selected revisions', as
         kind: 'text',
         patch: await session.git(
           'diff',
+          '--full-index',
           'base',
           'HEAD',
           '--',

@@ -5,6 +5,7 @@ import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 import { AtomRegistry, Reactivity } from 'effect/reactivity';
 import { readFilePreferences, readInventory } from '@porcelain/client/projects';
 import { readDirectory, readTextFile } from '@porcelain/client/files';
+import { readGitStatus } from '../../changes/queries/changes.ts';
 import { walkthroughActivity } from '@porcelain/client/walkthroughs';
 import { Equal, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
@@ -208,6 +209,61 @@ it('keeps pending operations subscribed within the server limit and retains thei
     ).toBe(false);
   } finally {
     for (const stop of unsubscribe) stop();
+    await subject.cleanup();
+  }
+});
+
+it('watches the open worktree before rows of a long list, and reads a row again once it is watched after being left out', async () => {
+  const rows = Array.from({ length: 33 }, (_, index) => ({
+    projectId,
+    worktreeId: index.toString(16).padStart(32, '0'),
+  }));
+  const last = rows.at(-1);
+  const displaced = rows.at(-2);
+  if (!last || !displaced) throw new Error('The list needs rows');
+  const statusReads: string[] = [];
+  const subject = await setup((path) => {
+    if (path.endsWith('/inventory'))
+      return Promise.resolve(
+        Response.json({
+          environmentId,
+          environment: { name: 'Live', custom: false },
+          projects: [],
+        }),
+      );
+    const worktreeId = path.split('/')[3] ?? '';
+    if (path.endsWith('/git/status')) statusReads.push(worktreeId);
+    return Promise.resolve(Response.json({}, { status: 503 }));
+  });
+  const watched = () =>
+    subject.sent.at(-1)?.worktrees.map((entry) => entry.worktreeId) ?? [];
+  const stops: (() => void)[] = [];
+  try {
+    for (const scope of rows)
+      stops.push(
+        subject.registry.mount(
+          readGitStatus({ connection: subject.connection, scope }),
+        ),
+      );
+    await expect.poll(watched).toHaveLength(32);
+    expect(watched()).not.toContain(last.worktreeId);
+    const close = subject.registry.mount(
+      readTextFile({
+        connection: subject.connection,
+        scope: last,
+        path: 'open.ts',
+      }),
+    );
+    await expect.poll(() => watched()[0]).toBe(last.worktreeId);
+    expect(watched()).not.toContain(displaced.worktreeId);
+    const before = statusReads.filter((id) => id === displaced.worktreeId);
+    close();
+    await expect.poll(watched).toContain(displaced.worktreeId);
+    await expect
+      .poll(() => statusReads.filter((id) => id === displaced.worktreeId))
+      .toHaveLength(before.length + 1);
+  } finally {
+    for (const stop of stops) stop();
     await subject.cleanup();
   }
 });

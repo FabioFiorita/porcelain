@@ -43,7 +43,6 @@ import { gitWorktreeSideReaderLayer } from '../adapters/changes/git-worktree-sid
 import { inspectionCheckouts } from '../adapters/changes/inspection-checkouts.ts';
 import { ReadTextFileService } from '@porcelain/files/services';
 import { filesystemFileReaderLayer } from '../adapters/files/filesystem-file-reader.ts';
-import { gitHeadTextReaderLayer } from '../adapters/files/git-head-text-reader.ts';
 import { gitWorktreeAccessReaderLayer } from '../adapters/projects/git-worktree-access-reader.ts';
 import { ListedWorktreeAccessReader } from '@porcelain/projects/ports';
 import { type ServerSettings } from '../config/server-settings.ts';
@@ -76,7 +75,6 @@ export function composeShared(dependencies: SharedDependencies) {
     const openInspection = inspectionCheckouts(worktreeAccess, limits.git);
     const ports = Layer.mergeAll(
       filesystemFileReaderLayer(worktreeAccess),
-      gitHeadTextReaderLayer(openInspection),
       Layer.succeed(ReadTextFileOptions, limits.files.readTextFile),
       gitChangeStatusReaderLayer(openInspection),
       gitWorktreeSideReaderLayer(openInspection, limits.changes.worktreeReads),

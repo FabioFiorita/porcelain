@@ -212,6 +212,7 @@ export function CommitDocument({
           </header>
         )}
         column
+        expandable
         scope={scope}
         context={context}
         interaction={interaction}

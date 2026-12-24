@@ -17,7 +17,7 @@ Each way in shows that it is starting, then the address it serves, or why it fai
 
 Required instance mode: `--desktop`.
 
- The disposable server fakes the network:
+The disposable server fakes the network:
 
 - `eth0` at `192.168.1.20/24` with a known router.
 - The tailnet's local listener on port `41000`.

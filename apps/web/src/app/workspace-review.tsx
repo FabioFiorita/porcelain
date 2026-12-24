@@ -9,7 +9,6 @@ import {
 import {
   ReviewDocument,
   WalkthroughIndex,
-  WalkthroughCodeDocument,
   useWalkthroughTabTitle,
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
@@ -17,7 +16,7 @@ import { useAtomMount } from '@effect/atom-react';
 
 type Props = Omit<
   ReviewWorkspaceProps,
-  'review' | 'changesNavigation' | 'walkthroughCode' | 'firstDocument'
+  'review' | 'changesNavigation' | 'firstDocument'
 >;
 
 export function WorkspaceReview(props: Props) {
@@ -52,7 +51,6 @@ function WorkspaceReviewContent(props: Props) {
       changesNavigation={
         worktreeFirstDocument.guided ? WalkthroughIndex : ReviewIndex
       }
-      walkthroughCode={WalkthroughCodeDocument}
       firstDocument={firstDocument}
     />
   );

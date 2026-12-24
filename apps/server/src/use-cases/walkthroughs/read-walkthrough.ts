@@ -1,5 +1,4 @@
 import type { WorktreeParams } from '@porcelain/contracts/shared';
-import type { ReadWalkthroughQuery } from '@porcelain/contracts/walkthroughs';
 import { Context, Effect, Layer } from 'effect';
 import { ReadWalkthroughService } from '@porcelain/walkthroughs/services';
 import type {
@@ -12,15 +11,11 @@ import type { GitIoFailure } from '@porcelain/git/errors';
 export class ReadWalkthroughUseCase extends Context.Service<
   ReadWalkthroughUseCase,
   {
-    readonly execute: (
-      input: WorktreeParams & ReadWalkthroughQuery,
-    ) => Effect.Effect<
+    readonly execute: (input: WorktreeParams) => Effect.Effect<
       {
         walkthrough: WalkthroughRun | undefined;
         attempt: WalkthroughRun | undefined;
         freshness: WalkthroughFreshness;
-        capturedPatch?: string;
-        capturedRunId?: string;
       },
       WorktreeAccessFailure | GitIoFailure
     >;
