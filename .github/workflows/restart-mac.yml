@@ -1,0 +1,40 @@
+name: Restart lost Mac jobs
+
+# GitHub sometimes finds no Mac for a job and cancels it after 15 minutes. A lost job never ran a step.
+on:
+  workflow_run:
+    workflows: [Release, CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  restart:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt <= 8 &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.name == 'Release' ||
+      (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Restart the run if a Mac job never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          lost=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" --jq '
+            [.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0 and
+              any(.labels[]; startswith("macos"))) | .name] | join(", ")')
+          if [[ -z "$lost" ]]; then
+            echo 'No Mac job was lost, so this failure needs a person.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh run rerun "$RUN_ID" --failed
+          echo "GitHub found no Mac for $lost. Restarted run $RUN_ID after attempt $ATTEMPT." >> "$GITHUB_STEP_SUMMARY"
