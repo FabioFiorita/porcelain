@@ -3,7 +3,10 @@ export { pairBrowser } from './commands/pairing';
 export { restoreSession } from './commands/restore-session';
 
 export { useLocalConnectionNotice } from './commands/local-notice';
-export { useSignOutWhenUnauthorized } from './commands/unauthorized';
+export {
+  accessEnding,
+  useSignOutWhenUnauthorized,
+} from './commands/unauthorized';
 export {
   remoteConnectionStatus,
   remoteWorktreeSnapshots,

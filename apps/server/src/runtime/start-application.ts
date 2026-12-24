@@ -1,4 +1,4 @@
-import { Effect, Exit, FileSystem, Scope, type Clock } from 'effect';
+import { Effect, Exit, FileSystem, Scope } from 'effect';
 import { networkInterfaces } from 'node:os';
 import type { HostPolicy, PairingReach } from '@porcelain/access/models';
 import type { OwnerStatus } from '@porcelain/kernel/models';
@@ -31,7 +31,6 @@ export type OpenServer = (input: {
 type ApplicationStarter = {
   openServer: OpenServer;
   ownerProbe: OwnerProbe;
-  clock: Clock.Clock;
   serviceRuntime?: ServiceRuntimeIdentity | undefined;
 };
 type RuntimeParts = {
@@ -89,7 +88,6 @@ export const startApplication = Effect.fn('startApplication')(function* (
       const lock = yield* acquireDataDirectoryLock(
         directory,
         limits.locks,
-        starter.clock,
         () => new DataDirectoryOwnedError(directory),
       ).pipe(Scope.provide(leaseScope));
       const probe = yield* starter.ownerProbe.probe({

@@ -117,7 +117,8 @@ it('falls back to Tailscale with its own credential and keeps one active route',
   subject.setLan('online');
   await subject.routing.transport('/api/inventory');
   expect(subject.calls.at(-1)?.host).toBe('development.example.ts.net');
-  await Effect.runPromise(subject.routing.select(true));
+  subject.routing.reset();
+  await Effect.runPromise(subject.routing.select());
   expect(subject.routing.active.value?.address).toBe(remote.address);
 });
 

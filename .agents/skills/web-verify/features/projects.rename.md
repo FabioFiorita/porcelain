@@ -40,4 +40,4 @@ Automated coverage: `projects-open-remote.desktop.e2e.ts`, `projects-rename.test
 
 ## Gotchas
 
-- Rename back to repository before other maps. Names are trimmed/length-limited; control characters give “The name must not contain control characters”.
+- Rename back to repository before other maps. Names are trimmed/length-limited; control characters give “Expected a name without control characters”.

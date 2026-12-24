@@ -19,6 +19,7 @@ import {
 } from 'effect';
 import type { HttpServerError } from 'effect/http';
 import {
+  Cookies,
   HttpIncomingMessage,
   HttpRouter,
   HttpServerRequest,
@@ -28,6 +29,7 @@ import type { HttpApplication } from './application.ts';
 import type { Logger } from '../ports/logger.ts';
 import { RequestContext, requestServices } from './request-context.ts';
 import { crossOriginHeaders } from './hooks/cross-origin-clients.ts';
+import { deviceCookieName } from './hooks/device-cookie.ts';
 import { errorResponse } from './error-handler.ts';
 import type { Observability } from '../runtime/observability.ts';
 
@@ -203,6 +205,7 @@ export function requestBoundary(options: {
   logger: Logger;
   observability: Context.Service.Shape<typeof Observability>;
   bodyBytes: number;
+  deviceCookieName?: string;
 }) {
   return HttpRouter.middleware<{
     provides: RequestContext;
@@ -214,6 +217,8 @@ export function requestBoundary(options: {
       const response = NodeHttpServerRequest.toServerResponse(request);
       const context = RequestContext.of({
         requestId: crypto.randomUUID(),
+        deviceCookieName:
+          options.deviceCookieName ?? deviceCookieName(undefined),
         request,
         incoming,
         response,
@@ -272,10 +277,9 @@ export function requestBoundary(options: {
       const withCookies =
         headers['set-cookie'] === undefined
           ? answer
-          : HttpServerResponse.setHeader(
+          : HttpServerResponse.mergeCookies(
               answer,
-              'Set-Cookie',
-              String(headers['set-cookie']),
+              Cookies.fromSetCookie([headers['set-cookie']].flat().map(String)),
             );
       const withTransport = context.client.secure
         ? HttpServerResponse.setHeader(

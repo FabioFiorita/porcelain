@@ -24,14 +24,14 @@ None on disk. The default server has two paired devices, both bound to "This com
 1. Navigate to `/settings/devices`
    Expect:
    - breadcrumb "This computer";
-   - the text "Turn on a way in under Computers → This computer → Ways in to pair a phone or another computer." (no "Device name" field yet);
+   - the text "Turn on a way in above to pair a device." (no "Device name" field yet);
    - list "Paired devices and links" with listitems "Development setup" and "Verification browser".
 2. Click button `Computers`, then button named `Open This computer: <name>`
    Expect: URL ends `/settings/computers/this-computer#ways-in`; switch "Local network" not checked.
 3. Click switch named `Local network`
    Expect: switch "Local network" checked and the text `http://192.168.1.20:<port>`. A badge "Starting" may show first; inspect the accessibility tree again after a second.
 4. Stay on This computer and scroll to Pair a device
-   Expect: textbox "Device name"; the text "The link opens through Local network. The device will work only through the way in it pairs over. To use it through another way in too, pair it again through that one."
+   Expect: textbox "Device name"; the text "Uses Local network. Pair again to add another way in."
    With multiple ways in enabled, Opens through shows the selected way-in name
    and its full address on a separate wrapping line. Open the chooser: every
    option discloses its full address, wrapping as needed. Check at 1440, 1080
