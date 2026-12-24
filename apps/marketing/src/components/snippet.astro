@@ -7,17 +7,14 @@ interface Props {
 const { file, text } = Astro.props;
 ---
 
-<div class="relative overflow-hidden rounded-2xl border border-border bg-card shadow-[0_30px_80px_-50px_rgb(0_0_0/0.35)]">
+<div class="relative overflow-hidden rounded-lg border border-border bg-card">
   <div class="flex h-12 items-center gap-2 border-b border-border px-5 font-mono text-xs text-muted-foreground">
-    <span class="size-2.5 rounded-full bg-border"></span>
-    <span class="size-2.5 rounded-full bg-border"></span>
-    <span class="size-2.5 rounded-full bg-border"></span>
-    <span class="ml-2">{file}</span>
+    <span class="font-semibold text-foreground">{file}</span>
   </div>
   <pre class="p-5 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-foreground sm:p-6 sm:text-[0.8125rem]"><code>{text}</code></pre>
   <button
     type="button"
-    class="absolute top-2 right-2 inline-flex h-8 cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+    class="absolute top-2 right-2 inline-flex h-8 cursor-pointer items-center gap-2 rounded-md px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
     data-copy={text}
     data-copy-selected="Instructions selected"
     aria-label={`Copy the ${file} instructions`}

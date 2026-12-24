@@ -1,14 +1,14 @@
 # Porcelain
 
-Your agent built it. A fresh one explains it.
+Your agent changed 24 files. Here’s the way through.
 
-Porcelain hands a change to an agent that has never seen it. That agent reads the work and writes a **Walkthrough**: a guide to what changed and why, one step at a time, and the few calls only you can make. Ask it anything. The agent that built the feature keeps working.
+Porcelain gives the change to a fresh agent that has never seen it. That agent writes you a **Walkthrough**: a few short steps, in an order that makes sense, each with its real code, and the few calls only you can make. Ask it anything. The agent that built the feature keeps working.
 
 [Website](https://porcelain.fabiofiorita.com) · [Mac app](https://github.com/FabioFiorita/porcelain/releases) · [App Store](https://apps.apple.com/app/id6796720233) · [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain) · [npm](https://www.npmjs.com/package/@fabiofiorita/porcelain)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/src/assets/walkthrough-overview-dark.webp">
-  <img alt="The first screen of a Porcelain walkthrough: a short summary, what to know first and the change as connected cards, with the changed files grouped by step" src="apps/marketing/src/assets/walkthrough-overview-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/src/assets/real-walkthrough-dark.webp">
+  <img alt="Step 2 of 7 of a Porcelain Walkthrough: two sentences, then the code with a note under the line it explains, and the list of steps beside it" src="apps/marketing/src/assets/real-walkthrough-light.webp">
 </picture>
 
 ## Why
@@ -21,10 +21,10 @@ Porcelain does not run your coding agent. It sits beside the one you already use
 
 ## What it does
 
-- **One step at a time.** The whole change on one screen, then short steps that open with something to look at: a situation played before and after, a diagram, or screenshots. The detail and the code are one press away.
-- **Who chose what.** The agent reads the pull request, the diff and the repository first. Then it reads your conversations with the builder, and credits a choice to you only when your own words say so.
-- **Proof where it belongs.** Screenshots from the pull request sit on the step they prove. The agent never edits code and never makes evidence up: no proof, nothing shown.
-- **Ask, then publish.** Ask about a call or a step and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent when there is no pull request.
+- **One step at a time.** A step is one or two sentences and then the real code, with notes under the line they explain. Marking its files reviewed takes you to the next one.
+- **The calls that are yours.** The agent reads the pull request, the diff, the repository and what you asked the builder for. It says where to look closely, and asks what only you can decide.
+- **Proof where it belongs.** Screenshots from the pull request sit on the step they show. The agent never edits code and never makes evidence up: no proof, nothing shown.
+- **Ask, then publish.** Ask about a step and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent.
 - **Code by step.** The Changes panel groups committed and uncommitted work by step. Its checkboxes keep track of the files you reviewed.
 - **Made for big repositories.** Pin the files you read, hide the ones you never open, and browse History as a commit graph with a timeline for each file, with commit, pull and push in the same place.
 - **Every machine, one place.** Run a server where each repository lives and reach all of them from one Porcelain, locally, over your network or remotely.

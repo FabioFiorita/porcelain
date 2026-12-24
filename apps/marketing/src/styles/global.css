@@ -18,41 +18,142 @@
 @theme {
   --font-sans: 'Geist Variable', sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --color-cobalt: var(--cobalt);
 }
 
 /*
-  Motion owns every animation on these pages. The html element gets the motion
-  class before paint when the visitor allows motion, so elements that will
-  animate in start hidden instead of flashing.
+  The site's own paint over the app's tokens: cobalt on white glaze by day,
+  and the same wall by night.
 */
-.motion
-  :is(
-    [data-reveal],
-    [data-word],
-    [data-hero-frame],
-    [data-callout],
-    [data-matters]
-  ) {
-  opacity: 0;
+:root {
+  color-scheme: light dark;
+
+  @variant light {
+    --background: #fcfdff;
+    --foreground: #131a35;
+    --foreground-2: #333c5c;
+    --muted-foreground: #56607f;
+    --border: #dfe5f2;
+    --card: #ffffff;
+    --muted: #eff3fb;
+    --cobalt: #1f47b8;
+    --ring: #1f47b8;
+    --tile: #ffffff;
+    --grout: #c3cee6;
+    --shine: rgb(255 255 255 / 0.9);
+    --shade: rgb(23 49 131 / 0.14);
+    --mural-painted: url('/mural/painted-day.svg');
+    --mural-outline: url('/mural/outline-day.svg');
+    --mural-open: url('/mural/open-day.svg');
+    --sky: #edf2fd;
+  }
+
+  @variant dark {
+    --background: #0a0f22;
+    --foreground: #e9eeff;
+    --foreground-2: #c4cde8;
+    --muted-foreground: #95a1c6;
+    --border: #222c4e;
+    --card: #0f1630;
+    --muted: #18213f;
+    --cobalt: #86a5ff;
+    --ring: #86a5ff;
+    --brand-soft: #18244f;
+    --tile: #111831;
+    --grout: #060a18;
+    --shine: rgb(190 206 255 / 0.13);
+    --shade: rgb(0 0 0 / 0.4);
+    --mural-painted: url('/mural/painted-night.svg');
+    --mural-outline: url('/mural/outline-night.svg');
+    --mural-open: url('/mural/open-night.svg');
+    --sky: #16235c;
+  }
 }
 
-.motion
-  :is(
-    [data-arrive],
-    [data-shot],
-    [data-post-comment],
-    [data-stale-commit],
-    [data-stale-notice]
-  ) {
-  opacity: 0;
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }
 
-.motion [data-fill] {
-  opacity: 0.3;
+@utility column {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1400px;
+  padding-inline: 1.25rem;
+
+  @media (min-width: 64rem) {
+    padding-inline: 2.5rem;
+  }
 }
 
-.motion [data-callout-line] {
-  transform: scaleX(0);
+@utility title {
+  font-size: clamp(2.6rem, 5.4vw, 4.8rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+@utility heading {
+  font-size: clamp(2.1rem, 4vw, 3.6rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+@utility words {
+  color: var(--foreground-2);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+@utility button {
+  display: inline-flex;
+  height: 2.75rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--foreground);
+  padding-inline: 1.125rem;
+  color: var(--background);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--cobalt);
+    }
+  }
+}
+
+@utility quiet {
+  color: var(--foreground-2);
+  text-decoration: none;
+
+  &:hover,
+  &[aria-current] {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-decoration-color: var(--cobalt);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+}
+
+@utility link {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--cobalt);
+  text-underline-offset: 0.25em;
+
+  &:hover {
+    color: var(--cobalt);
+  }
 }
 
 html {
