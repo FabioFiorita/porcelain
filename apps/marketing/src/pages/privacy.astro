@@ -55,7 +55,7 @@ const answers = [
   {
     question: 'What else talks to the internet?',
     answer:
-      'The Mac app asks GitHub whether a new version is out, and updating the server asks npm the same question. Those requests carry a version number, not your code. Mobile update checks go to Expo over HTTPS. They can include a previous launch error, so the mobile app is not network-silent even when you use the local demo. Notifications on iPhone and iPad are off until you turn them on. Then your computer sends Expo the address of your device, the words “A Walkthrough is ready” and internal ids that open it, and Expo passes them on through Apple. No project, branch or file name is sent. Turning them off, forgetting the computer or revoking the device removes that address from your computer.',
+      'The Mac app asks GitHub whether a new version is out, and updating the server asks npm the same question. Those requests carry a version number, not your code. Mobile update checks go to Expo over HTTPS. They can include a previous launch error, so the mobile app is not network-silent even when you use the local demo. Notifications on iPhone and iPad, if you turn them on, go through Expo and Apple.',
   },
   {
     question: 'What about working remotely?',
@@ -75,7 +75,7 @@ const answers = [
   {
     question: 'What about phone notifications?',
     answer:
-      'Porcelain sends no push notifications. The mobile app does not request notification permission or register a push token.',
+      'On iPhone and iPad you can ask to be told when a Walkthrough is ready. It is off until you turn it on in Settings. While it is on, the app sends Expo an installation id, the app’s id and the notification token Apple gave the device, and gives each paired computer the push address Expo answers with. When a Walkthrough is ready, that computer sends Expo the address, the words “A Walkthrough is ready” and “Tap to read it.”, and internal ids that open it, and Expo passes them on through Apple. No project, branch or file name is sent. Turning it off stops the device from receiving them at once. The address is deleted from a computer when you turn notifications off, forget the computer or revoke the device; for the first two, the computer has to answer. Porcelain sends no notifications on Android.',
   },
   {
     question: 'How long does Expo keep this?',

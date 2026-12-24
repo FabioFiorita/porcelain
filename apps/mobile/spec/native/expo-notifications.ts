@@ -15,7 +15,23 @@ export function requestPermissionsAsync() {
 }
 
 export function getExpoPushTokenAsync() {
+  receiving = true;
   return Promise.resolve({ data: 'ExponentPushToken[screen]' });
+}
+
+let receiving = false;
+
+export function receivesPush() {
+  return receiving;
+}
+
+export function setAutoServerRegistrationEnabledAsync() {
+  return Promise.resolve();
+}
+
+export function unregisterForNotificationsAsync() {
+  receiving = false;
+  return Promise.resolve();
 }
 
 export const setNotificationHandler = () => undefined;

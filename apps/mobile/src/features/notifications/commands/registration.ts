@@ -10,6 +10,7 @@ import {
 import {
   readPushPermission,
   readPushToken,
+  stopPush,
 } from '../adapters/push-notifications';
 
 const notifyWanted = Atom.make((get) => {
@@ -40,7 +41,10 @@ export const pushRegistration = Atom.make((get) => {
     const token =
       wanted && permission === 'allowed'
         ? yield* Effect.tryPromise(readPushToken)
-        : null;
+        : yield* Effect.tryPromise(stopPush).pipe(
+            Effect.ignore,
+            Effect.as(null),
+          );
     const answers = yield* Effect.forEach(
       computers,
       ({ remote, connection }) =>

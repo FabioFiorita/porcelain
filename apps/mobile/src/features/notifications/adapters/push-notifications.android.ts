@@ -12,6 +12,10 @@ export function readPushToken(): Promise<string> {
   return Promise.reject(new Error('Android gets no push notifications.'));
 }
 
+export function stopPush(): Promise<void> {
+  return Promise.resolve();
+}
+
 export function showNotificationsUnless(
   _alreadyShown: (data: unknown) => boolean,
 ) {

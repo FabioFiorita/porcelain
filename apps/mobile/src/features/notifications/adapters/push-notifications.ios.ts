@@ -23,6 +23,11 @@ export async function readPushToken() {
   return (await Notifications.getExpoPushTokenAsync()).data;
 }
 
+export async function stopPush() {
+  await Notifications.setAutoServerRegistrationEnabledAsync(false);
+  await Notifications.unregisterForNotificationsAsync();
+}
+
 export function showNotificationsUnless(
   alreadyShown: (data: unknown) => boolean,
 ) {

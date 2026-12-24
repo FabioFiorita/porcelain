@@ -37,6 +37,7 @@ export const expoPushSenderLayer = Layer.effect(
           Effect.map(({ data }) => data),
           Effect.timeout(ANSWER_WITHIN),
           Effect.retry({
+            while: ({ _tag }) => _tag !== 'TimeoutError',
             times: RETRIES,
             schedule: Schedule.exponential(FIRST_RETRY_AFTER),
           }),

@@ -3,7 +3,10 @@ import { page } from 'vite-plus/test/browser';
 import GeneralRoute from '../../src/app/(settings)/general';
 import SettingsRoute from '../../src/app/(settings)/settings';
 import { usePhoneScreen } from '../kit/screen';
-import { answerNotificationPrompt } from '../native/expo-notifications';
+import {
+  answerNotificationPrompt,
+  receivesPush,
+} from '../native/expo-notifications';
 
 describe('General settings on a phone', () => {
   const { show } = usePhoneScreen();
@@ -29,7 +32,7 @@ describe('General settings on a phone', () => {
       .toHaveAccessibleName('General, Dark theme · Scroll long lines');
   });
 
-  it('says when the device blocks the notifications that were turned on', async () => {
+  it('stops the device receiving when notifications are turned off, and says when the device blocks them', async () => {
     const blocked = page.getByText(
       'Notifications from Porcelain are turned off on this device.',
     );
@@ -42,8 +45,10 @@ describe('General settings on a phone', () => {
     await ready.click();
     await expect.element(ready).toBeChecked();
     await expect.element(blocked).not.toBeInTheDocument();
+    await expect.poll(receivesPush).toBe(true);
     await ready.click();
     await expect.element(ready).not.toBeChecked();
+    await expect.poll(receivesPush).toBe(false);
     answerNotificationPrompt(false);
     await ready.click();
     await expect.element(blocked).toBeVisible();
