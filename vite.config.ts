@@ -124,6 +124,21 @@ export default {
         },
       },
       {
+        files: ['apps/web/src/**'],
+        excludeFiles: ['apps/web/src/shared/lib/id.ts'],
+        rules: {
+          'no-restricted-properties': [
+            'error',
+            {
+              object: 'crypto',
+              property: 'randomUUID',
+              message:
+                'Use createId from shared/lib/id. Browsers leave randomUUID out on plain http addresses, where people open Porcelain from another computer.',
+            },
+          ],
+        },
+      },
+      {
         files: ['apps/web/src/shared/workspace/copy.ts'],
         rules: {
           'typescript/no-deprecated': 'off',
