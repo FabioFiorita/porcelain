@@ -113,6 +113,16 @@ test('a typed commit, amend or stash message waits in its dialog until Git has u
     await userEvent.keyboard('{Escape}');
     await expect.element(dialog).not.toBeInTheDocument();
   };
+  const canCommit = workspace.getByRole('button', {
+    name: 'Commit',
+    exact: true,
+    disabled: false,
+  });
+  const change = async (text: string) => {
+    await expect.element(canCommit).not.toBeInTheDocument();
+    await repo.write(repo.readme.path, text);
+    await expect.element(canCommit).toBeVisible();
+  };
   const typed = {
     Commit: 'Half a commit message',
     Amend: 'Half an amended message',
@@ -141,20 +151,14 @@ test('a typed commit, amend or stash message waits in its dialog until Git has u
     .poll(async () => (await server.commits()).commits[0]?.subject)
     .toBe(`${typed.Commit}, finished`);
 
-  await repo.write(repo.readme.path, 'Changed again\n');
-  await expect
-    .poll(async () => (await server.changes()).changes.length)
-    .toBe(1);
+  await change('Changed again\n');
   const stash = await open('Stash changes');
   await stash.dialog
     .getByRole('button', { name: 'Stash changes', exact: true })
     .click();
   await expect.element(stash.dialog).not.toBeInTheDocument();
 
-  await repo.write(repo.readme.path, 'Changed once more\n');
-  await expect
-    .poll(async () => (await server.changes()).changes.length)
-    .toBe(1);
+  await change('Changed once more\n');
   for (const [name, value] of [
     ['Commit', ''],
     ['Amend', `${typed.Commit}, finished`],
