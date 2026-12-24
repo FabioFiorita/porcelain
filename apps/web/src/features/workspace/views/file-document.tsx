@@ -17,7 +17,11 @@ import {
   useChangeDiffs,
   diffEntry,
 } from '@/features/changes/index';
-import { diffSelection, selectionKey } from '@porcelain/client/changes/rules';
+import {
+  comparisonNote,
+  diffSelection,
+  selectionKey,
+} from '@porcelain/client/changes/rules';
 import { FileHeading } from './file-heading';
 import {
   Tooltip,
@@ -264,10 +268,7 @@ function ReadableFileDocument({
     content
       ? diffEntry(comparison, content)?.fileDiff
       : undefined;
-  const note =
-    comparison && 'kind' in comparison
-      ? `${comparison.scope}, ${comparison.kind}`
-      : comparison?.scope;
+  const note = comparison && comparisonNote(comparison);
   const changed = change !== undefined;
   const large =
     kind === 'markdown' && text.length > MARKDOWN_READER_MAX_CHARACTERS;
@@ -335,9 +336,7 @@ function ReadableFileDocument({
           }}
         >
           <TabsList>
-            <TabsTrigger value="rendered">
-              {kind === 'markdown' ? 'Reader' : 'Preview'}
-            </TabsTrigger>
+            <TabsTrigger value="rendered">Preview</TabsTrigger>
             <TabsTrigger value="source">Source</TabsTrigger>
           </TabsList>
         </Tabs>

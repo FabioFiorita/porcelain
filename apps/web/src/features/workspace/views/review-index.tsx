@@ -32,6 +32,7 @@ import {
   type ChangeList,
   type ReviewChangeItem,
   type ReviewScope,
+  comparisonScope,
 } from '@porcelain/client/changes/rules';
 
 import { type BranchFileGrouping, BranchIndex } from './branch-index';
@@ -258,7 +259,7 @@ function LayersView({
         ...new Set(
           list.changes
             .find((entry) => entry.path === path)
-            ?.comparisons.map((change) => change.scope),
+            ?.comparisons.map(comparisonScope),
         ),
       ]}
       reviewStatus={changeByPath.get(path)?.reviewStatus}

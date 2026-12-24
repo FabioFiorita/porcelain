@@ -5,6 +5,8 @@ export { focusPatch, type LineSpan } from './patch-focus.ts';
 export { changeId } from './change-id.ts';
 export {
   changePath,
+  comparisonNote,
+  comparisonScope,
   selectionKey,
   type Change,
   type ChangeSelection,

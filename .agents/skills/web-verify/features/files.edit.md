@@ -17,9 +17,9 @@ Preconditions: [surface baseline](README.md).
 
 the sample repository's `README.md` is already modified, so the tree menu offers "Open file".
 
-`files-edit.test.tsx` saves with a pause, Mod+S, Done and closing the tab, reading the file and counting one write each time. It also covers Escape in the editor and a Markdown file edited from Reader.
+`files-edit.test.tsx` saves with a pause, Mod+S, Done and closing the tab, reading the file and counting one write each time. It also covers Escape in the editor and a Markdown file edited from Preview.
 
-Not in the test: a changed file shows "Saving edits the changes you are reviewing."; typing shows "Unsaved changes", then "Saved". A slow first open may show one small spinner labelled "Opening the editor".
+Not in the test: a changed file shows "This file has uncommitted changes. What you save is added to them."; typing shows "Unsaved changes", then "Saved". A slow first open may show one small spinner labelled "Opening the editor".
 
 ### Observable proof
 

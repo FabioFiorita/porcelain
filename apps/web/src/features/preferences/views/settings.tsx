@@ -393,7 +393,7 @@ export function GeneralSettings() {
             description="Markdown and HTML. Switch per file."
             name="documentsDefault"
             options={[
-              { value: 'rendered', label: 'Rendered' },
+              { value: 'rendered', label: 'Preview' },
               { value: 'source', label: 'Source' },
             ]}
           />

@@ -129,7 +129,7 @@ overrides:
 packageExtensionsChecksum: sha256-4ROEX6iFbLbG9Lqq+wJj6dLUpHe0RF6NtOu4q++cqJ8=
 
 patchedDependencies:
-  '@pierre/diffs@1.6.4': 5459089229dbfee4ead55ddc79979e440c97bdb508df2140b90aed3bd8213acb
+  '@pierre/diffs@1.6.4': 58ea58587ea7d91b807fa1551a25c482089a6ec475724a765e685e84cd7bf7e5
   '@ui-sdk/core@0.1.0-beta.26': 0403a04d696c33b440852506b38aae7cbdf27ae564cc15579240016eb9dbcc41
   react-native-screens@4.30.1: 2f2de191b8a543c1d2d6e4098419f177e8744ed4974221f241f3b40abb2447b4
   uniwind@1.12.1: 32fe31014189972f643c8f3af5a58f59ecd63c7cbc0b7f21e9de5aa24e515f14
@@ -323,7 +323,7 @@ importers:
         version: 58.0.27(@babel/core@7.29.7(supports-color@7.2.0))(expo@58.0.23)(react-dom@19.3.0(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.7(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@7.2.0))(supports-color@7.2.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.0)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0)(supports-color@7.2.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.0)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0)
       '@pierre/diffs':
         specifier: 1.6.4
-        version: 1.6.4(patch_hash=5459089229dbfee4ead55ddc79979e440c97bdb508df2140b90aed3bd8213acb)(@shikijs/themes@4.4.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        version: 1.6.4(patch_hash=58ea58587ea7d91b807fa1551a25c482089a6ec475724a765e685e84cd7bf7e5)(@shikijs/themes@4.4.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@pierre/theme':
         specifier: 2.0.0
         version: 2.0.0
@@ -562,7 +562,7 @@ importers:
         version: 5.3.0
       '@pierre/diffs':
         specifier: 1.6.4
-        version: 1.6.4(patch_hash=5459089229dbfee4ead55ddc79979e440c97bdb508df2140b90aed3bd8213acb)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.6.4(patch_hash=58ea58587ea7d91b807fa1551a25c482089a6ec475724a765e685e84cd7bf7e5)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@pierre/trees':
         specifier: 1.0.0-beta.6
         version: 1.0.0-beta.6(@pierre/theme@2.0.0)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(shiki@4.4.3)
@@ -739,7 +739,7 @@ importers:
     dependencies:
       '@pierre/diffs':
         specifier: 1.6.4
-        version: 1.6.4(patch_hash=5459089229dbfee4ead55ddc79979e440c97bdb508df2140b90aed3bd8213acb)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.3.0))(react@19.3.0)
+        version: 1.6.4(patch_hash=58ea58587ea7d91b807fa1551a25c482089a6ec475724a765e685e84cd7bf7e5)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.3.0))(react@19.3.0)
       '@porcelain/access':
         specifier: workspace:*
         version: link:../access
@@ -910,7 +910,7 @@ importers:
     dependencies:
       '@pierre/diffs':
         specifier: 1.6.4
-        version: 1.6.4(patch_hash=5459089229dbfee4ead55ddc79979e440c97bdb508df2140b90aed3bd8213acb)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.3.0))(react@19.3.0)
+        version: 1.6.4(patch_hash=58ea58587ea7d91b807fa1551a25c482089a6ec475724a765e685e84cd7bf7e5)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.3.0))(react@19.3.0)
       '@porcelain/effects':
         specifier: workspace:*
         version: link:../effects
@@ -10237,7 +10237,7 @@ snapshots:
       '@parcel/watcher-win32-arm64': 2.6.0
       '@parcel/watcher-win32-x64': 2.6.0
 
-  '@pierre/diffs@1.6.4(patch_hash=5459089229dbfee4ead55ddc79979e440c97bdb508df2140b90aed3bd8213acb)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@pierre/diffs@1.6.4(patch_hash=58ea58587ea7d91b807fa1551a25c482089a6ec475724a765e685e84cd7bf7e5)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@pierre/highlights': 0.4.0
       '@pierre/theme': 2.0.0
@@ -10252,7 +10252,7 @@ snapshots:
     transitivePeerDependencies:
       - '@shikijs/themes'
 
-  '@pierre/diffs@1.6.4(patch_hash=5459089229dbfee4ead55ddc79979e440c97bdb508df2140b90aed3bd8213acb)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.3.0))(react@19.3.0)':
+  '@pierre/diffs@1.6.4(patch_hash=58ea58587ea7d91b807fa1551a25c482089a6ec475724a765e685e84cd7bf7e5)(@shikijs/themes@4.4.3)(react-dom@19.2.8(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@pierre/highlights': 0.4.0
       '@pierre/theme': 2.0.0
@@ -10267,7 +10267,7 @@ snapshots:
     transitivePeerDependencies:
       - '@shikijs/themes'
 
-  '@pierre/diffs@1.6.4(patch_hash=5459089229dbfee4ead55ddc79979e440c97bdb508df2140b90aed3bd8213acb)(@shikijs/themes@4.4.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@pierre/diffs@1.6.4(patch_hash=58ea58587ea7d91b807fa1551a25c482089a6ec475724a765e685e84cd7bf7e5)(@shikijs/themes@4.4.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@pierre/highlights': 0.4.0
       '@pierre/theme': 2.0.0

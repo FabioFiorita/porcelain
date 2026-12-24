@@ -20,7 +20,11 @@ import {
   readBranchDiffs,
 } from '@porcelain/client/changes';
 import { readTextFile } from '@porcelain/client/files';
-import { selectionKey, type Change } from '@porcelain/client/changes/rules';
+import {
+  comparisonScope,
+  selectionKey,
+  type Change,
+} from '@porcelain/client/changes/rules';
 import { Empty } from '../../../components/ui/empty';
 import { Text } from '../../../components/ui/text';
 import { DiffView, CodeView } from '../../documents/index';
@@ -169,7 +173,7 @@ function ChangedFile({
   place: 'screen' | 'pane';
 }) {
   const documentKey = reviewFileDocumentKey(file.path, comparison);
-  const [comparisonScope, setComparisonScope] = useAtom(
+  const [chosenScope, setChosenScope] = useAtom(
     reviewFileScope(JSON.stringify([workspace.key, documentKey])),
   );
   const changes =
@@ -178,7 +182,7 @@ function ChangedFile({
           ?.comparisons ?? [])
       : [];
   const change =
-    changes.find((entry) => entry.scope === comparisonScope) ?? changes[0];
+    changes.find((entry) => entry.scope === chosenScope) ?? changes[0];
   const reviewed = useReviewedAction(workspace, snapshot, file);
   const commentOnFile = useFileCommentAction(workspace, file.path);
   const page = JSON.stringify([
@@ -195,12 +199,12 @@ function ChangedFile({
           {
             kind: 'choice' as const,
             id: 'comparison',
-            label: `Comparison: ${change?.scope ?? 'None'}`,
+            label: `Comparison: ${change ? comparisonScope(change) : 'None'}`,
             icon: 'comparison' as const,
             choices: changes.map((entry) => ({
-              label: entry.scope,
+              label: comparisonScope(entry),
               selected: entry.scope === change?.scope,
-              onPress: () => setComparisonScope(entry.scope),
+              onPress: () => setChosenScope(entry.scope),
             })),
           },
         ]

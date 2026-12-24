@@ -81,7 +81,7 @@ test('a file another writer creates on disk appears in the open file tree and ch
   await expect
     .element(
       workspace.getByRole('button', {
-        name: `${note} · untracked`,
+        name: `${note} · unstaged`,
         exact: true,
       }),
     )
@@ -102,7 +102,7 @@ test('a file another writer removes from disk leaves the open changes list and f
     .getByRole('tab', { name: 'Changes', exact: true })
     .click();
   const row = workspace.getByRole('button', {
-    name: `${note} · untracked`,
+    name: `${note} · unstaged`,
     exact: true,
   });
   await expect.element(row).toBeVisible();

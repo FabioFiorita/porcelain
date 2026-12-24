@@ -101,7 +101,7 @@ export function WorkspaceGate({
           changed ??
           (environments.length === 0 ? (
             <Empty
-              title="Pair a computer"
+              title="Pair your computer to read what your coding agent changed on it"
               action={{
                 label: 'Add computer',
                 onPress: openComputers,

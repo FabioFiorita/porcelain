@@ -241,7 +241,7 @@ function ChangeStatusIcon({
           className={cn(
             'size-1.5 rounded-full',
             status === undefined && 'bg-muted-foreground/60',
-            (status === 'added' || status === 'untracked') && 'bg-graph-2',
+            status === 'added' && 'bg-graph-2',
             status === 'modified' && 'bg-graph-4',
             status === 'deleted' && 'bg-destructive',
             status === 'renamed' && 'bg-graph-1',

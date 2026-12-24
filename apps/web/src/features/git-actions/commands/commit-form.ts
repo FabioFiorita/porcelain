@@ -25,7 +25,8 @@ import {
 } from '@porcelain/client/git-actions/rules';
 import { gitActionBlocker } from '@porcelain/client/git-actions/rules';
 import { commitState, commitDraftControllers } from '../store';
-import { useAtomRef } from '@effect/atom-react';
+import { useAtomRef, useAtomValue } from '@effect/atom-react';
+import { walkthroughWriter } from '@porcelain/client/projects';
 import { useCommitModels } from '../queries/git-actions';
 import { useGitAction } from './run-action';
 import { useCommitDraft } from './commit-draft';
@@ -118,9 +119,18 @@ function useCommitFormState(
   const git = useGitAction(scope, commitAction, context);
   const generator = useCommitDraft(scope, context, controllers);
   const models = useCommitModels(context, scope.projectId);
+  const walkthrough = useAtomValue(
+    walkthroughWriter({
+      connection: context.connection,
+      scope: { projectId: scope.projectId, worktreeId: scope.worktreeId },
+    }),
+  );
   const model = resolveCommitModel(
-    Option.getOrUndefined(AsyncResult.value(models)),
+    walkthrough.writer || walkthrough.failed || commitModel.value
+      ? Option.getOrUndefined(AsyncResult.value(models))
+      : undefined,
     commitModel.value,
+    walkthrough.writer?.provider,
   );
   const commitPaths = [
     ...new Set(

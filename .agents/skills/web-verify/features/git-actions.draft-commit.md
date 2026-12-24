@@ -4,7 +4,7 @@ With a coding CLI on the server, the Commit dialog drafts the message (Generate 
 
 ## How to get to it (user POV)
 
-- Group "Git controls" → button "Commit" → dialog "Commit changes" → select "Commit model" (options grouped by provider; with the fake `claude`: "Sonnet", "Haiku") → button "Generate with AI" → button "Commit selected files".
+- Group "Git controls" → button "Commit" → dialog "Commit changes" → select "Commit model" (options grouped by provider, starting on the provider that writes this project's Walkthrough; with the fake `claude`: "Sonnet", "Haiku") → button "Generate with AI" → button "Commit selected files".
 - Same dialog → tab "Use groups" → button "Generate with AI" → button "Commit groups in order".
 - An empty or whitespace-only Message disables Commit with a visible reason. The keyboard submit never generates a message. Generate with AI discloses the chosen model and coding CLI, fills the editable field, and leaves committing to a separate click.
 

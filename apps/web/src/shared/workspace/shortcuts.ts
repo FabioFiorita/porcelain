@@ -58,8 +58,11 @@ export const SHORTCUT_GROUPS: {
   {
     title: 'Code review',
     items: [
-      { keys: SHORTCUTS.nextFile, label: 'Next file' },
-      { keys: SHORTCUTS.previousFile, label: 'Previous file' },
+      { keys: SHORTCUTS.nextFile, label: 'Next file or Walkthrough step' },
+      {
+        keys: SHORTCUTS.previousFile,
+        label: 'Previous file or Walkthrough step',
+      },
       { keys: SHORTCUTS.nextLine, label: 'Select the next line' },
       { keys: SHORTCUTS.previousLine, label: 'Select the previous line' },
       { keys: SHORTCUTS.extendDown, label: 'Add the next line' },

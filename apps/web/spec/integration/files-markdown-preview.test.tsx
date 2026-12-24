@@ -28,7 +28,7 @@ test('a Markdown file opened from the file tree reads as formatted text and swit
   await opened
     .getByRole('menuitem', { name: 'Open file', exact: true })
     .click();
-  const reader = opened.getByRole('tab', { name: 'Reader', exact: true });
+  const reader = opened.getByRole('tab', { name: 'Preview', exact: true });
   await expect.element(reader).toHaveAttribute('aria-selected', 'true');
   await expect
     .element(

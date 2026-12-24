@@ -1,6 +1,6 @@
 import { parsePatchFiles, type FileDiffMetadata } from '@pierre/diffs';
 import { contentVersion } from '@/shared/lib/pierre';
-import { changeId } from '@porcelain/client/changes/rules';
+import { changeId, comparisonNote } from '@porcelain/client/changes/rules';
 import {
   changePath,
   type Change,
@@ -64,7 +64,7 @@ export function diffEntry(
     path: changePath(change),
     fileDiff,
     version,
-    note: `${change.scope}, ${change.kind}`,
+    note: comparisonNote(change),
   };
 }
 

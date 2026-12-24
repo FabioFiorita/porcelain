@@ -53,7 +53,7 @@ export function PreferencesScreen() {
               options={[
                 {
                   value: 'rendered',
-                  label: 'Rendered',
+                  label: 'Preview',
                   id: 'documents-rendered',
                 },
                 { value: 'source', label: 'Source', id: 'documents-source' },
