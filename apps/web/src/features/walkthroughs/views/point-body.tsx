@@ -148,7 +148,7 @@ export function PointBody({
   const title = plainText(stop.title);
   const asks = point?.kind === 'question';
   return (
-    <div ref={measure} className="flex min-w-0 flex-col gap-4">
+    <div ref={measure} className="flex min-w-0 flex-col gap-3">
       <StepSides document={document} run={run} stop={stop} wide={wide} />
       {point?.tryIt && (
         <p className="max-w-reading text-prose text-pretty">

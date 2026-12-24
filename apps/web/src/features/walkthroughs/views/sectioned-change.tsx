@@ -67,7 +67,7 @@ type Ask = {
 
 function useAsks({ document, run, content }: Source): readonly Ask[] {
   const { view } = useConversations({ ...document, run });
-  return content.stops.flatMap((stop, index): Ask[] => {
+  const asks = content.stops.flatMap((stop, index): Ask[] => {
     const step = index + 1;
     const decision = stop.attention?.decision;
     const open =
@@ -81,6 +81,10 @@ function useAsks({ document, run, content }: Source): readonly Ask[] {
       ? [{ step, kind: 'question', text: stop.title }]
       : [];
   });
+  return [
+    ...asks.filter(({ kind }) => kind === 'decision'),
+    ...asks.filter(({ kind }) => kind === 'question'),
+  ];
 }
 
 function sectionEntries(
@@ -151,7 +155,7 @@ function State({ entry }: { entry: Entry }) {
       <CheckIcon
         role="img"
         aria-label="You have been through this"
-        className="size-4 shrink-0 text-muted-foreground"
+        className="size-4 shrink-0 self-center text-muted-foreground"
       />
     );
   if (entry.state)
@@ -203,7 +207,7 @@ function Overview({
 }) {
   const { content } = source;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
         <h1
           data-page-title=""
@@ -217,16 +221,22 @@ function Overview({
         </p>
         <MergeLine {...source} pull={pull} decide={false} />
         {asks.length > 0 && (
-          <ul aria-label="Needs you" className="flex flex-col gap-1 text-ui">
+          <ul
+            aria-label="Needs you"
+            className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 text-ui"
+          >
             {asks.map(({ step, kind, text }) => (
-              <li key={step} className="flex items-baseline gap-2">
+              <li
+                key={step}
+                className="col-span-2 grid grid-cols-subgrid items-baseline"
+              >
                 <span className="shrink-0 font-medium text-warn">
                   {NEEDS[kind]}
                 </span>
                 <Button
                   variant="link"
                   size="flush"
-                  className="h-auto min-w-0 shrink text-left whitespace-normal"
+                  className="h-auto min-w-0 shrink justify-self-start text-left whitespace-normal"
                   onClick={() => onStep(step)}
                 >
                   <RichText text={text} />
@@ -246,7 +256,7 @@ function Overview({
                 type="button"
                 onClick={() => onOpen(entry.section)}
                 className={cn(
-                  'grid w-full items-baseline gap-x-6 gap-y-1 px-2 py-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  'grid w-full items-baseline gap-x-6 gap-y-0.5 px-2 py-2 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                   wide
                     ? 'grid-cols-[13rem_minmax(0,1fr)_auto]'
                     : 'grid-cols-[minmax(0,1fr)_auto]',
@@ -368,7 +378,7 @@ function Points({
                 aria-expanded={open}
                 onClick={() => onSelect(step)}
                 className={cn(
-                  'flex w-full items-start gap-3 py-3 text-left text-prose font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  'flex w-full items-start gap-3 py-2.5 text-left text-prose font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                   !open && 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -379,7 +389,7 @@ function Points({
             {open && (
               <div
                 className={cn(
-                  'pb-5',
+                  'pb-4',
                   wide && steps.length > 1 && '@3xl/pane:pl-8',
                 )}
               >
@@ -594,7 +604,7 @@ export function SectionedChange({
   return (
     <div
       ref={setRoot}
-      className="mx-auto flex min-h-full w-full max-w-300 flex-col px-4 pt-6 pb-6 @2xl/pane:px-8 @2xl/pane:pt-8"
+      className="mx-auto flex min-h-full w-full max-w-300 flex-col px-4 pt-6 pb-4 @2xl/pane:px-8 @2xl/pane:pt-8"
     >
       {hotkeys && <StepKeys onMove={turn} />}
       <div ref={measure} className="flex min-w-0 flex-1 flex-col gap-5">
@@ -676,11 +686,6 @@ export function SectionedChange({
                 >
                   {stop && !beside ? <PointTitle stop={stop} /> : entry.title}
                 </h1>
-                {beside && !quiet && (
-                  <p className="max-w-reading text-prose text-pretty text-foreground-2">
-                    <RichText text={entry.summary} />
-                  </p>
-                )}
               </header>
               {quiet && quietBody(entry)}
               {!quiet && beside && (
@@ -711,12 +716,14 @@ export function SectionedChange({
             </div>
           </div>
         )}
-        <div className="mt-auto flex justify-end pt-4">
-          <CompareLayouts
-            layout={place.layout}
-            onChange={(layout) => move({ layout })}
-          />
-        </div>
+        {!entry && (
+          <div className="mt-auto flex justify-end pt-1">
+            <CompareLayouts
+              layout={place.layout}
+              onChange={(layout) => move({ layout })}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
