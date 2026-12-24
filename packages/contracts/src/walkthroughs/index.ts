@@ -35,6 +35,7 @@ export {
 } from './conversations.ts';
 
 export type {
+  WalkthroughChange,
   WalkthroughContent,
   WalkthroughExcerpt,
   WalkthroughStop,

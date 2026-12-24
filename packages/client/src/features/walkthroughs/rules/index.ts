@@ -1,4 +1,5 @@
 export type {
+  WalkthroughChange,
   WalkthroughContent,
   WalkthroughExcerpt,
   WalkthroughStop,

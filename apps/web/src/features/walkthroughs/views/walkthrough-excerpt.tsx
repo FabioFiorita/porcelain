@@ -190,7 +190,16 @@ function LineNote({ note }: { note: Excerpt['notes'][number] }) {
   );
 }
 
-function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
+export function ExcerptCode({
+  document,
+  owner,
+  excerpt,
+  title,
+  turns,
+  split,
+}: Pick<ExcerptProps, 'document' | 'owner' | 'excerpt' | 'title' | 'turns'> & {
+  split?: boolean;
+}) {
   const { dark } = useTheme();
   const { preferences } = usePreferences();
   const asking = useAsk(owner, title);
@@ -263,11 +272,11 @@ function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
         preferredHighlighter: PIERRE_HIGHLIGHTER,
         theme: PIERRE_THEME,
         themeType: dark ? 'dark' : 'light',
-        overflow: preferences.lineOverflow,
+        overflow: split === undefined ? preferences.lineOverflow : 'wrap',
         disableFileHeader: true,
         hunkSeparators: 'simple',
         unsafeCSS: `${PIERRE_SURFACE_CSS}${PIERRE_COMMENT_CSS}${PIERRE_TOKEN_WRAP_CSS}`,
-        diffStyle: 'unified',
+        diffStyle: split ? 'split' : 'unified',
         enableGutterUtility: true,
         onGutterUtilityClick: (range) => open(commentRange(range)),
       }}

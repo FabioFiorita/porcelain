@@ -38,6 +38,7 @@ import { fileReview } from '../queries/review';
 import { useSteadyPhase } from '../queries/steady-phase';
 import { useWalkthroughWriter } from '../queries/writer';
 import { WalkthroughAbout, WalkthroughSource } from './walkthrough-about';
+import { BeforeAfter } from './before-after';
 import { WalkthroughEnd } from './walkthrough-end';
 import { WalkthroughGuide } from './walkthrough-guide';
 import { WalkthroughStep } from './walkthrough-step';
@@ -148,6 +149,24 @@ function Written({
       </p>
     ) : undefined;
   };
+  if (content.change)
+    return (
+      <BeforeAfter
+        document={props}
+        run={run}
+        content={content}
+        change={content.change}
+        code={code.sections}
+        branch={code.branch}
+        banner={banner()}
+        source={
+          <>
+            Written by {walkthroughModelLabel(run, writer.settings)} from
+            reading the code, not from running it.
+          </>
+        }
+      />
+    );
   return (
     <WalkthroughGuide
       document={props}

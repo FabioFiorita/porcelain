@@ -71,14 +71,29 @@ const walkthroughFactSchema = Schema.Struct({
   title: Schema.String,
   text: Schema.String,
 });
+const walkthroughSidesSchema = Schema.Struct({
+  before: Schema.String,
+  now: Schema.String,
+});
+const walkthroughChangeSchema = Schema.Struct({
+  ...walkthroughSidesSchema.fields,
+  example: Schema.optional(Schema.String),
+  nothingChanges: Schema.optional(Schema.String),
+  pictures: Schema.optional(
+    Schema.Struct({ before: pictureSchema, now: pictureSchema }),
+  ),
+});
 export const walkthroughContentSchema = Schema.Struct({
   version: walkthroughVersionSchema,
   title: Schema.String,
   summary: Schema.String,
+  change: Schema.optional(walkthroughChangeSchema),
+  rest: Schema.optional(Schema.Array(filesSchema)),
   facts: Schema.Array(walkthroughFactSchema),
   stops: Schema.Array(
     Schema.Struct({
       ...stopSchema.fields,
+      sides: Schema.optional(walkthroughSidesSchema),
       attention: Schema.optional(
         Schema.Struct({
           ...attentionSchema.fields,
@@ -89,6 +104,9 @@ export const walkthroughContentSchema = Schema.Struct({
         Schema.Struct({
           ...draftExcerptSchema.fields,
           patch: Schema.String,
+          old: Schema.optional(
+            Schema.Struct({ path: Schema.String, patch: Schema.String }),
+          ),
         }),
       ),
     }),
@@ -98,4 +116,5 @@ export type WalkthroughDraft = typeof walkthroughDraftSchema.Type;
 export type WalkthroughContent = typeof walkthroughContentSchema.Type;
 export type WalkthroughStop = WalkthroughContent['stops'][number];
 export type WalkthroughExcerpt = WalkthroughStop['excerpts'][number];
+export type WalkthroughChange = typeof walkthroughChangeSchema.Type;
 export type WalkthroughFact = typeof walkthroughFactSchema.Type;

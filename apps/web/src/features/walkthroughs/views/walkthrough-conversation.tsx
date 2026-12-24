@@ -299,16 +299,18 @@ export function WalkthroughConversation({
   title,
   stepTitle,
   turns,
+  placeholder = 'Comment on this step, or ask the agent',
 }: Props & {
   title: string;
   stepTitle: string;
   turns: readonly Turn[];
+  placeholder?: string;
 }) {
   const { failed, refresh } = useConversations(owner);
   return (
     <section
       aria-label="Questions and comments"
-      className="flex max-w-reading flex-col gap-3 border-t pt-5"
+      className="flex max-w-reading flex-col gap-3 not-in-[footer]:border-t not-in-[footer]:pt-5"
     >
       {failed && (
         <p role="alert" className="text-caption">
@@ -331,7 +333,7 @@ export function WalkthroughConversation({
         owner={owner}
         title={title}
         stepTitle={stepTitle}
-        placeholder="Comment on this step, or ask the agent"
+        placeholder={placeholder}
       />
     </section>
   );

@@ -25,7 +25,7 @@ export const attentionLabel = ({ kind }: StepAttention) =>
 export const NEEDS_A_COMMIT =
   'Needs a new commit: this change does not do this yet.';
 export const DECIDING =
-  'Choosing records your call, and Merge stops waiting for it. Porcelain changes no code.';
+  'Porcelain records your choice and changes no code. If it is not in this change yet, Merge waits for a new commit.';
 
 function needsCommit(decision: StepDecision, option: string | undefined) {
   const { options } = decision;

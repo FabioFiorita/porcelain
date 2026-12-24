@@ -51,6 +51,7 @@ export function MergePullRequest({
   showBlock = true,
   reason,
   className,
+  variant = 'default',
 }: {
   context: ConnectionContext;
   projectId: string;
@@ -60,6 +61,7 @@ export function MergePullRequest({
   showBlock?: boolean;
   reason?: string | undefined;
   className?: string;
+  variant?: 'default' | 'outline';
 }) {
   const reasonId = useId();
   const writeBlock = useWorkspaceWriteBlock(context);
@@ -77,6 +79,7 @@ export function MergePullRequest({
     >
       <Button
         size="sm"
+        variant={variant}
         disabled={block !== undefined}
         focusableWhenDisabled
         aria-describedby={block ? reasonId : undefined}

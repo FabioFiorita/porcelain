@@ -11,8 +11,11 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PendingSpinner, StateNotice } from '@/shared/views/state-notice';
 import { useWalkthroughAssetUrl } from '../queries/walkthrough';
+import { cn } from '@/shared/lib/utils';
 import { RichText } from './rich-text';
 import { StepButton } from './step-button';
+
+const WIDE_STRIP = 3;
 
 type Source = {
   scope: ReviewScope;
@@ -27,10 +30,12 @@ function Picture({
   item,
   className,
   opened = false,
+  height,
 }: Source & {
   item: WalkthroughPicture;
   className: string;
   opened?: boolean;
+  height?: number | undefined;
 }) {
   const { url, retry } = useWalkthroughAssetUrl({
     scope,
@@ -46,6 +51,7 @@ function Picture({
         loading="lazy"
         decoding="async"
         className={className}
+        style={height === undefined ? undefined : { height }}
       />
     );
   if (AsyncResult.isFailure(url) && !url.waiting)
@@ -174,5 +180,49 @@ export function WalkthroughPictures({
         onOpen={setOpen}
       />
     </section>
+  );
+}
+
+export function ComparedPicture({
+  item,
+  ...source
+}: Source & { item: WalkthroughPicture }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const [height, setHeight] = useState<number>();
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`Enlarge ${item.label}: ${item.shows}`}
+        onClick={() => setOpen(0)}
+        onLoadCapture={({ target }) => {
+          if (target instanceof HTMLImageElement)
+            setHeight(
+              target.naturalWidth > target.naturalHeight * WIDE_STRIP
+                ? target.naturalHeight
+                : undefined,
+            );
+        }}
+        className="mt-1.5 flex min-w-0 cursor-zoom-in text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <Picture
+          {...source}
+          item={item}
+          height={height}
+          className={cn(
+            'max-h-96 w-full rounded-md border bg-card',
+            height === undefined
+              ? 'object-contain'
+              : 'object-cover object-left',
+          )}
+        />
+      </button>
+      <Enlarged
+        source={source}
+        pictures={[item]}
+        open={open}
+        onOpen={setOpen}
+      />
+    </>
   );
 }
