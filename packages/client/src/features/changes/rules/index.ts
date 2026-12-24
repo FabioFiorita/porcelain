@@ -35,6 +35,7 @@ export * from './review.ts';
 export * from './supporting-files.ts';
 export * from './counted.ts';
 export * from './file-names.ts';
+export { newFileContent } from './new-file.ts';
 export { reviewScopeSummary } from './scope-summary.ts';
 export * from './sidebar-actions.ts';
 export * from './omitted-changes.ts';
