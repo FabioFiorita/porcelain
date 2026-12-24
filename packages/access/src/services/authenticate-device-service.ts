@@ -10,6 +10,8 @@ import type {
 } from '../models/device.ts';
 import { parseCredential, secretMatches } from '../rules/credential.ts';
 import {
+  deviceLapsed,
+  deviceRevoked,
   deviceUsable,
   sightingDue,
   sighted,
@@ -40,15 +42,17 @@ export class AuthenticateDeviceService extends Context.Service<
           const device =
             deviceSightings.find({ deviceId: credential.id }) ??
             (yield* devices.find({ deviceId: credential.id }));
-          if (
-            !device ||
-            !secretMatches(device.secretHash, credential.secret) ||
-            device.route !== input.route
-          )
+          if (!device || !secretMatches(device.secretHash, credential.secret))
             return { kind: 'refused' };
+          if (deviceRevoked(device))
+            return { kind: 'refused', ended: 'revoked' };
+          if (device.route !== input.route)
+            return { kind: 'refused', ended: 'other-way-in' };
           const now = DateTime.formatIso(
             DateTime.makeUnsafe(yield* clock.currentTimeMillis),
           );
+          if (deviceLapsed(device, now, options.unusedLifetimeMs))
+            return { kind: 'refused', ended: 'unused' };
           if (!deviceUsable(device, now, options.unusedLifetimeMs))
             return { kind: 'refused' };
           if (sightingDue(device, now))

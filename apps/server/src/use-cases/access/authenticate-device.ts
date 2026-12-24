@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from 'effect';
 import {
   type AuthenticateDeviceInput,
-  type AuthenticatedDevice,
+  type AuthenticateDeviceResult,
 } from '@porcelain/access/models';
 import {
   AuthenticateDeviceService,
@@ -15,7 +15,7 @@ export class AuthenticateDeviceUseCase extends Context.Service<
   {
     readonly execute: (
       input: AuthenticateDeviceInput,
-    ) => Effect.Effect<AuthenticatedDevice | undefined, never>;
+    ) => Effect.Effect<AuthenticateDeviceResult, never>;
   }
 >()('@porcelain/server/AuthenticateDeviceUseCase') {
   static readonly layer = Layer.effect(
@@ -30,12 +30,11 @@ export class AuthenticateDeviceUseCase extends Context.Service<
       return {
         execute: Effect.fn('AuthenticateDeviceUseCase.execute')(function* (
           input: AuthenticateDeviceInput,
-        ): Effect.fn.Return<AuthenticatedDevice | undefined, never> {
+        ): Effect.fn.Return<AuthenticateDeviceResult, never> {
           const desktop =
             yield* authenticateDesktopSessionCapability.execute(input);
-          if (desktop.kind === 'authenticated')
-            return { deviceId: desktop.deviceId };
-          const result = yield* lanesCapability.run(
+          if (desktop.kind === 'authenticated') return desktop;
+          return yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',
             () =>
@@ -43,9 +42,6 @@ export class AuthenticateDeviceUseCase extends Context.Service<
                 return yield* authenticateDeviceCapability.execute(input);
               }),
           );
-          return result.kind === 'authenticated'
-            ? { deviceId: result.deviceId }
-            : undefined;
         }),
       };
     }),

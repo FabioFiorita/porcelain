@@ -50,6 +50,7 @@ export const pairingPlatform: AccessPlatformValue = {
 };
 import { type Remote } from '@porcelain/client/access/rules';
 import { REQUEST_TIMEOUT_MS } from '@/config/limits';
+import { browserAccess } from '@/shared/api/browser-access';
 import { browserTransport } from '@/shared/api/transport';
 import type { Transport } from '@porcelain/client/transport';
 import {
@@ -148,6 +149,8 @@ function localConnection({ inventory, principal }: BrowserSession): Connection {
     liveUpdates: sameOriginLiveUpdates(
       statusActivity,
       recordConnectionDiagnostic(inventory.environmentId),
+      () =>
+        browserAccess.pipe(Effect.map((access) => access.kind === 'paired')),
     ),
   });
   connection.atoms.addGlobalLayer(

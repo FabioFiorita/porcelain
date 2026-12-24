@@ -143,6 +143,12 @@ test('a revoked browser session cannot regain access through its used link', asy
       exact: true,
     }),
   ).toBeVisible();
+  await expect(
+    page.getByText(
+      'Access for this device was revoked. Pair it again to continue.',
+      { exact: true },
+    ),
+  ).toBeVisible();
   await app.open(link);
   await expect(
     page.getByText('This pairing link is not usable. Ask for a new one.', {

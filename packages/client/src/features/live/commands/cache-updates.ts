@@ -13,7 +13,6 @@ function noticeReadSurfaces(notice: LiveNotice) {
   if (
     notice.type === 'ready' ||
     notice.type === 'subscribed' ||
-    notice.type === 'heartbeat' ||
     notice.type === 'git-action'
   )
     return undefined;

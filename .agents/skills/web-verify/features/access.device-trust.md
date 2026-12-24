@@ -52,7 +52,7 @@ Automated coverage: `access-device-trust.desktop.e2e.ts`, `access-ways-in-permis
 
 ## Gotchas
 
-- Both shells expose the device controls on This computer, but only host-authorized browsers see administration. Trust switches work without a way in; link creation instead shows “Turn on a way in under Computers → This computer → Ways in to pair a phone or another computer.”
+- Both shells expose the device controls on This computer, but only host-authorized browsers see administration. Trust switches work without a way in; link creation instead shows “Turn on a way in above to pair a device.”
 - Run before access.share, which revokes Development setup. Local network/trust changes persist; reset or restart before other maps. Wait for each switch request before toggling again.
 
 ## Remote management and new pairing defaults

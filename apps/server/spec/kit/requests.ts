@@ -145,7 +145,7 @@ export async function pairBrowser(
     headers: { ...headers, 'x-porcelain-browser': '1' },
     body: { code, platform: 'Browser' },
   });
-  const cookie = /porcelain_device=[^;]+/.exec(
+  const cookie = /porcelain_device_[^=;]+=[^;]+/.exec(
     paired.headers['set-cookie'] ?? '',
   )?.[0];
   if (!cookie) throw new Error('Browser pairing set no device cookie');

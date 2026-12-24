@@ -23,7 +23,7 @@ Read the affected schema in `packages/contracts/src/<area>/` first. Encode path 
 
 - HTTP requests use the card's HTTP Origin. Check status, content type and resulting state because a 200 can contain the SPA. Use the fixture bearer for paired calls or the paired cookie in browsers. Mint a fresh link with the printed `pairing-link` command.
 - Owner routes `/access` and `/pairings` use only `ownerSocketPath` without a bearer.
-- For live RPC use the WebSocket Origin and fixture bearer. Browsers exchange the cookie for a short-lived single-use ticket at `POST /api/live/tickets`. Send the card's notices and follow requests, acknowledge every chunk including heartbeats, check the follow Exit and wait for subscribed before mutation. Bound waits and close in `finally`.
+- For live RPC use the WebSocket Origin and fixture bearer. Browsers exchange the cookie for a short-lived single-use ticket at `POST /api/live/tickets`. Send the card's notices and follow requests, acknowledge every chunk, check the follow Exit and wait for subscribed before mutation. Bound waits and close in `finally`.
 
 Run Git and filesystem changes in `fixtures.repositoryPath`. Use `ids`, `server project`, `server reviewed-files`, `server devices` and `server receipt <id>` for typed readbacks.
 
