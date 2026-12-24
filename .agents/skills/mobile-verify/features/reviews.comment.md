@@ -48,4 +48,5 @@ Preconditions: [reviews.walkthrough-page](reviews.walkthrough-page.md) after `$C
 - Unsaved text, a new comment or an edit, survives swipe-down, Close, Back and closing the app. Discard, shown only while there is some, is what throws it away. Tap the note, or comment on the same lines again, to go on.
 
 - The anchor title for steps is the plain step title, the same text the web uses, so drafts match across clients.
+- On Android, a view inside a closing sheet must not change its place among the native views: a `View` that turns see-through or stops being so, as a pressed button does, moves its children, and a sheet that closes in the same moment crashes with "The specified child already has a parent". Give such a `View` `collapsable={false}`. To check it, start the app fresh, save a first comment on a line and see the draft appear; it failed about two times in three before the shared button had it.
 - A malformed link shows "This comment link is invalid." rather than opening an empty composer.
