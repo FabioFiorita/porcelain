@@ -23,47 +23,20 @@ The disposable server fakes the network:
 - The tailnet's local listener on port `41000`.
 - A tunnel probe that answers for any hostname, except one with an `invalid` label (nothing answers) or one ending `.test` (another server answers).
 
-1. Navigate to `/settings/computers/this-computer#ways-in`
-   Expect:
-   - breadcrumb "This computer" and legend "Ways in"; switch "Local network" not checked.
-   - note "Local network warning" reading "Not encrypted" and "Anyone on the same network can read what Porcelain shows and the device credentials it sends. For an encrypted connection, use Tailscale."
-   - the text "Turning it on listens on 192.168.1.0/24 on eth0 only, and pauses on any other network."
-   - switches "Tailscale" and "Cloudflare tunnel" disabled.
-2. Click switch named `Local network`
-   Expect:
-   - switch "Local network" checked; badge "On".
-   - the text `http://192.168.1.20:<port>` with a button "Copy http://192.168.1.20:<port>".
-   - the text "Listening on 192.168.1.0/24 on eth0 only."
-   - switch "Tailscale" still disabled.
-3. Click button `Set up Tailscale`, then fill textbox `Tailscale name` with 'Porcelain.Tail0000.ts.net'
-   Expect: button "Save name" enabled.
-4. Click button `Save name`
-   Expect:
-   - switch "Tailscale" checked.
-   - the text "https://porcelain.tail0000.ts.net".
-   - the command text "tailscale serve --bg --https=443 http://127.0.0.1:41000" with a button "Copy the tailscale serve command".
-5. Click button `Set up Cloudflare tunnel`, then fill textbox `Public hostname` with 'https://Porcelain.Example.com/'
-   Expect: button "Save hostname" enabled; switch "Cloudflare tunnel" still disabled.
-6. Click button `Save hostname`
-   Expect: switch "Cloudflare tunnel" checked; the text "https://porcelain.example.com".
-7. Fill textbox `Public hostname` with 'porcelain.invalid'
-   Expect: button "Save hostname" enabled.
-8. Click button `Save hostname`
+`access-remote-access.test.tsx` turns on the local network, saves the Tailscale name and the tunnel hostname, then turns the local network off, checking each address, warning and the server's stored routes.
+
+Not in the test:
+
+1. With the tunnel on, fill textbox `Public hostname` with 'porcelain.invalid' and click button `Save hostname`
    Expect: badge "Failed"; the text "Nothing answered at this hostname. Check that cloudflared is running and routes it here."; button "Check again".
-9. Fill textbox `Public hostname` with 'porcelain.example.com'
-   Expect: button "Save hostname" enabled.
-10. Click button `Save hostname`
-    Expect: badge "On" and the text "https://porcelain.example.com" again; no button "Check again".
-11. Click switch named `Local network`
-    Expect: switch "Local network" not checked; no text `http://192.168.1.20:<port>`; the "Turning it on listens on 192.168.1.0/24 …" note again.
-12. Navigate to `/settings/computers/this-computer#ways-in`
-    Expect: after the reload, "Local network" not checked, "Tailscale" and "Cloudflare tunnel" checked, buttons "Tailscale setup" and "Cloudflare tunnel setup" collapsed; clicking `Tailscale setup` shows textbox "Tailscale name" holding "porcelain.tail0000.ts.net".
+2. Save 'porcelain.example.com' again
+   Expect: badge "On" and the text "https://porcelain.example.com"; no button "Check again".
+3. Reload `/settings/computers/this-computer#ways-in`
+   Expect: the switches keep their state; buttons "Tailscale setup" and "Cloudflare tunnel setup" are collapsed; clicking `Tailscale setup` shows textbox "Tailscale name" holding the saved name.
 
 ### Observable proof
 
 Reload/read `GET /api/remote-access`: switches/hostnames persist; each PATCH answers 200. Drive failure/recovery separately; those branches have no named automated test.
-
-Automated coverage: `access-remote-access.test.tsx`.
 
 ## Gotchas
 

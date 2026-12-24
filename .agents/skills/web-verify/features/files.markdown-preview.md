@@ -13,33 +13,15 @@ Preconditions: [surface baseline](README.md).
 
 ### Setup
 
-The sample `README.md` ("# Sample repository\n\nA change to review.\n", modified) serves scenario 1. For scenario 2, a Markdown file over 1 MiB limit = 1048576 bytes:
+The sample `README.md` ("# Sample repository\n\nA change to review.\n", modified) serves the Reader journey. The refusal needs a Markdown file over the 1 MiB limit (1048576 bytes):
 
 ```sh
 { printf '# Large\n\n'; yes 'A long line of notes.' | head -c 1100000; } > "$REPO/large.md"
 ```
 
-### 1. A Markdown file reads as formatted text and switches to its source
+`files-markdown-preview.test.tsx` opens README.md in Reader, switches to Source and checks that nothing was written, then opens `large.md` and reads the message. It does not cover media.
 
-1. Navigate to `/`, click button `Side panel`, click tab `Files`
-   Expect: treeitem "README.md".
-2. Right-click treeitem `README.md`, then click menuitem `Open file`
-   Expect: the sheet closes; tab "README.md" selected; tab "Reader" selected; heading "Sample repository" (level 1) and paragraph "A change to review.".
-3. Click tab `Source`
-   Expect: tab "Source" selected; the code shows "# Sample repository"; heading "Sample repository" is gone.
-4. Disk: `cat "$REPO/README.md"`
-   Expect: exactly `# Sample repository`, a blank line, `A change to review.` (switching views wrote nothing; Inspect HTTP traffic shows no `POST .../files`).
-
-### 2. A Markdown file too large to read as text is not shown and says why
-
-1. Click button `Side panel`, then right-click treeitem named `large.md`
-   Expect: menuitem "Open file".
-2. Click menuitem `Open file`
-   Expect: tab "large.md" selected; heading "large.md"; the one line "This file is too large to display as text."; no tabs "Reader"/"Source" and no button "Edit".
-3. Inspect HTTP traffic
-   Expect: `GET /api/worktrees/<id>/text?path=large.md` answered 422.
-
-### 3. A repository video plays and seeks
+### A repository video plays and seeks
 
 1. Add a Markdown file that references a repository image and a video larger than 10 MiB. Open it in Reader from Files.
    Expect: the image renders, and the video starts and seeks to a position beyond the initially loaded buffer.
@@ -49,8 +31,6 @@ The sample `README.md` ("# Sample repository\n\nA change to review.\n", modified
 ### Observable proof
 
 Reader/source show the same unchanged disk content; the oversize notice corresponds to 422. Retain the media requests and the successful seek position for the large-video case.
-
-Automated coverage: `files-markdown-preview.test.tsx`.
 
 ## Gotchas
 

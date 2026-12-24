@@ -31,13 +31,11 @@ git -C "$REPO" log -1 --format='%s %p'
 
 The last line prints `Merge branch 'topic'` and two parent ids.
 
-1. Click button `Side panel`
-   Expect: dialog "Worktree review" with tabs "Files", "Changes", "History".
-2. Click tab `History`
-   Look for, in the snapshot of the sheet:
-   - four row buttons, the merge first (the two commits made in the same second may come in either order, a live run showed "Add the topic notes" above "Describe every step…"): one starting "Merge commit Merge branch 'topic'" that holds img "Merge commit" and the chip "main"; one starting "Describe every step the reviewer takes before approving the change" with that whole subject as text and no img "Merge commit"; one starting "Add the topic notes" with the chip "topic"; one starting "Initial commit";
-   - each row's name goes on with the 7-character id, "Porcelain Development" and the age;
-   - region "Branch" naming the branch above the list; list "Commits"; no list "Commit graph"; text "Start of history." after the last row; button "Open graph" at the bottom of the panel.
+`history-list.test.tsx` checks the graph line, the merge icon, ref chips at narrow width, a live commit and Open graph. Not in the test:
+
+- Each row's name goes on with the 7-character id, the author and the age.
+- "Start of history." follows the last row, and region "Branch" names the branch above the list.
+- The two commits made in the same second may come in either order.
 
 ### Ref identity and colliding names
 
@@ -50,8 +48,6 @@ The last line prints `Merge branch 'topic'` and two parent ids.
 
 Compare four subjects/order/short IDs/ref chips with `git -C "$REPO" log --format="%h %s %D" --decorate-refs="refs/*"`.
 
-Automated coverage: `history-list.test.tsx`.
-
 ### Older pages and return
 
 Load more than one page, select an older commit, switch to Files and back to History. The same loaded depth, selected OID and reading offset remain. A refresh rereads current data to the remembered depth rather than retaining hidden live reads. Compare the complete loaded OID order with Git and verify the graph prefix keeps its row and lane identity as older pages append. A rewritten continuation explicitly resets the list; shallow and wide boundaries remain distinct from the real start.
@@ -60,12 +56,9 @@ Load more than one page, select an older commit, switch to Files and back to His
 
 The list draws only the rows near the view, so browser find-in-page misses most commits; the searchbox "Search commits" above the list is the way to find one. It matches the subject or author name anywhere and the commit id from its start, ignoring case and surrounding spaces, across the loaded commits. While it has text, the list is flat (no graph lines), "Uncommitted changes" is hidden and scrolling no longer loads older pages.
 
-1. With at least two commits and an uncommitted file, type part of one subject. Expect only that row, no "Uncommitted changes".
-2. Type a 7-character id in capitals. Expect only that commit.
-3. Type text no commit has. In a short history expect the line "No commits match."; with older pages left expect "No matches in the latest N commits." (N is what is loaded) and button "Search older commits", which reads up to ten more pages and stops at the first new match or the start of history.
-4. Press Escape (or the searchbox's clear button). Expect the full graph, "Uncommitted changes" and the saved reading position back.
+`history-search.test.tsx` searches by subject and by a short id in capitals, finds nothing and presses Escape. Not in the test: with older pages left, text no commit has reads "No matches in the latest N commits." (N is what is loaded) with button "Search older commits", which reads up to ten more pages and stops at the first new match or the start of history.
 
-Automated coverage: `history-search.test.tsx`, `search.spec.ts`, `search-older-commits.spec.ts`. Open graph shows the whole graph without the search.
+`search.spec.ts` and `search-older-commits.spec.ts` cover the matching rules. Open graph shows the whole graph without the search.
 
 ## Gotchas
 
@@ -76,8 +69,6 @@ Automated coverage: `history-search.test.tsx`, `search.spec.ts`, `search-older-c
 
 On a fresh desktop profile the right panel starts open, on Changes when there are changes and on Files when there are none. Hide it with the rail toggle or Alt+Shift+R, change worktrees, enter Settings and return with Escape, then reload: it stays closed. Show it and repeat: it stays open, including saved-review document workspaces. At 414 px it stays an explicitly opened Review sheet; dismissing that sheet does not change the desktop preference.
 
-With two commits, click the newest row in the docked History list. Its document opens while focus stays on the row. Down selects and focuses the next commit; Up returns to the previous one. Neither end wraps. Alt+Left/Right still steps document tabs. Opening to the side deliberately focuses the destination pane. At phone width selecting a commit closes the sheet and focuses its document tab.
-
-Regressions: `history-keyboard.test.tsx`, `review-panel-preference.test.tsx`.
+`history-keyboard.test.tsx` walks the docked list with the arrows and steps document tabs with Alt+Left/Right. Not in the test: opening to the side deliberately focuses the destination pane. At phone width selecting a commit closes the sheet and focuses its document tab.
 
 History starts with the branch, upstream and ahead/behind count when available. The collapsed panel remains scrollable with a long commit list, and Open graph reaches the full graph. In the worktree Change Summary, Recent commits provides another entry to a commit or the graph.

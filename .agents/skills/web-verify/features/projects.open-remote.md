@@ -32,36 +32,18 @@ Required instance mode: `--desktop`.
    git -C "$REPO/../here" -c user.name=Verify -c user.email=verify@example.invalid commit -q -m "Initial commit"
    ```
 
-### Case 1: open a project on the remote computer
+`projects-open-remote.desktop.e2e.ts` opens a project on the remote computer and one on this computer from the Open project menu, and checks both servers, the addresses and the navigator. Not in the test:
 
-1. Navigate to `/`, then click button `Toggle Sidebar`
-   Expect: the navigator header says Porcelain without a computer name. The former per-computer Settings shortcut buttons are absent; Settings → Computers owns those details. Each scoped project header has static project/computer text, a labelled Project actions ellipsis, and a separate rightmost Collapse/Expand button. There is no footer Manage projects button.
-2. Click button `Open project`
-   Expect: menu "Open project" with group "Open project on" holding menuitems "This computer" and "Remote journey computer".
-3. Click menuitem `Remote journey computer`
-   Expect: dialog "Open project" with text "Browse for a repository on Remote journey computer."; the breadcrumb (navigation "Folder path") ends in the remote's project home `porcelain-dev-…`; folder buttons "elsewhere", "home", "repository", "state", "web" (the remote's disk; no "here").
-4. Click button `elsewhere`
-   Expect: text "Every worktree appears in the sidebar."; button "Open elsewhere" enabled.
-5. Click button `Open elsewhere`
-   Expect: the dialog is gone; URL `/remotes/<remote environmentId>/<projectId>/<worktreeId>`; title "Walkthrough — elsewhere · Remote journey computer"; at phone width the sidebar sheet has closed on the new review. Click `Toggle Sidebar`: group "Remote journey computer" holds project button "elsewhere" and group "This computer" does not.
-6. Inspect HTTP traffic
-   Expect: `POST /api/projects` sent to the remote's address (`127.0.0.1:<remote port>`) with status 200; none to this computer's web address.
-
-### Case 2: This computer still opens here
-
-7. Click button `Open project`, then click menuitem `This computer`
-   Expect: dialog "Open project" with text "Browse for a repository on the Porcelain server."; folder button "here" (this computer's disk; no "elsewhere").
-8. Click button `here`, then click button `Open here`
-   Expect: the dialog is gone; URL `/<projectId>/<worktreeId>` (no `/remotes/`); title "Walkthrough — here"; group "This computer" holds project button "here", and group "Remote journey computer" still holds "elsewhere".
+1. The folder dialog lists the disk of the computer you chose: "elsewhere" only on the remote, "here" only on this computer.
+2. Inspect HTTP traffic: `POST /api/projects` goes to the remote's address (`127.0.0.1:<remote port>`), none to this computer's.
+3. Tab titles: "Walkthrough — elsewhere · Remote journey computer" on the remote, "Walkthrough — here" on this computer.
 
 ### Observable proof
 
 Reload navigator: here belongs only to This computer, elsewhere only to Remote journey computer; registration POST went to the remote.
 
-Automated coverage: `projects-open-remote.desktop.e2e.ts`.
-
 ## Gotchas
 
 - The picker lists child folders and keeps Open repository disabled when Git cannot inspect the current folder’s `.git` marker.
 - Requires --desktop for views without native picker/bridge; remotes persist in this browser. Remote fixture names are Remote journey computer and remote-sample.
-- Navigator sheet stays open after Open repository. Remote menuitem uses the computer name only while online.
+- Remote menuitem uses the computer name only while online.

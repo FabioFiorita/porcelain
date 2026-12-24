@@ -18,24 +18,13 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add a long file"
 sed -i 's/^line 20$/twenty/; s/^line 40$/forty/' "$REPO/long.txt"
 ```
 
-1. Navigate to `/`, open the side panel, tab `Changes`, and open long.txt
-   Expect: text "twenty" and "forty"; no text "line 30"; text "13 unmodified lines".
-2. Click text `13 unmodified lines`
-   Expect: text "line 30" between the two changes.
-3. On disk: `sed -i 's/^line 25$/twenty-five/' "$REPO/long.txt"`
-   Expect: text "twenty-five"; "line 30" still visible.
-4. Click line number 30, press `C`, write a comment and press `Comment`
-   Expect: the comments list shows it on long.txt line 30, not marked outdated.
-5. Click line number 40, then `Discard line 40 of long.txt` and confirm
-   Expect: on disk line 40 reads "line 40" again and lines 20 and 25 keep their changes.
+`changes-open-hidden-lines.test.tsx` opens the gap, rewrites the file while it is open, comments on line 30 and discards line 40. It also checks that a file that changed since its diff was read does not open with newer lines. `files-read-file-version.integration.ts` covers the server read.
 
-Repeat step 2 in a commit and in a branch.
+Not in the tests: open a gap in a commit and in a branch too.
 
 ### Observable proof
 
-Opening the gap sends one `GET /api/worktrees/<worktreeId>/file-version` for each side with status 200. Disk agrees with step 5.
-
-Automated coverage: `changes-open-hidden-lines.test.tsx`, `files-read-file-version.integration.ts`.
+Opening the gap sends one `GET /api/worktrees/<worktreeId>/file-version` for each side with status 200. After discarding line 40, `git -C "$REPO" diff` still shows line 20 changed.
 
 ## Gotchas
 

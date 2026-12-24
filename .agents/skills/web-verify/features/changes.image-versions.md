@@ -19,18 +19,13 @@ cp "$ONE" "$REPO/logo.png"; git -C "$REPO" add logo.png && git -C "$REPO" commit
 cp "$TWO" "$REPO/logo.png"
 ```
 
-1. Navigate to `/`, open the side panel and click `All changes`
-   Expect: images "Before: logo.png" and "After: logo.png" that differ.
-2. On disk: `git -C "$REPO" commit -am "Change the logo"`, then open that commit from History
-   Expect: the same two images.
-3. On disk: `git -C "$REPO" rm logo.png`, then open `All changes`
-   Expect: only "Before: logo.png".
+`changes-image-versions.test.tsx` compares an SVG before and after, uncommitted and in its commit. `files-read-file-asset.integration.ts` covers the server read.
+
+Not in the tests: the PNG files above, and a deleted image (`git -C "$REPO" rm logo.png`), which shows only "Before: logo.png" in `All changes`.
 
 ### Observable proof
 
 Before sends `GET /api/worktrees/<worktreeId>/asset` with an `objectId`, answered 200; its bytes equal `git -C "$REPO" show <objectId>`.
-
-Automated coverage: `changes-image-versions.test.tsx`, `files-read-file-asset.integration.ts`.
 
 ## Gotchas
 

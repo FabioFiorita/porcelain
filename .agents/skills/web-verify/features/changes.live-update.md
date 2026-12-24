@@ -15,45 +15,7 @@ Preconditions: [surface baseline](README.md).
 
 None before a full page load: every disk write below happens while the page is open, after the step that shows the old state. Never a full page load between the write and the check, or the reload hides what is under test.
 
-### 1. An open file rewritten on disk shows the new text
-
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository".
-2. Click button `Side panel`
-   Expect: tabs "Files", "Changes" [selected], "History".
-3. Click tab `Files`
-   Expect: treeitem "README.md".
-4. Right-click treeitem `README.md`
-   Expect: menu with menuitems "Open diff" and "Open file".
-5. Click menuitem `Open file`
-   Expect: the sheet closes; title "README.md — repository"; the URL contains `entry=file%3AREADME.md`; text "A change to review.".
-6. Click tab `Source`
-   Expect: tab "Source" [selected]; text "A change to review.".
-7. On disk: `printf '# Sample repository\n\nRewritten by another writer while the page is open.\n' > "$REPO/README.md"`
-8. Inspect the accessibility tree
-   Expect: text "Rewritten by another writer while the page is open."; no "A change to review."; tab "Source" still [selected]; the URL unchanged.
-
-### 2. A file created on disk appears in the tree and the change list
-
-1. Click button `Side panel`
-   Expect: the sheet opens again (opening README.md in part 1 closed it).
-2. Click tab `Files`
-   Expect: tab "Files" [selected]; treeitem "README.md"; no treeitem "live-note.md".
-3. On disk: `printf 'Written by another writer.\n' > "$REPO/live-note.md"`
-4. Inspect the accessibility tree
-   Expect: treeitem "live-note.md"; tab "Files" still [selected].
-5. Click tab `Changes`
-   Expect: button "live-note.md · untracked".
-
-### 3. A file removed from disk leaves the change list and the tree
-
-Continuing with the sheet open on tab "Changes" and "live-note.md · untracked" listed:
-
-1. On disk: `rm "$REPO/live-note.md"`
-2. Inspect the accessibility tree
-   Expect: no button "live-note.md · untracked"; a button whose name starts "README.md · " is still listed.
-3. Click tab `Files`
-   Expect: treeitem "README.md"; no treeitem "live-note.md".
+`changes-live-update.test.tsx` rewrites an open file, creates one and removes one on disk, and checks the text, the tree and the change list without a reload. `files-disk-refresh.test.tsx` covers split panes and the editor.
 
 ### Observable proof
 
@@ -66,8 +28,6 @@ With an unsaved edit in one pane, repeat the disk update. The other pane shows t
 Edit the open file, save it with Done, and rewrite it on disk as soon as Edit returns. The view shows the rewritten text, not the saved one: the save never hides a later outside change.
 
 Edit the open file, save it with `Ctrl+S` and wait for status "Saved", then rewrite it on disk with the editor still open. The editor shows the rewritten text and status "Saves as you pause", including when the outside writer restores the text originally opened before the save. Done shows the rewritten text, Edit opens on it again, and a further edit saves with Done without the conflict alert.
-
-Automated coverage: `changes-live-update.test.tsx`, `files-disk-refresh.test.tsx`.
 
 ## Gotchas
 

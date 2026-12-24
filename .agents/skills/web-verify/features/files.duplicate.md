@@ -20,32 +20,16 @@ Before a full page load:
 printf 'Notes to copy\n' > "$REPO/notes.md"
 ```
 
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository".
-2. Click button `Side panel`
-   Expect: dialog "Worktree review".
-3. Click tab `Files`
-   Expect: tab "Files" [selected], with treeitem "notes.md" and treeitem "README.md" in the tree of region "All files".
-4. Right-click treeitem `notes.md`
-   Expect: a menu with menuitems "Rename", "Duplicate", "Open diff", "Open file", "Show timeline", "Pin file", "Hide file", "Copy relative path", "Copy full path", "Move to trash".
-5. Click menuitem `Duplicate`
-   Expect: dialog "Worktree review" is gone; heading "notes copy.md" [level=1]; title "notes copy.md — repository".
-   Disk: `cat "$REPO/notes copy.md"` prints `Notes to copy`, and `cat "$REPO/notes.md"` still prints `Notes to copy`.
-6. Click button `Side panel`
-   Expect: dialog "Worktree review" with tab "Files" selected and treeitem "notes copy.md" (selected) in the tree.
-7. Press `ControlOrMeta+d`
-   Expect: the dialog is gone; title "notes copy copy.md — repository"; heading "notes copy copy.md" [level=1].
-   Disk: `ls "$REPO"` lists `notes copy copy.md`.
-8. Inspect HTTP traffic
-   Expect: two `POST /api/worktrees/<worktreeId>/files` requests with a 2xx status.
+`files-duplicate.test.tsx` duplicates notes.md from its menu, then the open copy with Mod+D, and reads every copy.
 
-9. Press `ControlOrMeta+/` to open Keyboard shortcuts. Expect: the Ctrl+D row says "Duplicate the open file (Files panel open)". Close with Escape.
+Not in the test:
+
+- At phone width the review sheet closes when a copy opens. Reopen it before `ControlOrMeta+d`.
+- `ControlOrMeta+/` opens Keyboard shortcuts, where the Ctrl+D row says "Duplicate the open file (Files panel open)".
 
 ### Observable proof
 
 Read all copies and original independently: copies retain original text and each newly opened copy sets the title.
-
-Automated coverage: `files-duplicate.test.tsx`.
 
 ## Gotchas
 

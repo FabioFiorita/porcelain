@@ -30,16 +30,9 @@ git -C "$REPO" log -1 --format='%s %p'
 
 The last line prints `Merge branch 'topic'` and two parent ids. ("Add the topic notes" also carries the README change, which the switch took along.)
 
-1. Click button `Side panel`
-   Expect: dialog "Worktree review".
-2. Click tab `History`
-   Expect: four rows, the first starting "Merge commit Merge branch 'topic'", and button "Open graph".
-3. Click button `Open graph`
-   Expect: the sheet closes; tab starting "Graph" selected in tablist "Open documents"; title "Commit graph — repository"; URL has `entry=graph`; list "Commit graph" whose first button starts "Merge commit Merge branch 'topic'" and holds img "Merge commit"; the row starting "Add the topic notes" carries the chip "topic". The lanes are an `aria-hidden` SVG (test id `history-graph`): check them in a screenshot, two lanes joining at the merge dot.
-4. Navigate to `<path and query of the URL from step 3>`
-   Expect: after the reload, tab "Graph" is still selected and list "Commit graph" shows again.
-5. Click button `/^Merge commit ?Merge branch 'topic'/`
-   Expect: heading starting "Merge branch 'topic'"; tab "Graph" no longer selected (a commit tab named by the 7-character id and subject is); title "<7-character id> — repository"; the toolbar shows tabs "1st parent <id>" and "2nd parent <id>".
+`history-graph.e2e.ts` opens the graph, reloads it, opens the merge commit, and follows shared merge parents through the lanes of History and Graph. `history-return.test.tsx` covers the selection and reading position on return.
+
+Not in the tests: check the two lanes joining at the merge dot in a screenshot, because they are an `aria-hidden` SVG (test id `history-graph`). The merge commit's toolbar shows tabs "1st parent <id>" and "2nd parent <id>".
 
 ### Ref identity and colliding names
 
@@ -55,8 +48,6 @@ Create topic work from the initial commit, then a commit on main. Merge main int
 ### Observable proof
 
 Reload full URL: Graph remains selected; opening merge records files GET/200.
-
-Automated coverage: `history-graph.e2e.ts`.
 
 ## Gotchas
 

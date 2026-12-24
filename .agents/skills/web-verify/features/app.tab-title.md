@@ -22,38 +22,17 @@ The exact strings, with `P` = project name ("repository" in the disposable insta
 - Settings: `Settings — Porcelain`, whatever the project or computer name
 - no worktree selected (empty workspace), the pairing page and the initial HTML: `Porcelain`
 
-### Setup
+`app-tab-title.e2e.ts` follows the Walkthrough, a file and a new commit, and checks that the selected side panel tab survives a reload. The computer-name suffix is in `access-environment-name.desktop.e2e.ts`.
 
-None before step 1. Step 5 commits on disk; do it only after step 4, because "Open file" exists only for a file with uncommitted changes.
-
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository".
-2. Click button `Side panel`
-   Expect: the review sheet with tabs in order "Files", "Changes", "History" and "Changes" selected (because the fixture has an uncommitted change). The open Walkthrough document keeps title "Walkthrough — repository". Use `Alt+1` to select Files, reload and reopen the sheet to confirm that explicit selection is restored and treeitem "README.md" is shown.
-3. Right-click treeitem `README.md`
-   Expect: menu with menuitems "Open diff" and "Open file".
-4. Click menuitem `Open file`
-   Expect: the sheet closes; a document tab for README.md is selected; title "README.md — repository".
-5. On disk: `git -C "$REPO" add -A && git -C "$REPO" commit -qm "Name the tab after the commit" && git -C "$REPO" rev-parse --short=7 HEAD`
-   Expect: a 7-character oid printed; call it `OID`.
-6. Click button `Side panel`, then click tab `History`
-   Expect: a button whose name starts with "Name the tab after the commit" above one starting with "Initial commit" (allow a moment for the watcher; inspect the accessibility tree until it shows).
-7. Click button `/^Name the tab after the commit/`
-   Expect: title "`OID` — repository".
-8. Click button `Toggle Sidebar`, then click button `Settings`
-   Expect: URL `/settings/general`; title "Settings — Porcelain".
-9. Click button `Close` in dialog "Settings"
-   Expect: title "`OID` — repository" again.
+Not in the tests: returning from Settings to an open commit brings back that commit's title.
 
 ### Observable proof
 
 Reload the complete current path/query after each title state: title persists with its selected document.
 
-Automated coverage: `app-tab-title.e2e.ts`.
-
 ## Gotchas
 
 - Order matters: after the commit README.md has no changes, so its tree menu offers "Open" instead of "Open file".
 - The separator is an em dash with spaces (`—`), and the computer-name suffix uses `·`.
-- Switching the sidebar surface does not change the title while a file or commit document is selected (step 6 keeps "README.md — repository"); with the Walkthrough selected the title stays `Walkthrough — P`. With no document open the title follows the surface, defaulting to `Files — P`.
+- Switching the sidebar surface does not change the title while a file or commit document is selected (opening History over README.md keeps "README.md — repository"); with the Walkthrough selected the title stays `Walkthrough — P`. With no document open the title follows the surface, defaulting to `Files — P`.
 - In an instance where another feature committed, renamed the project or gave this computer a custom name, the strings change accordingly (` · <name>` suffix on workspace titles).

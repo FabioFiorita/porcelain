@@ -32,12 +32,7 @@ printf 'binary\000content\n' > "$REPO/data.bin"
 
 ### 2. A binary file opened from the file tree is not shown as text and says why
 
-1. Click button `Side panel`, then right-click treeitem named `data.bin`
-   Expect: menuitems "Open diff" and "Open file".
-2. Click menuitem `Open file`
-   Expect: tab "data.bin" selected; heading "data.bin"; the one line "This file is binary or uses an unsupported text encoding."; no button "Edit".
-3. Inspect HTTP traffic
-   Expect: `GET /api/worktrees/<id>/text?path=data.bin` answered 422.
+`files-image-preview.test.tsx` opens `data.bin` from its menu and reads the message. It does not open an image, a recording or a symlink.
 
 ### 3. A recording plays
 
@@ -52,8 +47,6 @@ printf 'binary\000content\n' > "$REPO/data.bin"
 ### Observable proof
 
 Capture SVG/PNG images and 200 asset reads; the binary notice corresponds to 422 text response.
-
-Automated coverage: `files-image-preview.test.tsx`.
 
 ## Gotchas
 

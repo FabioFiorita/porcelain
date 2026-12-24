@@ -16,20 +16,11 @@ Preconditions: [surface baseline](README.md).
 printf 'Notes to review\n' > "$REPO/NOTES.md"
 ```
 
-1. Navigate to `/?entry=all-changes`
-   Expect: heading "2 uncommitted changes" and progress "0 of 2 files reviewed". Open File review actions to see button "Mark all 2 files reviewed" (text "Mark all reviewed"), buttons "Mark README.md as reviewed" and "Mark NOTES.md as reviewed".
-2. Click button `Mark all 2 files reviewed`
-   Expect: button "Unmark all" enabled; status "Marked 2 files."; buttons "Unmark README.md as unreviewed" and "Unmark NOTES.md as unreviewed"; both diffs fold (buttons "Expand README.md", "Expand NOTES.md"). `$C server reviewed-files` lists NOTES.md and README.md with their fingerprints.
-   Proof before continuing: reload now, then reopen File review actions: Unmark all and both fingerprints persist. `$C server reviewed-files` after each mark holds both fingerprints; after step 5 it holds none and the reload must show Mark all 2 files reviewed. Bulk PUT/DELETE answer 200.
+`reviews-mark-all.test.tsx` marks both files, changes one on disk, marks it again and unmarks all, reading the server each time. Not in the test:
 
-3. On disk: `printf 'Notes changed after the review\n' > "$REPO/NOTES.md"`, then wait for button `Mark all 1 file reviewed`
-   Expect: button "Mark all 1 file reviewed" enabled; button "Mark changed NOTES.md as reviewed" with the badge text "Changed since reviewed"; README.md still "Unmark README.md as unreviewed".
-4. Click button `Mark all 1 file reviewed`
-   Expect: button "Unmark all" enabled; status "Marked 1 file. Skipped 1." (README.md was already reviewed); "Unmark NOTES.md as unreviewed".
-5. Click button `Unmark all`
-   Expect: button "Mark all 2 files reviewed" enabled; "Mark README.md as reviewed" and "Mark NOTES.md as reviewed". `$C server reviewed-files` shows `"marks": []`.
-
-Automated coverage: `reviews-mark-all.test.tsx`.
+1. The heading's progress reads "0 of 2 files reviewed" before marking. Marking folds both diffs (buttons "Expand README.md", "Expand NOTES.md") and announces "Marked 2 files."
+2. Reload after marking: File review actions still offers Unmark all.
+3. After NOTES.md changes on disk, its mark button reads "Mark changed NOTES.md as reviewed" with the badge "Changed since reviewed". Marking all again announces "Marked 1 file. Skipped 1."
 
 ## Gotchas
 

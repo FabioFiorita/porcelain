@@ -21,14 +21,9 @@ for i in $(seq -w 0 204); do printf 'note-%s.md changed\n' "$i" > "$REPO/note-$i
 git -C "$REPO" status --porcelain | wc -l   # prints 205
 ```
 
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository"; text "205 files" (on an instance where an earlier feature left another tab selected, a full reload of `/` reopens that tab; click tab "Walkthrough" first).
-2. Click button `Side panel`
-   Expect: button "All changes"; rows from "note-000.md · unstaged" to "note-204.md · unstaged".
-3. Click button `All changes`
-   Expect: the sheet closes; heading "205 uncommitted changes" in document "All changes"; the URL contains `entry=all-changes`; the file table's first 25 rows and a button "Read 25 more of 205" at the bottom. Click its "note-000.md +1 −1" row to scroll to that diff and read "note-000.md changed" (the first file's new line). Click "Read N more of 205" until it is gone: the table ends with note-204.md; no text "The changes in this document could not be read.".
-4. Inspect HTTP traffic
-   Expect: at least two `POST /api/worktrees/<worktreeId>/changes/diffs` with status 200 after the last Read more click and none with an error status (`[FAILED] net::ERR_ABORTED` lines are requests the page cancelled and sent again, not failures).
+`changes-many-diffs.test.tsx` opens All changes with 205 files, presses Read more to the end and reads the first and last diff.
+
+Not in the test: no diff POST ends with an error status. `[FAILED] net::ERR_ABORTED` lines are requests the page cancelled and sent again, not failures. On an instance where an earlier feature left another tab selected, a full reload of `/` reopens that tab.
 
 ### Loading presentation
 
@@ -37,8 +32,6 @@ Hold the initial change-diff request through the browser harness. No skeleton, p
 ### Observable proof
 
 Visible first diff, the last row, and at least two 200 diff requests after the last Read more account for all 205 files; no failure notice.
-
-Automated coverage: `changes-many-diffs.test.tsx`.
 
 ## Gotchas
 

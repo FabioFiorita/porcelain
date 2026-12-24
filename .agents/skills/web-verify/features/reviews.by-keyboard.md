@@ -15,16 +15,11 @@ A change is read, marked reviewed and commented on without the mouse. Every move
 
 Preconditions: [surface baseline](README.md), at 1280 × 800, with changes in at least two files.
 
-1. Open All changes, then press `j`, then `k`
-   Expect: focus on the group of the second file, then of the first, each with a visible ring.
-2. Press `n`, then `Shift+n`
-   Expect: a line, then two lines highlighted; the hidden status line names them.
-3. Press `c`, type a comment, press `Mod+Enter`
-   Expect: the text field had focus; the comment shows under the last line; focus is back on the file's group.
-4. Press `Alt+2`, then `Tab`
-   Expect: focus on the group "Changes", then on the panel's first control.
+`reviews-by-keyboard.test.tsx` walks files and lines, writes a comment on two lines and returns to the file. Not in the test:
 
-Automated coverage: `reviews-by-keyboard.test.tsx`.
+1. Each focused file group has a visible ring.
+2. Press `Alt+2`, then `Tab`
+   Expect: focus on the group "Changes", then on the panel's first control.
 
 ## Gotchas
 

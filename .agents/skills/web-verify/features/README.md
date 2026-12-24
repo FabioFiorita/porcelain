@@ -22,6 +22,8 @@ Read [web verification](../SKILL.md) for lifecycle, pairing and failure injectio
 
 Each map has one short behavior paragraph, then three sections: How to get to it (user POV), Driving it with the surface harness, and Gotchas. Keep user paths, stable handles, required state, commands and observable proof. `apps/web/features.ts` names each map under its route with its tests, API endpoints and optional desktop shell tag for `pnpm features:check`; it is not evidence that a journey passed.
 
+When a map names a test for a journey, that test is the list of steps: read it for the control names and their order. Do the journey by hand when your change touches it, and check by hand what the map lists as not in the test. In a map, write only what no test does. When you delete a test, move the steps only it had back into the map.
+
 ## Evidence
 
 Use the [shared evidence reference](../../verify-core/evidence.md) for screenshots, readbacks, measurements and gaps.
