@@ -10,7 +10,7 @@ selectors:
   - 'Writing the walkthrough'
   - 'Start'
   - 'Your call'
-  - 'Risk'
+  - 'Data'
   - 'See every changed file'
   - 'Ready to merge'
   - 'Update walkthrough'
@@ -40,7 +40,7 @@ api:
 
 # reviews.walkthrough-page
 
-The Walkthrough tab, the first of the four worktree tabs, lists the steps of the tour a fresh agent wrote about the change: title, one or two sentences, the Merge status with a button to the pull request, "N of M files reviewed" with its bar, then one row per step with its number or a tick, its file count and an amber "Your call" or the concern's name (such as "Risk"). Start, or "Continue with step N", opens the first step with files left. Below sit "N changed files outside these steps", See every changed file, draft comments, earlier questions, Merge, and one line on who wrote it with Update walkthrough and Writing log. Each step is [its own page](reviews.walkthrough-step.md). The wording follows the web map [reviews.walkthrough-page](../../web-verify/features/reviews.walkthrough-page.md).
+The Walkthrough tab, the first of the four worktree tabs, lists the steps of the tour a fresh agent wrote about the change: title, one or two sentences, the Merge status with a button to the pull request, "N of M files reviewed" with its bar, then one row per step with its number or a tick, its file count and an amber "Your call" or the concern's name (such as "Data"). Start, or "Continue with step N", opens the first step with files left. Below sit "N changed files outside these steps", See every changed file, draft comments, earlier questions, Merge, and one line on who wrote it with Update walkthrough and Writing log. Each step is [its own page](reviews.walkthrough-step.md). The wording follows the web map [reviews.walkthrough-page](../../web-verify/features/reviews.walkthrough-page.md).
 
 On tablets with at least 700 units of content width the list stays beside the step; narrower content opens the step as a page, like a phone. Without a current-branch run, every worktree opens on Changes, with Walkthrough one tap away.
 

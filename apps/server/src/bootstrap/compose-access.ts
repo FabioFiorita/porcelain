@@ -31,7 +31,7 @@ import { ReadReviewGitSettingsUseCase } from '../use-cases/access/read-review-gi
 import { SaveReviewGitSettingsUseCase } from '../use-cases/access/save-review-git-settings.ts';
 import { ReadServiceUpdateUseCase } from '../use-cases/access/read-service-update.ts';
 import { StartServiceUpdateUseCase } from '../use-cases/access/start-service-update.ts';
-import { ClearBrowserSessionUseCase } from '../use-cases/access/clear-browser-session.ts';
+import { EndDeviceAccessUseCase } from '../use-cases/access/end-device-access.ts';
 import { FlushDeviceActivityUseCase } from '../use-cases/access/flush-device-activity.ts';
 import { IssueLiveTicketUseCase } from '../use-cases/access/issue-live-ticket.ts';
 import { IssuePairingUseCase } from '../use-cases/access/issue-pairing.ts';
@@ -42,10 +42,8 @@ import { ReadHealthUseCase } from '../use-cases/access/read-health.ts';
 import { ReadSessionUseCase } from '../use-cases/access/read-session.ts';
 import { ReadOwnerStatusUseCase } from '../use-cases/access/read-owner-status.ts';
 import { RedeemPairingUseCase } from '../use-cases/access/redeem-pairing.ts';
-import { RefundPairingAttemptUseCase } from '../use-cases/access/refund-pairing-attempt.ts';
 import { RevokeAccessUseCase } from '../use-cases/access/revoke-access.ts';
 import { SetDeviceTrustUseCase } from '../use-cases/access/set-device-trust.ts';
-import { TakePairingAttemptUseCase } from '../use-cases/access/take-pairing-attempt.ts';
 import {
   type ComposeContext,
   type AccessDependencies,
@@ -81,7 +79,7 @@ export function composeAccess(
     AuthenticateDeviceUseCase.layer,
     IssueLiveTicketUseCase.layer,
     RedeemLiveTicketUseCase.layer,
-    ClearBrowserSessionUseCase.layer,
+    EndDeviceAccessUseCase.layer,
     CheckRequestOriginUseCase.layer,
     IdentifyRequestClientUseCase.layer,
     CheckLocalRequestUseCase.layer,
@@ -103,8 +101,6 @@ export function composeAccess(
     ReadEnvironmentUseCase.layer,
     ReadOwnerStatusUseCase.layer,
     RedeemPairingUseCase.layer,
-    TakePairingAttemptUseCase.layer,
-    RefundPairingAttemptUseCase.layer,
     RevokeAccessUseCase.layer,
     SetDeviceTrustUseCase.layer,
     SetWaysInPermissionUseCase.layer,
@@ -125,7 +121,7 @@ export function composeAccess(
         authenticateDevice: yield* AuthenticateDeviceUseCase,
         issueLiveTicket: yield* IssueLiveTicketUseCase,
         redeemLiveTicket: yield* RedeemLiveTicketUseCase,
-        clearBrowserSession: yield* ClearBrowserSessionUseCase,
+        endDeviceAccess: yield* EndDeviceAccessUseCase,
         checkRequestOrigin: yield* CheckRequestOriginUseCase,
         identifyRequestClient: yield* IdentifyRequestClientUseCase,
         checkLocalRequest: yield* CheckLocalRequestUseCase,
@@ -147,8 +143,6 @@ export function composeAccess(
         readEnvironment: yield* ReadEnvironmentUseCase,
         readOwnerStatus: yield* ReadOwnerStatusUseCase,
         redeemPairing: yield* RedeemPairingUseCase,
-        takePairingAttempt: yield* TakePairingAttemptUseCase,
-        refundPairingAttempt: yield* RefundPairingAttemptUseCase,
         revokeAccess: yield* RevokeAccessUseCase,
         setDeviceTrust: yield* SetDeviceTrustUseCase,
         setWaysInPermission: yield* SetWaysInPermissionUseCase,
@@ -158,7 +152,11 @@ export function composeAccess(
       return {
         ...useCases,
         managedLan,
-        routes: accessRoutes(useCases),
+        routes: accessRoutes(
+          useCases,
+          dependencies.deviceConnections,
+          context.settings.limits.http,
+        ),
       };
     }).pipe(Effect.provideContext(runtime));
   });

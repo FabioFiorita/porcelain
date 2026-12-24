@@ -52,7 +52,10 @@ import {
   type ComparisonRead,
   fileReviewable,
 } from '../rules/comparison-writes';
-import { useSupportingFilesApart } from '@/features/preferences/index';
+import {
+  usePreferences,
+  useSupportingFilesApart,
+} from '@/features/preferences/index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
 export function ReviewCodeDocument({
@@ -91,6 +94,9 @@ export function ReviewCodeDocument({
   toolbar?: (collapseControl: ReactNode) => ReactNode;
 }) {
   const { connection } = context;
+  const { preferences } = usePreferences();
+  const hideWhitespace =
+    focus === undefined && preferences.whitespace === 'hide';
   usePrefetchReviewed(scope, context);
   const quiet = interaction.quiet === true;
   const changes = useHeldWhileHidden(
@@ -124,6 +130,7 @@ export function ReviewCodeDocument({
         return selection ? [selection] : [];
       }),
     ),
+    hideWhitespace,
   );
   const untracked = useTextContents(
     connection,
@@ -215,6 +222,8 @@ export function ReviewCodeDocument({
       const content = patchOf(change);
       if (!content) return [];
       if (content.kind === 'binary') return ['Binary change'];
+      if (content.kind === 'omitted' && content.reason === 'only-whitespace')
+        return [omissionReason(content.reason)];
       if (content.kind === 'omitted')
         return [`Content omitted: ${omissionReason(content.reason)}`];
       return diffEntry(change, content) ? [] : ['No single-file textual patch'];
@@ -258,7 +267,7 @@ export function ReviewCodeDocument({
               ...(note ? { note } : {}),
               current: writes.discard,
               review,
-              ...(change.kind === 'type-changed'
+              ...(hideWhitespace || change.kind === 'type-changed'
                 ? {}
                 : { discardScope: change.scope }),
             },
@@ -460,7 +469,7 @@ function OmittedChanges({
         !column && 'mx-4',
       )}
     >
-      <p className="text-xs font-medium">Non-text content</p>
+      <p className="text-xs font-medium">No text diff</p>
       <ul className="mt-2 flex flex-col gap-2 text-xs text-muted-foreground">
         {changes.map(({ item, reasons, current }) => (
           <li

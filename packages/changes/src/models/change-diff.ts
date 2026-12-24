@@ -10,7 +10,11 @@ export type ChangeDiffContent =
   | { kind: 'metadata-only'; patch: string }
   | {
       kind: 'omitted';
-      reason: 'size-limit' | 'unsupported-encoding' | 'unsupported-submodule';
+      reason:
+        | 'size-limit'
+        | 'only-whitespace'
+        | 'unsupported-encoding'
+        | 'unsupported-submodule';
     };
 
 export type ChangeDiff = {

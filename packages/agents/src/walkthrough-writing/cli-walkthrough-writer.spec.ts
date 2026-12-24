@@ -8,6 +8,7 @@ import {
   mkdir,
 } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, Layer, ManagedRuntime, Schema } from 'effect';
 import { NodeServices } from '@effect/platform-node';
@@ -750,6 +751,64 @@ it('answers by resuming the writer session read-only, with hooks and tools off a
   );
 });
 
+it('keeps what the person told Claude never to read', async ({
+  onTestFinished,
+}) => {
+  const test = await fixture(
+    `${recordCalls} console.log(JSON.stringify({type:'result',result:'Done.'}));`,
+    onTestFinished,
+  );
+  const main = join(test.folder, 'main');
+  for (const folder of [test.folder, main])
+    await mkdir(join(folder, '.claude'), { recursive: true });
+  await writeFile(
+    join(test.folder, '.git'),
+    `gitdir: ${main}/.git/worktrees/linked\n`,
+  );
+  await writeFile(
+    join(main, '.claude/settings.local.json'),
+    JSON.stringify({ permissions: { deny: ['Read(/private/**)'] } }),
+  );
+  await writeFile(
+    join(test.folder, '.claude/settings.json'),
+    JSON.stringify({
+      permissions: {
+        allow: ['Bash'],
+        deny: ['Read(./.env)', 'Read(~/keys/**)'],
+      },
+      hooks: { Stop: [] },
+    }),
+  );
+  await test.answer();
+  const [call] = await calls(test.folder);
+  const args = call?.args ?? [];
+  const settings: unknown = JSON.parse(
+    args[args.indexOf('--settings') + 1] ?? '',
+  );
+  expect(settings).toMatchObject({ disableAllHooks: true });
+  expect(settings).toHaveProperty(
+    'permissions.deny',
+    expect.arrayContaining([
+      'Read(./.env)',
+      `Read(/${homedir()}/keys/**)`,
+      `Read(/${test.folder}/private/**)`,
+    ]),
+  );
+});
+
+it('does not mistake code the agent read for a usage limit', async ({
+  onTestFinished,
+}) => {
+  const test = await fixture(
+    `console.log(JSON.stringify({type:'rate_limit_event'})); console.log(JSON.stringify({type:'user',message:{content:'You hit your usage limit'}})); process.exit(1);`,
+    onTestFinished,
+  );
+  expect(await test.result()).toMatchObject({
+    _tag: 'Failure',
+    failure: { kind: 'other' },
+  });
+});
+
 it('resumes Codex read-only with its isolation overrides and takes the last message', async ({
   onTestFinished,
 }) => {
@@ -803,7 +862,7 @@ it('starts one fresh read-only session given the walkthrough when the stored ses
   expect(fresh?.args).not.toContain('--resume');
   expect(fresh?.prompt).toContain('<walkthrough>');
   expect(fresh?.prompt).toContain('Before and after.');
-  expect(fresh?.prompt).toContain('do not mention sessions');
+  expect(fresh?.prompt).toContain('without mentioning sessions');
   expect(result).toMatchObject({
     _tag: 'Success',
     success: { text: 'Answered from the walkthrough.', sessionId: freshId },
@@ -818,6 +877,15 @@ it.for([
     5000,
   ],
   ['timed out', `setInterval(() => {}, 1000);`, { kind: 'timed_out' }, 100],
+  [
+    'a usage limit',
+    `console.log(JSON.stringify({type:'result',is_error:true,errors:["You've hit your 5-hour limit · resets 9:50pm"]})); process.exit(1);`,
+    {
+      kind: 'unavailable',
+      message: "You've hit your 5-hour limit · resets 9:50pm",
+    },
+    5000,
+  ],
 ] as const)(
   'reports %s without starting a fresh session',
   async ([, script, expected, deadlineMs], { onTestFinished }) => {

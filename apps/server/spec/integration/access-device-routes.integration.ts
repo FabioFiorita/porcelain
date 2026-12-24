@@ -2,9 +2,9 @@ import * as Schema from 'effect/Schema';
 import { listAccessResponseSchema } from '@porcelain/contracts/access';
 import { readInventoryResponseSchema } from '@porcelain/contracts/projects';
 import { expect } from 'vite-plus/test';
-import { otherWayIn } from '../kit/answers.ts';
+import { otherWayIn, revokedDevice } from '../kit/answers.ts';
 import { tunnelOn } from '../kit/reads.ts';
-import { issuePairing } from '../kit/requests.ts';
+import { issuePairing, pairDevice } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
 import { list, record, text } from '../kit/session.ts';
 
@@ -88,4 +88,29 @@ test('the listing names the route each device was paired over', async ({
     { label: session.fixture.device.label, route: 'loopback' },
     { label: 'Travel phone', route: 'tunnel' },
   ]);
+});
+
+test('a device ends its own access whichever way in it uses to say so', async ({
+  session,
+}) => {
+  const { credential: bearer } = await pairDevice(
+    session,
+    'Returned phone',
+    throughTunnel,
+  );
+
+  const ended = await session.send({
+    method: 'DELETE',
+    path: '/api/session',
+    auth: { bearer },
+  });
+  const after = await session.send({
+    ...inventoryRead,
+    auth: { bearer },
+    headers: throughTunnel,
+  });
+
+  expect(ended.status).toBe(204);
+  expect(after.status).toBe(401);
+  expect(after.body).toStrictEqual(revokedDevice);
 });

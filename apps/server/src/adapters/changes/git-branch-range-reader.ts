@@ -75,6 +75,7 @@ export const gitBranchRangeReaderLayer = (
             baseOid: input.baseOid,
             headOid: input.headOid,
             paths: input.paths,
+            hideWhitespace: input.hideWhitespace === true,
           },
           limits,
         );

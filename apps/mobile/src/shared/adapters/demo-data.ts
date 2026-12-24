@@ -154,7 +154,7 @@ export const demoWalkthrough: NonNullable<
           title: 'Choose the fallback greeting',
           summary: 'A blank name used to print an empty greeting.',
           attention: {
-            kind: 'product',
+            kind: 'behavior',
             note: 'Every visitor without a name reads this word.',
             decision: {
               question: 'Does “friend” fit the voice of the product?',

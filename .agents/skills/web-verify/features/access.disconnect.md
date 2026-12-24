@@ -1,6 +1,6 @@
 # access.disconnect
 
-Settings → Computers → This computer → "Disconnect this browser" ends this browser's session and shows how to pair it again, while the device stays on the server's paired list. It is refused, with the file on disk left alone, while a file draft cannot be saved.
+Settings → Computers → This computer → "Disconnect this browser" ends this browser's access and shows how to pair it again: the device leaves the server's paired list and its credential stops working. It is refused, with the file on disk left alone, while a file draft cannot be saved.
 
 ## How to get to it (user POV)
 
@@ -55,11 +55,11 @@ None before step 1. Step 5 writes README.md on disk in the middle of the flow (a
     Expect: redirected to URL `/pair` with heading "This browser is not paired" again (the session is really gone, not just the page state).
     Inspect HTTP traffic must include the requests from each load: immediately after step 13, check `DELETE /api/session` answered 204; after step 14, check `GET /api/session` answered 401.
 15. `$C server devices`
-    Expect: "Verification browser" still listed: the device stays paired, only this browser's session ended.
+    Expect: "Verification browser" is gone from the list; other devices stay.
 
 ### Observable proof
 
-Keep the refused draft/disk text and 409 with zero session DELETEs. After disconnect, reload still shows `/pair`/401 while `$C server devices` retains Verification browser.
+Keep the refused draft/disk text and 409 with zero session DELETEs. After disconnect, reload still shows `/pair`/401 and `$C server devices` no longer lists Verification browser.
 
 Automated coverage: `access-disconnect.e2e.ts`.
 
@@ -67,4 +67,4 @@ Automated coverage: `access-disconnect.e2e.ts`.
 
 - Write the outside change after Edit opens and before entering the draft. In-app Settings navigation preserves the draft; full navigation discards it and invalidates the refusal proof. Alt+Shift+S is ignored in the editor, so use sidebar Settings.
 - Below 720 px Edit/Resume edit are visually hidden but keep their accessible names.
-- After disconnect mint/redeem a fresh link in the same tab; each pairing creates another Verification browser device.
+- After disconnect mint/redeem a fresh link in the same tab. Pairing a browser that is still paired replaces its earlier device.

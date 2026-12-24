@@ -60,10 +60,10 @@ None on disk. The default server has two paired devices, both bound to "This com
    another way in; enabling the original way in restores its caption.
 
 7. Click button `Revoke Development setup`
-   Expect: no listitem "Development setup".
+   Expect: no listitem "Development setup", and no listitem "My phone": revoking a device cancels every pending link, because the server does not record who made each one.
 8. Navigate to `/settings/devices`
-   Expect: after the reload, still no listitem "Development setup"; listitem "My phone" still "Pending link".
-   Proof before continuing: read `GET /api/access` now: revoked Development setup is absent and My phone remains pending. `$C server pending-links` lists My phone; pairing/revoke POSTs answer 200. After step 9, read again and require My phone absent.
+   Expect: after the reload, still no listitem "Development setup" or "My phone".
+   Proof before continuing: read `GET /api/access` now: revoked Development setup is absent and so is My phone. `$C server pending-links` lists nothing; pairing/revoke POSTs answer 200. Create a new My phone link for step 9.
 
 9. Click button `Cancel the link for My phone`
    Expect: no listitem "My phone"; the cancelled QR, link, Copy link and expiry disappear, and the Pair a device form can issue another link. Other pending links remain.

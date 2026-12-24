@@ -12,6 +12,7 @@ export const gitDiffContentSchema = Schema.Union([
     kind: Schema.Literal('omitted'),
     reason: Schema.Literals([
       'size-limit',
+      'only-whitespace',
       'unsupported-encoding',
       'unsupported-submodule',
     ]),

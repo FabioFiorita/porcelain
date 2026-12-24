@@ -40,6 +40,7 @@ export const readBranchDiffs = Effect.fn('Git.readBranchDiffs')(function* (
     request.headOid,
     request.paths,
     limits,
+    request.hideWhitespace,
   );
   if (!('kind' in checkout)) yield* confirmHistoryCheckout(checkout);
   return { kind: 'read', sections } satisfies BranchDiffs;

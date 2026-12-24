@@ -156,8 +156,6 @@ export type SetManagementPermissionRequest =
   typeof setManagementPermissionRequestSchema.Type;
 export type SetManagementPermissionResponse =
   typeof setManagementPermissionResponseSchema.Type;
-export type ClearBrowserSessionResponse =
-  typeof clearBrowserSessionResponseSchema.Type;
 
 export type IssuePairingInput = IssuePairingRequest & ListAccessRequest;
 

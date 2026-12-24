@@ -2,16 +2,18 @@ import type { RequestBoundary } from '../server-factory.ts';
 import { Effect, Layer } from 'effect';
 import { HttpRouter } from 'effect/http';
 import type { Limits } from '../../config/limits.ts';
-import type { HttpApplication } from '../application.ts';
+import type {
+  HttpApplication,
+  RequestHttpApplication,
+} from '../application.ts';
 import {
   clearBrowserCredential,
-  requireBrowserRequest,
+  requireBrowserOrBearer,
 } from '../hooks/browser-credential.ts';
 import {
   pairingResponse,
-  takePairingAttempt,
-  type PairingAttemptOptions,
-} from '../hooks/pairing-attempts.ts';
+  type PairingResponseOptions,
+} from '../hooks/pairing-response.ts';
 import {
   checkRequestOrigin,
   type RequestOriginOptions,
@@ -24,12 +26,15 @@ import {
 } from '../hooks/authenticate.ts';
 import { RequestContext } from '../request-context.ts';
 
-export type PublicUseCases = {
-  access: PairingAttemptOptions['access'] &
+export type PublicUseCases = Pick<
+  PairingResponseOptions,
+  'deviceConnections'
+> & {
+  access: PairingResponseOptions['access'] &
     RequestOriginOptions['access'] & {
       routes: {
         public: HttpApplication;
-        browser: HttpApplication;
+        browser: RequestHttpApplication;
         pairing: HttpApplication;
       };
     };
@@ -72,19 +77,17 @@ export function publicScope(options: {
     application.access.routes.browser.pipe(
       Layer.provide(
         requestPolicy(
-          checkRequestOrigin(origins, { crossOrigin: 'refused' }).pipe(
-            Effect.andThen(requireBrowserRequest),
-            Effect.andThen(clearBrowserCredential),
+          checkRequestOrigin(origins, { crossOrigin: 'bearer' }).pipe(
+            Effect.andThen(requireBrowserOrBearer),
           ),
+          clearBrowserCredential,
         ).combine(options.boundary).layer,
       ),
     ),
     application.access.routes.pairing.pipe(
       Layer.provide(
         requestPolicy(
-          checkRequestOrigin(origins, { crossOrigin: 'anyone' }).pipe(
-            Effect.andThen(takePairingAttempt(application)),
-          ),
+          checkRequestOrigin(origins, { crossOrigin: 'anyone' }),
           pairingResponse(application, {
             cookieMaxAgeSeconds:
               options.limits.access.device.cookieMaxAgeSeconds,

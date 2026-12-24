@@ -5,7 +5,6 @@ import {
   record,
   text,
   type HttpRequest,
-  type HttpResponse,
   type Session,
 } from './session.ts';
 
@@ -116,15 +115,6 @@ export function receiptPath(
   return `/api/worktrees/${worktreeId}/git/receipts/${requestId}`;
 }
 
-export async function sendAll(
-  session: Session,
-  requests: readonly HttpRequest[],
-): Promise<HttpResponse[]> {
-  const responses: HttpResponse[] = [];
-  for (const request of requests) responses.push(await session.send(request));
-  return responses;
-}
-
 export function owner(request: Omit<HttpRequest, 'target'>): HttpRequest {
   return { ...request, target: 'owner' };
 }
@@ -136,12 +126,13 @@ export function answered(id: number) {
 export async function pairBrowser(
   session: Session,
   headers: Record<string, string> = {},
+  held?: string,
 ) {
   const code = await issuePairing(session, 'Browser');
   const paired = await session.read({
     method: 'POST',
     path: '/api/pair',
-    auth: 'none',
+    auth: held === undefined ? 'none' : { cookie: held },
     headers: { ...headers, 'x-porcelain-browser': '1' },
     body: { code, platform: 'Browser' },
   });

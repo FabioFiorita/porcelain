@@ -71,6 +71,10 @@ export const features = {
         'POST /api/worktrees/:worktreeId/changes/diffs',
       ],
     },
+    'changes.whitespace': {
+      tests: ['apps/web/spec/integration/changes-hide-whitespace.test.tsx'],
+      api: ['POST /api/worktrees/:worktreeId/changes/diffs'],
+    },
     'changes.hidden-lines': {
       tests: ['apps/web/spec/integration/changes-open-hidden-lines.test.tsx'],
       api: [
