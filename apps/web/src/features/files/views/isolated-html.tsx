@@ -20,6 +20,11 @@ export function IsolatedHtml({ html, title }: { html: string; title: string }) {
       key={document.nonce}
       html={document.html}
       title={title}
+      covered={false}
+      initialScrollTop={() => 0}
+      onReady={() => undefined}
+      onScroll={() => undefined}
+      mediaSources={[]}
       onLink={(href) => {
         if (
           !document.links.includes(href) ||
