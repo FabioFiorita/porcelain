@@ -85,9 +85,9 @@ function CodeBlock({
     <figure className="group/code my-4 min-w-0 overflow-hidden rounded-lg border bg-card">
       <figcaption className="flex h-8 items-center justify-between gap-2 border-b bg-muted/50 pr-1 pl-3 font-mono text-2xs text-muted-foreground">
         <span className="whitespace-nowrap">
-          {PLAIN_LANGUAGES.has(language) ? '' : language}
+          {PLAIN_LANGUAGES.has(language) ? '' : language}{' '}
           {language === 'mermaid' && (
-            <span className="ml-2 font-sans">Diagram shown as source</span>
+            <span className="ml-1 font-sans">Diagram shown as source</span>
           )}
         </span>
         <CopyCode text={contents} />

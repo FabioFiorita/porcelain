@@ -39,7 +39,7 @@ The last line prints `Merge branch 'topic'` and two parent ids. ("Add the topic 
 4. Navigate to `<path and query of the URL from step 3>`
    Expect: after the reload, tab "Graph" is still selected and list "Commit graph" shows again.
 5. Click button `/^Merge commit ?Merge branch 'topic'/`
-   Expect: heading starting "Merge branch 'topic'"; tab "Graph" no longer selected (a commit tab named by the 7-character id and subject is); title "<7-character id> — repository"; the toolbar shows tabs "1st parent · <id>" and "2nd parent · <id>".
+   Expect: heading starting "Merge branch 'topic'"; tab "Graph" no longer selected (a commit tab named by the 7-character id and subject is); title "<7-character id> — repository"; the toolbar shows tabs "1st parent <id>" and "2nd parent <id>".
 
 ### Ref identity and colliding names
 

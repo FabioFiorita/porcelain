@@ -69,7 +69,7 @@ Navigate to `/`, then wait for button `Mark NOTES.md as reviewed` and wait for b
    Expect: textbox "Message for commit 1" holds "Explain the change to review in the README"; textbox "Message for commit 2" holds "Add notes for the reviewer".
 2. On disk: `printf 'Changed after the groups were drafted\n' > "$REPO/NOTES.md"`
 3. Click button `Commit groups in order`, then wait for button `Look again`
-   Expect: paragraph "Commit 1 · committed"; alert "The files changed after you looked at them.". Disk: `git -C "$REPO" log -1 --format=%s` prints `Explain the change to review in the README`; `git -C "$REPO" status --porcelain` prints `?? NOTES.md`.
+   Expect: paragraph "Commit 1: committed"; alert "The files changed after you looked at them.". Disk: `git -C "$REPO" log -1 --format=%s` prints `Explain the change to review in the README`; `git -C "$REPO" status --porcelain` prints `?? NOTES.md`.
 4. Click button `Look again`
    Expect: STALE shows; button "Commit groups in order" [disabled].
 

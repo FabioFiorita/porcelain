@@ -1888,7 +1888,8 @@ export const webRules = {
       )
         return {};
       const thick = /^border-[lrse]-(?:[2-9]|\d{2,}|\[)/;
-      const coloured = /^border-[lrse]-(?!\d|\[|border\b|transparent\b)/;
+      const coloured =
+        /^border-[lrse]-(?!\d|\[|(?:border|input|control|transparent)\b)/;
       const line = /^border-[lrse]$/;
       const colour =
         /^border-(?:\(|\[|(?!(?:[xytblrse]|border|input|control|solid|dashed|dotted|double|none|collapse|separate|spacing)\b)[a-z])/;
@@ -1897,8 +1898,22 @@ export const webRules = {
         if (typeof text !== 'string') return;
         const tokens = text
           .split(/[\s"'`{}]+/)
-          .map((token) => token.replace(/^.*:(?=[a-z])/, ''));
+          .map((token) =>
+            token.replace(/^.*:(?=!?-?[a-z])/, '').replace(/^!|!$/g, ''),
+          );
+        const bar =
+          !path.startsWith(`${webSource}components/ui/`) &&
+          tokens.includes('absolute') &&
+          tokens.some((token) =>
+            /^(?:left|right|start|end|inset-x)-0$/.test(token),
+          ) &&
+          tokens.some((token) => /^(?:inset-y|top|inset)-/.test(token)) &&
+          tokens.some((token) => /^w-(?:0\.5|1|\[[1-4]px\])$/.test(token)) &&
+          tokens.some((token) =>
+            /^bg-(?!border\b|input\b|control\b|transparent\b)/.test(token),
+          );
         const accent =
+          bar ||
           tokens.some(
             (token) =>
               thick.test(token) || coloured.test(token) || inset.test(token),

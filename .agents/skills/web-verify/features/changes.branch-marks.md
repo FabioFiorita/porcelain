@@ -27,7 +27,7 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 3. Click tab `Branch`
    Expect: text "1 commit on feature since main"; buttons "README.md · modified" and "notes.md · added".
 4. Click button `notes.md · added`
-   Expect: the sheet closes; title "notes.md — repository"; toolbar "notes.md" over "notes.md · on the branch"; text "first line"; toggle button "Reviewed" with `aria-pressed="false"` and no separate "Mark reviewed" button.
+   Expect: the sheet closes; title "notes.md — repository"; toolbar "notes.md" over "notes.md on the branch"; text "first line"; toggle button "Reviewed" with `aria-pressed="false"` and no separate "Mark reviewed" button.
 5. Click button `Reviewed`
    Expect: `button "Reviewed" [pressed]`. `$C server reviewed-files refs/heads/feature` lists notes.md in `marks`; `$C server reviewed-files` (the uncommitted review) lists none.
 6. On disk, while the page stays open: `git -C "$REPO" switch -c copy`

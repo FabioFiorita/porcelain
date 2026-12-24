@@ -26,7 +26,7 @@ Preconditions: [surface baseline](README.md).
 6. Click button `Git actions`
    Expect: the menu is open; menuitem starting "Pop stash" is enabled.
 7. Click menuitem `/^Pop stash/`
-   Expect: dialog "Pop stash" whose combobox "Stash" shows "On main: Journey stash · <7-character id>".
+   Expect: dialog "Pop stash" whose combobox "Stash" shows "On main: Journey stash (<7-character id>)".
 8. Click button `Pop stash`
    Expect: `status` "succeeded" in the dialog.
 9. Press `Escape`
@@ -52,7 +52,7 @@ On a fresh instance (or after section 1):
 5. Click button `Git actions`
    Expect: the menu is open.
 6. Click menuitem `/^Pop stash/`
-   Expect: dialog "Pop stash" with the stash "On main: Porcelain review · <id>" selected.
+   Expect: dialog "Pop stash" with the stash "On main: Porcelain review (<id>)" selected.
 7. Click button `Pop stash`
    Expect: an `alert` in the dialog reading "Git could not restore this stash."
 

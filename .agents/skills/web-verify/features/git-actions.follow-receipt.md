@@ -36,7 +36,7 @@ Setup, after section 1 (or after `git -C "$REPO" commit -am "Followed commit"` o
    Expect: Text 'succeeded' is visible; then press `Escape`.
 2. On disk: `printf 'Changed while the stash was set aside\n' > "$REPO/README.md"`, then wait for button `Mark README.md as reviewed`.
 3. Click button `Git actions`, then click menuitem `/^Pop stash/`
-   Expect: dialog "Pop stash" with combobox "Stash" on option "On main: Porcelain review · <id>", checkbox "Restore staged changes" and button "Pop stash".
+   Expect: dialog "Pop stash" with combobox "Stash" on option "On main: Porcelain review (<id>)", checkbox "Restore staged changes" and button "Pop stash".
 4. Drop the live WebSocket and reject reconnects (see [routing recipes and per-map instructions](../references/failure-injection.md)), click button `Pop stash`, then after a few seconds Inspect the accessibility tree
    Expect: button "Working…" [disabled]; the outcome remains unconfirmed; `cat "$REPO/README.md"` still prints `Changed while the stash was set aside`.
 5. Restore the live WebSocket and wait for the app to reconnect (see [routing recipes and per-map instructions](../references/failure-injection.md)), then wait for 'Git could not restore this stash.'

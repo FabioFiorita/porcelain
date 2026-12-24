@@ -24,7 +24,7 @@ Preconditions: [surface baseline](README.md).
 5. Press `Escape`
    Expect: the dialog is gone; group "Git controls" now holds button "Apply stash" (visible text "Apply stash") instead of "Commit"; README.md is no longer listed.
 6. Click button `Apply stash`
-   Expect: dialog "Apply stash" with the description "Its changes come back into the working tree and the stash is kept.", combobox "Stash" showing "On main: Porcelain review · <id>" and button "Apply stash".
+   Expect: dialog "Apply stash" with the description "Its changes come back into the working tree and the stash is kept.", combobox "Stash" showing "On main: Porcelain review (<id>)" and button "Apply stash".
 7. Click button `Apply stash`
    Expect: `status` "succeeded" in the dialog.
 8. Press `Escape`

@@ -1,6 +1,6 @@
 # projects.hide-file
 
-Hiding a file from the Files tree's context menu takes it out of the tree and the server keeps it hidden for the whole project; a row under All files (`N hidden files · Show`) reveals hidden entries, and `Show file` returns the file for good.
+Hiding a file from the Files tree's context menu takes it out of the tree and the server keeps it hidden for the whole project; a row under All files (`N hidden files` with a Show button) reveals hidden entries, and `Show file` returns the file for good.
 
 ## How to get to it (user POV)
 

@@ -118,7 +118,7 @@ export function branchTracking(
     };
   return {
     name: branch.name,
-    counts: `${branch.ahead} ahead · ${branch.behind} behind`,
+    counts: `${branch.ahead} ahead, ${branch.behind} behind`,
     upstream: `against ${branch.upstream}`,
   };
 }
