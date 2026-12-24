@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import {
+  LIVE_CHANGED_PATHS,
   LIVE_PATHS_PER_WORKTREE,
   LIVE_PROJECTS,
   LIVE_WORKTREES,
@@ -67,6 +68,9 @@ export const liveNoticeSchema = Schema.Union([
     projectId: Schema.String.check(Schema.isUUID()),
     worktreeId: worktreeIdSchema,
     change: Schema.Literals(['files', 'git', 'reviewed', 'comments']),
+    paths: Schema.optional(
+      Schema.Array(Schema.String).check(Schema.isMaxLength(LIVE_CHANGED_PATHS)),
+    ),
   }),
 ]);
 
