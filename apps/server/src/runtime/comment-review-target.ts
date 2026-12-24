@@ -25,7 +25,6 @@ export const commentReviewTarget = Effect.fn('Comments.reviewTarget')(
       open,
       found: { kind: 'unavailable' as const, reason },
     });
-    if (open.length === 0) return unavailable('no-comments');
     const { repository, selection } = yield* capabilities.resolve.execute({
       projectId: input.projectId,
     });

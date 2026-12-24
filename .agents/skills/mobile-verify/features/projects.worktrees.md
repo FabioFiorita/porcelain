@@ -37,7 +37,7 @@ api:
   - POST /api/worktrees/:worktreeId/git/actions
   - GET /api/projects/:projectId/pull-requests/:number
   - GET /api/projects/:projectId/pull-requests/:number/checks
-  - GET /api/worktrees/:worktreeId/git/status
+  - GET /api/change-counts
   - POST /api/inventory/refresh
   - GET /api/inventory
   - POST /api/live/tickets

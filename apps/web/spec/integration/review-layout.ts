@@ -209,8 +209,14 @@ export const reviewLayout = {
       })
       .toBe(true);
   },
-  pressGutterUtility() {
-    return host.porcelainPressGutterUtility();
+  async commentOnLine(line: Locator) {
+    await expect
+      .poll(async () => {
+        await line.unhover();
+        await line.hover();
+        return host.porcelainPressGutterUtility();
+      })
+      .toBe(true);
   },
   scrollTop: (locator: Locator) => locator.element().scrollTop,
   continuity(page: Locator) {

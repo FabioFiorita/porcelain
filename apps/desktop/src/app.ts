@@ -6,6 +6,7 @@ import {
   Deferred,
   Effect,
   Exit,
+  Fiber,
   ManagedRuntime,
   Option,
   Schema,
@@ -18,6 +19,7 @@ import { HttpApiClient } from 'effect/http-api';
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -35,20 +37,24 @@ import {
 import { join } from 'node:path';
 import {
   desktopAppearanceSchema,
+  desktopRouteSchema,
   DESKTOP_QUIT_CHECK_EVENT,
   type DesktopAction,
   type DesktopPowerState,
 } from '@porcelain/contracts/desktop';
+import { readLoginShellPath } from '@porcelain/agents/login-shell-path';
 import { openWindowState } from './adapters/window-state.ts';
 import {
   CredentialStorageError,
   openEncryptedCredentials,
 } from './adapters/encrypted-credentials.ts';
+import { readyNotifications } from './adapters/ready-notifications.ts';
 import { openAppUpdate } from './adapters/app-update.ts';
 import electronUpdater from 'electron-updater';
+import { recordPageCrash } from './rules/page-crash.ts';
+import { pageMenu } from './rules/page-menu.ts';
 import { restoreWindowBounds } from './rules/window-bounds.ts';
 import { registerDesktopScheme, serveDesktop } from './app-protocol.ts';
-import fixPath from 'fix-path';
 import { desktopSettings } from './settings.ts';
 import { startLocalServer } from './server-host.ts';
 import { DesktopError } from './errors/desktop-error.ts';
@@ -146,7 +152,7 @@ function authorize(event: IpcMainInvokeEvent): void {
 }
 
 function windowBackground(): string {
-  return nativeTheme.shouldUseDarkColors ? '#171717' : '#fafafa';
+  return nativeTheme.shouldUseDarkColors ? '#0a0a0b' : '#f6f6f7';
 }
 
 function updateWindowBackground(): void {
@@ -185,24 +191,65 @@ function failure(error: unknown) {
   process.stderr.write(
     `${error instanceof Error ? error.message : 'The local server failed'}\n`,
   );
-  dialog.showErrorBox(
-    'Porcelain could not continue',
-    error instanceof Error ? error.message : 'The local server failed',
-  );
+  const title = 'Porcelain could not continue';
+  const message =
+    error instanceof Error ? error.message : 'The local server failed';
+  if (!app.isReady()) dialog.showErrorBox(title, message);
+  else if (
+    dialog.showMessageBoxSync({
+      type: 'error',
+      message: title,
+      detail: message,
+      buttons: ['Restart Porcelain', 'Quit'],
+      defaultId: 0,
+      cancelId: 1,
+    }) === 0
+  )
+    app.relaunch();
   app.quit();
 }
 
+let pageCrashes: number[] = [];
+const recoverPage = Effect.fn('recoverPage')(function* (
+  view: BrowserWindow,
+  reason: string,
+) {
+  const crash = recordPageCrash(pageCrashes, Date.now());
+  pageCrashes = crash.crashes;
+  const line = `Porcelain: the page stopped (${reason})\n`;
+  process.stderr.write(line);
+  if (server !== undefined) yield* server.note(line);
+  if (crash.next === 'ask') {
+    const answer = yield* Effect.promise(() =>
+      dialog.showMessageBox(view, {
+        type: 'error',
+        message: 'Porcelain keeps stopping',
+        detail: 'The page stopped several times in the last minute.',
+        buttons: ['Reload', 'Quit'],
+        defaultId: 0,
+        cancelId: 0,
+      }),
+    );
+    if (answer.response === 1) {
+      app.quit();
+      return;
+    }
+  }
+  if (!quitting && !view.isDestroyed()) view.webContents.reload();
+});
+
 const openWindow = Effect.fn('openWindow')(function* () {
-  const local = server;
-  if (local === undefined || quitting) return;
+  if (quitting || savedWindow === undefined) return;
   if (window !== undefined) {
     if (window.isMinimized()) window.restore();
     window.show();
     window.focus();
     return;
   }
+  const saved = yield* savedWindow.read();
+  if (window !== undefined) return;
   const restored = restoreWindowBounds(
-    yield* savedWindow.read(),
+    saved,
     screen.getAllDisplays().map((display) => display.workArea),
     {
       width: settings.limits.desktop.minWidth,
@@ -225,7 +272,6 @@ const openWindow = Effect.fn('openWindow')(function* () {
       additionalArguments: [
         `--porcelain-version=${app.getVersion()}`,
         ...(settings.updateFeed ? ['--porcelain-update-feed'] : []),
-        `--porcelain-live=${liveAddress(local.address, HttpApiClient.urlBuilder(LiveUpdatesApi).live.liveUpdates({ query: {} }))}`,
       ],
       sandbox: true,
       contextIsolation: true,
@@ -280,9 +326,16 @@ const openWindow = Effect.fn('openWindow')(function* () {
     window = undefined;
     actionsReady = false;
   });
-  view.once('ready-to-show', () => {
-    if (!quitting && !view.isDestroyed()) view.show();
+  view.webContents.on('render-process-gone', (_event, { reason }) => {
+    if (quitting || view.isDestroyed() || reason === 'clean-exit') return;
+    actionsReady = false;
+    runtime.runFork(recoverPage(view, reason));
   });
+  if (server === undefined) view.show();
+  else
+    view.once('ready-to-show', () => {
+      if (!quitting && !view.isDestroyed()) view.show();
+    });
   view.webContents.session.setPermissionRequestHandler(
     (_contents, _permission, callback) => callback(false),
   );
@@ -297,20 +350,14 @@ const openWindow = Effect.fn('openWindow')(function* () {
     if (!appDocument(url)) event.preventDefault();
   });
   view.webContents.on('context-menu', (_event, params) => {
-    if (params.isEditable)
-      Menu.buildFromTemplate([
-        { role: 'undo' },
-        { role: 'redo' },
-        { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' },
-      ]).popup({ window: view });
-    else if (params.selectionText)
-      Menu.buildFromTemplate([{ role: 'copy' }, { role: 'selectAll' }]).popup({
-        window: view,
-      });
+    const items = pageMenu(params, {
+      correct: (word) => view.webContents.replaceMisspelling(word),
+      learn: (word) =>
+        view.webContents.session.addWordToSpellCheckerDictionary(word),
+      copyLink: (url) => void clipboard.writeText(url),
+      copyImage: () => view.webContents.copyImageAt(params.x, params.y),
+    });
+    if (items.length > 0) Menu.buildFromTemplate(items).popup({ window: view });
   });
   view.webContents.setWindowOpenHandler(({ url }) => {
     openExternal(url);
@@ -328,8 +375,12 @@ const openWindow = Effect.fn('openWindow')(function* () {
         event.preventDefault();
     }
   });
-  yield* Effect.tryPromise(() => view.loadURL(desktopAddress));
+  if (server !== undefined) yield* loadPage(view);
 });
+
+const loadPage = Effect.fn('loadPage')((view: BrowserWindow) =>
+  Effect.tryPromise(() => view.loadURL(desktopAddress)),
+);
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
@@ -341,6 +392,19 @@ app.on('activate', () => {
     ),
   );
 });
+const openRoute = Effect.fn('openRoute')(function* (route: string) {
+  yield* openWindow();
+  const view = window;
+  if (view === undefined || view.isDestroyed()) return;
+  if (actionsReady && !view.webContents.isCrashed()) {
+    view.webContents.send('porcelain:open', route);
+    return;
+  }
+  yield* Effect.tryPromise(() =>
+    view.loadURL(`${desktopAddress}${route}`),
+  ).pipe(Effect.ignore);
+});
+
 const showLink = Effect.fn('showLink')(function* (link: OpenLink) {
   const local = server;
   if (!started || local === undefined) {
@@ -366,12 +430,17 @@ const showLink = Effect.fn('showLink')(function* (link: OpenLink) {
       }),
     ),
   );
-  const view = window;
-  if (target === undefined || view === undefined || view.isDestroyed()) return;
-  yield* Effect.tryPromise(() =>
-    view.loadURL(`${desktopAddress}${workspaceRoute(target)}`),
-  ).pipe(Effect.ignore);
+  if (target !== undefined) yield* openRoute(workspaceRoute(target));
 });
+
+const ready = readyNotifications((route) => {
+  runtime.runFork(
+    openRoute(route).pipe(
+      Effect.catch((error) => Effect.sync(() => failure(error))),
+    ),
+  );
+});
+app.on('browser-window-focus', () => ready.seen());
 
 const receiveLink = Effect.fn('receiveLink')(
   function* (value: string) {
@@ -495,6 +564,7 @@ function tellOpenPage(action: DesktopAction): boolean {
 }
 
 const start = Effect.fn('start')(function* () {
+  const shellPath = yield* Effect.forkChild(readLoginShellPath());
   yield* Effect.tryPromise(() => app.whenReady());
   ipcMain.handle('porcelain:pick-project-folder', (event) =>
     runtime.runPromise(
@@ -541,7 +611,6 @@ const start = Effect.fn('start')(function* () {
     if (trusted(event))
       event.sender.send('porcelain:app-update-state', appUpdate.read());
   });
-  fixPath();
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
@@ -655,22 +724,24 @@ const start = Effect.fn('start')(function* () {
       },
     ]),
   );
+  yield* openWindow();
+  process.env.PATH = yield* Fiber.join(shellPath);
   server = yield* startLocalServer(settings);
   yield* server.watch(() => {
     if (!quitting)
       failure(new Error('The Porcelain server stopped unexpectedly'));
   });
   stopServing = serveDesktop(server, settings.development);
+  const live = liveAddress(
+    server.address,
+    HttpApiClient.urlBuilder(LiveUpdatesApi).live.liveUpdates({ query: {} }),
+  );
+  ipcMain.on('porcelain:live-address', (event) => {
+    event.returnValue = trusted(event) ? live : '';
+  });
   session.defaultSession.webRequest.onBeforeSendHeaders(
     {
-      urls: [
-        liveAddress(
-          server.address,
-          HttpApiClient.urlBuilder(LiveUpdatesApi).live.liveUpdates({
-            query: {},
-          }),
-        ),
-      ],
+      urls: [live],
     },
     (details, callback) => {
       const requestHeaders =
@@ -708,6 +779,11 @@ const start = Effect.fn('start')(function* () {
     nativeTheme.themeSource = appearance.success;
     updateWindowBackground();
   });
+  ipcMain.on('porcelain:walkthrough-ready', (event, value: unknown) => {
+    const route = Schema.decodeUnknownResult(desktopRouteSchema)(value);
+    if (quitting || !trusted(event) || !Result.isSuccess(route)) return;
+    if (window?.isFocused() !== true) ready.add(route.success);
+  });
   ipcMain.on('porcelain:actions-ready', (event) => {
     if (quitting || window === undefined || !trusted(event)) return;
     if (!actionsReady) process.stderr.write(`${rendererReadyLine}\n`);
@@ -718,11 +794,20 @@ const start = Effect.fn('start')(function* () {
     }
   });
   nativeTheme.on('updated', updateWindowBackground);
-  yield* openWindow();
+  if (window === undefined) yield* openWindow();
+  else yield* loadPage(window);
   started = true;
   if (actionsReady && pendingAction !== undefined) {
     window?.webContents.send('porcelain:action', pendingAction);
     pendingAction = undefined;
+  }
+  if (settings.updateFeed) {
+    runtime.runFork(
+      appUpdate.refresh().pipe(Effect.delay('6 hours'), Effect.forever),
+    );
+    powerMonitor.on('resume', () => {
+      runtime.runFork(appUpdate.refresh().pipe(Effect.delay('1 minute')));
+    });
   }
   const link = pendingLink;
   pendingLink = undefined;

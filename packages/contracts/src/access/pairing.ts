@@ -57,7 +57,6 @@ const deviceSchema = Schema.Struct({
   lastSeenAt: Schema.String,
   lastSeenAddress: Schema.optional(Schema.String),
   route: deviceRouteSchema,
-  routeInferred: Schema.optional(Schema.Boolean),
   trusted: Schema.Boolean,
   canManageSharing: Schema.optional(Schema.Boolean),
   canEditWaysIn: Schema.Boolean,
@@ -156,8 +155,6 @@ export type SetManagementPermissionRequest =
   typeof setManagementPermissionRequestSchema.Type;
 export type SetManagementPermissionResponse =
   typeof setManagementPermissionResponseSchema.Type;
-export type ClearBrowserSessionResponse =
-  typeof clearBrowserSessionResponseSchema.Type;
 
 export type IssuePairingInput = IssuePairingRequest & ListAccessRequest;
 

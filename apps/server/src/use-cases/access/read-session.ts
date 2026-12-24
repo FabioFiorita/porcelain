@@ -21,7 +21,7 @@ export class ReadSessionUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadSessionUseCase.execute')(function* (
           input: ReadSessionRequest,
-        ): Effect.fn.Return<ReadSessionResponse, never> {
+        ) {
           return yield* lanesCapability.unqueued(() =>
             Effect.sync(() => {
               return input.viewer;

@@ -1,6 +1,6 @@
 # git-actions.follow-receipt
 
-A Git action that settles while the live connection is down stays in progress ("Committing…", "Working…") until the app reconnects; then the app reads the action's receipt and shows how it ended, whether it succeeded or Git refused it.
+A Git action that settles while the live connection is down stays in progress ("Committing…", "Working…") until the app reconnects; then the app reads the action's receipt. A success closes the dialog with a notice; a refusal stays in the dialog with its reason.
 
 ## How to get to it (user POV)
 
@@ -13,45 +13,18 @@ Preconditions: [surface baseline](README.md).
 
 Keep live traffic offline through a refused reconnect, then restore and wait for the page to reconnect (up to 15 seconds; backoff can reach 10 seconds).
 
-### 1. A commit settled while the live connection is down shows its outcome once it is back
+`git-actions-follow-receipt.test.tsx` commits and pops a refused stash while the live connection is down, and reads each outcome after it returns.
 
-1. Click button `Commit`
-   Expect: dialog "Commit changes" with textbox "Message".
-2. Fill textbox `Message` with 'Followed commit'
-   Expect: button "Commit selected files" is enabled.
-3. Drop the live WebSocket and reject reconnects (see [routing recipes and per-map instructions](../references/failure-injection.md))
-   Expect: the active socket closes and new live connections are rejected.
-4. Click button `Commit selected files`, then after a few seconds Inspect the accessibility tree
-   Expect: button "Committing…" [disabled] and an empty status, though `git -C "$REPO" log -1 --format=%s` already prints `Followed commit`.
-5. Restore the live WebSocket and wait for the app to reconnect (see [routing recipes and per-map instructions](../references/failure-injection.md)), then wait for 'succeeded'
-   Expect: the live connection reconnects; the dialog's status reads "succeeded". Inspect HTTP traffic lists `GET /api/worktrees/<id>/git/receipts/<requestId>` 200 after the restore; `$C server receipt <requestId>` prints `"action": "commit"` and `"state": "succeeded"`.
-6. Press `Escape`
-   Expect: the dialog is gone.
-
-### 2. A stash pop Git refused while the live connection is down shows the refusal once it is back
-
-Setup, after section 1 (or after `git -C "$REPO" commit -am "Followed commit"` on a fresh instance): `printf 'Set aside\n' > "$REPO/README.md"`, then wait for button `Mark README.md as reviewed`.
-
-1. Click button `Git actions`, click menuitem `/^Stash changes/`, then click button `Stash changes`
-   Expect: Text 'succeeded' is visible; then press `Escape`.
-2. On disk: `printf 'Changed while the stash was set aside\n' > "$REPO/README.md"`, then wait for button `Mark README.md as reviewed`.
-3. Click button `Git actions`, then click menuitem `/^Pop stash/`
-   Expect: dialog "Pop stash" with combobox "Stash" on option "On main: Porcelain review · <id>", checkbox "Restore staged changes" and button "Pop stash".
-4. Drop the live WebSocket and reject reconnects (see [routing recipes and per-map instructions](../references/failure-injection.md)), click button `Pop stash`, then after a few seconds Inspect the accessibility tree
-   Expect: button "Working…" [disabled]; the outcome remains unconfirmed; `cat "$REPO/README.md"` still prints `Changed while the stash was set aside`.
-5. Restore the live WebSocket and wait for the app to reconnect (see [routing recipes and per-map instructions](../references/failure-injection.md)), then wait for 'Git could not restore this stash.'
-   Expect: alert "Git could not restore this stash."; button "Pop stash" back; README.md unchanged; a receipt `GET …/git/receipts/<requestId>` 200 in network log.
+By hand, drop the live WebSocket and reject reconnects (see [routing recipes and per-map instructions](../references/failure-injection.md)) after the dialog is open and before submitting. After the restore, `GET /api/worktrees/<id>/git/receipts/<requestId>` answers 200, and `$C server receipt <requestId>` prints the action and its state.
 
 ### Observable proof
 
-While live traffic is down, completed Git still shows disabled Committing…/Working…. Restore after a refused reconnect, then confirm succeeded receipt or pop refusal with README untouched.
-
-Automated coverage: `git-actions-follow-receipt.test.tsx`.
+While live traffic is down, completed Git still shows disabled Committing…/Working…. Restore after a refused reconnect, then confirm the dialog closed with its notice, or the pop refusal with README untouched.
 
 ## Gotchas
 
 - Without the live outage the outcome arrives over the live connection at once and the receipt path is never taken.
-- Section 2 leaves a stash and a modified README.md behind; `git -C "$REPO" stash drop` and `git -C "$REPO" checkout README.md` reset it, or start a fresh instance.
+- The refused pop leaves a stash and a modified README.md behind; `git -C "$REPO" stash drop` and `git -C "$REPO" checkout README.md` reset it, or start a fresh instance.
 
 ### Lost response and manual recovery
 

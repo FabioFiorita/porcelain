@@ -21,56 +21,13 @@ Before a full page load:
 printf 'Notes to rename\n' > "$REPO/draft-notes.md"
 ```
 
-### 1. Rename moves the file on disk
+`files-rename.test.tsx` renames a file, refuses a name that exists, renames from a filtered search and from Pinned, and checks that open tabs follow, also when one opens to the side during the request. `files-search.desktop.e2e.ts` renames with `F2`.
 
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository".
-2. Click button `Side panel`
-   Expect: dialog "Worktree review".
-3. Click tab `Files`
-   Expect: treeitem "draft-notes.md" in the tree of region "All files".
-4. Right-click treeitem `draft-notes.md`
-   Expect: a menu whose first menuitem is "Rename".
-5. Click menuitem `Rename`
-   Expect: textbox "Rename draft-notes.md" in the row, holding `draft-notes.md`.
-6. Fill textbox `/^Rename /` with 'final-notes.md'
-   Expect: the textbox holds `final-notes.md`.
-7. Press `Enter`
-   Expect: treeitem "final-notes.md" shows, treeitem "draft-notes.md" is gone, the sheet "Worktree review" stays open, and no text "This change is no longer present." appears.
-   Disk: `ls "$REPO"` lists `final-notes.md` and not `draft-notes.md`; `cat "$REPO/final-notes.md"` prints `Notes to rename`.
-
-### 2. Rename onto an existing name is refused
-
-Continue in the open sheet; `final-notes.md` exists from part 1.
-
-8. Right-click treeitem `final-notes.md`
-   Expect: the menu opens.
-9. Press `ArrowDown`
-   Expect: menuitem "Rename" has focus.
-10. Press `Enter`
-    Expect: textbox "Rename final-notes.md".
-11. Fill textbox `/^Rename /` with 'README.md'
-    Expect: the textbox holds `README.md`.
-12. Press `Enter`
-    Expect: a toast in region "Notifications" with "Invalid name" and `"README.md" already exists.`; treeitem "final-notes.md" still shows.
-    Disk: `cat "$REPO/README.md"` prints `# Sample repository`, a blank line, `A change to review.`; `cat "$REPO/final-notes.md"` prints `Notes to rename`.
-13. Inspect HTTP traffic
-    Expect: one `POST /api/worktrees/<worktreeId>/files` with a 2xx status (the step 7 rename), and none after step 12.
-
-### 3. An open file's tab follows the rename
-
-Setup as above, before a full page load.
-
-14. Click button `Side panel`, tab `Files`, then treeitem `draft-notes.md`
-    Expect: the sheet closes and tab "draft-notes.md" is selected.
-15. Click button `Side panel`, tab `Files`, right-click treeitem `draft-notes.md`, menuitem `Rename`, fill `/^Rename /` with 'final-notes.md', press `Enter`, then press `Escape`
-    Expect: tab "final-notes.md" (`data-entry="file:final-notes.md"`) is selected and shows the file's text, no tab "draft-notes.md" remains, the title begins "final-notes.md — ", and no text "could not be loaded" appears.
+Not in the tests: the refused name sends no request.
 
 ### Observable proof
 
 Read renamed file/content and unchanged collision targets. Reload Review → Files: new name remains, old name is absent.
-
-Automated coverage: `files-rename.test.tsx`.
 
 ## Gotchas
 

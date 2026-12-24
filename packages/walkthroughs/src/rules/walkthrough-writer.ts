@@ -109,3 +109,6 @@ export function latestWalkthroughWriter(
 
 export const notForReview = (title: string) =>
   /\bnot for review\b/i.test(title);
+
+export const FROM_PORCELAIN =
+  '[Porcelain wrote this message, not the developer.]';

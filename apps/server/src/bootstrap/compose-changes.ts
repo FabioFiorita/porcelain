@@ -14,17 +14,12 @@ import { changesRoutes } from '../http/routes/changes/changes-api.ts';
 import { WorktreeAccess } from '../runtime/worktree-access.ts';
 import {
   CheckCommitService,
-  ListBranchBasesService,
   ReadBranchDiffsService,
   CheckDiffSelectionService,
   ConfirmDiffObservationService,
-  ListCommitsService,
-  ListFileCommitsService,
-  ReadBranchDetailsService,
   ReadCommitDiffsService,
   ReadCommitFilesService,
   ReadBranchChangesService,
-  ReadWorktreeStatusService,
   ReadChangeFingerprintsService,
   ReadChangeDiffsService,
 } from '@porcelain/changes/services';
@@ -34,6 +29,7 @@ import { ReadBranchChangesUseCase } from '../use-cases/changes/read-branch-chang
 import { ReadBranchDiffsUseCase } from '../use-cases/changes/read-branch-diffs.ts';
 import { ListCommitsUseCase } from '../use-cases/changes/list-commits.ts';
 import { ListFileCommitsUseCase } from '../use-cases/changes/list-file-commits.ts';
+import { ReadChangeCountsUseCase } from '../use-cases/changes/read-change-counts.ts';
 import { ReadChangeDiffsUseCase } from '../use-cases/changes/read-change-diffs.ts';
 import { ReadChangesUseCase } from '../use-cases/changes/read-changes.ts';
 import { ReadCommitDiffsUseCase } from '../use-cases/changes/read-commit-diffs.ts';
@@ -56,12 +52,7 @@ export function composeChanges(
   const { lanes, laneKeys } = context;
   const { shared } = dependencies;
   const { checkWorktree } = dependencies;
-  const {
-    readEnvironment,
-    readWorktreeStatus,
-    readChangeFingerprints,
-    readChangeDiffs,
-  } = shared;
+  const { readEnvironment, readChangeFingerprints, readChangeDiffs } = shared;
   const { branchRangeReader } = shared;
   const ports = Layer.mergeAll(
     Layer.succeed(CheckWorktreeUseCasePort, checkWorktree),
@@ -76,7 +67,6 @@ export function composeChanges(
     ),
     Layer.succeed(ReadBranchChangesService, shared.readBranchChanges),
     Layer.succeed(BranchRangeReader, branchRangeReader),
-    Layer.succeed(ReadWorktreeStatusService, readWorktreeStatus),
     Layer.succeed(ReadChangeFingerprintsService, readChangeFingerprints),
     Layer.succeed(ReadEnvironmentService, readEnvironment),
     Layer.succeed(ReadChangeDiffsService, readChangeDiffs),
@@ -99,22 +89,19 @@ export function composeChanges(
   );
   const services = Layer.mergeAll(
     WorktreeAccess.layer,
-    ReadBranchDetailsService.layer,
-    ListCommitsService.layer,
     ReadCommitFilesService.layer,
     CheckCommitService.layer,
     ReadCommitDiffsService.layer,
     ReadBranchDiffsService.layer,
-    ListBranchBasesService.layer,
     CheckDiffSelectionService.layer,
     ConfirmDiffObservationService.layer,
-    ListFileCommitsService.layer,
   ).pipe(Layer.provideMerge(ports));
   const operations = Layer.mergeAll(
     ReadBranchChangesUseCase.layer,
     ReadBranchDiffsUseCase.layer,
     ListBranchBasesUseCase.layer,
     ReadChangesUseCase.layer,
+    ReadChangeCountsUseCase.layer,
     ReadChangeDiffsUseCase.layer,
     ReadGitStatusUseCase.layer,
     ListCommitsUseCase.layer,
@@ -124,20 +111,8 @@ export function composeChanges(
   ).pipe(Layer.provideMerge(services));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(operations);
-    return yield* Effect.gen(function* () {
-      const useCases = {
-        readBranchChanges: yield* ReadBranchChangesUseCase,
-        readBranchDiffs: yield* ReadBranchDiffsUseCase,
-        listBranchBases: yield* ListBranchBasesUseCase,
-        readChanges: yield* ReadChangesUseCase,
-        readChangeDiffs: yield* ReadChangeDiffsUseCase,
-        readGitStatus: yield* ReadGitStatusUseCase,
-        listCommits: yield* ListCommitsUseCase,
-        listFileCommits: yield* ListFileCommitsUseCase,
-        readCommitFiles: yield* ReadCommitFilesUseCase,
-        readCommitDiffs: yield* ReadCommitDiffsUseCase,
-      };
-      return { ...useCases, routes: changesRoutes(useCases) };
-    }).pipe(Effect.provideContext(runtime));
+    return {
+      routes: changesRoutes.pipe(Layer.provide(Layer.succeedContext(runtime))),
+    };
   });
 }

@@ -5,6 +5,7 @@ export type ActionRemote = {
   url: string;
   trackingRef: string;
   display: string;
+  acceptedByGit?: boolean | undefined;
 };
 
 export type GitActionSnapshot = {

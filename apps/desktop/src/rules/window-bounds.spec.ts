@@ -11,6 +11,26 @@ describe('restoreWindowBounds', () => {
   it('restores a window that fits on a connected display', () => {
     expect(restoreWindowBounds(state, [display], minimum)).toEqual(state);
   });
+  it('moves a window that hangs over an edge fully onto its display', () => {
+    const off = { x: 900, y: -40, width: 1000, height: 700 };
+    expect(
+      restoreWindowBounds({ ...state, bounds: off }, [display], minimum),
+    ).toEqual({ ...state, bounds: { x: 440, y: 0, width: 1000, height: 700 } });
+  });
+  it('keeps a window across two displays on the one that shows most of it', () => {
+    const right = { x: 1440, y: 0, width: 1200, height: 800 };
+    const across = { x: 1300, y: 50, width: 1300, height: 700 };
+    expect(
+      restoreWindowBounds(
+        { ...state, bounds: across },
+        [display, right],
+        minimum,
+      ),
+    ).toEqual({
+      ...state,
+      bounds: { x: 1440, y: 50, width: 1200, height: 700 },
+    });
+  });
   it('does not restore onto a disconnected display', () => {
     expect(
       restoreWindowBounds(

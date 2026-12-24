@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { useState } from 'react';
 import { notify } from '@/shared/views/notify';
 import { DiscardButton } from '@/features/git-actions/index';
+import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { type ChangeScope } from '@/shared/workspace/search';
@@ -31,6 +32,7 @@ import {
   type ChangeList,
   type ReviewChangeItem,
   type ReviewScope,
+  comparisonScope,
 } from '@porcelain/client/changes/rules';
 
 import { type BranchFileGrouping, BranchIndex } from './branch-index';
@@ -42,6 +44,8 @@ import { worktreeChangeMarks } from '@porcelain/client/files/rules';
 import {
   shownChangesText,
   groupChangedFiles,
+  renamedFrom,
+  sameNameFolders,
   worktreeChangedFile,
 } from '@porcelain/client/changes/rules';
 import { SupportingSections } from './supporting-files';
@@ -142,6 +146,7 @@ export function ReviewIndex({
           changes={changes}
           grouping={grouping?.uncommitted}
           base={base}
+          onBranch={() => onChangeScope('branch')}
         />
       )}
     </div>
@@ -158,8 +163,10 @@ function LayersView({
   changes,
   grouping: Grouping,
   base,
+  onBranch,
 }: WorkspaceChangesProps & {
   base: string | undefined;
+  onBranch: () => void;
   grouping: UncommittedFileGrouping | undefined;
   list: ChangeList;
   changes: readonly ReviewChangeItem[];
@@ -175,6 +182,7 @@ function LayersView({
     apart,
     worktreeChangedFile,
   );
+  const folders = sameNameFolders(paths);
   const changeByPath = new Map(changes.map((item) => [item.path, item]));
   const changeMarks = worktreeChangeMarks(list.changes);
   const reviewed = useToggleReviewed(scope, context, (notice) =>
@@ -192,6 +200,15 @@ function LayersView({
     nonce: number;
   } | null>(null);
   const navigation = () => {
+    if (paths.length === 0)
+      return (
+        <div className="flex flex-wrap items-center gap-2 px-2 py-1 text-caption text-muted-foreground">
+          <span>No uncommitted changes</span>
+          <Button variant="ghost" size="xs" onClick={onBranch}>
+            See the branch
+          </Button>
+        </div>
+      );
     if (Grouping)
       return (
         <Grouping
@@ -239,13 +256,14 @@ function LayersView({
       key={path}
       path={path}
       document={{ kind: 'change', path }}
-      note={undefined}
+      folder={folders.get(path)}
+      oldPath={renamedFrom(changeByPath.get(path)?.comparisons ?? [])}
       changeStatus={changeMarks.files.get(path)}
       scopes={[
         ...new Set(
           list.changes
             .find((entry) => entry.path === path)
-            ?.comparisons.map((change) => change.scope),
+            ?.comparisons.map(comparisonScope),
         ),
       ]}
       reviewStatus={changeByPath.get(path)?.reviewStatus}
@@ -297,11 +315,6 @@ function LayersView({
             </p>
           )}
           {navigation()}
-          {!Grouping && paths.length === 0 && (
-            <p className="px-2 py-1 text-caption text-muted-foreground">
-              No changes
-            </p>
-          )}
           {!Grouping && code.length > 0 && (
             <SidebarGroup
               name="Changed files"

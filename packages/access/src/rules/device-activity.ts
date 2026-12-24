@@ -31,12 +31,7 @@ export function deviceUsable(
   now: string,
   unusedLifetimeMs: number,
 ): boolean {
-  if (deviceRevoked(device)) return false;
-  if (Date.parse(device.createdAt) > Date.parse(now)) return false;
-  return (
-    idleMilliseconds(device, now) >= 0 &&
-    !deviceLapsed(device, now, unusedLifetimeMs)
-  );
+  return !deviceRevoked(device) && !deviceLapsed(device, now, unusedLifetimeMs);
 }
 
 export function sighted(

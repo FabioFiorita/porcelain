@@ -83,6 +83,12 @@ export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
                   remoteName: details.remoteName ?? undefined,
                   sourceRef: details.sourceRef ?? undefined,
                   upstreamOid: details.upstreamOid ?? undefined,
+                  pushTarget: details.pushTarget
+                    ? {
+                        ...details.pushTarget,
+                        ahead: details.pushTarget.ahead ?? undefined,
+                      }
+                    : undefined,
                   stashes: details.stashes,
                   discarded: details.discarded,
                   headCommit: details.headCommit ?? undefined,

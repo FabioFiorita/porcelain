@@ -1,5 +1,5 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
@@ -24,12 +24,18 @@ import {
   type DocumentProps,
 } from '@/features/workspace/index';
 import { useBranchChanges, useChanges } from '@/features/changes/index';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { StateFailure, StateSpinner } from '@/shared/views/state-notice';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import { useStartWalkthrough } from '../commands/start-walkthrough';
-import { useWalkthrough, useWalkthroughActivity } from '../queries/walkthrough';
+import {
+  useWalkthrough,
+  useWalkthroughActivity,
+  useWalkthroughInView,
+} from '../queries/walkthrough';
 import { fileReview } from '../queries/review';
+import { useSteadyPhase } from '../queries/steady-phase';
 import { useWalkthroughWriter } from '../queries/writer';
 import { WalkthroughAbout, WalkthroughSource } from './walkthrough-about';
 import { WalkthroughEnd } from './walkthrough-end';
@@ -86,10 +92,13 @@ function Written({
   const changes = useChanges(props.scope, props.context.connection);
   const review = fileReview(props, code.branch, changes);
   const behind = freshness === 'changed';
+  const unopened =
+    progressRun.state.status === 'ready' && progressRun.id !== run.id;
   const updating =
     requesting ||
     updateFailure !== undefined ||
-    progressRun.state.status !== 'ready';
+    progressRun.state.status !== 'ready' ||
+    unopened;
   const controls = (action: WriterAction) => (
     <WalkthroughWriterRow
       document={props}
@@ -118,6 +127,7 @@ function Written({
           onUpdate={onUpdate}
           writeBlock={writeBlock}
           controls={controls}
+          unopened={unopened}
         />
       );
     if (behind)
@@ -187,23 +197,6 @@ function Written({
   );
 }
 
-function Writing({
-  run,
-  activity,
-  children,
-}: {
-  run: WalkthroughRun;
-  activity: WalkthroughActivity | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <Column>
-      <WalkthroughStatus run={run} activity={activity} first />
-      {children}
-    </Column>
-  );
-}
-
 function Failed({
   run,
   failure,
@@ -212,7 +205,6 @@ function Failed({
   writeBlock,
   document,
   writer,
-  children,
 }: {
   run: WalkthroughRun | undefined;
   failure: WalkthroughFailure;
@@ -221,7 +213,6 @@ function Failed({
   writeBlock: string | undefined;
   document: DocumentProps;
   writer: ReturnType<typeof useWalkthroughWriter>;
-  children: ReactNode;
 }) {
   const row = (action: WriterAction) => (
     <WalkthroughWriterRow
@@ -238,30 +229,27 @@ function Failed({
     onClick: onRetry,
   };
   return (
-    <Column>
-      <header className="flex flex-col gap-3">
-        {run ? (
-          <WalkthroughStatus
-            run={run}
-            requesting={waiting}
-            first
-            failure={{ failure, writer: run.writer }}
-            onUpdate={onRetry}
-            writeBlock={writeBlock}
-            controls={row}
-          />
-        ) : (
-          <section
-            aria-label="Walkthrough status"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-4 text-ui"
-          >
-            <WalkthroughFailureLine copy={failureCopy(failure, run)} />
-            {row(retry)}
-          </section>
-        )}
-      </header>
-      {children}
-    </Column>
+    <header className="flex flex-col gap-3">
+      {run ? (
+        <WalkthroughStatus
+          run={run}
+          requesting={waiting}
+          first
+          failure={{ failure, writer: run.writer }}
+          onUpdate={onRetry}
+          writeBlock={writeBlock}
+          controls={row}
+        />
+      ) : (
+        <section
+          aria-label="Walkthrough status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-4 text-ui"
+        >
+          <WalkthroughFailureLine copy={failureCopy(failure, run)} />
+          {row(retry)}
+        </section>
+      )}
+    </header>
   );
 }
 
@@ -300,6 +288,12 @@ function useReviewCode(
   };
 }
 
+function keepWritingInView() {
+  document.activeElement
+    ?.closest('[data-comment-composer]')
+    ?.scrollIntoView({ block: 'nearest' });
+}
+
 export function ReviewDocument(props: DocumentProps) {
   const writer = useWalkthroughWriter(props);
   const writeBlock =
@@ -311,6 +305,11 @@ export function ReviewDocument(props: DocumentProps) {
     refresh,
   } = useWalkthrough(props.scope, props.context);
   const activity = useWalkthroughActivity(props.scope, props.context);
+  useWalkthroughInView(
+    props.scope,
+    props.context,
+    props.interaction.hidden === true,
+  );
   const write = useStartWalkthrough(
     props.scope,
     props.context,
@@ -320,9 +319,13 @@ export function ReviewDocument(props: DocumentProps) {
       : undefined,
     writer.next,
   );
-  const phase = read
-    ? walkthroughPhase(acknowledgedWalkthrough(read, write.accepted))
-    : observedPhase;
+  const [page, setPage] = useState<HTMLElement | null>(null);
+  const { phase, open } = useSteadyPhase(
+    read
+      ? walkthroughPhase(acknowledgedWalkthrough(read, write.accepted))
+      : observedPhase,
+    page,
+  );
   const code = useReviewCode(
     props,
     phase?.kind === 'ready' ? phase.content : undefined,
@@ -353,9 +356,15 @@ export function ReviewDocument(props: DocumentProps) {
       <StateSpinner label="Loading walkthrough" />
     );
   const body = () => {
+    const overCode = (header: ReactNode) => (
+      <Column>
+        {header}
+        {everyFile}
+      </Column>
+    );
     const startFailure = initialWriteFailure(phase, write.failure);
     if (startFailure)
-      return (
+      return overCode(
         <Failed
           run={startFailure.run}
           failure={startFailure.failure}
@@ -364,33 +373,27 @@ export function ReviewDocument(props: DocumentProps) {
           writeBlock={writeBlock}
           document={props}
           writer={writer}
-        >
-          {everyFile}
-        </Failed>
+        />,
       );
     switch (phase.kind) {
       case 'unwritten':
         if (code.settled && !hasCode(code.sections.outside, code.branch))
           return <NoChanges {...props} />;
-        return (
-          <Column>
-            <WalkthroughStart
-              document={props}
-              writer={writer}
-              waiting={write.pending}
-              onWrite={write.start}
-            />
-            {everyFile}
-          </Column>
+        return overCode(
+          <WalkthroughStart
+            document={props}
+            writer={writer}
+            waiting={write.pending}
+            olderVersion={phase.olderVersion === true}
+            onWrite={write.start}
+          />,
         );
       case 'writing':
-        return (
-          <Writing run={phase.run} activity={activity}>
-            {everyFile}
-          </Writing>
+        return overCode(
+          <WalkthroughStatus run={phase.run} activity={activity} first />,
         );
       case 'failed':
-        return (
+        return overCode(
           <Failed
             run={phase.run}
             failure={phase.failure}
@@ -399,9 +402,7 @@ export function ReviewDocument(props: DocumentProps) {
             writeBlock={writeBlock}
             document={props}
             writer={writer}
-          >
-            {everyFile}
-          </Failed>
+          />,
         );
       case 'ready': {
         const update = readyUpdate(phase, write);
@@ -430,8 +431,27 @@ export function ReviewDocument(props: DocumentProps) {
     }
   };
   return (
-    <div data-review-scroll="" className="@container h-full overflow-auto">
-      {body()}
+    <div className="flex h-full flex-col">
+      <div
+        ref={setPage}
+        data-review-scroll=""
+        className="@container min-h-0 flex-1 overflow-auto"
+      >
+        {body()}
+      </div>
+      {open && (
+        <div
+          ref={keepWritingInView}
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t bg-card px-4 py-2"
+        >
+          <p role="status" className="text-ui">
+            The walkthrough is ready.
+          </p>
+          <Button size="sm" variant="outline" onClick={open}>
+            Open walkthrough
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

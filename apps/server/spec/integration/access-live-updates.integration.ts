@@ -33,6 +33,10 @@ const worktreeNotice = (session: Session, change: string) => ({
   worktreeId: session.worktreeId,
   change,
 });
+const readmeNotice = (session: Session) => ({
+  ...worktreeNotice(session, 'files'),
+  paths: [session.fixture.readme.path],
+});
 const isWorktree = (change: string) => (notice: Record<string, unknown>) =>
   notice.type === 'worktree' && notice.change === change;
 
@@ -124,7 +128,7 @@ test('a file changed immediately after confirmation is announced by its watcher'
   await session.writeFile(session.fixture.readme.path, 'After confirmation\n');
 
   expect(await connection.next(isWorktree('files'))).toStrictEqual(
-    worktreeNotice(session, 'files'),
+    readmeNotice(session),
   );
 });
 
@@ -150,17 +154,17 @@ test('a file rewritten outside right after a save is announced by its watcher', 
   });
   expect(saved.status).toBe(200);
   expect(await connection.next(isWorktree('files')), 'the edit').toStrictEqual(
-    worktreeNotice(session, 'files'),
+    readmeNotice(session),
   );
   expect(
     await connection.next(isWorktree('files')),
     "the save's watcher echo",
-  ).toStrictEqual(worktreeNotice(session, 'files'));
+  ).toStrictEqual(readmeNotice(session));
 
   await session.writeFile(path, 'Rewritten outside\n');
 
   expect(await connection.next(isWorktree('files'))).toStrictEqual(
-    worktreeNotice(session, 'files'),
+    readmeNotice(session),
   );
 });
 
@@ -196,7 +200,7 @@ test('an explicitly followed ignored file is watched before its subscription is 
   });
   expect(Number.isSafeInteger(subscribed.revision)).toBe(true);
   await session.writeFile('agent-cache/state.txt', 'After confirmation\n');
-  expect(await connection.next(isWorktree('files'))).toStrictEqual(
+  expect(await connection.next(isWorktree('files'))).toMatchObject(
     worktreeNotice(session, 'files'),
   );
 });
@@ -248,7 +252,7 @@ test("creating a file tells a watching viewer the worktree's files changed", asy
 
   expect(response.status).toBe(200);
   expect(response.body).toStrictEqual({ path: 'announced.md' });
-  expect(await connection.next(isWorktree('files'))).toStrictEqual(
+  expect(await connection.next(isWorktree('files'))).toMatchObject(
     worktreeNotice(session, 'files'),
   );
 });

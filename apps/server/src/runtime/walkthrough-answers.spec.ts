@@ -23,9 +23,13 @@ import {
   WriteWalkthroughService,
 } from '@porcelain/walkthroughs/services';
 import { IdSource } from '@porcelain/kernel/ports';
-import type { WalkthroughJob } from '@porcelain/walkthroughs/models';
+import type {
+  WalkthroughActivity,
+  WalkthroughJob,
+} from '@porcelain/walkthroughs/models';
 import { cliWalkthroughWriterLayer } from '@porcelain/agents/walkthrough-writing';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { WalkthroughAnswerQueue } from '../ports/walkthrough-answer-queue.ts';
 import { LaneOptions } from '../ports/lane-options.ts';
 import { LaneKeys } from './lane-keys.ts';
@@ -76,13 +80,14 @@ const here = ${JSON.stringify(folder)};
 const args = process.argv.slice(2);
 const prompt = fs.readFileSync(0, 'utf8');
 const text = /<comment>\\n([\\s\\S]*?)\\n<\\/comment>/.exec(prompt)?.[1] ?? '';
-fs.appendFileSync(path.join(here, 'calls'), JSON.stringify({ text, resume: args.includes('--resume'), pid: process.pid }) + '\\n');
+fs.appendFileSync(path.join(here, 'calls'), JSON.stringify({ text, prompt, resume: args.includes('--resume'), pid: process.pid }) + '\\n');
 const wait = () => new Promise((resolve) => setTimeout(resolve, 10));
 (async () => {
   const held = () => { try { return text === fs.readFileSync(path.join(here, 'hold'), 'utf8'); } catch { return false; } };
+  console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read', input: { file_path: 'lanes.ts' } }] } }));
   while (held()) await wait();
   if (fs.existsSync(path.join(here, 'fail'))) { console.error('The tool crashed.'); process.exit(1); }
-  console.log(JSON.stringify({ type: 'result', session_id: 'writer-session', total_cost_usd: 0.02, result: 'Answer to: ' + text }));
+  console.log(JSON.stringify({ type: 'result', session_id: 'writer-session', result: 'Answer to: ' + text }));
 })();
 `;
 
@@ -95,6 +100,7 @@ async function fixture(
   await writeFile(command, SCRIPT(folder), { mode: 0o700 });
   const worktreePath = folder;
   let next = 0;
+  const activities: WalkthroughActivity[] = [];
   const build = () => {
     const database = storageLayer(join(folder, 'data'), {
       busyTimeoutMs: 5000,
@@ -125,6 +131,13 @@ async function fixture(
                       efforts: ['medium'],
                       defaultEffort: 'medium',
                     },
+                    {
+                      provider: 'claude',
+                      model: 'sonnet',
+                      label: 'Sonnet',
+                      efforts: ['medium'],
+                      defaultEffort: 'medium',
+                    },
                   ]),
               }),
             ),
@@ -148,6 +161,14 @@ async function fixture(
       Layer.provideMerge(services),
       Layer.provide(
         Layer.succeed(AnnounceWalkthroughUseCasePort, {
+          execute: ({ activity }) =>
+            Effect.sync(() => {
+              if (activity !== undefined) activities.push(activity);
+            }),
+        }),
+      ),
+      Layer.provide(
+        Layer.succeed(NotifyWalkthroughReadyUseCasePort, {
           execute: () => Effect.void,
         }),
       ),
@@ -184,7 +205,7 @@ async function fixture(
       });
     }),
   );
-  const add = (text: string, stopTitle?: string) =>
+  const add = (text: string, stopTitle?: string, model?: string) =>
     runtime.runPromise(
       Effect.gen(function* () {
         const service = yield* AddWalkthroughMessageService;
@@ -198,6 +219,10 @@ async function fixture(
                 ? { kind: 'walkthrough' }
                 : { kind: 'stop', title: stopTitle },
             text,
+            writer:
+              model === undefined
+                ? undefined
+                : { provider: 'claude', model, effort: 'medium' },
           }),
         );
       }),
@@ -226,7 +251,9 @@ async function fixture(
     (await messages()).find(
       (message) => message.author === 'agent' && message.replyTo === id,
     );
-  const calls = async (): Promise<{ text: string; pid: number }[]> =>
+  const calls = async (): Promise<
+    { text: string; prompt: string; resume: boolean; pid: number }[]
+  > =>
     (await readFile(join(folder, 'calls'), 'utf8').catch(() => ''))
       .trim()
       .split('\n')
@@ -234,12 +261,18 @@ async function fixture(
       .map((line) =>
         Schema.decodeUnknownSync(
           Schema.fromJsonString(
-            Schema.Struct({ text: Schema.String, pid: Schema.Number }),
+            Schema.Struct({
+              text: Schema.String,
+              prompt: Schema.String,
+              resume: Schema.Boolean,
+              pid: Schema.Number,
+            }),
           ),
         )(line),
       );
   return {
     folder,
+    activities,
     add,
     enqueue,
     answer,
@@ -294,7 +327,6 @@ it('answers one message once, however many times the queue is told about it', as
     state: {
       status: 'answered',
       text: 'Answer to: Why is the retry here?',
-      costUsd: 0.02,
     },
   });
   const later = await test.add('A later question');
@@ -391,4 +423,41 @@ it('turns an answer interrupted by a restart into a failure that can be asked ag
       { timeout: 5000 },
     )
     .toBe('answered');
+});
+
+it('says what the agent is reading for the question being answered', async ({
+  onTestFinished,
+}) => {
+  const test = await fixture(onTestFinished);
+  await writeFile(join(test.folder, 'hold'), 'Why?');
+  const id = await test.add('Why?', 'Keep the retry local');
+  await test.enqueue();
+  await expect
+    .poll(() => test.activities, { timeout: 5000 })
+    .toMatchObject([
+      { runId: 'run', messageId: id, message: 'Reading lanes.ts' },
+    ]);
+  await rm(join(test.folder, 'hold'));
+  await test.settled(id);
+});
+
+it('tells another model what was already asked and answered on the same step', async ({
+  onTestFinished,
+}) => {
+  const test = await fixture(onTestFinished);
+  for (const [text, step, model] of [
+    ['On another step', undefined, undefined],
+    ['What about a timeout?', 'Keep the retry local', 'sonnet'],
+    ['And the other case?', 'Keep the retry local', 'sonnet'],
+  ] as const) {
+    const id = await test.add(text, step, model);
+    await test.enqueue();
+    await test.settled(id);
+  }
+  const [, , last] = await test.calls();
+  expect(last?.resume).toBe(false);
+  expect(last?.prompt).toContain(
+    'DEVELOPER: What about a timeout?\nYOU: Answer to: What about a timeout?',
+  );
+  expect(last?.prompt).not.toContain('On another step');
 });

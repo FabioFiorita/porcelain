@@ -46,10 +46,6 @@ export const changeWriterProfileSchema = Schema.Union([
   }),
 ]);
 export type ChangeWriterProfile = typeof changeWriterProfileSchema.Type;
-const readySchema = Schema.Struct({
-  ...domainRunSchema.fields.state.members[2].fields,
-  costUsd: nullableAsUndefined(Schema.Number),
-});
 const walkthroughRunSchema = Schema.Struct({
   ...domainRunSchema.fields,
   contentTreeOid: Schema.String,
@@ -57,12 +53,6 @@ const walkthroughRunSchema = Schema.Struct({
   includesUncommitted: Schema.Boolean,
   pullRequestNumber: nullableAsUndefined(Schema.Int),
   sessionId: nullableAsUndefined(Schema.String),
-  state: Schema.Union([
-    Schema.Struct({ status: Schema.Literal('queued') }),
-    Schema.Struct({ status: Schema.Literal('running') }),
-    readySchema,
-    domainRunSchema.fields.state.members[3],
-  ]),
 });
 const walkthroughAssetParamsSchema = Schema.Struct({
   ...worktreeParamsSchema.fields,
@@ -81,6 +71,7 @@ export const readWalkthroughResponseSchema = Schema.Struct({
   walkthrough: nullableAsUndefined(walkthroughRunSchema),
   attempt: Schema.optional(walkthroughRunSchema),
   freshness: walkthroughFreshnessSchema,
+  olderVersion: Schema.optional(Schema.Boolean),
 });
 const walkthroughWriterSettingsQuerySchema = Schema.Struct({
   projectId: Schema.optional(Schema.String),
@@ -92,9 +83,11 @@ export const walkthroughWriterSettingsSchema = Schema.Struct({
   writer: writerSchema,
   models: Schema.Array(walkthroughModelSchema),
   profiles: Schema.optional(Schema.Array(writerProfileSchema)),
-  availability: Schema.optional(
-    Schema.Literals(['ready', 'missing-model', 'unsupported-effort']),
-  ),
+  availability: Schema.Literals([
+    'ready',
+    'missing-model',
+    'unsupported-effort',
+  ]),
 });
 export type WalkthroughWriterSettings =
   typeof walkthroughWriterSettingsSchema.Type;
@@ -183,6 +176,16 @@ export class WalkthroughsApi extends porcelainApi.add(
             ...worktreeFailures,
             httpFailure(WalkthroughAssetNotFoundError, 'NotFound'),
           ],
+        },
+      ),
+      HttpApiEndpoint.put(
+        'openWalkthrough',
+        '/api/worktrees/:worktreeId/walkthrough/:runId/opened',
+        {
+          disableCodecs: true,
+          params: walkthroughConversationParamsSchema,
+          success: Schema.Boolean,
+          error: worktreeFailures,
         },
       ),
       HttpApiEndpoint.get(

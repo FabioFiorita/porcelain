@@ -31,7 +31,7 @@ const rest = [
   ['Files', 'Find a file by any words in its path, or text in any file. Pin the ones you read, hide the ones you never open, and make a small edit in place.'],
   ['History', 'The commit graph of the branch, and a timeline for every file.'],
   ['Git', 'Read what is not committed yet. Then commit, pull and push.'],
-  ['Pull requests', 'See the checks, post your review and merge, without leaving the change.'],
+  ['Pull requests', 'See the checks, approve or request changes, and merge, without leaving the change.'],
 ] as const;
 ---
 
@@ -125,7 +125,7 @@ const rest = [
       <figure class="min-w-0 self-end">
         <pre class="overflow-x-auto rounded-lg border border-border bg-card px-5 py-5 font-mono text-[0.8125rem] leading-relaxed whitespace-pre-wrap lg:px-7 lg:py-6"><code><b># Review comments on `bring-back-notes`</b>
 
-Head commit `7c1e5f0`. 2 comments to address.
+Head commit `7c1e5f0`. 2 comments to address. Line numbers refer to the files as they are now; removed lines refer to the base.
 
 <b>## `src/trash/empty-trash.ts`</b>
 
@@ -141,7 +141,11 @@ Make this a setting. Some teams must keep notes for a year.
 
 <b>### The step</b>
 
-Say in the page that restoring gives a note 30 new days.</code></pre>
+Say in the page that restoring gives a note 30 new days.
+
+---
+
+Print these comments again from this worktree with `porcelain comments`.</code></pre>
         <figcaption class="mt-4 text-sm text-muted-foreground">What your coding agent gets.</figcaption>
       </figure>
     </section>

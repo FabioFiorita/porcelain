@@ -6,7 +6,7 @@ On Settings → Computers → This computer → Pair a device the owner lets a p
 
 - Workspace → `Toggle Sidebar` (phone width) → `Settings` (navigator footer) → `Computers` → `Open This computer: <name>` → the switch "<device> can update Porcelain" in the device's row.
 - Keyboard: `Alt+Shift+S` on the workspace (focus outside a text field) opens Settings, then `Computers` → `Open This computer: <name>`.
-- Route: `/settings/devices` (both shells; administration is host-gated).
+- Route: `/settings/computers/this-computer` (both shells; administration is host-gated).
 - For a new device: `Computers` → `Open This computer: <name>` → Ways in → turn on a way in → `Computers` → `Open This computer: <name>` → "Device name" → switch "The paired device can update Porcelain" → `Create pairing link`.
 
 ## Driving it with browser
@@ -19,36 +19,17 @@ Required instance mode: `--desktop`.
 
 None on disk. The default server has two paired devices: "Development setup" (the server kit's own) and "Verification browser" (this browser). Neither can update Porcelain yet.
 
-1. Navigate to `/settings/computers/this-computer#ways-in`
-   Expect: title "Settings — Porcelain"; breadcrumb "This computer" and legend "Ways in"; switch "Local network" not checked.
-2. Click switch named `Local network`
-   Expect: switch "Local network" checked and the text `http://192.168.1.20:<port>` (the server's fake LAN address). A badge "Starting" may show first; inspect the accessibility tree again after a second.
-3. Stay on This computer and scroll to Pair a device
-   Expect: URL ends `/settings/computers/this-computer`; list "Paired devices and links" with listitems "Development setup" and "Verification browser"; switch "Development setup can update Porcelain" not checked.
-4. Click switch named `Development setup can update Porcelain`
-   Expect: switch "Development setup can update Porcelain" checked.
-5. Navigate to `/settings/devices`
-   Expect: after the reload, switch "Development setup can update Porcelain" is still checked (the server kept it).
-6. Click switch named `Development setup can update Porcelain`
-   Expect: the switch is not checked; Navigate to `/settings/devices` shows it still not checked.
-7. Fill textbox `Device name` with 'Release laptop'
-   Expect: button "Create pairing link" enabled.
-8. Inspect switch named `The paired device can update Porcelain` (on by default)
-   Expect: switch "The paired device can update Porcelain" checked.
-9. Click button `Create pairing link`
-   Expect: img "Pairing QR code"; text "Scan on Release laptop"; the Pairing link text `https://porcelain.fabiofiorita.com/open/pair#c=<one-time code>&e=…&a=http%3A%2F%2F192.168.1.20%3A<port>`; listitem "Release laptop" containing "Pending link".
-10. `$C server pending-links`
-    Expect: the link labelled "Release laptop" with `"trusted": true`.
-11. Stay on Devices
-    Expect: listitem "Development setup" has switch "Development setup can update Porcelain" and no switch "Development setup can edit ways in".
-12. Turn on Cloudflare tunnel with hostname `porcelain.example.com` in Ways in, wait for On, then pair a device through it from the server-verify kit (`POST /api/pair` with `Host: porcelain.example.com`) labelled "Tunnel phone" and reload
-    Expect: switch "Tunnel phone can edit ways in" not checked; click it and it is checked while "Tunnel phone can update Porcelain" is unchanged; after a reload it is still checked; click it again and it is not checked after another reload.
+`access-device-trust.desktop.e2e.ts` turns update trust on and off for "Development setup" and creates a trusted link for "Release laptop". `access-ways-in-permission.desktop.e2e.ts` pairs "Tunnel phone" through a Cloudflare tunnel and gives and takes back "can edit ways in", including one reload.
+
+Not in the tests:
+
+- After a reload the "can update Porcelain" switch is still where you left it.
+- To pair through the tunnel by hand, turn on Cloudflare tunnel with hostname `porcelain.example.com`, wait for On, then send `POST /api/pair` with `Host: porcelain.example.com` from the server-verify kit.
+- A badge "Starting" may show first after turning on Local network. Inspect the accessibility tree again after a second.
 
 ### Observable proof
 
 Reload and read `GET /api/access`: device trust persists. Trust switches POST 200. Confirm `POST /api/pairings` sends `trusted: true` for Release laptop; pending rows do not display trust.
-
-Automated coverage: `access-device-trust.desktop.e2e.ts`, `access-ways-in-permission.desktop.e2e.ts` (pairs Tunnel phone through the tunnel).
 
 ## Gotchas
 

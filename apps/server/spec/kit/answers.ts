@@ -62,9 +62,9 @@ export const deviceCookieForm = new RegExp(
   `^porcelain_device_[0-9a-f-]{36}=[^;]+; ${literally('Max-Age=7776000; Path=/api; HttpOnly; SameSite=Strict')}$`,
 );
 
-export function pairingLinkForm(address: string, environmentId: string) {
+export function localPairingLinkForm(address: string, environmentId: string) {
   return new RegExp(
-    `^${literally('https://porcelain.fabiofiorita.com/open/pair')}#c=${issued('pcp')}&e=${literally(environmentId)}&a=${literally(encodeURIComponent(address))}$`,
+    `^${literally(`${address}/pair`)}#c=${issued('pcp')}&e=${literally(environmentId)}$`,
   );
 }
 

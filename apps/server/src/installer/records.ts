@@ -15,7 +15,7 @@ export type InstalledRecord = typeof installedRecordSchema.Type;
 const updateJournalSchema = Schema.Struct({
   installed: installedRecordSchema,
   backup: Schema.String,
-  target: Schema.optional(Schema.String),
+  target: Schema.String,
   healthy: Schema.optional(Schema.Boolean),
 });
 export type UpdateJournal = typeof updateJournalSchema.Type;

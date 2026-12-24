@@ -11,32 +11,14 @@ Renaming a project from the navigator's project-header action menu changes only 
 
 Preconditions: [surface baseline](README.md).
 
-### Rename the sample project
+`projects-rename.test.tsx` renames the project from its actions menu by keyboard and refuses an empty name; `projects-open-remote.desktop.e2e.ts` renames one on another computer. Not in the tests:
 
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository".
-2. Click button `Toggle Sidebar`
-   Expect: dialog "Sidebar" with Filter worktrees.
-3. Activate `Project actions: repository · <computer>`
-   Expect: project action menu with menuitems "Copy path", "Rename project", "Remove from Porcelain".
-4. Click menuitem `Rename project`
-   Expect: dialog "Rename project"; textbox "Name" focused with value "repository"; buttons "Cancel" and "Rename".
-5. Fill textbox `Name` with ' '
-   Expect: textbox "Name" [invalid] with an alert under it reading "Enter a project name."; button "Rename" disabled.
-6. Fill textbox `Name` with 'Browser renamed project'
-   Expect: the alert is gone; button "Rename" enabled.
-7. Click button `Rename`
-   Expect: dialog "Rename project" is gone; project header "Browser renamed project · <computer>" in the sheet and no old "repository · <computer>" header; title "Walkthrough — Browser renamed project".
-8. Inspect HTTP traffic
-   Expect: `PATCH /api/projects/<projectId>` with status 200.
-9. Navigate to `/`, then click button `Toggle Sidebar`
-   Expect: the project header is still "Browser renamed project · <computer>".
+1. The dialog opens with textbox "Name" focused and holding the current name.
+2. After renaming, the tab title reads "Walkthrough — <new name>", also after a reload.
 
 ### Observable proof
 
 Reload retains new label; PATCH/200; `ls "$REPO/.."` still contains repository.
-
-Automated coverage: `projects-open-remote.desktop.e2e.ts`, `projects-rename.test.tsx`.
 
 ## Gotchas
 

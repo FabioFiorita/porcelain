@@ -2,10 +2,9 @@ import type { gitActionCommands } from './git-action-controller.ts';
 import { Cause, Effect, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { ReadGitStatusResponse } from '@porcelain/contracts/changes';
-import type { ActionInput } from '../rules/git-action.ts';
 import type { GitNotice } from '../rules/feedback.ts';
 import type { GitActionStatus } from '../rules/status.ts';
-import type { NetworkAction } from '../rules/network.ts';
+import type { NetworkAction, NetworkInput } from '../rules/network.ts';
 import { expectationFor, gitErrorMessage } from '../rules/feedback.ts';
 import {
   networkTitle,
@@ -13,6 +12,7 @@ import {
   networkInput,
   networkNotice,
 } from '../rules/network.ts';
+import { askedForTarget } from '../rules/push-target.ts';
 import { discardedLabel, type DiscardedItem } from '../rules/discarded.ts';
 import { restoreStash } from './restore-stash.ts';
 
@@ -69,7 +69,19 @@ export const runNetworkAction = Effect.fn('GitMenu.runNetwork')(
       return;
     }
     const { looked } = target;
-    const input: ActionInput = yield* Effect.try({
+    const unseen =
+      freshlyRead && next === 'push' && looked.branch
+        ? askedForTarget(looked.branch)
+        : undefined;
+    if (unseen) {
+      notify({
+        title: `${label} did not run`,
+        description: `Your Git settings push this branch to \`${unseen}\`. Push again if that is where it should go.`,
+        type: 'error',
+      });
+      return;
+    }
+    const input: NetworkInput = yield* Effect.try({
       try: () =>
         networkInput(
           next,
@@ -87,7 +99,7 @@ export const runNetworkAction = Effect.fn('GitMenu.runNetwork')(
         ),
       () => Effect.sync(() => menu.onProgress(false)),
     );
-    notify(networkNotice(next, receipt));
+    notify(networkNotice(input, receipt, looked.branch));
   },
   (effect, menu, _runner, next) =>
     effect.pipe(
@@ -107,12 +119,12 @@ export const recoverNetworkAction = Effect.fn('GitMenu.recoverNetwork')(
   function* (
     menu: GitMenuControls,
     runner: Pick<ReturnType<typeof gitActionCommands>, 'recover'>,
-    action: NetworkAction,
+    input: NetworkInput,
   ) {
     const receipt = yield* runner.recover();
-    menu.onResult(networkNotice(action, receipt));
+    menu.onResult(networkNotice(input, receipt));
   },
-  (effect, menu, _runner, action) =>
+  (effect, menu, _runner, { action }) =>
     effect.pipe(
       Effect.catch((error) =>
         Effect.sync(() =>

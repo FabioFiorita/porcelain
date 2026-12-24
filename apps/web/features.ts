@@ -24,7 +24,10 @@ export const features = {
       ],
     },
     'app.shell': {
-      tests: ['apps/web/spec/e2e/app-routing.e2e.ts'],
+      tests: [
+        'apps/web/spec/e2e/app-routing.e2e.ts',
+        'apps/web/spec/e2e/app-first-paint.e2e.ts',
+      ],
       api: ['GET /api/inventory'],
     },
     'app.tab-title': {
@@ -74,6 +77,13 @@ export const features = {
     'changes.whitespace': {
       tests: ['apps/web/spec/integration/changes-hide-whitespace.test.tsx'],
       api: ['POST /api/worktrees/:worktreeId/changes/diffs'],
+    },
+    'changes.image-versions': {
+      tests: ['apps/web/spec/integration/changes-image-versions.test.tsx'],
+      api: [
+        'POST /api/worktrees/:worktreeId/changes/diffs',
+        'GET /api/worktrees/:worktreeId/asset',
+      ],
     },
     'changes.hidden-lines': {
       tests: ['apps/web/spec/integration/changes-open-hidden-lines.test.tsx'],
@@ -363,6 +373,7 @@ export const features = {
       tests: [
         'apps/desktop/spec/e2e/images.e2e.ts',
         'apps/web/spec/e2e/projects-pr-state.e2e.ts',
+        'apps/web/spec/e2e/projects-pr-artifacts.e2e.ts',
         'apps/web/spec/e2e/projects-open-remote.desktop.e2e.ts',
         'apps/web/spec/e2e/review-archive.e2e.ts',
       ],
@@ -372,6 +383,8 @@ export const features = {
         'POST /api/projects/:projectId/pull-requests/:number/merge',
         'GET /api/projects/:projectId/pull-requests/:number/status',
         'GET /api/projects/:projectId/pull-requests/:number/jobs/:jobId/log',
+        'GET /api/projects/:projectId/pull-requests/:number/artifacts',
+        'GET /api/projects/:projectId/pull-requests/:number/artifacts/:artifact',
         'POST /api/projects/:projectId/pull-requests/:number/rerun',
         'POST /api/projects/:projectId/pull-requests/:number/comments',
       ],
@@ -421,7 +434,7 @@ export const features = {
       ],
       api: [
         'GET /api/inventory',
-        'GET /api/worktrees/:worktreeId/git/status',
+        'GET /api/change-counts',
         'GET /api/projects/:projectId/pull-requests/:number/checks',
       ],
     },
@@ -442,6 +455,13 @@ export const features = {
         'GET /api/worktrees/:worktreeId/reviewed',
         'PUT /api/worktrees/:worktreeId/reviewed',
         'PUT /api/worktrees/:worktreeId/reviewed-bulk',
+      ],
+    },
+    'reviews.by-keyboard': {
+      tests: ['apps/web/spec/integration/reviews-by-keyboard.test.tsx'],
+      api: [
+        'PUT /api/worktrees/:worktreeId/reviewed',
+        'POST /api/worktrees/:worktreeId/comments',
       ],
     },
     'reviews.mark-file': {
@@ -471,7 +491,10 @@ export const features = {
       ],
     },
     'reviews.reload-layout': {
-      tests: ['apps/web/spec/e2e/reviews-reload-layout.e2e.ts'],
+      tests: [
+        'apps/web/spec/e2e/reviews-reload-layout.e2e.ts',
+        'apps/web/spec/e2e/reviews-unfinished-comment.e2e.ts',
+      ],
       api: [
         'GET /api/worktrees/:worktreeId/text',
         'POST /api/worktrees/:worktreeId/changes/diffs',
@@ -760,7 +783,6 @@ export const features = {
       shell: 'desktop',
       tests: [
         'apps/web/spec/e2e/app-settings-scope.desktop.e2e.ts',
-        'apps/web/spec/e2e/app-settings-documents.e2e.ts',
         'apps/web/spec/e2e/app-settings-model.desktop.e2e.ts',
       ],
       api: ['GET /api/remote-access', 'PATCH /api/remote-access'],

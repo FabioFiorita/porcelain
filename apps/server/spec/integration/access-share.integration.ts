@@ -8,7 +8,7 @@ import { expect } from 'vite-plus/test';
 import {
   apiError,
   invalidRequest,
-  pairingLinkForm,
+  localPairingLinkForm,
   revokedDevice,
 } from '../kit/answers.ts';
 import { inventory } from '../kit/reads.ts';
@@ -75,7 +75,7 @@ test('issuing a pairing link returns a one-time link to the pairing page that st
     addresses: [session.address],
   });
   expect(grant.link).toMatch(
-    pairingLinkForm(
+    localPairingLinkForm(
       session.address,
       text((await inventory(session)).environmentId),
     ),

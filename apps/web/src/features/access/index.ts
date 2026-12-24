@@ -1,4 +1,5 @@
 export { useWorkspaceRetry } from './adapters/workspace-retry';
+export { browserUnsentStorage } from './adapters/unsent-storage';
 export { pairBrowser } from './commands/pairing';
 export { restoreSession } from './commands/restore-session';
 

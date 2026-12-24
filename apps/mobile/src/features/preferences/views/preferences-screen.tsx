@@ -3,6 +3,8 @@ import { Box } from '../../../components/ui/box';
 import { GroupHeader } from '../../../components/ui/group-header';
 import { Text } from '../../../components/ui/text';
 import type { Preferences } from '@porcelain/client/preferences';
+import { pushNotificationsSupported } from '../../notifications';
+import { NotificationSettings } from './notification-settings';
 import { PreferenceChoice } from './preference-choice';
 
 export function PreferencesScreen() {
@@ -51,7 +53,7 @@ export function PreferencesScreen() {
               options={[
                 {
                   value: 'rendered',
-                  label: 'Rendered',
+                  label: 'Preview',
                   id: 'documents-rendered',
                 },
                 { value: 'source', label: 'Source', id: 'documents-source' },
@@ -62,6 +64,12 @@ export function PreferencesScreen() {
               }
             />
           </Box>
+          {pushNotificationsSupported ? (
+            <NotificationSettings
+              checked={preferences.notifyWalkthroughReady}
+              disabled={disabled}
+            />
+          ) : null}
           <Text variant="caption" tone="muted">
             These preferences are saved on this device.
           </Text>

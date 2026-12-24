@@ -79,19 +79,7 @@ export class AcceptGitActionService extends Context.Service<
       return {
         execute: Effect.fn('AcceptGitActionService.execute')(function* (
           input: AcceptGitActionInput,
-        ): Effect.fn.Return<
-          AcceptGitActionResult,
-          | GitActionReceiptMismatchError
-          | InvalidHunkRangeError
-          | DuplicateExpectedFileError
-          | MergeExpectationMismatchError
-          | EmptyCommitSelectionError
-          | MissingExpectedFilesError
-          | ExpectedFilesMismatchError
-          | DiscardExpectationMismatchError
-          | MissingUpstreamExpectationError,
-          never
-        > {
+        ) {
           const { intent, expected } = input;
           const problem = gitActionProblem(intent, expected);
           if (problem) return yield* Effect.fail(operationFailure(problem));

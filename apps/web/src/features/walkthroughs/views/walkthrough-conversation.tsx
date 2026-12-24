@@ -19,11 +19,13 @@ import {
   InputGroupAddon,
   InputGroupButton,
 } from '@/components/ui/input-group';
+import { useAnswerActivity } from '../queries/walkthrough';
 import { useRetryAnswer, useSendMessage } from '../commands/conversations';
 import {
   useConversations,
   type ConversationScope,
 } from '../queries/conversations';
+import { TruncatedText } from '@/shared/views/truncated-text';
 import { RichText } from './rich-text';
 import { commentsAt, quotedAnswer } from '@porcelain/client/comments/rules';
 import {
@@ -34,6 +36,27 @@ import {
 
 type Props = { owner: ConversationScope };
 type Turn = ReturnType<typeof developerTurns>[number];
+
+function Answering({ owner, messageId }: Props & { messageId: string }) {
+  const activity = useAnswerActivity(owner.scope, owner.context, messageId);
+  return (
+    <>
+      <p
+        role="status"
+        className={activity === undefined ? 'text-muted-foreground' : 'sr-only'}
+      >
+        Working…
+      </p>
+      {activity !== undefined && (
+        <TruncatedText
+          text={activity}
+          className="text-muted-foreground"
+          render={<p />}
+        />
+      )}
+    </>
+  );
+}
 
 function AgentReply({
   message,
@@ -55,9 +78,7 @@ function AgentReply({
           <BubbleContent className="whitespace-pre-wrap">
             {state.status === 'answered' && <RichText text={state.text} />}
             {state.status === 'answering' && (
-              <span role="status" className="text-muted-foreground">
-                Working…
-              </span>
+              <Answering owner={owner} messageId={message.replyTo} />
             )}
             {state.status === 'failed' && <span>{state.failure.message}</span>}
           </BubbleContent>
@@ -196,7 +217,7 @@ function Composer({
   };
   return (
     <>
-      <InputGroup>
+      <InputGroup data-comment-composer="">
         <InputGroupTextarea
           value={text}
           rows={1}
@@ -208,31 +229,21 @@ function Composer({
           onKeyDown={(event) => {
             if (
               event.key === 'Enter' &&
-              !event.shiftKey &&
+              (event.metaKey || event.ctrlKey) &&
               !event.nativeEvent.isComposing
             ) {
               event.preventDefault();
-              send();
+              if (!commenting) comment();
             }
           }}
         />
         <InputGroupAddon align="inline-end">
-          <InputGroupButton
-            size="xs"
-            variant="outline"
-            focusableWhenDisabled
-            disabled={!text.trim() || commenting || Boolean(writeBlock)}
-            aria-description={writeBlock}
-            onClick={comment}
-          >
-            Comment
-          </InputGroupButton>
           <Tooltip>
             <TooltipTrigger
               render={
                 <InputGroupButton
                   size="xs"
-                  variant="default"
+                  variant="outline"
                   aria-label="Ask"
                   focusableWhenDisabled
                   disabled={!text.trim() || waiting || Boolean(writeBlock)}
@@ -245,6 +256,16 @@ function Composer({
             />
             <TooltipContent>Ask the agent that wrote this</TooltipContent>
           </Tooltip>
+          <InputGroupButton
+            size="xs"
+            variant="default"
+            focusableWhenDisabled
+            disabled={!text.trim() || commenting || Boolean(writeBlock)}
+            aria-description={writeBlock}
+            onClick={comment}
+          >
+            Comment
+          </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
       {(failure ?? commentFailure) && (

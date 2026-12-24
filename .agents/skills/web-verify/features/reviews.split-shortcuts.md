@@ -15,28 +15,13 @@ Preconditions: [surface baseline](README.md).
 
 Opening the split registers the tab shortcuts once; development builds reject duplicate registrations with an error, and production builds warn.
 
-1. Navigate to `/`, then click button `Side panel`, then click tab `Files`
-   Expect: in the dialog, treeitem "README.md".
-2. Right-click treeitem `README.md`, then click menuitem `Open file`
-   Expect: the sheet closes; tab "README.md" selected in tablist "Open documents".
-3. Right-click tab `/README.md/`, then click menuitem `/Open to the side/`
-   Expect: regions "Left pane" and "Right pane"; tablists "Open documents, left pane" (tabs "Walkthrough", "README.md") and "Open documents, right pane" (tab "README.md"). URL carries `side=`.
-4. Click button `Side panel`, then press `Escape`
-   Expect: the sheet opens and closes; focus returns to the "Side panel" button, which only the right pane shows while split, so the right pane is now focused.
-5. Press `Alt+w`
-   Expect: regions "Left pane" and "Right pane" gone; one tablist "Open documents" with tabs "Walkthrough" and "README.md" (the left pane's README.md tab survived).
-6. Inspect console
-   Expect: no hotkey conflict errors.
+`reviews-split-shortcuts.test.tsx` opens README.md to the side, checks that each shortcut is registered once, closes only the focused pane with Alt+W, and returns from Settings to the same pane. Not in the test: at phone width, open the Side panel sheet and press `Escape`. Focus returns to button "Side panel", which only the right pane shows while split, so the right pane is now focused.
 
 ### Observable proof
 
-- Step 5 closes only the right pane's tab (the split folds, the left pane keeps README.md) and step 6 shows no duplicate-registration errors.
 - Keep a published walkthrough visible while opening and closing a side file: its DOM and reading place remain mounted.
-- Focus the right pane, open Settings, return and reload the exact URL. The saved right pane owns the next tab shortcut; closing its final file preserves the primary document.
 - Repeat tab shortcuts inside the file editor: typing and editing retain ownership and the shortcut must not close or switch a document.
 - Hold the destination text read while switching to a file tab. The file tab becomes active and a small spinner appears in its pane after 400 ms. Returning to the previous tab while the read is held keeps that tab active after the read finishes. Reduced motion removes the side-pane entrance animation.
-
-Automated coverage: `reviews-split-shortcuts.test.tsx`.
 
 ## Gotchas
 

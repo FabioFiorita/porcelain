@@ -54,6 +54,7 @@ export type CheckGroup = {
   readonly failed: readonly PullCheck[];
   readonly running: readonly PullCheck[];
   readonly passed: readonly PullCheck[];
+  readonly skipped: readonly PullCheck[];
 };
 
 const ORDER: Record<CheckState, number> = {
@@ -106,7 +107,10 @@ export function groupChecks(checks: readonly PullCheck[]): CheckGroup[] {
         (check) => checkState(check) === 'running',
       );
       const passed = group.checks.filter(
-        (check) => ORDER[checkState(check)] === 2,
+        (check) => checkState(check) === 'passed',
+      );
+      const skipped = group.checks.filter(
+        (check) => checkState(check) === 'skipped',
       );
       const state: CheckState =
         failed.length > 0
@@ -123,6 +127,7 @@ export function groupChecks(checks: readonly PullCheck[]): CheckGroup[] {
         failed,
         running,
         passed,
+        skipped,
       };
     })
     .map((group, index) => ({ group, index }))
@@ -133,15 +138,26 @@ export function groupChecks(checks: readonly PullCheck[]): CheckGroup[] {
     .map(({ group }) => group);
 }
 
-export function checkCounts(checks: readonly PullCheck[]) {
-  const counts = { failed: 0, running: 0, passed: 0 };
-  for (const check of checks) {
-    const state = checkState(check);
-    if (state === 'failed') counts.failed++;
-    else if (state === 'running') counts.running++;
-    else counts.passed++;
-  }
-  return counts;
+const TOTALS = ['failed', 'running', 'passed', 'skipped'] as const;
+
+export function checkTotals(checks: readonly PullCheck[]) {
+  return TOTALS.map((state) => ({
+    state,
+    count: checks.filter((check) => checkState(check) === state).length,
+  }))
+    .filter(({ count }) => count > 0)
+    .map(({ state, count }) => ({ state, label: `${count} ${state}` }));
+}
+
+export function settledChecks(group: CheckGroup) {
+  const checks = [...group.passed, ...group.skipped];
+  return {
+    checks,
+    label: checkTotals(checks)
+      .map(({ label }) => label)
+      .join(', '),
+    state: group.passed.length > 0 ? ('passed' as const) : ('skipped' as const),
+  };
 }
 
 export function checkProgress(
@@ -444,7 +460,7 @@ export function checkLogHeading(
   excerpt: Extract<ReadCheckLogResponse, { kind: 'available' }>['excerpt'],
   step: number,
 ) {
-  return `${excerpt.source === 'step' ? `Step ${step}` : 'End of the job log'} · ${excerpt.omitted > 0 ? 'last ' : ''}${excerpt.lines.length} lines`;
+  return `${excerpt.source === 'step' ? `Step ${step}` : 'End of the job log'}, ${excerpt.omitted > 0 ? 'last ' : ''}${excerpt.lines.length} lines`;
 }
 
 export function toggledKey<K>(current: ReadonlySet<K>, key: K): ReadonlySet<K> {

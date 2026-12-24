@@ -15,14 +15,21 @@ import {
   BeginWalkthroughService,
   AnswerWalkthroughMessageService,
 } from '@porcelain/walkthroughs/services';
-import { WalkthroughQueue } from '../ports/walkthrough-queue.ts';
+import {
+  type QueuedWalkthrough,
+  WalkthroughQueue,
+} from '../ports/walkthrough-queue.ts';
 import { WalkthroughAnswerQueue } from '../ports/walkthrough-answer-queue.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
+
+const WRITTEN_AT_ONCE = 3;
+const PLACE_AND_WRITING_MS = 24 * 60 * 60 * 1000;
 
 export class WalkthroughWorkflow extends Context.Service<
   WalkthroughWorkflow,
   {
-    readonly execute: (id: string) => Effect.Effect<void>;
+    readonly execute: WalkthroughQueue['execute'];
     readonly recover: () => Effect.Effect<void>;
     readonly stop: () => Effect.Effect<void>;
   }
@@ -36,78 +43,82 @@ export class WalkthroughWorkflow extends Context.Service<
       const begin = yield* BeginWalkthroughService;
       const answers = yield* AnswerWalkthroughMessageService;
       const events = yield* AnnounceWalkthroughUseCasePort;
+      const phones = yield* NotifyWalkthroughReadyUseCasePort;
       const scope = yield* Scope.make();
-      const serial = yield* Semaphore.make(1);
       const stop = Effect.fn('WalkthroughWorkflow.stop')(() =>
         Scope.close(scope, Exit.void),
       );
       yield* Effect.addFinalizer(() => stop());
-      const write = (id: string) =>
-        serial.withPermits(1)(
-          lanes.run(
-            keys.walkthroughs(),
+      const writing = yield* Semaphore.make(WRITTEN_AT_ONCE);
+      const execute = Effect.fn('WalkthroughWorkflow.execute')(function* ({
+        id,
+        worktreeId,
+      }: QueuedWalkthrough) {
+        yield* lanes
+          .run(
+            keys.walkthroughWriting(worktreeId),
             'write',
             () =>
-              Effect.gen(function* () {
-                const job = (yield* store.listPending()).find(
-                  (item) => item.run.id === id,
-                );
-                if (!job || job.run.state.status !== 'queued') return;
-                if (!(yield* begin.execute(id))) return;
-                yield* events.execute({ worktreeId: job.run.worktreeId });
-                yield* writer
-                  .execute(job, (activity) =>
-                    events.execute({
-                      worktreeId: job.run.worktreeId,
-                      ...(activity === undefined ? {} : { activity }),
-                    }),
-                  )
-                  .pipe(
-                    Effect.ensuring(
+              writing.withPermit(
+                Effect.gen(function* () {
+                  const job = yield* store.readJob(id);
+                  if (job === undefined || !(yield* begin.execute(id))) return;
+                  yield* events.execute({ worktreeId });
+                  const written = yield* writer
+                    .execute(job, (activity) =>
                       events.execute({
-                        worktreeId: job.run.worktreeId,
+                        worktreeId,
+                        ...(activity === undefined ? {} : { activity }),
                       }),
-                    ),
-                  );
-              }),
-            { deadlineMs: 46 * 60 * 1000 },
-          ),
-        );
-      const execute = Effect.fn('WalkthroughWorkflow.execute')(function* (
-        id: string,
-      ) {
-        yield* write(id).pipe(
-          Effect.interruptible,
-          Effect.forkIn(scope),
-          Effect.asVoid,
-        );
+                    )
+                    .pipe(Effect.ensuring(events.execute({ worktreeId })));
+                  if (written.state.status === 'ready')
+                    yield* phones
+                      .execute({ run: written })
+                      .pipe(Effect.forkIn(scope));
+                }),
+              ),
+            { deadlineMs: PLACE_AND_WRITING_MS },
+          )
+          .pipe(Effect.interruptible, Effect.forkIn(scope), Effect.asVoid);
       });
       const answerNext = Effect.fn('WalkthroughWorkflow.answerNext')(
         function* () {
           yield* lanes.background(
-            keys.walkthroughs(),
+            keys.walkthroughAnswers(),
             () =>
-              answers.execute().pipe(
-                Effect.flatMap((worktreeId) =>
-                  worktreeId === undefined
-                    ? Effect.void
-                    : events.execute({
-                        worktreeId,
-                        change: 'walkthrough-conversations',
-                      }),
+              answers
+                .execute((worktreeId, activity) =>
+                  events.execute({
+                    worktreeId,
+                    change: 'walkthrough-conversations',
+                    activity,
+                  }),
+                )
+                .pipe(
+                  Effect.flatMap((worktreeId) =>
+                    worktreeId === undefined
+                      ? Effect.void
+                      : events.execute({
+                          worktreeId,
+                          change: 'walkthrough-conversations',
+                        }),
+                  ),
                 ),
-              ),
             () => Effect.void,
             { deadlineMs: 7 * 60 * 1000 },
           );
         },
       );
       const recover = Effect.fn('WalkthroughWorkflow.recover')(function* () {
-        const interrupted = yield* lanes.run(keys.walkthroughs(), 'write', () =>
-          store.failAnswering({
-            kind: 'other',
-            message: 'This answer was interrupted. Ask again.',
-          }),
+        const interrupted = yield* lanes.run(
+          keys.walkthroughAnswers(),
+          'write',
+          () =>
+            store.failAnswering({
+              kind: 'other',
+              message: 'This answer was interrupted. Ask again.',
+            }),
         );
         for (const worktreeId of interrupted)
           yield* events.execute({
@@ -138,7 +149,7 @@ export class WalkthroughWorkflow extends Context.Service<
             yield* events.execute({
               worktreeId: job.run.worktreeId,
             });
-          } else yield* execute(job.run.id);
+          } else yield* execute(job.run);
         }
       });
       return Context.make(WalkthroughWorkflow, { execute, recover, stop }).pipe(

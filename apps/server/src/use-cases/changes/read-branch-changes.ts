@@ -38,14 +38,7 @@ export class ReadBranchChangesUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadBranchChangesUseCase.execute')(function* (
           input: WorktreeParams & ReadBranchChangesQuery,
-        ): Effect.fn.Return<
-          ReadBranchChangesResponse,
-          | WorktreeAccessFailure
-          | GitIoFailure
-          | BranchBaseNotFoundError
-          | UnbornBranchError
-          | UnrelatedBranchError
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const { worktreeId, base } = input;
             return accessCapability.read(worktreeId, () =>

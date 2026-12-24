@@ -12,40 +12,19 @@ Preconditions: [surface baseline](README.md).
 
 ### Setup
 
-None before driving; the disk write happens between steps 6 and 7.
+None before driving. Write the file on disk after Edit opened and before the save.
 
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository".
-2. Click button `Side panel`
-   Expect: dialog "Worktree review" with tab "Files".
-3. Click tab `Files`
-   Expect: treeitem "README.md".
-4. Right-click treeitem `README.md`
-   Expect: menuitem "Open file".
-5. Click menuitem `Open file`
-   Expect: tab "README.md" selected; button "Edit".
-6. Click button `Edit`
-   Expect: textbox "README.md"; status "Saves as you pause".
-7. On disk: `printf 'Changed on disk while the browser edits\n' > "$REPO/README.md"`
-   Expect: nothing changes in the editor (an open editor never takes the disk text).
-8. Fill textbox `README.md` with 'Browser edit made before the disk changed'
-   Expect: status "Unsaved changes".
-9. Click button `Done`
-   Expect: alert "The file changed on disk since you opened it. Saving yours replaces that change. Your draft is kept here." with buttons "Copy draft", "Save mine" and "Reload" (no "Retry save"); status "Not saving: changed on disk"; button "Done" disabled; textbox "README.md" still holds "Browser edit made before the disk changed".
-   Disk: `cat "$REPO/README.md"` prints `Changed on disk while the browser edits`.
-10. Inspect HTTP traffic
-    Expect: exactly one `POST /api/worktrees/<id>/files` and it answered 409.
-11. Click button `Reload`
-    Expect: the editor closes; button "Edit" is back; the Reader shows the paragraph "Changed on disk while the browser edits".
+`files-edit-conflict.test.tsx` edits README.md, rewrites it on disk, presses Done and checks the refusal, one write and both texts, then saves with "Save mine". `access-disconnect.e2e.ts` presses Reload.
 
-12. Repeat steps 6 to 9, then click button `Save mine`
-    Expect: the alert goes, status "Saved", and the disk holds the browser's text. If the file changed once more before the click, the alert returns and the disk keeps that text.
+Not in the tests:
+
+- The alert goes on: "Saving yours replaces that change. Your draft is kept here."
+- The alert offers "Copy draft", "Save mine" and "Reload", and no "Retry save".
+- If the file changed once more before `Save mine`, the alert returns and the disk keeps that text.
 
 ### Observable proof
 
 Record the alert/disabled Done, one 409 write and disk retaining the outside text.
-
-Automated coverage: `files-edit-conflict.test.tsx`.
 
 ## Gotchas
 

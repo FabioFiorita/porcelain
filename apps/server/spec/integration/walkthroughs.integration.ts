@@ -29,6 +29,7 @@ const WALKTHROUGH_ROUTES = [
   'POST /api/worktrees/:worktreeId/walkthrough',
   'POST /api/worktrees/:worktreeId/walkthrough/:runId/conversations/messages',
   'POST /api/worktrees/:worktreeId/walkthrough/:runId/conversations/messages/:messageId/retry',
+  'PUT /api/worktrees/:worktreeId/walkthrough/:runId/opened',
   'PUT /api/worktrees/:worktreeId/walkthrough/:runId/steps/:step/decision',
 ].toSorted();
 
@@ -248,6 +249,7 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
       route.includes('/walkthrough') &&
       !route.includes('/conversations') &&
       !route.includes('/steps/') &&
+      !route.endsWith('/opened') &&
       !route.includes('/walkthrough-settings'),
   );
   const requested = await server.requestedRoutes();
@@ -261,7 +263,6 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
   const agentFails = join(session.projectHome, 'agent-fails');
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'It keeps the retry local.',
-    costUsd: 0.03,
     failurePath: agentFails,
     postsPath: join(session.projectHome, 'gh-comment-calls'),
     argumentsPath: join(session.projectHome, 'answer-writer-args'),
@@ -347,9 +348,7 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     return text(last?.id);
   };
   const kept = await add('Kept step', 'Why here?');
-  await expect
-    .poll(() => agentState(kept), { timeout: 10000 })
-    .toBe('answered');
+  await expect.poll(() => agentState(kept)).toBe('answered');
   const view = await conversations();
   const reply = view.conversations[0]?.messages[1];
   expect(reply).toMatchObject({
@@ -358,7 +357,6 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     state: {
       status: 'answered',
       text: 'It keeps the retry local.',
-      costUsd: 0.03,
     },
   });
   expect(await conversations()).toEqual(view);
@@ -381,17 +379,13 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
   expect(unknownStop.status).toBe(404);
   await writeFile(agentFails, '');
   const removed = await add('Removed step', 'Should this stay?');
-  await expect
-    .poll(() => agentState(removed), { timeout: 10000 })
-    .toBe('failed');
+  await expect.poll(() => agentState(removed)).toBe('failed');
   await rm(agentFails);
   await read(session, {
     method: 'POST',
     path: `${worktreeRoot()}/messages/${removed}/retry`,
   });
-  await expect
-    .poll(() => agentState(removed), { timeout: 10000 })
-    .toBe('answered');
+  await expect.poll(() => agentState(removed)).toBe('answered');
   await session.writeFile('conversation.txt', 'Advance.\n');
   await session.git('add', 'conversation.txt');
   await session.git('commit', '-m', 'Advance the head');
@@ -415,9 +409,7 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     model: 'sonnet',
     effort: 'xhigh',
   });
-  await expect
-    .poll(() => agentState(onPull), { timeout: 10000 })
-    .toBe('answered');
+  await expect.poll(() => agentState(onPull)).toBe('answered');
   const answerArgs = list(
     JSON.parse(
       (await readFile(join(session.projectHome, 'answer-writer-args'), 'utf8'))
@@ -543,7 +535,6 @@ test('announces screenshots attached to a ready walkthrough to a client that is 
 }) => {
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'Unused.',
-    costUsd: 0.01,
     failurePath: join(session.projectHome, 'evidence-writer-fails'),
     postsPath: join(session.projectHome, 'evidence-posts'),
   });
@@ -628,13 +619,12 @@ test('announces screenshots attached to a ready walkthrough to a client that is 
   );
 });
 
-test('records a decision on a step with who made it, keeps it after a refresh, clears it and refuses a step or option the walkthrough does not offer', async ({
+test('counts the open calls once a walkthrough is opened, records a decision on a step with who made it, keeps it after a refresh, clears it and refuses a step or option the walkthrough does not offer', async ({
   session,
   server,
 }) => {
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer: 'Unused.',
-    costUsd: 0.01,
     failurePath: join(session.projectHome, 'decision-writer-fails'),
     postsPath: join(session.projectHome, 'decision-posts'),
   });
@@ -692,6 +682,24 @@ test('records a decision on a step with who made it, keeps it after a refresh, c
     );
   expect(await decisions()).toEqual([]);
 
+  const standing = async () => {
+    const inventory = await read(session, {
+      method: 'GET',
+      path: '/api/inventory',
+    });
+    return list(inventory.projects)
+      .flatMap((project) => list(record(project).worktrees))
+      .map(record)
+      .find((worktree) => worktree.id === session.worktreeId)?.walkthrough;
+  };
+  const ready = { runId: run.id, state: 'ready' };
+  expect(await standing()).toEqual({ ...ready, opened: false, openCalls: 2 });
+  const opened = () =>
+    session.send({ method: 'PUT', path: `${root}/opened`, body: {} });
+  expect(await opened()).toMatchObject({ status: 200, body: true });
+  expect(await opened()).toMatchObject({ status: 200, body: false });
+  expect(await standing()).toEqual({ ...ready, opened: true, openCalls: 2 });
+
   const chosen = await decide(1, { decided: true, option: 'SQLite' });
   expect(chosen.status).toBe(200);
   const afterChoice = summary(chosen.body);
@@ -705,6 +713,7 @@ test('records a decision on a step with who made it, keeps it after a refresh, c
     afterChoice[0],
     { step: 2, option: undefined, decidedBy: 'device', dated: true },
   ]);
+  expect(await standing()).toEqual({ ...ready, opened: true, openCalls: 0 });
 
   const before = await decisions();
   for (const [step, body] of [
@@ -734,8 +743,10 @@ test('records a decision on a step with who made it, keeps it after a refresh, c
   expect((await decide(1, { decided: false })).status).toBe(200);
   expect((await decisions()).map(({ step }) => step)).toEqual([2]);
 
-  const registered = server.routes.filter((route) => route.includes('/steps/'));
-  expect(registered).toHaveLength(1);
+  const registered = server.routes.filter((route) =>
+    /\/(steps|opened)/.test(route),
+  );
+  expect(registered).toHaveLength(2);
   const requested = await server.requestedRoutes();
   expect(() => handlerCoverage([{ registered, requested }])).not.toThrow();
 });

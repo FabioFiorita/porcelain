@@ -38,27 +38,6 @@ export type PairingGrantRevocation = {
   revokedAt: string;
 };
 
-export type PairingAttemptBucket = { tokens: number; at: string };
-
-export type PairingAttempts = {
-  shared: PairingAttemptBucket | undefined;
-  peers: ReadonlyMap<string, PairingAttemptBucket>;
-};
-
-export type PairingAttemptLimits = {
-  windowMs: number;
-  attemptsPerPeer: number;
-  attemptsOverall: number;
-  maxPeers: number;
-};
-
-export type PairingAttemptBudgets<Budget> = {
-  sameOrigin: Budget;
-  crossOrigin: Budget;
-};
-
-export type PairingAttemptTaken = { attempts: PairingAttempts; taken: boolean };
-
 export type PairingReach = {
   port: number;
   policy: HostPolicy;
@@ -77,7 +56,7 @@ type PairingLink = {
   addresses: string[];
   code: Redacted.Redacted<string>;
   environmentId: string;
-  appOrigin: string;
+  appOrigin: string | undefined;
 };
 
 export type IssuedPairingGrant = {
@@ -107,16 +86,6 @@ export type RedeemPairingResult = {
 };
 
 export type RedeemPairingOptions = DeviceDetailLimits;
-
-export type RefundPairingAttemptInput = { peer: string; crossOrigin: boolean };
-
-export type RefundPairingAttemptOptions =
-  PairingAttemptBudgets<PairingAttemptLimits>;
-
-export type TakePairingAttemptInput = { peer: string; crossOrigin: boolean };
-
-export type TakePairingAttemptOptions =
-  PairingAttemptBudgets<PairingAttemptLimits>;
 
 export type RevokePairingGrantInput = { id: string };
 

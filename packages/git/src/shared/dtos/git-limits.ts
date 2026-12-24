@@ -48,5 +48,6 @@ export type GitLimits = {
   actions: {
     maxCommitPaths: number;
     maxNewFiles: number;
+    remoteCheckTimeoutMs: number;
   };
 };

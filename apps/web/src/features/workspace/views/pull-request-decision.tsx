@@ -16,7 +16,6 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import { cn } from '@/shared/lib/utils';
 import { StateIcon, sectionHeading } from './pull-request-checks';
-import { Dot } from './pull-request-parts';
 
 const blockerStates = {
   failed: 'failed',
@@ -92,13 +91,8 @@ export function PullRequestDecision({
     <section aria-labelledby="pull-decision-heading" className="mt-7 min-w-0">
       <div className={sectionHeading}>
         <h2 id="pull-decision-heading">Merge</h2>
-        <span className="ml-auto flex min-w-0 items-center gap-1.5 font-normal">
-          {open && (
-            <>
-              <span>{mergeable.label}</span>
-              <Dot />
-            </>
-          )}
+        <span className="ml-auto flex min-w-0 items-center gap-3 font-normal">
+          {open && <span>{mergeable.label}</span>}
           <span className="font-mono text-caption text-foreground">
             {shortOid(live.headSha)}
           </span>

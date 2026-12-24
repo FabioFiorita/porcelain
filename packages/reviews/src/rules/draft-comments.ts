@@ -1,3 +1,7 @@
+import {
+  areUniqueLines,
+  followedLines,
+} from '@porcelain/kernel/followed-lines';
 import type {
   CommentSide,
   DraftComment,
@@ -6,6 +10,7 @@ import type {
   GeneralReviewComment,
   InlineReviewComment,
   PullRequestDiff,
+  ReviewDeciding,
   ReviewPlan,
 } from '../models/draft-comment.ts';
 
@@ -50,23 +55,41 @@ export function patchLines(patch: string): PatchLines {
   return { additions, deletions };
 }
 
-function anchoredText(
-  text: string,
-  start: number,
-  end: number,
-): string | undefined {
-  const lines = splitLines(text);
-  if (start < 1 || end < start || end > lines.length) return undefined;
-  return lines.slice(start - 1, end).join('\n');
+export function followedPath(anchor: DraftCommentAnchor): string | undefined {
+  return anchor.kind === 'lines' && anchor.side === 'additions'
+    ? anchor.path
+    : undefined;
 }
 
-export function draftOutdated(
+export function anchorInFile(
   anchor: DraftCommentAnchor,
   currentText: string | undefined,
-): boolean {
-  if (anchor.kind !== 'lines' || anchor.side === 'deletions') return false;
-  if (currentText === undefined) return true;
-  return anchoredText(currentText, anchor.start, anchor.end) !== anchor.text;
+): DraftCommentAnchor {
+  return anchor.kind === 'lines' &&
+    anchor.side === 'additions' &&
+    currentText !== undefined &&
+    areUniqueLines(currentText, anchor)
+    ? { ...anchor, unique: true }
+    : anchor;
+}
+
+export function draftPlace(
+  anchor: DraftCommentAnchor,
+  currentText: string | undefined,
+): Pick<DraftCommentView, 'anchor' | 'outdated' | 'movedFrom'> {
+  if (anchor.kind !== 'lines' || anchor.side === 'deletions')
+    return { anchor, outdated: false };
+  const found =
+    currentText === undefined ? undefined : followedLines(currentText, anchor);
+  if (!found) return { anchor, outdated: true };
+  const { start, end } = anchor;
+  return found.start === start
+    ? { anchor, outdated: false }
+    : {
+        anchor: { ...anchor, ...found },
+        outdated: false,
+        movedFrom: { start, end },
+      };
 }
 
 export function outdatedCheckPaths(
@@ -75,10 +98,8 @@ export function outdatedCheckPaths(
   return [
     ...new Set(
       drafts.flatMap((draft) =>
-        draft.anchor.kind === 'lines' &&
-        draft.anchor.side === 'additions' &&
         draft.publication.status === 'draft'
-          ? [draft.anchor.path]
+          ? (followedPath(draft.anchor) ?? [])
           : [],
       ),
     ),
@@ -102,6 +123,19 @@ function commentLocation(anchor: DraftCommentAnchor): string {
   }
 }
 
+function textAt(
+  lines: ReadonlyMap<number, string>,
+  { start, end }: { readonly start: number; readonly end: number },
+): string | undefined {
+  const texts: string[] = [];
+  for (let line = start; line <= end; line += 1) {
+    const text = lines.get(line);
+    if (text === undefined) return undefined;
+    texts.push(text);
+  }
+  return texts.join('\n');
+}
+
 function inlineComment(
   draft: DraftCommentView,
   diff: PullRequestDiff,
@@ -119,19 +153,16 @@ function inlineComment(
   }
   const lines = parsed.get(anchor.path)?.[anchor.side];
   if (!lines) return 'not-in-pull-request';
-  const texts: string[] = [];
-  for (let line = anchor.start; line <= anchor.end; line += 1) {
-    const entry = lines.get(line);
-    if (entry === undefined) return 'not-in-pull-request';
-    texts.push(entry);
-  }
-  if (texts.join('\n') !== anchor.text) return 'not-in-pull-request';
+  const place = [anchor, draft.movedFrom].find(
+    (span) => span && textAt(lines, span) === anchor.text,
+  );
+  if (!place) return 'not-in-pull-request';
   return {
     id: draft.id,
     path: anchor.path,
     side: anchor.side === 'additions' ? 'RIGHT' : 'LEFT',
-    ...(anchor.start < anchor.end ? { startLine: anchor.start } : {}),
-    line: anchor.end,
+    ...(place.start < place.end ? { startLine: place.start } : {}),
+    line: place.end,
     body: draft.text,
   };
 }
@@ -217,7 +248,7 @@ export function draftCommentsMarkdown(input: {
   const lines = [
     `# Review comments on \`${input.branch}\``,
     '',
-    `Head commit \`${input.headOid}\`. ${open.length === 1 ? '1 comment' : `${open.length} comments`} to address. Line numbers refer to the file at that commit; removed lines refer to the base.`,
+    `Head commit \`${input.headOid}\`. ${open.length === 1 ? '1 comment' : `${open.length} comments`} to address. Line numbers refer to the files as they are now; removed lines refer to the base.`,
   ];
   const groups = new Map<string, DraftCommentView[]>();
   for (const comment of open) {
@@ -273,9 +304,22 @@ export function reviewPayload(plan: ReviewPlan, summary: string) {
     })),
     body:
       body ||
-      (comments.length === 1
-        ? '1 inline comment.'
-        : `${comments.length} inline comments.`),
+      (comments.length === 0
+        ? ''
+        : comments.length === 1
+          ? '1 inline comment.'
+          : `${comments.length} inline comments.`),
     comments,
   };
+}
+
+export function reviewDeciding(input: {
+  readonly author: string | undefined;
+  readonly account: string;
+  readonly headOid: string;
+  readonly readOid: string;
+}): ReviewDeciding {
+  if (input.author?.toLowerCase() === input.account.toLowerCase())
+    return 'own-pull-request';
+  return input.headOid === input.readOid ? 'allowed' : 'other-commit';
 }

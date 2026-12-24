@@ -1,4 +1,3 @@
-import { userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
 
 test('stashing sets the changes aside and popping the stash brings them back', async ({
@@ -25,15 +24,17 @@ test('stashing sets the changes aside and popping the stash brings them back', a
   await stash
     .getByRole('button', { name: 'Stash changes', exact: true })
     .click();
+  await expect.element(stash).not.toBeInTheDocument();
   await expect
-    .element(stash.getByText('succeeded', { exact: true }))
+    .element(workspace.getByText('Changes stashed', { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(workspace.getByText('Journey stash', { exact: true }))
     .toBeVisible();
   await expect.poll(async () => (await server.changes()).changes).toEqual([]);
   await expect
     .poll(stashes)
     .toEqual([`On ${(await server.gitStatus()).branch?.name}: Journey stash`]);
-  await userEvent.keyboard('{Escape}');
-  await expect.element(stash).not.toBeInTheDocument();
 
   await workspace
     .getByRole('button', { name: 'Git actions', exact: true })
@@ -47,15 +48,14 @@ test('stashing sets the changes aside and popping the stash brings them back', a
     .element(pop.getByRole('combobox', { name: 'Stash', exact: true }))
     .toMatchTextContent(/Journey stash/);
   await pop.getByRole('button', { name: 'Pop stash', exact: true }).click();
+  await expect.element(pop).not.toBeInTheDocument();
   await expect
-    .element(pop.getByText('succeeded', { exact: true }))
+    .element(workspace.getByText('Stash popped', { exact: true }))
     .toBeVisible();
   await expect
     .poll(async () => (await server.text(readme)).text)
     .toBe(repo.readme.changed);
   await expect.poll(stashes).toEqual([]);
-  await userEvent.keyboard('{Escape}');
-  await expect.element(pop).not.toBeInTheDocument();
 });
 
 test('a reopened stash dialog starts fresh instead of showing the previous run', async ({
@@ -76,15 +76,6 @@ test('a reopened stash dialog starts fresh instead of showing the previous run',
   const run = async (name: 'Stash changes' | 'Pop stash') => {
     const dialog = await openDialog(name);
     await dialog.getByRole('button', { name, exact: true }).click();
-    await expect
-      .element(dialog.getByText('succeeded', { exact: true }))
-      .toBeVisible();
-    await expect
-      .element(
-        dialog.getByRole('button', { name: 'Check outcome', exact: true }),
-      )
-      .not.toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
     await expect.element(dialog).not.toBeInTheDocument();
   };
   const expectFresh = async (name: 'Stash changes' | 'Pop stash') => {
@@ -111,17 +102,11 @@ test('a reopened stash dialog starts fresh instead of showing the previous run',
   await stash
     .getByRole('button', { name: 'Stash changes', exact: true })
     .click();
-  await expect
-    .element(stash.getByText('succeeded', { exact: true }))
-    .toBeVisible();
-  await userEvent.keyboard('{Escape}');
   await expect.element(stash).not.toBeInTheDocument();
 
   const pop = await expectFresh('Pop stash');
   await pop.getByRole('button', { name: 'Pop stash', exact: true }).click();
-  await expect
-    .element(pop.getByText('succeeded', { exact: true }))
-    .toBeVisible();
+  await expect.element(pop).not.toBeInTheDocument();
   await expect
     .poll(async () => (await server.text(readme)).text)
     .toBe(repo.readme.changed);
@@ -145,10 +130,6 @@ test('popping a stash over a file changed since is refused with a plain explanat
   await stash
     .getByRole('button', { name: 'Stash changes', exact: true })
     .click();
-  await expect
-    .element(stash.getByText('succeeded', { exact: true }))
-    .toBeVisible();
-  await userEvent.keyboard('{Escape}');
   await expect.element(stash).not.toBeInTheDocument();
 
   await repo.write(readme, local);
@@ -201,10 +182,6 @@ test('popping a stash after a file changed under the open dialog names the file 
   await stash
     .getByRole('button', { name: 'Stash changes', exact: true })
     .click();
-  await expect
-    .element(stash.getByText('succeeded', { exact: true }))
-    .toBeVisible();
-  await userEvent.keyboard('{Escape}');
   await expect.element(stash).not.toBeInTheDocument();
 
   await repo.write('notes.md', 'Written before Pop\n');

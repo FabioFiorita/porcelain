@@ -26,35 +26,18 @@ for name in selected unselected; do
 done
 ```
 
-### Nothing is registered by opening the app
+`projects-open-folder.test.tsx` opens one repository beside another and checks that only the opened one is registered. Not in the test:
 
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository".
-2. Click button `Toggle Sidebar`
-   Expect: dialog "Sidebar" holding navigation "Projects and worktrees" with an always-visible search field and Filter worktrees. Only the scoped "repository · <computer>" project header is registered; no "selected" or "unselected" project header.
-
-### Only the browsed repository is registered
-
-3. Click button `Open project`
-   Expect: dialog "Open project" with text "Browse for a repository on the Porcelain server."; region "Browse for a folder" listing folder buttons including "selected", "unselected" and "repository"; no region "Found on this machine" anywhere in the dialog.
-4. Click button `selected`
-   Expect: text "Every worktree appears in the sidebar."; button "Open selected" enabled; the breadcrumb (navigation "Folder path") ends in "selected".
-5. Click button `Open selected`
-   Expect: dialog "Open project" is gone; URL `/<new projectId>/<worktreeId>`; title "Walkthrough — selected"; open Worktrees: the "selected" checkout is marked "Current"; "repository" is also listed and "unselected" is absent. Press Escape.
-6. Inspect HTTP traffic
-   Expect: one `POST /api/projects` with status 200.
-7. Navigate to `/`, then click button `Toggle Sidebar` and inspect the project headers
-   Expect: after the reload the project headers still list exactly "repository" and "selected", each with its computer identity (the server kept the one registration and added nothing on its own).
+1. Before opening anything, the navigator lists only "repository", and the dialog has no region that offers repositories found on this machine.
+2. After opening "selected", navigate to `/`: the project headers list exactly "repository" and "selected".
 
 ### Observable proof
 
 Reload inventory: sample and selected are registered; unselected stays absent despite its disk repository.
 
-Automated coverage: `projects-open-folder.test.tsx` opens one repository beside another and checks only the opened one is registered.
-
 ## Gotchas
 
-- Open selected leaves the navigator sheet open. Registration persists and changes default workspace selection; remove selected through its labelled Project actions menu → Remove from Porcelain, or reset.
+- Registration persists and changes default workspace selection; remove selected through its labelled Project actions menu → Remove from Porcelain, or reset.
 - Use unique folder names: home/repository/state/web already exist in the fixture home.
 
 With a second computer configured, verify the plus menu opens above the workspace, can be dismissed with Escape or an outside click, and opens the appropriate folder chooser when a computer is selected. The single-computer plus opens the local chooser directly.

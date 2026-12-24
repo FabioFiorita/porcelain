@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -327,6 +328,113 @@ test('Quit without saving closes an ordinary unsaved draft after confirmation', 
   expect(await readFile(file, 'utf8')).toBe('Original note.\n');
 });
 
+test('a link opens in the page that is showing and keeps an unsaved draft', async ({
+  desktop,
+}) => {
+  const file = join(desktop.repository, 'notes.txt');
+  await writeFile(file, 'Original note.\n');
+  const linked = join(desktop.folder, 'linked');
+  execFileSync(
+    'git',
+    ['-C', desktop.repository, 'worktree', 'add', '-b', 'linked', linked],
+    { stdio: 'pipe' },
+  );
+  const app = await desktop.launch();
+  const page = await app.window();
+  await appRequest(page, 'POST', '/api/projects', { path: desktop.repository });
+  await page.reload();
+  const worktrees = page.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
+  });
+  await worktrees
+    .getByRole('button', { name: /^main, desktop-smoke,/ })
+    .click();
+  await expectSmokeProjectSelected(page);
+  const started = page.url();
+  const editor = await openNotesEditor(page);
+  await page.keyboard.insertText('Keep my draft.\n');
+  await writeFile(file, 'An outside edit.\n');
+  await editor.press('ControlOrMeta+s');
+  await expect(page.getByRole('alert')).toContainText(
+    'Your draft is kept here.',
+  );
+
+  const link = `porcelain://open?path=${encodeURIComponent(linked)}`;
+  expect(await desktop.launchSecondInstance(link)).toBe(0);
+  const other = worktrees.getByRole('button', {
+    name: /^linked, desktop-smoke,/,
+  });
+  await expect(other).toHaveAttribute('aria-current', 'page');
+  expect(page.url().split('?')[0]).not.toBe(started.split('?')[0]);
+
+  await app.clickMenu('go-back');
+  await page.getByRole('button', { name: 'Resume edit', exact: true }).click();
+  await expect(editor).toContainText('Keep my draft.');
+  await answerQuitQuestion(app, 1);
+  await app.quit();
+  expect(app.output.join('')).toContain(SAFE_QUIT_QUESTION);
+});
+
+test('Walkthroughs that become ready while Porcelain is behind share one notification, and a click opens the newest', async ({
+  desktop,
+}) => {
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  const place = new URL(page.url()).pathname;
+  await app.electron.evaluate(({ BrowserWindow, Notification }) => {
+    const view = BrowserWindow.getAllWindows()[0];
+    if (view === undefined) throw new Error('The app window is missing');
+    let focused = true;
+    view.isFocused = () => focused;
+    const visible = new Set<Electron.Notification>();
+    Notification.prototype.show = function () {
+      visible.add(this);
+    };
+    Notification.prototype.close = function () {
+      visible.delete(this);
+    };
+    Reflect.set(view, 'porcelainNotices', {
+      behind: () => {
+        focused = false;
+      },
+      titles: () => [...visible].map((notice) => notice.title),
+      click: () => [...visible].at(-1)?.emit('click'),
+    });
+  });
+  const notices = (act: 'behind' | 'titles' | 'click') =>
+    app.electron.evaluate(({ BrowserWindow }, act) => {
+      const view = BrowserWindow.getAllWindows()[0];
+      const held: unknown = view && Reflect.get(view, 'porcelainNotices');
+      const run: unknown =
+        typeof held === 'object' && held !== null
+          ? Reflect.get(held, act)
+          : undefined;
+      const answer: unknown =
+        typeof run === 'function' ? Reflect.apply(run, held, []) : undefined;
+      return Array.isArray(answer) ? answer.map(String) : [];
+    }, act);
+  const ready = (route: string) =>
+    page.evaluate((path) => porcelainDesktop.walkthroughReady(path), route);
+
+  await ready(place);
+  expect(await notices('titles')).toEqual([]);
+  await notices('behind');
+  await ready('https://example.test/');
+  await ready('/settings/general');
+  await expect
+    .poll(() => notices('titles'))
+    .toEqual(['A Walkthrough is ready']);
+  await ready(`${place}?entry=review`);
+  await expect
+    .poll(() => notices('titles'))
+    .toEqual(['2 Walkthroughs are ready']);
+  await notices('click');
+  await expect.poll(() => page.url()).toContain(`${place}?entry=review`);
+  await app.quit();
+});
+
 test('Quit still completes when the renderer never answers the draft check', async ({
   desktop,
 }) => {
@@ -363,6 +471,58 @@ test('Quit still completes when the renderer never answers the draft check', asy
     }
   }
   await app.quit();
+});
+
+test('a page that crashes comes back at the same place, and quitting does not ask about edits it lost', async ({
+  desktop,
+}) => {
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  const place = page.url();
+  const timesReady = () =>
+    app.output.join('').split('Porcelain: renderer ready').length - 1;
+  const readyBefore = timesReady();
+  await answerQuitQuestion(app, 0);
+  await app.electron.evaluate(({ BrowserWindow }) => {
+    const view = BrowserWindow.getAllWindows()[0];
+    if (view === undefined) throw new Error('The app window is missing');
+    view.webContents.forcefullyCrashRenderer();
+  });
+  await expect.poll(timesReady, { timeout: 15_000 }).toBe(readyBefore + 1);
+  expect(
+    await app.electron.evaluate(({ BrowserWindow }) => {
+      const contents = BrowserWindow.getAllWindows()[0]?.webContents;
+      return { crashed: contents?.isCrashed(), url: contents?.getURL() };
+    }),
+  ).toEqual({ crashed: false, url: place });
+  await app.quit();
+  expect(app.output.join('')).not.toContain(QUIT_QUESTION_MARKER);
+  expect(
+    await readFile(join(desktop.profile, 'logs', 'server.log'), 'utf8'),
+  ).toContain('Porcelain: the page stopped (');
+});
+
+test('a server that stops offers to restart Porcelain', async ({ desktop }) => {
+  const app = await desktop.launch();
+  await app.window();
+  await expect
+    .poll(() => app.output.join(''))
+    .toContain('Porcelain: renderer ready');
+  await app.electron.evaluate(({ app, dialog }) => {
+    dialog.showMessageBoxSync = (options: unknown) => {
+      process.stderr.write(`Porcelain e2e: ${JSON.stringify(options)}\n`);
+      return 0;
+    };
+    app.relaunch = () => {
+      process.stderr.write('Porcelain e2e: relaunched\n');
+    };
+  });
+  process.kill((await app.server()).pid, 'SIGKILL');
+  await app.exited;
+  const output = app.output.join('');
+  expect(output).toContain('"buttons":["Restart Porcelain","Quit"]');
+  expect(output).toContain('Porcelain e2e: relaunched');
 });
 
 test('the app serves its window from a private loopback server that refuses other callers and keeps its credential from the renderer', async ({

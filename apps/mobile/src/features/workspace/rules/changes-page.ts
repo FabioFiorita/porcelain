@@ -1,6 +1,8 @@
 import { walkthroughCodeScopes } from '@porcelain/client/walkthroughs/rules';
 import type { ReviewComparison } from '../../../shared/rules/review-comparison';
 import {
+  changeNote,
+  comparisonNote,
   counted,
   diffSelection,
   shownChangesText,
@@ -33,11 +35,7 @@ export function changeEntries(snapshot: ReviewSnapshot): ChangeEntry[] {
     return snapshot.answer.files.map((file) => ({
       key: commitPaths(file).join('\0'),
       path: commitPath(file),
-      details: [
-        file.status === 'renamed'
-          ? `renamed from ${file.oldPath ?? ''}`
-          : file.status,
-      ],
+      details: [changeNote(file.status, file.oldPath)],
       scope: undefined,
       read: base
         ? { kind: 'branch', paths: commitPaths(file) }
@@ -48,11 +46,7 @@ export function changeEntries(snapshot: ReviewSnapshot): ChangeEntry[] {
     file.comparisons.map((change) => ({
       key: `${file.path}\0${change.scope}`,
       path: file.path,
-      details: [
-        change.scope === 'unmerged'
-          ? `conflict: ${change.conflict}`
-          : change.scope,
-      ],
+      details: [comparisonNote(change)],
       scope: change.scope,
       read: worktreeRead(change, file.fingerprint ?? undefined),
     })),

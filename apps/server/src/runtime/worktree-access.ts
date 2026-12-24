@@ -40,6 +40,10 @@ export class WorktreeAccess extends Context.Service<
       options: { rewritesFiles: boolean },
       operation: Change<A, E>,
     ) => Effect.Effect<A, E | WorktreeAccessFailure>;
+    readonly checkRemote: <A, E>(
+      worktreeId: string,
+      operation: Change<A, E>,
+    ) => Effect.Effect<A, E | WorktreeAccessFailure>;
     readonly exclusive: <A, E>(
       worktreeId: string,
       operation: Change<A, E>,
@@ -156,6 +160,17 @@ export class WorktreeAccess extends Context.Service<
           { deadlineMs: Infinity },
         );
       }
+      function checkRemote<A, E>(
+        worktreeId: string,
+        operation: Change<A, E>,
+      ): Effect.Effect<A, E | WorktreeAccessFailure> {
+        return change(
+          worktreeId,
+          keys.remoteChecks,
+          (worktree) => withWriteLease(worktree.id, operation(worktree)),
+          { deadlineMs: Infinity },
+        );
+      }
       function exclusive<A, E>(
         worktreeId: string,
         operation: Change<A, E>,
@@ -211,6 +226,7 @@ export class WorktreeAccess extends Context.Service<
         write,
         editFiles,
         gitAction,
+        checkRemote,
         exclusive,
         reviews,
         transaction,

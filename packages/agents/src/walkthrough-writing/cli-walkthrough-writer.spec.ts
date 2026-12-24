@@ -8,6 +8,7 @@ import {
   mkdir,
 } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, Layer, ManagedRuntime, Schema } from 'effect';
 import { NodeServices } from '@effect/platform-node';
@@ -151,6 +152,8 @@ async function fixture(
             patch: 'diff --git a/notes.md b/notes.md\n+captured notes\n',
             stopTitle: 'Keep the retry local',
             text: 'Why is the retry here?',
+            earlier: [],
+            reportActivity: () => Effect.void,
           })
           .pipe(Effect.result);
       }),
@@ -210,7 +213,7 @@ it('writes in one read-only session, disables hooks and pins both commits', asyn
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], total_cost_usd: 0.25, structured_output: {title:'A small change',summary:'Done',stops:[]}}));`,
+    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], structured_output: {title:'A small change',summary:'Done',stops:[]}}));`,
     onTestFinished,
   );
   const result = await test.result({
@@ -222,7 +225,6 @@ it('writes in one read-only session, disables hooks and pins both commits', asyn
   if (result._tag === 'Success')
     expect(result.success).toMatchObject({
       content: { title: 'A small change' },
-      costUsd: 0.25,
     });
   const calls = await readFile(join(test.folder, 'calls'), 'utf8');
   expect(calls).toContain('disableAllHooks');
@@ -714,7 +716,7 @@ it('answers by resuming the writer session read-only, with hooks and tools off a
   onTestFinished,
 }) => {
   const test = await fixture(
-    `${recordCalls} console.log(JSON.stringify({type:'result',session_id:'writer-session', total_cost_usd:0.04, result:'It keeps the failure local.'}));`,
+    `${recordCalls} console.log(JSON.stringify({type:'result',session_id:'writer-session', result:'It keeps the failure local.'}));`,
     onTestFinished,
   );
   const result = await test.answer();
@@ -723,7 +725,6 @@ it('answers by resuming the writer session read-only, with hooks and tools off a
     success: {
       text: 'It keeps the failure local.',
       sessionId: 'writer-session',
-      costUsd: 0.04,
     },
   });
   const [call, ...others] = await calls(test.folder);
@@ -748,6 +749,64 @@ it('answers by resuming the writer session read-only, with hooks and tools off a
   expect(call?.prompt).toContain(
     '<comment>\nWhy is the retry here?\n</comment>',
   );
+});
+
+it('keeps what the person told Claude never to read', async ({
+  onTestFinished,
+}) => {
+  const test = await fixture(
+    `${recordCalls} console.log(JSON.stringify({type:'result',result:'Done.'}));`,
+    onTestFinished,
+  );
+  const main = join(test.folder, 'main');
+  for (const folder of [test.folder, main])
+    await mkdir(join(folder, '.claude'), { recursive: true });
+  await writeFile(
+    join(test.folder, '.git'),
+    `gitdir: ${main}/.git/worktrees/linked\n`,
+  );
+  await writeFile(
+    join(main, '.claude/settings.local.json'),
+    JSON.stringify({ permissions: { deny: ['Read(/private/**)'] } }),
+  );
+  await writeFile(
+    join(test.folder, '.claude/settings.json'),
+    JSON.stringify({
+      permissions: {
+        allow: ['Bash'],
+        deny: ['Read(./.env)', 'Read(~/keys/**)'],
+      },
+      hooks: { Stop: [] },
+    }),
+  );
+  await test.answer();
+  const [call] = await calls(test.folder);
+  const args = call?.args ?? [];
+  const settings: unknown = JSON.parse(
+    args[args.indexOf('--settings') + 1] ?? '',
+  );
+  expect(settings).toMatchObject({ disableAllHooks: true });
+  expect(settings).toHaveProperty(
+    'permissions.deny',
+    expect.arrayContaining([
+      'Read(./.env)',
+      `Read(/${homedir()}/keys/**)`,
+      `Read(/${test.folder}/private/**)`,
+    ]),
+  );
+});
+
+it('does not mistake code the agent read for a usage limit', async ({
+  onTestFinished,
+}) => {
+  const test = await fixture(
+    `console.log(JSON.stringify({type:'rate_limit_event'})); console.log(JSON.stringify({type:'user',message:{content:'You hit your usage limit'}})); process.exit(1);`,
+    onTestFinished,
+  );
+  expect(await test.result()).toMatchObject({
+    _tag: 'Failure',
+    failure: { kind: 'other' },
+  });
 });
 
 it('resumes Codex read-only with its isolation overrides and takes the last message', async ({
@@ -789,7 +848,7 @@ it('starts one fresh read-only session given the walkthrough when the stored ses
 }) => {
   const test = await fixture(
     `${recordCalls} if (args.includes('--resume')) { console.error('No conversation found with session ID'); process.exit(1); }
-    console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], total_cost_usd:0.1, result:'Answered from the walkthrough.'}));`,
+    console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], result:'Answered from the walkthrough.'}));`,
     onTestFinished,
   );
   const result = await test.answer();
@@ -818,6 +877,15 @@ it.for([
     5000,
   ],
   ['timed out', `setInterval(() => {}, 1000);`, { kind: 'timed_out' }, 100],
+  [
+    'a usage limit',
+    `console.log(JSON.stringify({type:'result',is_error:true,errors:["You've hit your 5-hour limit · resets 9:50pm"]})); process.exit(1);`,
+    {
+      kind: 'unavailable',
+      message: "You've hit your 5-hour limit · resets 9:50pm",
+    },
+    5000,
+  ],
 ] as const)(
   'reports %s without starting a fresh session',
   async ([, script, expected, deadlineMs], { onTestFinished }) => {

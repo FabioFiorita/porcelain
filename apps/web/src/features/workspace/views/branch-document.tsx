@@ -25,6 +25,7 @@ import type { DocumentInteraction, OpenDocument } from '../rules/documents';
 import {
   counted,
   basename,
+  changeNote,
   type BranchChangeItem,
   type DiffContent,
   mergeBranchChanges,
@@ -38,6 +39,8 @@ import {
   branchReviewRange,
   type ReviewRange,
 } from '@porcelain/client/changes/rules';
+import { ImageVersions } from '@/features/files/index';
+import { imageVersions } from '../rules/image-versions';
 import { CodeDocument } from './code-document';
 import { DocumentToolbar } from './document-toolbar';
 import {
@@ -403,7 +406,7 @@ function BranchDiffs({
                 target={interaction.toolbarTarget}
                 barActions={null}
                 title={basename(first.path)}
-                subtitle={`${[first.oldPath, first.path].filter((name, index, names) => name !== undefined && names.indexOf(name) === index).join(' → ')} · on the branch`}
+                subtitle={`${[first.oldPath, first.path].filter((name, index, names) => name !== undefined && names.indexOf(name) === index).join(' → ')} on the branch`}
                 aside={
                   entries[0] && (
                     <>
@@ -439,7 +442,7 @@ function BranchDiffs({
             <DocumentToolbar
               inline
               title={`${branch.head.branch ? refLabel(branch.head.branch) : 'This commit'} since ${refLabel(branch.base)}`}
-              subtitle={`${counted(items.length, codeOnly ? 'code file' : 'file')} · ${counted(branch.commits, 'commit')}`}
+              subtitle={`${counted(items.length, codeOnly ? 'code file' : 'file')}, ${counted(branch.commits, 'commit')}`}
             >
               {collapseControl}
               <MarkAllReviewed
@@ -453,6 +456,8 @@ function BranchDiffs({
         }}
         header={() => (
           <BranchHeader
+            scope={scope}
+            context={context}
             single={single}
             singleHeader={singleHeader}
             uncommitted={uncommitted}
@@ -477,6 +482,8 @@ function BranchDiffs({
 }
 
 function BranchHeader({
+  scope,
+  context,
   single,
   singleHeader,
   uncommitted,
@@ -486,6 +493,8 @@ function BranchHeader({
   onRetry,
   control,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   single: boolean;
   singleHeader: boolean;
   uncommitted: number;
@@ -520,21 +529,30 @@ function BranchHeader({
           {omitted.map((item) => (
             <li
               key={item.path}
-              className="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/25 px-3 py-2 text-xs"
+              className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-muted/25 px-3 py-2 text-xs"
             >
               {control(item)}
               {!single && (
                 <TruncatedText
                   className="font-mono font-medium"
+                  cut="start"
                   text={item.path}
                 />
               )}
-              <span className="shrink-0 text-muted-foreground">
-                {item.status}
-                {patchOf(item) !== undefined || failed
-                  ? ` · ${diffUnavailableReason(item, patchOf(item), failed) ?? 'No code change'}`
-                  : ''}
+              <span className="min-w-0 wrap-anywhere text-muted-foreground">
+                {changeNote(item.status, item.oldPath)}{' '}
+                {(patchOf(item) !== undefined || failed) && (
+                  <span className="pl-2">
+                    {diffUnavailableReason(item, patchOf(item), failed) ??
+                      'No code change'}
+                  </span>
+                )}
               </span>
+              <ImageVersions
+                scope={scope}
+                connection={context.connection}
+                versions={imageVersions(item, patchOf(item))}
+              />
             </li>
           ))}
         </ul>

@@ -27,7 +27,7 @@ const settings: WriterSettings = {
 it('names the available default writer before starting a walkthrough', () => {
   expect(walkthroughWriterStatus(settings)).toEqual({
     availability: 'ready',
-    label: 'Claude / Opus 5.5 · high',
+    label: 'Claude / Opus 5.5, high',
     block: undefined,
   });
 });
@@ -41,8 +41,8 @@ it('keeps the chosen writer visible when no coding CLI is available', () => {
     }),
   ).toEqual({
     availability: 'missing-model',
-    label: 'Claude / claude-opus-5-5 · high',
-    block: 'Claude / claude-opus-5-5 · high is unavailable.',
+    label: 'Claude / claude-opus-5-5, high',
+    block: 'Claude / claude-opus-5-5, high is unavailable.',
   });
 });
 
@@ -54,18 +54,9 @@ it('uses the server decision even when the displayed catalog lists the saved eff
     }),
   ).toEqual({
     availability: 'unsupported-effort',
-    label: 'Claude / Opus 5.5 · high',
+    label: 'Claude / Opus 5.5, high',
     block: "Opus 5.5 doesn't support high effort.",
   });
-});
-
-it('keeps a legacy settings response usable without inferring the writer status', () => {
-  expect(
-    walkthroughWriterStatus({
-      writer: settings.writer,
-      models: settings.models,
-    }).block,
-  ).toBeUndefined();
 });
 
 it('shows the effort reason once when the run already reported it', () => {

@@ -67,16 +67,25 @@ export {
 export {
   pullRequestPage,
   readProjectPullRequest,
-  readProjectPullRequests,
   readProjectGitHubAccount,
   checkLog,
   readCheckLogAgain,
   pullRequestBaseOf,
 } from './queries/pull-requests.ts';
 export {
+  artifactBody,
+  listPullRequestArtifacts,
+  pullRequestArtifacts,
+  readPullRequestArtifact,
+} from './queries/pull-request-artifacts.ts';
+export {
   watchProjectPullStatus,
   watchPullStatusView,
 } from './queries/pull-request-status.ts';
+export {
+  pullRequestPicker,
+  readPullRequestPickerAgain,
+} from './queries/pull-request-picker.ts';
 export { pullRequestCommentDraft } from './store/pull-request-comment-draft.ts';
 export type { PageActivity } from './ports/page-activity.ts';
 export { setProjectGitHubAccount } from './commands/github-account.ts';

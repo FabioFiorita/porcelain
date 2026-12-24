@@ -46,8 +46,8 @@ On tablets with at least 700 units of content width the list stays beside the st
 
 ## How to get to it (user POV)
 
-- The Walkthrough tab of the selected worktree. With no run yet it shows one bordered bar, "Changes to review" with its scope ("1 commit · 1 file since main · 2 uncommitted", only the parts that exist), the writer button and Write walkthrough, over a "Branch" and an "Uncommitted" section (each only when it has files): All changes with its count, then each changed file, opening its diff. With no change since the base and no run it shows the one line "No changes to review." with a Files button. A Walkthrough saved in an older format counts as not written.
-- The writer button (for example "Claude / Opus 5.6 · medium") opens [the writer sheet](reviews.walkthrough-writer.md); the next Write, Update or Try again uses its choice.
+- The Walkthrough tab of the selected worktree. With no run yet it shows one bordered bar, "Changes to review" with its scope ("1 commit · 1 file since main · 2 uncommitted", only the parts that exist), the writer button and Write walkthrough (and one sentence when the last Walkthrough was written by an older version and can’t be shown), over a "Branch" and an "Uncommitted" section (each only when it has files): All changes with its count, then each changed file, opening its diff. With no change since the base and no run it shows the one line "No changes to review." with a Files button. A Walkthrough saved in an older format counts as not written.
+- The writer button (for example "Claude / Opus 5.6, medium") opens [the writer sheet](reviews.walkthrough-writer.md); the next Write, Update or Try again uses its choice.
 - See every changed file opens [All changes](reviews.all-changes.md) on Branch. Merge #N pushes the merge sheet (`/merge-pull-request`), Open #N the [pull request](reviews.pull-request.md). Native Back returns to the same place on the page.
 
 ## Driving it with agent-device
@@ -71,6 +71,6 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 ## Gotchas
 
 - The stock fake never produces pictures and has no pull request; `$C walkthrough sample` replaces the writer with the scripted one, so run the hold and signed-out journeys first or restart the instance.
-- The fixture's fake GitHub does not list pull request #423 for the branch nor answer review previews, so Merge and "Post as one pull request review" are not drivable with it; the bundled demo answers previews with "no pull request".
+- The fixture's fake GitHub does not list pull request #423 for the branch nor answer review previews, so Merge and "Review on the pull request" are not drivable with it; the bundled demo answers previews with "no pull request".
 - The driver's helper input method draws no soft keyboard. To see the composer above a real keyboard, switch the emulator to its stock keyboard with `adb shell ime set`, focus the question field of a step, capture, then switch back.
 - With a PR behind the local captured head, the page is ready without PR pictures and says once: "Screenshots and checks are not shown: the pull request is at another commit. Push, then update."

@@ -49,6 +49,30 @@ function edit(sql: string) {
   database.exec(sql);
 }
 
+function walkthroughs() {
+  using database = new DatabaseSync(file, { readOnly: true });
+  const worktrees = (table: string) =>
+    database
+      .prepare(`SELECT worktree_id FROM ${table} ORDER BY worktree_id`)
+      .all()
+      .map((row) => row.worktree_id);
+  const kept = worktrees('walkthrough_runs');
+  expect(worktrees('walkthrough_messages')).toEqual(kept);
+  expect(worktrees('walkthrough_decisions')).toEqual(kept);
+  expect(
+    database
+      .prepare('SELECT run_id FROM walkthrough_evidence ORDER BY run_id')
+      .all()
+      .map((row) => row.run_id),
+  ).toEqual(kept.map((worktree) => `run-${String(worktree)}`));
+  expect(
+    database
+      .prepare('SELECT count(*) AS count FROM walkthrough_automatic')
+      .get()?.count,
+  ).toBe(5);
+  return kept;
+}
+
 describe('storageLayer', () => {
   it('keeps the identity, devices and projects of a database that already has the starting layout and older history', async () => {
     await open();
@@ -73,6 +97,53 @@ describe('storageLayer', () => {
     } finally {
       await session.dispose();
     }
+  });
+
+  it('deletes the Walkthroughs whose worktree record is gone, keeps the others, and from then on deletes them with their worktree', async () => {
+    await open();
+    edit(`DROP TRIGGER walkthrough_runs_follow_worktree;
+      ALTER TABLE walkthrough_runs DROP COLUMN opened;
+      ALTER TABLE devices DROP COLUMN push_token;
+      ALTER TABLE devices ADD route_inferred INTEGER DEFAULT false NOT NULL;
+      DELETE FROM porcelain_migrations WHERE migration_id > 23;
+      INSERT INTO inventory_projects VALUES ('kept', 'Kept', 1, '/kept/.git', 'kept', 1, 0), ('leaving', 'Leaving', 1, '/leaving/.git', 'leaving', 1, 1);
+      INSERT INTO worktree_presence VALUES ('live', 'kept', NULL, 0), ('missing', 'kept', '${at}', 0), ('preserved', 'kept', NULL, 1), ('other', 'leaving', NULL, 0);`);
+    for (const worktree of ['live', 'missing', 'preserved', 'other', 'gone'])
+      edit(`INSERT INTO walkthrough_runs (id, worktree_id, head_oid, status, payload) VALUES ('run-${worktree}', '${worktree}', 'head', 'ready', '{}');
+        INSERT INTO walkthrough_evidence VALUES ('run-${worktree}', 'asset', 'image/png', 'Caption', x'01');
+        INSERT INTO walkthrough_messages (id, run_id, worktree_id, text, created_at, answer) VALUES ('message-${worktree}', 'run-${worktree}', '${worktree}', 'Why?', '${at}', '{}');
+        INSERT INTO walkthrough_decisions VALUES ('run-${worktree}', '${worktree}', 1, 1, NULL, '{}', '${at}');
+        INSERT INTO walkthrough_automatic VALUES ('pull-${worktree}', 'run-${worktree}');`);
+
+    await open();
+    expect(walkthroughs()).toEqual(['live', 'missing', 'other', 'preserved']);
+
+    edit("DELETE FROM inventory_projects WHERE id = 'leaving'");
+    expect(walkthroughs()).toEqual(['live', 'missing', 'preserved']);
+
+    edit("DELETE FROM worktree_presence WHERE worktree_id = 'missing'");
+    expect(walkthroughs()).toEqual(['live', 'preserved']);
+  });
+
+  it('counts the walkthroughs finished before the update as opened', async () => {
+    await open();
+    edit(`DELETE FROM porcelain_migrations WHERE migration_id > 24;
+      ALTER TABLE walkthrough_runs DROP COLUMN opened;
+      ALTER TABLE devices DROP COLUMN push_token;
+      ALTER TABLE devices ADD route_inferred INTEGER DEFAULT false NOT NULL;
+      INSERT INTO walkthrough_runs (id, worktree_id, head_oid, status, payload)
+        SELECT value, 'worktree', 'head', value, '{}' FROM json_each('["ready", "failed", "running"]');`);
+    await open();
+    using database = new DatabaseSync(file);
+    expect(
+      database
+        .prepare('SELECT id, opened FROM walkthrough_runs ORDER BY sequence')
+        .all(),
+    ).toEqual([
+      { id: 'ready', opened: 1 },
+      { id: 'failed', opened: 1 },
+      { id: 'running', opened: 0 },
+    ]);
   });
 
   it.each([

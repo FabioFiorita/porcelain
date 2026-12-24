@@ -597,6 +597,7 @@ async function styleConfigFixture(entry) {
         [
           'src/fixture.ts',
           'spec/fixture.ts',
+          'public/first-paint.js',
           'features.ts',
           'vite.config.ts',
           'bundle-budget.ts',
@@ -722,9 +723,9 @@ async function styleConfigFixture(entry) {
       strictEqual(checked.stdout, entry.stdout, output);
     if (entry.findings)
       deepStrictEqual(
-        [...checked.stdout.matchAll(/:\d+:\d+: error ([^:]+):/g)].map(
-          (match) => match[1],
-        ),
+        [...checked.stdout.matchAll(/:\d+:\d+: error ([^:]+):/g)]
+          .map((match) => match[1])
+          .toSorted((left, right) => left.localeCompare(right)),
         entry.findings,
         output,
       );

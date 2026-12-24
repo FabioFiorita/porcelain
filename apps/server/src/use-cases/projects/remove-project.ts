@@ -37,7 +37,7 @@ export class RemoveProjectUseCase extends Context.Service<
       return {
         execute: Effect.fn('RemoveProjectUseCase.execute')(function* (
           input: RemoveProjectParams,
-        ): Effect.fn.Return<RemoveProjectResponse, ProjectNotFoundError> {
+        ) {
           const found = yield* findProjectCapability.execute({
             projectId: input.projectId,
           });

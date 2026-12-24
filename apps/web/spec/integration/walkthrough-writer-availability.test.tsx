@@ -30,7 +30,7 @@ test('an unwritten walkthrough offers one action: checking writers until one is 
   await expect
     .element(
       page.getByRole('button', {
-        name: 'Writer: Claude / Opus 5.6 · medium',
+        name: 'Writer: Claude / Opus 5.6, medium',
         exact: true,
       }),
     )
@@ -140,7 +140,7 @@ test('an unavailable project override opens its own settings and clearing it ena
   await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await expect
     .element(
-      page.getByText('Codex / removed-model · high is unavailable.', {
+      page.getByText('Codex / removed-model, high is unavailable.', {
         exact: true,
       }),
     )
@@ -163,7 +163,7 @@ test('an unavailable project override opens its own settings and clearing it ena
     .click();
   await page
     .getByRole('option', {
-      name: 'Use the default · Claude / Opus 5.6 · medium',
+      name: 'Use the default: Claude / Opus 5.6, medium',
       exact: true,
     })
     .click();
@@ -175,7 +175,7 @@ test('an unavailable project override opens its own settings and clearing it ena
   await expect
     .element(
       page.getByRole('button', {
-        name: 'Writer: Claude / Opus 5.6 · medium',
+        name: 'Writer: Claude / Opus 5.6, medium',
         exact: true,
       }),
     )
@@ -355,7 +355,7 @@ test('checks a missing writer again after sign-in without leaving a ready walkth
   await expect.element(update).not.toBeInTheDocument();
   await expect
     .element(
-      page.getByText('Codex / fixture-model · high is unavailable.', {
+      page.getByText('Codex / fixture-model, high is unavailable.', {
         exact: true,
       }),
     )
@@ -447,14 +447,14 @@ test('choosing the writer that is already selected keeps the chosen effort', asy
   });
   await expect
     .element(writer)
-    .toHaveTextContent('Claude / Latest Opus · Opus 5.6');
+    .toHaveTextContent('Claude / Latest Opus (Opus 5.6)');
   await effort.click();
   await page.getByRole('option', { name: 'low', exact: true }).click();
   await expect.element(effort).toHaveTextContent('low');
   await writer.click();
   await page
     .getByRole('option', {
-      name: 'Claude / Latest Opus · Opus 5.6',
+      name: 'Claude / Latest Opus (Opus 5.6)',
       exact: true,
     })
     .click();

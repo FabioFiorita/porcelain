@@ -1,11 +1,23 @@
-import type { DraftComment } from '@porcelain/client/comments/rules';
+import {
+  shownLines,
+  type CommentAnchor,
+  type UnfinishedComment,
+} from '@porcelain/client/comments/rules';
 import type { RenderLine } from '../../../shared/rules/render-model';
 
 const SNAPSHOT_CHARACTERS = 64_000;
 const NOTE_CHARACTERS = 100;
 const NOTE = 'comment:';
 
-export type LineAnchor = Extract<DraftComment['anchor'], { kind: 'lines' }>;
+export type LineAnchor = Extract<CommentAnchor, { kind: 'lines' }>;
+export type NotedComment = {
+  readonly id: string;
+  readonly anchor: CommentAnchor;
+  readonly text: string;
+  readonly outdated?: boolean;
+  readonly movedFrom?: UnfinishedComment['movedFrom'];
+  readonly unfinished?: boolean;
+};
 type Side = LineAnchor['side'];
 type ReviewRange = {
   readonly startLine: number;
@@ -68,22 +80,52 @@ export function selectionLabel(range: ReviewRange) {
     : `${lines.charAt(0).toUpperCase()}${lines.slice(1)}`;
 }
 
-function attachedLine(lines: readonly RenderLine[], comment: DraftComment) {
+function attachedLine(lines: readonly RenderLine[], comment: NotedComment) {
   const { anchor } = comment;
   if (anchor.kind !== 'lines' || comment.outdated) return undefined;
-  const range = linesInRange(lines, anchor);
-  if (
-    range.length !== anchor.end - anchor.start + 1 ||
-    range.some(
-      (line, index) => lineOn(line, anchor.side) !== anchor.start + index,
-    ) ||
-    snapshot(range) !== anchor.text
-  )
-    return undefined;
-  return range.at(-1)?.id;
+  const place = shownLines(
+    { anchor, movedFrom: comment.movedFrom },
+    (wanted) => {
+      const range = linesInRange(lines, wanted);
+      return range.length === wanted.end - wanted.start + 1 &&
+        range.every(
+          (line, index) => lineOn(line, wanted.side) === wanted.start + index,
+        )
+        ? snapshot(range)
+        : undefined;
+    },
+  );
+  return place && linesInRange(lines, place).at(-1)?.id;
 }
 
-function noteText(comment: DraftComment, attached: boolean) {
+function noteState({ outdated, unfinished }: NotedComment) {
+  if (unfinished) return 'Unfinished';
+  return outdated ? 'Outdated draft' : 'Draft';
+}
+
+export function withUnfinished(
+  drafts: readonly NotedComment[],
+  unfinished: readonly UnfinishedComment[],
+): readonly NotedComment[] {
+  const written = unfinished.filter(({ text }) => text.trim() !== '');
+  return [
+    ...drafts.map((draft) => {
+      const edit = written.find(({ commentId }) => commentId === draft.id);
+      return edit ? { ...draft, text: edit.text, unfinished: true } : draft;
+    }),
+    ...written
+      .filter(({ commentId }) => commentId === undefined)
+      .map(({ id, anchor, text, movedFrom }) => ({
+        id,
+        anchor,
+        text,
+        movedFrom,
+        unfinished: true,
+      })),
+  ];
+}
+
+function noteText(comment: NotedComment, attached: boolean) {
   const { anchor } = comment;
   let where = 'File';
   if (anchor.kind === 'lines') {
@@ -99,12 +141,12 @@ function noteText(comment: DraftComment, attached: boolean) {
     body.length > NOTE_CHARACTERS
       ? `${body.slice(0, NOTE_CHARACTERS - 1)}…`
       : body;
-  return `${where} · ${comment.outdated ? 'Outdated draft' : 'Draft'}: ${shown}`;
+  return `${where} · ${noteState(comment)}: ${shown}`;
 }
 
 export function withDraftNotes(
   lines: readonly RenderLine[],
-  drafts: readonly DraftComment[],
+  drafts: readonly NotedComment[],
 ): readonly RenderLine[] {
   if (drafts.length === 0) return lines;
   const top: RenderLine[] = [];
@@ -127,7 +169,7 @@ export function withDraftNotes(
 
 export function attachedDrafts(
   lines: readonly RenderLine[],
-  drafts: readonly DraftComment[],
+  drafts: readonly NotedComment[],
 ) {
   return drafts.filter((draft) => attachedLine(lines, draft) !== undefined);
 }

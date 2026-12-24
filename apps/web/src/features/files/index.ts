@@ -1,5 +1,5 @@
 export { FileTreeIcon, PierreIconSprite } from './views/file-tree-icon';
-export { ImagePreview } from './views/image-preview';
+export { ImagePreview, ImageVersions } from './views/image-preview';
 export { MediaPreview } from './views/media-preview';
 export { MarkdownView, scrollToFragment } from './views/markdown-view';
 export {
@@ -8,9 +8,10 @@ export {
   markdownReaderDocument,
 } from './views/markdown-reader';
 export { useFileDraftState, useReaderPlaces } from './store';
-export { useTextContents } from './queries/text';
+export { useTextContents, useTextStart } from './queries/text';
 export { FileEditor } from './views/lazy-file-editor';
 export { HtmlPreview } from './views/html-preview';
+export { IsolatedHtml } from './views/isolated-html';
 export { useDirectories, useDirectoryIfReady } from './queries/directory';
 export { useFileDraft } from './commands/edit-file';
 export { FileNavigation } from './views/file-navigation';

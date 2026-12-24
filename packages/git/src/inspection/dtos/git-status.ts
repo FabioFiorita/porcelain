@@ -1,3 +1,5 @@
+import type { GitPushTarget } from '../../shared/dtos/push-target.ts';
+
 type GitChangeSelection = {
   scope: 'staged' | 'unstaged';
   oldPath: string | null;
@@ -48,6 +50,7 @@ export type GitBranchDetails = {
   remoteName: string | null;
   sourceRef: string | null;
   upstreamOid: string | null;
+  pushTarget: (GitPushTarget & { ahead: number | null }) | null;
   stashes: { oid: string; message: string }[];
   discarded: GitDiscardedChange[];
   headCommit: { subject: string; body?: string } | null;

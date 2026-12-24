@@ -148,6 +148,8 @@ export function WalkthroughGuide({
     document.interaction.active &&
     document.interaction.hidden !== true;
   const next = nextStepLabel(content.stops, step);
+  const cannotMark = reviewing.writeBlock !== undefined;
+  const marks = files.left > 0 && !(next && cannotMark);
   return (
     <div
       ref={setRoot}
@@ -243,7 +245,7 @@ export function WalkthroughGuide({
         <div
           key={step}
           ref={startAtTop}
-          className="flex min-w-0 flex-col gap-8"
+          className="flex min-w-0 flex-col gap-8 **:data-comment-composer:scroll-mb-18"
         >
           {stepView(step)}
           {(next || files.left > 0) && (
@@ -255,17 +257,14 @@ export function WalkthroughGuide({
               )}
               <Button
                 size="lg"
-                disabled={
-                  files.left > 0 && reviewing.writeBlock === undefined
-                    ? reviewing.disabled
-                    : false
-                }
+                disabled={marks && reviewing.disabled}
+                aria-description={reviewing.writeBlock}
                 onClick={() => {
-                  if (files.left > 0) reviewing.toggle();
+                  if (marks) reviewing.toggle();
                   goTo(step + 1);
                 }}
               >
-                {files.left > 0 ? reviewFilesLabel(files.left) : 'Continue'}
+                {marks ? reviewFilesLabel(files.left) : 'Continue'}
               </Button>
             </footer>
           )}

@@ -7,16 +7,17 @@ import { Atom } from 'effect/reactivity';
 import { storageRuntime } from '@/shared/adapters/storage';
 import { resolvedTheme } from '@porcelain/client/preferences/rules';
 import {
-  preferencesSchema,
+  preferencesSchemaWith,
   defaultPreferences,
   type PreferenceChange,
 } from '@porcelain/client/preferences';
 
+const unsaved = { ...defaultPreferences, notifyWalkthroughReady: true };
 const preferences = Atom.kvs({
   runtime: storageRuntime,
   key: 'porcelain.prototype.preferences',
-  schema: preferencesSchema,
-  defaultValue: () => defaultPreferences,
+  schema: preferencesSchemaWith(unsaved),
+  defaultValue: () => unsaved,
 });
 export const settingsComputer = Atom.make('this-computer').pipe(Atom.keepAlive);
 const systemDark = Atom.make((get) => {
@@ -56,6 +57,13 @@ export const themeConnection = Atom.make((get) => {
       'dark',
       resolvedTheme(value.appearance, get.once(systemDark)) === 'dark',
     );
+    root.dataset.codeSize = value.codeSize;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute(
+        'content',
+        getComputedStyle(root).getPropertyValue('--card'),
+      );
   };
   get.subscribe(preferences, update);
   get.subscribe(systemDark, update);

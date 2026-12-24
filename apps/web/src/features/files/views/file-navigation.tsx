@@ -593,7 +593,6 @@ function ScopedFileNavigation({
                 (path) => kinds.get(path) ?? kinds.get(`${path}/`),
               )}
             </span>
-            <span aria-hidden="true">·</span>
             <Button
               variant="link"
               size="xs"

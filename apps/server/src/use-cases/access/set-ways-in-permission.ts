@@ -36,10 +36,7 @@ export class SetWaysInPermissionUseCase extends Context.Service<
       return {
         execute: Effect.fn('SetWaysInPermissionUseCase.execute')(function* (
           input: SetWaysInPermissionInput,
-        ): Effect.fn.Return<
-          SetWaysInPermissionResponse,
-          DeviceNotFoundError | SharingManagementRequiredError
-        > {
+        ) {
           return yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',

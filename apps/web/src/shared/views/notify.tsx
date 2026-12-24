@@ -54,6 +54,7 @@ export type CopyTarget =
   | 'relative path'
   | 'step'
   | 'the command'
+  | 'the log lines'
   | 'worktree path';
 
 export function notifyCopy(target: CopyTarget, copied: boolean) {

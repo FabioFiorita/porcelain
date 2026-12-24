@@ -1,9 +1,14 @@
 import { testClock } from '@porcelain/kernel/test-kit';
-import { DeviceStore, DeviceSightingStore } from '@porcelain/access/ports';
+import {
+  DeviceStore,
+  DeviceSightingStore,
+  PairingGrantStore,
+} from '@porcelain/access/ports';
 import { Effect, Clock } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 import { InMemoryDeviceSightingStore } from '../../spec/fakes/in-memory-device-sighting-store.ts';
 import { InMemoryDeviceStore } from '../../spec/fakes/in-memory-device-store.ts';
+import { InMemoryPairingGrantStore } from '../../spec/fakes/in-memory-pairing-grant-store.ts';
 import { RevokeDeviceService } from './revoke-device-service.ts';
 
 async function setup() {
@@ -17,16 +22,33 @@ async function setup() {
     route: 'lan',
     secretHash: 'hash',
   });
+  const grants = new InMemoryPairingGrantStore(devices);
+  Effect.runSync(
+    grants.add({
+      grants: [
+        {
+          id: 'grant',
+          label: 'Tablet',
+          addresses: ['http://192.168.1.20:3000'],
+          createdAt: '2026-09-23T10:00:00.000Z',
+          expiresAt: '2026-09-23T10:15:00.000Z',
+          secretHash: 'grant-hash',
+        },
+      ],
+    }),
+  );
   const sightings = new InMemoryDeviceSightingStore();
   const clock = await testClock('2026-09-23T10:05:00.000Z');
   return {
     devices,
+    grants,
     sightings,
     clock,
     service: Effect.runSync(
       RevokeDeviceService.pipe(
         Effect.provide(RevokeDeviceService.layer),
         Effect.provideService(DeviceStore, devices),
+        Effect.provideService(PairingGrantStore, grants),
         Effect.provideService(DeviceSightingStore, sightings),
         Effect.provideService(Clock.Clock, clock),
       ),
@@ -35,9 +57,25 @@ async function setup() {
 }
 
 describe('RevokeDeviceService', () => {
+  it.each([
+    ['cancelled', '2026-09-23T10:05:00.000Z'],
+    ['kept', undefined],
+  ] as const)(
+    'leaves pending pairing links %s when asked to',
+    async (links, revokedAt) => {
+      const { grants, service } = await setup();
+      Effect.runSync(service.execute({ id: 'device', links }));
+      expect(Effect.runSync(grants.find({ grantId: 'grant' }))?.revokedAt).toBe(
+        revokedAt,
+      );
+    },
+  );
+
   it('revokes a paired device at the current time', async () => {
     const { devices, service } = await setup();
-    expect(Effect.runSync(service.execute({ id: 'device' }))).toEqual({
+    expect(
+      Effect.runSync(service.execute({ id: 'device', links: 'kept' })),
+    ).toEqual({
       kind: 'revoked',
     });
     expect(
@@ -48,11 +86,13 @@ describe('RevokeDeviceService', () => {
 
   it('keeps the first revocation time when the device is revoked again', async () => {
     const { devices, clock, service } = await setup();
-    Effect.runSync(service.execute({ id: 'device' }));
+    Effect.runSync(service.execute({ id: 'device', links: 'kept' }));
     await Effect.runPromise(
       clock.setTime(Date.parse('2026-09-23T10:06:00.000Z')),
     );
-    expect(Effect.runSync(service.execute({ id: 'device' }))).toEqual({
+    expect(
+      Effect.runSync(service.execute({ id: 'device', links: 'kept' })),
+    ).toEqual({
       kind: 'not-revoked',
     });
     expect(
@@ -85,7 +125,7 @@ describe('RevokeDeviceService', () => {
         secretHash: 'tablet-hash',
       },
     });
-    Effect.runSync(service.execute({ id: 'device' }));
+    Effect.runSync(service.execute({ id: 'device', links: 'kept' }));
     expect(sightings.take()).toEqual([
       {
         id: 'tablet',
@@ -101,7 +141,9 @@ describe('RevokeDeviceService', () => {
 
   it('reports an unknown id as not revoked', async () => {
     expect(
-      Effect.runSync((await setup()).service.execute({ id: 'unknown' })),
+      Effect.runSync(
+        (await setup()).service.execute({ id: 'unknown', links: 'kept' }),
+      ),
     ).toEqual({
       kind: 'not-revoked',
     });

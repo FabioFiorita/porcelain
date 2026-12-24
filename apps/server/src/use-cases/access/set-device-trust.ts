@@ -36,10 +36,7 @@ export class SetDeviceTrustUseCase extends Context.Service<
       return {
         execute: Effect.fn('SetDeviceTrustUseCase.execute')(function* (
           input: SetDeviceTrustInput,
-        ): Effect.fn.Return<
-          SetDeviceTrustResponse,
-          DeviceNotFoundError | SharingManagementRequiredError
-        > {
+        ) {
           return yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',

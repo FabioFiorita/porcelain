@@ -9,6 +9,7 @@ export {
   type TreeAction,
 } from './tree-actions.ts';
 export { type FilesScope } from './scope.ts';
+export { fileStartNote } from './file-start-note.ts';
 export {
   createEntryErrorMessage,
   fileErrorMessage,

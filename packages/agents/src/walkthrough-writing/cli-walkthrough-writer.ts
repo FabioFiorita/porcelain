@@ -136,7 +136,6 @@ export const cliWalkthroughWriterLayer = (options: {
               )(turn.output),
               sessionId: turn.sessionId,
               durationMs: (yield* Clock.currentTimeMillis) - started,
-              costUsd: turn.costUsd,
             };
           },
           Effect.scoped,
@@ -178,6 +177,7 @@ export const cliWalkthroughWriterLayer = (options: {
                   prompt,
                   timeoutMs,
                   idleMs: options.idleMs ?? IDLE_LIMIT_MS,
+                  onActivity: input.reportActivity,
                   wording: ANSWERING,
                 })
                 .pipe(
@@ -187,17 +187,12 @@ export const cliWalkthroughWriterLayer = (options: {
                     ),
                   ),
                 );
-            const finish = (turn: {
-              sessionId: string;
-              costUsd: number | undefined;
-              text: string;
-            }) =>
+            const finish = (turn: { sessionId: string; text: string }) =>
               Clock.currentTimeMillis.pipe(
                 Effect.map((now) => ({
                   text: turn.text,
                   sessionId: turn.sessionId,
                   durationMs: now - started,
-                  costUsd: turn.costUsd,
                 })),
               );
             if (input.run.sessionId !== undefined) {

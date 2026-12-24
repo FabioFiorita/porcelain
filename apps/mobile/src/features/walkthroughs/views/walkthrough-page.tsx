@@ -3,6 +3,7 @@ import {
   acknowledgedWalkthroughPhase,
   failureCopy,
   initialWriteFailure,
+  OLDER_VERSION_TEXT,
   readyUpdate,
   walkthroughEvidenceNotice,
   walkthroughMeta,
@@ -144,12 +145,14 @@ function Written({
 function Unwritten({
   workspace,
   waiting,
+  olderVersion,
   onWrite,
   writer,
   blocked,
 }: {
   workspace: Workspace;
   waiting: boolean;
+  olderVersion: boolean;
   onWrite: () => void;
   writer: WalkthroughWriter;
   blocked: boolean;
@@ -209,6 +212,11 @@ function Unwritten({
                 {write}
               </Box>
             )}
+            {olderVersion ? (
+              <Text variant="secondary" tone="muted">
+                {OLDER_VERSION_TEXT}
+              </Text>
+            ) : null}
           </Card>
           <ReviewScopes workspace={workspace} scopes={scopes} />
         </Box>
@@ -319,6 +327,7 @@ export function WalkthroughPage({
         <Unwritten
           workspace={workspace}
           waiting={write.pending}
+          olderVersion={phase.olderVersion === true}
           onWrite={write.start}
           writer={writer}
           blocked={blocked}

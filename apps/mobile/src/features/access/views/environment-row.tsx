@@ -18,6 +18,7 @@ import {
   remoteStatusText,
   type Remote,
 } from '@porcelain/client/access/rules';
+import { OutdatedAppAction } from './app-update';
 import { useEnvironmentStatus } from '../queries/environments';
 import { useForgetEnvironment } from '../commands/forget-environment';
 
@@ -79,6 +80,13 @@ export function EnvironmentRow({
           <Text variant="caption" tone="muted">
             {note}
           </Text>
+        ) : null}
+        {!missing &&
+        status.kind === 'incompatible' &&
+        status.update === 'app' ? (
+          <Box className="flex-row">
+            <OutdatedAppAction />
+          </Box>
         ) : null}
         {!missing && AsyncResult.isFailure(command.result) ? (
           <Text variant="secondary" tone="destructive">

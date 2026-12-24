@@ -29,10 +29,14 @@ import { useReviewSnapshot, useReviewMarks } from '../queries/review';
 import { reviewFiles, snapshotChangeMarks } from '../rules/comparison';
 import { reviewParams } from '../rules/navigation';
 import { ReviewReadState } from './read-state';
+import { useUnfinishedComments } from '../../comments/index';
 import { useDraftComments } from './line-comments';
 import {
   commentCountsByPath,
+  draftCountLabel,
   openComments,
+  unfinishedCount,
+  unfinishedCountLabel,
 } from '@porcelain/client/comments/rules';
 import {
   changesBesideFile,
@@ -246,6 +250,7 @@ function ReviewNavigation({
             snapshotRead={snapshotRead}
             onFile={onFile}
             onAll={onAll}
+            onBranch={() => onComparison({ kind: 'branch' })}
           />
         </Box>
       </ScrollView>
@@ -259,12 +264,14 @@ function ChangedFiles({
   snapshotRead,
   onFile,
   onAll,
+  onBranch,
 }: {
   workspace: Workspace;
   selected: string | undefined;
   snapshotRead: ReturnType<typeof useReviewSnapshot>;
   onFile: (path: string) => void;
   onAll: (files?: 'code') => void;
+  onBranch: () => void;
 }) {
   const snapshot = Option.getOrUndefined(
     AsyncResult.value(snapshotRead.result),
@@ -275,6 +282,11 @@ function ChangedFiles({
   const router = useRouter();
   const counts = commentCountsByPath(drafts);
   const draftCount = openComments(drafts).length;
+  const unfinished = unfinishedCount(useUnfinishedComments(workspace), drafts);
+  const written = [
+    ...(draftCount > 0 ? [draftCountLabel(draftCount)] : []),
+    ...(unfinished > 0 ? [unfinishedCountLabel(unfinished)] : []),
+  ];
   if (!snapshot)
     return (
       <ReviewReadState
@@ -303,18 +315,14 @@ function ChangedFiles({
             : 'No comparison base is available. Choose a base from the Branch menu.'}
         </Text>
       ) : null}
-      {draftCount > 0 ? (
+      {written.length > 0 ? (
         <Card>
           <Item
-            title={
-              draftCount === 1
-                ? '1 draft comment'
-                : `${draftCount} draft comments`
-            }
+            title={written.join(' · ')}
             leading={<Icon name="comment" tone="muted" />}
             trailing={<Icon name="chevron" tone="muted" />}
             testID="review-publish-comments"
-            accessibilityLabel={`Publish review, ${draftCount} draft ${draftCount === 1 ? 'comment' : 'comments'}`}
+            accessibilityLabel={`Publish review, ${written.join(', ')}`}
             onPress={() =>
               router.push({
                 pathname: '/publish-comments',
@@ -325,7 +333,14 @@ function ChangedFiles({
         </Card>
       ) : null}
       {files.length === 0 ? (
-        <Empty title="No changes" />
+        <Empty
+          {...(snapshot.kind === 'worktree'
+            ? {
+                title: 'No uncommitted changes',
+                action: { label: 'See the branch', onPress: onBranch },
+              }
+            : { title: 'No changes' })}
+        />
       ) : (
         <Card>
           <Item

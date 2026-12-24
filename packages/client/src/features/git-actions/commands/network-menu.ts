@@ -3,7 +3,7 @@ import { AsyncResult, Atom, AtomRegistry } from 'effect/reactivity';
 import { readChanges, readGitStatus } from '../../changes/queries/changes.ts';
 import { readReviewGitSettingsView } from '../../preferences/queries/review-git-settings.ts';
 import {
-  reviewGitPullStrategy,
+  confirmedReviewGitSettings,
   reviewGitSettingsBlock,
 } from '../../preferences/rules/review-git-settings.ts';
 import type { GitConnection } from '../ports/git-connection.ts';
@@ -12,6 +12,7 @@ import type { GitScope } from '../rules/git-action.ts';
 import { gitErrorMessage, type GitNotice } from '../rules/feedback.ts';
 import { networkTitle, type NetworkAction } from '../rules/network.ts';
 import { networkActionBlocker } from '../rules/network-availability.ts';
+import { networkActionText } from '../rules/push-target.ts';
 import {
   networkMenuAttemptNotice,
   networkMenuFeedback,
@@ -43,7 +44,7 @@ export type NetworkMenuActivity = {
 export type NetworkMenu = NetworkMenuActivity & {
   actions: Record<
     NetworkAction,
-    { blocker: string | undefined; pending: boolean }
+    { label: string; blocker: string | undefined; pending: boolean }
   >;
   statusFailed: boolean;
 };
@@ -82,10 +83,12 @@ export const networkMenu = Atom.family((selection: Selection) =>
     const status = get(readGitStatus(key(selection)));
     const settings = get(readReviewGitSettingsView(connection));
     const looked = Option.getOrUndefined(AsyncResult.value(status));
-    const pullBlock = reviewGitPullStrategy(settings)
-      ? undefined
-      : reviewGitSettingsBlock(settings);
-    const state = (action: NetworkAction) => {
+    const pullBlock = reviewGitSettingsBlock(settings);
+    const state = (action: NetworkAction) => ({
+      label: networkActionText(action, looked?.branch),
+      ...availability(action),
+    });
+    const availability = (action: NetworkAction) => {
       const pending =
         !looked ||
         !AsyncResult.isSuccess(
@@ -136,7 +139,7 @@ function attemptControls(
     if (result) registry.set(networkMenuNotice(key(selection)), result);
   };
   const settings = registry.get(readReviewGitSettingsView(connection));
-  const strategy = reviewGitPullStrategy(settings);
+  const strategy = confirmedReviewGitSettings(settings)?.pullStrategy;
   const controls: GitMenuControls = {
     details: {
       result: registry.get(readGitStatus(key(selection))),
@@ -165,6 +168,18 @@ function attemptControls(
   return { controls, remember, outcome: () => outcome };
 }
 
+const settledStatus = Effect.fn('NetworkMenu.settledStatus')(function* (
+  registry: AtomRegistry.AtomRegistry,
+  selection: Selection,
+) {
+  const status = readGitStatus(key(selection));
+  const shown = registry.get(status);
+  if (AsyncResult.isSuccess(shown) && shown.waiting)
+    yield* AtomRegistry.getResult(registry, status, {
+      suspendOnWaiting: true,
+    }).pipe(Effect.ignore);
+});
+
 const runNetwork = Effect.fn('NetworkMenu.run')(function* (
   registry: AtomRegistry.AtomRegistry,
   selection: Selection,
@@ -179,6 +194,7 @@ const runNetwork = Effect.fn('NetworkMenu.run')(function* (
     operation: previous,
   });
   const attempt: NetworkMenuAttempt = { action, previous };
+  yield* settledStatus(registry, selection);
   const { blocker } = registry.get(networkMenu(key(selection))).actions[action];
   const commands = registry.get(
     readGitActionCommands({ connection, scope, action }),
@@ -268,7 +284,7 @@ export const checkNetworkMenuOutcome = Atom.family((selection: Selection) =>
         });
         return outcome();
       }
-      yield* recoverNetworkAction(controls, commands.value, action);
+      yield* recoverNetworkAction(controls, commands.value, running.input);
       return outcome();
     }),
     { concurrent: true },

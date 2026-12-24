@@ -1,4 +1,4 @@
-import { Context, DateTime, Duration, Effect, Layer, Scope } from 'effect';
+import { Context, DateTime, Duration, Effect, Layer } from 'effect';
 import type {
   WalkthroughActivity,
   WalkthroughJob,
@@ -11,16 +11,17 @@ import { TranscriptReader } from '../ports/transcript-reader.ts';
 import { WalkthroughFailedError } from '../errors/walkthrough-failed-error.ts';
 import { WalkthroughStore } from '../ports/walkthrough-store.ts';
 import { WalkthroughWriter } from '../ports/walkthrough-writer.ts';
+import { activityReporter } from './activity-reporter.ts';
 
 import { qualifyWalkthrough } from '../rules/qualify-walkthrough.ts';
-const ACTIVITY_INTERVAL = Duration.seconds(1);
+const WRITING_LIMIT = Duration.minutes(45);
 export class WriteWalkthroughService extends Context.Service<
   WriteWalkthroughService,
   {
     readonly execute: (
       job: WalkthroughJob,
       changed: (activity?: WalkthroughActivity) => Effect.Effect<void>,
-    ) => Effect.Effect<void>;
+    ) => Effect.Effect<WalkthroughRun>;
   }
 >()('@porcelain/walkthroughs/WriteWalkthroughService') {
   static readonly layer = Layer.effect(
@@ -35,32 +36,14 @@ export class WriteWalkthroughService extends Context.Service<
           job: WalkthroughJob,
           changed: (activity?: WalkthroughActivity) => Effect.Effect<void>,
         ) {
-          const scope = yield* Scope.Scope;
           let run: WalkthroughRun = {
             ...job.run,
             state: { status: 'running' },
           };
-          let activity: WalkthroughActivity | undefined;
-          let announcing = false;
-          const reportActivity = Effect.fn(
-            'WriteWalkthroughService.reportActivity',
-          )(function* (message: string) {
-            const at = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
-            activity = { runId: run.id, at, message };
-            if (announcing) return;
-            announcing = true;
-            yield* Effect.forkIn(
-              Effect.sleep(ACTIVITY_INTERVAL).pipe(
-                Effect.andThen(
-                  Effect.suspend(() => {
-                    announcing = false;
-                    return changed(activity);
-                  }),
-                ),
-              ),
-              scope,
-            );
-          });
+          const reportActivity = yield* activityReporter(
+            { runId: run.id },
+            changed,
+          );
           const record = Effect.fn('WriteWalkthroughService.record')(function* (
             stage: WalkthroughProgress['stage'],
             message: string,
@@ -181,11 +164,21 @@ export class WriteWalkthroughService extends Context.Service<
                   Effect.map(DateTime.formatIso),
                 ),
                 durationMs: result.durationMs,
-                costUsd: result.costUsd,
               },
             };
             yield* record('ready', 'Walkthrough written and saved.');
           }).pipe(
+            Effect.timeoutOrElse({
+              duration: WRITING_LIMIT,
+              orElse: () =>
+                Effect.fail(
+                  new WalkthroughFailedError({
+                    kind: 'timed_out',
+                    message:
+                      'Writing the walkthrough took longer than 45 minutes and was stopped.',
+                  }),
+                ),
+            }),
             Effect.catch(
               Effect.fn('WriteWalkthroughService.fail')(function* (failure) {
                 run = {
@@ -199,6 +192,7 @@ export class WriteWalkthroughService extends Context.Service<
               }),
             ),
           );
+          return run;
         }, Effect.scoped),
       };
     }),

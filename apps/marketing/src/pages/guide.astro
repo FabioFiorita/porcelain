@@ -7,7 +7,7 @@ const description =
 
 const reads = [
   ['The change', 'Every commit since the base branch, and the work you have not committed yet.'],
-  ['The repository', 'Any file it needs to make sense of the change.'],
+  ['The repository', 'Any file it needs to make sense of the change. If your Claude settings say never to read a file, Claude does not open it here either.'],
   ['The pull request', 'Its title, its description and the screenshots in it.'],
   ['What you asked for', 'What you typed to Claude Code or Codex in that worktree. Recent Claude Code sessions in other folders count too, when they contain the pull request’s address.'],
 ] as const;
@@ -26,7 +26,7 @@ const parts = [
   ['Security, Data, Compatibility, Cost, Behavior', 'One of these names what is at stake when a step differs from what you asked for, or does something you might not have agreed to. Most steps have none.'],
   ['Your call', 'A question only a person can settle, with the options. Choosing one records your answer and changes no code. Porcelain holds the merge until you answer, and if you choose something the change does not do yet, until a new commit.'],
   ['Mark files reviewed', 'The button at the end of a step marks its files and takes you to the next one. The list on the left shows how many are left.'],
-  ['Ask or comment', 'Ask about a step and the agent that wrote it answers. Keep the answer, or write your own comment, on the step, a file or a line.'],
+  ['Ask or comment', 'Ask about a step or a line, and the agent that wrote it answers. Add the answer to your review, or write your own comment on the step, a file or a line.'],
   ['Before you merge', 'The last step ends with the calls still open, any file no step covers, and your comments.'],
 ] as const;
 
@@ -114,7 +114,7 @@ const keys = [
       <h2 class="heading">Sending your answers back</h2>
       <div class="words">
         <p>
-          Your comments stay on your machine while you write them. With a pull request, post your comments as one review on it. Without one, or
+          Your comments stay on your machine while you write them. With a pull request, post them as one review that comments, approves or requests changes. Without one, or
           if you prefer, copy them as Markdown and paste them to your coding agent.
         </p>
       </div>
@@ -127,6 +127,10 @@ const keys = [
           When you press <strong class="font-semibold text-foreground">Write walkthrough</strong>. A project can also write one by
           itself when a pull request is ready for review and its branch is checked out in Porcelain. That is off until you turn it
           on in the project’s Walkthrough settings.
+        </p>
+        <p class="mt-4">
+          It takes a few minutes. While the Mac app is open, it tells you when one is ready. The iPhone and iPad can too, once you turn it on in their
+          Settings.
         </p>
         <p class="mt-4">
           If the work changes afterwards, the Walkthrough says so and offers an update. You can keep reading the old one while the

@@ -122,6 +122,24 @@ describe('primaryGitAction', () => {
     expect(suggestedCount(primary, status)).toBe(2);
   });
 
+  it('does not suggest a pull from a branch on this computer, which it cannot do', () => {
+    expect(
+      primaryGitAction({
+        ...clean,
+        branch: {
+          name: 'topic',
+          upstream: 'main',
+          remoteName: '.',
+          ahead: 0,
+          behind: 1,
+        },
+      }),
+    ).toMatchObject({
+      kind: 'hint',
+      hint: 'This branch follows a branch on this computer. Bring its changes in from a terminal.',
+    });
+  });
+
   it('suggests pushing a branch that is only ahead, with how far ahead it is', () => {
     const status = { ...clean, branch: { ...clean.branch, ahead: 3 } };
     const primary = primaryGitAction(status);
@@ -172,7 +190,7 @@ describe('primaryGitAction', () => {
 
 describe('shownBranch', () => {
   const looked = {
-    name: 'refs/heads/main',
+    name: 'main',
     upstream: 'origin/main',
     ahead: 1,
     behind: 0,
@@ -185,7 +203,7 @@ describe('shownBranch', () => {
 
   it('counts ahead and behind from the live change list, not an older detailed read', () => {
     const branch = shownBranch(
-      { name: 'refs/heads/main', upstream: 'origin/main', ahead: 0, behind: 3 },
+      { name: 'main', upstream: 'origin/main', ahead: 0, behind: 3 },
       looked,
     );
     expect(branch).toMatchObject({
@@ -200,7 +218,7 @@ describe('shownBranch', () => {
 
   it('ignores a detailed read of another branch or upstream', () => {
     const overview = {
-      name: 'refs/heads/feature',
+      name: 'feature',
       upstream: undefined,
       ahead: 0,
       behind: 0,
@@ -210,7 +228,7 @@ describe('shownBranch', () => {
 
   it('uses the change list alone without a detailed read', () => {
     const overview = {
-      name: 'refs/heads/main',
+      name: 'main',
       upstream: 'origin/main',
       ahead: 0,
       behind: 0,

@@ -28,9 +28,7 @@ export class ReadPreviewAssetsService extends Context.Service<
       const fileReaderCapability = yield* FileReader;
       const optionsCapability = yield* ReadPreviewAssetsOptions;
       const operationRead = Effect.fn('ReadPreviewAssetsService.read')(
-        function* (
-          input: FileReadInput,
-        ): Effect.fn.Return<Uint8Array | undefined, never, WorktreeRead> {
+        function* (input: FileReadInput) {
           const read = yield* fileReaderCapability.read(input);
           return read.kind === 'file' && read.bytes.length <= input.maxBytes
             ? read.bytes
@@ -40,7 +38,7 @@ export class ReadPreviewAssetsService extends Context.Service<
       return {
         execute: Effect.fn('ReadPreviewAssetsService.execute')(function* (
           input: ReadPreviewAssetsInput,
-        ): Effect.fn.Return<ReadPreviewAssetsResult, never, WorktreeRead> {
+        ) {
           const assets: PreviewAsset[] = [];
           let remaining = optionsCapability.maxTotalBytes;
           for (const path of new Set(input.paths)) {

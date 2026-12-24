@@ -8,7 +8,7 @@ export type MarkdownMode = 'reader' | 'source';
 
 export function markdownModeToggle(mode: MarkdownMode) {
   return mode === 'source'
-    ? { label: 'Show rendered', mode: 'reader' as const }
+    ? { label: 'Show preview', mode: 'reader' as const }
     : { label: 'Show source', mode: 'source' as const };
 }
 

@@ -5,6 +5,6 @@ export class DeviceViewerRequiredError extends Schema.TaggedError<DeviceViewerRe
   {},
 ) {
   override get message() {
-    return 'A live ticket is issued to a paired device';
+    return 'Only a paired device can do this';
   }
 }

@@ -17,39 +17,16 @@ Preconditions: [surface baseline](README.md).
 
 the sample repository's `README.md` is already modified, so the tree menu offers "Open file".
 
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository".
-2. Click button `Side panel`
-   Expect: dialog "Worktree review" with tabs "Files", "Changes", "History".
-3. Click tab `Files`
-   Expect: treeitem "README.md" under region "All files".
-4. Right-click treeitem `README.md`
-   Expect: a menu with menuitems "Open diff", "Open file", "Show timeline".
-5. Click menuitem `Open file`
-   Expect: the sheet closes; tab "README.md" is selected; heading "Sample repository" (Markdown opens in Reader); button "Edit".
-6. Click button `Edit`
-   Expect: textbox "README.md" (the editor; a slow first open may show one small spinner labelled "Opening the editor"), status "Saves as you pause", paragraph "Saving edits the changes you are reviewing.", button "Done".
-7. Fill textbox `README.md` with 'Browser autosave marker', then wait for 'Saved'
-   Expect: status "Unsaved changes", then about 3 seconds later status "Saved".
-   Disk: `cat "$REPO/README.md"` prints `Browser autosave marker` (replacing the field contents replaces the editor's whole text).
-8. Fill textbox `README.md` with 'Browser shortcut marker' then press `ControlOrMeta+s`
-   Expect: status "Saved" right away (no 3 second wait). Disk: `cat "$REPO/README.md"` prints `Browser shortcut marker`.
-9. Fill textbox `README.md` with 'Browser done marker' then click button `Done`
-   Expect: textbox "README.md" is gone; button "Edit" is back; the Reader shows paragraph "Browser done marker". Disk: `cat "$REPO/README.md"` prints `Browser done marker`.
-10. Click button `Edit` then replace the contents of textbox named `README.md` with 'Browser close marker'
-    Expect: status "Unsaved changes".
-11. Click button `Close README.md`
-    Expect: tab "README.md" is gone; tab "Walkthrough" is selected. Disk: `cat "$REPO/README.md"` prints `Browser close marker`.
-12. Inspect HTTP traffic
-    Expect: four `POST /api/worktrees/<id>/files` answered 200, one per save (steps 7, 8, 9, 11), and `GET /api/worktrees/<id>/text?path=README.md` answered 200 when the file opened.
+`files-edit.test.tsx` saves with a pause, Mod+S, Done and closing the tab, reading the file and counting one write each time. It also covers Escape in the editor and a Markdown file edited from Preview.
+
+Not in the test: a changed file shows "This file has uncommitted changes. What you save is added to them."; typing shows "Unsaved changes", then "Saved". A slow first open may show one small spinner labelled "Opening the editor".
 
 ### Observable proof
 
 Check disk after pause, shortcut, Done and tab-close saves; each POST answers 200. Reload/reopen: last marker remains.
 
-Automated coverage: `files-edit.test.tsx`.
-
 ## Gotchas
 
 - Autosave waits three seconds after the last edit; each edit restarts it. Mod+S with editor focus or Done saves immediately.
 - Per-worktree tabs survive reload and can duplicate names/splits: close leftovers or reset the instance before the recipe.
+- A text file over 1 MiB shows its first 512 KB as source (less when a line is longer than 10,000 characters), with a line above the code that says its size. That view has no Edit and takes no comments. A search result past the cut lands on the last line shown.

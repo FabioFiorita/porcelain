@@ -94,11 +94,11 @@ describe('all changes of a worktree', () => {
         entry.read.kind,
       ]),
     ).toEqual([
-      ['src/app.ts\0staged', ['staged'], 'diff'],
-      ['src/app.ts\0unstaged', ['unstaged'], 'diff'],
-      ['notes.md\0untracked', ['untracked'], 'untracked'],
+      ['src/app.ts\0staged', ['staged, modified'], 'diff'],
+      ['src/app.ts\0unstaged', ['unstaged, modified'], 'diff'],
+      ['notes.md\0untracked', ['unstaged, added'], 'untracked'],
       ['merge.ts\0unmerged', ['conflict: both-modified'], 'notice'],
-      ['image.bin\0unstaged', ['unstaged'], 'notice'],
+      ['image.bin\0unstaged', ['unstaged, modified'], 'notice'],
     ]);
   });
 

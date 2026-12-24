@@ -58,6 +58,10 @@ function checkOutcome(check: PullCheck): Exclude<PullChecksTone, 'none'> {
   return failedConclusions.has(check.conclusion ?? '') ? 'failed' : 'passed';
 }
 
+function isSkipped(check: PullCheck) {
+  return check.conclusion === 'SKIPPED' || check.conclusion === 'NEUTRAL';
+}
+
 export function pullRequestChecks(
   checks: readonly PullCheck[],
   truncated: boolean,
@@ -69,7 +73,7 @@ export function pullRequestChecks(
     return rollup.tone === 'none'
       ? {
           tone: 'none',
-          label: `${total} checks listed · result incomplete`,
+          label: `${total} checks listed, result incomplete`,
           short: 'Checks incomplete',
         }
       : { tone: rollup.tone, label: rollup.label, short: rollup.label };
@@ -91,10 +95,19 @@ export function pullRequestChecks(
       label: `${running.length} of ${checksLabel} running`,
       short: `${running.length} running`,
     };
+  const skipped = checks.filter(isSkipped).length;
+  if (skipped === checks.length)
+    return {
+      tone: 'none',
+      label: `${checksLabel} skipped`,
+      short: `${skipped} skipped`,
+    };
+  const passed = checks.length - skipped;
+  const passedLabel = `${passed} ${passed === 1 ? 'check' : 'checks'}`;
   return {
     tone: 'passed',
-    label: `${checksLabel} passed`,
-    short: checksLabel,
+    label: `${passedLabel} passed${skipped > 0 ? `, ${skipped} skipped` : ''}`,
+    short: passedLabel,
   };
 }
 
@@ -304,8 +317,6 @@ export function samePullRepository(
   repository: PullRepository,
 ) {
   return (
-    displayed !== undefined &&
-    repository !== undefined &&
     displayed.owner.toLowerCase() === repository.owner.toLowerCase() &&
     displayed.repo.toLowerCase() === repository.repo.toLowerCase()
   );
@@ -315,6 +326,7 @@ export type PullRequestPage = {
   readonly pull: LinkedPullRequest | undefined;
   readonly problem: GitHubUnavailableReason | 'failed' | undefined;
   readonly reading: boolean;
+  readonly reviewable: boolean;
 };
 
 export function pullRequestPageView(input: {
@@ -329,6 +341,10 @@ export function pullRequestPageView(input: {
     pull: read?.kind === 'available' ? read.pullRequest : input.previous,
     problem: input.failed ? 'failed' : refused,
     reading: input.waiting,
+    reviewable:
+      read?.kind === 'available' &&
+      read.pullRequest.state === 'open' &&
+      read.pullRequest.author?.toLowerCase() !== read.account.toLowerCase(),
   };
 }
 
@@ -356,7 +372,7 @@ export function editPullRequestCommentDraft(
 
 export function pullRequestCommentBlock(
   draft: PullRequestCommentDraft | undefined,
-  repository: NonNullable<PullRepository>,
+  repository: PullRepository,
 ): string | undefined {
   if (draft && !samePullRepository(draft.repository, repository))
     return 'This draft belongs to a different repository. Copy or clear it before commenting here.';
@@ -376,18 +392,49 @@ export function pullRequestConversation(
         item.reviewId === undefined ||
         !reviews.has(item.reviewId),
     )
-    .map((item) => ({
-      item,
-      comments:
+    .map((item) => {
+      const comments =
         item.kind === 'review'
           ? timeline.filter(
               (comment) =>
                 comment.kind === 'review-comment' &&
                 comment.reviewId === item.id,
             )
-          : [],
-    }));
+          : [];
+      return {
+        item,
+        comments: comments.filter((comment) => !comment.resolved),
+        resolved: comments.filter((comment) => comment.resolved),
+      };
+    });
 }
+
+export function resolvedCommentsLabel(
+  comments: LinkedPullRequest['timeline'],
+): string {
+  const count =
+    comments.length === 1
+      ? '1 resolved comment'
+      : `${comments.length} resolved comments`;
+  const paths = [...new Set(comments.flatMap(({ path }) => path ?? []))];
+  const file = paths[0]?.split('/').at(-1);
+  if (file === undefined) return count;
+  const others = paths.length - 1;
+  if (others > 0)
+    return `${count} on ${file} and ${others} other ${others === 1 ? 'file' : 'files'}`;
+  const lines = [...new Set(comments.map(({ line }) => line))];
+  return lines.length === 1 && lines[0] !== undefined
+    ? `${count} on ${file}, line ${lines[0]}`
+    : `${count} on ${file}`;
+}
+
+export function conversationCount(
+  pull: Pick<LinkedPullRequest, 'timeline' | 'olderConversation'>,
+) {
+  return `${pull.timeline.length}${pull.olderConversation ? '+' : ''}`;
+}
+
+export const OLDER_CONVERSATION = 'Older comments and reviews are on GitHub.';
 
 export function pullRequestBaseRef(baseBranch: string) {
   return `refs/remotes/origin/${baseBranch}`;

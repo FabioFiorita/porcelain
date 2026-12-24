@@ -142,7 +142,6 @@ export const demoWalkthrough: NonNullable<
     status: 'ready',
     writtenAt: demoTime,
     durationMs: 0,
-    costUsd: undefined,
     content: {
       version: 2 as const,
       title: 'A warmer welcome for every visitor',

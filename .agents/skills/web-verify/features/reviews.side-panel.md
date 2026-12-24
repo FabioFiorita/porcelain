@@ -14,13 +14,15 @@ The History view names the branch and counts ahead and behind against its named 
 
 Preconditions: [surface baseline](README.md).
 
-1. At 1280 × 800 open the worktree in a fresh profile. The fixture has an uncommitted README.md, so expect navigation "Side panel" with Changes pressed and complementary "Review sidebar" showing Changes: the panel starts open. The bar has no visible button "Side panel". Click "Changes": the panel closes. Click it again: the panel returns with heading "Changes".
-2. Click "Files" and "History": the heading follows. Click the pressed button again: the panel closes, no view button is pressed and button "Show side panel" has `aria-expanded="false"`. Click it: the panel returns on the last view.
+`reviews-side-panel.test.tsx` opens and hides the panel with Alt+1, Alt+2, Alt+3 and Alt+Shift+R, opens the phone's sheet on History, and opens the uncommitted changes from History. Not in the test:
+
+1. At 1280 × 800 in a fresh profile the panel starts on Changes, because README.md is uncommitted, and the bar has no visible button "Side panel". Click the pressed rail button "Changes": the panel closes, no view button is pressed and button "Show side panel" has `aria-expanded="false"`. Click that: the panel returns on the last view.
    A cold panel shows nothing until its first read arrives (the review beside it owns the page's one spinner). Returning to recently read History keeps confirmed rows visible during revalidation.
-3. Press `Alt+Shift+R`: the panel closes and focus lands on "Show side panel". Press `Alt+3`, `Alt+2`, `Alt+1`: each opens its view.
-4. In History, check region "Branch" (branch name, `n ahead · n behind`, `against <upstream>`), write a file in `REPO`, then click "Uncommitted changes 1 file": tab "All changes" opens. Click "Open graph": tab "Commit graph" opens.
-5. Measure the page (region "Review content") with the panel shown and hidden; it widens by the panel plus its 8px gap.
-6. At 414 × 896 repeat 2–4 through button "Side panel" and the sheet's tabs.
+2. In History, with an upstream, region "Branch" reads `n ahead, n behind` and `against <upstream>`. Click "Open graph": tab "Commit graph" opens.
+3. Measure the page (region "Review content") with the panel shown and hidden; it widens by the panel plus its 8px gap.
+4. At 414 × 896 switch views through button "Side panel" and the sheet's tabs.
+5. Change `src/a/index.ts` and `src/b/index.ts`, and run `git mv lib/greeting.ts src/greeting.ts`. In Changes the two rows read `index.ts in a` and `index.ts in b`, and the moved one `greeting.ts was in lib`; their open tabs start with `a/` and `b/`. A name that appears once stands alone.
+6. At 414 × 896 open a change whose path is wider than the screen: the start of the path is cut and both counts stay whole, also beside "Changed since reviewed".
 
 ## Gotchas
 

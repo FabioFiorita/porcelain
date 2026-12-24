@@ -12,7 +12,7 @@ Preconditions: [surface baseline](README.md).
 
 In a disposable desktop instance open Computers. There is one listitem, This computer. Add a malformed link and expect its validation message. A link for this same computer is refused. Add a real remote link; the named row appears online. Open <name> shows detail at `/settings/computers/<environmentId>`.
 
-Return to the list and retry the consumed link: it is refused. Revoke the remote credential at its host and reload; detail now says Needs pairing. Forget on this app removes the saved row, leaving only This computer. Host credentials are not revoked by Forget.
+Return to the list and retry the consumed link: it is refused. Revoke the remote credential at its host and reload; detail now says Needs pairing. Forget on this app removes the saved row, leaving only This computer. Forget also ends this app's access on the host; when the host does not confirm, a notice says this device may still have access.
 
 Automated coverage: `access-remote-computers.desktop.e2e.ts`.
 

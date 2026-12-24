@@ -6,6 +6,7 @@ import type {
   WalkthroughRun,
 } from '../models/walkthrough.ts';
 import type { ConversationMessage } from '../models/coding-conversation.ts';
+import type { EarlierExchange } from '../models/conversation.ts';
 import type { WalkthroughFailedError } from '../errors/walkthrough-failed-error.ts';
 export interface WalkthroughWriter {
   readonly write: (
@@ -20,7 +21,6 @@ export interface WalkthroughWriter {
       readonly content: WalkthroughDraft;
       readonly sessionId: string;
       readonly durationMs: number;
-      readonly costUsd: number | undefined;
     },
     WalkthroughFailedError
   >;
@@ -32,12 +32,13 @@ export interface WalkthroughWriter {
     readonly worktreePath: string;
     readonly stopTitle: string | undefined;
     readonly text: string;
+    readonly earlier: readonly EarlierExchange[];
+    readonly reportActivity: (message: string) => Effect.Effect<void>;
   }) => Effect.Effect<
     {
       readonly text: string;
       readonly sessionId: string;
       readonly durationMs: number;
-      readonly costUsd: number | undefined;
     },
     WalkthroughFailedError
   >;

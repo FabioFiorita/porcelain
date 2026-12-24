@@ -29,11 +29,7 @@ export class ReadBranchDiffsService extends Context.Service<
       return {
         execute: Effect.fn('ReadBranchDiffsService.execute')(function* (
           input: ReadBranchDiffsInput,
-        ): Effect.fn.Return<
-          ReadBranchDiffsResult,
-          GitIoFailure | CommitNotFoundError | IncompleteDiffReadError,
-          WorktreeRead
-        > {
+        ) {
           const read = yield* branchRangeReaderCapability.readBranchPatches({
             worktreeId: input.worktreeId,
             baseOid: input.baseOid,

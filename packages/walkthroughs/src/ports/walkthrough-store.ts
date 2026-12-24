@@ -34,7 +34,7 @@ export interface WalkthroughStore {
   ): Effect.Effect<readonly { branch: string; title: string }[]>;
   deleteClosedPullRequestRuns(
     worktreeId: string,
-    openPullRequests: readonly number[],
+    isClosed: (pullRequest: number) => boolean,
   ): Effect.Effect<boolean>;
   accept(
     job: WalkthroughJob,
@@ -44,6 +44,10 @@ export interface WalkthroughStore {
     worktreeId: string,
     current?: { branch: string | undefined },
   ): Effect.Effect<WalkthroughRun | undefined>;
+  findOlderVersion(
+    worktreeId: string,
+    current: { branch: string | undefined },
+  ): Effect.Effect<boolean>;
   listPending(): Effect.Effect<readonly WalkthroughJob[]>;
   claim(id: string): Effect.Effect<boolean>;
   save(run: WalkthroughRun): Effect.Effect<void>;
@@ -70,6 +74,7 @@ export interface WalkthroughStore {
   ): Effect.Effect<void>;
   failAnswering(failure: WalkthroughFailure): Effect.Effect<readonly string[]>;
   requeueAnswer(worktreeId: string, messageId: string): Effect.Effect<boolean>;
+  markOpened(worktreeId: string, runId: string): Effect.Effect<boolean>;
   listDecisions(
     worktreeId: string,
     runId: string,

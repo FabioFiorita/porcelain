@@ -1,4 +1,5 @@
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { minuteClock, secondClock } from '@porcelain/client/history';
 import { checkLog, readCheckLogAgain } from '@porcelain/client/projects';
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
@@ -15,12 +16,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
-  checkCounts,
   checkDurationLabel,
   checkLogHeading,
   checkNameInGroup,
   checkProgress,
   checkState,
+  checkTotals,
   elapsedMs,
   failedJobsRerunOffer,
   failedJobsRerunRequest,
@@ -28,6 +29,8 @@ import {
   groupChecks,
   jobRerunOffer,
   jobRerunRequest,
+  settledChecks,
+  statusIsMoving,
   stepState,
   toggledKey,
   type CheckGroup,
@@ -59,9 +62,8 @@ import { PendingButton } from '@/shared/views/pending-button';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
 import type { Connection } from '@/shared/workspace/connection';
+import { copyText } from '@/shared/workspace/copy';
 import { rerunChecksDialog } from '../overlays';
-import { copyLog } from '../commands/pull-request-actions';
-import { useSecondsClock } from '../store';
 
 const stateIcons: Record<
   StepState,
@@ -132,8 +134,11 @@ export function PullRequestChecks({
   onRerun: (target: PullRequestRerunTarget, keys: readonly string[]) => void;
 }) {
   const groups = groupChecks(status.checks);
-  const counts = checkCounts(status.checks);
-  const now = useSecondsClock(counts.running > 0 || pendingReruns.size > 0);
+  const now = useAtomValue(
+    statusIsMoving(status) || pendingReruns.size > 0
+      ? secondClock
+      : minuteClock,
+  );
   const request = (item: RerunRequest, confirm: boolean) => {
     if (!confirm) {
       onRerun(item.target, item.keys);
@@ -178,13 +183,17 @@ export function PullRequestChecks({
       <div className={sectionHeading}>
         <h2 id="pull-checks-heading">Checks</h2>
         <span className="ml-auto flex items-center gap-2 font-normal tabular-nums">
-          {counts.failed > 0 && (
-            <span className="text-del-fg">{counts.failed} failed</span>
-          )}
-          {counts.running > 0 && (
-            <span className="text-foreground">{counts.running} running</span>
-          )}
-          <span>{counts.passed} passed</span>
+          {checkTotals(status.checks).map(({ state, label }) => (
+            <span
+              key={state}
+              className={cn(
+                state === 'failed' && 'text-del-fg',
+                state === 'running' && 'text-foreground',
+              )}
+            >
+              {label}
+            </span>
+          ))}
         </span>
       </div>
       {status.checks.length === 0 ? (
@@ -273,8 +282,9 @@ function ChecksGroup({
   rerunning: boolean;
   request: Request;
 }) {
-  const passedKey = `passed:${group.key}`;
-  const showPassed = controller.open.has(passedKey);
+  const settled = settledChecks(group);
+  const settledKey = `settled:${group.key}`;
+  const showSettled = controller.open.has(settledKey);
   const offer = failedJobsRerunOffer(status, group);
   const failedJobs = failedJobsRerunRequest(group);
   const rows = (checks: readonly PullCheck[]) =>
@@ -315,26 +325,26 @@ function ChecksGroup({
         {rows(group.failed)}
         {rows(group.running)}
       </ul>
-      {group.passed.length > 0 && (
+      {settled.checks.length > 0 && (
         <>
           <button
             type="button"
-            data-check-row={passedKey}
-            aria-expanded={showPassed}
-            onClick={() => controller.toggle(passedKey)}
+            data-check-row={settledKey}
+            aria-expanded={showSettled}
+            onClick={() => controller.toggle(settledKey)}
             className="flex h-7 w-full min-w-0 items-center gap-2 rounded-sm text-left text-ui leading-4.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronRightIcon
               aria-hidden="true"
               className={cn(
                 'size-3.5 shrink-0 transition-transform motion-reduce:transition-none',
-                showPassed && 'rotate-90',
+                showSettled && 'rotate-90',
               )}
             />
-            <StateIcon state="passed" />
-            <span className="tabular-nums">{group.passed.length} passed</span>
+            <StateIcon state={settled.state} />
+            <span className="tabular-nums">{settled.label}</span>
           </button>
-          {showPassed && <ul className="min-w-0">{rows(group.passed)}</ul>}
+          {showSettled && <ul className="min-w-0">{rows(settled.checks)}</ul>}
         </>
       )}
     </div>
@@ -429,12 +439,11 @@ function CheckRow({
       <>
         <span className="text-foreground">
           Step {progress.position} of {progress.total}
-        </span>
-        <span className="hidden @min-2xl/pr:inline">
-          {' · '}
+        </span>{' '}
+        <span className="hidden pl-1 @min-2xl/pr:inline">
           {progress.step.name}
-        </span>
-        {duration && ` · ${duration}`}
+        </span>{' '}
+        {duration && <span className="pl-2">{duration}</span>}
       </>
     );
   else if (state === 'running') detail = 'Queued';
@@ -442,9 +451,9 @@ function CheckRow({
     detail = (
       <>
         <span className="hidden text-del-fg @min-2xl/pr:inline">
-          Step {failed.number} · {failed.name} ·{' '}
-        </span>
-        <span className="hidden @min-2xl/pr:inline">{duration}</span>
+          Step {failed.number}: {failed.name}
+        </span>{' '}
+        <span className="hidden pl-2 @min-2xl/pr:inline">{duration}</span>
       </>
     );
   return (
@@ -480,11 +489,11 @@ function CheckRow({
           {failed && (
             <span className="col-span-2 col-start-3 -mt-0.5 pb-1 text-xs leading-4 text-del-fg @min-2xl/pr:hidden">
               {check.required && (
-                <span className="text-muted-foreground @min-xl/pr:hidden">
-                  Required ·{' '}
+                <span className="pr-1 text-muted-foreground @min-xl/pr:hidden">
+                  Required{' '}
                 </span>
               )}
-              Step {failed.number} · {failed.name}
+              Step {failed.number}: {failed.name}
             </span>
           )}
         </button>
@@ -755,7 +764,7 @@ function CheckLog({
           variant="ghost"
           size="sm"
           className="ml-auto"
-          onClick={() => void copyLog(text)}
+          onClick={() => copyText(text, 'the log lines')}
         >
           <CopyIcon aria-hidden="true" />
           Copy
@@ -861,7 +870,7 @@ function Annotations({ check }: { check: PullCheck }) {
             )}
             <p className="wrap-anywhere">
               {annotation.title && (
-                <span className="font-medium">{annotation.title} · </span>
+                <span className="block font-medium">{annotation.title}</span>
               )}
               {annotation.message}
             </p>

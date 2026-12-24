@@ -1,11 +1,11 @@
 import * as Schema from 'effect/Schema';
 import { readInventoryResponseSchema } from '@porcelain/contracts/projects';
 import { expect } from 'vite-plus/test';
-import { apiError, deviceCookieForm, otherWayIn } from '../kit/answers.ts';
+import { deviceCookieForm, otherWayIn } from '../kit/answers.ts';
 import { tunnelOn } from '../kit/reads.ts';
 import { issuePairing } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
-import { record, type HttpRequest, type HttpResponse } from '../kit/session.ts';
+import { record, type HttpRequest } from '../kit/session.ts';
 
 const TUNNEL_HOST = 'porcelain.example.com';
 const TUNNEL_PAGE = `https://${TUNNEL_HOST}`;
@@ -13,24 +13,8 @@ const secureCookieForm = new RegExp(
   deviceCookieForm.source.replace('; HttpOnly;', '; HttpOnly; Secure;'),
 );
 const STRICT_TRANSPORT = 'max-age=31536000';
-const invalidLink = apiError(
-  401,
-  'Unauthorized',
-  'This pairing link is not valid.',
-);
-const limited = apiError(
-  429,
-  'Too Many Requests',
-  'Too many pairing attempts. Wait a moment and try again.',
-);
 
-function throughTunnel(visitor: string | undefined): Record<string, string> {
-  return {
-    host: TUNNEL_HOST,
-    origin: TUNNEL_PAGE,
-    ...(visitor === undefined ? {} : { 'cf-connecting-ip': visitor }),
-  };
-}
+const throughTunnel = { host: TUNNEL_HOST, origin: TUNNEL_PAGE };
 
 function attempt(
   code: string,
@@ -59,7 +43,7 @@ test('a browser that pairs through the tunnel keeps a secure cookie and is told 
 
   const response = await session.send(
     attempt(code, {
-      ...throughTunnel(undefined),
+      ...throughTunnel,
       'x-porcelain-browser': '1',
     }),
   );
@@ -78,7 +62,7 @@ test('the cookie a tunnel visitor sends back stays for HTTPS only and works only
 }) => {
   const paired = await session.read(
     attempt(await issuePairing(session, 'Tablet'), {
-      ...throughTunnel(undefined),
+      ...throughTunnel,
       'x-porcelain-browser': '1',
     }),
   );
@@ -88,7 +72,7 @@ test('the cookie a tunnel visitor sends back stays for HTTPS only and works only
     method: 'GET',
     path: '/api/inventory',
     auth: { cookie },
-    headers: throughTunnel(undefined),
+    headers: throughTunnel,
   });
   const directRead = await session.send({
     method: 'GET',
@@ -109,53 +93,4 @@ test('the cookie a tunnel visitor sends back stays for HTTPS only and works only
   expect(directRead.status).toBe(401);
   expect(directRead.body).toStrictEqual(otherWayIn);
   expect(directRead.headers['set-cookie']).toBeUndefined();
-});
-
-test('each tunnel visitor has its own pairing attempt allowance', async ({
-  session,
-}) => {
-  await tunnelOn(session, TUNNEL_HOST);
-
-  const failures: HttpResponse[] = [];
-  for (let index = 0; index < 10; index += 1)
-    failures.push(
-      await session.send(attempt('pcp_wrong', throughTunnel('203.0.113.7'))),
-    );
-  const sameVisitor = await session.send(
-    attempt('pcp_wrong', throughTunnel('203.0.113.7')),
-  );
-  const otherVisitor = await session.send(
-    attempt('pcp_wrong', throughTunnel('198.51.100.2')),
-  );
-
-  for (const response of failures) {
-    expect(response.status).toBe(401);
-    expect(response.body).toStrictEqual(invalidLink);
-  }
-  expect(sameVisitor.status).toBe(429);
-  expect(sameVisitor.body).toStrictEqual(limited);
-  expect(otherVisitor.status).toBe(401);
-  expect(otherVisitor.body).toStrictEqual(invalidLink);
-});
-
-test('a visitor address off the tunnel is ignored so the loopback peer exhausts one allowance', async ({
-  session,
-}) => {
-  const failures: HttpResponse[] = [];
-  for (let index = 0; index < 10; index += 1)
-    failures.push(
-      await session.send(
-        attempt('pcp_wrong', { 'cf-connecting-ip': `192.0.2.${index + 1}` }),
-      ),
-    );
-  const loopbackPeer = await session.send(
-    attempt('pcp_wrong', { 'cf-connecting-ip': '192.0.2.99' }),
-  );
-
-  for (const response of failures) {
-    expect(response.status).toBe(401);
-    expect(response.body).toStrictEqual(invalidLink);
-  }
-  expect(loopbackPeer.status).toBe(429);
-  expect(loopbackPeer.body).toStrictEqual(limited);
 });

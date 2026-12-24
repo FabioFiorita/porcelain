@@ -8,6 +8,7 @@ export const commentTargetSchema = Schema.Union([
   Schema.Struct({
     workspace,
     anchor: Schema.fromJsonString(addCommentRequestSchema.fields.anchor),
+    id: Schema.optionalKey(Schema.String),
   }),
   Schema.Struct({
     workspace,
@@ -15,8 +16,16 @@ export const commentTargetSchema = Schema.Union([
   }),
 ]);
 
-export function newCommentParams(workspaceKey: string, anchor: CommentAnchor) {
-  return { workspace: workspaceKey, anchor: JSON.stringify(anchor) };
+export function newCommentParams(
+  workspaceKey: string,
+  anchor: CommentAnchor,
+  id?: string,
+) {
+  return {
+    workspace: workspaceKey,
+    anchor: JSON.stringify(anchor),
+    ...(id === undefined ? {} : { id }),
+  };
 }
 
 export function editCommentParams(workspaceKey: string, commentId: string) {

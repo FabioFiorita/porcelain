@@ -20,26 +20,13 @@ printf 'first line\n' > "$REPO/notes.md"
 git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 ```
 
-1. Navigate to `/`
-   Expect: title "Walkthrough — repository"; tab "Walkthrough" selected.
-2. Click button `Side panel`, then click tab `Changes`
-   Expect: tabs "Uncommitted" and "Branch".
-3. Click tab `Branch`
-   Expect: text "1 commit on feature since main"; buttons "README.md · modified" and "notes.md · added".
-4. Click button `notes.md · added`
-   Expect: the sheet closes; title "notes.md — repository"; toolbar "notes.md" over "notes.md · on the branch"; text "first line"; toggle button "Reviewed" with `aria-pressed="false"` and no separate "Mark reviewed" button.
-5. Click button `Reviewed`
-   Expect: `button "Reviewed" [pressed]`. `$C server reviewed-files refs/heads/feature` lists notes.md in `marks`; `$C server reviewed-files` (the uncommitted review) lists none.
-6. On disk, while the page stays open: `git -C "$REPO" switch -c copy`
-   Then Wait for button `Reviewed` with `aria-pressed="false"`; `$C server reviewed-files refs/heads/copy` lists no mark.
-7. On disk: `git -C "$REPO" switch feature`
-   Then Wait for button `Reviewed` with `aria-pressed="true"` again.
+`changes-branch-marks.test.tsx` marks notes.md on the branch, checks that the uncommitted review has no mark, switches to a `copy` branch and back, and reads the marks from the server after marking.
+
+Not in the test: on `copy`, `$C server reviewed-files refs/heads/copy` lists no mark.
 
 ### Observable proof
 
 Reload the current URL: Reviewed persists. `$C server reviewed-files <branch ref>` distinguishes feature/copy; mark PUT and branch-scoped GETs answer 200.
-
-Automated coverage: `changes-branch-marks.test.tsx`.
 
 ## Gotchas
 

@@ -25,37 +25,13 @@ git -C "$REPO" log --follow --format=%s -- guide.md
 
 The last line prints `Move the readme to the guide`, `Explain the change to review`, `Initial commit`. The working tree is now clean.
 
-### 1. The timeline follows the rename and opens a commit
-
-1. Navigate to `/`
-   Expect: button "Side panel".
-2. Click button `Side panel`
-   Expect: dialog "Worktree review".
-3. Click tab `Files`
-   Expect: treeitem "guide.md" in the tree of region "All files", and no treeitem "README.md".
-4. Click treeitem `guide.md`
-   Expect: the dialog is gone; heading "guide.md" [level=1]; button "Timeline"; title "guide.md — repository".
-5. Click button `Timeline`
-   Expect: title "Timeline of guide.md — repository"; list "Timeline of guide.md" holding, in order, buttons beginning "Move the readme to the guide", "Explain the change to review" and "Initial commit", with the texts "Renamed from README.md", "Modified as README.md" and "Added as README.md", then "Start of this file’s history.".
-6. Click button `/^Explain the change to review/`
-   Expect: heading "Explain the change to review" [level=2] and the text "A change to review." in the README diff. The title is the commit's 7-character id, from `git -C "$REPO" rev-parse --short=7 HEAD~1`, followed by " — repository".
-
-### 2. The tree menu opens the timeline
-
-7. Click button `Side panel`
-   Expect: dialog "Worktree review" on tab "Files".
-8. Right-click treeitem `guide.md`
-   Expect: menuitem "Show timeline".
-9. Click menuitem `Show timeline`
-   Expect: the dialog is gone; list "Timeline of guide.md" with a button beginning "Move the readme to the guide".
-10. Inspect HTTP traffic
-    Expect: `GET /api/worktrees/<worktreeId>/file-commits?path=guide.md...`, `GET /api/worktrees/<worktreeId>/commits/<oid>/files` and `POST /api/worktrees/<worktreeId>/commits/<oid>/diffs`, all 2xx.
+`files-timeline.test.tsx` follows the rename from the "Timeline" button to an older commit's diff, and from "Show timeline" in the tree menu checks the selection and reading position after returning from a commit.
 
 ### Observable proof
 
 Compare rows/old paths with `git -C "$REPO" log --follow -- guide.md`.
 
-Automated coverage: `files-timeline.test.tsx`, `reviews-reopen-document.test.tsx`.
+`reviews-reopen-document.test.tsx` covers opening the same timeline again.
 
 ### Older history and return
 
@@ -66,5 +42,4 @@ Create more than 100 commits touching one file, including a rename. Load older c
 - Do the git setup before a full reload of `/`. The timeline is not refetched on focus, so commits made after it loads show only after a full reload of `/`.
 - After the setup README.md no longer exists, and the working tree is clean, so the Walkthrough tab shows "No changes to review.". Clicking guide.md opens it as a file document, which is the one with the "Timeline" button. A changed file opens as a diff instead.
 - A commit row's name starts with its subject and continues with the short id, author and age, so address it with `/^<subject>/`.
-  Each opened document closes it.
 - The timeline is a distinct document: its tab is named `Timeline of guide.md`, while the file tab is `guide.md`. Repeating "Timeline" or "Show timeline" focuses the existing timeline tab, including in the other pane, and adds no tab.

@@ -4,6 +4,12 @@ import type {
 } from '@porcelain/contracts/changes';
 import { sharedStashes } from './discarded.ts';
 import type { GitAction } from './git-action.ts';
+import {
+  commitsToPush,
+  networkActionText,
+  pushesToUpstream,
+  unpushableTarget,
+} from './push-target.ts';
 type Status = ReadGitStatusResponse;
 type Change = ReadChangesResponse['changes'][number]['comparisons'][number];
 
@@ -76,6 +82,17 @@ export function branchStatus(status: GitActionStatus): GitBranchStatus | null {
   return status.branch ?? null;
 }
 
+const canPush = (branch: GitBranchStatus) =>
+  commitsToPush(branch) > 0 ||
+  !branch.upstream ||
+  (!pushesToUpstream(branch) && branch.pushTarget?.ahead === undefined);
+
+const LOCAL_UPSTREAM =
+  'This branch follows a branch on this computer. Bring its changes in from a terminal.';
+
+export const UNLINKED_BRANCH =
+  'This branch is not linked to a remote branch yet. A push usually links it.';
+
 const wholeListWork: Partial<Record<GitAction, string>> = {
   'stash-create': 'stash these changes',
   'stash-apply': 'apply this stash',
@@ -132,23 +149,24 @@ export function gitActionBlocker(
     case 'push':
       if (!branch) return null;
       if (branch.name === null || branch.name === undefined)
-        return 'Detached HEAD: check out a branch before pushing.';
-      if (branch.behind > 0) return 'Pull the upstream changes before pushing.';
-      return branch.ahead > 0 ||
-        branch.upstream === null ||
-        branch.upstream === undefined
-        ? null
+        return 'This worktree is not on a branch. Switch to one to push.';
+      if (branch.behind > 0 && pushesToUpstream(branch))
+        return 'Pull the upstream changes before pushing.';
+      return canPush(branch)
+        ? unpushableTarget(branch)
         : 'No local commits to push.';
     case 'pull':
       if (branch?.upstream === null || branch?.upstream === undefined)
-        return 'No upstream branch to pull from.';
+        return UNLINKED_BRANCH;
       if (branch?.name === null)
-        return 'Detached HEAD: check out a branch before pulling.';
-      return null;
+        return 'This worktree is not on a branch. Switch to one to pull.';
+      return branch.remoteName === '.' ? LOCAL_UPSTREAM : null;
     case 'fetch':
       return branch?.upstream === null || branch?.upstream === undefined
-        ? 'No upstream branch to fetch.'
-        : null;
+        ? UNLINKED_BRANCH
+        : branch.remoteName === '.'
+          ? LOCAL_UPSTREAM
+          : null;
     case 'stash-create':
       return null;
     case 'stash-apply':
@@ -215,7 +233,20 @@ export function suggestedCount(
   const branch = branchStatus(status);
   if (primary.kind !== 'run' || branch === null || branch === undefined)
     return null;
-  return primary.action === 'pull' ? branch.behind : branch.ahead;
+  return primary.action === 'pull' ? branch.behind : commitsToPush(branch);
+}
+
+export function primaryText(
+  primary: PrimaryGitAction,
+  status: GitActionStatus,
+): string {
+  return primary.kind === 'run'
+    ? networkActionText(
+        primary.action,
+        branchStatus(status),
+        suggestedCount(primary, status),
+      )
+    : primary.label;
 }
 
 export function primaryGitAction(status: GitActionStatus): PrimaryGitAction {
@@ -242,20 +273,35 @@ export function primaryGitAction(status: GitActionStatus): PrimaryGitAction {
     return {
       kind: 'hint',
       label: 'Commit',
-      hint: 'Detached HEAD: check out a branch before pushing.',
+      hint: 'This worktree is not on a branch. Switch to one to push.',
     };
-  if (branch.behind > 0)
+  const push = commitsToPush(branch) > 0;
+  const followsLocal = branch.behind > 0 && branch.remoteName === '.';
+  if (
+    branch.behind > 0 &&
+    !followsLocal &&
+    !(push && !pushesToUpstream(branch))
+  )
     return {
       kind: 'run',
       action: 'pull',
-      label: 'Pull',
+      label: networkActionText('pull', branch),
     };
-  if (branch.ahead > 0) return { kind: 'run', action: 'push', label: 'Push' };
+  if (push)
+    return {
+      kind: 'run',
+      action: 'push',
+      label: networkActionText('push', branch),
+    };
   if (sharedStashes(branch.stashes).length > 0)
     return { kind: 'stash', label: 'Apply stash' };
   return {
     kind: 'hint',
     label: 'Commit',
-    hint: 'Nothing to commit, pull or push.',
+    hint: followsLocal
+      ? LOCAL_UPSTREAM
+      : branch.upstream
+        ? 'Nothing to commit, pull or push.'
+        : 'Nothing to commit. This branch is not linked to a remote yet. Push it from Git actions.',
   };
 }

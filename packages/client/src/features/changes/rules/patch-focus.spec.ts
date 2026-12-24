@@ -1,5 +1,5 @@
 import { expect, it } from 'vite-plus/test';
-import { focusPatch, spansLabel } from './patch-focus.ts';
+import { focusPatch } from './patch-focus.ts';
 
 it('focuses a patch with shared line accounting and preserves no-newline markers', () => {
   expect(
@@ -26,13 +26,4 @@ it('keeps empty patches empty and includes the default surrounding context', () 
       { startLine: 2, endLine: 2 },
     ]),
   ).toBe('@@ -1,3 +1,3 @@\n first\n-before\n+after\n last\n');
-});
-it('labels single and multiple line spans', () => {
-  expect(spansLabel([{ startLine: 4, endLine: 4 }])).toBe('Line 4');
-  expect(
-    spansLabel([
-      { startLine: 4, endLine: 7 },
-      { startLine: 9, endLine: 9 },
-    ]),
-  ).toBe('Lines 4–7, 9');
 });

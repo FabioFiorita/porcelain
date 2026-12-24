@@ -4,7 +4,10 @@ import {
   anchorLabel,
   commentCountsByPath,
   commentsAt,
+  newCommentId,
   openComments,
+  unfinishedCount,
+  unfinishedCountLabel,
 } from '@porcelain/client/comments/rules';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,7 +18,9 @@ import {
 } from '@/components/ui/dialog';
 import { useComments, type CommentOwner } from '../queries/comments';
 import { CommentThread, DraftCard } from './comment-thread';
-import { useCommentList } from '../store';
+import { useCommentList, useUnfinishedComments } from '../store';
+
+const fileAnchor = (path: string) => ({ kind: 'file' as const, path });
 
 function FileCommentDialog({
   owner,
@@ -31,6 +36,11 @@ function FileCommentDialog({
   onClose: () => void;
 }) {
   const { view } = useComments(owner);
+  const anchor = path === undefined ? undefined : fileAnchor(path);
+  const id = anchor && newCommentId(anchor);
+  const kept = useUnfinishedComments(owner).some(
+    (comment) => comment.id === id,
+  );
   const drafts =
     path === undefined
       ? []
@@ -59,17 +69,16 @@ function FileCommentDialog({
             />
           ))}
         </div>
-        {!composing && (
+        {!composing && !kept && (
           <Button size="sm" variant="outline" onClick={onCompose}>
             Add file comment
           </Button>
         )}
-        {composing && path !== undefined && (
+        {(composing || kept) && anchor && id && (
           <CommentThread
             owner={owner}
             drafts={[]}
-            anchor={{ kind: 'file', path }}
-            composing
+            boxes={[{ id, anchor, arriving: true }]}
             onClose={onClose}
           />
         )}
@@ -83,16 +92,24 @@ export function useFileComments(owner: CommentOwner) {
   const [dialog, setDialog] = useState<{ path: string; composing: boolean }>();
   const [, setListOpen] = useCommentList(owner.scope.worktreeId);
   const count = openComments(view).length;
+  const unfinished = unfinishedCount(useUnfinishedComments(owner), view);
   return {
     counts: commentCountsByPath(view),
     comment: (path: string, composing: boolean) =>
       setDialog({ path, composing }),
     summary:
-      count > 0 ? (
+      count + unfinished > 0 ? (
         <div className="shrink-0 border-b px-2 py-1">
-          <Button size="xs" variant="ghost" onClick={() => setListOpen(true)}>
-            Comments ({count})
-          </Button>
+          {count > 0 && (
+            <Button size="xs" variant="ghost" onClick={() => setListOpen(true)}>
+              Comments ({count})
+            </Button>
+          )}
+          {unfinished > 0 && (
+            <Button size="xs" variant="ghost" onClick={() => setListOpen(true)}>
+              {unfinishedCountLabel(unfinished)}
+            </Button>
+          )}
         </div>
       ) : null,
     dialogs: (

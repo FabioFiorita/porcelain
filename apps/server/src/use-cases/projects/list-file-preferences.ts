@@ -30,7 +30,7 @@ export class ListFilePreferencesUseCase extends Context.Service<
       return {
         execute: Effect.fn('ListFilePreferencesUseCase.execute')(function* (
           input: ListFilePreferencesParams,
-        ): Effect.fn.Return<ListFilePreferencesResponse, ProjectNotFoundError> {
+        ) {
           const project = yield* checkProjectCapability.execute({
             projectId: input.projectId,
           });

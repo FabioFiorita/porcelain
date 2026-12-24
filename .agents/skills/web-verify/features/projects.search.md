@@ -26,7 +26,7 @@ Preconditions: [surface baseline](README.md). Run at 1440 and 414 in light and d
 8. **Several computers.** Pair two computers with the same repository, one cloned over HTTPS and one over SSH. Expect one heading and two sections; open a row in each. Disconnect one and reload: its saved rows stay, disabled, and the footer names the offline computer.
 9. **Menus.** Right-click a worktree for its actions ([projects.worktree-actions](projects.worktree-actions.md)). Escape from Project actions returns focus to its button.
 
-Only rows on screen read Git status and checks: folded projects and rows behind Show more wait until they are shown.
+Only rows on screen read their uncommitted count and checks, and rows shown together share one count request: folded projects and rows behind Show more wait until they are shown.
 
 ## Archive a completed pull request
 
@@ -36,6 +36,6 @@ Automated coverage: projects-search.e2e.ts, projects-manage.e2e.ts, projects-ret
 
 ## Failed background reads
 
-A failed change-status, pull-request or inventory read adds nothing to the navigator: no toast, no sentence and no Read again. The row keeps the last value it showed. A worktree whose status was never read shows no trailing count; its context menu still offers Retry changes. When no inventory has ever loaded and nothing is listed, the navigator shows one line, Couldn’t reach Porcelain, with Try again. Write a file in a worktree, then answer its status reads (`GET /api/worktrees/<id>/git/status`) with 503 and write again: the count stays as it was and no dialog or status text appears; restore and write once more to see the new count. worktree-navigator.spec.ts covers keeping the last count when a later status read fails.
+A failed count, pull-request or inventory read adds nothing to the navigator: no toast, no sentence and no Read again. The row keeps the last value it showed. A worktree never counted shows no trailing count; its context menu still offers Retry changes. When no inventory has ever loaded and nothing is listed, the navigator shows one line, Couldn’t reach Porcelain, with Try again. Write a file in a worktree, then answer the count reads (`GET /api/change-counts`) with 503 and write again: the count stays as it was and no dialog or status text appears; restore and write once more to see the new count. worktree-navigator.spec.ts covers keeping the last count when a later count fails.
 
 For title proof, seed a ready walkthrough and a known PR in the disposable database, read `/api/inventory` back, then search by each title and by its branch. Retain a sidebar screenshot. Matching and aria labels keep the branch identity.

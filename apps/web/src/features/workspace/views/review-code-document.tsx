@@ -19,12 +19,18 @@ import {
 } from '@porcelain/client/changes/rules';
 import {
   diffEntry,
+  newFileEntry,
   useChangeDiffs,
   useChanges,
 } from '@/features/changes/index';
-import { ImagePreview, useTextContents } from '@/features/files/index';
+import {
+  ImagePreview,
+  ImageVersions,
+  useTextContents,
+} from '@/features/files/index';
+import { type ImageVersion, imageVersions } from '../rules/image-versions';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
-import { type CodeEntry, fileEntry } from '../adapters/code-entries';
+import type { CodeEntry } from '../adapters/code-entries';
 
 import { omittedReasonText } from '../rules/omitted-reasons';
 import { usePrefetchReviewed, useReviewChangeItems } from '../queries/reviewed';
@@ -214,10 +220,12 @@ export function ReviewCodeDocument({
   const unrenderable = items.flatMap((item) => {
     const reasons = item.comparisons.flatMap((change) => {
       if (change.scope === 'unmerged') return ['Conflict'];
-      if (change.scope === 'untracked')
-        return textOf(change.path) !== undefined || untracked.pending
-          ? []
-          : ['Not readable'];
+      if (change.scope === 'untracked') {
+        const text = textOf(change.path);
+        if (text === undefined)
+          return untracked.pending ? [] : ['Not readable'];
+        return newFileEntry(change, text) ? [] : ['Not readable'];
+      }
       if (!change.supported) return ['Unsupported comparison'];
       const content = patchOf(change);
       if (!content) return [];
@@ -229,7 +237,14 @@ export function ReviewCodeDocument({
       return diffEntry(change, content) ? [] : ['No single-file textual patch'];
     });
     const current = fileReviewable(item.comparisons.map(readOf));
-    return reasons.length > 0 ? [{ item, reasons, current }] : [];
+    const [before] = item.comparisons.flatMap((change) =>
+      change.scope === 'untracked' || change.scope === 'unmerged'
+        ? []
+        : imageVersions(change, patchOf(change)).filter(
+            (version) => version.label === 'Before',
+          ),
+    );
+    return reasons.length > 0 ? [{ item, reasons, current, before }] : [];
   });
   const entries = items.flatMap((item): CodeEntry[] =>
     item.comparisons.flatMap((change): CodeEntry[] => {
@@ -240,20 +255,19 @@ export function ReviewCodeDocument({
       const review = fileReviewControl(scope, context, item, writes.review);
       if (change.scope === 'untracked') {
         const text = textOf(change.path);
-        if (text === undefined) return [];
-        return [
-          {
-            ...fileEntry(
-              changeId(change),
-              item.path,
-              text,
-              notes.get(item.path) ?? 'untracked',
-            ),
-            section: sectionOf(item.path),
-            current: writes.discard,
-            review,
-          },
-        ];
+        const entry = text === undefined ? null : newFileEntry(change, text);
+        const note = notes.get(item.path);
+        return entry
+          ? [
+              {
+                ...entry,
+                ...(note ? { note } : {}),
+                section: sectionOf(item.path),
+                current: writes.discard,
+                review,
+              },
+            ]
+          : [];
       }
       if (change.scope === 'unmerged' || !change.supported) return [];
       const content = focusedDiff(patchOf(change), focus?.[item.path]);
@@ -441,6 +455,11 @@ function ChangesFailure({
   );
 }
 
+function isDeleted(item: ReviewChangeItem) {
+  const last = item.comparisons.at(-1);
+  return last !== undefined && 'kind' in last && last.kind === 'deleted';
+}
+
 function OmittedChanges({
   changes,
   column,
@@ -457,6 +476,7 @@ function OmittedChanges({
     item: ReviewChangeItem;
     reasons: readonly string[];
     current: boolean;
+    before: ImageVersion | undefined;
   }>;
   renderedPaths: ReadonlySet<string>;
   scope: ReviewScope;
@@ -471,7 +491,7 @@ function OmittedChanges({
     >
       <p className="text-xs font-medium">No text diff</p>
       <ul className="mt-2 flex flex-col gap-2 text-xs text-muted-foreground">
-        {changes.map(({ item, reasons, current }) => (
+        {changes.map(({ item, reasons, current, before }) => (
           <li
             key={item.path}
             aria-label={`${item.path}: ${omittedReasonText(reasons)}`}
@@ -480,7 +500,18 @@ function OmittedChanges({
             className="flex min-w-0 scroll-mt-3 flex-wrap items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <TruncatedText className="min-w-0 basis-full" text={item.path} />
-            {isImagePath(item.path) && (
+            {before && (
+              <ImageVersions
+                scope={scope}
+                connection={context.connection}
+                versions={
+                  isDeleted(item)
+                    ? [before]
+                    : [before, { label: 'After', path: item.path }]
+                }
+              />
+            )}
+            {!before && isImagePath(item.path) && (
               <>
                 <span>Current worktree image</span>
                 <ImagePreview

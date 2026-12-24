@@ -134,21 +134,6 @@ describe('ListAccessService', () => {
     ]);
   });
 
-  it('says which devices had their route inferred from where they were last seen', async () => {
-    const { devices, service } = await setup();
-    devices.add(device('1', { routeInferred: true }));
-    devices.add(device('2', { routeInferred: false }));
-
-    expect(
-      Effect.runSync(service.execute()).devices.map(
-        ({ id, routeInferred }) => ({ id, routeInferred }),
-      ),
-    ).toEqual([
-      { id: '1', routeInferred: true },
-      { id: '2', routeInferred: undefined },
-    ]);
-  });
-
   it('says which devices and which pending links the owner trusts', async () => {
     const { devices, grants, service } = await setup();
     devices.add(device('1', { trusted: true }));

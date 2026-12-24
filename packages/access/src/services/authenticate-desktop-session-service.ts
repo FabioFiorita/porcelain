@@ -22,9 +22,7 @@ export class AuthenticateDesktopSessionService extends Context.Service<
 
       return {
         execute: Effect.fn('AuthenticateDesktopSessionService.execute')(
-          function* (
-            input: AuthenticateDeviceInput,
-          ): Effect.fn.Return<AuthenticateDeviceResult, never> {
+          function* (input: AuthenticateDeviceInput) {
             return yield* Effect.sync<AuthenticateDeviceResult>(() => {
               if (
                 session === undefined ||

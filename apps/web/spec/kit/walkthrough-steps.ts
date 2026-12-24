@@ -54,7 +54,6 @@ export async function walkthroughStepsFixture(world: World): Promise<string> {
     world.server.manifestPath,
     {
       answer: 'Noted.',
-      costUsd: 0,
       failurePath: join(session.projectHome, 'steps-failure'),
       postsPath: join(session.projectHome, 'steps-posts'),
     },

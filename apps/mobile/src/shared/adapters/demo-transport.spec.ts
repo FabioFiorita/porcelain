@@ -317,7 +317,7 @@ test('the sample branch comparison loads through the shared client using its adv
   }
 });
 
-test('draft comments are added, edited and deleted, and an empty review has nothing to post', async () => {
+test('draft comments are added, edited and deleted, and a review without them can still approve', async () => {
   const send = createDemoTransport();
   const comments = `${worktree}/comments`;
   const read = async (response: Response) => {
@@ -346,7 +346,7 @@ test('draft comments are added, edited and deleted, and an empty review has noth
   );
   const id = added.comments[0]?.id ?? '';
   expect(added.markdown).toContain(
-    'greet · Choose the fallback greeting: Keep this short.',
+    'greet: Choose the fallback greeting: Keep this short.',
   );
   const edited = await read(
     await send(`${comments}/${id}`, request('PATCH', { text: 'Shorter.' })),
@@ -359,7 +359,12 @@ test('draft comments are added, edited and deleted, and an empty review has noth
   const preview = Schema.decodeUnknownSync(reviewPreviewResponseSchema)(
     await (await send(`${comments}/review`)).json(),
   );
-  expect(preview).toEqual({ kind: 'unavailable', reason: 'no-comments' });
+  expect(preview).toMatchObject({
+    kind: 'available',
+    deciding: 'allowed',
+    inline: [],
+    general: [],
+  });
 });
 
 test('a call is decided with its option and undone', async () => {
@@ -516,6 +521,7 @@ test('a draft on demo lines is previewed inline on pull request #7 and published
     request('POST', {
       pullRequest: preview.pullRequest,
       comparison: preview.comparison,
+      verdict: 'comment',
       summary: '',
       bodies: { [id]: 'Trim earlier?' },
     }),

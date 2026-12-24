@@ -104,24 +104,6 @@ export function diffBody(
   return linesBody(presentation.lines, limit);
 }
 
-export function sourceBody(
-  source: string,
-  limit = INLINE_DIFF_LINES,
-): DiffPageBody {
-  const text = source.replaceAll('\r\n', '\n');
-  const rows = text.endsWith('\n') ? text.slice(0, -1) : text;
-  if (rows === '') return { kind: 'notice', title: 'Empty file' };
-  return linesBody(
-    rows.split('\n').map((line, index) => ({
-      id: String(index + 1),
-      text: line,
-      newLine: index + 1,
-      kind: 'added' as const,
-    })),
-    limit,
-  );
-}
-
 export function diffCountsLabel(body: DiffPageBody | undefined) {
   if (!body || body.kind === 'notice') return undefined;
   const counts = [

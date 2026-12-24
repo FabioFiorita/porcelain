@@ -294,6 +294,7 @@ describe('native Git actions', () => {
           const pid = yield* Effect.try(() =>
             Number(readFileSync(pidFile, 'utf8').trim()),
           ).pipe(
+            Effect.filterOrFail((value) => value > 0),
             Effect.retry(Schedule.spaced('10 millis')),
             Effect.timeout('5 seconds'),
           );

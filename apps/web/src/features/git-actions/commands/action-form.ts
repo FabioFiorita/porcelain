@@ -6,12 +6,15 @@ import { useState } from 'react';
 import type {
   FormAction,
   ActionInput,
+  GitNotice,
   GitScope,
   GitActionStatus,
 } from '@porcelain/client/git-actions/rules';
 import {
+  doneNotice,
   expectationFor,
   gitErrorMessage,
+  receiptFailed,
 } from '@porcelain/client/git-actions/rules';
 import { lookAgainGitAction } from '@porcelain/client/git-actions';
 import { useGitAction } from './run-action';
@@ -23,11 +26,15 @@ export function useActionForm(
   context: ConnectionContext,
   {
     expectedStatus,
+    branch,
     onBusy,
+    onDone,
     onLookAgain,
   }: {
     expectedStatus: GitActionStatus;
+    branch: GitActionStatus['branch'];
     onBusy: (busy: boolean) => void;
+    onDone: (notice: GitNotice) => void;
     onLookAgain?: (() => Promise<void>) | undefined;
   },
 ) {
@@ -52,6 +59,16 @@ export function useActionForm(
         catch: (cause) => new Cause.UnknownError(cause, gitErrorMessage(cause)),
       })
     : Effect.void;
+  const finish = (
+    input: ActionInput | undefined,
+    receipt: Effect.Success<ReturnType<typeof git.recover>>,
+  ) =>
+    Effect.sync(() => {
+      if (!input || input.action === 'switch' || input.action === 'discard')
+        return;
+      if (receiptFailed(receipt)) return;
+      onDone(doneNotice(input, receipt.state, branch));
+    });
   return {
     operation: git.operation,
     messageLimit: COMMIT_MESSAGE_BYTES,
@@ -77,6 +94,7 @@ export function useActionForm(
           )
           .pipe(
             Effect.ensuring(Effect.sync(() => onBusy(false))),
+            Effect.flatMap((receipt) => finish(input, receipt)),
             Effect.ignore,
           ),
       );
@@ -92,7 +110,13 @@ export function useActionForm(
     checkOutcome: () => {
       git.reset();
       resetLook(Atom.Reset);
-      Effect.runFork(git.recover().pipe(Effect.ignore));
+      const input = git.operation?.request.input;
+      Effect.runFork(
+        git.recover().pipe(
+          Effect.flatMap((receipt) => finish(input, receipt)),
+          Effect.ignore,
+        ),
+      );
     },
   };
 }

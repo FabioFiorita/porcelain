@@ -33,6 +33,7 @@ import {
 } from '@porcelain/walkthroughs/services';
 import { walkthroughDraft } from '../../../spec/kit/walkthrough-fixture.ts';
 import { AnnounceWalkthroughUseCasePort } from '../../ports/announce-walkthrough-use-case-port.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../../ports/notify-walkthrough-ready-use-case-port.ts';
 import { CheckWorktreeUseCasePort } from '../../ports/check-worktree-use-case-port.ts';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 import { LaneOptions } from '../../ports/lane-options.ts';
@@ -164,7 +165,6 @@ it.each(['start', 'ask', 'retry'] as const)(
             content: walkthroughDraft(content.title, [{ title: 'One step' }]),
             sessionId: 'session',
             durationMs: 1,
-            costUsd: undefined,
           };
         }),
       answer: ({ text }) =>
@@ -174,7 +174,6 @@ it.each(['start', 'ask', 'retry'] as const)(
             text: `Answer to ${text}`,
             sessionId: 'session',
             durationMs: 1,
-            costUsd: undefined,
           };
         }),
     });
@@ -238,6 +237,9 @@ it.each(['start', 'ask', 'retry'] as const)(
           Layer.succeed(AnnounceWalkthroughUseCasePort, {
             execute: () => Effect.void,
           }),
+          Layer.succeed(NotifyWalkthroughReadyUseCasePort, {
+            execute: () => Effect.void,
+          }),
           delayedStore,
         ),
       ),
@@ -256,6 +258,7 @@ it.each(['start', 'ask', 'retry'] as const)(
               projectChanged: () => Effect.void,
               worktreeChanged: () => Effect.void,
               filesChanged: () => Effect.void,
+              walkthroughReady: () => Effect.void,
               gitActionProgressed: () => Effect.void,
               gitActionChanged: () => Effect.void,
             }),

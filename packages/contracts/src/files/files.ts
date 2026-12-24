@@ -95,6 +95,7 @@ export const searchTextResponseSchema = Schema.toStandardSchemaV1(
 
 export const readTextFileQuerySchema = Schema.Struct({
   path: relativePathSchema,
+  part: Schema.optional(Schema.Literal('start')),
 });
 export const readTextFileResponseSchema = Schema.toStandardSchemaV1(
   Schema.Struct({
@@ -140,6 +141,7 @@ export const editFileResponseSchema = Schema.toStandardSchemaV1(
 
 export const readFileAssetQuerySchema = Schema.Struct({
   path: relativePathSchema,
+  objectId: Schema.optional(oidSchema),
 });
 export const readFileAssetResponseSchema = Schema.toStandardSchemaV1(
   Schema.Struct({

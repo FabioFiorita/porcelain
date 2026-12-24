@@ -3,9 +3,18 @@ import { ResolveWalkthroughWriterService } from './resolve-walkthrough-writer-se
 import { WalkthroughStore } from '../ports/walkthrough-store.ts';
 import { WalkthroughWriter } from '../ports/walkthrough-writer.ts';
 import { WalkthroughFailedError } from '../errors/walkthrough-failed-error.ts';
+import type { WalkthroughActivity } from '../models/walkthrough.ts';
+import { activityReporter } from './activity-reporter.ts';
 export class AnswerWalkthroughMessageService extends Context.Service<
   AnswerWalkthroughMessageService,
-  { readonly execute: () => Effect.Effect<string | undefined> }
+  {
+    readonly execute: (
+      working: (
+        worktreeId: string,
+        activity: WalkthroughActivity,
+      ) => Effect.Effect<void>,
+    ) => Effect.Effect<string | undefined>;
+  }
 >()('@porcelain/walkthroughs/AnswerWalkthroughMessageService') {
   static readonly layer = Layer.effect(
     AnswerWalkthroughMessageService,
@@ -15,7 +24,7 @@ export class AnswerWalkthroughMessageService extends Context.Service<
       const resolveWriter = yield* ResolveWalkthroughWriterService;
       return {
         execute: Effect.fn('AnswerWalkthroughMessageService.execute')(
-          function* () {
+          function* (working) {
             const message = yield* store.readOldestAnswering();
             if (message === undefined) return undefined;
             yield* Effect.gen(function* () {
@@ -33,6 +42,15 @@ export class AnswerWalkthroughMessageService extends Context.Service<
                 choice.profile === job.run.writer.profile &&
                 choice.provider === job.run.writer.provider &&
                 choice.model === job.run.writer.model;
+              const earlier = (yield* store.listMessages(
+                message.worktreeId,
+              )).flatMap(({ runId, stopTitle, text, answer }) =>
+                runId === message.runId &&
+                stopTitle === message.stopTitle &&
+                answer.status === 'answered'
+                  ? [{ question: text, answer: answer.text }]
+                  : [],
+              );
               const result = yield* writer.answer({
                 run: {
                   ...job.run,
@@ -45,6 +63,11 @@ export class AnswerWalkthroughMessageService extends Context.Service<
                 omittedFiles: job.omittedFiles,
                 stopTitle: message.stopTitle,
                 text: message.text,
+                earlier,
+                reportActivity: yield* activityReporter(
+                  { runId: message.runId, messageId: message.id },
+                  (activity) => working(message.worktreeId, activity),
+                ),
               });
               if (sameModel && result.sessionId !== job.run.sessionId)
                 yield* store.save({ ...job.run, sessionId: result.sessionId });
@@ -55,9 +78,9 @@ export class AnswerWalkthroughMessageService extends Context.Service<
                   Effect.map(DateTime.formatIso),
                 ),
                 durationMs: result.durationMs,
-                costUsd: result.costUsd,
               });
             }).pipe(
+              Effect.scoped,
               Effect.catch((failure) =>
                 store.settleAnswer(message.id, {
                   status: 'failed',

@@ -26,11 +26,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { shortOid } from '@porcelain/client/history/rules';
 import { useActionForm } from '../commands/action-form';
+import { useKeptMessage } from '../commands/kept-message';
 import {
   actionFormInput,
   type FormAction,
 } from '@porcelain/client/git-actions/rules';
-import type { GitAction, GitScope } from '@porcelain/client/git-actions/rules';
+import type {
+  GitAction,
+  GitNotice,
+  GitScope,
+} from '@porcelain/client/git-actions/rules';
 import { gitActionLabel } from '@porcelain/client/git-actions/rules';
 import {
   changedSinceLooked,
@@ -52,6 +57,7 @@ type InspectionFormProps<Action> = {
   action: Action;
   status: GitActionStatus;
   onBusy: (busy: boolean) => void;
+  onDone: (notice: GitNotice) => void;
   onLookAgain?: (() => Promise<void>) | undefined;
 };
 
@@ -62,6 +68,7 @@ export function GitActionInspection({
   status,
   current,
   onBusy,
+  onDone,
   onLookAgain,
 }: {
   scope: GitScope;
@@ -70,6 +77,7 @@ export function GitActionInspection({
   status: GitActionStatus;
   current: GitActionStatus;
   onBusy: (busy: boolean) => void;
+  onDone: (notice: GitNotice) => void;
   onLookAgain?: (() => Promise<void>) | undefined;
 }) {
   if (
@@ -88,6 +96,7 @@ export function GitActionInspection({
         action={entry}
         status={status}
         onBusy={onBusy}
+        onDone={onDone}
         onLookAgain={onLookAgain}
       />
     );
@@ -100,6 +109,7 @@ export function GitActionInspection({
       status={status}
       current={current}
       onBusy={onBusy}
+      onDone={onDone}
       onLookAgain={onLookAgain}
     />
   );
@@ -111,6 +121,7 @@ function CommitActionForm({
   action,
   status,
   onBusy,
+  onDone,
   onLookAgain,
 }: InspectionFormProps<'commit' | 'amend'>) {
   return (
@@ -142,16 +153,12 @@ function CommitActionForm({
             action={action}
             status={status}
             liveBranch={details.branch ?? status.branch}
-            initialMessage={
-              action === 'amend' && head
-                ? [head.subject, head.body].filter(Boolean).join('\n\n')
-                : ''
-            }
             lastCommitMessage={
               head ? [head.subject, head.body].filter(Boolean).join('\n\n') : ''
             }
             {...(head ? { replacedSubject: head.subject } : {})}
             onBusy={onBusy}
+            onDone={onDone}
             onLookAgain={onLookAgain}
           />
         );
@@ -182,6 +189,7 @@ function StashActionForm({
   status,
   current,
   onBusy,
+  onDone,
   onLookAgain,
 }: InspectionFormProps<FormAction> & { current: GitActionStatus }) {
   return (
@@ -199,6 +207,7 @@ function StashActionForm({
           expectedStatus={status}
           current={current}
           onBusy={onBusy}
+          onDone={onDone}
           onLookAgain={onLookAgain}
         />
       )}
@@ -245,13 +254,15 @@ function ActionForm({
   expectedStatus = status,
   current = status,
   onBusy,
+  onDone,
   onLookAgain,
 }: InspectionFormProps<FormAction> & {
   expectedStatus?: GitActionStatus;
   current?: GitActionStatus;
 }) {
   const branch = status.branch;
-  const [message, setMessage] = useState('Porcelain review');
+  const [kept, keep] = useKeptMessage(scope, 'stash-create', context);
+  const [message, setMessage] = useState(kept?.text ?? 'Porcelain review');
   const [stashOid, setStash] = useState(
     (sharedStashes(branch?.stashes)[0] ?? branch?.stashes?.[0])?.oid ?? '',
   );
@@ -259,11 +270,17 @@ function ActionForm({
   const writeBlock = useWorkspaceWriteBlock(context);
   const git = useActionForm(scope, action, context, {
     expectedStatus,
+    branch,
     onBusy,
+    onDone: (notice) => {
+      if (action === 'stash-create') keep(undefined);
+      onDone(notice);
+    },
     onLookAgain,
   });
   const { busy, uncertain, outcome, error } = git;
   const stale = Boolean(outcome && changedSinceLooked(outcome));
+  const moved = stale ? changedSinceLookedPaths(expectedStatus, current) : [];
   return (
     <form
       className="flex min-w-0 flex-col gap-4"
@@ -290,7 +307,11 @@ function ActionForm({
             <Textarea
               id="git-message"
               value={message}
-              onChange={(event) => setMessage(event.target.value)}
+              onChange={(event) => {
+                const text = event.target.value;
+                setMessage(text);
+                keep({ text, head: expectedStatus.headOid ?? null });
+              }}
               required
               maxLength={git.messageLimit}
             />
@@ -303,7 +324,7 @@ function ActionForm({
               <Select
                 items={branch.stashes.map((stash) => ({
                   value: stash.oid,
-                  label: `${stash.message} · ${shortOid(stash.oid)}`,
+                  label: `${stash.message} (${shortOid(stash.oid)})`,
                 }))}
                 value={stashOid}
                 onValueChange={(value) => {
@@ -341,15 +362,15 @@ function ActionForm({
             onCheckedChange={(checked) => setOption(checked === true)}
           />
           {action === 'stash-create'
-            ? 'Include untracked files'
+            ? 'Include new files'
             : 'Restore staged changes'}
         </label>
       </fieldset>
       {stale ? (
         <p role="alert" className="text-sm">
-          {changedSinceLookedText(
-            changedSinceLookedPaths(expectedStatus, current),
-          )}
+          {outcome && moved.length === 0
+            ? receiptWords(outcome)
+            : changedSinceLookedText(moved)}
         </p>
       ) : (
         <ActionOutcome outcome={outcome} />
@@ -397,14 +418,7 @@ function ActionOutcome({ outcome }: { outcome: FormOutcome }) {
     return <GitActionError text={receiptWords(outcome)} />;
   return (
     <p role="status" className="text-sm">
-      {outcome.state}
-      {outcomeDetail(outcome)}
+      {receiptWords(outcome)}
     </p>
   );
-}
-
-function outcomeDetail({ message, reason }: NonNullable<FormOutcome>) {
-  if (message) return ` · ${message}`;
-  if (reason) return ` · ${reason.replaceAll('_', ' ').toLowerCase()}`;
-  return '';
 }

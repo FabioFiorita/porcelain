@@ -18,6 +18,7 @@ import {
   branchReviewRange,
   basename,
   groupChangedFiles,
+  sameNameFolders,
   worktreeChangedFile,
   type ChangedFile,
   type ReviewScope,
@@ -182,10 +183,12 @@ function Folded({
 
 function ElsewhereRow({
   path,
+  folder,
   where,
   onOpen,
 }: {
   path: string;
+  folder: string | undefined;
   where: 'branch' | 'worktree';
   onOpen: OpenDocument;
 }) {
@@ -195,7 +198,7 @@ function ElsewhereRow({
     <button
       type="button"
       title={`${path}\n${place}: listed under ${other}, not in this list`}
-      aria-label={`${basename(path)} · ${place}, listed under ${other}`}
+      aria-label={`${basename(path)}${folder ? ` in ${folder}` : ''} · ${place}, listed under ${other}`}
       onClick={() =>
         onOpen(
           where === 'worktree'
@@ -207,7 +210,15 @@ function ElsewhereRow({
     >
       <span className="w-3.5 shrink-0" />
       <FileTreeIcon path={path} className="size-3.5 shrink-0 opacity-60" />
-      <TruncatedText className="min-w-0 flex-1" text={basename(path)} />
+      <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+        <TruncatedText className="min-w-0" text={basename(path)} />
+        {folder && (
+          <TruncatedText
+            className="min-w-0 shrink-[3] text-2xs"
+            text={`in ${folder}`}
+          />
+        )}
+      </span>
       <span className="shrink-0 text-2xs">{place}</span>
     </button>
   );
@@ -275,6 +286,7 @@ function StepList<File>({
     {},
   );
   if (steps.length === 0) return null;
+  const folders = sameNameFolders(steps.flatMap((entry) => entry.paths));
   return (
     <div className="mt-1 flex flex-col">
       <p className="flex px-2 pt-2 pb-1 text-2xs text-muted-foreground">
@@ -368,6 +380,7 @@ function StepList<File>({
                   <ElsewhereRow
                     key={path}
                     path={path}
+                    folder={folders.get(path)}
                     where={elsewhere}
                     onOpen={onOpen}
                   />
@@ -518,12 +531,6 @@ function UncommittedSteps({
   const describe = (path: string) =>
     worktreeChangedFile(changeByPath.get(path) ?? { path, comparisons: [] });
   const grouped = groupChangedFiles(paths, apart, describe);
-  if (paths.length === 0)
-    return (
-      <p className="p-3 text-sm text-muted-foreground">
-        {ready ? 'Nothing uncommitted.' : 'No changes'}
-      </p>
-    );
   const allChanges = (
     <SidebarDocumentRow
       plain

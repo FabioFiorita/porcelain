@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { NodeServices } from '@effect/platform-node';
 import { Effect, Layer, ManagedRuntime } from 'effect';
 import {
+  WalkthroughInventoryReader,
   WalkthroughModelReader,
   WalkthroughStore,
   WalkthroughWriter,
@@ -183,7 +184,6 @@ it('resolves every comment answer from request, project, changed default and bui
               text: 'Answer',
               sessionId: 'answer-session',
               durationMs: 1,
-              costUsd: undefined,
             });
           },
         }),
@@ -244,7 +244,9 @@ it('resolves every comment answer from request, project, changed default and bui
         }),
       );
       await runtime.runPromise(
-        AnswerWalkthroughMessageService.use((service) => service.execute()),
+        AnswerWalkthroughMessageService.use((service) =>
+          service.execute(() => Effect.void),
+        ),
       );
       return seen.at(-1);
     };
@@ -654,6 +656,123 @@ it('keeps one decision per call of a run, replaces it, removes it and survives a
   }
 });
 
+it('says for each worktree whether its walkthrough is being written, was opened and has calls left', async () => {
+  const directory = mkdtempSync(join(temporaryRoot, 'walkthrough-standing-'));
+  const runtime = ManagedRuntime.make(
+    storageLayer(directory, {
+      busyTimeoutMs: 5000,
+    }).pipe(Layer.provide(NodeServices.layer)),
+  );
+  try {
+    const store = await runtime.runPromise(WalkthroughStore);
+    const reader = await runtime.runPromise(WalkthroughInventoryReader);
+    const standing = async () =>
+      (
+        await runtime.runPromise(
+          reader.readProject({
+            projectId: 'project',
+            worktrees: [{ id: 'worktree', branch: 'feature' }],
+          }),
+        )
+      ).walkthroughs.get('worktree');
+    const accepted = (id: string) => {
+      const { run, ...source } = job(id, id);
+      return { ...source, run: { ...run, branch: 'feature' } };
+    };
+    const decision = {
+      question: 'Show every note?',
+      options: [
+        { label: 'Yes', effect: 'Browse at once.', implemented: true },
+        { label: 'No', effect: 'A quiet start.', implemented: false },
+      ],
+    };
+    const stop = (title: string, asks: boolean) => ({
+      title,
+      summary: title,
+      pictures: [],
+      excerpts: [],
+      files: [],
+      ...(asks
+        ? { attention: { kind: 'behavior' as const, note: title, decision } }
+        : {}),
+    });
+    expect(await standing()).toBeUndefined();
+    const first = accepted('first');
+    await runtime.runPromise(store.accept(first));
+    expect(await standing()).toEqual({
+      title: undefined,
+      standing: {
+        runId: 'first',
+        state: 'writing',
+        opened: false,
+        openCalls: 0,
+      },
+    });
+    await runtime.runPromise(
+      store.save({
+        ...first.run,
+        state: {
+          status: 'ready',
+          content: {
+            version: 2,
+            title: 'Notes on demand',
+            summary: 'Changed',
+            facts: [],
+            stops: [stop('One', true), stop('Two', false), stop('Three', true)],
+          },
+          writtenAt: '2026-12-24T00:00:00.000Z',
+          durationMs: 1,
+        },
+      }),
+    );
+    await runtime.runPromise(
+      store.saveDecision(
+        { worktreeId: 'worktree', runId: 'first', step: 3 },
+        { decidedBy: { kind: 'owner' }, decidedAt: '2026-12-24T00:00:00.000Z' },
+      ),
+    );
+    expect((await standing())?.standing).toEqual({
+      runId: 'first',
+      state: 'ready',
+      opened: false,
+      openCalls: 1,
+    });
+    expect(await runtime.runPromise(store.markOpened('other', 'first'))).toBe(
+      false,
+    );
+    expect(
+      await runtime.runPromise(store.markOpened('worktree', 'first')),
+    ).toBe(true);
+    expect(
+      await runtime.runPromise(store.markOpened('worktree', 'first')),
+    ).toBe(false);
+    expect((await standing())?.standing.opened).toBe(true);
+
+    const second = accepted('second');
+    await runtime.runPromise(store.accept(second));
+    await runtime.runPromise(
+      store.save({
+        ...second.run,
+        state: {
+          status: 'failed',
+          failure: { kind: 'other', message: 'Writer failed' },
+        },
+      }),
+    );
+    expect(await standing()).toMatchObject({
+      standing: {
+        runId: 'second',
+        state: 'failed',
+        opened: false,
+        openCalls: 1,
+      },
+    });
+  } finally {
+    await runtime.dispose();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 it('deletes a checkout walkthrough whose pull request is no longer open with its questions, and keeps the others', async () => {
   const directory = mkdtempSync(join(temporaryRoot, 'finished-walkthrough-'));
   const runtime = ManagedRuntime.make(
@@ -679,6 +798,8 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
     await runtime.runPromise(store.accept(on('next', 'default', 1101)));
     await runtime.runPromise(store.accept(on('local', 'default', undefined)));
     await runtime.runPromise(store.accept(on('elsewhere', 'feature', 1093)));
+    await runtime.runPromise(store.accept(on('writing', 'default', 1094)));
+    await runtime.runPromise(store.claim('writing'));
     await runtime.runPromise(
       store.addMessage({
         id: 'question',
@@ -693,7 +814,10 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
     );
     expect(
       await runtime.runPromise(
-        store.deleteClosedPullRequestRuns('default', [1101]),
+        store.deleteClosedPullRequestRuns(
+          'default',
+          (number) => number !== 1101,
+        ),
       ),
     ).toBe(true);
     const remaining = async (id: string) =>
@@ -704,9 +828,13 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
     expect(await remaining('next')).toBe('next');
     expect(await remaining('local')).toBe('local');
     expect(await remaining('elsewhere')).toBe('elsewhere');
+    expect(await remaining('writing')).toBe('writing');
     expect(
       await runtime.runPromise(
-        store.deleteClosedPullRequestRuns('default', [1101]),
+        store.deleteClosedPullRequestRuns(
+          'default',
+          (number) => number !== 1101,
+        ),
       ),
     ).toBe(false);
   } finally {
@@ -743,6 +871,16 @@ it('treats a walkthrough saved in an older shape as not written, and keeps it st
       .run(payload);
     expect(await runtime.runPromise(store.read('worktree'))).toBeUndefined();
     expect(await runtime.runPromise(store.readJob('older'))).toBeUndefined();
+    expect(
+      await runtime.runPromise(
+        store.findOlderVersion('worktree', { branch: older.branch }),
+      ),
+    ).toBe(true);
+    expect(
+      await runtime.runPromise(
+        store.findOlderVersion('worktree', { branch: 'another' }),
+      ),
+    ).toBe(false);
     expect(
       (await runtime.runPromise(store.accept(job('rewritten', 'head')))).id,
     ).toBe('rewritten');

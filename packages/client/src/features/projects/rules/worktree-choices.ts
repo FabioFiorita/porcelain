@@ -25,7 +25,7 @@ export function worktreeChoices(
       const place = [
         entry.projectName,
         ...(computers > 1 ? [entry.environmentName] : []),
-      ].join(' · ');
+      ].join(', ');
       const text =
         `${title} ${entry.branch} ${entry.name} ${place}`.toLocaleLowerCase();
       const wanted =

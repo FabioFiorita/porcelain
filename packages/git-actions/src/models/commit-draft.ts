@@ -59,5 +59,3 @@ export type GenerateCommitDraftInput = {
 export type GenerateCommitDraftResult = CommitDraft;
 
 export type GenerateCommitDraftOptions = CommitGroupLimits;
-
-export type ListCommitModelsResult = CommitModel[];

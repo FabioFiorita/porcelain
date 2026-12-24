@@ -33,6 +33,7 @@ import { useFileComments } from '@/features/comments/index';
 import {
   branchChangedFile,
   groupChangedFiles,
+  sameNameFolders,
 } from '@porcelain/client/changes/rules';
 import { SupportingSections } from './supporting-files';
 import { useSupportingFilesApart } from '@/features/preferences/index';
@@ -126,6 +127,7 @@ function BranchFileList({
   if (branch.base === null || branch.base === undefined) return null;
   const items = mergeBranchChanges(branch.files, marks);
   const { code, sections } = groupChangedFiles(items, apart, branchChangedFile);
+  const folders = sameNameFolders(items.map((item) => item.path));
   const head =
     branch.head.branch === null || branch.head.branch === undefined
       ? 'this commit'
@@ -138,7 +140,8 @@ function BranchFileList({
       key={item.path}
       path={item.path}
       document={{ kind: 'branch-file', path: item.path }}
-      note={item.status}
+      folder={folders.get(item.path)}
+      oldPath={item.status === 'renamed' ? item.oldPath : undefined}
       changeStatus={branchChangeStatus(item)}
       scopes={[item.status]}
       reviewStatus={item.reviewStatus}

@@ -144,12 +144,14 @@ describe('readDiff', () => {
     });
   });
 
-  it('reports a binary change without a patch', async () => {
+  it('names the two versions of a binary file instead of a patch', async () => {
     write('a.txt', Buffer.from([0, 1, 2, 0]));
     expect(
       await run(readDiff(session(), change('unstaged', 'a.txt'), gitLimits)),
     ).toEqual({
       kind: 'binary',
+      oldObjectId: objectId('HEAD:a.txt'),
+      newObjectId: git('hash-object', 'a.txt'),
     });
   });
 

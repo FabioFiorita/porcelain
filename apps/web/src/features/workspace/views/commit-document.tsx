@@ -2,6 +2,7 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { commitPath, commitPaths } from '@porcelain/client/history/rules';
 import { ordinal, useCommit } from '@/features/history/index';
 import {
+  changeNote,
   diffUnavailableReason,
   isSubmoduleChange,
 } from '@porcelain/client/changes/rules';
@@ -16,7 +17,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Option } from 'effect';
 import { useAtomValue } from '@effect/atom-react';
-import { readHistoryWindow } from '@porcelain/client/history';
+import { readHistoryWindow, minuteClock } from '@porcelain/client/history';
 import { AsyncResult } from 'effect/reactivity';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,8 @@ import type { LineCounts } from '../adapters/code-entries';
 import { ChangeCounts } from './change-counts';
 import { CodeDocument, CODE_GUTTERS } from './code-document';
 import { cn } from '@/shared/lib/utils';
+import { ImageVersions } from '@/features/files/index';
+import { imageVersions } from '../rules/image-versions';
 import { ReadMoreFiles } from './read-more-files';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import { counted, groupChangedFiles } from '@porcelain/client/changes/rules';
@@ -216,7 +219,7 @@ export function CommitDocument({
                   <TabsList>
                     {commit.commit.parentOids.map((parentOid, index) => (
                       <TabsTrigger key={parentOid} value={String(index + 1)}>
-                        {ordinal(index + 1)} parent ·{' '}
+                        {ordinal(index + 1)} parent{' '}
                         <span className="font-mono">{shortOid(parentOid)}</span>
                       </TabsTrigger>
                     ))}
@@ -236,6 +239,8 @@ export function CommitDocument({
         header={() => (
           <>
             <CommitHeader
+              scope={scope}
+              context={context}
               commit={commit}
               files={files}
               branch={branch}
@@ -260,6 +265,8 @@ export function CommitDocument({
 }
 
 function CommitHeader({
+  scope,
+  context,
   commit,
   files,
   omitted,
@@ -270,6 +277,8 @@ function CommitHeader({
   counts,
   total,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   branch: string | undefined;
   counts: ReadonlyMap<string, LineCounts>;
   total: LineCounts | undefined;
@@ -280,18 +289,18 @@ function CommitHeader({
   failed: boolean;
   onRetry: () => void;
 }) {
+  const now = useAtomValue(minuteClock);
   return (
     <section className="mt-2 mb-4 w-full min-w-0">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-caption leading-5 text-muted-foreground">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-caption leading-5 text-muted-foreground">
         <TruncatedText
           text={commit.commit.author.name}
           className="font-medium text-foreground"
         />
-        <span aria-hidden="true">·</span>
-        <span>{relativeTime(commit.commit.author.timestamp, Date.now())}</span>
+        <span>{relativeTime(commit.commit.author.timestamp, now)}</span>
         {commit.comparison.kind === 'parent' ? (
           <span>
-            <span aria-hidden="true">· </span>parent{' '}
+            parent{' '}
             <span className="font-mono text-foreground">
               {shortOid(commit.comparison.baseOid)}
             </span>
@@ -325,12 +334,11 @@ function CommitHeader({
       )}
       <section aria-label="Files changed" className="mt-6">
         <p className="border-b pb-2 text-caption font-medium tabular-nums">
-          <span>{counted(commit.files.length, 'file')} changed</span>
+          <span>{counted(commit.files.length, 'file')} changed</span>{' '}
           {total && (
-            <>
-              <span className="mx-2 font-normal text-muted-foreground">·</span>
+            <span className="ml-3">
               <ChangeCounts counts={total} />
-            </>
+            </span>
           )}
           {!total && commit.files.length > 0 && (
             <span className="ml-2 font-normal text-muted-foreground">
@@ -358,6 +366,7 @@ function CommitHeader({
                   </span>
                   <TruncatedText
                     text={commitPaths(file).join(' → ')}
+                    cut="start"
                     className="flex-1 font-mono font-medium"
                   />
                   {fileCounts && <ChangeCounts counts={fileCounts} />}
@@ -374,6 +383,8 @@ function CommitHeader({
       </section>
       {omitted.length > 0 && (
         <OmittedCommitChanges
+          scope={scope}
+          context={context}
           changes={omitted}
           patchOf={patchOf}
           failed={failed}
@@ -385,11 +396,15 @@ function CommitHeader({
 }
 
 function OmittedCommitChanges({
+  scope,
+  context,
   changes,
   patchOf,
   failed,
   onRetry,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   changes: readonly CommitFile[];
   patchOf: (file: CommitFile) => DiffContent | undefined;
   failed: boolean;
@@ -423,13 +438,22 @@ function OmittedCommitChanges({
               key={`${change.oldPath}->${change.newPath}:${change.status}`}
               className="rounded-lg border bg-muted/25 px-3 py-2 text-xs"
             >
-              <div className="flex min-w-0 items-center gap-2">
-                <TruncatedText className="font-mono font-medium" text={path} />
-                <span className="shrink-0 text-muted-foreground">
-                  {change.status}
-                  {reason && ` · ${reason}`}
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <TruncatedText
+                  className="font-mono font-medium"
+                  cut="start"
+                  text={path}
+                />
+                <span className="min-w-0 wrap-anywhere text-muted-foreground">
+                  {changeNote(change.status, change.oldPath)}{' '}
+                  {reason && <span className="pl-2">{reason}</span>}
                 </span>
               </div>
+              <ImageVersions
+                scope={scope}
+                connection={context.connection}
+                versions={imageVersions(change, content)}
+              />
               {submodule && content?.kind === 'text' && (
                 <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-2xs text-muted-foreground">
                   {content.patch

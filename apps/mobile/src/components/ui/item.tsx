@@ -27,7 +27,7 @@ const sizes = {
 export type ItemProps = {
   title: string;
   titleContent?: ReactNode;
-  description?: string;
+  description?: string | undefined;
   titleNumberOfLines?: number;
   titleDecoration?: 'line-through' | undefined;
   descriptionNumberOfLines?: number;
@@ -197,6 +197,7 @@ export function Item({
   ) : (
     <View
       testID={testID}
+      collapsable={false}
       className={inner}
       onLayout={onLayout}
       {...(accessibilityLabel || accessibilityActions
@@ -212,7 +213,7 @@ export function Item({
     </View>
   );
   return action ? (
-    <View className={frame}>
+    <View collapsable={false} className={frame}>
       {row}
       {action}
     </View>

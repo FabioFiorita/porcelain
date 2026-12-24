@@ -84,3 +84,4 @@ export {
 } from './rules/settings-updates.ts';
 
 export { setManagementPermission } from './commands/share.ts';
+export { setNotifications } from './commands/notifications.ts';

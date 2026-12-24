@@ -64,6 +64,8 @@ import {
   webSocket,
 } from '@/shared/adapters/live-socket';
 import { FileDrafts } from '@porcelain/client/files';
+import { forgetUnsentTexts } from '@porcelain/client/unsent';
+import { browserUnsentStorage } from './adapters/unsent-storage';
 import { BrowserCrypto } from '@effect/platform-browser';
 import {
   type Connection,
@@ -186,12 +188,17 @@ const snapshots = WorktreeSnapshots.layer.pipe(
     Layer.succeed(WorktreeSnapshotStorage, worktreeSnapshotStorage),
   ),
 );
-const cleanup = Layer.effect(
-  WorkspaceSelectionCleanup,
-  Effect.map(WorktreeSnapshots, (store) => ({
-    forgetEnvironment: (environmentId) => store.remove(environmentId),
-  })),
-).pipe(Layer.provide(snapshots));
+const cleanup = forgetUnsentTexts(browserUnsentStorage).pipe(
+  Layer.provide(
+    Layer.effect(
+      WorkspaceSelectionCleanup,
+      Effect.map(WorktreeSnapshots, (store) => ({
+        forgetEnvironment: (environmentId) => store.remove(environmentId),
+      })),
+    ),
+  ),
+  Layer.provide(snapshots),
+);
 const services = Layer.mergeAll(
   stores,
   snapshots,

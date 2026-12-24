@@ -20,22 +20,13 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add two files"
 printf '  first\n  changed\n  third\n' > "$REPO/indent.txt"; printf 'only  spaces\n' > "$REPO/spaces.txt"
 ```
 
-1. Navigate to `/`, open the side panel and click `All changes`
-   Expect: rows "indent.txt +3 −3" and "spaces.txt +1 −1".
-2. Click button `Hide whitespace`
-   Expect: row "indent.txt +1 −1"; listitem "spaces.txt: Only whitespace changed"; button "Show whitespace".
-3. Click line number 2 of indent.txt
-   Expect: no button "Discard line 2 of indent.txt".
-4. Reload the page
-   Expect: whitespace still hidden.
-5. Click button `Show whitespace`, then line number 2 of indent.txt
-   Expect: row "indent.txt +3 −3"; button "Discard line 2 of indent.txt".
+`changes-hide-whitespace.test.tsx` hides and shows whitespace in All changes, checking both rows and that Discard goes away and comes back.
+
+Not in the test: after a reload, whitespace is still hidden.
 
 ### Observable proof
 
 `git -C "$REPO" diff -w --stat` lists only indent.txt with one line added and one removed. Turning whitespace off and on again sends no request for files that did not change.
-
-Automated coverage: `changes-hide-whitespace.test.tsx`.
 
 ## Gotchas
 

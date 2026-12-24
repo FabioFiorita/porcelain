@@ -47,13 +47,7 @@ export class CheckServiceUpdateService extends Context.Service<
       return {
         execute: Effect.fn('CheckServiceUpdateService.execute')(function* (
           input: CheckServiceUpdateInput,
-        ): Effect.fn.Return<
-          void,
-          | UntrustedDeviceError
-          | ServiceNotManagedError
-          | ServiceUpdateRunningError
-          | ServiceUpdateNotOfferedError
-        > {
+        ) {
           const refusal = serviceUpdateRefusal(
             input.state,
             input.target,

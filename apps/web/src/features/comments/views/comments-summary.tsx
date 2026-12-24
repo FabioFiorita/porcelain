@@ -4,9 +4,11 @@ import {
   draftCountLabel,
   openComments,
   postedComments,
+  unfinishedCount,
+  unfinishedCountLabel,
 } from '@porcelain/client/comments/rules';
 import { useComments, type CommentOwner } from '../queries/comments';
-import { useCommentList } from '../store';
+import { useCommentList, useUnfinishedComments } from '../store';
 
 export function CommentsSummary({ owner }: { owner: CommentOwner }) {
   const { view } = useComments(owner);
@@ -15,6 +17,7 @@ export function CommentsSummary({ owner }: { owner: CommentOwner }) {
   const count = comments.length;
   const posted = postedComments(view).length;
   const label = draftCountLabel(count);
+  const unfinished = unfinishedCount(useUnfinishedComments(owner), view);
   const row = (text: ReactNode, action: string) => (
     <button
       type="button"
@@ -32,10 +35,9 @@ export function CommentsSummary({ owner }: { owner: CommentOwner }) {
       {count > 0 &&
         row(
           <>
-            {label}
-            <span className="text-muted-foreground">
-              {' '}
-              · {commentSpread(comments)}
+            {label}{' '}
+            <span className="pl-1.5 text-muted-foreground">
+              {commentSpread(comments)}
             </span>
           </>,
           'View comments',
@@ -48,7 +50,8 @@ export function CommentsSummary({ owner }: { owner: CommentOwner }) {
           </span>,
           'Show',
         )}
-      {count === 0 && posted === 0 && (
+      {unfinished > 0 && row(unfinishedCountLabel(unfinished), 'Finish')}
+      {count === 0 && posted === 0 && unfinished === 0 && (
         <p className="py-1 text-ui text-muted-foreground">No draft comments</p>
       )}
     </>

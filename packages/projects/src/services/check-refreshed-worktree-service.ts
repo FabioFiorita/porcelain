@@ -29,10 +29,7 @@ export class CheckRefreshedWorktreeService extends Context.Service<
       return {
         execute: Effect.fn('CheckRefreshedWorktreeService.execute')(function* (
           input: CheckWorktreeInput,
-        ): Effect.fn.Return<
-          CheckRefreshedWorktreeResult,
-          WorktreeNotFoundError | WorktreeUnavailableError
-        > {
+        ) {
           const answer = yield* lookupCheckedWorktree(
             input,
             catalogCapability,

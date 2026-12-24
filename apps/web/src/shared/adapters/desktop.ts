@@ -163,6 +163,17 @@ export function desktopCredentials() {
   return desktopShell ? window.porcelainDesktop?.credentials : undefined;
 }
 
+export function notifyWalkthroughReady(route: string): void {
+  if (desktopShell) window.porcelainDesktop?.walkthroughReady(route);
+}
+
+export const desktopOpens = Atom.family((receive: (route: string) => void) =>
+  Atom.make((get) => {
+    if (desktopShell && window.porcelainDesktop)
+      get.addFinalizer(window.porcelainDesktop.onOpen(receive));
+  }),
+);
+
 export const desktopActions = Atom.family(
   (receive: (action: DesktopAction) => void) =>
     Atom.make((get) => {

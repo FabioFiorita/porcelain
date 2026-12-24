@@ -13,43 +13,29 @@ Preconditions: [surface baseline](README.md).
 
 Opening `/pair` during the outage shows the same retrying error, not the not-paired page.
 
-1. Navigate to `/`, click button `Side panel`, click tab `Files`
-   Expect: tab "Files" selected; URL `/<projectId>/<worktreeId>?…surface=files` (call its path and query `$WORKSPACE`).
-2. Answer matching `GET /api/inventory` requests with 503 in the browser (see [routing recipes and per-map instructions](../references/failure-injection.md)), then navigate to `$WORKSPACE` and wait for text 'Could not display the workspace.'
-   Expect: alert with the one line "Could not display the workspace." and one button "Try again"; NO heading "This browser is not paired"; URL still `$WORKSPACE`. Inspect HTTP traffic lists `GET /api/inventory` answered 503 (not 401); Inspect console holds "ConnectionError: Could not reach Porcelain to restore this browser session.".
-3. Restore HTTP pass-through (dispatch `online` only for access.restore-outage), then wait for region named `Review content`
-   Expect: HTTP pass-through is restored and the page receives the `online` event; without another full page load, region "Review content" appears; URL still `$WORKSPACE`.
-4. Click button `Side panel`
-   Expect: tab "Files" [selected] (the `surface=files` search survived).
-
-### The pairing page during the outage
-
-5. Answer matching `GET /api/inventory` requests with 503 in the browser (see [routing recipes and per-map instructions](../references/failure-injection.md)), then navigate to `/pair` and wait for text 'Could not display the workspace.'
-   Expect: the workspace error, not the heading "This browser is not paired".
-6. Restore HTTP pass-through (dispatch `online` only for access.restore-outage), then wait for region named `Review content`
-   Expect: region "Review content": the paired browser left `/pair` for its workspace.
+`access-restore-outage.e2e.ts` fails the session restore on a reload of the workspace and on `/pair`, then ends the outage and checks that the workspace returns at the same address with its Files tab. It also checks that one refused request does not sign the browser out. Not in the test: the outage alert has one button, "Try again". By hand, answer `GET /api/inventory` with 503 (see [routing recipes and per-map instructions](../references/failure-injection.md)); a 401 would mean "not paired".
 
 ### The server stops answering while the page is open
 
-7. Run `porcelainOutage.dropLive()` on the open workspace
+`local-connection.spec.ts` covers the two-second wait, when writes are held and when a reload is offered. The page itself is checked by hand:
+
+1. Run `porcelainOutage.dropLive()` on the open workspace
    Expect: after two seconds the notification "Reconnecting to Porcelain" with "This page may be out of date."; controls that write, such as `Mark README.md as reviewed`, are disabled and say "Porcelain is not answering". What was open stays readable.
-8. Run `porcelainOutage.restore()`
+2. Run `porcelainOutage.restore()`
    Expect: the notification leaves by itself and the controls work again.
-9. Drop the live connection, make `GET /api/environment` answer a different `version`, then restore the live connection
+3. Drop the live connection, make `GET /api/environment` answer a different `version`, then restore the live connection
    Expect: the notification "Porcelain was updated" with button "Reload". An unsaved file still asks before the page leaves.
 
 ### A start-up file fails to load
 
-10. Abort the next request for the page's main script (`/assets/index-*.js` in a production build), then reload
-    Expect: the alert "Porcelain could not load." with button "Try again" instead of a white page.
-11. Remove the route, then click button `Try again`
-    Expect: the workspace opens at the same URL.
+1. Abort the next request for the page's main script (`/assets/index-*.js` in a production build), then reload
+   Expect: the alert "Porcelain could not load." with button "Try again" instead of a white page.
+2. Remove the route, then click button `Try again`
+   Expect: the workspace opens at the same URL.
 
 ### Observable proof
 
 Record unchanged workspace URL through 503/recovery, zero `/pair` navigation, and expected console error “Could not reach Porcelain to restore this browser session.”
-
-Automated coverage: `access-restore-outage.e2e.ts`, `local-connection.spec.ts`.
 
 ## Gotchas
 

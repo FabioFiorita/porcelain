@@ -119,13 +119,19 @@ export function acknowledgedWalkthroughPhase(
         walkthrough: phase.kind === 'unwritten' ? undefined : phase.run,
         attempt: phase.kind === 'ready' ? phase.attempt : undefined,
         freshness: phase.kind === 'ready' ? phase.freshness : 'unknown',
+        olderVersion:
+          phase.kind === 'unwritten' ? phase.olderVersion : undefined,
       },
       accepted,
     ),
   );
 }
 
-export type WalkthroughActivity = { runId: string; message: string };
+export type WalkthroughActivity = {
+  runId: string;
+  messageId?: string | undefined;
+  message: string;
+};
 
 export type WalkthroughStatusInput = {
   run: WalkthroughRun;
