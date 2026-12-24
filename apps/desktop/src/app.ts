@@ -41,7 +41,7 @@ import {
   type DesktopAction,
   type DesktopPowerState,
 } from '@porcelain/contracts/desktop';
-import { readLoginShellPath } from './adapters/login-shell-path.ts';
+import { readLoginShellPath } from '@porcelain/agents/login-shell-path';
 import { openWindowState } from './adapters/window-state.ts';
 import {
   CredentialStorageError,
