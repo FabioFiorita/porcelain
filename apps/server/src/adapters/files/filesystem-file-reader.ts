@@ -119,10 +119,9 @@ function decodedStart(bytes: Uint8Array, size: number): string | undefined {
   if (bytes.length >= size) return decodedText(bytes);
   if (bytes.includes(0)) return undefined;
   try {
-    const text = new TextDecoder('utf-8', strictUtf8).decode(bytes, {
+    return new TextDecoder('utf-8', strictUtf8).decode(bytes, {
       stream: true,
     });
-    return text.slice(0, text.lastIndexOf('\n') + 1) || text;
   } catch {
     return undefined;
   }

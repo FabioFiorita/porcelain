@@ -1,4 +1,5 @@
 import { fileFailure } from './file-failure.ts';
+import { readableStart } from '../rules/readable-start.ts';
 import { ReadTextFileOptions, FileReader } from '../ports/file.ts';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
 import { sha256Hex, utf8ByteLength } from '@porcelain/kernel/rules';
@@ -57,7 +58,10 @@ export class ReadTextFileService extends Context.Service<
             byteLength: read.byteLength,
             text: read.text,
           };
-          if (start) return answer;
+          if (start)
+            return read.byteLength > optionsCapability.startBytes
+              ? { ...answer, text: readableStart(read.text) }
+              : answer;
           if (
             utf8ByteLength(JSON.stringify(answer)) > optionsCapability.maxBytes
           )

@@ -95,6 +95,31 @@ describe('ReadTextFileService', () => {
     ).rejects.toThrow(FileTooLargeError);
   });
 
+  it.each([
+    ['drops a last line it only read in part', 'one\ntwo\nthr', 'one\ntwo\n'],
+    [
+      'stops inside a line too long to draw',
+      `one\n${'x'.repeat(50_000)}\ntwo\n`,
+      `one\n${'x'.repeat(10_000)}`,
+    ],
+  ])('the start of a large file %s', async (_, read, shown) => {
+    const service = serviceWith({ 'big.js': text(read, 3_000_000) });
+    await expect(
+      Effect.runPromise(
+        withReadLease(
+          worktreeId,
+          service.execute({ worktreeId, path: 'big.js', part: 'start' }),
+        ),
+      ),
+    ).resolves.toEqual({
+      worktreeId,
+      path: 'big.js',
+      encoding: 'utf-8',
+      byteLength: 3_000_000,
+      text: shown,
+    });
+  });
+
   it('reports a missing path as not found', async () => {
     const service = serviceWith({});
     await expect(

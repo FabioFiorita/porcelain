@@ -232,7 +232,7 @@ function LargeFileStart({
     <ReadableFileDocument
       {...props}
       text={start.text}
-      startNote={fileStartNote(start)}
+      startNote={`${fileStartNote(start)} It can't be edited here.`}
       draft={draft}
       draftState={state}
       reset={reset}

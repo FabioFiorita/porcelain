@@ -68,7 +68,7 @@ test('a Markdown file too large to read whole shows its first part and says so',
   await expect
     .element(
       page.getByText(
-        "This file is 1.3 MB, so only its first 512 KB is shown and it can't be edited here.",
+        "This file is 1.3 MB, so only its first 512 KB is shown. It can't be edited here.",
         { exact: true },
       ),
     )
