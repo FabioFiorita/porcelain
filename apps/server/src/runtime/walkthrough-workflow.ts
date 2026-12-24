@@ -81,16 +81,24 @@ export class WalkthroughWorkflow extends Context.Service<
           yield* lanes.background(
             keys.walkthroughAnswers(),
             () =>
-              answers.execute().pipe(
-                Effect.flatMap((worktreeId) =>
-                  worktreeId === undefined
-                    ? Effect.void
-                    : events.execute({
-                        worktreeId,
-                        change: 'walkthrough-conversations',
-                      }),
+              answers
+                .execute((worktreeId, activity) =>
+                  events.execute({
+                    worktreeId,
+                    change: 'walkthrough-conversations',
+                    activity,
+                  }),
+                )
+                .pipe(
+                  Effect.flatMap((worktreeId) =>
+                    worktreeId === undefined
+                      ? Effect.void
+                      : events.execute({
+                          worktreeId,
+                          change: 'walkthrough-conversations',
+                        }),
+                  ),
                 ),
-              ),
             () => Effect.void,
             { deadlineMs: 7 * 60 * 1000 },
           );

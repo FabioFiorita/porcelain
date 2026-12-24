@@ -241,7 +241,6 @@ function answerWalkthrough(args: readonly string[], prompt: string): Answer {
       type: 'result',
       is_error: false,
       session_id: sessionId,
-      total_cost_usd: 0.01,
       ...output,
     })}\n`,
     stderr: '',

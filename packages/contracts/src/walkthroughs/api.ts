@@ -46,10 +46,6 @@ export const changeWriterProfileSchema = Schema.Union([
   }),
 ]);
 export type ChangeWriterProfile = typeof changeWriterProfileSchema.Type;
-const readySchema = Schema.Struct({
-  ...domainRunSchema.fields.state.members[2].fields,
-  costUsd: nullableAsUndefined(Schema.Number),
-});
 const walkthroughRunSchema = Schema.Struct({
   ...domainRunSchema.fields,
   contentTreeOid: Schema.String,
@@ -57,12 +53,6 @@ const walkthroughRunSchema = Schema.Struct({
   includesUncommitted: Schema.Boolean,
   pullRequestNumber: nullableAsUndefined(Schema.Int),
   sessionId: nullableAsUndefined(Schema.String),
-  state: Schema.Union([
-    Schema.Struct({ status: Schema.Literal('queued') }),
-    Schema.Struct({ status: Schema.Literal('running') }),
-    readySchema,
-    domainRunSchema.fields.state.members[3],
-  ]),
 });
 const walkthroughAssetParamsSchema = Schema.Struct({
   ...worktreeParamsSchema.fields,

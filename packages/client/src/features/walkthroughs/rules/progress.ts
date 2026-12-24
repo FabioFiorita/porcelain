@@ -125,7 +125,11 @@ export function acknowledgedWalkthroughPhase(
   );
 }
 
-export type WalkthroughActivity = { runId: string; message: string };
+export type WalkthroughActivity = {
+  runId: string;
+  messageId?: string | undefined;
+  message: string;
+};
 
 export type WalkthroughStatusInput = {
   run: WalkthroughRun;

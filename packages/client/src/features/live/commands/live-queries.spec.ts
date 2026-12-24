@@ -456,6 +456,7 @@ it('a writer activity notice shows the step without rereading the walkthrough', 
   const activity = walkthroughActivity({
     environmentId,
     worktreeId: scope.worktreeId,
+    change: 'run',
   });
   try {
     const step = {

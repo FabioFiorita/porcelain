@@ -20,6 +20,7 @@ import { Text } from '../../../components/ui/text';
 import { useSaveComment } from '../../comments';
 import { useAnswerRetry, useAsk } from '../commands/conversations';
 import {
+  useAnswerActivity,
   useConversations,
   type ConversationOwner,
 } from '../queries/conversations';
@@ -88,6 +89,25 @@ function AddToReview({
   );
 }
 
+function Answering({ owner, messageId }: Props & { messageId: string }) {
+  const activity = useAnswerActivity(owner, messageId);
+  return (
+    <Box className="flex-row items-center py-4" gap={2}>
+      <Spinner inline />
+      {activity === undefined ? null : (
+        <Text
+          variant="secondary"
+          tone="muted"
+          numberOfLines={1}
+          className="shrink"
+        >
+          {activity}
+        </Text>
+      )}
+    </Box>
+  );
+}
+
 function AgentReply({
   owner,
   message,
@@ -104,9 +124,7 @@ function AgentReply({
   return (
     <Message author="Walkthrough agent">
       {state.status === 'answering' ? (
-        <Box className="items-start">
-          <Spinner />
-        </Box>
+        <Answering owner={owner} messageId={message.replyTo} />
       ) : null}
       {state.status === 'answered' ? <RichText text={state.text} /> : null}
       {state.status === 'failed' ? (

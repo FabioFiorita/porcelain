@@ -51,6 +51,7 @@ export function useWalkthroughActivity(
     walkthroughActivity({
       environmentId: context.connection.environmentId,
       worktreeId: scope.worktreeId,
+      change: 'run',
     }),
   );
 }

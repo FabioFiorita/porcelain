@@ -81,7 +81,6 @@ export async function walkthroughConversationsFixture(
   const writer = await scriptedWalkthroughs(session, server.manifestPath, {
     answer:
       'Keep the retry beside its owner. The `local` boundary is deliberate.',
-    costUsd: 0.01,
     failurePath: failure,
     postsPath: calls,
   });

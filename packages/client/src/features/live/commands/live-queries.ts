@@ -126,6 +126,7 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
         walkthroughActivity({
           environmentId: connection.environmentId,
           worktreeId: notice.worktreeId,
+          change: notice.change,
         }),
         notice.activity,
       );

@@ -164,7 +164,6 @@ it.each(['start', 'ask', 'retry'] as const)(
             content: walkthroughDraft(content.title, [{ title: 'One step' }]),
             sessionId: 'session',
             durationMs: 1,
-            costUsd: undefined,
           };
         }),
       answer: ({ text }) =>
@@ -174,7 +173,6 @@ it.each(['start', 'ask', 'retry'] as const)(
             text: `Answer to ${text}`,
             sessionId: 'session',
             durationMs: 1,
-            costUsd: undefined,
           };
         }),
     });

@@ -38,8 +38,13 @@ const promptFor = (kind: 'writing' | 'answer', input: WalkthroughJob) =>
         [],
         '',
       )
-    : answerPrompts({ ...input, content, text: 'Why?', stopTitle: undefined })
-        .fresh;
+    : answerPrompts({
+        ...input,
+        content,
+        text: 'Why?',
+        stopTitle: undefined,
+        earlier: [],
+      }).fresh;
 
 it.each(['writing', 'answer'] as const)(
   'bounds inline UTF-8 patch bytes and names omitted files for %s',
@@ -80,3 +85,24 @@ it.each(['writing', 'answer'] as const)(
     expect(prompt).not.toContain('<captured_diff>');
   },
 );
+
+it('gives an agent that starts over the latest earlier questions that fit', () => {
+  const ask = (earlier: readonly { question: string; answer: string }[]) =>
+    answerPrompts({
+      ...job,
+      content,
+      text: 'And the other case?',
+      stopTitle: 'Retry',
+      earlier,
+    });
+  const first = { question: 'What about a timeout?', answer: 'It retries.' };
+  const { fresh, resume } = ask([first]);
+  expect(fresh).toContain(
+    '<earlier_comments>\nDEVELOPER: What about a timeout?\nYOU: It retries.\n</earlier_comments>',
+  );
+  expect(resume).not.toContain('What about a timeout?');
+  const long = { question: 'Long', answer: 'x'.repeat(19_970) };
+  expect(ask([first, long]).fresh).toContain('DEVELOPER: Long');
+  expect(ask([first, long]).fresh).not.toContain('What about a timeout?');
+  expect(ask([]).fresh).not.toContain('earlier_comments');
+});

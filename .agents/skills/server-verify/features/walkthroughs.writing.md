@@ -55,7 +55,7 @@ The contract is `packages/contracts/src/walkthroughs/conversations.ts`. Every ro
 
 Run `apps/server/spec/integration/walkthroughs.integration.ts` (fake agent, real SQLite), `apps/server/spec/integration/retired-review-routes.integration.ts` and the auth sweep through the integration runner, then `apps/server/src/runtime/walkthrough-answers.spec.ts`, `packages/walkthroughs/src/rules/conversations.spec.ts`, `packages/agents/src/walkthrough-writing/cli-walkthrough-writer.spec.ts` and `packages/client/src/features/walkthroughs` by name.
 
-A real answer needs the host's installed CLI through a bounded, owned bridge (the sandbox has no agent, sign-in or network), on a public Porcelain change. Report the answered state's `durationMs` and `costUsd`.
+A real answer needs the host's installed CLI through a bounded, owned bridge (the sandbox has no agent, sign-in or network), on a public Porcelain change. Report the answered state's `durationMs`. While it answers, the live channel sends `change: "conversations"` notices whose `activity` names the question in `messageId` and what the agent is doing. Ask a second question on the same step with another model: the answer must know about the first one.
 
 Freshness capture is separate from the saved page read: unsupported untracked Git filters or another content-identity failure leave the saved page readable and mark it out of date. Starting or updating still refuses conversion filters with a message naming them. Real-Git HTTP proof: `walkthroughs-fake-writer.integration.ts`.
 

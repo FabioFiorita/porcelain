@@ -21,9 +21,11 @@ import {
 } from '@/components/ui/input-group';
 import { useRetryAnswer, useSendMessage } from '../commands/conversations';
 import {
+  useAnswerActivity,
   useConversations,
   type ConversationScope,
 } from '../queries/conversations';
+import { TruncatedText } from '@/shared/views/truncated-text';
 import { RichText } from './rich-text';
 import { commentsAt, quotedAnswer } from '@porcelain/client/comments/rules';
 import {
@@ -34,6 +36,27 @@ import {
 
 type Props = { owner: ConversationScope };
 type Turn = ReturnType<typeof developerTurns>[number];
+
+function Answering({ owner, messageId }: Props & { messageId: string }) {
+  const activity = useAnswerActivity(owner, messageId);
+  return (
+    <>
+      <p
+        role="status"
+        className={activity === undefined ? 'text-muted-foreground' : 'sr-only'}
+      >
+        Working…
+      </p>
+      {activity !== undefined && (
+        <TruncatedText
+          text={activity}
+          className="text-muted-foreground"
+          render={<p />}
+        />
+      )}
+    </>
+  );
+}
 
 function AgentReply({
   message,
@@ -55,9 +78,7 @@ function AgentReply({
           <BubbleContent className="whitespace-pre-wrap">
             {state.status === 'answered' && <RichText text={state.text} />}
             {state.status === 'answering' && (
-              <span role="status" className="text-muted-foreground">
-                Working…
-              </span>
+              <Answering owner={owner} messageId={message.replyTo} />
             )}
             {state.status === 'failed' && <span>{state.failure.message}</span>}
           </BubbleContent>

@@ -43,6 +43,7 @@ export function useWalkthroughActivity(workspace: Selection) {
     walkthroughActivity({
       environmentId: workspace.connection.environmentId,
       worktreeId: workspace.scope.worktreeId,
+      change: 'run',
     }),
   );
 }

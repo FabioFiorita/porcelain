@@ -183,7 +183,6 @@ it('resolves every comment answer from request, project, changed default and bui
               text: 'Answer',
               sessionId: 'answer-session',
               durationMs: 1,
-              costUsd: undefined,
             });
           },
         }),
@@ -244,7 +243,9 @@ it('resolves every comment answer from request, project, changed default and bui
         }),
       );
       await runtime.runPromise(
-        AnswerWalkthroughMessageService.use((service) => service.execute()),
+        AnswerWalkthroughMessageService.use((service) =>
+          service.execute(() => Effect.void),
+        ),
       );
       return seen.at(-1);
     };

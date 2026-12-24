@@ -151,6 +151,8 @@ async function fixture(
             patch: 'diff --git a/notes.md b/notes.md\n+captured notes\n',
             stopTitle: 'Keep the retry local',
             text: 'Why is the retry here?',
+            earlier: [],
+            reportActivity: () => Effect.void,
           })
           .pipe(Effect.result);
       }),
@@ -210,7 +212,7 @@ it('writes in one read-only session, disables hooks and pins both commits', asyn
   onTestFinished,
 }) => {
   const test = await fixture(
-    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], total_cost_usd: 0.25, structured_output: {title:'A small change',summary:'Done',stops:[]}}));`,
+    `const fs = require('fs'); const args = process.argv.slice(2); const prompt = fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', JSON.stringify({args, prompt, cwd: process.cwd(), gitConfigGlobal: process.env.GIT_CONFIG_GLOBAL})+'\\n'); console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], structured_output: {title:'A small change',summary:'Done',stops:[]}}));`,
     onTestFinished,
   );
   const result = await test.result({
@@ -222,7 +224,6 @@ it('writes in one read-only session, disables hooks and pins both commits', asyn
   if (result._tag === 'Success')
     expect(result.success).toMatchObject({
       content: { title: 'A small change' },
-      costUsd: 0.25,
     });
   const calls = await readFile(join(test.folder, 'calls'), 'utf8');
   expect(calls).toContain('disableAllHooks');
@@ -714,7 +715,7 @@ it('answers by resuming the writer session read-only, with hooks and tools off a
   onTestFinished,
 }) => {
   const test = await fixture(
-    `${recordCalls} console.log(JSON.stringify({type:'result',session_id:'writer-session', total_cost_usd:0.04, result:'It keeps the failure local.'}));`,
+    `${recordCalls} console.log(JSON.stringify({type:'result',session_id:'writer-session', result:'It keeps the failure local.'}));`,
     onTestFinished,
   );
   const result = await test.answer();
@@ -723,7 +724,6 @@ it('answers by resuming the writer session read-only, with hooks and tools off a
     success: {
       text: 'It keeps the failure local.',
       sessionId: 'writer-session',
-      costUsd: 0.04,
     },
   });
   const [call, ...others] = await calls(test.folder);
@@ -789,7 +789,7 @@ it('starts one fresh read-only session given the walkthrough when the stored ses
 }) => {
   const test = await fixture(
     `${recordCalls} if (args.includes('--resume')) { console.error('No conversation found with session ID'); process.exit(1); }
-    console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], total_cost_usd:0.1, result:'Answered from the walkthrough.'}));`,
+    console.log(JSON.stringify({type:'result',session_id: args[args.indexOf('--session-id') + 1], result:'Answered from the walkthrough.'}));`,
     onTestFinished,
   );
   const result = await test.answer();
