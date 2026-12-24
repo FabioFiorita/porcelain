@@ -7,7 +7,7 @@ import { shortBranchName } from '../../shared/parsers/refs.ts';
 import { processFailure } from '../parsers/parse-process-result.ts';
 import { ambiguousRewrite } from './inspect-action-remote.ts';
 import { linkPushedBranch } from './link-pushed-branch.ts';
-import { pushedFromHere, remoteHoldsOwnCommit } from './pushed-from-here.ts';
+import { pushedFromHere, readTakenName } from './pushed-from-here.ts';
 import { readActionCommand } from './read-action-command.ts';
 
 const ALREADY_EXISTS = '[rejected] (stale info)';
@@ -68,17 +68,19 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
     ]);
   let createOnly = !ours && !remote.acceptedByGit;
   let command = yield* push(createOnly);
-  if (
+  const taken =
     createOnly &&
     branch !== null &&
-    readRefusal(command, refspec) === ALREADY_EXISTS &&
-    (yield* remoteHoldsOwnCommit(
-      process,
-      branch,
-      remote,
-      intent.destinationRef,
-    ))
-  ) {
+    readRefusal(command, refspec) === ALREADY_EXISTS
+      ? yield* readTakenName(
+          process,
+          branch,
+          remote,
+          intent.destinationRef,
+          sourceOid,
+        )
+      : null;
+  if (taken === 'made here') {
     createOnly = false;
     command = yield* push(createOnly);
   }
@@ -102,7 +104,10 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
       return {
         state: 'rejected',
         reason: 'GIT_REJECTED',
-        message: `\`${copy}\` already exists, and nothing here shows that this branch was pushed to it. If it is the right one, run \`git push -u ${remote.name} ${name}\` in a terminal. If not, rename this branch.`,
+        message:
+          taken === 'has other commits'
+            ? `\`${copy}\` has commits this branch does not have. If it is the right one, run \`git pull --no-rebase ${remote.name} ${name}\` and then \`git push -u ${remote.name} ${name}\` in a terminal. If not, rename this branch.`
+            : `\`${copy}\` already exists, and nothing here shows that this branch was pushed to it. If it is the right one, run \`git push -u ${remote.name} ${name}\` in a terminal. If not, rename this branch.`,
         refreshRequired: true,
       };
     const behind =

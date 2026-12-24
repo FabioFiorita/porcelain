@@ -419,6 +419,12 @@ const onRemote = (session: Session, remote: string, ...args: string[]) =>
     encoding: 'utf8',
   }).trim();
 
+const pushAt = (session: Session, date: string, refspec: string) =>
+  execFileSync('git', ['-C', session.repository, 'push', 'origin', refspec], {
+    env: { ...process.env, GIT_COMMITTER_DATE: date },
+    stdio: 'pipe',
+  });
+
 const tipOf = (session: Session, remote: string, branch: string) =>
   onRemote(
     session,
@@ -462,7 +468,7 @@ test('a branch pushed without a link is linked by its next push, even with nothi
 }) => {
   await emptyRemote(session, 'unlinked');
   const branch = session.fixture.branch;
-  await session.git('push', 'origin', branch);
+  pushAt(session, '2037-01-01T00:00:00Z', branch);
   expect(await linkOf(session)).toBe('');
   expect(await pushAsShown(session)).toMatchObject({ state: 'no-change' });
   expect(await linkOf(session)).toBe(`origin/${branch}`);
@@ -487,7 +493,7 @@ test('an unlinked branch that fell behind is refused by name and linked, so Pull
   const branch = session.fixture.branch;
   const first = await head(session);
   await commitNote(session, 'From a colleague');
-  await session.git('push', 'origin', branch);
+  pushAt(session, '2037-01-01T00:00:00Z', branch);
   await session.git('reset', '--hard', first);
   await session.git('update-ref', `refs/remotes/origin/${branch}`, first);
   await commitNote(session, 'Mine');
@@ -599,15 +605,10 @@ test('a remote branch this branch was never pushed to is left where it is, and t
   };
   onRemote(session, 'production', 'branch', 'production', 'main');
   expect(await pushAsShown(session)).toMatchObject(refused);
-  const checkout = (await session.git('rev-parse', '--show-toplevel')).trim();
-  execFileSync(
-    'git',
-    ['-C', checkout, 'push', 'origin', 'origin/main:refs/heads/production'],
-    { env: { ...process.env, GIT_COMMITTER_DATE: '2020-01-01T00:00:00Z' } },
+  pushAt(session, '2020-01-01T00:00:00Z', 'origin/main:refs/heads/production');
+  expect(tipOf(session, 'production', 'production')).toBe(
+    (await session.git('rev-parse', 'origin/production')).trim(),
   );
-  expect(
-    await session.git('reflog', 'show', 'refs/remotes/origin/production'),
-  ).toContain('update by push');
   await session.git('branch', '--unset-upstream');
   expect(await pushAsShown(session)).toMatchObject(refused);
   expect(tipOf(session, 'production', 'production')).toBe(made.main);
@@ -625,6 +626,11 @@ test('a clone that fetches only main keeps following main and pushes its branch 
   );
   expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
   expect(await linkOf(session, 'narrow')).toBe('origin/main');
+  await session.git('switch', '-c', 'aside', 'origin/main');
+  await session.git('commit', '--allow-empty', '-m', 'Beside narrow');
+  await session.git('switch', 'narrow');
+  await session.git('merge', '--no-edit', 'aside');
+  expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
   await commitNote(session, 'Second on narrow');
   expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
   expect(tipOf(session, 'narrow', 'narrow')).toBe(

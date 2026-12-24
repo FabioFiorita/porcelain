@@ -40,35 +40,63 @@ export const pushedFromHere = Effect.fn('Git.pushedFromHere')(function* (
     merged.stdout.toString('utf8').trimEnd() === destinationRef
   )
     return true;
-  const made = (yield* readReflog(process, branchRef)).at(-1);
-  if (!made) return false;
+  const moves = yield* readReflog(process, branchRef);
+  const made =
+    moves.find(({ action }) => /^branch: (Created|Reset)/.test(action)) ??
+    moves.at(-1);
+  const madeAt = made?.at ?? 0;
   const copies = yield* readReflog(process, remote.trackingRef);
   return copies.some(
-    ({ at, action }) => action === 'update by push' && at >= made.at,
+    ({ at, action }) => action === 'update by push' && at > madeAt,
   );
 });
 
-export const remoteHoldsOwnCommit = Effect.fn('Git.remoteHoldsOwnCommit')(
-  function* (
-    process: GitProcessRunner,
-    branchRef: string,
-    remote: ActionRemote,
-    destinationRef: string,
-  ): Effect.fn.Return<boolean, ActionFailure, ActionPlatform> {
-    const listed = yield* process.execute([
-      'ls-remote',
-      '--heads',
-      remote.url,
-      destinationRef,
+const MADE_ELSEWHERE = /^$|^(branch|reset|fetch|clone)\b|fast-forward$/i;
+
+export const readTakenName = Effect.fn('Git.readTakenName')(function* (
+  process: GitProcessRunner,
+  branchRef: string,
+  remote: ActionRemote,
+  destinationRef: string,
+  sourceOid: string,
+): Effect.fn.Return<
+  'made here' | 'already contained' | 'has other commits',
+  ActionFailure,
+  ActionPlatform
+> {
+  const listed = yield* process.execute([
+    'ls-remote',
+    '--heads',
+    remote.url,
+    destinationRef,
+  ]);
+  const tip = listed.stdout
+    .toString('utf8')
+    .split('\n')
+    .map((line) => line.split('\t'))
+    .find(([, ref]) => ref === destinationRef)?.[0];
+  if (!tip) return 'already contained';
+  const contained = yield* process.execute([
+    'merge-base',
+    '--is-ancestor',
+    tip,
+    sourceOid,
+  ]);
+  const held = (yield* readReflog(process, branchRef)).some(
+    ({ oid, action }) => oid === tip && !MADE_ELSEWHERE.test(action),
+  );
+  if (held) {
+    const copies = yield* process.execute([
+      'for-each-ref',
+      `--contains=${tip}`,
+      '--format=%(refname)',
+      'refs/remotes',
     ]);
-    const tip = listed.stdout
+    const elsewhere = copies.stdout
       .toString('utf8')
       .split('\n')
-      .map((line) => line.split('\t'))
-      .find(([, ref]) => ref === destinationRef)?.[0];
-    if (!tip) return false;
-    return (yield* readReflog(process, branchRef)).some(
-      ({ oid, action }) => oid === tip && action.startsWith('commit'),
-    );
-  },
-);
+      .some((ref) => ref !== '' && ref !== remote.trackingRef);
+    if (copies.exitCode === 0 && !elsewhere) return 'made here';
+  }
+  return contained.exitCode === 0 ? 'already contained' : 'has other commits';
+});
