@@ -112,7 +112,7 @@ export function NavigatorWorktreeRow({
         context={context}
       >
         <div
-          data-navigator-card=""
+          data-navigator-card={entry.key}
           className={cn(
             'grid min-w-0 rounded-md',
             active ? 'bg-selection' : 'hover:bg-accent',
