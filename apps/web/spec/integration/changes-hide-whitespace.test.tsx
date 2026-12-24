@@ -11,7 +11,7 @@ test('hiding whitespace leaves the real change, names files with nothing else, a
   await repo.write('spaces.txt', 'only  spaces\n');
   const app = await render.route('/');
   await expect
-    .element(app.page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(app.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toBeVisible();
   await app.navigate(`${app.location().split('?')[0]}?entry=all-changes`);
   const code = app.page.getByRole('region', {
