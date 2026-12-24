@@ -8,6 +8,7 @@ import {
   type RunGitActionResponse,
 } from '@porcelain/contracts/git-actions';
 import { idleClientAtoms } from '../../../../spec/kit/client-fixture.ts';
+import { readGitStatus } from '../../changes/queries/changes.ts';
 import { createWorktreeConnection } from '../../../shared/api/worktree-connection.ts';
 import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 import { OperationStore } from '../ports/operation-store.ts';
@@ -234,6 +235,22 @@ it('shows why Push is blocked and refuses to run it', async () => {
       },
       retryAction: 'push',
     });
+  } finally {
+    stop();
+    await cleanup();
+  }
+});
+
+it('pushes a commit made a moment ago, while its Git status is still being read', async () => {
+  const branch = { ahead: 0, behind: 0 };
+  const subject = setup(branch, () => ({ state: 'succeeded' }));
+  const stop = subject.registry.mount(subject.menu);
+  try {
+    await subject.until(ready);
+    branch.ahead = 1;
+    subject.registry.refresh(readGitStatus(subject.selection));
+    expect((await subject.run('push'))?.title).toBe('Pushed 1 commit');
+    expect(subject.sent).toHaveLength(1);
   } finally {
     stop();
     await cleanup();
