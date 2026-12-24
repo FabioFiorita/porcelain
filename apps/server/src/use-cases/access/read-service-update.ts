@@ -32,7 +32,7 @@ export class ReadServiceUpdateUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadServiceUpdateUseCase.execute')(function* (
           input: ReadServiceUpdateRequest,
-        ): Effect.fn.Return<ReadServiceUpdateResponse, never> {
+        ) {
           const check = yield* planCheckCapability.execute({
             refresh: input.refresh,
           });

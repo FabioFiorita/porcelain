@@ -14,19 +14,17 @@ export class ListPushTokensService extends Context.Service<
       const options = yield* AuthenticateDeviceOptions;
 
       return {
-        execute: Effect.fn('ListPushTokensService.execute')(
-          function* (): Effect.fn.Return<readonly string[]> {
-            const now = DateTime.formatIso(
-              DateTime.makeUnsafe(yield* clock.currentTimeMillis),
-            );
-            return (yield* devices.list()).flatMap((device) =>
-              device.pushToken !== undefined &&
-              deviceUsable(device, now, options.unusedLifetimeMs)
-                ? [device.pushToken]
-                : [],
-            );
-          },
-        ),
+        execute: Effect.fn('ListPushTokensService.execute')(function* () {
+          const now = DateTime.formatIso(
+            DateTime.makeUnsafe(yield* clock.currentTimeMillis),
+          );
+          return (yield* devices.list()).flatMap((device) =>
+            device.pushToken !== undefined &&
+            deviceUsable(device, now, options.unusedLifetimeMs)
+              ? [device.pushToken]
+              : [],
+          );
+        }),
       };
     }),
   );

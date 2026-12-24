@@ -34,12 +34,7 @@ export class BrowseProjectFoldersService extends Context.Service<
       return {
         execute: Effect.fn('BrowseProjectFoldersService.execute')(function* (
           input: BrowseProjectFoldersInput,
-        ): Effect.fn.Return<
-          BrowseProjectFoldersResult,
-          | FolderNotFoundError
-          | FolderNotReadableError
-          | UnsupportedFolderNameError
-        > {
+        ) {
           const read = yield* projectFolderReaderCapability.read({
             path: input.path ?? optionsCapability.home,
             maxEntries: optionsCapability.maxEntries,

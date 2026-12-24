@@ -12,7 +12,6 @@ import {
   type ReadFileAssetInput,
   type ReadFileAssetResult,
 } from '../models/preview.ts';
-import type { FileRead } from '../models/file.ts';
 import { FileReader, StoredFileReader } from '../ports/file.ts';
 import { assetMediaType } from '../rules/asset-media-type.ts';
 
@@ -42,11 +41,7 @@ export class ReadFileAssetService extends Context.Service<
       const optionsCapability = yield* ReadFileAssetOptions;
       const { maxBytes } = optionsCapability;
       const readVersion = Effect.fn('ReadFileAssetService.readVersion')(
-        function* (
-          worktreeId: string,
-          path: string,
-          objectId: string,
-        ): Effect.fn.Return<FileRead, ContentChangedError, WorktreeRead> {
+        function* (worktreeId: string, path: string, objectId: string) {
           const stored = yield* storedFileReaderCapability.read({
             worktreeId,
             objectId,
@@ -71,11 +66,7 @@ export class ReadFileAssetService extends Context.Service<
       return {
         execute: Effect.fn('ReadFileAssetService.execute')(function* (
           input: ReadFileAssetInput,
-        ): Effect.fn.Return<
-          ReadFileAssetResult,
-          ReadFileAssetFailure,
-          WorktreeRead
-        > {
+        ) {
           const mediaType = assetMediaType(input.path);
           if (mediaType === undefined)
             return yield* new UnsupportedAssetTypeError();

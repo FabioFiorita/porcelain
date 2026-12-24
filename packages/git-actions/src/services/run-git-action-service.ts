@@ -82,11 +82,7 @@ export class RunGitActionService extends Context.Service<
       return {
         execute: Effect.fn('RunGitActionService.execute')(function* (
           input: RunGitActionInput,
-        ): Effect.fn.Return<
-          RunGitActionResult,
-          GitIoFailure,
-          WorktreeRead | WorktreeWrite
-        > {
+        ) {
           const { run } = input;
           const outcome =
             input.omittedChanges > 0 &&

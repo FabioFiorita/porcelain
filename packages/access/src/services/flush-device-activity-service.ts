@@ -11,12 +11,10 @@ export class FlushDeviceActivityService extends Context.Service<
       const devices = yield* DeviceStore;
 
       return {
-        execute: Effect.fn('FlushDeviceActivityService.execute')(
-          function* (): Effect.fn.Return<void, never> {
-            for (const device of deviceSightings.take())
-              yield* devices.recordSighting({ device });
-          },
-        ),
+        execute: Effect.fn('FlushDeviceActivityService.execute')(function* () {
+          for (const device of deviceSightings.take())
+            yield* devices.recordSighting({ device });
+        }),
       };
     }),
   );

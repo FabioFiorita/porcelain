@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { channel } from 'node:diagnostics_channel';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -8,7 +9,6 @@ import { expect, it, onTestFinished } from 'vite-plus/test';
 import { storageLayer } from '@porcelain/storage';
 import { SequentialIdSource } from '@porcelain/kernel/fakes';
 import { IdSource } from '@porcelain/kernel/ports';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
 import type { ListedWorktree } from '@porcelain/projects/models';
 import {
@@ -190,8 +190,8 @@ async function heldPost() {
     Layer.succeed(PullRequestReviewer, reviewer),
     Layer.succeed(IdSource, new SequentialIdSource()),
     Layer.succeed(EventPublisher, events),
-    Layer.succeed(ReadWorktreeStatusService, {
-      execute: () =>
+    Layer.succeed(ChangeStatusReader, {
+      readStatus: () =>
         Effect.succeed({
           statusToken: 'status',
           headOid: HEAD,
@@ -201,6 +201,8 @@ async function heldPost() {
           changes: [],
           omittedChanges: 0,
         }),
+      readBranchName: () => Effect.die('not read'),
+      readBranchDetails: () => Effect.die('not read'),
     }),
     Layer.succeed(ReadTextFileService, {
       execute: ({ path }) =>

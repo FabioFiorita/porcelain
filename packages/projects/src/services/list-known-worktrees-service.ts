@@ -22,7 +22,7 @@ export class ListKnownWorktreesService extends Context.Service<
       return {
         execute: Effect.fn('ListKnownWorktreesService.execute')(function* (
           input: ListKnownWorktreesInput,
-        ): Effect.fn.Return<ListKnownWorktreesResult, never> {
+        ) {
           return yield* Effect.sync<ListKnownWorktreesResult>(() => {
             const observations = new Map(
               worktreeCatalogCapability

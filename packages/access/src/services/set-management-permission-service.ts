@@ -23,10 +23,7 @@ export class SetManagementPermissionService extends Context.Service<
       return {
         execute: Effect.fn('SetManagementPermissionService.execute')(function* (
           input: SetManagementPermissionInput,
-        ): Effect.fn.Return<
-          SetManagementPermissionResult,
-          DeviceNotFoundError
-        > {
+        ) {
           const device = yield* devices.find({ deviceId: input.id });
           if (!device || deviceRevoked(device))
             return yield* Effect.fail(new DeviceNotFoundError());

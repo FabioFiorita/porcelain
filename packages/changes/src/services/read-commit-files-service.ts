@@ -28,11 +28,7 @@ export class ReadCommitFilesService extends Context.Service<
       return {
         execute: Effect.fn('ReadCommitFilesService.execute')(function* (
           input: ReadCommitFilesInput,
-        ): Effect.fn.Return<
-          ReadCommitFilesResult,
-          GitIoFailure | CommitNotFoundError,
-          WorktreeRead
-        > {
+        ) {
           const lookup =
             yield* commitHistoryReaderCapability.readCommitFiles(input);
           if (lookup.kind === 'missing')

@@ -34,10 +34,7 @@ export class CheckWorktreeService extends Context.Service<
       return {
         execute: Effect.fn('CheckWorktreeService.execute')(function* (
           input: CheckWorktreeInput,
-        ): Effect.fn.Return<
-          CheckWorktreeResult,
-          WorktreeNotFoundError | WorktreeUnavailableError
-        > {
+        ) {
           return yield* lookupCheckedWorktree(
             input,
             catalogCapability,

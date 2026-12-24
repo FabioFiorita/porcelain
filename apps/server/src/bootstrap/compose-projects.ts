@@ -1,7 +1,4 @@
-import {
-  SaveWalkthroughSettingsService,
-  ReadProjectWalkthroughsService,
-} from '@porcelain/walkthroughs/services';
+import { SaveWalkthroughSettingsService } from '@porcelain/walkthroughs/services';
 import {
   WalkthroughStore,
   WalkthroughModelReader,
@@ -56,7 +53,6 @@ import {
   RenameProjectService,
   SetFilePreferenceService,
   UpdateProjectAvailabilityService,
-  ListRegisteredProjectsService,
   ListKnownWorktreesService,
   CheckWorktreeService,
   CheckRefreshedWorktreeService,
@@ -114,7 +110,7 @@ export function composeProjects(
   const worktreePresence = stores.worktreePresence;
   const filePreference = stores.filePreferences;
   const { catalog } = shared;
-  const { listRegisteredProjects, listKnownWorktrees } = shared;
+  const { listKnownWorktrees } = shared;
   const ports = Layer.mergeAll(
     Layer.succeed(WalkthroughStore, stores.walkthroughs),
     Layer.succeed(WalkthroughModelReader, dependencies.walkthroughModels),
@@ -131,7 +127,6 @@ export function composeProjects(
     Layer.succeed(InventoryStore, inventory),
     Layer.succeed(WorktreePresenceStore, worktreePresence),
     Layer.succeed(Clock.Clock, clock),
-    Layer.succeed(ListRegisteredProjectsService, listRegisteredProjects),
     Layer.succeed(ListKnownWorktreesService, listKnownWorktrees),
     Layer.succeed(Lanes, lanes),
     Layer.succeed(LaneKeys, laneKeys),
@@ -153,7 +148,6 @@ export function composeProjects(
   );
   const services = Layer.mergeAll(
     SaveWalkthroughSettingsService.layer,
-    ReadProjectWalkthroughsService.layer,
     ListProjectWorktreesService.layer,
     DeleteWorktreeService.layer,
     UpdateProjectAvailabilityService.layer,

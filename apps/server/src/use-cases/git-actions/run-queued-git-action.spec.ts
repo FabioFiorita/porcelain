@@ -10,10 +10,7 @@ import {
   ReadChangeFingerprintsOptions,
 } from '@porcelain/changes/ports';
 import { admittedWrite } from '@porcelain/effects';
-import {
-  ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
-} from '@porcelain/changes/services';
+import { ReadChangeFingerprintsService } from '@porcelain/changes/services';
 import {
   GitActionReceiptStore,
   GitActionRunner,
@@ -233,7 +230,6 @@ const fixture = Effect.fn(function* (progress?: string) {
     FinishGitActionService.layer,
     InterruptGitActionService.layer,
     ReadGitActionReceiptService.layer,
-    ReadWorktreeStatusService.layer,
     ReadChangeFingerprintsService.layer,
     FindProjectService.layer,
   ).pipe(Layer.provideMerge(ports));

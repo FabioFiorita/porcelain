@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Context, Effect, Layer, Clock } from 'effect';
 import type { ghPullRequestReaderLayer } from '../adapters/reviews/gh-pull-request-reader.ts';
 import { gitProjectRepositoryReaderLayer } from '../adapters/projects/git-project-repository-reader.ts';
@@ -42,7 +43,6 @@ import {
 } from '@porcelain/projects/services';
 import { InventoryStore } from '@porcelain/projects/ports';
 import {
-  ReadWorktreeStatusService,
   ReadChangeFingerprintsService,
   ReadBranchChangesService,
 } from '@porcelain/changes/services';
@@ -132,7 +132,7 @@ export function composeReviews(
       InvalidateReviewedMarksService,
       shared.invalidateReviewedMarks,
     ),
-    Layer.succeed(ReadWorktreeStatusService, shared.readWorktreeStatus),
+    Layer.succeed(ChangeStatusReader, shared.changeStatusReader),
     Layer.succeed(ReadChangeFingerprintsService, shared.readChangeFingerprints),
     Layer.succeed(ReadBranchChangesService, shared.readBranchChanges),
   );

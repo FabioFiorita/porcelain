@@ -19,7 +19,7 @@ export class CheckLocalRequestService extends Context.Service<
       return {
         execute: Effect.fn('CheckLocalRequestService.execute')(function* (
           input: CheckLocalRequestInput,
-        ): Effect.fn.Return<CheckLocalRequestResult, never> {
+        ) {
           return yield* Effect.sync<CheckLocalRequestResult>(() => {
             return localRequest(input) ? { kind: 'local' } : { kind: 'remote' };
           });

@@ -21,10 +21,7 @@ export class SetPushTokenService extends Context.Service<
         execute: Effect.fn('SetPushTokenService.execute')(function* ({
           viewer,
           token,
-        }: SetPushTokenInput): Effect.fn.Return<
-          void,
-          DeviceViewerRequiredError
-        > {
+        }: SetPushTokenInput) {
           const device =
             viewer.kind === 'device'
               ? yield* devices.find({ deviceId: viewer.deviceId })

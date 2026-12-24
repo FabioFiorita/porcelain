@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { GitStatusReads } from '../../ports/git-status-reads.ts';
 import { type MissingEnvironmentIdentityError } from '@porcelain/access/errors';
 import { Context, Effect, Layer } from 'effect';
@@ -5,10 +6,6 @@ import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { type WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 import { type GitIoFailure } from '@porcelain/git/errors';
 import { ReadEnvironmentService } from '@porcelain/access/services';
-import {
-  ReadBranchDetailsService,
-  ReadWorktreeStatusService,
-} from '@porcelain/changes/services';
 import { type ReadGitStatusResponse } from '@porcelain/contracts/changes';
 import { type WorktreeParams } from '@porcelain/contracts/shared';
 
@@ -27,29 +24,25 @@ export class ReadGitStatusUseCase extends Context.Service<
     ReadGitStatusUseCase,
     Effect.gen(function* () {
       const accessCapability = yield* WorktreeAccess;
-      const readWorktreeStatusCapability = yield* ReadWorktreeStatusService;
-      const readBranchDetailsCapability = yield* ReadBranchDetailsService;
+      const statusReader = yield* ChangeStatusReader;
       const readEnvironmentCapability = yield* ReadEnvironmentService;
       const sharedReadsCapability = yield* GitStatusReads;
 
       return {
         execute: Effect.fn('ReadGitStatusUseCase.execute')(function* (
           input: WorktreeParams,
-        ): Effect.fn.Return<
-          ReadGitStatusResponse,
-          WorktreeAccessFailure | GitIoFailure | MissingEnvironmentIdentityError
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const { worktreeId } = input;
             return sharedReadsCapability.run(`status\0${worktreeId}`, () =>
               accessCapability.read(worktreeId, () =>
                 Effect.gen(function* () {
-                  const status = yield* readWorktreeStatusCapability.execute({
+                  const status = yield* statusReader.readStatus({
                     worktreeId,
                   });
-                  const details = yield* readBranchDetailsCapability.execute({
+                  const details = yield* statusReader.readBranchDetails({
                     worktreeId,
-                    branch: status.branch,
+                    branchName: status.branch?.name,
                     headOid: status.headOid,
                   });
                   return {

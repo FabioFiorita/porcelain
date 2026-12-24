@@ -1,6 +1,6 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Context, Effect, Layer } from 'effect';
 import type { GitIoFailure } from '@porcelain/git/errors';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
 import type {
   DraftCommentNotFoundError,
@@ -43,7 +43,7 @@ export class ChangeCommentUseCase extends Context.Service<
       const edit = yield* EditDraftCommentService;
       const events = yield* EventPublisher;
       const capabilities = {
-        status: yield* ReadWorktreeStatusService,
+        status: yield* ChangeStatusReader,
         texts: yield* ReadTextFileService,
         paths: yield* ListCommentedPathsService,
         list: yield* ListDraftCommentsService,
@@ -54,7 +54,7 @@ export class ChangeCommentUseCase extends Context.Service<
           const view = yield* access.reviews(worktreeId, 'write', () =>
             Effect.gen(function* () {
               if (input.kind === 'add') {
-                const status = yield* capabilities.status.execute({
+                const status = yield* capabilities.status.readStatus({
                   worktreeId,
                 });
                 yield* save.execute({

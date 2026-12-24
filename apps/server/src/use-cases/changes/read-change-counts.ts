@@ -1,6 +1,6 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { type MissingEnvironmentIdentityError } from '@porcelain/access/errors';
 import { ReadEnvironmentService } from '@porcelain/access/services';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import {
   type ReadChangeCountsQuery,
   type ReadChangeCountsResponse,
@@ -26,14 +26,12 @@ export class ReadChangeCountsUseCase extends Context.Service<
     ReadChangeCountsUseCase,
     Effect.gen(function* () {
       const accessCapability = yield* WorktreeAccess;
-      const readWorktreeStatusCapability = yield* ReadWorktreeStatusService;
+      const statusReader = yield* ChangeStatusReader;
       const readEnvironmentCapability = yield* ReadEnvironmentService;
 
       const count = (worktreeId: string) =>
         accessCapability
-          .read(worktreeId, () =>
-            readWorktreeStatusCapability.execute({ worktreeId }),
-          )
+          .read(worktreeId, () => statusReader.readStatus({ worktreeId }))
           .pipe(
             Effect.map((status) => ({
               worktreeId,
@@ -47,10 +45,7 @@ export class ReadChangeCountsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadChangeCountsUseCase.execute')(function* (
           input: ReadChangeCountsQuery,
-        ): Effect.fn.Return<
-          ReadChangeCountsResponse,
-          MissingEnvironmentIdentityError
-        > {
+        ) {
           const { environmentId } = yield* readEnvironmentCapability.execute();
           const counts = yield* Effect.forEach(
             new Set(input.worktreeIds),

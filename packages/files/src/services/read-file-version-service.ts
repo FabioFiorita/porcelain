@@ -32,7 +32,7 @@ export class ReadFileVersionService extends Context.Service<
       return {
         execute: Effect.fn('ReadFileVersionService.execute')(function* (
           input: ReadFileVersionInput,
-        ): Effect.fn.Return<FileVersion, ReadFileVersionFailure, WorktreeRead> {
+        ) {
           const { worktreeId, path, objectId } = input;
           const stored = yield* storedFileReaderCapability.readText({
             worktreeId,

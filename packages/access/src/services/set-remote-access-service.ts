@@ -87,18 +87,7 @@ export class SetRemoteAccessService extends Context.Service<
       return {
         execute: Effect.fn('SetRemoteAccessService.execute')(function* (
           input: WaysInEdit,
-        ): Effect.fn.Return<
-          WaysInSaved,
-          | WaysInPermissionRequiredError
-          | RemoteRouteInUseError
-          | WaysInChangedError
-          | InvalidTunnelHostnameError
-          | MissingTunnelHostnameError
-          | InvalidTailnetHostnameError
-          | MissingTailnetHostnameError
-          | NoLocalNetworkError
-          | UnidentifiedLocalNetworkError
-        > {
+        ) {
           if (changesRoute(input.change, protectedRoute(input.caller)))
             return yield* Effect.fail(new RemoteRouteInUseError());
           const here = localNetwork(

@@ -32,10 +32,7 @@ export class IssueLiveTicketUseCase extends Context.Service<
       return {
         execute: Effect.fn('IssueLiveTicketUseCase.execute')(function* (
           input: IssueLiveTicketRequest,
-        ): Effect.fn.Return<
-          IssueLiveTicketResponse,
-          DeviceViewerRequiredError | TooManyLiveTicketsError
-        > {
+        ) {
           return yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',

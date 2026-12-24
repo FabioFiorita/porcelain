@@ -31,10 +31,7 @@ export class ReadFileVersionUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadFileVersionUseCase.execute')(function* (
           input: WorktreeParams & ReadFileVersionQuery,
-        ): Effect.fn.Return<
-          ReadFileVersionResponse,
-          WorktreeAccessFailure | ReadFileVersionFailure
-        > {
+        ) {
           return yield* accessCapability.read(input.worktreeId, (worktree) =>
             readFileVersionCapability.execute({
               ...input,

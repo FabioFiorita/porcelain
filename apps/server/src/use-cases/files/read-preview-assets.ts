@@ -27,7 +27,7 @@ export class ReadPreviewAssetsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadPreviewAssetsUseCase.execute')(function* (
           input: WorktreeParams & ReadPreviewAssetsRequest,
-        ): Effect.fn.Return<ReadPreviewAssetsResult, WorktreeAccessFailure> {
+        ) {
           return yield* accessCapability.read(input.worktreeId, (worktree) =>
             readPreviewAssetsCapability.execute({
               ...input,

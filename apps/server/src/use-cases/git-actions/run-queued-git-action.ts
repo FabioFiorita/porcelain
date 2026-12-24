@@ -1,9 +1,7 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Cause, Context, Effect, Layer } from 'effect';
 import { FindProjectService } from '@porcelain/projects/services';
-import {
-  ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
-} from '@porcelain/changes/services';
+import { ReadChangeFingerprintsService } from '@porcelain/changes/services';
 import {
   type BeginGitActionInput,
   type GitActionOutcome,
@@ -45,7 +43,7 @@ export class RunQueuedGitActionUseCase extends Context.Service<
       const readQueued = yield* ReadQueuedGitActionService;
       const access = yield* WorktreeAccess;
       const remoteChecks = yield* RemoteCheckSchedule;
-      const readStatus = yield* ReadWorktreeStatusService;
+      const statusReader = yield* ChangeStatusReader;
       const readFingerprints = yield* ReadChangeFingerprintsService;
       const runAction = yield* RunGitActionService;
       const beginAction = yield* BeginGitActionService;
@@ -139,7 +137,7 @@ export class RunQueuedGitActionUseCase extends Context.Service<
                         const status =
                           run.target.kind === 'unchecked'
                             ? undefined
-                            : yield* readStatus.execute({
+                            : yield* statusReader.readStatus({
                                 worktreeId: run.worktreeId,
                               });
                         const changes =

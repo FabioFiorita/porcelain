@@ -27,7 +27,7 @@ export class RevokeDeviceService extends Context.Service<
       return {
         execute: Effect.fn('RevokeDeviceService.execute')(function* (
           input: RevokeDeviceInput,
-        ): Effect.fn.Return<RevokeDeviceResult, never> {
+        ) {
           const device = yield* devices.find({ deviceId: input.id });
           if (!device || deviceRevoked(device)) return { kind: 'not-revoked' };
           const revokedAt = DateTime.formatIso(

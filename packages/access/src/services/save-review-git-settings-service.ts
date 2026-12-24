@@ -32,10 +32,7 @@ export class SaveReviewGitSettingsService extends Context.Service<
       return {
         execute: Effect.fn('SaveReviewGitSettingsService.execute')(function* (
           input: SaveReviewGitSettingsInput,
-        ): Effect.fn.Return<
-          ReviewGitSettingsSnapshot,
-          ReviewGitSettingsTrustRequiredError
-        > {
+        ) {
           const { viewer } = input;
           if (
             viewer.kind === 'device' &&

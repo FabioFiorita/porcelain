@@ -10,7 +10,6 @@ import { CommitToolMissingError } from '../errors/commit-tool-missing-error.ts';
 import { UnsupportedCommitModelError } from '../errors/unsupported-commit-model-error.ts';
 import type {
   CommitDraftGeneration,
-  CommitGroup,
   GenerateCommitDraftInput,
   GenerateCommitDraftResult,
 } from '../models/commit-draft.ts';
@@ -38,17 +37,7 @@ export class GenerateCommitDraftService extends Context.Service<
       const commitDraftSourceCapability = yield* CommitDraftSource;
       const optionsCapability = yield* GenerateCommitDraftOptions;
       const operationDrafted = Effect.fn('GenerateCommitDraftService.drafted')(
-        function* (
-          generation: CommitDraftGeneration,
-        ): Effect.fn.Return<
-          CommitGroup[],
-          | CommitGroupsMismatchError
-          | UnsupportedCommitModelError
-          | CommitToolMissingError
-          | CommitToolFailedError
-          | CommitGenerationFailedError,
-          never
-        > {
+        function* (generation: CommitDraftGeneration) {
           switch (generation.kind) {
             case 'drafted':
               return generation.groups;
@@ -66,15 +55,7 @@ export class GenerateCommitDraftService extends Context.Service<
       return {
         execute: Effect.fn('GenerateCommitDraftService.execute')(function* (
           input: GenerateCommitDraftInput,
-        ): Effect.fn.Return<
-          GenerateCommitDraftResult,
-          | CommitGroupsMismatchError
-          | UnsupportedCommitModelError
-          | CommitToolMissingError
-          | CommitToolFailedError
-          | CommitGenerationFailedError,
-          never
-        > {
+        ) {
           if (
             input.profileModels
               ? !input.profileModels.some((model) => model.id === input.model)

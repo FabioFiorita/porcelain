@@ -21,7 +21,7 @@ export class ListFilePreferencesService extends Context.Service<
       return {
         execute: Effect.fn('ListFilePreferencesService.execute')(function* (
           input: ListFilePreferencesInput,
-        ): Effect.fn.Return<ListFilePreferencesResult, never> {
+        ) {
           return {
             preferences: yield* filePreferenceCapability.list({
               projectId: input.projectId,

@@ -21,7 +21,7 @@ export class RemoveProjectService extends Context.Service<
       return {
         execute: Effect.fn('RemoveProjectService.execute')(function* (
           input: RemoveProjectInput,
-        ): Effect.fn.Return<RemoveProjectResult, never> {
+        ) {
           const { projectId } = input;
           if (!(yield* inventoryCapability.find({ projectId })))
             return { deleted: false };

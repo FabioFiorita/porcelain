@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import {
   WalkthroughModelReader,
   WalkthroughStore,
@@ -25,7 +26,6 @@ import { WorktreeAccess } from '../runtime/worktree-access.ts';
 import { gitActionsRoutes } from '../http/routes/git-actions/git-actions-api.ts';
 import {
   ConfirmDiffObservationService,
-  ReadWorktreeStatusService,
   ReadChangeFingerprintsService,
 } from '@porcelain/changes/services';
 import {
@@ -45,7 +45,6 @@ import {
   FinishGitActionService,
   GenerateCommitDraftService,
   InterruptGitActionService,
-  ListCommitModelsService,
   ReadGitActionReceiptService,
   ReadQueuedGitActionService,
   RecordGitActionProgressService,
@@ -101,7 +100,7 @@ export function composeGitActions(
     Layer.succeed(WorktreeConsistencyProbe, shared.confirmWorktree),
     Layer.succeed(Lanes, lanes),
     Layer.succeed(LaneKeys, laneKeys),
-    Layer.succeed(ReadWorktreeStatusService, shared.readWorktreeStatus),
+    Layer.succeed(ChangeStatusReader, shared.changeStatusReader),
     Layer.succeed(ReadChangeFingerprintsService, shared.readChangeFingerprints),
     gitGitActionRunnerLayer(shared.worktreeAccess, context.settings.limits.git),
     Layer.succeed(RecordGitActionProgressOptions, limits.progress),
@@ -147,7 +146,6 @@ export function composeGitActions(
     InterruptGitActionService.layer,
     ReadGitActionReceiptService.layer,
     ReadQueuedGitActionService.layer,
-    ListCommitModelsService.layer,
     ConfirmDiffObservationService.layer,
     CaptureCommitDraftService.layer,
     GenerateCommitDraftService.layer,

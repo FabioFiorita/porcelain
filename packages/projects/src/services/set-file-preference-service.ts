@@ -26,7 +26,7 @@ export class SetFilePreferenceService extends Context.Service<
       return {
         execute: Effect.fn('SetFilePreferenceService.execute')(function* (
           input: SetFilePreferenceInput,
-        ): Effect.fn.Return<SetFilePreferenceResult, FilePreferenceLimitError> {
+        ) {
           const { projectId, path } = input;
           const existing = yield* filePreferenceCapability.find({
             projectId,

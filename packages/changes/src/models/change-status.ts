@@ -1,6 +1,6 @@
 import type { ChangeComparison } from '@porcelain/kernel/models';
 
-export type BranchStatus = {
+type BranchStatus = {
   name: string | undefined;
   upstream: string | undefined;
   ahead: number;

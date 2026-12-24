@@ -24,7 +24,7 @@ export class IdentifyRequestClientService extends Context.Service<
       return {
         execute: Effect.fn('IdentifyRequestClientService.execute')(function* (
           input: IdentifyRequestClientInput,
-        ): Effect.fn.Return<RequestClient, never> {
+        ) {
           const routes = routeStates.read();
           return requestClient(
             input,
