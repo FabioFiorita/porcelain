@@ -5,7 +5,7 @@ import {
   WorkspaceFramePending,
   comparesBranch,
   firstDocumentTitleOwner,
-  heldLongEnough,
+  waitedLong,
   type FirstDocument,
   type ReviewWorkspaceProps,
 } from '@/features/workspace/index';
@@ -18,7 +18,7 @@ import {
 import { SettledWorktree, WorktreeReads } from './worktree-reads';
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { useDeferredValue, useState } from 'react';
-import { PREVIOUS_WORKTREE_MS } from '@/config/limits';
+import { LONG_WAIT_MS } from '@/config/limits';
 import { cn } from '@/shared/lib/utils';
 
 type Props = Omit<
@@ -31,7 +31,7 @@ const reviewOwner = ({ context, worktree }: Props) =>
 
 export function WorkspaceReview(next: Props) {
   const [first] = useState(reviewOwner(next));
-  const overdue = useAtomValue(heldLongEnough(reviewOwner(next)));
+  const overdue = useAtomValue(waitedLong(reviewOwner(next)));
   const previous = useDeferredValue(next);
   const leaving = reviewOwner(previous) !== reviewOwner(next);
   const props = leaving ? previous : next;
@@ -65,6 +65,7 @@ export function WorkspaceReview(next: Props) {
           connection={props.context.connection}
           scope={{ projectId: props.projectId, worktreeId: props.worktree.id }}
           documentKey={reviewOwner(props)}
+          ready={reviewOwner(props) === first}
         >
           {!overdue && reviewOwner(props) !== first && (
             <SettledWorktree
@@ -79,7 +80,7 @@ export function WorkspaceReview(next: Props) {
       {leaving && (
         <div
           className="pending-shape absolute inset-0 z-10 flex bg-frame"
-          style={{ animationDelay: `${PREVIOUS_WORKTREE_MS}ms` }}
+          style={{ animationDelay: `${LONG_WAIT_MS}ms` }}
         >
           {pending}
         </div>

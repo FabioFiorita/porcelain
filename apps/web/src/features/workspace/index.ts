@@ -12,10 +12,12 @@ export { CheckResultIcon } from './views/pull-request-parts';
 export {
   firstDocumentTitle,
   firstDocumentTitleOwner,
-  heldLongEnough,
   pullRequestCheckFocus,
   useWalkthroughReading,
+  waitedLong,
 } from './store';
+
+export { Loading } from './views/loading';
 
 export { ReviewBoundary } from './views/review-boundary';
 

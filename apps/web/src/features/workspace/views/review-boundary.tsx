@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { Loading } from '@/shared/views/loading';
+import { Loading } from './loading';
 import { StateFailure, StateNotice } from '@/shared/views/state-notice';
 import { readFailureMessage } from '@porcelain/client/changes/rules';
 import { documentSubject, parseEntry } from '../rules/documents';

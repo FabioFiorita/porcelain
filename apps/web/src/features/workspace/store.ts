@@ -4,7 +4,7 @@ import type { CodeViewLineSelection } from '@pierre/diffs';
 import { atomRegistry } from '@/shared/store';
 import {
   DIFF_WINDOW_FILES,
-  PREVIOUS_WORKTREE_MS,
+  LONG_WAIT_MS,
   READ_AHEAD_INTENT_MS,
 } from '@/config/limits';
 import {
@@ -345,9 +345,10 @@ export const pullRequestConversationPlace = Atom.family((_document: string) =>
   Atom.make<number | null>(null).pipe(Atom.keepAlive),
 );
 
-export const heldLongEnough = Atom.family((_owner: string) =>
+export const waitedLong = Atom.family((owner: string) =>
   Atom.make((get) => {
-    const timer = setTimeout(() => get.setSelf(true), PREVIOUS_WORKTREE_MS);
+    if (owner === '') return false;
+    const timer = setTimeout(() => get.setSelf(true), LONG_WAIT_MS);
     get.addFinalizer(() => clearTimeout(timer));
     return false;
   }).pipe(Atom.setIdleTTL(0)),

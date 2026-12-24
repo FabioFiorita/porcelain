@@ -3,6 +3,7 @@ import type { ReviewCode as ReviewCodeFiles } from '@porcelain/client/walkthroug
 import {
   BranchDocument,
   FoldButton,
+  Loading,
   PendingFiles,
   PlainChangesDocument,
   type ComparedBranch,
@@ -11,7 +12,6 @@ import {
 } from '@/features/workspace/index';
 import { DIFF_WINDOW_FILES } from '@/config/limits';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loading } from '@/shared/views/loading';
 
 type CodeScope = 'branch' | 'uncommitted';
 

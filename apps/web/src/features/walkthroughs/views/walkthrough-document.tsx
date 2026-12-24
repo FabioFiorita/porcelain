@@ -20,9 +20,9 @@ import {
 } from '@porcelain/client/walkthroughs/rules';
 import {
   CODE_GUTTERS,
-  heldLongEnough,
   NoChanges,
   ReviewPending,
+  waitedLong,
   type ComparedBranch,
   type DocumentProps,
 } from '@/features/workspace/index';
@@ -282,9 +282,7 @@ function useReviewCode(
       hidden,
     ),
   );
-  const overdue = useAtomValue(
-    heldLongEnough(`branch:${props.scope.worktreeId}`),
-  );
+  const overdue = useAtomValue(waitedLong(`branch:${props.scope.worktreeId}`));
   const branch = Option.getOrUndefined(AsyncResult.value(result));
   const sections = reviewCodeSections({
     content,
