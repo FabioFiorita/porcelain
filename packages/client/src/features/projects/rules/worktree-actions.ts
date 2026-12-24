@@ -36,6 +36,8 @@ export const worktreeCleanupFields = [
   { key: 'deleteLocalBranch', label: archiveSettings[1].label },
   { key: 'deleteRemoteBranch', label: archiveSettings[2].label },
 ] as const;
+export const WORKTREE_CLEANUP_INTRODUCTION =
+  'Choose what to delete this time. Your saved settings won’t change. If you delete the worktree, its Walkthroughs and comments are deleted from Porcelain 30 days later.';
 export function worktreeCleanupOptions(
   settings: ReviewGitSettings,
   detached: boolean,
