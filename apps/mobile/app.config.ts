@@ -168,6 +168,7 @@ const notificationTapsWhileLoading = `
 const withNotificationTapsWhileLoading: ConfigPlugin = (app) =>
   withMainActivity(app, (android) => {
     const { contents } = android.modResults;
+    if (contents.includes(notificationTapsWhileLoading)) return android;
     if (!beforeMainComponentName.test(contents))
       throw new Error(
         'Expo changed MainActivity, so app.config.ts must find another place for the notification taps that arrive while the app is loading.',
