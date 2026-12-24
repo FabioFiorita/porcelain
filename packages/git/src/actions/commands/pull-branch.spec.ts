@@ -76,7 +76,6 @@ const preparation = (
   preview: {
     headOid: git(clone, 'rev-parse', 'HEAD'),
     branch: git(clone, 'symbolic-ref', 'HEAD'),
-    staged: false,
     trackedChanges: false,
     untrackedCount: 0,
     inProgress: null,
