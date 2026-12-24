@@ -1,6 +1,7 @@
 import { walkthroughCodeScopes } from '@porcelain/client/walkthroughs/rules';
 import type { ReviewComparison } from '../../../shared/rules/review-comparison';
 import {
+  changeNote,
   comparisonNote,
   counted,
   diffSelection,
@@ -34,11 +35,7 @@ export function changeEntries(snapshot: ReviewSnapshot): ChangeEntry[] {
     return snapshot.answer.files.map((file) => ({
       key: commitPaths(file).join('\0'),
       path: commitPath(file),
-      details: [
-        file.status === 'renamed'
-          ? `renamed from ${file.oldPath ?? ''}`
-          : file.status,
-      ],
+      details: [changeNote(file.status, file.oldPath)],
       scope: undefined,
       read: base
         ? { kind: 'branch', paths: commitPaths(file) }

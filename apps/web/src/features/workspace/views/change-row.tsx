@@ -15,10 +15,13 @@ import { cn } from '@/shared/lib/utils';
 import { copyText } from '@/shared/workspace/copy';
 import { FileTreeIcon } from '@/features/files/index';
 import type { DocumentRef, OpenDocument } from '../rules/documents';
-import { basename, type ReviewStatus } from '@porcelain/client/changes/rules';
 import {
+  basename,
+  changeNote,
+  earlierName,
   reviewSidebarActions,
   type ReviewSidebarAction,
+  type ReviewStatus,
 } from '@porcelain/client/changes/rules';
 import { SidebarActionMenu } from './sidebar-action-menu';
 
@@ -32,8 +35,9 @@ export const ROW =
 
 export function ChangeRow({
   path,
+  folder,
+  oldPath,
   document,
-  note,
   scopes,
   changeStatus,
   reviewStatus,
@@ -53,7 +57,8 @@ export function ChangeRow({
 }: ChangeRowExtra & {
   path: string;
   document: DocumentRef;
-  note: string | undefined;
+  folder: string | undefined;
+  oldPath: string | undefined;
   scopes: readonly string[];
   changeStatus: ChangeStatus | undefined;
   reviewStatus: ReviewStatus | undefined;
@@ -69,7 +74,9 @@ export function ChangeRow({
   commentCount?: number | undefined;
   onComment?: (composing: boolean) => void;
 }) {
-  const label = `${basename(path)}${scopes.length > 0 ? ` · ${scopes.join(' + ')}` : ''}`;
+  const earlier = oldPath ? earlierName(oldPath, path) : undefined;
+  const place = folder ? `in ${folder}` : undefined;
+  const label = `${basename(path)}${place ? ` ${place}` : ''}${scopes.length > 0 ? ` · ${scopes.join(' + ')}` : ''}${earlier ? `, ${earlier}` : ''}`;
   const act = (id: ReviewSidebarAction['id']) => {
     switch (id) {
       case 'review':
@@ -129,7 +136,7 @@ export function ChangeRow({
             aria-label={label}
             aria-description={changeDescription(changeStatus, reviewStatus)}
             title={
-              note === null || note === undefined ? path : `${path}\n${note}`
+              oldPath ? `${path}\n${changeNote('renamed', oldPath)}` : path
             }
             className={cn(
               ROW,
@@ -147,7 +154,18 @@ export function ChangeRow({
               tick={tick}
             />
             <FileTreeIcon path={path} className="size-3.5 shrink-0" />
-            <TruncatedText className="min-w-0 flex-1" text={basename(path)} />
+            <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+              <TruncatedText className="min-w-0" text={basename(path)} />
+              {[place, earlier]
+                .filter((detail) => detail !== undefined)
+                .map((detail) => (
+                  <TruncatedText
+                    key={detail}
+                    className="min-w-0 shrink-[3] text-2xs"
+                    text={detail}
+                  />
+                ))}
+            </span>
             {trailing}
           </button>
           {commentCount > 0 && (

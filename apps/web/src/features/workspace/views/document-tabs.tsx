@@ -60,7 +60,7 @@ import {
   REVIEW_TAB,
   type DocumentIds,
 } from '../rules/tab-strip';
-import { basename } from '@porcelain/client/changes/rules';
+import { basename, sameNameFolders } from '@porcelain/client/changes/rules';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import {
   Tooltip,
@@ -78,6 +78,11 @@ function revealTab(tab: HTMLElement | null) {
       ? chip.left - frame.left
       : Math.max(0, chip.right - frame.right);
   viewport.scrollBy({ left });
+}
+
+function tabPath(key: string) {
+  const ref = parseEntry(key);
+  return ref && 'path' in ref ? [ref.path] : [];
 }
 
 function describeTab(key: string) {
@@ -208,6 +213,7 @@ export function DocumentTabs({
     focusedTab !== null && tabs.includes(focusedTab.key)
       ? focusedTab.key
       : (active ?? tabs[0]);
+  const folders = sameNameFolders(tabs.flatMap(tabPath));
   const moveTabFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
       (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
@@ -318,6 +324,7 @@ export function DocumentTabs({
                   const document = parseEntry(key);
                   const tabProps = {
                     tabKey: key,
+                    folder: folders.get(tabPath(key)[0] ?? ''),
                     ids: ids(key),
                     active: key === active,
                     tabStop: key === tabStop,
@@ -442,6 +449,7 @@ export function DocumentTabs({
 
 function DocumentTab({
   tabKey,
+  folder,
   commitSubject,
   ids,
   active,
@@ -460,6 +468,7 @@ function DocumentTab({
   onClosePane,
 }: TabActions & {
   tabKey: string;
+  folder?: string | undefined;
   ids: DocumentIds;
   commitSubject?: string | undefined;
   active: boolean;
@@ -587,6 +596,9 @@ function DocumentTab({
             </ContextMenuTrigger>
           )}
         >
+          {folder && (
+            <span className="font-normal text-muted-foreground">{folder}/</span>
+          )}
           {tabTitle}
         </TruncatedText>
         <ContextMenuContent finalFocus={movingFocus ? 'none' : 'trigger'}>

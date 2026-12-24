@@ -25,6 +25,7 @@ import type { DocumentInteraction, OpenDocument } from '../rules/documents';
 import {
   counted,
   basename,
+  changeNote,
   type BranchChangeItem,
   type DiffContent,
   mergeBranchChanges,
@@ -534,11 +535,12 @@ function BranchHeader({
               {!single && (
                 <TruncatedText
                   className="font-mono font-medium"
+                  cut="start"
                   text={item.path}
                 />
               )}
-              <span className="shrink-0 text-muted-foreground">
-                {item.status}{' '}
+              <span className="min-w-0 wrap-anywhere text-muted-foreground">
+                {changeNote(item.status, item.oldPath)}{' '}
                 {(patchOf(item) !== undefined || failed) && (
                   <span className="pl-2">
                     {diffUnavailableReason(item, patchOf(item), failed) ??

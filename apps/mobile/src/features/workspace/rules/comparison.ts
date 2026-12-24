@@ -2,6 +2,8 @@ import type { ReadBranchChangesResponse } from '@porcelain/contracts/changes';
 import {
   branchChangedFile,
   branchReviewRange,
+  changeNote,
+  comparisonNote,
   groupChangedFiles,
   supportingSection,
   worktreeChangedFile,
@@ -15,6 +17,7 @@ import {
   mergeReviewChanges,
   type ReviewStatus,
   comparisonScope,
+  renamedFrom,
 } from '@porcelain/client/changes/rules';
 import {
   branchChangeMarks,
@@ -77,17 +80,19 @@ export function reviewFiles(
         ...file,
         ...worktreeChangedFile(file),
         note: file.comparisons
-          .map((change) =>
-            change.scope === 'unmerged'
-              ? `Conflict: ${change.conflict}`
-              : comparisonScope(change),
-          )
+          .map((change) => {
+            if (change.scope === 'unmerged')
+              return `Conflict: ${change.conflict}`;
+            return renamedFrom([change])
+              ? comparisonNote(change)
+              : comparisonScope(change);
+          })
           .join(' · '),
       }))
     : mergeBranchChanges(snapshot.answer.files, marks).map((file) => ({
         ...file,
         ...branchChangedFile(file),
-        note: file.status,
+        note: changeNote(file.status, file.oldPath),
       }));
 }
 

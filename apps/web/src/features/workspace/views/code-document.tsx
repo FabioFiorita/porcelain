@@ -891,13 +891,14 @@ function CodeSurface({
             const actions = !paneFile && first ? headerActions : null;
             const leading = item.id === entries[0]?.id ? headerLeading : null;
             const stale = entry.review?.stale ? (
-              <span className="rounded-md bg-graph-4/15 px-1.5 py-0.5 font-sans text-2xs text-graph-4">
-                Changed since reviewed
-              </span>
+              <TruncatedText
+                className="rounded-md bg-graph-4/15 px-1.5 py-0.5 font-sans text-2xs text-graph-4"
+                text="Changed since reviewed"
+              />
             ) : null;
             if (column)
               return (
-                <span className="flex items-center gap-1.5">
+                <span className="flex min-w-0 items-center gap-1.5">
                   {stale}
                   <ChangeCounts counts={entryLineCounts(entry)} />
                 </span>
