@@ -379,9 +379,7 @@ test('keeps a failed automatic PR handled across repeated startup polls and late
   await fixture.restart();
   await fixture.waitForWriter();
   await expect
-    .poll(async () => (await fixture.read()).walkthrough?.state.status, {
-      timeout: 10000,
-    })
+    .poll(async () => (await fixture.read()).walkthrough?.state.status)
     .toBe('failed');
   const before = await fixture.read();
   await fixture.restart();
