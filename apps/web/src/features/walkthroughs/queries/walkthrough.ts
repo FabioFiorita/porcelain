@@ -1,4 +1,5 @@
-import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
+import { useAtomMount, useAtomRefresh, useAtomValue } from '@effect/atom-react';
+import { useLocation } from '@tanstack/react-router';
 import { Option } from 'effect';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import {
@@ -6,6 +7,7 @@ import {
   readingOf,
   readWalkthrough,
   readWalkthroughAsset,
+  viewWalkthrough,
   walkthroughActivity,
 } from '@porcelain/client/walkthroughs';
 import {
@@ -14,6 +16,7 @@ import {
   worktreeOpening,
   type WorktreeOpening,
 } from '@porcelain/client/walkthroughs/rules';
+import { pageActivity } from '@/features/workspace/index';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 
@@ -42,6 +45,26 @@ export function useWalkthrough(scope: ReviewScope, context: ConnectionContext) {
     phase: read ? walkthroughPhase(read) : undefined,
     refresh: useAtomRefresh(atom),
   };
+}
+
+const notInView = Atom.make(undefined);
+
+export function useWalkthroughInView(
+  scope: ReviewScope,
+  context: ConnectionContext,
+  hidden: boolean,
+) {
+  const covered = useLocation({
+    select: ({ pathname }) => pathname.startsWith('/settings'),
+  });
+  useAtomMount(
+    hidden || covered
+      ? notInView
+      : viewWalkthrough({
+          ...worktreeSelection(scope, context),
+          activity: pageActivity,
+        }),
+  );
 }
 
 export function useWalkthroughActivity(

@@ -21,6 +21,7 @@ export type {
   GitActionOutcome,
 } from './git-action-outcome.ts';
 export type { GitActionExpectation } from './git-action-expectation.ts';
+export type { RemoteCheck } from './remote-check.ts';
 export type { GitActionIntent } from './git-action-intent.ts';
 export type {
   GitActionReceipt,

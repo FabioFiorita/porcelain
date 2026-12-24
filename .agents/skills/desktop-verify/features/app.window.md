@@ -6,6 +6,8 @@ selectors:
   - desktop-fullscreen
 tests:
   - apps/desktop/spec/e2e/window.e2e.ts
+  - apps/desktop/src/rules/window-bounds.spec.ts
+  - apps/desktop/src/rules/page-crash.spec.ts
 api:
   - GET /api/live
 ---
@@ -19,6 +21,7 @@ The desktop app's window and the private server behind it. Loopback trust bounda
 - resize, move, maximize or enter full screen with the traffic lights or View › Toggle Full Screen
 - close the window with ⇧⌘W or the red button, reopen it from the Dock
 - quit with ⌘Q
+- right-click text, a link or an image in the window
 
 ## Driving it with Electron
 
@@ -36,7 +39,13 @@ To check Quit with a draft, edit a file and request Quit while its text is unsav
 
 With an unsaved draft, close the window. Choose Keep editing or press Escape and confirm the draft is still open. Choose Close without saving on a second close and verify the file on disk retains its saved content.
 
-Automated coverage: `window.e2e.ts`.
+If the page's process stops, the window loads it again at the same address; edits that were not saved are gone, so Quit does not ask about them. The third stop within a minute asks to Reload or Quit. Call `webContents.forcefullyCrashRenderer()` through `electron.evaluate` to check it, and find `the page stopped` in `server.log`. If the server stops, or does not start in time, the app offers Restart Porcelain and Quit. Replace `dialog.showMessageBoxSync` and `app.relaunch` before stopping the captured server PID, so no second app starts.
+
+A saved window that hangs over an edge, or lies across two displays, opens at the same size fully on the display that showed most of it. It opens at the default size only when no display shows any of it.
+
+Right-click a misspelled word while editing: suggestions and Add to Dictionary come first. A web link offers Copy Link and an image Copy Image. The menu is native, so a page screenshot does not show it.
+
+Automated coverage: `window.e2e.ts`, `window-bounds.spec.ts`, `page-crash.spec.ts`.
 
 ## Gotchas
 

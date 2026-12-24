@@ -7,6 +7,7 @@ export const reviewGitSettingsSchema = Schema.Struct({
   archiveDeleteWorktree: Schema.Boolean,
   archiveDeleteLocalBranch: Schema.Boolean,
   archiveDeleteRemoteBranch: Schema.Boolean,
+  checkRemote: Schema.optional(Schema.Boolean),
 });
 export type ReviewGitSettings = typeof reviewGitSettingsSchema.Type;
 

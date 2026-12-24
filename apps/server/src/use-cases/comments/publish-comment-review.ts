@@ -86,6 +86,7 @@ export class PublishCommentReviewUseCase extends Context.Service<
                       found.kind === 'available'
                         ? found.target
                         : { unavailable: found.reason },
+                    readOid: current.headOid,
                     comments: current.comments,
                     confirmed: input,
                   });

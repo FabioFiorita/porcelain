@@ -28,6 +28,9 @@ export type GitWriteOptions = {
   maxBytes?: number;
   input?: string;
   indexFile?: string;
+  timeoutMs?: number;
+  sshCommand?: string;
+  config?: readonly string[];
   onProgress?: (line: string) => void;
 };
 
@@ -138,9 +141,15 @@ function writeCommand(
 ) {
   return {
     command: 'git',
-    args: gitArguments('write', checkout, args, limits, {}),
-    env: gitEnvironment('write', options.indexFile),
+    args: gitArguments('write', checkout, args, limits, options),
+    env: {
+      ...gitEnvironment('write', options.indexFile),
+      ...(options.sshCommand === undefined
+        ? {}
+        : { GIT_SSH_COMMAND: options.sshCommand }),
+    },
     stdin: options.input,
+    timeoutMs: options.timeoutMs,
     maxBytes: options.maxBytes ?? limits.outputBytes,
     processGroup: limits.processGroup,
     onStderr: progress?.read,

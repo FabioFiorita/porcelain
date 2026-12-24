@@ -8,6 +8,7 @@ import {
   reviewForm,
   reviewFormFrom,
   reviewRequest,
+  reviewVerdicts,
   type DraftComment,
 } from './comments.ts';
 
@@ -65,6 +66,8 @@ describe('review preview', () => {
       baseRef: 'main',
       mergeBaseOid: 'b'.repeat(40),
     },
+    readOid: 'a'.repeat(40),
+    deciding: 'allowed' as 'allowed' | 'own-pull-request' | 'other-commit',
     inline: [
       {
         id: 'one',
@@ -104,13 +107,18 @@ describe('review preview', () => {
     const update = (change: (current: typeof form) => typeof form) => {
       form = change(form);
     };
-    reviewFormBinding([form, update], preview).edit('one')(' First! ');
-    reviewFormBinding([form, update], preview).setSummary('Looks good');
-    const bound = reviewFormBinding([form, update], preview);
+    reviewFormBinding([form, update], preview, 'comment').edit('one')(
+      ' First! ',
+    );
+    reviewFormBinding([form, update], preview, 'comment').setSummary(
+      'Looks good',
+    );
+    const bound = reviewFormBinding([form, update], preview, 'comment');
     expect(bound.body('one')).toBe(' First! ');
     expect(bound.request).toEqual({
       pullRequest: { owner: 'acme', repo: 'notes', number: 4 },
       comparison: preview.comparison,
+      verdict: 'comment',
       summary: 'Looks good',
       bodies: { one: 'First!', two: 'Second', three: 'Third' },
     });
@@ -121,14 +129,24 @@ describe('review preview', () => {
     const update = (change: (current: typeof form) => typeof form) => {
       form = change(form);
     };
-    expect(reviewFormBinding([form, update], preview).edited).toBe(false);
-    reviewFormBinding([form, update], preview).setSummary('  ');
-    expect(reviewFormBinding([form, update], preview).edited).toBe(false);
-    reviewFormBinding([form, update], preview).edit('two')('Second, again');
-    expect(reviewFormBinding([form, update], preview).edited).toBe(true);
-    reviewFormBinding([form, update], preview).edit('two')('Second');
-    reviewFormBinding([form, update], preview).setSummary('Ship it');
-    expect(reviewFormBinding([form, update], preview).edited).toBe(true);
+    expect(reviewFormBinding([form, update], preview, 'comment').edited).toBe(
+      false,
+    );
+    reviewFormBinding([form, update], preview, 'comment').setSummary('  ');
+    expect(reviewFormBinding([form, update], preview, 'comment').edited).toBe(
+      false,
+    );
+    reviewFormBinding([form, update], preview, 'comment').edit('two')(
+      'Second, again',
+    );
+    expect(reviewFormBinding([form, update], preview, 'comment').edited).toBe(
+      true,
+    );
+    reviewFormBinding([form, update], preview, 'comment').edit('two')('Second');
+    reviewFormBinding([form, update], preview, 'comment').setSummary('Ship it');
+    expect(reviewFormBinding([form, update], preview, 'comment').edited).toBe(
+      true,
+    );
   });
 
   it('restores what was typed when the review is previewed again', () => {
@@ -166,8 +184,42 @@ describe('review preview', () => {
         },
       ],
       preview,
+      'comment',
     ).edit('two')('  ');
-    expect(reviewRequest(form, preview)).toBeUndefined();
+    expect(reviewRequest(form, preview, 'comment')).toBeUndefined();
+  });
+
+  it('approves without words, and requests changes only with some', () => {
+    const bare = { ...preview, inline: [], general: [] };
+    const form = reviewForm(bare);
+    expect(reviewRequest(form, bare, 'approve')).toMatchObject({
+      verdict: 'approve',
+      bodies: {},
+    });
+    expect(reviewRequest(form, bare, 'comment')).toBeUndefined();
+    expect(reviewRequest(form, bare, 'request-changes')).toBeUndefined();
+    expect(
+      reviewRequest({ ...form, summary: 'Rename it' }, bare, 'request-changes'),
+    ).toMatchObject({ verdict: 'request-changes', summary: 'Rename it' });
+    expect(
+      reviewRequest(reviewForm(preview), preview, 'request-changes'),
+    ).toBeDefined();
+  });
+
+  it('offers only comments on your own pull request, and only for the commit read here', () => {
+    const offered = (deciding: typeof preview.deciding) =>
+      reviewVerdicts({ ...preview, deciding })
+        .filter((entry) => !entry.disabled)
+        .map((entry) => entry.verdict);
+    expect(offered('allowed')).toEqual([
+      'comment',
+      'approve',
+      'request-changes',
+    ]);
+    expect(offered('other-commit')).toEqual(['comment']);
+    expect(
+      reviewVerdicts({ ...preview, deciding: 'own-pull-request' }),
+    ).toHaveLength(1);
   });
 });
 

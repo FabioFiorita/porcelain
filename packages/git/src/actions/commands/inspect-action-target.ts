@@ -60,7 +60,7 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
     const trackingOid = remote
       ? yield* readOptionalActionOid(process, remote.trackingRef)
       : null;
-    if (remote && trackingOid !== expected.upstreamOid)
+    if (intent.action === 'push' && trackingOid !== expected.upstreamOid)
       return yield* new GitActionRejectedError({
         reason: 'CHANGED_SINCE_LOOKED',
       });

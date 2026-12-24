@@ -21,3 +21,11 @@ export { readWalkthroughPull, type WalkthroughPull } from './queries/pull.ts';
 export { walkthroughDraftBinding } from './commands/draft-binding.ts';
 export { walkthroughDraft } from './store/draft.ts';
 export { answerActivity, walkthroughActivity } from './store/activity.ts';
+export { viewWalkthrough } from './commands/view-walkthrough.ts';
+export { finishedWalkthrough } from './queries/standing.ts';
+export {
+  startedWalkthroughs,
+  walkthroughInView,
+  walkthroughViewKey,
+  type StartedWalkthrough,
+} from './store/started.ts';

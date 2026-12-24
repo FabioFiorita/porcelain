@@ -23,3 +23,7 @@ export function changedReviewGitSettings(
     settings: { ...current.settings, ...change },
   };
 }
+
+export function checksRemote(settings: ReviewGitSettingsSnapshot): boolean {
+  return settings.settings.checkRemote !== false;
+}

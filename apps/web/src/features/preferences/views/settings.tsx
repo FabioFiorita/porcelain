@@ -228,6 +228,13 @@ function ReviewGitSettingsForm({ connection }: { connection: Connection }) {
             ]}
             onChange={(pullStrategy) => save({ pullStrategy })}
           />
+          <SwitchItem
+            label="Look for new commits"
+            description="While a worktree is open, fetch its branch every five minutes. Never pulls, and never asks for a password."
+            checked={settings && settings.checkRemote !== false}
+            disabled={!editable}
+            onChange={(checkRemote) => save({ checkRemote })}
+          />
         </SettingsGroup>
       </SettingsSection>
       <WalkthroughSettings connection={connection} />

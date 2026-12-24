@@ -103,7 +103,7 @@ export function PullRequestDocument({
   checkout,
   onOpen,
 }: Props) {
-  const { pull, problem, reading, refresh } = usePullRequestPage(
+  const { pull, problem, reading, refresh, reviewable } = usePullRequestPage(
     context.connection,
     projectId,
     number,
@@ -197,6 +197,7 @@ export function PullRequestDocument({
           checkout={checkout}
           onBack={onBack}
           onFile={onFile}
+          reviewable={reviewable}
           problem={
             problem && (
               <ReadProblem
@@ -405,6 +406,7 @@ function PullRequestConversation({
   checkout,
   onBack,
   onFile,
+  reviewable,
   problem,
 }: {
   pull: PullRequest;
@@ -413,6 +415,7 @@ function PullRequestConversation({
   checkout: Props['checkout'];
   onBack: () => void;
   onFile: Props['onFile'];
+  reviewable: boolean;
   problem: ReactNode;
 }) {
   const conversation = pullRequestConversation(pull.timeline);
@@ -476,7 +479,10 @@ function PullRequestConversation({
         repository={pull.repository}
         reviewAction={
           checkout && (
-            <PublishReviewButton owner={{ scope: checkout, context }} />
+            <PublishReviewButton
+              owner={{ scope: checkout, context }}
+              reviewable={reviewable}
+            />
           )
         }
       />

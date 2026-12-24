@@ -554,55 +554,52 @@ export function createDemoTransport(): Transport {
     const drafts = () =>
       comments.filter((comment) => comment.publication.status === 'draft');
     if (path === `${commentsPath}/review` && method === 'GET')
-      return json(
-        reviewPreviewResponseSchema,
-        drafts().length === 0
-          ? { kind: 'unavailable', reason: 'no-comments' }
-          : {
-              kind: 'available',
-              pullRequest: {
-                ...demoPullRequestIdentity,
-                url: demoPullRequestUrl,
-                title: 'A warmer welcome for every visitor',
-              },
-              comparison: {
-                headOid: demoHead,
-                baseRef: 'main',
-                mergeBaseOid: demoBase,
-              },
-              inline: drafts().flatMap((comment) =>
-                comment.anchor.kind === 'lines'
-                  ? [
-                      {
-                        id: comment.id,
-                        path: comment.anchor.path,
-                        side:
-                          comment.anchor.side === 'additions'
-                            ? ('RIGHT' as const)
-                            : ('LEFT' as const),
-                        ...(comment.anchor.start === comment.anchor.end
-                          ? {}
-                          : { startLine: comment.anchor.start }),
-                        line: comment.anchor.end,
-                        body: comment.text,
-                      },
-                    ]
-                  : [],
-              ),
-              general: drafts().flatMap((comment) =>
-                comment.anchor.kind === 'lines'
-                  ? []
-                  : [
-                      {
-                        id: comment.id,
-                        location: anchorLabel(comment.anchor),
-                        reason: comment.anchor.kind,
-                        body: comment.text,
-                      },
-                    ],
-              ),
-            },
-      );
+      return json(reviewPreviewResponseSchema, {
+        kind: 'available',
+        pullRequest: {
+          ...demoPullRequestIdentity,
+          url: demoPullRequestUrl,
+          title: 'A warmer welcome for every visitor',
+        },
+        comparison: {
+          headOid: demoHead,
+          baseRef: 'main',
+          mergeBaseOid: demoBase,
+        },
+        readOid: demoHead,
+        deciding: 'allowed',
+        inline: drafts().flatMap((comment) =>
+          comment.anchor.kind === 'lines'
+            ? [
+                {
+                  id: comment.id,
+                  path: comment.anchor.path,
+                  side:
+                    comment.anchor.side === 'additions'
+                      ? ('RIGHT' as const)
+                      : ('LEFT' as const),
+                  ...(comment.anchor.start === comment.anchor.end
+                    ? {}
+                    : { startLine: comment.anchor.start }),
+                  line: comment.anchor.end,
+                  body: comment.text,
+                },
+              ]
+            : [],
+        ),
+        general: drafts().flatMap((comment) =>
+          comment.anchor.kind === 'lines'
+            ? []
+            : [
+                {
+                  id: comment.id,
+                  location: anchorLabel(comment.anchor),
+                  reason: comment.anchor.kind,
+                  body: comment.text,
+                },
+              ],
+        ),
+      });
     if (path === `${commentsPath}/review` && method === 'POST') {
       const { bodies } = Schema.decodeUnknownSync(publishReviewRequestSchema)(
         body,

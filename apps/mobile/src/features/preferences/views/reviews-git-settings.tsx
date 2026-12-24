@@ -69,16 +69,27 @@ function ComputerReviewGitSettings({
       </Box>
       <Box>
         <GroupHeader variant="section" label="Git" />
-        <PreferenceChoice
-          label="Pull strategy"
-          value={settings?.pullStrategy}
-          options={[
-            { value: 'merge', label: 'Merge', id: 'pull-merge' },
-            { value: 'rebase', label: 'Rebase', id: 'pull-rebase' },
-          ]}
-          disabled={disabled}
-          onChange={(pullStrategy) => save({ pullStrategy })}
-        />
+        <Box gap={3}>
+          <PreferenceChoice
+            label="Pull strategy"
+            value={settings?.pullStrategy}
+            options={[
+              { value: 'merge', label: 'Merge', id: 'pull-merge' },
+              { value: 'rebase', label: 'Rebase', id: 'pull-rebase' },
+            ]}
+            disabled={disabled}
+            onChange={(pullStrategy) => save({ pullStrategy })}
+          />
+          <CardRows>
+            <PreferenceSwitch
+              label="Look for new commits"
+              description="While a worktree is open, fetch its branch every five minutes. Never pulls, and never asks for a password."
+              checked={settings !== undefined && settings.checkRemote !== false}
+              disabled={disabled}
+              onChange={(checkRemote) => save({ checkRemote })}
+            />
+          </CardRows>
+        </Box>
       </Box>
       <Text variant="caption" tone="muted">
         Saved on the computer, for every device connected to it. Archive and

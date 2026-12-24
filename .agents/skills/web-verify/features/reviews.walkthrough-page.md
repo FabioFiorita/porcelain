@@ -76,6 +76,12 @@ A successfully loaded list supplies the open PR for the current branch, matched 
 
 The stages, bar and "Writing log" show only while a run is written or after it fails. "Walkthrough stages" is a progress bar with named stages; it counts stages, not estimated time. Reload while the fake is held: the same stage and events remain. A failed update keeps the saved content, the failed attempt's log and "Try again".
 
+### Labels in the sidebar
+
+A worktree's sidebar row says where its Walkthrough stands, left of the age: "Writing"; then "New" until it is opened, or "Failed" until the failure is seen; then "1 call" or "2 calls" while decisions are open; then nothing. The row's accessible name carries "Writing walkthrough", "New walkthrough", "Walkthrough failed" or "1 call to make". The server keeps what was opened, so a second browser shows the same label; Walkthroughs from before this record count as opened. Opening one on the phone does not clear "New".
+
+Hold the fake writer, press "Write walkthrough", choose another worktree, then release the fake. Expect the notice "Walkthrough ready" with the branch and "Open", and "New" on the row. "Open" shows the Walkthrough and the row changes to its open calls; deciding them clears it. With `signed-out` instead, expect "Walkthrough failed" and "Failed". Staying on the page while it finishes shows no notice, and neither does a Walkthrough written automatically or started in another browser. Test: `apps/web/spec/integration/walkthroughs-sidebar-state.test.tsx`.
+
 ## Gotchas
 
 - The fake never produces pictures, because the fixture has no pull request; prove them with the sample or the real writer.

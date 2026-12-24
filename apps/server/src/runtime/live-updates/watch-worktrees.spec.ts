@@ -233,6 +233,30 @@ describe('WatchWorktrees', () => {
   );
 
   it.effect(
+    'forgets the paths of a burst when some of its changes have none',
+    () =>
+      Effect.gen(function* () {
+        const { watcher, follow, events } = yield* subject();
+        yield* follow([], [wish('one')]);
+        watcher.changeFiles('one', ['src/a.ts']);
+        watcher.changeFiles('one', []);
+        yield* TestClock.adjust(1);
+        expect(events.announced('one')).toEqual({
+          worktreeId: 'one',
+          change: 'files',
+          paths: [],
+        });
+        watcher.changeFiles('one', ['src/a.ts']);
+        yield* TestClock.adjust(1);
+        expect(events.announced('one')).toEqual({
+          worktreeId: 'one',
+          change: 'files',
+          paths: ['src/a.ts'],
+        });
+      }),
+  );
+
+  it.effect(
     'invalidates files when changed ignore rules alter what the native watcher can see',
     () =>
       Effect.gen(function* () {
@@ -244,7 +268,7 @@ describe('WatchWorktrees', () => {
         expect(events.announced('one')).toEqual({
           worktreeId: 'one',
           change: 'files',
-          paths: ['.gitignore'],
+          paths: [],
         });
         yield* TestClock.adjust(1);
         expect(events.announced('one')).toEqual({

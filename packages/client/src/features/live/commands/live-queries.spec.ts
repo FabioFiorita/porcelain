@@ -767,6 +767,62 @@ it('finishes slow directory and text reads amid live edits, then catches up once
   }
 });
 
+it('reads again only the open files a change names, and every one when it names none', async () => {
+  const worktreeId = '0123456789abcdef0123456789abcdef';
+  const scope = { projectId, worktreeId };
+  const asked: string[] = [];
+  const subject = await setup((url) => {
+    const path = new URL(url, 'http://localhost').searchParams.get('path');
+    if (path === null)
+      return Promise.resolve(
+        Response.json({
+          environmentId,
+          environment: { name: 'Live', custom: false },
+          projects: [],
+        }),
+      );
+    asked.push(path);
+    return Promise.resolve(
+      Response.json({
+        environmentId,
+        worktreeId,
+        path,
+        encoding: 'utf-8',
+        byteLength: 4,
+        text: 'Text',
+      }),
+    );
+  });
+  const files = ['notes/a.txt', 'notes/b.txt'].map((path) =>
+    readTextFile({ connection: subject.connection, scope, path }),
+  );
+  const stop = files.map((file) => subject.registry.mount(file));
+  const change = async (paths?: readonly string[]) => {
+    asked.length = 0;
+    subject.live()?.onNotice({
+      type: 'worktree',
+      ...scope,
+      change: 'files',
+      ...(paths ? { paths } : {}),
+    });
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    await Promise.all(
+      files.map((file) => readClientAtom(subject.registry, file)),
+    );
+    return [...asked].sort();
+  };
+  try {
+    await Promise.all(
+      files.map((file) => readClientAtom(subject.registry, file)),
+    );
+    expect(await change(['notes/a.txt', 'other.txt'])).toEqual(['notes/a.txt']);
+    expect(await change()).toEqual(['notes/a.txt', 'notes/b.txt']);
+  } finally {
+    for (const dispose of stop) dispose();
+    await subject.cleanup();
+  }
+});
+
 it('revalidates status on reconnect, identity-relevant notices and rejected credentials only while subscribed', async () => {
   let checks = 0;
   const subject = await setup(undefined, undefined, () => {
