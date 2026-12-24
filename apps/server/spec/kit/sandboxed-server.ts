@@ -17,14 +17,14 @@ import {
 } from 'effect';
 import { NodeServices } from '@effect/platform-node';
 import { ownerClient, ownerRequest } from '../../src/cli/owner-client.ts';
-import { execFile } from 'node:child_process';
+import { ChildProcess, execFile } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { subscribe } from 'node:diagnostics_channel';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { readServiceUpdateResponseSchema } from '@porcelain/contracts/access';
 import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { connect, createServer } from 'node:net';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { inspect, promisify } from 'node:util';
 import { FixedNetworkAddressReader } from '../fakes/fixed-network-address-reader.ts';
 import { InMemoryRouteListenerRunner } from '../fakes/in-memory-route-listener-runner.ts';
@@ -177,6 +177,7 @@ const relay = createServer((incoming) => {
 const listedMethods = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 const routes = new Set<string>();
 const hitsFile = join(root, 'hits.jsonl');
+const gitCommandsFile = join(root, 'git-commands.jsonl');
 let closePortConflict: (() => Promise<void>) | undefined;
 let fixtureReady = false;
 subscribe('porcelain.http', (message) => {
@@ -209,6 +210,21 @@ subscribe('porcelain.http', (message) => {
       `${JSON.stringify({ ...message, id: owner ? `owner-${message.id}` : message.id })}\n`,
     );
   }
+});
+subscribe('child_process', (message) => {
+  if (
+    typeof message !== 'object' ||
+    message === null ||
+    !('process' in message) ||
+    !(message.process instanceof ChildProcess)
+  )
+    return;
+  const child = message.process;
+  child.once('spawn', () => {
+    const [program = '', ...args] = child.spawnargs;
+    if (basename(program) === 'git')
+      appendFileSync(gitCommandsFile, `${JSON.stringify(args.join(' '))}\n`);
+  });
 });
 function registeredRoutes() {
   return [...routes].sort();
@@ -515,7 +531,7 @@ try {
   fixtureReady = true;
   await writeFile(
     manifest,
-    `${JSON.stringify({ address: server.address, dataDirectory: state, repository, socketPath: server.socketPath, credentialFile, hitsFile, bin, installation, codingTool: codingToolExecutable, fixture: { ...fixture, gitActionDeadlineMs: gitActions.deadlineMs }, routes: registeredRoutes() }, null, 2)}\n`,
+    `${JSON.stringify({ address: server.address, dataDirectory: state, repository, socketPath: server.socketPath, credentialFile, hitsFile, gitCommandsFile, bin, installation, codingTool: codingToolExecutable, fixture: { ...fixture, gitActionDeadlineMs: gitActions.deadlineMs }, routes: registeredRoutes() }, null, 2)}\n`,
     { mode: 0o600 },
   );
   process.stdout.write(
