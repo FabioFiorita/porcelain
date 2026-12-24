@@ -6,8 +6,7 @@ import {
   type BranchFile,
   type ChangeList,
 } from '@porcelain/client/changes/rules';
-import { useId, useState, type ReactNode } from 'react';
-import { SidebarActionMenu } from './sidebar-action-menu';
+import { useId, useState } from 'react';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import {
   Tooltip,
@@ -251,51 +250,13 @@ function useStepReview({
     (notice) => notify(notice),
   );
 
-  const entries = [...branch, ...worktree];
   return {
     reviewed,
     disabled,
     toggle,
     writeBlock,
-    count: entries.length,
-    done: entries.filter((item) => item.reviewStatus === 'reviewed').length,
+    count: branch.length + worktree.length,
   };
-}
-
-export function StepReviewMenu({
-  label,
-  children,
-  ...props
-}: StepReviewScope & { label: string; children: ReactNode }) {
-  const { reviewed, disabled, toggle, writeBlock, count, done } =
-    useStepReview(props);
-  return (
-    <SidebarActionMenu
-      label={label}
-      actions={[
-        {
-          id: 'review',
-          label: reviewed ? 'Mark step unreviewed' : 'Mark step reviewed',
-          disabled,
-        },
-      ]}
-      writeBlock={writeBlock}
-      onAction={toggle}
-    >
-      {(menu) => (
-        <div className="flex min-w-0 items-center">
-          {children}
-          <span
-            aria-label={`${done} of ${count} reviewed`}
-            className="ml-auto text-2xs tabular-nums text-muted-foreground"
-          >
-            {done}/{count}
-          </span>
-          {menu}
-        </div>
-      )}
-    </SidebarActionMenu>
-  );
 }
 
 export function FileReviewed({

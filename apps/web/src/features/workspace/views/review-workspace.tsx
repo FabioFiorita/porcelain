@@ -2,7 +2,6 @@ import { CommentsDialog, useCommentList } from '@/features/comments/index';
 import { useHotkeysEnabled } from '@/shared/hooks/use-hotkeys-enabled';
 import type { ComponentType } from 'react';
 import type { DocumentProps } from './documents';
-import type { ReviewIndexProps } from './review-index';
 
 import { useAtomMount } from '@effect/atom-react';
 import { StateSpinner } from '@/shared/views/state-notice';
@@ -98,7 +97,6 @@ export type FirstDocument = {
 
 type ReviewContentProps = {
   review: ComponentType<DocumentProps>;
-  changesNavigation: ComponentType<ReviewIndexProps>;
   firstDocument: FirstDocument;
 };
 
@@ -119,7 +117,6 @@ export function ReviewWorkspace({
   context,
   navigationTrigger,
   review,
-  changesNavigation,
   firstDocument,
 }: ReviewWorkspaceProps) {
   const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen(
@@ -310,7 +307,6 @@ export function ReviewWorkspace({
   const activeEntry = layout.panes[focusedPane]?.active ?? undefined;
   const sidebar = (placement: 'docked' | 'sheet') => (
     <ReviewSidebar
-      changesNavigation={changesNavigation}
       layout={placement}
       scope={scope}
       context={context}
@@ -407,7 +403,6 @@ export function ReviewWorkspace({
                 worktreeName={worktreeLabel(worktree.branch)}
                 review={review}
                 firstDocument={firstDocument}
-                changesNavigation={changesNavigation}
                 fileTarget={fileTarget}
                 scope={scope}
                 context={context}
@@ -560,7 +555,6 @@ function DocumentArea(props: DocumentAreaProps) {
 
 function DocumentPanes({
   review,
-  changesNavigation,
   firstDocument,
   layout,
   fileTarget,
@@ -613,7 +607,6 @@ function DocumentPanes({
 
   const paneProps = (index: PaneIndex) => ({
     review,
-    changesNavigation,
     firstDocument,
     fileTarget,
     index,

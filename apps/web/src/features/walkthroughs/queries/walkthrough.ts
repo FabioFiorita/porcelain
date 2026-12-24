@@ -94,14 +94,6 @@ export function useAnswerActivity(
   );
 }
 
-export function useWalkthroughContent(
-  scope: ReviewScope,
-  context: ConnectionContext,
-) {
-  const { phase } = useWalkthrough(scope, context);
-  return phase?.kind === 'ready' ? phase : undefined;
-}
-
 export function useWalkthroughTabTitle(
   scope: ReviewScope,
   context: ConnectionContext,

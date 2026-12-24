@@ -25,7 +25,7 @@ export type DocumentRef =
   | { kind: 'graph' }
   | { kind: 'timeline'; path: string };
 
-export const REVIEW: DocumentRef = { kind: 'review' };
+const REVIEW: DocumentRef = { kind: 'review' };
 export const ALL_CHANGES: DocumentRef = { kind: 'all-changes' };
 export const CODE_CHANGES: DocumentRef = { kind: 'code' };
 export const SUPPORTING_FILES: DocumentRef = { kind: 'supporting' };

@@ -24,8 +24,7 @@ import {
 } from '@/shared/workspace/search';
 import { ReviewBoundary } from './review-boundary';
 import { StateNotice } from '@/shared/views/state-notice';
-import type { ReviewIndexProps } from './review-index';
-import type { ComponentType } from 'react';
+import { ReviewIndex } from './review-index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
 type ChangesScope = {
@@ -36,7 +35,6 @@ type ChangesScope = {
 };
 
 type SidebarProps = {
-  changesNavigation: ComponentType<ReviewIndexProps>;
   scope: ReviewScope;
   context: ConnectionContext;
   worktreePath: string;
@@ -193,7 +191,6 @@ export function SurfaceIcon({
 }
 
 function SidebarSurface({
-  changesNavigation: ReviewIndex,
   scope,
   context,
   worktreePath,

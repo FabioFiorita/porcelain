@@ -15,7 +15,7 @@ Every worktree opens on the document tab "Walkthrough", whether or not one is wr
 - "Other files" lists every other file of the step under the writer's one-line note. "Show the diff of <path>" opens its diff in place, committed and uncommitted parts apart; the checkbox marks it.
 - The button of a step stays at the bottom of the page while its code scrolls. It reads "Mark N files reviewed" and marks what is left before moving on, or "Continue" when nothing is left. While the server is not answering it only says "Continue" and marks nothing; on the last step it stays "Mark N files reviewed" and is off. A file shown in several steps counts in the last one. The last step is followed by "Before you merge": calls still open, "N changed files outside these steps", draft comments with Publish review, earlier questions, and Merge.
 - "Copy this step for an agent" copies Markdown with the step's number, title and summary; the branch, base and head commit; the call with its options and whether it is decided; and every path and line range, with no code. The toast says "Copied step".
-- The side panel starts closed beside a Walkthrough, so the page has the one list of steps, and each browser remembers its choice there apart from other worktrees. Changes opens on Uncommitted when there are local files and no committed files, otherwise Branch (an explicit tab choice wins): "All changes" with its count, then "By step". Pressing "Step N" shows that step in the Walkthrough. Each step (group "Step N") expands to its files: status dot, name, +/− counts on Branch and checkbox "<path> reviewed". A file of the step that lives on the other tab shows muted, labelled "Uncommitted" (on Branch) or "Committed" (on Uncommitted), and opens that file's diff. Files the Walkthrough never read are under "Other changed files". A step's actions menu marks its files.
+- The side panel starts closed beside a Walkthrough, so the page has the one list of steps, and each browser remembers its choice there apart from other worktrees. Changes opens on Uncommitted when there are local files and no committed files, otherwise Branch (an explicit tab choice wins). It is the same list of files as in a worktree without a Walkthrough, and a file opens its diff.
 
 ## Driving it with browser
 
@@ -40,14 +40,14 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 
 ### 2. Uncommitted and out of date
 
-5. Edit a file the walkthrough covers and add a new one, then choose tab "Uncommitted" in the panel. Expect "All changes", every step, with edits in the corresponding groups, and "Other changed files" listing the new file. The edited file is no longer reviewed.
+5. Edit a file the walkthrough covers and add a new one, then choose tab "Uncommitted" in the panel. Expect both files in the list. The edited file is no longer reviewed.
 6. Commit exactly the content already explained: the page stays fresh, and an explicit Update answers "Already up to date." Edit a file or commit different content. Expect "Written before the latest changes." with "Update" above the step; the excerpts keep showing the captured code until then.
 
 For each of uncommitted-only, committed-only, and committed plus a later edit to the same file, open the file's diff under "Other files". Expect "<path>: uncommitted", "<path>: branch", or both with Branch first. Marking the file covers both parts.
 
 ### 3. Failure
 
-7. During an update, the last ready page, its conversations and composer and the Changes grouping stay available with "Writing the walkthrough" above the step. A failed update keeps that page and shows the failure using the failed attempt's writer, with "Try again". The sidebar keeps the last ready title for the current branch; a ready title from another branch never replaces it.
+7. During an update, the last ready page, its conversations and composer stay available with "Writing the walkthrough" above the step. A failed update keeps that page and shows the failure using the failed attempt's writer, with "Try again". The sidebar keeps the last ready title for the current branch; a ready title from another branch never replaces it.
 8. `printf signed-out > "$REPO/.git/porcelain-fake-walkthrough"`, press Update or Write. Expect one line "Sign in to Claude again with claude auth login, then try again." (Codex names `codex login`) beside one action, Try again; after removing the file, "Try again" writes the walkthrough.
 
 After a ready page, add an untracked `.gitattributes` with `*.secret filter=example` and an untracked `new.secret`. Reload: the saved page remains visible with no notice about the failed freshness check. Update reports "This change uses Git conversion filters, which Porcelain will not execute." without removing the saved page.
