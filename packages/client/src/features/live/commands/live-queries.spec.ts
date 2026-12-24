@@ -1,5 +1,6 @@
 import { liveSessionState } from '../store.ts';
 import { readClientAtom } from '../../../../spec/kit/client-fixture.ts';
+import { passingTime } from '../../../../spec/kit/atom-clock.ts';
 import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 
 import { AtomRegistry, Reactivity } from 'effect/reactivity';
@@ -16,7 +17,7 @@ import { Equal, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { Effect } from 'effect';
-import { expect, it, vi } from 'vite-plus/test';
+import { expect, it } from 'vite-plus/test';
 import {
   createWorktreeConnection,
   queryKeys,
@@ -905,19 +906,22 @@ it('leaves one change count waiting after many edits, not one for each', async (
     await expect
       .poll(() => subject.registry.get(count))
       .toMatchObject({ waiting: false, value: 1 });
-    vi.useFakeTimers();
-    for (let edit = 0; edit < 6; edit += 1) {
-      subject.live()?.onNotice({ type: 'worktree', ...scope, change: 'files' });
-      await vi.advanceTimersByTimeAsync(3 * CHANGE_COUNT_GATHER_MS);
-    }
-    vi.useRealTimers();
+    await passingTime(async (advance) => {
+      for (let edit = 0; edit < 6; edit += 1) {
+        subject.live()?.onNotice({
+          type: 'worktree',
+          ...scope,
+          change: 'files',
+        });
+        await advance(3 * CHANGE_COUNT_GATHER_MS);
+      }
+    });
     held.resolve();
     await expect
       .poll(() => subject.registry.get(count))
       .toMatchObject({ waiting: false, value: 3 });
     expect(asked).toBe(3);
   } finally {
-    vi.useRealTimers();
     held.resolve();
     stop();
     await subject.cleanup();
