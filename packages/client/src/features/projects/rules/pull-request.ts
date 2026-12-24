@@ -58,6 +58,10 @@ function checkOutcome(check: PullCheck): Exclude<PullChecksTone, 'none'> {
   return failedConclusions.has(check.conclusion ?? '') ? 'failed' : 'passed';
 }
 
+function isSkipped(check: PullCheck) {
+  return check.conclusion === 'SKIPPED' || check.conclusion === 'NEUTRAL';
+}
+
 export function pullRequestChecks(
   checks: readonly PullCheck[],
   truncated: boolean,
@@ -91,10 +95,19 @@ export function pullRequestChecks(
       label: `${running.length} of ${checksLabel} running`,
       short: `${running.length} running`,
     };
+  const skipped = checks.filter(isSkipped).length;
+  if (skipped === checks.length)
+    return {
+      tone: 'none',
+      label: `${checksLabel} skipped`,
+      short: `${skipped} skipped`,
+    };
+  const passed = checks.length - skipped;
+  const passedLabel = `${passed} ${passed === 1 ? 'check' : 'checks'}`;
   return {
     tone: 'passed',
-    label: `${checksLabel} passed`,
-    short: checksLabel,
+    label: `${passedLabel} passed${skipped > 0 ? `, ${skipped} skipped` : ''}`,
+    short: passedLabel,
   };
 }
 

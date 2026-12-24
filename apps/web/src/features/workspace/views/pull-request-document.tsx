@@ -750,7 +750,7 @@ function PullRequestLive({
         const next = new Set(current);
         next.add(key);
         if (check?.kind === 'actions' && check.runId !== undefined)
-          next.add(`passed:run:${check.runId}`);
+          next.add(`settled:run:${check.runId}`);
         return next;
       }),
     );
