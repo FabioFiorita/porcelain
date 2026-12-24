@@ -534,7 +534,6 @@ function FailureRow({
         title={failure.title}
         titleNumberOfLines={open ? 0 : 2}
         description={failurePlace(failure)}
-        descriptionNumberOfLines={1}
         accessibilityLabel={`${open ? 'Hide' : 'Show'} the error of ${failure.title}`}
         leading={
           <Icon name={open ? 'down' : 'chevron'} tone="muted" size="small" />
