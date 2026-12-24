@@ -14,11 +14,7 @@ export const providerFailure = (
       ? 'invalid output format'
       : /invalid_request_error|invalid request|HTTP 400/i.test(detail)
         ? 'invalid request'
-        : /rate_limit|rate limit|too many requests/i.test(detail)
-          ? 'rate limit reached'
-          : /quota|usage limit/i.test(detail)
-            ? 'usage limit reached'
-            : undefined;
+        : undefined;
   return new WalkthroughFailedError({
     kind: 'other',
     message:
@@ -50,6 +46,37 @@ const modelRefused = (detail: string) =>
 const signedOut =
   /not logged in|not signed in|sign in again|please (?:re-?)?run .*login|authentication_error|oauth|token.*expired|unauthorized/i;
 
+const LIMIT =
+  /^.*(?:hit your .*limit|usage limit|spending limit|quota exceeded|rate limit).*$/im;
+const MAX_LIMIT_LENGTH = 300;
+
+const temporaryFailure = (provider: 'codex' | 'claude', detail: string) => {
+  const name = provider === 'codex' ? 'Codex' : 'Claude';
+  const limit = LIMIT.exec(detail)?.[0].trim();
+  if (limit !== undefined && limit.length <= MAX_LIMIT_LENGTH)
+    return failure('unavailable', limit);
+  if (/rate_limit|too many requests|insufficient_quota/i.test(detail))
+    return failure(
+      'unavailable',
+      `${name} reached a limit on your account. Try again later.`,
+    );
+  if (/overloaded|at capacity|\b529\b/i.test(detail))
+    return failure(
+      'unavailable',
+      `${name} is overloaded. Try again in a few minutes.`,
+    );
+  if (
+    /unable to connect|connection error|can't reach|fetch failed|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|stream disconnected/i.test(
+      detail,
+    )
+  )
+    return failure(
+      'unavailable',
+      `${name} can't reach its service. Check this computer's internet connection, then try again.`,
+    );
+  return undefined;
+};
+
 export const classifyProviderFailure = (
   turn: {
     readonly provider: 'codex' | 'claude';
@@ -70,6 +97,8 @@ export const classifyProviderFailure = (
       'signed_out',
       'Sign in again to the selected agent CLI, then try again.',
     );
+  const temporary = temporaryFailure(turn.provider, detail);
+  if (temporary !== undefined) return temporary;
   if (modelRefused(detail)) return unavailableWriter(turn);
   return fallback;
 };

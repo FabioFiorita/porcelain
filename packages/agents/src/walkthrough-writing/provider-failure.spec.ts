@@ -64,6 +64,27 @@ it.each([
   expect(classifyProviderFailure(turn, detail).kind).toBe('signed_out');
 });
 
+it.each([
+  "You've hit your 5-hour limit · resets 9:50pm",
+  "You've hit your weekly limit · resets Dec 27 at 3am",
+  'You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at Dec 22nd, 2026 9:11 AM.',
+])('repeats what the CLI says about a limit: %s', (detail) => {
+  expect(classifyProviderFailure(turn, detail)).toMatchObject({
+    kind: 'unavailable',
+    message: detail,
+  });
+});
+
+it.each([
+  ['API Error: 529 {"type":"overloaded_error"}', 'Claude is overloaded.'],
+  ['API Error: Unable to connect to API (ENOTFOUND)', "can't reach its"],
+  ['rate_limit_exceeded', 'reached a limit'],
+])('says why the service did not answer: %s', (detail, message) => {
+  const error = classifyProviderFailure(turn, detail);
+  expect(error.kind).toBe('unavailable');
+  expect(error.message).toContain(message);
+});
+
 it('names an unavailable model before the generic stop', () => {
   expect(
     classifyProviderFailure(turn, 'model claude-opus-5-5 is not available')
