@@ -21,8 +21,8 @@ function withUsualFolders(path: string): string {
 }
 
 export const readLoginShellPath = Effect.fn('readLoginShellPath')(function* (
-  shell = loginShell(),
-  current = process.env.PATH ?? '',
+  shell: string = loginShell(),
+  current: string = process.env.PATH ?? '',
 ) {
   const output = yield* ChildProcess.make(shell, ['-ilc', SCRIPT], {
     env: PLAIN_START,
