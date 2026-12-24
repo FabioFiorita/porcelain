@@ -550,7 +550,6 @@ export const composeServerWithLiveConnector =
   (adapters: RemoteRouteAdapters) =>
   (settings: ServerSettings, host: ServerHost) =>
     Effect.gen(function* () {
-      const clock = yield* Clock.Clock;
       const ownerContext = yield* Layer.build(socketOwnerProbeLayer);
       return yield* startApplication(settings, {
         openServer: openServerWith(adapters, liveConnector, host),
@@ -559,7 +558,6 @@ export const composeServerWithLiveConnector =
           packageRoot: host.servicePackageRoot,
           version: host.version,
         },
-        clock,
       });
     });
 

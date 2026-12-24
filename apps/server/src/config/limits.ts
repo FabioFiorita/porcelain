@@ -159,7 +159,7 @@ export type Limits = {
     editFileBodyBytes: number;
     corsMaxAgeSeconds: number;
   };
-  locks: { startupWaitMs: number; pollMs: number; staleTakeovers: number };
+  locks: { startupWaitMs: number; pollMs: number };
   installer: {
     command: {
       timeoutMs: number;
@@ -394,7 +394,7 @@ export const LIMITS: Limits = {
     editFileBodyBytes: 8 * MEBIBYTE,
     corsMaxAgeSeconds: (10 * MINUTE_MS) / SECOND_MS,
   },
-  locks: { startupWaitMs: 10 * SECOND_MS, pollMs: 25, staleTakeovers: 3 },
+  locks: { startupWaitMs: 10 * SECOND_MS, pollMs: 25 },
   installer: {
     command: {
       timeoutMs: MINUTE_MS,
