@@ -392,6 +392,7 @@ function serverResources(
           checkWorktree,
           commitDraftSource: Context.get(plannerContext, CommitDraftSource),
           commitModelReader: Context.get(plannerContext, CommitModelReader),
+          openWorktrees: worktreeWatches,
         });
         const walkthroughs = yield* composeWalkthroughs(
           context,
@@ -424,6 +425,13 @@ function serverResources(
             'scan-inventory',
             projects.scanInventory,
             { atStart: true, every: limits.jobs.scanInventory },
+            logger,
+            observability,
+          ),
+          yield* makeIntervalJob(
+            'check-open-remotes',
+            gitActions.checkOpenRemotes,
+            { every: limits.jobs.checkOpenRemotes },
             logger,
             observability,
           ),

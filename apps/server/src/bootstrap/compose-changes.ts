@@ -34,6 +34,7 @@ import { ReadBranchChangesUseCase } from '../use-cases/changes/read-branch-chang
 import { ReadBranchDiffsUseCase } from '../use-cases/changes/read-branch-diffs.ts';
 import { ListCommitsUseCase } from '../use-cases/changes/list-commits.ts';
 import { ListFileCommitsUseCase } from '../use-cases/changes/list-file-commits.ts';
+import { ReadChangeCountsUseCase } from '../use-cases/changes/read-change-counts.ts';
 import { ReadChangeDiffsUseCase } from '../use-cases/changes/read-change-diffs.ts';
 import { ReadChangesUseCase } from '../use-cases/changes/read-changes.ts';
 import { ReadCommitDiffsUseCase } from '../use-cases/changes/read-commit-diffs.ts';
@@ -115,6 +116,7 @@ export function composeChanges(
     ReadBranchDiffsUseCase.layer,
     ListBranchBasesUseCase.layer,
     ReadChangesUseCase.layer,
+    ReadChangeCountsUseCase.layer,
     ReadChangeDiffsUseCase.layer,
     ReadGitStatusUseCase.layer,
     ListCommitsUseCase.layer,
@@ -130,6 +132,7 @@ export function composeChanges(
         readBranchDiffs: yield* ReadBranchDiffsUseCase,
         listBranchBases: yield* ListBranchBasesUseCase,
         readChanges: yield* ReadChangesUseCase,
+        readChangeCounts: yield* ReadChangeCountsUseCase,
         readChangeDiffs: yield* ReadChangeDiffsUseCase,
         readGitStatus: yield* ReadGitStatusUseCase,
         listCommits: yield* ListCommitsUseCase,

@@ -11,6 +11,7 @@ import { AsyncResult, Atom, Reactivity } from 'effect/reactivity';
 import type { StartWalkthroughRequest } from '@porcelain/contracts/walkthroughs';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
 import { requestApi } from '../../../shared/api/client.ts';
+import { startedWalkthroughs } from '../store/started.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import {
@@ -22,6 +23,7 @@ const startWalkthrough = Atom.family((selection: WorktreeSelection) =>
   clientRuntime(selection.connection).fn(
     Effect.fn('Walkthroughs.start')(function* (
       payload: StartWalkthroughRequest,
+      get: Atom.FnContext,
     ) {
       const run = yield* requestApi(selection.connection, (api) =>
         api.walkthroughs.startWalkthrough({
@@ -29,6 +31,13 @@ const startWalkthrough = Atom.family((selection: WorktreeSelection) =>
           payload,
         }),
       );
+      if (run.state.status === 'queued' || run.state.status === 'running')
+        get.set(startedWalkthroughs, [
+          ...get.registry
+            .get(startedWalkthroughs)
+            .filter((started) => started.runId !== run.id),
+          { ...selection, runId: run.id, branch: run.branch },
+        ]);
       yield* Reactivity.invalidate([
         queryKeys.reviewSurface(
           selection.connection.environmentId,

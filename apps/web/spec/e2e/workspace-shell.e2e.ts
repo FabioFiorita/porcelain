@@ -61,13 +61,13 @@ for (const width of [1440, 414]) {
     await expect(selected).not.toBeInViewport();
 
     if (width === 1440) {
-      const statuses = await app.holdWorktreeStatus();
-      statuses.arm();
+      const counts = await app.holdChangeCounts();
+      counts.arm();
       await app.reload();
       await expect(row).toBeInViewport();
       await expect(selected).not.toBeAttached();
       await expect.poll(relativeTop).toBeCloseTo(before, 0);
-      statuses.release();
+      counts.release();
       await expect(selected).toBeAttached();
       await expect.poll(relativeTop).toBeCloseTo(before, 0);
       await expect(selected).not.toBeInViewport();

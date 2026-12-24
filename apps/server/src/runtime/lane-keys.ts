@@ -21,6 +21,7 @@ export class LaneKeys extends Context.Service<
     readonly filesystem: () => string;
     readonly project: (project: ListableProject) => string;
     readonly repository: (worktree: Worktree) => string;
+    readonly remoteChecks: (worktree: Pick<Worktree, 'repositoryId'>) => string;
     readonly checkoutFiles: (
       worktree: Pick<Worktree, 'repositoryId'>,
     ) => string;
@@ -61,6 +62,9 @@ export class LaneKeys extends Context.Service<
       function repository(worktree: Worktree): string {
         return worktree.repositoryId;
       }
+      function remoteChecks(worktree: Pick<Worktree, 'repositoryId'>): string {
+        return `remote-checks:${worktree.repositoryId}`;
+      }
       function checkoutFiles(worktree: Pick<Worktree, 'repositoryId'>): string {
         return `checkout-files:${worktree.repositoryId}`;
       }
@@ -81,6 +85,7 @@ export class LaneKeys extends Context.Service<
         filesystem,
         project,
         repository,
+        remoteChecks,
         checkoutFiles,
         receipts,
         reviews,

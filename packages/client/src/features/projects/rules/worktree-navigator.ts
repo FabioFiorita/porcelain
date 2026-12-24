@@ -86,6 +86,7 @@ export type NavigatorEntry = {
   available: boolean;
   pullRequest: NavigatorPullRequest;
   changes: NavigatorChanges;
+  walkthrough?: Project['worktrees'][number]['walkthrough'];
 };
 type NavigatorOrder = Pick<
   NavigatorEntry,
@@ -175,6 +176,7 @@ export function navigatorInventoryEntries(
         ...(worktree.headCommittedAt
           ? { headCommittedAt: worktree.headCommittedAt }
           : {}),
+        ...(worktree.walkthrough ? { walkthrough: worktree.walkthrough } : {}),
         detached: !worktree.branch,
         available: project.available && worktree.available,
         pullRequest: { state: 'loading' },

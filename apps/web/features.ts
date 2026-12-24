@@ -431,7 +431,7 @@ export const features = {
       ],
       api: [
         'GET /api/inventory',
-        'GET /api/worktrees/:worktreeId/git/status',
+        'GET /api/change-counts',
         'GET /api/projects/:projectId/pull-requests/:number/checks',
       ],
     },

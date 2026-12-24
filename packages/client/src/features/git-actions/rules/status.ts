@@ -132,7 +132,7 @@ export function gitActionBlocker(
     case 'push':
       if (!branch) return null;
       if (branch.name === null || branch.name === undefined)
-        return 'Detached HEAD: check out a branch before pushing.';
+        return 'This worktree is not on a branch. Switch to one to push.';
       if (branch.behind > 0) return 'Pull the upstream changes before pushing.';
       return branch.ahead > 0 ||
         branch.upstream === null ||
@@ -242,7 +242,7 @@ export function primaryGitAction(status: GitActionStatus): PrimaryGitAction {
     return {
       kind: 'hint',
       label: 'Commit',
-      hint: 'Detached HEAD: check out a branch before pushing.',
+      hint: 'This worktree is not on a branch. Switch to one to push.',
     };
   if (branch.behind > 0)
     return {

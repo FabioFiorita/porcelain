@@ -30,3 +30,9 @@ export function savedReviewGitSettings(
     },
   };
 }
+
+export function checksRemote(settings: ReviewGitSettingsSnapshot): boolean {
+  return (
+    settings.kind === 'unconfigured' || settings.settings.checkRemote !== false
+  );
+}

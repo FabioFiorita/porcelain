@@ -1,3 +1,4 @@
+export { pageActivity } from './adapters/page-activity';
 export { PierreWorkers } from './adapters/pierre-workers';
 export { ReviewWorkspace, type FirstDocument } from './views/review-workspace';
 export * from './rules/documents';
