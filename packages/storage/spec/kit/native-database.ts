@@ -1,16 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
-import { SqliteClient, SqliteMigrator } from '@effect/sql-sqlite-node';
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
-import { Effect, Layer, ManagedRuntime } from 'effect';
+import { Layer, ManagedRuntime } from 'effect';
 import { SqlClient } from 'effect/sql';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { DATABASE_FILE } from '../../src/db/database-files.ts';
-import {
-  nativeMigrations,
-  upgradeLegacyDatabase,
-} from '../../src/db/migrate.ts';
 import { storageLayer } from '../../src/db/storage-layer.ts';
 
 export async function withMigratedDatabase<A>(
@@ -18,7 +13,7 @@ export async function withMigratedDatabase<A>(
 ): Promise<Awaited<A>> {
   const directory = mkdtempSync(join(temporaryRoot, 'porcelain-sql-schema-'));
   const runtime = ManagedRuntime.make(
-    storageLayer(directory, { worktreeIdLength: 32, busyTimeoutMs: 5000 }).pipe(
+    storageLayer(directory, { busyTimeoutMs: 5000 }).pipe(
       Layer.provide(NodeServices.layer),
     ),
   );
@@ -33,35 +28,4 @@ export async function withMigratedDatabase<A>(
     await runtime.dispose();
     rmSync(directory, { recursive: true, force: true });
   }
-}
-
-export async function prepareNativeDatabase(
-  directory: string,
-  through: number,
-) {
-  const filename = join(directory, 'inventory.sqlite');
-  await Effect.runPromise(
-    upgradeLegacyDatabase(filename, {
-      worktreeIdLength: 32,
-      busyTimeoutMs: 5000,
-    }).pipe(Effect.provide(NodeServices.layer)),
-  );
-  const runtime = ManagedRuntime.make(
-    SqliteClient.layer({ filename }).pipe(Layer.provide(NodeServices.layer)),
-  );
-  try {
-    await runtime.runPromise(
-      SqliteMigrator.run({
-        table: 'porcelain_migrations',
-        loader: nativeMigrations.pipe(
-          Effect.map((migrations) =>
-            migrations.filter(([id]) => id <= through),
-          ),
-        ),
-      }),
-    );
-  } finally {
-    await runtime.dispose();
-  }
-  return filename;
 }

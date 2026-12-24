@@ -64,11 +64,7 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
         message: 'This branch is behind its remote. Pull before pushing.',
         refreshRequired: true,
       };
-    return {
-      ...failure,
-      state: 'indeterminate',
-      reason: failure.reason ?? 'OUTCOME_UNKNOWN',
-    };
+    return failure;
   }
   const accepted = records.filter((line) => /^[ =*]\t/.test(line));
   if (

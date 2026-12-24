@@ -68,8 +68,7 @@ export function useDiscard(
   },
 ) {
   const discard = useGitAction(scope, 'discard', context);
-  const restore = useGitAction(scope, 'stash-apply', context);
-  const uncertain = Boolean(discard.operation && !discard.canStartNew);
+  const restore = useGitAction(scope, 'stash-pop', context);
   const discarding = {
     what,
     readChanges: () =>
@@ -109,6 +108,7 @@ export function useDiscard(
     discardRequest({ signal, submit: submitCommand, recover: recoverCommand }),
   );
   const busy = submitted.waiting || recovered.waiting;
+  const uncertain = Boolean(!busy && discard.operation && !discard.canStartNew);
   const failure = (result: typeof submitted): DiscardFailure | null =>
     Option.getOrUndefined(AsyncResult.value(result)) ??
     (AsyncResult.isFailure(result)

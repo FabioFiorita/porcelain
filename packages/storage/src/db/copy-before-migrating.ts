@@ -37,19 +37,11 @@ function recordedVersion(database: DatabaseSync): number | undefined {
   const tables = Schema.decodeUnknownSync(countSchema)(
     database
       .prepare(
-        "SELECT count(*) AS count FROM sqlite_master WHERE type = 'table'",
+        "SELECT count(*) AS count FROM sqlite_master WHERE type = 'table' AND name != 'porcelain_migrations'",
       )
       .get(),
   );
   if (tables.count === 0) return undefined;
-  const ledger = Schema.decodeUnknownSync(countSchema)(
-    database
-      .prepare(
-        "SELECT count(*) AS count FROM sqlite_master WHERE name = 'porcelain_migrations'",
-      )
-      .get(),
-  );
-  if (ledger.count === 0) return 0;
   return (
     Schema.decodeUnknownSync(versionSchema)(
       database

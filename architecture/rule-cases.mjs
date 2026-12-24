@@ -6784,6 +6784,11 @@ export const guardrailCases = [
         problems: [],
       },
       {
+        name: 'accepts the last shipped migration as the start of the history',
+        current: nativeMigrationRegistry("'003_retain': Effect.succeed(0)"),
+        problems: [],
+      },
+      {
         name: 'rejects an edited migration body',
         current: nativeMigrationRegistry(
           shippedNativeMigrations.replace('DEFAULT 0', 'DEFAULT 1'),
@@ -6940,14 +6945,11 @@ export const guardrailCases = [
         'packages/storage/scripts/native-migration-history.ts',
         'packages/storage/src/repositories/access/sqlite-device-store.ts',
         'packages/storage/src/db/migrate.ts',
-        'packages/storage/drizzle/0000_initial.sql',
       ].map((path) => ({
         name: `${path} selects rules`,
         path,
         source: 'fixture',
-        selected: path.endsWith('.sql')
-          ? ['server', 'web-integration', 'web-e2e', 'desktop', 'storage']
-          : ['web-e2e', 'storage'],
+        selected: ['web-e2e', 'storage'],
         rules: true,
       })),
       {
@@ -7137,7 +7139,7 @@ export const guardrailCases = [
   {
     rule: 'ci-task-inputs',
     requiredImports: {
-      'test:rules': ['packages/changes/src/models/index.ts'],
+      'test:rules': ['packages/changes/src/errors/index.ts'],
       'web-integration': ['apps/server/spec/kit/coding-tool.ts'],
       server: ['apps/server/spec/kit/coding-tool.ts'],
       'web-e2e': ['apps/server/spec/kit/coding-tool.ts'],
@@ -7149,7 +7151,6 @@ export const guardrailCases = [
           'apps/web/spec/integration/*.test.tsx',
           'apps/server/spec/kit/sandboxed-server.ts',
         ],
-        files: ['packages/storage/drizzle/**/*.sql'],
       },
       server: {
         roots: [
@@ -7162,7 +7163,6 @@ export const guardrailCases = [
           'apps/server/spec/kit/sandboxed-server.ts',
         ],
         files: [
-          'packages/storage/drizzle/**/*.sql',
           '.agents/skills/*/scripts/cli',
           '.agents/skills/*/scripts/**/*.mjs',
         ],
@@ -7175,7 +7175,6 @@ export const guardrailCases = [
           'apps/web/spec/e2e/**/*.e2e.ts',
           'apps/server/spec/kit/sandboxed-server.ts',
         ],
-        files: ['packages/storage/drizzle/**/*.sql'],
       },
       desktop: {
         roots: [
@@ -7184,12 +7183,11 @@ export const guardrailCases = [
           'apps/desktop/spec/e2e/**/*.e2e.ts',
           'apps/web/vite.config.ts',
         ],
-        files: ['packages/storage/drizzle/**/*.sql'],
       },
     },
     negative: {
       task: 'test:rules',
-      path: 'packages/changes/src/models/index.ts',
+      path: 'packages/changes/src/errors/index.ts',
     },
   },
   {

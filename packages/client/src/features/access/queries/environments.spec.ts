@@ -601,18 +601,26 @@ async function pendingLifecycle() {
   };
 }
 
-function statusFromLiveSession(
-  subject: Awaited<ReturnType<typeof lifecycleFixture>>,
-  state: ReturnType<typeof liveSessionState>,
-) {
-  return readRemoteConnectionStatus(subject.platform, remote, {
+function idleLiveSession(state: ReturnType<typeof liveSessionState>) {
+  return {
     liveUpdates: {
       state,
       retry: () => undefined,
       observeRevision: () => undefined,
       connect: () => Effect.die('Reading status must not own a live session'),
     },
-  });
+  };
+}
+
+function statusFromLiveSession(
+  subject: Awaited<ReturnType<typeof lifecycleFixture>>,
+  state: ReturnType<typeof liveSessionState>,
+) {
+  return readRemoteConnectionStatus(
+    subject.platform,
+    remote,
+    idleLiveSession(state),
+  );
 }
 
 it('uses the live session as connection truth when independent HTTP probes fail, and exposes recovery and revocation', async () => {
@@ -635,6 +643,38 @@ it('uses the live session as connection truth when independent HTTP probes fail,
   expect(subject.registry.get(atom)).toEqual({ kind: 'offline' });
   stop();
   subject.stop();
+});
+
+it('reports each status check to the connection and stops asking on a timer while it is live on the preferred route', async () => {
+  const subject = await lifecycleFixture();
+  subject.stop();
+  const state = liveSessionState();
+  state.set('connected');
+  const checked: (string | undefined)[] = [];
+  let preferred = false;
+  const atom = readRemoteConnectionStatus(subject.platform, remote, {
+    ...idleLiveSession(state),
+    routeChecks: {
+      checked: (route) => {
+        checked.push(route?.address);
+      },
+      preferred: () => preferred,
+    },
+  });
+  const stop = subject.registry.mount(atom);
+  await subject.flush();
+  await subject.advance(30_000);
+  expect(checked).toEqual([remote.address, remote.address]);
+  preferred = true;
+  await subject.advance(60_000);
+  expect(checked).toHaveLength(2);
+  revalidateRemoteStatus(subject.platform, remote);
+  await subject.flush();
+  expect(checked).toHaveLength(3);
+  state.set('reconnecting');
+  await subject.advance(30_000);
+  expect(checked).toHaveLength(4);
+  stop();
 });
 
 it('shows a computer whose initial live handshake failed as offline even when HTTP answers', async () => {

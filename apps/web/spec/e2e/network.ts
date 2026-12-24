@@ -73,6 +73,12 @@ export function holdNextPost(context: BrowserContext, ending: string) {
   );
 }
 
+export function holdWorktreeStatus(context: BrowserContext) {
+  return browserNetwork(context).hold((request) =>
+    pathOf(request).endsWith('/git/status'),
+  );
+}
+
 export function failInventory(context: BrowserContext) {
   return browserNetwork(context).fail(
     (request) => pathOf(request) === '/api/inventory',

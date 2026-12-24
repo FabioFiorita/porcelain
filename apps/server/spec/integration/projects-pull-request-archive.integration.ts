@@ -120,7 +120,6 @@ async function withArchive<E>(
         Effect.gen(function* () {
           const context = yield* Layer.build(
             storageLayer(join(root, 'state'), {
-              worktreeIdLength: 32,
               busyTimeoutMs: 5000,
             }),
           );

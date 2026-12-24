@@ -17,7 +17,6 @@ deviceStoreContract('CachedDeviceStore over SQLite', async (devices) => {
     cachedDeviceStoreLayer.pipe(
       Layer.provideMerge(
         storageLayer(dataDirectory, {
-          worktreeIdLength: 32,
           busyTimeoutMs: 5000,
         }).pipe(Layer.provide(NodeServices.layer)),
       ),

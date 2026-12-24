@@ -81,7 +81,7 @@ async function automaticFixture(
   const deviceId = randomUUID();
   const secret = randomBytes(32).toString('base64url');
   const database = ManagedRuntime.make(
-    storageLayer(state, { worktreeIdLength: 32, busyTimeoutMs: 5000 }).pipe(
+    storageLayer(state, { busyTimeoutMs: 5000 }).pipe(
       Layer.provide(NodeServices.layer),
     ),
   );

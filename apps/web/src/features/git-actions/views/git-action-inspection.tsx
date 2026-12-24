@@ -39,6 +39,7 @@ import {
   gitErrorMessage,
   receiptFailed,
   receiptWords,
+  sharedStashes,
 } from '@porcelain/client/git-actions/rules';
 import type { GitActionStatus } from '@porcelain/client/git-actions/rules';
 import { CommitForm } from './commit-form';
@@ -251,7 +252,9 @@ function ActionForm({
 }) {
   const branch = status.branch;
   const [message, setMessage] = useState('Porcelain review');
-  const [stashOid, setStash] = useState(branch?.stashes?.[0]?.oid ?? '');
+  const [stashOid, setStash] = useState(
+    (sharedStashes(branch?.stashes)[0] ?? branch?.stashes?.[0])?.oid ?? '',
+  );
   const [option, setOption] = useState(action === 'stash-create');
   const writeBlock = useWorkspaceWriteBlock(context);
   const git = useActionForm(scope, action, context, {
