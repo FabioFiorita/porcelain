@@ -331,6 +331,25 @@ async function appOf(page: Page, world: World, live: LiveFixture) {
         },
       };
     },
+    async refuseNextFolderRead() {
+      const checked = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/api/session',
+      );
+      await page.context().route(
+        /\/api\/worktrees\/[^/]+\/directory/,
+        (route) =>
+          route.fulfill({
+            status: 401,
+            json: {
+              statusCode: 401,
+              error: 'Unauthorized',
+              message: 'Authentication required',
+            },
+          }),
+        { times: 1 },
+      );
+      return { checked: async () => (await checked).status() };
+    },
     holdLive: () => live.hold(),
     summary: () =>
       page

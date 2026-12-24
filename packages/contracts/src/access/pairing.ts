@@ -62,6 +62,7 @@ const deviceSchema = Schema.Struct({
   canManageSharing: Schema.optional(Schema.Boolean),
   canEditWaysIn: Schema.Boolean,
   current: Schema.optional(Schema.Boolean),
+  lapsed: Schema.optional(Schema.Boolean),
 });
 
 export const listAccessResponseSchema = Schema.Struct({

@@ -1,12 +1,7 @@
 import * as Schema from 'effect/Schema';
 import { readInventoryResponseSchema } from '@porcelain/contracts/projects';
 import { expect } from 'vite-plus/test';
-import {
-  apiError,
-  deviceCookieForm,
-  literally,
-  unauthenticated,
-} from '../kit/answers.ts';
+import { apiError, deviceCookieForm, otherWayIn } from '../kit/answers.ts';
 import { tunnelOn } from '../kit/reads.ts';
 import { issuePairing } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
@@ -15,7 +10,7 @@ import { record, type HttpRequest, type HttpResponse } from '../kit/session.ts';
 const TUNNEL_HOST = 'porcelain.example.com';
 const TUNNEL_PAGE = `https://${TUNNEL_HOST}`;
 const secureCookieForm = new RegExp(
-  `${deviceCookieForm.source.replace(/\$$/, '')}${literally('; Secure')}$`,
+  deviceCookieForm.source.replace('; HttpOnly;', '; HttpOnly; Secure;'),
 );
 const STRICT_TRANSPORT = 'max-age=31536000';
 const invalidLink = apiError(
@@ -51,7 +46,7 @@ function attempt(
 }
 
 function cookieOf(header: string | undefined) {
-  const cookie = /porcelain_device=[^;]+/.exec(header ?? '')?.[0];
+  const cookie = /porcelain_device_[^=;]+=[^;]+/.exec(header ?? '')?.[0];
   if (!cookie) throw new Error('Pairing set no device cookie');
   return cookie;
 }
@@ -112,7 +107,7 @@ test('the cookie a tunnel visitor sends back stays for HTTPS only and works only
     STRICT_TRANSPORT,
   );
   expect(directRead.status).toBe(401);
-  expect(directRead.body).toStrictEqual(unauthenticated);
+  expect(directRead.body).toStrictEqual(otherWayIn);
   expect(directRead.headers['set-cookie']).toBeUndefined();
 });
 
