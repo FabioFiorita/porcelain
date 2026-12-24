@@ -8,6 +8,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, normalizePath } from 'vite-plus';
+import { bundleBudget } from './bundle-budget.ts';
 import { devPair } from './dev-pair.ts';
 
 const packageInfo = Schema.decodeUnknownSync(
@@ -128,7 +129,9 @@ export default defineConfig({
       presets: [reactCompilerPreset({ panicThreshold: 'all_errors' })],
     }),
     tailwindcss(),
+    bundleBudget(),
   ],
+  worker: { format: 'es' },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

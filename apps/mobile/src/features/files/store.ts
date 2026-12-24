@@ -1,6 +1,7 @@
 import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
-import { Atom } from 'effect/reactivity';
+import { Atom, type AtomRegistry } from 'effect/reactivity';
 import type { ListDirectoryResponse } from '@porcelain/contracts/files';
+import { documentReadingLine } from '../../shared/application/document-reading';
 import {
   reconcileFileNavigation,
   type FileNavigationState,
@@ -71,4 +72,39 @@ export function useFileNavigation(workspace: string) {
 
 export function useOpenedFile(workspace: string | undefined) {
   return useAtomValue(fileNavigation(workspace ?? '')).selectedPath;
+}
+
+export function fileDocument(path: string) {
+  return JSON.stringify(['file', path]);
+}
+
+type FilePlace = { workspace: string; path: string; line: number };
+
+export function filePlaceValues({ workspace, path, line }: FilePlace) {
+  return [
+    [
+      fileNavigation(workspace),
+      { ...initialNavigation(), selectedPath: path },
+    ] as const,
+    [
+      documentReadingLine({ workspace, document: fileDocument(path) }),
+      line,
+    ] as const,
+  ];
+}
+
+export function readFilePlace(
+  registry: AtomRegistry.AtomRegistry,
+  workspace: string,
+): FilePlace | undefined {
+  const path = registry.get(fileNavigation(workspace)).selectedPath;
+  return path === undefined
+    ? undefined
+    : {
+        workspace,
+        path,
+        line: registry.get(
+          documentReadingLine({ workspace, document: fileDocument(path) }),
+        ),
+      };
 }
