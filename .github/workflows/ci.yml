@@ -376,7 +376,7 @@ jobs:
       - name: Require every selected check to succeed
         run: |
           if [[ "$PROMOTION" == true ]] && ! jq -e -n --argjson needs "$NEEDS" '$needs["desktop-e2e-mac"].result == "success"' > /dev/null; then
-            echo 'The Mac desktop suite must pass before a release. If no Mac runner picked it up, restart-mac.yml restarts it.' >&2
+            echo 'The Mac desktop suite must pass before a release. Rerun desktop-e2e-mac if no Mac runner picked it up.' >&2
             exit 1
           fi
           if [[ -n "$REUSED_RUN" && "$PLANNING_RESULT" == success ]]; then
