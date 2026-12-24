@@ -152,7 +152,7 @@ function authorize(event: IpcMainInvokeEvent): void {
 }
 
 function windowBackground(): string {
-  return nativeTheme.shouldUseDarkColors ? '#171717' : '#fafafa';
+  return nativeTheme.shouldUseDarkColors ? '#0a0a0b' : '#f6f6f7';
 }
 
 function updateWindowBackground(): void {

@@ -57,6 +57,12 @@ export const themeConnection = Atom.make((get) => {
       'dark',
       resolvedTheme(value.appearance, get.once(systemDark)) === 'dark',
     );
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute(
+        'content',
+        getComputedStyle(root).getPropertyValue('--card'),
+      );
   };
   get.subscribe(preferences, update);
   get.subscribe(systemDark, update);
