@@ -33,10 +33,10 @@ const rest = [
 ] as const;
 ---
 
-<Site description={description}>
+<Site title="Porcelain — Read what your coding agent changed" description={description}>
   <script is:inline type="application/ld+json" set:html={JSON.stringify(application)} />
   <main>
-    <section class="column pt-8 lg:pt-6">
+    <section class="column pt-8 lg:pt-3">
       <div class="grid grid-cols-[minmax(0,1fr)] items-end gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] xl:gap-x-12">
         <h1 class="text-[2.6rem] leading-none font-semibold tracking-[-0.055em] sm:text-[4rem] lg:text-[clamp(2.4rem,4.06vw,3.6rem)]">
           <span class="lg:block lg:whitespace-nowrap">Your agent changed 24&nbsp;files.</span>{' '}
@@ -53,7 +53,7 @@ const rest = [
           </div>
         </div>
       </div>
-      <div class="mt-9 lg:mt-7"><WalkthroughDemo serve={serve} /></div>
+      <div class="mt-10 lg:mt-6"><WalkthroughDemo serve={serve} /></div>
     </section>
 
     <section class="column grid gap-x-20 gap-y-10 pt-32 lg:grid-cols-2 lg:pt-48">

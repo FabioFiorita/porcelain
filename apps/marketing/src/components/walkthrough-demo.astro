@@ -20,27 +20,28 @@ const files = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`;
         <button type="button" data-set-order="name" aria-pressed="false" class="order">By file name</button>
         <button type="button" data-set-order="steps" aria-pressed="true" class="order">In reading order</button>
       </div>
-      <p class="text-muted-foreground tabular-nums" role="status"><span data-count>0</span> of {fileCount} reviewed</p>
+      <p class="text-muted-foreground tabular-nums" role="status"><span data-count>0</span> of {fileCount} reviewed<span data-now class="sr-only"></span></p>
     </div>
   </div>
 
-  <section class="flex min-w-0 flex-col" aria-label={`Walkthrough: ${change.title}`}>
-    <div class="grid flex-1 grid-cols-[minmax(0,1fr)]">
+  <section class="flex min-w-0 flex-col rounded-lg border border-border bg-card" aria-label={`Walkthrough: ${change.title}`}>
+    <p class="flex items-baseline justify-between gap-4 border-b border-border px-4 py-2 text-sm sm:px-5">
+      <span class="truncate font-medium">{change.title}</span>
+      <span data-place class="shrink-0 text-muted-foreground tabular-nums">Step 1 of {steps.length}</span>
+    </p>
+    <div class="grid flex-1 grid-cols-[minmax(0,1fr)] px-4 pt-3.5 sm:px-5">
       {
         steps.map((step, index) => {
           return (
             <article data-panel={index} class="panel" data-away={index > 0 ? '' : undefined}>
-              <p class="text-sm text-muted-foreground">
-                Step {index + 1} of {steps.length}
-              </p>
-              <h2 class="mt-1.5 text-[1.55rem] leading-tight font-semibold tracking-[-0.035em] text-balance">{step.title}</h2>
+              <h2 class="text-[1.45rem] leading-tight font-semibold tracking-[-0.035em] text-balance">{step.title}</h2>
               <p class="mt-2 text-[0.9375rem] leading-normal text-pretty text-foreground-2">{step.summary}</p>
               {step.closely && (
                 <p class="mt-3 text-sm text-pretty text-foreground-2">
                   <span class="font-medium text-warn">Look closely:</span> {step.closely}
                 </p>
               )}
-              <div class="mt-5 overflow-hidden rounded-lg border border-border bg-card">
+              <div class="mt-3.5 overflow-hidden rounded-md border border-border bg-background">
                 <p class="flex items-baseline gap-2 border-b border-border px-3 py-2 text-xs text-muted-foreground">
                   <span class="font-mono font-semibold text-foreground">{step.file.split('/').at(-1)}</span>
                   <span class="truncate">{step.file.split('/').slice(0, -1).join('/')}</span>
@@ -65,14 +66,14 @@ const files = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`;
                 </div>
               </div>
               {step.decision && (
-                <fieldset class="mt-4 rounded-lg border border-warn-border bg-warn-soft px-3.5 pt-2.5 pb-3">
+                <fieldset class="mt-3 rounded-md border border-warn-border bg-warn-soft px-3.5 pt-2.5 pb-3">
                   <legend class="float-left mb-2 w-full text-[0.9375rem] font-semibold tracking-[-0.015em]">
                     <span class="font-medium text-warn">Your call:</span> {step.decision.question}
                   </legend>
                   <div class="clear-both divide-y divide-border rounded-md border border-border bg-card">
                     {step.decision.options.map((option) => (
                       <label class="flex cursor-pointer items-start gap-3 px-3 py-2 text-sm">
-                        <input type="radio" name="keep" value={option.label} data-choice class="mt-[0.2rem] size-3.5 shrink-0 accent-[var(--cobalt)]" />
+                        <input type="radio" name="keep" value={option.label} data-choice={option.here ? 'here' : 'new'} class="mt-[0.2rem] size-3.5 shrink-0 accent-[var(--cobalt)]" />
                         <span>
                           <span class="font-medium">{option.label}</span>
                           {option.here && <span class="ml-1 text-xs text-muted-foreground">In this change</span>}
@@ -88,14 +89,13 @@ const files = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`;
         })
       }
       <article data-panel={steps.length} class="panel" data-away>
-        <p class="text-sm text-muted-foreground">{files(fileCount)} reviewed</p>
-        <h2 data-end tabindex="-1" class="mt-1.5 text-[1.55rem] leading-tight font-semibold tracking-[-0.035em] text-balance outline-none">Now you know what this change does.</h2>
+        <h2 data-end tabindex="-1" class="text-[1.45rem] leading-tight font-semibold tracking-[-0.035em] text-balance outline-none">Now you know what this change does.</h2>
         <p data-open-call class="mt-3 text-[0.9375rem] text-pretty text-foreground-2">
-          One thing is still yours: how long a deleted note should wait. In Porcelain, merging waits for that answer too.{' '}
+          One thing is still yours: how long a deleted note should wait. In Porcelain, merging waits for your answer.{' '}
           <button type="button" data-go="2" class="link">Open step 3</button>
         </p>
         <p data-made-call hidden class="mt-3 text-[0.9375rem] text-pretty text-foreground-2">
-          You decided a deleted note waits: <strong data-choice-made class="font-semibold"></strong>. In Porcelain, merging waits for that answer.
+          You decided a deleted note waits: <strong data-choice-made class="font-semibold"></strong>. <span data-choice-means></span>
         </p>
         <p class="mt-6 text-[0.9375rem]">This one was made up. The next one can be yours.</p>
         <div class="mt-3"><Command command={serve} /></div>
@@ -103,7 +103,7 @@ const files = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`;
       </article>
     </div>
 
-    <div data-foot class="mt-4 flex items-center justify-between gap-4">
+    <div data-foot class="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
       <p data-next class="min-w-0 truncate text-sm text-muted-foreground">Next: {steps[1]?.title}</p>
       <button type="button" data-review class="button shrink-0">
         <span data-review-label>Mark {files(steps[0]?.files.length ?? 0)} reviewed</span>
@@ -236,6 +236,7 @@ const files = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`;
       for (const stop of all('[data-stop]')) {
         const index = Number(stop.dataset.stop);
         stop.toggleAttribute('data-reviewed', reviewed.has(index));
+        stop.setAttribute('aria-label', `${stop.dataset.label}${reviewed.has(index) ? ', reviewed' : ''}`);
         if (index === step) stop.setAttribute('aria-current', 'step');
         else stop.removeAttribute('aria-current');
       }
@@ -243,6 +244,10 @@ const files = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`;
         .querySelector<SVGElement>('[data-walked]')
         ?.style.setProperty('--walked', String(steps[step]?.progress ?? 1));
       text('[data-count]', String([...reviewed].reduce((sum, index) => sum + (steps[index]?.files.length ?? 0), 0)));
+
+      const place = step === end ? 'All reviewed' : `Step ${step + 1} of ${end}`;
+      text('[data-place]', place);
+      text('[data-now]', step === end ? '' : `. ${place}: ${steps[step]?.title}`);
 
       const following = steps[step + 1];
       const files = steps[step]?.files.length ?? 0;
@@ -272,6 +277,8 @@ const files = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`;
       place.addEventListener('click', () =>
         show(Number(place.dataset.stop ?? place.dataset.tile ?? place.dataset.go)),
       );
+    /* The button that was pressed is gone with its panel, so the keyboard goes on from the question itself. */
+    one('[data-go]')?.addEventListener('click', () => one('[data-choice]')?.focus({ preventScroll: true }));
     one('[data-restart]')?.addEventListener('click', () => {
       reviewed.clear();
       show(0);
@@ -280,6 +287,12 @@ const files = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`;
     for (const choice of demo.querySelectorAll<HTMLInputElement>('[data-choice]'))
       choice.addEventListener('change', () => {
         text('[data-choice-made]', choice.value.charAt(0).toLowerCase() + choice.value.slice(1));
+        text(
+          '[data-choice-means]',
+          choice.dataset.choice === 'here'
+            ? 'The change already does this, so in Porcelain merging stops waiting for you.'
+            : 'The change does not do this yet, so in Porcelain merging waits for a new commit.',
+        );
         one('[data-open-call]')?.toggleAttribute('hidden', true);
         one('[data-made-call]')?.removeAttribute('hidden');
       });

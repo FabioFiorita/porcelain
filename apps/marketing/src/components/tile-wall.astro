@@ -31,12 +31,19 @@ const outline = (step: number) => {
 };
 ---
 
-<div class="wall" data-wall data-order="steps" data-step="0">
+<div
+  class="wall"
+  data-wall
+  data-order="steps"
+  role="group"
+  aria-label={`The ${files.length} changed files as painted tiles. In reading order they make one landscape, with a road through ${steps.length} steps to a house.`}
+>
   {
     files.map((file, index) => (
       <div
         class="tile"
         data-tile={file.step}
+        aria-hidden="true"
         title={file.path}
         style={{
           '--x': file.column,
@@ -69,9 +76,10 @@ const outline = (step: number) => {
     {
       steps.map((step, index) => {
         const [x, y] = onRoad(step.progress);
+        const label = `Step ${index + 1}: ${step.title}, ${step.files.length} files`;
         return (
           <li style={{ left: `${x / 6}%`, top: `${y / 4}%` }}>
-            <button type="button" data-stop={index} aria-current={index === 0 ? 'step' : undefined} aria-label={`Step ${index + 1}: ${step.title}`}>
+            <button type="button" data-stop={index} aria-current={index === 0 ? 'step' : undefined} data-label={label} aria-label={label}>
               <span class="number">{index + 1}</span>
               <svg class="check" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m5 12.5 4.5 4.5L19 7.5" />
@@ -305,6 +313,7 @@ const outline = (step: number) => {
 
   @media (prefers-reduced-motion: reduce) {
     .tile,
+    .edge,
     .paint,
     .walked,
     .over,
