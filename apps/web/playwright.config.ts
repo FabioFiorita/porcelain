@@ -12,7 +12,7 @@ export default defineConfig<{ shell: Shell }>({
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
-  workers: Math.max(1, Math.min(6, Math.floor(availableParallelism() / 2))),
+  workers: Math.max(1, Math.min(6, Math.floor(availableParallelism() * 0.75))),
   timeout: 60_000,
   reporter: [
     ['list'],
