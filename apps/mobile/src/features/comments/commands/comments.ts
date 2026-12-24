@@ -16,6 +16,7 @@ import type {
   ReviewPreviewResponse,
 } from '@porcelain/contracts/comments';
 import { useCopyText } from '../../../shared/application/copy';
+import { useShareText } from '../../../shared/application/share';
 import { useWriteAllowed } from '../../access';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
 
@@ -82,4 +83,8 @@ export function usePostReview(owner: CommentOwner) {
 
 export function useCopyComments() {
   return useCopyText('comments', 'The comments could not be copied.');
+}
+
+export function useShareComments() {
+  return useShareText('The comments could not be shared.');
 }

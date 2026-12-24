@@ -114,6 +114,11 @@ export function walkthroughFailureCopy(
         title: 'The walkthrough took too long.',
         message: failure.message,
       };
+    case 'unavailable':
+      return {
+        title: `${name} can't work right now.`,
+        message: failure.message,
+      };
     case 'unusable_output':
       return {
         title: `${name} wrote something unreadable.`,
@@ -131,6 +136,7 @@ const FAILURE_KINDS: ReadonlySet<string> = new Set([
   'signed_out',
   'agent_not_installed',
   'timed_out',
+  'unavailable',
   'unusable_output',
   'other',
 ] satisfies WalkthroughFailure['kind'][]);

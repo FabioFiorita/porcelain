@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Effect } from 'effect';
 import { expect, it } from 'vite-plus/test';
+import { FROM_PORCELAIN } from '@porcelain/walkthroughs/rules';
 import { TranscriptReader } from '@porcelain/walkthroughs/ports';
 import { filesystemTranscriptReaderLayer } from './filesystem-transcript-reader.ts';
 
@@ -64,6 +65,25 @@ const modern = (id: string, ...texts: string[]) => ({
       ],
     },
   },
+});
+
+it("leaves out the conversations Porcelain's own writer had", async () => {
+  const user = (text: string) => ({
+    type: 'user',
+    cwd: worktree,
+    message: { content: text },
+  });
+  const asked = `${FROM_PORCELAIN}\n\nWrite about #71.`;
+  const transcript = await readTranscript({
+    [claudeSession]: jsonl([
+      user(asked),
+      { type: 'assistant', message: { content: 'Written for #71.' } },
+    ]),
+    '.claude/projects/-repo-worktree/own.jsonl': jsonl([user('Keep it small')]),
+    [`${codexSession}/writer.jsonl`]: jsonl([meta(worktree), legacy(asked)]),
+    [`${codexSession}/own.jsonl`]: jsonl([meta(worktree), legacy('And fast')]),
+  });
+  expect(texts(transcript)).toEqual(['Keep it small', 'And fast']);
 });
 
 it('skips sidechains, meta, tool results and session scaffolding in a worktree conversation', async () => {

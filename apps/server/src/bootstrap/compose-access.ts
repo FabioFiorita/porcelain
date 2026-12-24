@@ -43,12 +43,10 @@ import { ReadHealthUseCase } from '../use-cases/access/read-health.ts';
 import { ReadSessionUseCase } from '../use-cases/access/read-session.ts';
 import { ReadOwnerStatusUseCase } from '../use-cases/access/read-owner-status.ts';
 import { RedeemPairingUseCase } from '../use-cases/access/redeem-pairing.ts';
-import { RefundPairingAttemptUseCase } from '../use-cases/access/refund-pairing-attempt.ts';
 import { RevokeAccessUseCase } from '../use-cases/access/revoke-access.ts';
 import { NotifyWalkthroughReadyUseCase } from '../use-cases/access/notify-walkthrough-ready.ts';
 import { SetNotificationsUseCase } from '../use-cases/access/set-notifications.ts';
 import { SetDeviceTrustUseCase } from '../use-cases/access/set-device-trust.ts';
-import { TakePairingAttemptUseCase } from '../use-cases/access/take-pairing-attempt.ts';
 import {
   type ComposeContext,
   type AccessDependencies,
@@ -107,8 +105,6 @@ export function composeAccess(
     ReadEnvironmentUseCase.layer,
     ReadOwnerStatusUseCase.layer,
     RedeemPairingUseCase.layer,
-    TakePairingAttemptUseCase.layer,
-    RefundPairingAttemptUseCase.layer,
     RevokeAccessUseCase.layer,
     SetDeviceTrustUseCase.layer,
     SetNotificationsUseCase.layer,
@@ -153,8 +149,6 @@ export function composeAccess(
         readEnvironment: yield* ReadEnvironmentUseCase,
         readOwnerStatus: yield* ReadOwnerStatusUseCase,
         redeemPairing: yield* RedeemPairingUseCase,
-        takePairingAttempt: yield* TakePairingAttemptUseCase,
-        refundPairingAttempt: yield* RefundPairingAttemptUseCase,
         revokeAccess: yield* RevokeAccessUseCase,
         setDeviceTrust: yield* SetDeviceTrustUseCase,
         setNotifications: yield* SetNotificationsUseCase,
@@ -166,7 +160,11 @@ export function composeAccess(
       return {
         ...useCases,
         managedLan,
-        routes: accessRoutes(useCases, dependencies.deviceConnections),
+        routes: accessRoutes(
+          useCases,
+          dependencies.deviceConnections,
+          context.settings.limits.http,
+        ),
       };
     }).pipe(Effect.provideContext(runtime));
   });

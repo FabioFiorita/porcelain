@@ -5,7 +5,6 @@ import {
   record,
   text,
   type HttpRequest,
-  type HttpResponse,
   type Session,
 } from './session.ts';
 
@@ -114,15 +113,6 @@ export function receiptPath(
   worktreeId = session.worktreeId,
 ) {
   return `/api/worktrees/${worktreeId}/git/receipts/${requestId}`;
-}
-
-export async function sendAll(
-  session: Session,
-  requests: readonly HttpRequest[],
-): Promise<HttpResponse[]> {
-  const responses: HttpResponse[] = [];
-  for (const request of requests) responses.push(await session.send(request));
-  return responses;
 }
 
 export function owner(request: Omit<HttpRequest, 'target'>): HttpRequest {

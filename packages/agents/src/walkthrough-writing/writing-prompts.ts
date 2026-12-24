@@ -1,3 +1,4 @@
+import { FROM_PORCELAIN } from '@porcelain/walkthroughs/rules';
 import type {
   ConversationMessage,
   WalkthroughContent,
@@ -33,7 +34,9 @@ export function writingPrompt(
   const overview = job.run.includesUncommitted
     ? 'the captured diff'
     : `the size of each file's change (git diff --stat ${range})`;
-  return `A coding agent changed this repository, and a developer has to decide whether the change goes in. They asked for it but did not watch it being made, and your page may be all they read before they decide. Write it so that afterwards they could explain the change to a colleague and stand behind it.
+  return `${FROM_PORCELAIN}
+
+A coding agent changed this repository, and a developer has to decide whether the change goes in. They asked for it but did not watch it being made, and your page may be all they read before they decide. Write it so that afterwards they could explain the change to a colleague and stand behind it.
 
 The page shows one step at a time: your words, the real code under them, and a button that marks the step's files as reviewed. So a step is something a person can check and settle by itself. It says one thing that is true now, and the code under it lets them see that it is. They know the product and read code easily; they do not know what was done here or why. Mistakes in the code, missing tests and style are handled elsewhere: leave them out.
 
@@ -116,7 +119,9 @@ export function answerPrompts(input: {
     input.stopTitle === undefined
       ? 'about the walkthrough as a whole'
       : `about the step titled "${input.stopTitle}"`;
-  const ask = `The developer left this comment on your walkthrough, ${about}. Look at the code before you answer, then reply in plain words, in at most 4 sentences and without JSON. If they are telling you what they decided rather than asking, say back exactly what should change, so it can be handed to the agent that builds. You cannot change anything yourself.
+  const ask = `${FROM_PORCELAIN}
+
+The developer left this comment on your walkthrough, ${about}. Look at the code before you answer, then reply in plain words, in at most 4 sentences and without JSON. If they are telling you what they decided rather than asking, say back exactly what should change, so it can be handed to the agent that builds. You cannot change anything yourself.
 
 <comment>
 ${input.text}
@@ -124,7 +129,9 @@ ${input.text}
 `;
   return {
     resume: ask,
-    fresh: `You wrote the walkthrough below to explain a change in this repository, and its reader has come back to you. ${capturedChange(input)} Reply as the person who wrote it, without mentioning sessions or lost context. ${QUOTED_TEXT}
+    fresh: `${FROM_PORCELAIN}
+
+You wrote the walkthrough below to explain a change in this repository, and its reader has come back to you. ${capturedChange(input)} Reply as the person who wrote it, without mentioning sessions or lost context. ${QUOTED_TEXT}
 
 <walkthrough>
 ${JSON.stringify({

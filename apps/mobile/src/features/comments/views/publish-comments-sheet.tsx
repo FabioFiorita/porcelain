@@ -32,6 +32,7 @@ import {
   useCopyComments,
   usePostReview,
   useReviewPreview,
+  useShareComments,
   type ReviewPreview,
 } from '../commands/comments';
 import { useComments } from '../queries/comments';
@@ -124,6 +125,7 @@ function Drafts({
   const { view, failed, waiting, refresh } = useComments(workspace);
   const review = useReviewPreview(workspace);
   const copy = useCopyComments();
+  const share = useShareComments();
   const [editing, setEditing] = useState<string>();
   if (!view)
     return failed ? (
@@ -202,18 +204,27 @@ function Drafts({
           />
           <Separator />
           <Way
-            title="Copy for an agent"
+            title="Send to an agent"
             detail={
               copy.failure ??
+              share.failure ??
               'Markdown with each file, line range and the head commit.'
             }
             action={
-              <Button
-                label="Copy Markdown"
-                size="sm"
-                variant="tonal"
-                onPress={() => copy.copy(view.markdown)}
-              />
+              <Box className="flex-row flex-wrap" gap={2}>
+                <Button
+                  label="Copy Markdown"
+                  size="sm"
+                  variant="tonal"
+                  onPress={() => copy.copy(view.markdown)}
+                />
+                <Button
+                  label="Share"
+                  size="sm"
+                  variant="tonal"
+                  onPress={() => share.share(view.markdown)}
+                />
+              </Box>
             }
           />
         </Card>

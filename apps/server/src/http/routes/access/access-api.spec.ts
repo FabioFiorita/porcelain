@@ -93,6 +93,7 @@ async function fixture(owner = false) {
       startServiceUpdate: unused,
     },
     { remove: () => undefined },
+    { unpairedBodyBytes: 4096 },
   );
   const application = owner
     ? Layer.merge(routes.owner, routes.updates)
