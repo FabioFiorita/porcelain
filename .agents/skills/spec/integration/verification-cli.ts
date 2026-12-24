@@ -307,6 +307,7 @@ if (command === 'serve') {
 }
 
 export function printed(run: Run): unknown {
+  expect(run.code, run.stderr).toBe(0);
   const [json = ''] = run.stdout.split('\nrecorded ');
   return JSON.parse(json);
 }

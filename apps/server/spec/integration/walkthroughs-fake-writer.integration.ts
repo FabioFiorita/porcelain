@@ -30,9 +30,7 @@ test('the verification fake answers the displayed ready walkthrough after a late
       await read(session, { method: 'GET', path }),
     );
   await expect
-    .poll(async () => (await current()).walkthrough?.state.status, {
-      timeout: 10000,
-    })
+    .poll(async () => (await current()).walkthrough?.state.status)
     .toBe('ready');
   const runId = text(accepted.id);
   expect((await current()).walkthrough?.id).toBe(runId);
@@ -63,9 +61,7 @@ test('the verification fake answers the displayed ready walkthrough after a late
     body: { base: 'refs/heads/fake-writer-base' },
   });
   await expect
-    .poll(async () => (await current()).attempt?.state.status, {
-      timeout: 10000,
-    })
+    .poll(async () => (await current()).attempt?.state.status)
     .toBe('failed');
   const displayed = await current();
   expect(displayed.walkthrough?.id).toBe(runId);
@@ -99,7 +95,7 @@ test('the verification fake answers the displayed ready walkthrough after a late
     (await conversations()).conversations[0]?.messages.find(
       (message) => message.author === 'agent',
     );
-  await expect.poll(answer, { timeout: 10000 }).toMatchObject({
+  await expect.poll(answer).toMatchObject({
     author: 'agent',
     state: {
       status: 'answered',
@@ -129,17 +125,12 @@ test('uncommitted content reaches ready, survives an identical commit and become
     );
   const accepted = await start();
   await expect
-    .poll(
-      async () => {
-        const read = await current();
-        return read.walkthrough?.id === accepted.id
-          ? read.walkthrough?.state.status
-          : undefined;
-      },
-      {
-        timeout: 10000,
-      },
-    )
+    .poll(async () => {
+      const read = await current();
+      return read.walkthrough?.id === accepted.id
+        ? read.walkthrough?.state.status
+        : undefined;
+    })
     .toBe('ready');
   expect((await current()).freshness).toBe('current');
   expect((await current()).walkthrough?.includesUncommitted).toBe(true);
@@ -152,7 +143,7 @@ test('uncommitted content reaches ready, survives an identical commit and become
   const changed = await start();
   expect(changed.id).not.toBe(accepted.id);
   await expect
-    .poll(async () => (await current()).walkthrough?.id, { timeout: 10000 })
+    .poll(async () => (await current()).walkthrough?.id)
     .toBe(changed.id);
   await session.git('branch', '-f', 'working-base', 'HEAD');
   expect((await current()).freshness).toBe('changed');
@@ -181,9 +172,6 @@ test('edits during writing do not change the captured files or excerpt validatio
       async () =>
         (await current()).attempt?.state.status ??
         (await current()).walkthrough?.state.status,
-      {
-        timeout: 10000,
-      },
     )
     .toBe('running');
   expect(
@@ -200,12 +188,10 @@ test('edits during writing do not change the captured files or excerpt validatio
   await session.writeFile('later.md', 'not captured\n');
   await session.writeFile('.git/porcelain-fake-walkthrough', 'ready');
   await expect
-    .poll(async () => (await current()).walkthrough?.state.status, {
-      timeout: 10000,
-    })
+    .poll(async () => (await current()).walkthrough?.state.status)
     .toBe('ready');
   await expect
-    .poll(async () => (await current()).walkthrough?.id, { timeout: 10000 })
+    .poll(async () => (await current()).walkthrough?.id)
     .toBe(accepted.id);
   expect((await current()).freshness).toBe('changed');
 });
@@ -231,15 +217,12 @@ test.for(['conversion filter', 'empty nested repository'] as const)(
         await read(session, { method: 'GET', path }),
       );
     await expect
-      .poll(
-        async () => {
-          const view = await current();
-          return view.walkthrough?.id === accepted.id
-            ? view.walkthrough?.state.status
-            : undefined;
-        },
-        { timeout: 10000 },
-      )
+      .poll(async () => {
+        const view = await current();
+        return view.walkthrough?.id === accepted.id
+          ? view.walkthrough?.state.status
+          : undefined;
+      })
       .toBe('ready');
     const saved = (await current()).walkthrough;
     if (failure === 'conversion filter') {

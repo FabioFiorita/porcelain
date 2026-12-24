@@ -348,9 +348,7 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     return text(last?.id);
   };
   const kept = await add('Kept step', 'Why here?');
-  await expect
-    .poll(() => agentState(kept), { timeout: 10000 })
-    .toBe('answered');
+  await expect.poll(() => agentState(kept)).toBe('answered');
   const view = await conversations();
   const reply = view.conversations[0]?.messages[1];
   expect(reply).toMatchObject({
@@ -381,17 +379,13 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
   expect(unknownStop.status).toBe(404);
   await writeFile(agentFails, '');
   const removed = await add('Removed step', 'Should this stay?');
-  await expect
-    .poll(() => agentState(removed), { timeout: 10000 })
-    .toBe('failed');
+  await expect.poll(() => agentState(removed)).toBe('failed');
   await rm(agentFails);
   await read(session, {
     method: 'POST',
     path: `${worktreeRoot()}/messages/${removed}/retry`,
   });
-  await expect
-    .poll(() => agentState(removed), { timeout: 10000 })
-    .toBe('answered');
+  await expect.poll(() => agentState(removed)).toBe('answered');
   await session.writeFile('conversation.txt', 'Advance.\n');
   await session.git('add', 'conversation.txt');
   await session.git('commit', '-m', 'Advance the head');
@@ -415,9 +409,7 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
     model: 'sonnet',
     effort: 'xhigh',
   });
-  await expect
-    .poll(() => agentState(onPull), { timeout: 10000 })
-    .toBe('answered');
+  await expect.poll(() => agentState(onPull)).toBe('answered');
   const answerArgs = list(
     JSON.parse(
       (await readFile(join(session.projectHome, 'answer-writer-args'), 'utf8'))
