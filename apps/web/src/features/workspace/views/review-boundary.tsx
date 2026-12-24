@@ -38,17 +38,19 @@ export function ReviewBoundary({
   connection,
   scope,
   pending,
+  ready = false,
   documentKey,
 }: {
   children: ReactNode;
   connection: Connection;
   scope: ReviewScope;
   pending: ReactNode;
+  ready?: boolean;
   documentKey?: string | undefined;
 }) {
   const reset = useRetryReview(connection, scope);
   return (
-    <Loading id={documentKey ?? 'review'} pending={pending}>
+    <Loading id={documentKey ?? 'review'} pending={pending} ready={ready}>
       <ReviewErrorBoundary
         key={documentKey}
         subject={documentSubject(parseEntry(documentKey))}

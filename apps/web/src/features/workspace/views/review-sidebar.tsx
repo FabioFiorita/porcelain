@@ -1,6 +1,8 @@
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
-import { ALL_CHANGES, surfaceTitles } from '../rules/documents';
+import { useAtomValue } from '@effect/atom-react';
+import { ALL_CHANGES, surfaceEntry, surfaceTitles } from '../rules/documents';
+import { readyEntry } from '../store';
 import { useElement } from '@/shared/hooks/use-element';
 import type { ReactNode } from 'react';
 import {
@@ -208,6 +210,7 @@ function SidebarSurface({
   changes,
   actionsTarget,
 }: SidebarProps & { actionsTarget: HTMLElement | null }) {
+  const ready = useAtomValue(readyEntry);
   if (!available)
     return (
       <div className="p-3">
@@ -221,6 +224,7 @@ function SidebarSurface({
       scope={scope}
       pending={<SurfacePending surface={surface} />}
       documentKey={surface}
+      ready={ready === surfaceEntry(surface)}
     >
       {surface === 'changes' && (
         <ReviewIndex

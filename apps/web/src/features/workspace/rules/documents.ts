@@ -216,6 +216,8 @@ export type DocumentInteraction = {
 
 type Surface = 'changes' | 'files' | 'history';
 
+export const surfaceEntry = (surface: Surface) => `surface:${surface}`;
+
 export const surfaceTitles: Record<Surface, string> = {
   changes: 'Changes',
   files: 'Files',

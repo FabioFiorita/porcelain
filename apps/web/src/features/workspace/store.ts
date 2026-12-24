@@ -2,7 +2,7 @@ import { useId } from 'react';
 import type { CodeViewHandle } from '@pierre/diffs/react';
 import type { CodeViewLineSelection } from '@pierre/diffs';
 import { atomRegistry } from '@/shared/store';
-import { DIFF_WINDOW_FILES } from '@/config/limits';
+import { DIFF_WINDOW_FILES, READ_AHEAD_INTENT_MS } from '@/config/limits';
 import {
   useAtom,
   useAtomSet,
@@ -244,6 +244,23 @@ export function useCodeViewScroll(owner: string) {
     },
   };
 }
+
+export const pointedEntry = Atom.make<string | undefined>(undefined);
+export const entryAhead = pointedEntry.pipe(
+  Atom.debounce(READ_AHEAD_INTENT_MS),
+);
+export const readyEntry = Atom.make<string | undefined>(undefined).pipe(
+  Atom.keepAlive,
+);
+export const readyEntryOwner = Atom.family((entry: string | undefined) =>
+  Atom.make((get) => {
+    get.set(readyEntry, entry);
+    get.addFinalizer(() => {
+      if (get.registry.get(readyEntry) === entry)
+        get.registry.set(readyEntry, undefined);
+    });
+  }).pipe(Atom.setIdleTTL(0)),
+);
 
 const diffFocus = Atom.family(
   (_document: { worktreeId: string; entry: string }) =>

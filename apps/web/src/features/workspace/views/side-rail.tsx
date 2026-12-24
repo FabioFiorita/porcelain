@@ -1,6 +1,8 @@
 import { formatForDisplay } from '@tanstack/react-hotkeys';
 import { PanelRightIcon } from 'lucide-react';
-import type { RefCallback } from 'react';
+import { type RefCallback, useState } from 'react';
+import type { ConnectionContext } from '@/shared/workspace/connection';
+import type { ReviewScope } from '@porcelain/client/changes/rules';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import {
@@ -11,6 +13,7 @@ import {
 import type { Surface } from '@/shared/workspace/search';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { SurfaceIcon } from './review-sidebar';
+import { SurfaceAhead } from './surface-ahead';
 
 const KEYS: Record<Surface, string> = {
   files: SHORTCUTS.surfaceFiles,
@@ -19,6 +22,8 @@ const KEYS: Record<Surface, string> = {
 };
 
 export function SideRail({
+  scope,
+  context,
   surfaces,
   names,
   published,
@@ -29,6 +34,8 @@ export function SideRail({
   onToggle,
   toggleRef,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   surfaces: readonly Surface[];
   names: Record<Surface, string>;
   published: boolean;
@@ -39,12 +46,14 @@ export function SideRail({
   onToggle: () => void;
   toggleRef: RefCallback<HTMLButtonElement>;
 }) {
+  const [pointed, setPointed] = useState<Surface>();
   const toggleLabel = open ? 'Hide side panel' : 'Show side panel';
   return (
     <nav
       aria-label="Side panel"
       className="flex w-11 shrink-0 flex-col items-center gap-1 pt-1.5 pb-2 pl-1 text-muted-foreground"
     >
+      <SurfaceAhead scope={scope} context={context} surface={pointed} />
       {surfaces.map((item) => {
         const selected = open && surface === item;
         return (
@@ -63,6 +72,8 @@ export function SideRail({
                     aria-pressed={selected}
                     aria-keyshortcuts={KEYS[item]}
                     onClick={() => (selected ? onHide() : onSelect(item))}
+                    onPointerEnter={() => setPointed(item)}
+                    onPointerLeave={() => setPointed(undefined)}
                   />
                 }
               >

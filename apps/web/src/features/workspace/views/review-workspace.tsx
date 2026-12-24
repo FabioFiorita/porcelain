@@ -4,7 +4,7 @@ import type { ComponentType } from 'react';
 import type { DocumentProps } from './documents';
 import type { ReviewIndexProps } from './review-index';
 
-import { useAtomMount } from '@effect/atom-react';
+import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { useElement, type ElementTarget } from '@/shared/hooks/use-element';
 import { AsyncResult } from 'effect/reactivity';
 import { Option } from 'effect';
@@ -61,7 +61,7 @@ import {
   useTabLayout,
   paneTabActions,
 } from '../adapters/tab-layout';
-import { useReviewPanelOpen, useTabLayoutStore } from '../store';
+import { readyEntry, useReviewPanelOpen, useTabLayoutStore } from '../store';
 import {
   entryKey,
   type DocumentFileTarget,
@@ -78,6 +78,7 @@ import { BranchBasePicker } from './branch-base-picker';
 import { usePullRequestBase } from '../queries/pull-request';
 import { ReviewBoundary } from './review-boundary';
 import { DocumentPending } from './document-pending';
+import { EntryAhead } from './entry-ahead';
 import { TabStripPending } from './workspace-frame-pending';
 import {
   ReviewSidebar,
@@ -367,6 +368,7 @@ export function ReviewWorkspace({
 
   return (
     <>
+      <EntryAhead scope={scope} context={context} base={base} />
       <CommentsDialog
         owner={{
           scope,
@@ -448,6 +450,8 @@ export function ReviewWorkspace({
         </ResizablePanelGroup>
         {desktop && (
           <SideRail
+            scope={scope}
+            context={context}
             surfaces={SURFACES}
             names={surfaceNames()}
             published={false}
@@ -713,6 +717,7 @@ function PaneView({
     useElement<HTMLDivElement>();
   const pane = layout.panes[index] ?? { tabs: [], pinned: [], active: null };
   const deferredEntry = useDeferredValue(pane.active);
+  const ready = useAtomValue(readyEntry);
   const requested = parseEntry(pane.active ?? undefined);
   const shownEntry =
     requested?.kind !== 'file' &&
@@ -874,6 +879,7 @@ function PaneView({
           >
             <ReviewBoundary
               documentKey={entry ?? undefined}
+              ready={ready !== undefined && ready === entry}
               pending={
                 <DocumentPending
                   document={ref}

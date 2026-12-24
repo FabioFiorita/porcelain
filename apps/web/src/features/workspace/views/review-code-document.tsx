@@ -17,22 +17,14 @@ import {
   changePath,
   selectionKey,
 } from '@porcelain/client/changes/rules';
-import {
-  diffEntry,
-  newFileEntry,
-  useChangeDiffs,
-  useChanges,
-} from '@/features/changes/index';
-import {
-  ImagePreview,
-  ImageVersions,
-  useTextContents,
-} from '@/features/files/index';
+import { diffEntry, newFileEntry, useChanges } from '@/features/changes/index';
+import { ImagePreview, ImageVersions } from '@/features/files/index';
 import { type ImageVersion, imageVersions } from '../rules/image-versions';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import type { CodeEntry } from '../adapters/code-entries';
 
 import { omittedReasonText } from '../rules/omitted-reasons';
+import { useChangeCode } from '../queries/change-code';
 import { usePrefetchReviewed, useReviewChangeItems } from '../queries/reviewed';
 import type { DocumentInteraction } from '../rules/documents';
 import { focusPatch, type LineSpan } from '@porcelain/client/changes/rules';
@@ -117,38 +109,13 @@ export function ReviewCodeDocument({
     useSupportingFilesApart(connection),
     worktreeChangedFile,
   );
-  const statusToken = items[0]?.statusToken ?? '';
-  const diffs = useChangeDiffs(
+  const { diffs, untracked } = useChangeCode({
     scope,
     connection,
-    statusToken,
-    items[0]?.read ?? 0,
-    items.flatMap((item) =>
-      item.comparisons.some(
-        (change) => change.scope === 'staged' || change.scope === 'unstaged',
-      )
-        ? [{ path: item.path, fingerprint: item.fingerprint }]
-        : [],
-    ),
-    items.flatMap((item) =>
-      item.comparisons.flatMap((change) => {
-        const selection = diffSelection(change);
-        return selection ? [selection] : [];
-      }),
-    ),
+    items,
     hideWhitespace,
-  );
-  const untracked = useTextContents(
-    connection,
-    scope,
-    interaction.hidden === true
-      ? []
-      : items.flatMap((item) =>
-          item.comparisons.flatMap((change) =>
-            change.scope === 'untracked' ? [change.path] : [],
-          ),
-        ),
-  );
+    hidden: interaction.hidden === true,
+  });
   const [settledLimit, setSettledLimit] = useState(windowLimit);
   const expanding =
     windowLimit !== undefined &&
