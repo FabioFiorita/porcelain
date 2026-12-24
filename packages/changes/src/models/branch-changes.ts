@@ -52,6 +52,7 @@ export type BranchPatchesRequest = {
   baseOid: string;
   headOid: string;
   paths: readonly (readonly string[])[];
+  hideWhitespace?: boolean | undefined;
 };
 
 type BranchPatch = { paths: string[]; content: ChangeDiffContent };

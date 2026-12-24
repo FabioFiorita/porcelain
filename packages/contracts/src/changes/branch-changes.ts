@@ -48,6 +48,7 @@ export const readBranchDiffsRequestSchema = Schema.Struct({
   baseOid: oidSchema,
   headOid: oidSchema,
   paths: comparisonPathsSchema,
+  hideWhitespace: Schema.optional(Schema.Boolean),
 });
 export const readBranchDiffsResponseSchema = Schema.Struct({
   diffs: comparisonPatchesSchema,

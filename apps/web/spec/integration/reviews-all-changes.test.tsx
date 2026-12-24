@@ -408,7 +408,7 @@ test('Review never calls an untracked file unreadable while its text is being re
       .element(app.page.getByText('Not readable', { exact: true }))
       .not.toBeInTheDocument();
     await expect
-      .element(app.page.getByText('Non-text content', { exact: true }))
+      .element(app.page.getByText('No text diff', { exact: true }))
       .not.toBeInTheDocument();
     held.release();
     await expect

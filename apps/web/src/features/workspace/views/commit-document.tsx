@@ -39,7 +39,10 @@ import { cn } from '@/shared/lib/utils';
 import { ReadMoreFiles } from './read-more-files';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import { counted, groupChangedFiles } from '@porcelain/client/changes/rules';
-import { useSupportingFilesApart } from '@/features/preferences/index';
+import {
+  usePreferences,
+  useSupportingFilesApart,
+} from '@/features/preferences/index';
 
 const pathKey = (file: CommitFile) => commitPaths(file).join('\0');
 
@@ -84,7 +87,15 @@ export function CommitDocument({
   );
   const reached = files.slice(0, shown);
   const wanted = reached.map((file) => commitPaths(file));
-  const diffs = useCommitDiffs(connection, scope, oid, parent, wanted);
+  const { preferences } = usePreferences();
+  const diffs = useCommitDiffs(
+    connection,
+    scope,
+    oid,
+    parent,
+    wanted,
+    preferences.whitespace === 'hide',
+  );
   const patchOf = (file: CommitFile) => diffs.patches.get(pathKey(file));
   const entries = reached.flatMap((file) => {
     const entry = commitEntry(oid, file, patchOf(file));
@@ -112,9 +123,14 @@ export function CommitDocument({
       },
     ]),
   );
-  for (const file of reached)
-    if (patchOf(file)?.kind === 'metadata-only')
+  for (const file of reached) {
+    const content = patchOf(file);
+    if (
+      content?.kind === 'metadata-only' ||
+      (content?.kind === 'omitted' && content.reason === 'only-whitespace')
+    )
       counts.set(commitPath(file), { additions: 0, deletions: 0 });
+  }
   const complete =
     more === 0 &&
     commit.files.every((file) => {

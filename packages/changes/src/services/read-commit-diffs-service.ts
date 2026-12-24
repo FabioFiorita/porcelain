@@ -32,6 +32,7 @@ export class ReadCommitDiffsService extends Context.Service<
             oid: input.oid,
             parent: input.parent,
             paths: input.paths,
+            hideWhitespace: input.hideWhitespace,
           });
           const patches = new Map(
             read.patches.map((patch) => [

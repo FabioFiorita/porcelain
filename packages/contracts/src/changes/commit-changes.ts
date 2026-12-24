@@ -59,6 +59,7 @@ export const readCommitDiffsRequestSchema = Schema.Struct({
       .check(Schema.isLessThanOrEqualTo(COMMIT_PARENTS)),
   ),
   paths: comparisonPathsSchema,
+  hideWhitespace: Schema.optional(Schema.Boolean),
 });
 export const readCommitDiffsResponseSchema = Schema.Struct({
   commitOid: oidSchema,
