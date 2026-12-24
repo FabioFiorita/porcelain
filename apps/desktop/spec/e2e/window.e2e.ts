@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -325,6 +326,44 @@ test('Quit without saving closes an ordinary unsaved draft after confirmation', 
     reopenedPage.getByRole('tabpanel', { name: 'notes.txt' }),
   ).toContainText('Original note.');
   expect(await readFile(file, 'utf8')).toBe('Original note.\n');
+});
+
+test('a link opens in the page that is showing and keeps an unsaved draft', async ({
+  desktop,
+}) => {
+  const file = join(desktop.repository, 'notes.txt');
+  await writeFile(file, 'Original note.\n');
+  const linked = join(desktop.folder, 'linked');
+  execFileSync(
+    'git',
+    ['-C', desktop.repository, 'worktree', 'add', '-b', 'linked', linked],
+    { stdio: 'pipe' },
+  );
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  const started = page.url();
+  const editor = await openNotesEditor(page);
+  await page.keyboard.insertText('Keep my draft.\n');
+  await writeFile(file, 'An outside edit.\n');
+  await editor.press('ControlOrMeta+s');
+  await expect(page.getByRole('alert')).toContainText(
+    'Your draft is kept here.',
+  );
+
+  const link = `porcelain://open?path=${encodeURIComponent(linked)}`;
+  expect(await desktop.launchSecondInstance(link)).toBe(0);
+  const other = page
+    .getByRole('navigation', { name: 'Projects and worktrees', exact: true })
+    .getByRole('button', { name: /^linked, desktop-smoke,/ });
+  await expect(other).toHaveAttribute('aria-current', 'page');
+  expect(page.url().split('?')[0]).not.toBe(started.split('?')[0]);
+
+  await page.goBack();
+  await expect(editor).toContainText('Keep my draft.');
+  await answerQuitQuestion(app, 1);
+  await app.quit();
+  expect(app.output.join('')).toContain(SAFE_QUIT_QUESTION);
 });
 
 test('Quit still completes when the renderer never answers the draft check', async ({

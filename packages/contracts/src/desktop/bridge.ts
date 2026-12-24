@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import type { OpenTarget } from '../projects/index.ts';
 
 export const DESKTOP_QUIT_CHECK_EVENT = 'porcelain:quit-check';
 
@@ -75,5 +76,6 @@ export type DesktopBridge = {
   onFullscreen: (receive: (fullscreen: boolean) => void) => () => void;
   onPowerState: (receive: (state: DesktopPowerState) => void) => () => void;
   onAction: (receive: (action: DesktopAction) => void) => () => void;
+  onOpen: (receive: (target: OpenTarget) => void) => () => void;
   setAppearance: (appearance: DesktopAppearance) => void;
 };

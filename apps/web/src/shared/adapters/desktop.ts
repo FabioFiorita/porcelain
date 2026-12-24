@@ -8,6 +8,7 @@ import type {
   DesktopAppUpdateState,
   DesktopPowerState,
 } from '@porcelain/contracts/desktop';
+import type { OpenTarget } from '@porcelain/contracts/projects';
 import { desktopShell } from '@/shared/shell';
 import { detectPlatform } from '@tanstack/react-hotkeys';
 
@@ -162,6 +163,14 @@ export class DesktopHost extends Context.Service<
 export function desktopCredentials() {
   return desktopShell ? window.porcelainDesktop?.credentials : undefined;
 }
+
+export const desktopOpens = Atom.family(
+  (receive: (target: OpenTarget) => void) =>
+    Atom.make((get) => {
+      if (desktopShell && window.porcelainDesktop)
+        get.addFinalizer(window.porcelainDesktop.onOpen(receive));
+    }),
+);
 
 export const desktopActions = Atom.family(
   (receive: (action: DesktopAction) => void) =>
