@@ -17,7 +17,7 @@ test('hidden lines open in a diff, stay open through a save, and a comment and a
   await repo.write(path, written({ 20: 'twenty', 40: 'forty' }));
   const app = await render.route('/');
   await expect
-    .element(app.page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(app.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toBeVisible();
   await app.navigate(`${app.location().split('?')[0]}?entry=change:${path}`);
   const code = app.page.getByRole('region', {
@@ -83,7 +83,7 @@ test('a file that changed since its diff was read never opens with the newer lin
   const gate = fetchGate.holdNextPost('/changes/diffs');
   const app = await render.route('/');
   await expect
-    .element(app.page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(app.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toBeVisible();
   await app.navigate(`${app.location().split('?')[0]}?entry=change:${path}`);
   const code = app.page.getByRole('region', {
