@@ -13,7 +13,8 @@
 }
 
 .desktop-mac .desktop-sidebar-header {
-  padding-left: 82px;
+  height: calc(40px * var(--zoomed-out, 1));
+  padding-left: calc(82px * var(--zoomed-out, 1));
 }
 
 .window-drag-region {
@@ -47,18 +48,19 @@
 }
 
 .desktop-mac .desktop-workspace-without-navigator {
-  padding-top: 52px;
+  padding-top: calc(52px * var(--zoomed-out, 1));
 }
 
 .desktop-mac .desktop-workspace-without-navigator::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: 44px;
+  height: calc(44px * var(--zoomed-out, 1));
   app-region: drag;
 }
 
 .desktop-fullscreen .desktop-sidebar-header {
+  height: 40px;
   padding-left: 12px;
 }
 
