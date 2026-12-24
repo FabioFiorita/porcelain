@@ -113,6 +113,14 @@ export const gitBranchSummarySchema = Schema.Struct({
   ),
 });
 
+const gitPushTargetSchema = Schema.Struct({
+  remoteName: Schema.String,
+  destinationRef: Schema.String,
+  ahead: nullableAsUndefined(
+    Schema.Number.check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(0)),
+  ),
+});
+
 export const readGitStatusResponseSchema = Schema.Struct({
   environmentId: Schema.String.check(Schema.isUUID()),
   worktreeId: worktreeIdSchema,
@@ -123,6 +131,7 @@ export const readGitStatusResponseSchema = Schema.Struct({
       remoteName: nullableAsUndefined(Schema.String),
       sourceRef: nullableAsUndefined(Schema.String),
       upstreamOid: nullableAsUndefined(oidSchema),
+      pushTarget: Schema.optional(gitPushTargetSchema),
       stashes: Schema.Array(
         Schema.Struct({ oid: oidSchema, message: Schema.String }),
       ),

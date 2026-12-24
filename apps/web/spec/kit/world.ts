@@ -175,7 +175,8 @@ export class World {
       await repository.git('add', '--all');
       return repository.git('commit', '--message', step.message);
     }
-    if (step.kind === 'branch') return repository.git('branch', step.name);
+    if (step.kind === 'branch')
+      return repository.git('branch', step.name, step.from);
     if (step.kind === 'orphan')
       return repository.git('switch', '--orphan', step.name);
     if (step.kind === 'tag') return repository.git('tag', step.name);

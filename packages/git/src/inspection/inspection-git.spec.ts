@@ -82,11 +82,79 @@ describe('native checkout inspection', () => {
       remoteName: null,
       sourceRef: null,
       upstreamOid: null,
+      pushTarget: {
+        remoteName: 'origin',
+        destinationRef: 'refs/heads/main',
+        ahead: null,
+      },
       stashes: [],
       discarded: [],
       headCommit: { subject: 'Base', body: 'Body' },
     });
   });
+
+  it.each<{ asked: string; settings: [string, string][] }>([
+    { asked: 'the same name', settings: [['push.default', 'current']] },
+    { asked: 'the upstream', settings: [['push.default', 'upstream']] },
+    {
+      asked: 'the upstream as before',
+      settings: [['push.default', 'tracking']],
+    },
+    { asked: 'one remote for all', settings: [['remote.pushDefault', 'fork']] },
+    {
+      asked: 'its own remote',
+      settings: [['branch.topic.pushRemote', 'fork']],
+    },
+    {
+      asked: 'a renamed copy',
+      settings: [
+        ['remote.origin.push', 'refs/heads/topic:refs/heads/me/topic'],
+      ],
+    },
+    { asked: 'the current head', settings: [['remote.origin.push', 'HEAD']] },
+    {
+      asked: 'a review',
+      settings: [['remote.origin.push', 'HEAD:refs/for/main']],
+    },
+    {
+      asked: 'a refspec over the upstream',
+      settings: [
+        ['remote.origin.push', '+HEAD:next'],
+        ['push.default', 'upstream'],
+      ],
+    },
+  ])(
+    'names the place Git itself pushes to when the settings ask for $asked',
+    async ({ settings }) => {
+      for (const remote of ['origin', 'fork']) {
+        git('init', '-q', '--bare', '-b', 'main', `.git/${remote}.git`);
+        git('remote', 'add', remote, join(checkout, `.git/${remote}.git`));
+        git('push', '-q', remote, 'main', 'main:refs/heads/next');
+      }
+      git('switch', '-qc', 'topic', 'origin/main');
+      git('commit', '-q', '--allow-empty', '-m', 'Topic');
+      for (const [key, value] of settings) git('config', key, value);
+      const details = await run(
+        Effect.flatMap(session(), (opened) =>
+          readBranchDetails(
+            opened,
+            'topic',
+            git('rev-parse', 'HEAD'),
+            gitLimits,
+          ),
+        ),
+      );
+      const [to = '', line = ''] = git(
+        'push',
+        '--dry-run',
+        '--porcelain',
+      ).split('\n');
+      expect(details.pushTarget).toMatchObject({
+        remoteName: /(\w+)\.git$/u.exec(to)?.[1],
+        destinationRef: line.split('\t')[1]?.split(':')[1],
+      });
+    },
+  );
 
   it.each([
     { state: 'a branch', expected: 'main', arrange: () => undefined },

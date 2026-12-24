@@ -4,6 +4,12 @@ import { doneNotice } from './done-notice.ts';
 import { receiptFailed, receiptWords, type GitNotice } from './feedback.ts';
 import { sharedStashes } from './discarded.ts';
 import {
+  commitsToPush,
+  pushDestination,
+  pushTarget,
+  pushesToUpstream,
+} from './push-target.ts';
+import {
   UNLINKED_BRANCH,
   branchStatus,
   type GitActionStatus,
@@ -80,13 +86,12 @@ export function networkInput(
       strategy,
     };
   }
-  const ref = branch.sourceRef ?? `refs/heads/${branch.name}`;
-  const remoteName = branch.remoteName ?? 'origin';
+  const { remoteName, destinationRef } = pushTarget(branch);
   return {
     action,
     remoteName,
-    destinationRef: ref,
-    allowCreate: branch?.upstream === null || branch?.upstream === undefined,
+    destinationRef,
+    allowCreate: !pushesToUpstream(branch),
   };
 }
 
@@ -135,7 +140,8 @@ export function primaryTooltip(
     const latest = sharedStashes(branch?.stashes)[0]?.message;
     return latest ? `Apply the stash “${latest}”` : 'Apply the latest stash';
   }
-  const upstream = branch?.upstream ?? 'the configured remote';
-  if (primary.action === 'pull') return `Pull from ${upstream}`;
-  return `Push ${plural(branch?.ahead ?? 0, 'commit')} to ${upstream}`;
+  if (primary.action === 'pull')
+    return `Pull from ${branch?.upstream ?? 'the configured remote'}`;
+  const count = plural(branch ? commitsToPush(branch) : 0, 'commit');
+  return `Push ${count} to ${(branch && pushDestination(branch)) ?? 'the configured remote'}`;
 }

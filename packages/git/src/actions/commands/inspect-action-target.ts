@@ -17,6 +17,7 @@ import { readActionStatus } from './read-action-status.ts';
 import { readOptionalActionOid } from './read-optional-action-oid.ts';
 import { readStashLog } from './read-stash-log.ts';
 import { rejectBusyCheckout } from './reject-busy-checkout.ts';
+import { rejectOtherBranch } from './reject-other-branch.ts';
 
 export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
   function* (
@@ -49,6 +50,8 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
         detail: moved,
       });
 
+    if (intent.action === 'push' && branch)
+      yield* rejectOtherBranch(process, intent, branch);
     const remote =
       intent.action === 'fetch' ||
       intent.action === 'pull' ||

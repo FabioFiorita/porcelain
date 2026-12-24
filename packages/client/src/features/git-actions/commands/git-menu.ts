@@ -12,6 +12,7 @@ import {
   networkInput,
   networkNotice,
 } from '../rules/network.ts';
+import { askedForTarget } from '../rules/push-target.ts';
 import { discardedLabel, type DiscardedItem } from '../rules/discarded.ts';
 import { restoreStash } from './restore-stash.ts';
 
@@ -68,6 +69,18 @@ export const runNetworkAction = Effect.fn('GitMenu.runNetwork')(
       return;
     }
     const { looked } = target;
+    const unseen =
+      freshlyRead && next === 'push' && looked.branch
+        ? askedForTarget(looked.branch)
+        : undefined;
+    if (unseen) {
+      notify({
+        title: `${label} did not run`,
+        description: `Your Git settings push this branch to \`${unseen}\`. Push again if that is where it should go.`,
+        type: 'error',
+      });
+      return;
+    }
     const input: NetworkInput = yield* Effect.try({
       try: () =>
         networkInput(

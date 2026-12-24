@@ -24,7 +24,7 @@ export {
   primaryGitAction,
   shownBranch,
   statusFromChanges,
-  suggestedCount,
+  primaryText,
   unlistedCommitNote,
   type GitActionStatus,
 } from './status.ts';

@@ -47,6 +47,11 @@ test('the git status of the sample unstaged change reports its entry, the head c
       remoteName: null,
       sourceRef: null,
       upstreamOid: null,
+      pushTarget: {
+        remoteName: 'origin',
+        destinationRef: `refs/heads/${session.fixture.branch}`,
+        ahead: null,
+      },
       stashes: [],
       discarded: [],
     },

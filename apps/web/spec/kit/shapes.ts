@@ -38,7 +38,8 @@ export function sampleRepository(step: Step, fixture: RepoFixture) {
     read: (path: string) => step({ kind: 'read', path }),
     stage: (path: string) => step({ kind: 'stage', path }),
     commit: (message: string) => step({ kind: 'commit', message }),
-    branch: (name: string) => step({ kind: 'branch', name }),
+    branch: (name: string, from = 'HEAD') =>
+      step({ kind: 'branch', name, from }),
     tag: (name: string) => step({ kind: 'tag', name }),
     switch: (name: string) => step({ kind: 'switch', name }),
     orphan: (name: string) => step({ kind: 'orphan', name }),

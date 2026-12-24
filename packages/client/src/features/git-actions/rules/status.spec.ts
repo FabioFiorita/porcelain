@@ -172,7 +172,7 @@ describe('primaryGitAction', () => {
 
 describe('shownBranch', () => {
   const looked = {
-    name: 'refs/heads/main',
+    name: 'main',
     upstream: 'origin/main',
     ahead: 1,
     behind: 0,
@@ -185,7 +185,7 @@ describe('shownBranch', () => {
 
   it('counts ahead and behind from the live change list, not an older detailed read', () => {
     const branch = shownBranch(
-      { name: 'refs/heads/main', upstream: 'origin/main', ahead: 0, behind: 3 },
+      { name: 'main', upstream: 'origin/main', ahead: 0, behind: 3 },
       looked,
     );
     expect(branch).toMatchObject({
@@ -200,7 +200,7 @@ describe('shownBranch', () => {
 
   it('ignores a detailed read of another branch or upstream', () => {
     const overview = {
-      name: 'refs/heads/feature',
+      name: 'feature',
       upstream: undefined,
       ahead: 0,
       behind: 0,
@@ -210,7 +210,7 @@ describe('shownBranch', () => {
 
   it('uses the change list alone without a detailed read', () => {
     const overview = {
-      name: 'refs/heads/main',
+      name: 'main',
       upstream: 'origin/main',
       ahead: 0,
       behind: 0,

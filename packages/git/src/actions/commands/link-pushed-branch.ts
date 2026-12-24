@@ -1,5 +1,6 @@
 import { Effect } from 'effect';
 import type { ActionFailure, ActionPlatform } from '../dtos/action-failure.ts';
+import type { ActionRemote } from '../dtos/git-action-snapshot.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
 import { parseConfigList } from '../../shared/parsers/conversion-filters.ts';
 import { shortBranchName } from '../../shared/parsers/refs.ts';
@@ -10,7 +11,8 @@ export const linkPushedBranch = Effect.fn('Git.linkPushedBranch')(
   function* (
     process: GitProcessRunner,
     branchRef: string,
-    trackingRef: string,
+    remote: ActionRemote,
+    destinationRef: string,
   ): Effect.fn.Return<boolean, ActionFailure, ActionPlatform> {
     const name = shortBranchName(branchRef);
     const settings = new Map(
@@ -18,16 +20,25 @@ export const linkPushedBranch = Effect.fn('Git.linkPushedBranch')(
         yield* readActionCommand(process, ['config', '--null', '--list']),
       ).map(({ key, value }) => [key, value]),
     );
+    const followedRemote = settings.get(`branch.${name}.remote`);
+    const followedRef = settings.get(`branch.${name}.merge`);
+    if (followedRemote === remote.name && followedRef === destinationRef)
+      return true;
+    const followsAnotherName =
+      followedRemote === remote.name &&
+      followedRef?.startsWith('refs/heads/') === true &&
+      (settings.get('push.default') ?? 'simple') === 'simple' &&
+      !settings.has(`remote.${remote.name}.push`);
+    const follows = followedRemote !== undefined || followedRef !== undefined;
     const choseOtherwise =
-      settings.has(`branch.${name}.remote`) ||
-      settings.has(`branch.${name}.merge`) ||
+      (follows && !followsAnotherName) ||
       settings.has(`branch.${name}.pushremote`) ||
       settings.has('remote.pushdefault') ||
       isTurnedOff(settings.get('push.autosetupremote'));
     if (choseOtherwise) return false;
     const linked = yield* process.execute([
       'branch',
-      `--set-upstream-to=${trackingRef}`,
+      `--set-upstream-to=${remote.trackingRef}`,
       name,
     ]);
     return linked.exitCode === 0;
