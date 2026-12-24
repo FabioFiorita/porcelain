@@ -87,6 +87,16 @@ it.each([
   ],
   [
     [passed, skipped],
+    false,
+    { tone: 'passed', label: '1 check passed, 1 skipped', short: '1 check' },
+  ],
+  [
+    [skipped],
+    false,
+    { tone: 'none', label: '1 check skipped', short: '1 skipped' },
+  ],
+  [
+    [passed, skipped],
     true,
     {
       tone: 'none',

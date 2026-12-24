@@ -7,12 +7,14 @@ import {
   checkNameInGroup,
   checkProgress,
   checkState,
+  checkTotals,
   groupChecks,
   jobRerunOffer,
   failedJobsRerunOffer,
   nextPollDelay,
   pullRequestBlockers,
   rerunsStillPending,
+  settledChecks,
   type PullCheck,
   type PullStatus,
 } from './pull-request-checks.ts';
@@ -300,6 +302,35 @@ it('treats an expected status as still running', () => {
   expect(checkState({ status: 'COMPLETED', conclusion: 'NEUTRAL' })).toBe(
     'skipped',
   );
+});
+
+it('never counts a skipped or neutral check as passed, and lets it through to Merge as GitHub does', () => {
+  const skipped = (name: string, conclusion = 'SKIPPED') =>
+    job(name, 'passed', { conclusion, required: true });
+  const checks = [
+    job('units', 'passed'),
+    skipped('package'),
+    skipped('docs', 'NEUTRAL'),
+  ];
+  expect(checkTotals(checks).map(({ label }) => label)).toEqual([
+    '1 passed',
+    '2 skipped',
+  ]);
+  const settled = (listed: readonly PullCheck[]) =>
+    groupChecks(listed).map((group) => {
+      const { label, state } = settledChecks(group);
+      return { label, state };
+    });
+  expect(settled(checks)).toEqual([
+    { label: '1 passed, 2 skipped', state: 'passed' },
+  ]);
+  expect(settled(checks.slice(1))).toEqual([
+    { label: '2 skipped', state: 'skipped' },
+  ]);
+  expect(pullRequestBlockers(pull(checks), 'main')).toEqual([]);
+  expect(
+    mergeReadiness({ status: pull(checks), baseBranch: 'main' }),
+  ).toMatchObject({ tone: 'ready', waitsFor: undefined });
 });
 
 it('asks to re-run only the failed Actions jobs of a workflow run', () => {

@@ -16,12 +16,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
-  checkCounts,
   checkDurationLabel,
   checkLogHeading,
   checkNameInGroup,
   checkProgress,
   checkState,
+  checkTotals,
   elapsedMs,
   failedJobsRerunOffer,
   failedJobsRerunRequest,
@@ -29,6 +29,8 @@ import {
   groupChecks,
   jobRerunOffer,
   jobRerunRequest,
+  settledChecks,
+  statusIsMoving,
   stepState,
   toggledKey,
   type CheckGroup,
@@ -132,9 +134,10 @@ export function PullRequestChecks({
   onRerun: (target: PullRequestRerunTarget, keys: readonly string[]) => void;
 }) {
   const groups = groupChecks(status.checks);
-  const counts = checkCounts(status.checks);
   const now = useAtomValue(
-    counts.running > 0 || pendingReruns.size > 0 ? secondClock : minuteClock,
+    statusIsMoving(status) || pendingReruns.size > 0
+      ? secondClock
+      : minuteClock,
   );
   const request = (item: RerunRequest, confirm: boolean) => {
     if (!confirm) {
@@ -180,13 +183,17 @@ export function PullRequestChecks({
       <div className={sectionHeading}>
         <h2 id="pull-checks-heading">Checks</h2>
         <span className="ml-auto flex items-center gap-2 font-normal tabular-nums">
-          {counts.failed > 0 && (
-            <span className="text-del-fg">{counts.failed} failed</span>
-          )}
-          {counts.running > 0 && (
-            <span className="text-foreground">{counts.running} running</span>
-          )}
-          <span>{counts.passed} passed</span>
+          {checkTotals(status.checks).map(({ state, label }) => (
+            <span
+              key={state}
+              className={cn(
+                state === 'failed' && 'text-del-fg',
+                state === 'running' && 'text-foreground',
+              )}
+            >
+              {label}
+            </span>
+          ))}
         </span>
       </div>
       {status.checks.length === 0 ? (
@@ -275,8 +282,9 @@ function ChecksGroup({
   rerunning: boolean;
   request: Request;
 }) {
-  const passedKey = `passed:${group.key}`;
-  const showPassed = controller.open.has(passedKey);
+  const settled = settledChecks(group);
+  const settledKey = `settled:${group.key}`;
+  const showSettled = controller.open.has(settledKey);
   const offer = failedJobsRerunOffer(status, group);
   const failedJobs = failedJobsRerunRequest(group);
   const rows = (checks: readonly PullCheck[]) =>
@@ -317,26 +325,26 @@ function ChecksGroup({
         {rows(group.failed)}
         {rows(group.running)}
       </ul>
-      {group.passed.length > 0 && (
+      {settled.checks.length > 0 && (
         <>
           <button
             type="button"
-            data-check-row={passedKey}
-            aria-expanded={showPassed}
-            onClick={() => controller.toggle(passedKey)}
+            data-check-row={settledKey}
+            aria-expanded={showSettled}
+            onClick={() => controller.toggle(settledKey)}
             className="flex h-7 w-full min-w-0 items-center gap-2 rounded-sm text-left text-ui leading-4.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronRightIcon
               aria-hidden="true"
               className={cn(
                 'size-3.5 shrink-0 transition-transform motion-reduce:transition-none',
-                showPassed && 'rotate-90',
+                showSettled && 'rotate-90',
               )}
             />
-            <StateIcon state="passed" />
-            <span className="tabular-nums">{group.passed.length} passed</span>
+            <StateIcon state={settled.state} />
+            <span className="tabular-nums">{settled.label}</span>
           </button>
-          {showPassed && <ul className="min-w-0">{rows(group.passed)}</ul>}
+          {showSettled && <ul className="min-w-0">{rows(settled.checks)}</ul>}
         </>
       )}
     </div>
