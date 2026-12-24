@@ -8,7 +8,7 @@ const isClaudeEffort = Schema.is(claudeEffortSchema);
 export const builtInWalkthroughWriter: WalkthroughWriterChoice = {
   provider: 'claude',
   model: 'opus',
-  effort: 'high',
+  effort: 'medium',
 };
 
 export function unsupportedWalkthroughEffortMessage(

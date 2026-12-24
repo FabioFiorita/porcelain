@@ -6,7 +6,7 @@ Discarded hunks and renames remain available in Git actions. Their full-label an
 
 ## How to get to it (user POV)
 
-- Button "Review" (phone width; `Alt+Shift+R` toggles it) → Changes → button "README.md · unstaged" opens the change document → its header button "Discard changes to README.md" → alertdialog "Discard README.md?" → button "Discard".
+- Button "Side panel" (phone width; `Alt+Shift+R` toggles it) → Changes → button "README.md · unstaged" opens the change document → its header button "Discard changes to README.md" → alertdialog "Discard README.md?" → button "Discard".
 - Right-click the row "README.md · unstaged" in the review sheet → menuitem "Discard" → the same alertdialog.
 - After a discard, the toast "Discarded README.md" carries button "Restore" for 10 s (`DISCARD_RESTORE_TOAST_MS`).
 

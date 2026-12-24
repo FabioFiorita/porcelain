@@ -11,7 +11,7 @@ import {
   withPullRequestStatus,
   worktreePullRequest,
 } from '../../projects/rules/pull-request.ts';
-import { walkthroughPullRequest } from '../rules/briefing.ts';
+import { walkthroughPullRequest } from '../rules/walkthrough.ts';
 
 type PullSelection = {
   readonly connection: RuntimeConnection;

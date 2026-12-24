@@ -560,7 +560,6 @@ function CodeSurface({
         createPortal(paneActions, interaction.toolbarTarget)}
       {interaction.active && listed.length > 0 && (
         <CodeShortcuts
-          reviewEnabled={!interaction.entry.startsWith('walkthrough-step:')}
           next={() => focusEntry(Math.min(focused + 1, listed.length - 1))}
           previous={() => focusEntry(Math.max(focused - 1, 0))}
           review={() => {
@@ -893,13 +892,11 @@ const SCROLL_KEYS = new Set([
 export const CODE_GUTTERS = 'px-4 @2xl/pane:px-6';
 
 function CodeShortcuts({
-  reviewEnabled,
   next,
   previous,
   review,
   comment,
 }: {
-  reviewEnabled: boolean;
   next: () => void;
   previous: () => void;
   review: () => void;
@@ -909,7 +906,7 @@ function CodeShortcuts({
   useHotkey(SHORTCUTS.nextFile, next, options);
   useHotkey(SHORTCUTS.previousFile, previous, options);
   useHotkey(SHORTCUTS.comment, comment, options);
-  return reviewEnabled ? <FileReviewShortcut review={review} /> : null;
+  return <FileReviewShortcut review={review} />;
 }
 
 function FileReviewShortcut({ review }: { review: () => void }) {

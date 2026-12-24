@@ -18,7 +18,7 @@ Start unpaired at `/pair`, then mint a fresh link with `$C pairing-link` and ope
 2. Run `$C pairing-link` and navigate this same tab to its fresh one-time link (the tab is already on `/pair`, so only the fragment changes), then wait for region named `Review content`
    Expect: region "Review content" in the same tab within a few seconds.
 3. Click button `Side panel`
-   Expect: URL `/<projectId>/<worktreeId>?entry=review` with no `#` fragment; title "Review — repository".
+   Expect: URL `/<projectId>/<worktreeId>?entry=review` with no `#` fragment; title "Walkthrough — repository".
 4. Inspect HTTP traffic
    Expect: `GET /api/health` 200, `POST /api/pair` 200, `GET /api/inventory` 200. `$C server devices` lists "Verification browser".
 

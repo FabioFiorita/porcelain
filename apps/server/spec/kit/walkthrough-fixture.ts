@@ -9,7 +9,6 @@ import {
   walkthroughJobSchema,
   type EvidenceAsset,
   type StoredWalkthroughMessage,
-  type WalkthroughChecks,
   type WalkthroughDraft,
   type WalkthroughJob,
 } from '@porcelain/walkthroughs/models';
@@ -19,6 +18,25 @@ import {
 } from '@porcelain/contracts/walkthroughs';
 import { read } from './requests.ts';
 import { record, text, type Session } from './session.ts';
+
+type DraftStop = WalkthroughDraft['stops'][number];
+export function walkthroughDraft(
+  title: string,
+  stops: readonly (Pick<DraftStop, 'title'> & Partial<DraftStop>)[],
+): WalkthroughDraft {
+  return {
+    title,
+    summary: `${title}, in one sentence.`,
+    stops: stops.map((stop) => ({
+      summary: 'Why it changed.',
+      attention: null,
+      pictures: [],
+      excerpts: [],
+      files: [],
+      ...stop,
+    })),
+  };
+}
 
 function transaction(
   directory: string,
@@ -183,10 +201,8 @@ if (args[0] === 'auth') { console.log(JSON.stringify({loggedIn:true})); process.
 ${options.argumentsPath === undefined ? '' : `fs.appendFileSync(${JSON.stringify(options.argumentsPath)}, JSON.stringify(args)+'\\n');`}
 const prompt = fs.readFileSync(0,'utf8');
 if (fs.existsSync(${JSON.stringify(options.failurePath)})) { console.error('The tool crashed.'); process.exit(1); }
-const first = prompt.startsWith('You did not build');
-const second = prompt.startsWith('Second and final');
-const output = first ? {understood:'A fixture change.',could_not_tell:[]} : second ? JSON.parse(fs.readFileSync(${JSON.stringify(contentPath)},'utf8')) : undefined;
-console.log(JSON.stringify({ type: 'result', session_id: first ? args[args.indexOf('--session-id')+1] : args[args.indexOf('--resume')+1] ?? 'fresh', total_cost_usd:${options.costUsd}, ...(output === undefined ? {result:JSON.parse(fs.readFileSync(${JSON.stringify(answerPath)},'utf8'))} : {structured_output:output}) }));
+const output = args.includes('--json-schema') ? JSON.parse(fs.readFileSync(${JSON.stringify(contentPath)},'utf8')) : undefined;
+console.log(JSON.stringify({ type: 'result', session_id: args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id')+1], total_cost_usd:${options.costUsd}, ...(output === undefined ? {result:JSON.parse(fs.readFileSync(${JSON.stringify(answerPath)},'utf8'))} : {structured_output:output}) }));
 `,
     { mode: 0o755 },
   );
@@ -264,7 +280,6 @@ else if (endpoint) {
       runId: string,
       step: number,
       assets: readonly EvidenceAsset[],
-      checks?: WalkthroughChecks,
     ) => {
       const directory = join(
         session.projectHome,
@@ -274,9 +289,6 @@ else if (endpoint) {
       const state = job.run.state;
       if (state.status !== 'ready')
         throw new Error('Evidence attaches only to a ready walkthrough.');
-      const [before, after] = assets;
-      if (before === undefined || after === undefined)
-        throw new Error('The fixture needs before and after assets.');
       const live = await followWorktree(session);
       try {
         seedStoredWalkthroughs(directory, {
@@ -293,29 +305,11 @@ else if (endpoint) {
                       index === step - 1
                         ? {
                             ...stop,
-                            blocks: [
-                              ...stop.blocks,
-                              ...(checks === undefined
-                                ? []
-                                : [
-                                    {
-                                      kind: 'checks' as const,
-                                      headOid: job.run.headOid,
-                                      ...checks,
-                                    },
-                                  ]),
-                              {
-                                kind: 'before_after',
-                                before: {
-                                  assetId: before.id,
-                                  shows: before.caption,
-                                },
-                                after: {
-                                  assetId: after.id,
-                                  shows: after.caption,
-                                },
-                              },
-                            ],
+                            pictures: assets.map(({ id, caption }, at) => ({
+                              assetId: id,
+                              label: at === 0 ? 'Before' : 'After',
+                              shows: caption,
+                            })),
                           }
                         : stop,
                     ),

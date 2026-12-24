@@ -6,7 +6,7 @@ Read [web verification](../SKILL.md) for lifecycle, pairing and failure injectio
 
 - From the repository root set `C=.agents/skills/web-verify/scripts/cli`; run `$C doctor`, then `$C start --browser-fixture`. Read its card and private `connection.json`. Set `REPO` to `fixtures.repositoryPath`, `HOME_DIR` to `fixtures.projectHome`, and `WEB` to `webUrl`.
 - Open the card’s `browser fixture` URL in a fresh browser context. For a map that starts unpaired, use plain `$C start` and open the web URL. Reloads keep the browser session.
-- The default recipe viewport is phone width, 414 × 896; use 1280 × 800 for desktop proof unless the map specifies another size. At phone width: `Toggle Sidebar` opens the navigator; `Review` or `Alt+Shift+R` opens the `Worktree review` sheet. Opening a document closes that sheet; reopen it for the next tree action. Actions that open no document leave it open, so do not click the covered Review button.
+- The default recipe viewport is phone width, 414 × 896; use 1280 × 800 for desktop proof unless the map specifies another size. At phone width: `Toggle Sidebar` opens the navigator; `Side panel` or `Alt+Shift+R` opens the `Worktree review` sheet. Opening a document closes that sheet; reopen it for the next tree action. Actions that open no document leave it open, so do not click the covered Review button.
 - At 1280px and wider the rail (navigation "Side panel" of toggle buttons) switches the docked panel; clicking its pressed button hides the panel, so choose a different view or use the keys. Without a `surface` selection the panel opens on Changes when the worktree has uncommitted or branch changes, and on Files when it has neither. Choose Files before using the tree. `Alt+1`, `Alt+2`, `Alt+3` open Files, Changes/Review and History (and the sheet at phone width). Explicit surface/document URL selections survive this default.
 - A map tagged (desktop) below, `shell: desktop` in `$C features`, needs `$C start --desktop` for desktop-mode views. Native bridge, menu and sheet proof requires desktop verification. Drafting maps need `$C start --coding-tool`.
 
@@ -30,7 +30,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 
 - [reviews.workspace-shell](reviews.workspace-shell.md) — Navigator pixel width, document menu and compact comparison controls.
 
-- [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Review tab, its Step documents and the Changes panel by step.
+- [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Walkthrough tab, its steps and the Changes panel by step.
 
 - [access.device-trust](access.device-trust.md) (desktop) — Trust grants, revocation and trusted pairing links.
 - [access.disconnect](access.disconnect.md) — Session disconnect, draft refusal and return to pairing.
@@ -113,7 +113,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [reviews.mark-file](reviews.mark-file.md) — File marking, unmarking and changed content.
 - [reviews.open-to-side](reviews.open-to-side.md) — Open files and commits in the other document pane.
 - [reviews.reload-layout](reviews.reload-layout.md) — Reload and retained document layout.
-- [reviews.side-panel](reviews.side-panel.md) — The rail and its docked Files, Review and History panel.
+- [reviews.side-panel](reviews.side-panel.md) — The rail and its docked Files, Changes and History panel.
 - [reviews.supporting-files](reviews.supporting-files.md) — Keep tests, docs, data and assets after the code.
 - [reviews.split-shortcuts](reviews.split-shortcuts.md) — Split views and keyboard controls.
 
