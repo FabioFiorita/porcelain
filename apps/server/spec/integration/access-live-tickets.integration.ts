@@ -146,6 +146,35 @@ test('a ticket opens live updates from another origin that hear changes and clos
   });
 });
 
+test('live updates close when their device leaves and when its browser is paired again', async ({
+  session,
+}) => {
+  const app = await pairDevice(session, 'Desktop app');
+  const browser = await pairBrowser(session);
+  const held = browser.cookie.slice(browser.cookie.indexOf('=') + 1);
+  const follow = async (credential: string) => {
+    const { ticket } = await ticketFor(session, credential);
+    const connection = await session.live({ ticket, origin: APP });
+    await connection.next((notice) => notice.type === 'ready');
+    return connection;
+  };
+  const appUpdates = await follow(app.credential);
+  const browserUpdates = await follow(held);
+
+  const left = await session.send({
+    method: 'DELETE',
+    path: '/api/session',
+    auth: { bearer: app.credential },
+    headers: { origin: APP },
+  });
+  await pairBrowser(session, {}, browser.cookie);
+
+  expect(left.status).toBe(204);
+  const closed = { code: 4001, reason: 'Device access revoked' };
+  expect(await appUpdates.closed()).toStrictEqual(closed);
+  expect(await browserUpdates.closed()).toStrictEqual(closed);
+});
+
 test('a ticket upgrade needs no origin, as a native client sends it', async ({
   session,
 }) => {

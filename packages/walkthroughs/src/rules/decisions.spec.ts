@@ -3,7 +3,7 @@ import type { WalkthroughContent } from '../models/guide.ts';
 import { isDecisionAllowed } from './decisions.ts';
 
 const step = { summary: '', pictures: [], excerpts: [], files: [] };
-const attention = { kind: 'product', note: 'Why.' } as const;
+const attention = { kind: 'behavior', note: 'Why.' } as const;
 const stops: WalkthroughContent['stops'] = [
   { ...step, title: 'Read' },
   { ...step, title: 'Look', attention },

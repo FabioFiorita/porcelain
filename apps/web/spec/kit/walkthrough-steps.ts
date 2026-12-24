@@ -65,7 +65,7 @@ export async function walkthroughStepsFixture(world: World): Promise<string> {
         title: 'Choose the empty search behavior',
         summary: 'An empty query currently returns every note.',
         attention: {
-          kind: 'product',
+          kind: 'behavior',
           note: 'Showing all notes makes browsing easy.',
           decision: {
             question: 'Should an empty search show every note?',

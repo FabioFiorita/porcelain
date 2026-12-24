@@ -15,7 +15,7 @@ const stop: WalkthroughStop = {
   title: 'Domain rules read through `t()`',
   summary: 'Summary rules now call `t()` with ICU arguments.',
   attention: {
-    kind: 'contract',
+    kind: 'compatibility',
     note: 'Per-request localization would need rework.',
     decision: {
       question: 'Do we accept a global `t()` in shared domain code?',
@@ -75,7 +75,7 @@ On \`feature/i18n\` (pull request #12), compared with \`main\`, head commit \`${
 
 Summary rules now call \`t()\` with ICU arguments.
 
-## Contract
+## Compatibility
 
 **Do we accept a global \`t()\` in shared domain code?**
 

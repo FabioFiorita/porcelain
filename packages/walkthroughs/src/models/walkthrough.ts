@@ -65,6 +65,7 @@ export const walkthroughFailureSchema = Schema.Struct({
     'signed_out',
     'agent_not_installed',
     'timed_out',
+    'unavailable',
     'unusable_output',
     'other',
   ]),

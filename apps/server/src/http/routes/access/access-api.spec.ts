@@ -20,74 +20,80 @@ async function fixture(owner = false) {
   const unused = {
     execute: () => Effect.die(new Error('Unexpected operation')),
   };
-  const routes = accessRoutes({
-    clearBrowserSession: { execute: () => Effect.succeed(undefined) },
-    issueLiveTicket: unused,
-    issuePairing: unused,
-    listAccess: { execute: () => Effect.succeed({ grants: [], devices: [] }) },
-    readEnvironment: {
-      execute: () =>
-        Effect.succeed({
-          environmentId,
-          name: 'Workstation',
-          version: undefined,
-          protocol: 1,
-        }),
+  const routes = accessRoutes(
+    {
+      endDeviceAccess: unused,
+      issueLiveTicket: unused,
+      issuePairing: unused,
+      listAccess: {
+        execute: () => Effect.succeed({ grants: [], devices: [] }),
+      },
+      readEnvironment: {
+        execute: () =>
+          Effect.succeed({
+            environmentId,
+            name: 'Workstation',
+            version: undefined,
+            protocol: 1,
+          }),
+      },
+      readHealth: {
+        execute: () => Effect.succeed({ status: 'ok', environmentId }),
+      },
+      readOwnerStatus: {
+        execute: () =>
+          Effect.succeed({
+            address: 'http://127.0.0.1:4173',
+            dataDirectory: '/disposable',
+            pid: 1234,
+          }),
+      },
+      readRemoteAccess: unused,
+      readServiceUpdate: {
+        execute: ({ refresh }) =>
+          Effect.sync(() => {
+            calls.push({ refresh });
+            return {
+              managed: true,
+              version: '1.0.0',
+              latest: '1.1.0',
+              available: true,
+              running: false,
+              last: undefined,
+              canUpdate: true,
+            };
+          }),
+      },
+      readSession: unused,
+      redeemPairing: {
+        execute: (input) =>
+          Effect.sync(() => {
+            calls.push(input);
+            return {
+              device: {
+                id: deviceId,
+                label: 'iPad',
+                platform: 'iPadOS',
+                createdAt: '2026-10-05T03:00:00.000Z',
+              },
+              credential: 'pcd_test_secret',
+            };
+          }),
+      },
+      renameEnvironment: unused,
+      setEnvironmentIcon: unused,
+      readReviewGitSettings: unused,
+      saveReviewGitSettings: unused,
+      revokeAccess: unused,
+      setDeviceTrust: unused,
+      setRemoteAccess: unused,
+      setWaysInPermission: unused,
+      setManagementPermission: unused,
+      startServiceUpdate: unused,
     },
-    readHealth: {
-      execute: () => Effect.succeed({ status: 'ok', environmentId }),
-    },
-    readOwnerStatus: {
-      execute: () =>
-        Effect.succeed({
-          address: 'http://127.0.0.1:4173',
-          dataDirectory: '/disposable',
-          pid: 1234,
-        }),
-    },
-    readRemoteAccess: unused,
-    readServiceUpdate: {
-      execute: ({ refresh }) =>
-        Effect.sync(() => {
-          calls.push({ refresh });
-          return {
-            managed: true,
-            version: '1.0.0',
-            latest: '1.1.0',
-            available: true,
-            running: false,
-            last: undefined,
-            canUpdate: true,
-          };
-        }),
-    },
-    readSession: unused,
-    redeemPairing: {
-      execute: (input) =>
-        Effect.sync(() => {
-          calls.push(input);
-          return {
-            device: {
-              id: deviceId,
-              label: 'iPad',
-              platform: 'iPadOS',
-              createdAt: '2026-10-05T03:00:00.000Z',
-            },
-            credential: 'pcd_test_secret',
-          };
-        }),
-    },
-    renameEnvironment: unused,
-    setEnvironmentIcon: unused,
-    readReviewGitSettings: unused,
-    saveReviewGitSettings: unused,
-    revokeAccess: unused,
-    setDeviceTrust: unused,
-    setRemoteAccess: unused,
-    setWaysInPermission: unused,
-    setManagementPermission: unused,
-    startServiceUpdate: unused,
-  });
+    { remove: () => undefined },
+    { unpairedBodyBytes: 4096 },
+  );
   const application = owner
     ? Layer.merge(routes.owner, routes.updates)
     : Layer.merge(

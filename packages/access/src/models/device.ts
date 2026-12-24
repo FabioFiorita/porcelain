@@ -49,6 +49,12 @@ export type AuthenticateDeviceInput = {
   address?: string | undefined;
 };
 
+export type RecognizeDeviceInput =
+  | AuthenticateDeviceInput
+  | (EndDeviceAccessInput & { route: 'any'; address?: undefined });
+
+export type EndDeviceAccessInput = { credential: string };
+
 export type AuthenticatedDevice = { deviceId: string };
 
 type DeviceEnding = 'revoked' | 'unused' | 'other-way-in';
@@ -59,7 +65,10 @@ export type AuthenticateDeviceResult =
 
 export type AuthenticateDeviceOptions = { unusedLifetimeMs: number };
 
-export type RevokeDeviceInput = { id: string };
+export type RevokeDeviceInput = {
+  id: string;
+  links: 'cancelled' | 'kept';
+};
 
 export type RevokeDeviceResult = { kind: 'revoked' } | { kind: 'not-revoked' };
 

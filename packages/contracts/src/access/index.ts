@@ -36,7 +36,6 @@ export {
   revokeAccessResponseSchema,
   setDeviceTrustResponseSchema,
   setWaysInPermissionResponseSchema,
-  type ClearBrowserSessionResponse,
   type IssuePairingRequest,
   type IssuePairingInput,
   type IssuePairingResponse,

@@ -1,4 +1,5 @@
 export type {
+  EndDeviceAccessInput,
   AuthenticateDeviceInput,
   AuthenticateDeviceResult,
   AuthenticatedDevice,
@@ -20,14 +21,7 @@ export type {
   ServiceUpdateTarget,
   ServiceUpdateAuthority,
 } from './service-update.ts';
-export type {
-  StoredPairingGrant,
-  PairingAttemptLimits,
-  PairingAttempts,
-  PairingReach,
-  RefundPairingAttemptInput,
-  TakePairingAttemptInput,
-} from './pairing.ts';
+export type { StoredPairingGrant, PairingReach } from './pairing.ts';
 export type {
   DefaultRoute,
   ListenedRoute,

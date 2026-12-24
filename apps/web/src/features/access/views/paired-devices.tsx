@@ -177,7 +177,8 @@ export function PairedDevices({
         ))}
       </SettingsGroup>
       <p className="text-xs leading-4.5 text-muted-foreground">
-        Each device has separate access. Revoking signs it out.
+        Each device has separate access. Revoking signs it out and cancels every
+        pending link.
       </p>
       <Collapsible>
         <CollapsibleTrigger

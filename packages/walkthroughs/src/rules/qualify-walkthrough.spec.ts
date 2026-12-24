@@ -78,7 +78,7 @@ const excerpt = (over: Partial<Excerpt>): Excerpt => ({
   ...over,
 });
 const noDecision = { question: '', options: [] };
-const noAttention = { kind: 'risk', note: '', decision: noDecision } as const;
+const noAttention = { kind: 'data', note: '', decision: noDecision } as const;
 const stop = (over: Partial<Stop>): Stop => ({
   title: 'A step',
   summary: '',
@@ -151,7 +151,7 @@ it('shows only pictures the pull request has, and asks only between real alterna
     effect: '',
     implemented: false,
   });
-  const attention = { kind: 'risk', note: 'Affects readers.' } as const;
+  const attention = { kind: 'data', note: 'Affects readers.' } as const;
   const [first, second] = qualify([
     stop({
       pictures: [

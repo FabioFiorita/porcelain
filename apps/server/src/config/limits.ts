@@ -70,18 +70,6 @@ export type Limits = {
       outputBytes: number;
       processGroup: ProcessGroupLimits;
     };
-    pairingAttempts: {
-      windowMs: number;
-      attemptsPerPeer: number;
-      attemptsOverall: number;
-      maxPeers: number;
-    };
-    crossOriginPairingAttempts: {
-      windowMs: number;
-      attemptsPerPeer: number;
-      attemptsOverall: number;
-      maxPeers: number;
-    };
   };
   projects: {
     presence: { graceMs: number };
@@ -157,6 +145,7 @@ export type Limits = {
   http: {
     bodyBytes: number;
     editFileBodyBytes: number;
+    unpairedBodyBytes: number;
     corsMaxAgeSeconds: number;
   };
   locks: { startupWaitMs: number; pollMs: number };
@@ -241,18 +230,6 @@ export const LIMITS: Limits = {
       commandTimeoutMs: SECOND_MS,
       outputBytes: KIBIBYTE,
       processGroup: PROCESS_GROUP,
-    },
-    pairingAttempts: {
-      windowMs: MINUTE_MS,
-      attemptsPerPeer: 10,
-      attemptsOverall: 60,
-      maxPeers: 1024,
-    },
-    crossOriginPairingAttempts: {
-      windowMs: MINUTE_MS,
-      attemptsPerPeer: 10,
-      attemptsOverall: 30,
-      maxPeers: 1024,
     },
   },
   projects: {
@@ -390,6 +367,7 @@ export const LIMITS: Limits = {
   http: {
     bodyBytes: MEBIBYTE,
     editFileBodyBytes: 8 * MEBIBYTE,
+    unpairedBodyBytes: 4 * KIBIBYTE,
     corsMaxAgeSeconds: (10 * MINUTE_MS) / SECOND_MS,
   },
   locks: { startupWaitMs: 10 * SECOND_MS, pollMs: 25 },

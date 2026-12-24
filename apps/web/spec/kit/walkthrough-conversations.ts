@@ -90,7 +90,7 @@ export async function walkthroughConversationsFixture(
       title: 'Retry boundary',
       summary: 'Keep the behavior close to its owner.',
       attention: {
-        kind: 'product',
+        kind: 'behavior',
         note: 'The owner chooses the boundary.',
         decision: { question: 'Keep retries local?', options: [] },
       },
