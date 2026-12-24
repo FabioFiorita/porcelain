@@ -6,7 +6,7 @@ On the computer that runs Porcelain, Settings → Computers → This computer �
 
 - Workspace → `Toggle Sidebar` (phone width) → `Settings` (navigator footer) → `Computers` → `Open This computer: <name>`.
 - Keyboard: `Alt+Shift+S` on the workspace (focus outside a text field) opens Settings, then `Computers` → `Open This computer: <name>`.
-- Route: `/settings/devices` (host-authorized browser or desktop).
+- Route: `/settings/computers/this-computer` (host-authorized browser or desktop).
 - Controls: textbox "Device name" + `Create pairing link` (or `Enter` in the field); `Copy link`; `Revoke <device>`; `Cancel the link for <device>`.
 
 ## Driving it with browser
@@ -21,7 +21,7 @@ Required instance mode: `--desktop`.
 
 None on disk. The default server has two paired devices, both bound to "This computer" (loopback): "Development setup" (the server kit's own) and "Verification browser" (this browser).
 
-1. Navigate to `/settings/devices`
+1. Navigate to `/settings/computers/this-computer`
    Expect:
    - breadcrumb "This computer";
    - the text "Turn on a way in above to pair a device." (no "Device name" field yet);
@@ -61,7 +61,7 @@ None on disk. The default server has two paired devices, both bound to "This com
 
 7. Click button `Revoke Development setup`
    Expect: no listitem "Development setup", and no listitem "My phone": revoking a device cancels every pending link, because the server does not record who made each one.
-8. Navigate to `/settings/devices`
+8. Navigate to `/settings/computers/this-computer`
    Expect: after the reload, still no listitem "Development setup" or "My phone".
    Proof before continuing: read `GET /api/access` now: revoked Development setup is absent and so is My phone. `$C server pending-links` lists nothing; pairing/revoke POSTs answer 200. Create a new My phone link for step 9.
 

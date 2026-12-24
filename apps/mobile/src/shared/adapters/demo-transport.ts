@@ -473,6 +473,7 @@ export function createDemoTransport(): Transport {
     if (path === '/api/walkthrough-settings' && method === 'GET')
       return json(walkthroughWriterSettingsSchema, {
         writer: demoWalkthrough.writer,
+        availability: 'ready',
         models: [
           {
             ...demoWalkthrough.writer,

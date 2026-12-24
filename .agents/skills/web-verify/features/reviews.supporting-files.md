@@ -25,4 +25,3 @@ Automated coverage: `reviews-supporting-files.e2e.ts`, `supporting-files.spec.ts
 ## Gotchas
 
 - Grouping does not remove files from progress or coverage, or mark a decision. A file of an unknown kind counts as code, and so does package.json.
-- Old `entry=specs` links and saved tabs open Supporting files.
