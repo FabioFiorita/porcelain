@@ -79,7 +79,6 @@ export const sqlitePairingGrantStoreLayer = Layer.effect(
           const row = yield* Schema.encodeEffect(DeviceRow.insert)({
             ...device,
             lastSeenAddress: device.lastSeenAddress ?? null,
-            routeInferred: device.routeInferred === true,
             trusted: device.trusted === true,
             canEditWaysIn: false,
             canManageSharing: device.canManageSharing === true,

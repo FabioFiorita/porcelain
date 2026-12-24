@@ -4,7 +4,6 @@ import {
   bulkMarkPlan,
   bulkMarkReport,
   bulkReportText,
-  completionPlan,
   completionRefusal,
   inChunks,
   markAllPlan,
@@ -113,46 +112,6 @@ describe('bulkReportText', () => {
 });
 
 describe('completion availability', () => {
-  it('offers only the available files without promising to complete a blocked stop', () => {
-    const entries = [
-      entry('a.ts', 'a', 'unreviewed'),
-      entry('b.ts', 'b', 'stale'),
-      entry('done.ts', 'd', 'reviewed'),
-      entry('scripts/large-sample.txt', undefined, 'unreviewed'),
-    ];
-    expect(completionPlan(entries)).toEqual({
-      eligible: 2,
-      unavailable: ['scripts/large-sample.txt'],
-      blocked: false,
-      action: 'Mark available files reviewed',
-      explanation:
-        'scripts/large-sample.txt cannot be marked reviewed because its fingerprint is unavailable (too large or unreadable). This stop stays open until every file can be marked reviewed.',
-    });
-    expect(
-      completionPlan(
-        entries.map((file) =>
-          file.fingerprint ? { ...file, reviewStatus: 'reviewed' } : file,
-        ),
-      ),
-    ).toMatchObject({
-      eligible: 0,
-      unavailable: ['scripts/large-sample.txt'],
-      blocked: true,
-      action: 'Review unavailable',
-    });
-    expect(completionPlan([entry('a.ts', 'a', 'unreviewed')])).toMatchObject({
-      eligible: 1,
-      blocked: false,
-      action: undefined,
-      explanation: undefined,
-    });
-    expect(completionPlan([])).toMatchObject({
-      eligible: 0,
-      blocked: false,
-      action: undefined,
-    });
-  });
-
   it('distinguishes unavailable fingerprints from actual write conflicts', () => {
     expect(
       completionRefusal({

@@ -103,7 +103,7 @@ export const listAccess = Effect.fn('listAccess')(function* (
   for (const device of listing.devices)
     output.stdout(
       `  ${device.id}  ${printable(device.label, DEVICE_LABEL_LENGTH)}  ${printable(device.platform)}  ` +
-        `over ${device.route}${device.routeInferred ? ' (inferred)' : ''}  ` +
+        `over ${device.route}  ` +
         `${device.trusted ? 'trusted' : 'not trusted'}  ` +
         `${device.lapsed ? 'access ended, unused too long  ' : ''}` +
         `last seen ${device.lastSeenAt}${device.lastSeenAddress ? ` from ${printable(device.lastSeenAddress, limits.cli.printedAddressLength)}` : ''}\n`,

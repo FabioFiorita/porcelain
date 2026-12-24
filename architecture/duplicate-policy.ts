@@ -14,7 +14,7 @@ const ceilingsSchema = Schema.fromJsonString(
 );
 type DuplicateComparison = {
   base: string;
-  ceilings: Partial<typeof ceilingsSchema.Type>;
+  ceilings: typeof ceilingsSchema.Type;
 };
 const decodeCeilings = Schema.decodeUnknownSync(ceilingsSchema);
 const ceilings = decodeCeilings(readFileSync(join(root, ceilingsPath), 'utf8'));
@@ -37,30 +37,6 @@ export function duplicateComparison(
   if (result.status !== 0) return undefined;
   const base = result.stdout.trim();
   if (!/^[a-f0-9]{40}$/.test(base)) return undefined;
-  const legacyPath = 'architecture/duplicate-policy.ts';
-  const listed = git(from, [
-    'ls-tree',
-    '--name-only',
-    base,
-    '--',
-    ceilingsPath,
-    legacyPath,
-  ]);
-  if (listed.status !== 0) throw new Error(listed.stderr);
-  const paths = listed.stdout.trim().split('\n');
-  if (!paths.includes(ceilingsPath)) {
-    if (!paths.includes(legacyPath)) return { base, ceilings: {} };
-    const legacy = git(from, ['show', `${base}:${legacyPath}`]);
-    if (legacy.status !== 0) throw new Error(legacy.stderr);
-    const server =
-      /function serverDuplicateScope\(\) \{[\s\S]*?ceiling: (\d+),/.exec(
-        legacy.stdout,
-      )?.[1];
-    return {
-      base,
-      ceilings: server === undefined ? {} : { server: Number(server) },
-    };
-  }
   const previous = git(from, ['show', `${base}:${ceilingsPath}`]);
   if (previous.status !== 0) throw new Error(previous.stderr);
   return { base, ceilings: decodeCeilings(previous.stdout) };
@@ -74,7 +50,7 @@ export function raisedDuplicateCeiling(
   if (!previous || (scope.name !== 'server' && scope.name !== 'tooling'))
     return undefined;
   const limit = previous[scope.name];
-  return limit !== undefined && scope.ceiling > limit ? limit : undefined;
+  return scope.ceiling > limit ? limit : undefined;
 }
 const sourceLocationSchema = Schema.Struct({
   name: Schema.String,

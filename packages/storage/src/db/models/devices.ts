@@ -9,7 +9,6 @@ export class DeviceRow extends Model.Class<DeviceRow>('DeviceRow')({
   lastSeenAt: Schema.String,
   lastSeenAddress: Schema.NullOr(Schema.String),
   route: Schema.Literals(['loopback', 'lan', 'tailnet', 'tunnel']),
-  routeInferred: Schema.BooleanFromBit,
   trusted: Schema.BooleanFromBit,
   canManageSharing: Schema.BooleanFromBit,
   canEditWaysIn: Schema.BooleanFromBit,

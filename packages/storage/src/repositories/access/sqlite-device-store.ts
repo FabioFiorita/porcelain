@@ -8,7 +8,6 @@ function storedDevice({
   lastSeenAddress,
   revokedAt,
   pushToken,
-  routeInferred,
   trusted,
   canEditWaysIn,
   canManageSharing,
@@ -17,7 +16,6 @@ function storedDevice({
   return {
     ...device,
     ...(lastSeenAddress === null ? {} : { lastSeenAddress }),
-    ...(routeInferred ? { routeInferred } : {}),
     ...(trusted ? { trusted } : {}),
     ...(canEditWaysIn ? { canEditWaysIn } : {}),
     ...(canManageSharing ? { canManageSharing } : {}),
