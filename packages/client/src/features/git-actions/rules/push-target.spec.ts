@@ -128,6 +128,6 @@ it('sends a push for review to a terminal', () => {
     pushTarget: { ...topic, destinationRef: 'refs/for/main' },
   };
   expect(gitActionBlocker('push', statusOf(branch))).toBe(
-    'This branch pushes to refs/for/main, which is not a branch. Push from a terminal.',
+    'This branch pushes to refs/for/main, which is not a branch. Push from a terminal and say where.',
   );
 });

@@ -4,7 +4,7 @@ selectors:
   - 'Git actions'
   - 'Fetch'
   - 'Pull'
-  - 'This branch is not linked to a remote branch yet. Pushing links it.'
+  - 'This branch is not linked to a remote branch yet. A push usually links it.'
   - 'Check outcome'
   - 'Read Git status again'
   - 'Retry'
@@ -24,7 +24,7 @@ History tab → the top bar's Git actions button (a branch icon: SF Symbols `arr
 
 ## Driving it with agent-device
 
-1. Start the development fixture. Open History without an upstream. Open Git actions (the branch icon in the top bar): Fetch and Pull are disabled with the shared web reasons, including `This branch is not linked to a remote branch yet. Pushing links it.` Switch to Files and Changes: Fetch and Pull are absent; return to History.
+1. Start the development fixture. Open History without an upstream. Open Git actions (the branch icon in the top bar): Fetch and Pull are disabled with the shared web reasons, including `This branch is not linked to a remote branch yet. A push usually links it.` Switch to Files and Changes: Fetch and Pull are absent; return to History.
 2. In the disposable repository, create a bare clone as origin and configure the current branch's upstream. Commit the fixture's seeded work before Pull so local changes do not block it. Clone origin into a second disposable repository and push one new commit there.
 3. Save a before screenshot. Run Fetch. Observe inline progress and then the Fetched notice, with no result text left in History, while commits remain readable. Independently read `git rev-parse HEAD`, the remote-tracking ref and `git rev-list --left-right --count HEAD...@{upstream}`: HEAD is unchanged and History shows `0 ahead, 1 behind`.
 4. Run Pull. Observe progress, the Pulled notice, the new commit appearing in place and `0 ahead, 0 behind`. Independently check HEAD equals the second clone's pushed commit. Save after screenshots.

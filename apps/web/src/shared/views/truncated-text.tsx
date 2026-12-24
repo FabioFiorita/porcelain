@@ -193,7 +193,7 @@ export function TruncatedText({
     typeof edge === 'object' ? (
       <span className={cn('flex min-w-0', styles)}>
         <span
-          className="min-w-0 truncate"
+          className="min-w-0 truncate whitespace-pre"
           data-truncated={id}
           data-middle-head=""
         >
