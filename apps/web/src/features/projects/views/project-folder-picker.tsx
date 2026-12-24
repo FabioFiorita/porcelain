@@ -1,7 +1,7 @@
 import { PendingButton } from '@/shared/views/pending-button';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,6 +13,9 @@ import {
 import { useProjectFolder } from '../queries/project-locations';
 import { projectFolder } from '../store';
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { SearchField } from '@/shared/views/search-field';
+import { useSidebar } from '@/components/ui/sidebar';
+import { matchingFolders } from '../rules/matching-folders';
 import { ProjectFolderList } from './project-folder-list';
 import { type Connection } from '@/shared/workspace/connection';
 
@@ -31,6 +34,20 @@ export function ProjectFolderPicker({
   const setPath = useAtomSet(projectFolder);
   const folder = useProjectFolder(connection, path);
   const current = Option.getOrUndefined(AsyncResult.value(folder.value));
+  const { isMobile } = useSidebar();
+  const [typed, setTyped] = useState({ path, text: '' });
+  const text = typed.path === path ? typed.text : '';
+  const wanted = text.trim();
+  const typingPath = wanted.startsWith('/');
+  const directories = matchingFolders(
+    current?.directories ?? [],
+    typingPath ? '' : wanted,
+  );
+  const go = (destination: string | undefined) => {
+    if (disabled || destination === undefined) return;
+    setTyped({ path, text: '' });
+    setPath(destination);
+  };
   const crumbs = current
     ? ['/', ...current.path.split('/').filter(Boolean)]
     : [];
@@ -78,7 +95,32 @@ export function ProjectFolderPicker({
           </Breadcrumb>
         )}
       </div>
-      <ProjectFolderList folder={folder} disabled={disabled} />
+      <SearchField
+        className="shrink-0"
+        autoFocus={!isMobile}
+        data-autofocus={isMobile ? undefined : ''}
+        label="Folder name or full path"
+        placeholder="Type a folder name, or paste a full path"
+        value={text}
+        disabled={disabled}
+        onValueChange={(text) => setTyped({ path, text })}
+        onPaste={(event) => {
+          const pasted = event.clipboardData.getData('text/plain').trim();
+          if (text !== '' || !pasted.startsWith('/')) return;
+          event.preventDefault();
+          go(pasted);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' || wanted === '') return;
+          event.preventDefault();
+          go(typingPath ? wanted : directories[0]?.path);
+        }}
+      />
+      <ProjectFolderList
+        folder={folder}
+        directories={directories}
+        disabled={disabled}
+      />
       {current?.truncated && (
         <p className="text-xs text-muted-foreground">
           This folder is large; some entries are not shown.

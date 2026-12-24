@@ -3,6 +3,7 @@ export { checkIgnored } from './commands/check-ignored.ts';
 export { listIgnoredPaths } from './commands/list-ignored-paths.ts';
 export { listNestedCheckouts } from './commands/list-nested-checkouts.ts';
 export { listTrackedPaths } from './commands/list-tracked-paths.ts';
+export { searchText } from './commands/search-text.ts';
 export {
   readDiffs,
   readCommitDiffsEffect,

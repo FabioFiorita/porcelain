@@ -33,6 +33,8 @@ import {
   readFileVersionResponseSchema,
   readTextFileQuerySchema,
   readTextFileResponseSchema,
+  searchTextQuerySchema,
+  searchTextResponseSchema,
 } from './files.ts';
 
 export class FilesApi extends porcelainApi.add(
@@ -59,6 +61,13 @@ export class FilesApi extends porcelainApi.add(
           error: [...worktreeFailures, directoryTooLarge],
         },
       ),
+      HttpApiEndpoint.get('searchText', '/api/worktrees/:worktreeId/search', {
+        disableCodecs: true,
+        params: worktreeParamsSchema,
+        query: searchTextQuerySchema.fields,
+        success: searchTextResponseSchema,
+        error: worktreeFailures,
+      }),
       HttpApiEndpoint.get('readTextFile', '/api/worktrees/:worktreeId/text', {
         disableCodecs: true,
         params: worktreeParamsSchema,

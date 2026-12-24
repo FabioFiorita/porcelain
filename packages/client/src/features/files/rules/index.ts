@@ -28,6 +28,7 @@ export {
 export {
   fileSearchMatches,
   quickOpenMatches,
+  quickOpenLine,
   quickOpenPath,
 } from './quick-open.ts';
 export { isImagePath, playableKind } from './image-path.ts';

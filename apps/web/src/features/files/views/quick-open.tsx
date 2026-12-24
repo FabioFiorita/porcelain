@@ -33,7 +33,7 @@ type Props = {
   scope: FilesScope;
   connection: Connection;
   openFiles: readonly string[];
-  onOpen: (path: string) => void;
+  onOpen: (path: string, line?: number) => void;
   bindPopup: (element: HTMLElement | null) => void;
 };
 
