@@ -1,7 +1,6 @@
 ---
-import { Image } from 'astro:assets';
 import '../styles/global.css';
-import icon from '../../../../apps/web/public/icon-512.png';
+import icon from '../assets/icon.webp';
 
 interface Props {
   title?: string;
@@ -53,7 +52,7 @@ const footer = [
   <body class="flex min-h-svh flex-col bg-background font-sans text-base leading-normal tracking-[-0.011em] text-foreground antialiased">
     <header class="column flex items-center justify-between gap-4 py-4">
       <a class="inline-flex items-center gap-2 text-lg font-semibold tracking-[-0.035em] text-foreground no-underline" href="/">
-        <Image src={icon} width={28} height={28} densities={[1, 2, 3]} loading="eager" alt="" class="size-7 rounded-[7px]" />
+        <img src={icon.src} width={28} height={28} alt="" class="size-7 rounded-[7px]" />
         Porcelain
       </a>
       <nav class="flex items-center gap-4 text-[0.9375rem] sm:gap-7" aria-label="Main">
@@ -68,7 +67,7 @@ const footer = [
     <footer class="mt-auto">
       <div class="column flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-7 text-sm">
         <a class="inline-flex items-center gap-2 font-medium text-foreground no-underline" href="/">
-          <Image src={icon} width={28} height={28} densities={[1, 2, 3]} alt="" class="size-5" />
+          <img src={icon.src} width={28} height={28} alt="" class="size-5" />
           Porcelain
         </a>
         <nav class="flex items-center gap-5" aria-label="Footer">
