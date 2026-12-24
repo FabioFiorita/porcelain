@@ -382,12 +382,32 @@ export const mergeGitHubPullRequest = Effect.fn('Git.mergeGitHubPullRequest')(
 const JOB_LOG_BYTES = 16 * 1024 * 1024;
 const JOB_LOG_TIMEOUT_MS = 60_000;
 
+const boundedRead = Effect.fn('Git.githubBoundedRead')(function* (
+  account: string,
+  args: readonly string[],
+  limits: GitLimits,
+  budget: { maxBytes: number; timeoutMs: number },
+) {
+  const token = yield* githubToken(account, limits);
+  const result = yield* invoke(args, limits, token, undefined, budget);
+  if (result.stopped === 'output-limit') return { kind: 'too-large' as const };
+  if (result.exitCode !== 0) {
+    const stderr = result.stderr.toString('utf8');
+    if (/HTTP (404|410)/.test(stderr)) return { kind: 'missing' as const };
+    return yield* new GitHubCommandError({ reason: failureReason(stderr) });
+  }
+  const text = result.stdout.toString('utf8');
+  if (text.includes(Redacted.value(token)))
+    return yield* new GitHubCommandError({ reason: 'invalid-response' });
+  return { kind: 'read' as const, text };
+});
+
 export const readGitHubJobLog = Effect.fn('Git.readGitHubJobLog')(function* (
   input: { account: string; owner: string; repo: string; jobId: number },
   limits: GitLimits,
 ) {
-  const token = yield* githubToken(input.account, limits);
-  const result = yield* invoke(
+  const read = yield* boundedRead(
+    input.account,
     [
       'api',
       '--hostname',
@@ -397,22 +417,95 @@ export const readGitHubJobLog = Effect.fn('Git.readGitHubJobLog')(function* (
       'GET',
     ],
     limits,
-    token,
-    undefined,
     { maxBytes: JOB_LOG_BYTES, timeoutMs: JOB_LOG_TIMEOUT_MS },
   );
-  if (result.stopped === 'output-limit')
-    return { kind: 'log-too-large' as const };
-  if (result.exitCode !== 0) {
-    const stderr = result.stderr.toString('utf8');
-    if (/HTTP (404|410)/.test(stderr)) return { kind: 'log-missing' as const };
-    return yield* new GitHubCommandError({ reason: failureReason(stderr) });
-  }
-  const text = result.stdout.toString('utf8');
-  if (text.includes(Redacted.value(token)))
-    return yield* new GitHubCommandError({ reason: 'invalid-response' });
-  return { kind: 'log' as const, text };
+  if (read.kind === 'read') return { kind: 'log' as const, text: read.text };
+  return { kind: `log-${read.kind}` as const };
 });
+
+const ARTIFACT_BYTES = 8 * 1024 * 1024;
+const ARTIFACT_TIMEOUT_MS = 30_000;
+
+function artifactsRead(
+  input: { owner: string; repo: string; number: number },
+  path: string,
+  filter: string,
+) {
+  return [
+    'api',
+    '--hostname',
+    'github.com',
+    `repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/pulls/${input.number}/artifacts${path}`,
+    '--method',
+    'GET',
+    '--jq',
+    filter,
+  ];
+}
+
+export const listGitHubArtifacts = Effect.fn('Git.listGitHubArtifacts')(
+  function* (
+    input: { account: string; owner: string; repo: string; number: number },
+    limits: GitLimits,
+  ) {
+    const token = yield* githubToken(input.account, limits);
+    return yield* output(
+      artifactsRead(
+        input,
+        '?commit_oid=all&per_page=100',
+        '[.[] | {number, name, type, commit_oid, updated_at, updated_by_actor}]',
+      ),
+      limits,
+      token,
+    );
+  },
+);
+
+export const readGitHubArtifact = Effect.fn('Git.readGitHubArtifact')(
+  function* (
+    input: {
+      account: string;
+      owner: string;
+      repo: string;
+      number: number;
+      artifact: number;
+    },
+    limits: GitLimits,
+  ) {
+    const read = yield* boundedRead(
+      input.account,
+      artifactsRead(
+        input,
+        `/${input.artifact}?per_page=1`,
+        '.artifact | {type, body}',
+      ),
+      limits,
+      { maxBytes: ARTIFACT_BYTES, timeoutMs: ARTIFACT_TIMEOUT_MS },
+    );
+    if (read.kind === 'read')
+      return { kind: 'artifact' as const, text: read.text };
+    return { kind: `artifact-${read.kind}` as const };
+  },
+);
+
+export const renderGitHubMarkdown = Effect.fn('Git.renderGitHubMarkdown')(
+  function* (
+    input: { account: string; owner: string; repo: string; text: string },
+    limits: GitLimits,
+  ) {
+    const token = yield* githubToken(input.account, limits);
+    return yield* output(
+      githubJsonWrite('markdown', 'POST'),
+      limits,
+      token,
+      JSON.stringify({
+        text: input.text,
+        mode: 'gfm',
+        context: `${input.owner}/${input.repo}`,
+      }),
+    );
+  },
+);
 
 function githubWriteRefusal(stderr: string, token: Redacted.Redacted<string>) {
   const line = githubErrorLine(stderr, /\(HTTP 4(0[0-9]|22)\)$/);

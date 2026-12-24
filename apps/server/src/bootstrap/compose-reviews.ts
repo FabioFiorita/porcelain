@@ -4,6 +4,7 @@ import { gitProjectRepositoryReaderLayer } from '../adapters/projects/git-projec
 import { gitBranchArchiverLayer } from '../adapters/projects/git-branch-archiver.ts';
 import { gitPullRequestWorktreeCreatorLayer } from '../adapters/projects/git-pull-request-worktree-creator.ts';
 import { ghPullRequestMergerLayer } from '../adapters/reviews/gh-pull-request-merger.ts';
+import { ghArtifactReaderLayer } from '../adapters/reviews/gh-artifact-reader.ts';
 import { ghCheckReaderLayer } from '../adapters/reviews/gh-check-reader.ts';
 import { ghPullRequestActionsLayer } from '../adapters/reviews/gh-pull-request-actions.ts';
 import { RecordWalkthroughPullRequestsService } from '@porcelain/walkthroughs/services';
@@ -21,6 +22,8 @@ import {
   ListGitHubPullRequestsService,
   MergeGitHubPullRequestService,
   ReadGitHubPullStatusService,
+  ListGitHubArtifactsService,
+  ReadGitHubArtifactService,
   ReadGitHubCheckLogService,
   RerunGitHubChecksService,
   CommentOnGitHubPullRequestService,
@@ -62,6 +65,8 @@ import { OpenPullRequestWorktreeUseCase } from '../use-cases/projects/open-pull-
 import { MergePullRequestUseCase } from '../use-cases/projects/merge-pull-request.ts';
 import { ReadProjectPullStatusUseCase } from '../use-cases/projects/read-project-pull-status.ts';
 import { ReadProjectCheckLogUseCase } from '../use-cases/projects/read-project-check-log.ts';
+import { ListProjectPullArtifactsUseCase } from '../use-cases/projects/list-project-pull-artifacts.ts';
+import { ReadProjectPullArtifactUseCase } from '../use-cases/projects/read-project-pull-artifact.ts';
 import { RerunPullRequestChecksUseCase } from '../use-cases/projects/rerun-pull-request-checks.ts';
 import { CommentOnPullRequestUseCase } from '../use-cases/projects/comment-on-pull-request.ts';
 import { ReadProjectGitHubAccountUseCase } from '../use-cases/reviews/read-project-github-account.ts';
@@ -96,6 +101,7 @@ export function composeReviews(
     gitBranchArchiverLayer(context.settings.limits.git),
     gitPullRequestWorktreeCreatorLayer(context.settings.limits.git),
     ghPullRequestMergerLayer(context.settings.limits.git, context.githubAccess),
+    ghArtifactReaderLayer(context.settings.limits.git),
     ghCheckReaderLayer(context.settings.limits.git, context.githubAccess),
     ghPullRequestActionsLayer(
       context.settings.limits.git,
@@ -138,6 +144,8 @@ export function composeReviews(
     ListGitHubPullRequestsService.layer,
     MergeGitHubPullRequestService.layer,
     ReadGitHubPullStatusService.layer,
+    ListGitHubArtifactsService.layer,
+    ReadGitHubArtifactService.layer,
     ReadGitHubCheckLogService.layer,
     RerunGitHubChecksService.layer,
     CommentOnGitHubPullRequestService.layer,
@@ -169,6 +177,8 @@ export function composeReviews(
     ReadProjectPullRequestUseCase.layer,
     ReadProjectPullChecksUseCase.layer,
     ReadProjectPullStatusUseCase.layer,
+    ListProjectPullArtifactsUseCase.layer,
+    ReadProjectPullArtifactUseCase.layer,
     ReadProjectCheckLogUseCase.layer,
     ReadProjectGitHubAccountUseCase.layer,
     ListProjectPullRequestsUseCase.layer,
@@ -203,6 +213,14 @@ export function composeReviews(
       ),
       mergePullRequest: Context.get(runtime, MergePullRequestUseCase),
       readProjectPullStatus: Context.get(runtime, ReadProjectPullStatusUseCase),
+      listProjectPullArtifacts: Context.get(
+        runtime,
+        ListProjectPullArtifactsUseCase,
+      ),
+      readProjectPullArtifact: Context.get(
+        runtime,
+        ReadProjectPullArtifactUseCase,
+      ),
       readProjectCheckLog: Context.get(runtime, ReadProjectCheckLogUseCase),
       rerunPullRequestChecks: Context.get(
         runtime,

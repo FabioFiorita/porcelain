@@ -6,4 +6,5 @@ export { GitHubPullRequestMerger } from './github-pull-request-merger.ts';
 export { DraftCommentStore } from './draft-comment-store.ts';
 export { PullRequestReviewer } from './pull-request-reviewer.ts';
 export { GitHubPullRequestActions } from './github-pull-request-actions.ts';
+export { GitHubArtifactReader } from './github-artifact-reader.ts';
 export { GitHubCheckReader } from './github-check-reader.ts';

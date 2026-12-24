@@ -29,7 +29,7 @@ import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-us
 import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { WalkthroughWorkflow } from './walkthrough-workflow.ts';
 const processGroup = { lingerMs: 20, cleanupMs: 1000, pollMs: 5 };
-it('accepts one durable active run per head, serializes writers, drains foreign processes and defines restart recovery without losing evidence', async ({
+it('accepts one durable active run per head, queues a fourth writer, drains foreign processes and defines restart recovery without losing evidence', async ({
   onTestFinished,
 }) => {
   const folder = await mkdtemp(join(temporaryRoot, 'walkthrough-durable-'));
@@ -202,8 +202,8 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
   await runtime.runPromise(
     Effect.gen(function* () {
       const workflow = yield* WalkthroughWorkflow;
-      yield* workflow.execute('first');
-      yield* workflow.execute('first');
+      yield* workflow.execute({ id: 'first', worktreeId: 'worktree' });
+      yield* workflow.execute({ id: 'first', worktreeId: 'worktree' });
     }),
   );
   await marker;
@@ -212,12 +212,15 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
   const statuses = await runtime.runPromise(
     Effect.gen(function* () {
       const store = yield* WalkthroughStore;
-      yield* store.accept({
-        ...job,
-        run: { ...job.run, id: 'second', worktreeId: 'second-worktree' },
-      });
       const workflow = yield* WalkthroughWorkflow;
-      yield* workflow.execute('second');
+      for (const [id, worktreeId] of [
+        ['beside', 'worktree-beside'],
+        ['between', 'worktree-between'],
+        ['second', 'second-worktree'],
+      ] as const) {
+        yield* store.accept({ ...job, run: { ...job.run, id, worktreeId } });
+        yield* workflow.execute({ id, worktreeId });
+      }
       return [
         (yield* store.read('worktree'))?.state.status,
         (yield* store.read('second-worktree'))?.state.status,

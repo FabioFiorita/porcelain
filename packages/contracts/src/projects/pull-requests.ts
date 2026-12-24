@@ -13,6 +13,8 @@ import {
   checkLogExcerptSchema,
   checkLogUnavailableReasonSchema,
   pullRequestRerunTargetSchema,
+  githubUnavailableReasonSchema,
+  pullRequestArtifactSchema,
 } from '@porcelain/reviews/models';
 export const readPullRequestResponseSchema = Schema.Union([
   Schema.Struct({
@@ -150,6 +152,37 @@ export const readCheckLogResponseSchema = Schema.Union([
 ]);
 export type ReadCheckLogResponse = typeof readCheckLogResponseSchema.Type;
 
+export const listPullArtifactsResponseSchema = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal('available'),
+    artifacts: Schema.Array(pullRequestArtifactSchema),
+  }),
+  githubUnavailableSchema,
+]);
+export type ListPullArtifactsResponse =
+  typeof listPullArtifactsResponseSchema.Type;
+export const projectPullArtifactParamsSchema = Schema.Struct({
+  ...projectPullRequestParamsSchema.fields,
+  artifact: Schema.NumberFromString.check(
+    Schema.isInt(),
+    Schema.isGreaterThan(0),
+  ),
+});
+export type ProjectPullArtifactParams =
+  typeof projectPullArtifactParamsSchema.Type;
+export const readPullArtifactResponseSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('available'), body: Schema.String }),
+  Schema.Struct({
+    kind: Schema.Literal('unavailable'),
+    reason: Schema.Union([
+      githubUnavailableReasonSchema,
+      Schema.Literals(['artifact-missing', 'artifact-too-large']),
+    ]),
+  }),
+]);
+export type ReadPullArtifactResponse =
+  typeof readPullArtifactResponseSchema.Type;
+
 export const rerunPullChecksRequestSchema = Schema.Struct({
   confirmed: confirmedHeadSchema,
   target: pullRequestRerunTargetSchema,
@@ -187,4 +220,5 @@ export type {
   PullCheckDetail,
   CheckLogLine,
   PullRequestRerunTarget,
+  PullRequestArtifact,
 } from '@porcelain/reviews/models';

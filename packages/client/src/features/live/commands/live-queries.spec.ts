@@ -6,7 +6,10 @@ import { AtomRegistry, Reactivity } from 'effect/reactivity';
 import { readFilePreferences, readInventory } from '@porcelain/client/projects';
 import { readDirectory, readTextFile } from '@porcelain/client/files';
 import { readGitStatus } from '../../changes/queries/changes.ts';
-import { walkthroughActivity } from '@porcelain/client/walkthroughs';
+import {
+  answerActivity,
+  walkthroughActivity,
+} from '@porcelain/client/walkthroughs';
 import { Equal, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
@@ -456,6 +459,7 @@ it('a writer activity notice shows the step without rereading the walkthrough', 
   const activity = walkthroughActivity({
     environmentId,
     worktreeId: scope.worktreeId,
+    change: 'run',
   });
   try {
     const step = {
@@ -475,6 +479,25 @@ it('a writer activity notice shows the step without rereading the walkthrough', 
     subject.live()?.onNotice({ type: 'walkthrough', change: 'run', ...scope });
     await Promise.resolve();
     expect(walkthroughReads).toBe(1);
+    const answering = answerActivity({
+      environmentId,
+      worktreeId: scope.worktreeId,
+      messageId: 'question',
+    });
+    const conversations = {
+      type: 'walkthrough',
+      change: 'conversations',
+      ...scope,
+    } as const;
+    subject.live()?.onNotice({
+      ...conversations,
+      activity: { ...step, messageId: 'question' },
+    });
+    await Promise.resolve();
+    expect(subject.registry.get(answering)).toBe('Reading notes.md');
+    subject.live()?.onNotice(conversations);
+    await Promise.resolve();
+    expect(subject.registry.get(answering)).toBeUndefined();
   } finally {
     stop();
     await subject.cleanup();

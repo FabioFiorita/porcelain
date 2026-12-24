@@ -211,7 +211,7 @@ export function createDemoTransport(): Transport {
       return json(readReviewGitSettingsResponseSchema, {
         kind: 'unconfigured',
       });
-    if (path === '/api/remote-access')
+    if (path === '/api/remote-access' || path === '/api/access')
       return refused(403, 'The local demo has no network sharing settings.');
     if (path === '/api/inventory' || path === '/api/inventory/refresh')
       return json(readInventoryResponseSchema, demoInventory);
@@ -497,7 +497,6 @@ export function createDemoTransport(): Transport {
               text: 'Simulated demo reply: trimming removes accidental spaces. When the result is blank, the greeting uses “friend”. In a connected project, your signed-in agent answers questions about the actual change.',
               answeredAt: demoTime,
               durationMs: 0,
-              costUsd: undefined,
             },
           },
         ];

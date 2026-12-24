@@ -40,7 +40,6 @@ export async function walkthroughCommand(
   await rm(join(bin, 'claude'), { force: true });
   const writer = await scriptedWalkthroughs(session, manifest, {
     answer: SHORT_ANSWER,
-    costUsd: 0.01,
     failurePath: failure,
     postsPath: posts,
   });

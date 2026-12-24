@@ -14,6 +14,7 @@ import { Text } from '../../../components/ui/text';
 import { Button } from '../../../components/ui/button';
 import { Badge } from '../../../components/ui/badge';
 import { useManageConnection } from '../commands/pairing';
+import { OtherWaysIn } from './other-ways-in';
 import { PairEnvironmentForm } from './pair-environment-form';
 
 function ActiveRoute({
@@ -103,6 +104,13 @@ export function EnvironmentConnections({
         <Text accessibilityRole="alert" variant="secondary" tone="destructive">
           {connectionErrorMessage(Cause.squash(command.result.cause))}
         </Text>
+      ) : null}
+      {connection && !adding ? (
+        <OtherWaysIn
+          connection={connection}
+          remote={remote}
+          disabled={unavailable}
+        />
       ) : null}
       {adding ? (
         <PairEnvironmentForm

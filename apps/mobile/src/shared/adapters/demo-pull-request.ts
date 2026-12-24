@@ -4,7 +4,9 @@ import {
   commentOnPullRequestResponseSchema,
   listPullRequestsResponseSchema,
   mergePullRequestResponseSchema,
+  listPullArtifactsResponseSchema,
   readCheckLogResponseSchema,
+  readPullArtifactResponseSchema,
   readPullChecksResponseSchema,
   readPullRequestResponseSchema,
   readPullStatusResponseSchema,
@@ -229,6 +231,25 @@ export function demoPullRequests() {
             : [{ text: 'Done.', level: 'plain' }],
           omitted: 0,
         },
+      });
+    if (path === `${pullPath}/artifacts`)
+      return json(listPullArtifactsResponseSchema, {
+        kind: 'available',
+        artifacts: [
+          {
+            number: 1,
+            name: 'welcome-check',
+            kind: 'markdown',
+            author: 'garden-reviewer',
+            updatedAt: demoTime,
+            headSha: demoHead,
+          },
+        ],
+      });
+    if (path === `${pullPath}/artifacts/1`)
+      return json(readPullArtifactResponseSchema, {
+        kind: 'available',
+        body: '## What was checked\n\n- A name with spaces around it\n- A blank name, which falls back to `friend`\n\nBoth greet the visitor as expected.',
       });
     if (path === `${pullPath}/rerun` && method === 'POST') {
       lintFailed = false;

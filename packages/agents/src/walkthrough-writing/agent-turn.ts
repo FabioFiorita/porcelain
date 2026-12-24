@@ -34,7 +34,6 @@ const envelopeSchema = Schema.Struct({
   type: Schema.Literal('result'),
   structured_output: Schema.optional(Schema.Unknown),
   session_id: Schema.optional(Schema.String),
-  total_cost_usd: Schema.optional(Schema.Number),
   is_error: Schema.optional(Schema.Boolean),
   result: Schema.optional(Schema.String),
   errors: Schema.optional(Schema.Array(Schema.String)),
@@ -143,7 +142,6 @@ export type AgentTurn = {
 
 type AgentTurnResult = {
   readonly sessionId: string;
-  readonly costUsd: number | undefined;
   readonly output: unknown;
 };
 
@@ -429,7 +427,6 @@ export const agentTurns = (options: {
         }
         return {
           sessionId: envelope.session_id ?? turn.session.id,
-          costUsd: envelope.total_cost_usd,
           output:
             turn.schema === undefined
               ? (envelope.result ?? '')
@@ -462,7 +459,6 @@ export const agentTurns = (options: {
       }
       return {
         sessionId,
-        costUsd: undefined,
         output: answer.success,
       } satisfies AgentTurnResult;
     });

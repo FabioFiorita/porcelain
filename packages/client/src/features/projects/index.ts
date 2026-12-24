@@ -74,6 +74,12 @@ export {
   pullRequestBaseOf,
 } from './queries/pull-requests.ts';
 export {
+  artifactBody,
+  listPullRequestArtifacts,
+  pullRequestArtifacts,
+  readPullRequestArtifact,
+} from './queries/pull-request-artifacts.ts';
+export {
   watchProjectPullStatus,
   watchPullStatusView,
 } from './queries/pull-request-status.ts';
