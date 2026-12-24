@@ -5,6 +5,7 @@ import {
 } from '@porcelain/contracts/shared';
 export const WEB_PLATFORM_NAME_MAX_LENGTH = 120;
 export const PAIRING_PENDING_MS = 0;
+export const READ_UNSHOWN_MS = 200;
 export const PENDING_DELAY_MS = 400;
 export const PENDING_GRACE_MS = 500;
 export const HISTORY_ROW_HEIGHT = 44;

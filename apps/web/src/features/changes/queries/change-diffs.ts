@@ -1,5 +1,5 @@
 import { AsyncResult } from 'effect/reactivity';
-import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { useAtomSet } from '@effect/atom-react';
 import { readChangeDiffWindow } from '@porcelain/client/changes';
 import type {
   ChangesScope,
@@ -7,6 +7,7 @@ import type {
   ExpectedFile,
   DiffContent,
 } from '@porcelain/client/changes/rules';
+import { useShownRead } from '@/shared/query/shown-read';
 import type { Connection } from '@/shared/workspace/connection';
 
 export function useChangeDiffs(
@@ -25,7 +26,7 @@ export function useChangeDiffs(
     expectedFiles,
     selections,
   });
-  const { result, recovery } = useAtomValue(window);
+  const { result, recovery } = useShownRead(window);
   const recovering = recovery.pending;
   return {
     diffs: AsyncResult.isSuccess(result)

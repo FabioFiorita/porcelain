@@ -3,7 +3,7 @@ import {
   readBranchBases,
   readBranchDiffs,
 } from '@porcelain/client/changes';
-import { useAtomValue, useAtomRefresh } from '@effect/atom-react';
+import { useAtomRefresh } from '@effect/atom-react';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import { usePathDiffs } from './batched-reads';
 import {
@@ -12,6 +12,7 @@ import {
   type ChangesScope,
 } from '@porcelain/client/changes/rules';
 import { DIFF_WINDOW_FILES } from '@/config/limits';
+import { useShownRead } from '@/shared/query/shown-read';
 import type { Connection } from '@/shared/workspace/connection';
 
 const inactiveBases = Atom.make(
@@ -34,7 +35,7 @@ export function useBranchChanges(
         ...(base === undefined ? {} : { base }),
       })
     : inactiveChanges;
-  return { result: useAtomValue(state), refresh: useAtomRefresh(state) };
+  return { result: useShownRead(state), refresh: useAtomRefresh(state) };
 }
 export function useBranchBases(
   scope: ChangesScope,
@@ -44,7 +45,7 @@ export function useBranchBases(
   const state = enabled
     ? readBranchBases({ connection, scope })
     : inactiveBases;
-  return { result: useAtomValue(state), refresh: useAtomRefresh(state) };
+  return { result: useShownRead(state), refresh: useAtomRefresh(state) };
 }
 export function useBranchDiffs(
   scope: ChangesScope,

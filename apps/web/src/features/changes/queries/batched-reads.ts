@@ -1,11 +1,12 @@
-import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
+import { useAtomRefresh } from '@effect/atom-react';
 import { readDiffBatches } from '@porcelain/client/changes';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
+import { useShownRead } from '@/shared/query/shown-read';
 
 function useBatchedReads(queries: Parameters<typeof readDiffBatches>[0]) {
   const batches = readDiffBatches(queries);
-  return { results: useAtomValue(batches), retry: useAtomRefresh(batches) };
+  return { results: useShownRead(batches), retry: useAtomRefresh(batches) };
 }
 
 export function usePathDiffs(queries: Parameters<typeof readDiffBatches>[0]) {

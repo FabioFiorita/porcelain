@@ -1,8 +1,9 @@
-import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { useAtomSet } from '@effect/atom-react';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import { Option } from 'effect';
 import { readTextFile } from '@porcelain/client/files';
 import type { FilesScope } from '@porcelain/client/files/rules';
+import { useShownRead } from '@/shared/query/shown-read';
 import { type Connection } from '@/shared/workspace/connection';
 
 type TextSelection = {
@@ -29,7 +30,7 @@ export function useTextContents(
   paths: readonly string[],
 ) {
   const selection = { connection, scope, paths };
-  const results = useAtomValue(textReads(selection));
+  const results = useShownRead(textReads(selection));
   const retry = useAtomSet(retryText(selection));
   return {
     contents: new Map(
