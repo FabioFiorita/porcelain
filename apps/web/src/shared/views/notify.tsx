@@ -5,6 +5,7 @@ type Notice = {
   title: string;
   description?: ReactNode;
   type: 'success' | 'error' | 'info' | 'warning' | 'loading';
+  timeout?: number;
   actionProps?: { children: string; onClick: () => void };
 };
 
@@ -12,12 +13,14 @@ export function notify({
   title,
   description,
   type,
+  timeout,
   actionProps,
 }: Notice): string {
   return toast({
     title,
     description,
     type,
+    ...(timeout === undefined ? {} : { duration: timeout }),
     ...(type === 'error' ? { id: title, duration: Infinity } : {}),
     ...(actionProps === undefined
       ? {}
