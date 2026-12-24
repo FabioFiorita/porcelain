@@ -2,7 +2,7 @@
 
 Your agent built it. A fresh one explains it.
 
-Porcelain hands a change to an agent that has never seen it. That agent reads the work and writes a **Walkthrough**: a guide to what changed and why, one step at a time, and the few calls only you can make. Ask it anything. The agent that built the feature keeps working.
+Porcelain hands a change to an agent that has never seen it. That agent reads the work and writes a **Walkthrough**: a guide to what changed and why, one step at a time, with the decisions it leaves to you. Ask it anything. The agent that built the feature keeps working.
 
 [Website](https://porcelain.fabiofiorita.com) · [Mac app](https://github.com/FabioFiorita/porcelain/releases) · [App Store](https://apps.apple.com/app/id6796720233) · [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain) · [npm](https://www.npmjs.com/package/@fabiofiorita/porcelain)
 
