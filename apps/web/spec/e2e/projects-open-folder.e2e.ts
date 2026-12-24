@@ -1,3 +1,4 @@
+import { keepManualWalkthroughs } from '../kit/open-project.ts';
 import { expect, test } from './fixtures.ts';
 
 test('opening a repository with one checkout gives it a direct project row in the navigator', async ({
@@ -50,6 +51,7 @@ test('opening a repository with one checkout gives it a direct project row in th
     .click();
 
   await expect(dialog).not.toBeAttached();
+  await keepManualWalkthroughs(pairedPage, 'browsed');
   await expect(
     pairedPage.getByRole('dialog', { name: 'Sidebar', exact: true }),
   ).not.toBeAttached();

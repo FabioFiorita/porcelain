@@ -91,17 +91,7 @@ test('project automation stays editable when no writers are available and checki
   await expect
     .element(dialog.getByText('No writers available', { exact: true }))
     .toBeVisible();
-  const mode = dialog.getByRole('combobox', {
-    name: 'Walkthrough mode',
-    exact: true,
-  });
-  await mode.click();
-  await navigator
-    .getByRole('option', {
-      name: 'Automatic for pull requests ready for review, with a worktree',
-      exact: true,
-    })
-    .click();
+  await dialog.getByRole('radio', { name: 'Automatic', exact: true }).click();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect
     .poll(async () => (await server.project()).walkthroughSettings?.mode)
@@ -115,8 +105,7 @@ test('project automation stays editable when no writers are available and checki
   await check.click();
   await expect.element(check).toBeEnabled();
   await expect.element(dialog).toBeVisible();
-  await mode.click();
-  await navigator.getByRole('option', { name: 'Manual', exact: true }).click();
+  await dialog.getByRole('radio', { name: 'Manual', exact: true }).click();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect
     .poll(async () => (await server.project()).walkthroughSettings?.mode)

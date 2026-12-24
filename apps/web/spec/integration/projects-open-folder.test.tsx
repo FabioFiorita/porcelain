@@ -75,6 +75,24 @@ test('opening a new project from the phone sidebar registers only that repositor
   await expect
     .element(page.getByRole('dialog', { name: 'Sidebar', exact: true }))
     .not.toBeInTheDocument();
+  const question = page.getByRole('dialog', {
+    name: 'Who starts a Walkthrough for fresh-repo?',
+    exact: true,
+  });
+  await expect
+    .element(question.getByRole('radio', { name: 'Manual', exact: true }))
+    .toBeChecked();
+  await question.getByRole('radio', { name: 'Automatic', exact: true }).click();
+  await question.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect
+    .poll(
+      async () =>
+        (await server.inventory()).projects.find(
+          (project) => project.name === 'fresh-repo',
+        )?.walkthroughSettings?.mode,
+    )
+    .toBe('automatic');
+  await expect.element(question).not.toBeInTheDocument();
   await expect
     .element(page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toBeVisible();

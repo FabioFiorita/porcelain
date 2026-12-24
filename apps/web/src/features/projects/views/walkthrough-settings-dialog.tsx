@@ -23,17 +23,20 @@ export function WalkthroughSettingsDialog({
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>
-                    Walkthroughs for {payload.project.name}
+                    {payload.added
+                      ? `Who starts a Walkthrough for ${payload.project.name}?`
+                      : `Walkthroughs for ${payload.project.name}`}
                   </DialogTitle>
                   <DialogDescription>
-                    Use the default writer or override it for this project. This
-                    choice applies to manual and automatic walkthroughs and
-                    their answers.
+                    {payload.added
+                      ? 'You can change this later in Walkthrough settings, in the project’s menu.'
+                      : 'Use the default writer or override it for this project. This choice applies to manual and automatic walkthroughs and their answers.'}
                   </DialogDescription>
                 </DialogHeader>
                 <WalkthroughWriterForm
                   key={payload.project.id}
                   project={payload.project}
+                  added={payload.added}
                   {...owner}
                   onSaved={() => walkthroughSettingsDialog.close()}
                 />

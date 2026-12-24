@@ -1,3 +1,4 @@
+import { keepManualWalkthroughs } from '../kit/open-project.ts';
 import { expect, test } from './fixtures.ts';
 
 test('opening a repository with a linked worktree from the empty workspace after a reload shows the worktree it opened, leaving no empty workspace to go back to', async ({
@@ -71,6 +72,7 @@ test('opening a repository with a linked worktree from the empty workspace after
     })
     .click();
   await expect(dialog).not.toBeAttached();
+  await keepManualWalkthroughs(opened, sample.name);
   await expect(
     opened.getByRole('dialog', { name: 'Sidebar', exact: true }),
   ).not.toBeAttached();
