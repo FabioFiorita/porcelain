@@ -79,7 +79,9 @@ test('two devices changing different settings both keep their change', async ({
   session,
 }) => {
   const phone = await trustedDevice(session, 'Phone');
-  const starting = await read(session, current);
+  const starting = Schema.decodeUnknownSync(
+    readReviewGitSettingsResponseSchema,
+  )(await read(session, current));
 
   const fromHere = await session.send(save({ pullStrategy: 'rebase' }));
   const fromAway = await session.send(
