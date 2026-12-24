@@ -26,7 +26,7 @@ it('preserves original marks beyond the absence grace period and a restart, then
     join(temporaryRoot, 'porcelain-reconnect-retention-'),
   );
   const clock = await testClock('2026-09-01T00:00:00.000Z');
-  const options = { worktreeIdLength: 32, busyTimeoutMs: 5000 };
+  const options = { busyTimeoutMs: 5000 };
   const open = () =>
     ManagedRuntime.make(
       Layer.mergeAll(

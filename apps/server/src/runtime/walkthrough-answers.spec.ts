@@ -97,7 +97,6 @@ async function fixture(
   let next = 0;
   const build = () => {
     const database = storageLayer(join(folder, 'data'), {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer));
     const services = Layer.mergeAll(

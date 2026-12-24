@@ -81,7 +81,6 @@ async function heldPost() {
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
   const storage = ManagedRuntime.make(
     storageLayer(directory, {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer)),
   );

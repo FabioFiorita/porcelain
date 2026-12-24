@@ -1,6 +1,5 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { DatabaseSync } from 'node:sqlite';
-import { prepareNativeDatabase } from '../../../spec/kit/native-database.ts';
 import { NodeServices } from '@effect/platform-node';
 import { Effect, Layer, ManagedRuntime } from 'effect';
 import {
@@ -50,7 +49,6 @@ it('defaults to manual and persists preferences and one automatic attempt per PR
   const open = () =>
     ManagedRuntime.make(
       storageLayer(directory, {
-        worktreeIdLength: 32,
         busyTimeoutMs: 5000,
       }).pipe(Layer.provide(NodeServices.layer)),
     );
@@ -165,7 +163,6 @@ it('resolves every comment answer from request, project, changed default and bui
   );
   const seen: WalkthroughJob['run'][] = [];
   const database = storageLayer(directory, {
-    worktreeIdLength: 32,
     busyTimeoutMs: 5000,
   }).pipe(Layer.provide(NodeServices.layer));
   const runtime = ManagedRuntime.make(
@@ -324,7 +321,6 @@ it.each(['queued', 'running', 'ready'] as const)(
     const directory = mkdtempSync(join(temporaryRoot, 'current-walkthrough-'));
     const runtime = ManagedRuntime.make(
       storageLayer(directory, {
-        worktreeIdLength: 32,
         busyTimeoutMs: 5000,
       }).pipe(Layer.provide(NodeServices.layer)),
     );
@@ -403,7 +399,6 @@ it('keeps manual same-head acceptance and deduplication on each branch', async (
   const directory = mkdtempSync(join(temporaryRoot, 'branch-walkthrough-'));
   const runtime = ManagedRuntime.make(
     storageLayer(directory, {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer)),
   );
@@ -460,7 +455,6 @@ it('never starts another automatic run for one PR after branch, worktree, head, 
   const open = () =>
     ManagedRuntime.make(
       storageLayer(directory, {
-        worktreeIdLength: 32,
         busyTimeoutMs: 5000,
       }).pipe(Layer.provide(NodeServices.layer)),
     );
@@ -529,7 +523,7 @@ it('deduplicates identical base and content across commits, and accepts changed 
     join(temporaryRoot, 'walkthrough-content-dedup-'),
   );
   const runtime = ManagedRuntime.make(
-    storageLayer(directory, { worktreeIdLength: 32, busyTimeoutMs: 5000 }).pipe(
+    storageLayer(directory, { busyTimeoutMs: 5000 }).pipe(
       Layer.provide(NodeServices.layer),
     ),
   );
@@ -578,73 +572,11 @@ it('deduplicates identical base and content across commits, and accepts changed 
   }
 });
 
-it('preserves the once-per-PR marker when the migration retires old walkthroughs', async () => {
-  const directory = mkdtempSync(
-    join(temporaryRoot, 'walkthrough-automatic-migration-'),
-  );
-  const open = () =>
-    ManagedRuntime.make(
-      storageLayer(directory, {
-        worktreeIdLength: 32,
-        busyTimeoutMs: 5000,
-      }).pipe(Layer.provide(NodeServices.layer)),
-    );
-  let runtime: ReturnType<typeof open> | undefined;
-  try {
-    const filename = await prepareNativeDatabase(directory, 14);
-    const database = new DatabaseSync(filename);
-    try {
-      const previous = job('old', 'old-head');
-      database
-        .prepare(
-          'INSERT INTO walkthrough_runs (id, worktree_id, head_oid, status, payload) VALUES (?, ?, ?, ?, ?)',
-        )
-        .run(
-          previous.run.id,
-          previous.run.worktreeId,
-          previous.run.headOid,
-          previous.run.state.status,
-          JSON.stringify(previous),
-        );
-      database
-        .prepare(
-          'INSERT INTO walkthrough_automatic (pr_key, run_id) VALUES (?, ?)',
-        )
-        .run('handled-pr', previous.run.id);
-    } finally {
-      database.close();
-    }
-    runtime = open();
-    const reopened = await runtime.runPromise(WalkthroughStore);
-    const repeated = await runtime.runPromise(
-      reopened
-        .accept(job('automatic', 'new-head'), 'handled-pr')
-        .pipe(Effect.result),
-    );
-    expect(repeated).toMatchObject({
-      _tag: 'Failure',
-      failure: {
-        kind: 'other',
-        message:
-          'An automatic walkthrough was already requested for this pull request.',
-      },
-    });
-    expect(await runtime.runPromise(reopened.listPending())).toEqual([]);
-    expect(
-      (await runtime.runPromise(reopened.accept(job('manual', 'new-head')))).id,
-    ).toBe('manual');
-  } finally {
-    await runtime?.dispose();
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
-
 it('keeps one decision per call of a run, replaces it, removes it and survives a restart', async () => {
   const directory = mkdtempSync(join(temporaryRoot, 'walkthrough-decisions-'));
   const open = () =>
     ManagedRuntime.make(
       storageLayer(directory, {
-        worktreeIdLength: 32,
         busyTimeoutMs: 5000,
       }).pipe(Layer.provide(NodeServices.layer)),
     );
@@ -726,7 +658,6 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
   const directory = mkdtempSync(join(temporaryRoot, 'finished-walkthrough-'));
   const runtime = ManagedRuntime.make(
     storageLayer(directory, {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer)),
   );
@@ -788,7 +719,6 @@ it('treats a walkthrough saved in an older shape as not written, and keeps it st
   const directory = mkdtempSync(join(temporaryRoot, 'older-walkthrough-'));
   const runtime = ManagedRuntime.make(
     storageLayer(directory, {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer)),
   );

@@ -91,7 +91,6 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
       }),
   });
   const database = storageLayer(join(folder, 'data'), {
-    worktreeIdLength: 32,
     busyTimeoutMs: 5000,
   }).pipe(Layer.provide(NodeServices.layer));
   const services = Layer.mergeAll(
@@ -322,7 +321,6 @@ it.each(['signed_out', 'other'] as const)(
         Layer.provideMerge(
           Layer.mergeAll(
             storageLayer(join(folder, 'data'), {
-              worktreeIdLength: 32,
               busyTimeoutMs: 5000,
             }).pipe(Layer.provide(NodeServices.layer)),
             cliWalkthroughWriterLayer({ processGroup, command }).pipe(
