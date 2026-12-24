@@ -41,6 +41,7 @@ import {
   SettingsGroup,
   SettingsSection,
 } from '@/shared/views/settings-section';
+import { desktopShell } from '@/shared/shell';
 import { settingsComputer, usePreferences } from '../store';
 import { WalkthroughSettings } from './walkthrough-settings';
 import { GitHubAccounts } from './github-accounts';
@@ -328,6 +329,7 @@ function HelpLink({
 }
 
 export function GeneralSettings() {
+  const { preferences, setPreference } = usePreferences();
   return (
     <>
       <SettingsSection id="appearance" title="Appearance">
@@ -387,6 +389,21 @@ export function GeneralSettings() {
           />
         </SettingsGroup>
       </SettingsSection>
+      {desktopShell && (
+        <SettingsSection id="notifications" title="Notifications">
+          <SettingsGroup>
+            <SwitchItem
+              label="When a Walkthrough is ready"
+              description="Shown while Porcelain is not in front. macOS asks you to allow it the first time."
+              checked={preferences.notifyWalkthroughReady}
+              disabled={false}
+              onChange={(checked) =>
+                setPreference('notifyWalkthroughReady', checked)
+              }
+            />
+          </SettingsGroup>
+        </SettingsSection>
+      )}
       <p className="text-xs text-muted-foreground">
         These preferences are saved on this device.
       </p>

@@ -1,5 +1,6 @@
 export {
   preferencesSchema,
+  preferencesSchemaWith,
   defaultPreferences,
   readPreferences,
   type PreferenceChange,

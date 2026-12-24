@@ -4,6 +4,7 @@ import {
   ListPushTokensService,
   ReadEnvironmentService,
 } from '@porcelain/access/services';
+import { EventPublisher } from '../../ports/event-publisher.ts';
 import { PushSender } from '../../ports/push-sender.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
@@ -12,7 +13,7 @@ export class NotifyWalkthroughReadyUseCase extends Context.Service<
   NotifyWalkthroughReadyUseCase,
   {
     readonly execute: (input: {
-      run: { projectId: string; worktreeId: string };
+      run: { id: string; projectId: string; worktreeId: string };
     }) => Effect.Effect<void>;
   }
 >()('@porcelain/server/NotifyWalkthroughReadyUseCase') {
@@ -23,6 +24,7 @@ export class NotifyWalkthroughReadyUseCase extends Context.Service<
       const forget = yield* ForgetPushTokensService;
       const environment = yield* ReadEnvironmentService;
       const sender = yield* PushSender;
+      const events = yield* EventPublisher;
       const lanes = yield* Lanes;
       const keys = yield* LaneKeys;
 
@@ -30,6 +32,11 @@ export class NotifyWalkthroughReadyUseCase extends Context.Service<
         execute: Effect.fn('NotifyWalkthroughReadyUseCase.execute')(function* ({
           run,
         }) {
+          yield* events.walkthroughReady({
+            runId: run.id,
+            projectId: run.projectId,
+            worktreeId: run.worktreeId,
+          });
           const tokens = yield* lanes.run(keys.access(), 'read', () =>
             list.execute(),
           );

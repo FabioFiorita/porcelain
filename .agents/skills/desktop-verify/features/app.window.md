@@ -47,7 +47,9 @@ Right-click a misspelled word while editing: suggestions and Add to Dictionary c
 
 A `porcelain://open` link opens in the page that is already showing, like choosing the worktree in the sidebar: an unsaved draft is kept, and Back and then Resume edit show it again. A page that has not loaded yet, or has crashed, loads the link's address instead.
 
-Automated coverage: `window.e2e.ts`, `window-bounds.spec.ts`, `page-crash.spec.ts`.
+When a Walkthrough becomes ready on any connected computer and Porcelain is not in front, macOS shows "A Walkthrough is ready"; a click opens it. Several that finish before the developer returns share one notification that counts them, and a click opens the newest. Settings → General → Notifications turns it off; it starts on. macOS asks for permission the first time. Nothing shows while the window is closed, because the page is what hears from the computers. Check on a Mac with Porcelain Dev: the real banner, the permission question and the click.
+
+Automated coverage: `window.e2e.ts`, `window-bounds.spec.ts`, `page-crash.spec.ts`, and `walkthroughs-ready-notice.desktop.e2e.ts` for the notification setting.
 
 ## Gotchas
 

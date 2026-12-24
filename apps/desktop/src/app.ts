@@ -37,6 +37,7 @@ import {
 import { join } from 'node:path';
 import {
   desktopAppearanceSchema,
+  desktopRouteSchema,
   DESKTOP_QUIT_CHECK_EVENT,
   type DesktopAction,
   type DesktopPowerState,
@@ -47,6 +48,7 @@ import {
   CredentialStorageError,
   openEncryptedCredentials,
 } from './adapters/encrypted-credentials.ts';
+import { readyNotifications } from './adapters/ready-notifications.ts';
 import { openAppUpdate } from './adapters/app-update.ts';
 import electronUpdater from 'electron-updater';
 import { recordPageCrash } from './rules/page-crash.ts';
@@ -390,6 +392,19 @@ app.on('activate', () => {
     ),
   );
 });
+const openRoute = Effect.fn('openRoute')(function* (route: string) {
+  yield* openWindow();
+  const view = window;
+  if (view === undefined || view.isDestroyed()) return;
+  if (actionsReady && !view.webContents.isCrashed()) {
+    view.webContents.send('porcelain:open', route);
+    return;
+  }
+  yield* Effect.tryPromise(() =>
+    view.loadURL(`${desktopAddress}${route}`),
+  ).pipe(Effect.ignore);
+});
+
 const showLink = Effect.fn('showLink')(function* (link: OpenLink) {
   const local = server;
   if (!started || local === undefined) {
@@ -415,16 +430,17 @@ const showLink = Effect.fn('showLink')(function* (link: OpenLink) {
       }),
     ),
   );
-  const view = window;
-  if (target === undefined || view === undefined || view.isDestroyed()) return;
-  if (actionsReady && !view.webContents.isCrashed()) {
-    view.webContents.send('porcelain:open', target);
-    return;
-  }
-  yield* Effect.tryPromise(() =>
-    view.loadURL(`${desktopAddress}${workspaceRoute(target)}`),
-  ).pipe(Effect.ignore);
+  if (target !== undefined) yield* openRoute(workspaceRoute(target));
 });
+
+const ready = readyNotifications((route) => {
+  runtime.runFork(
+    openRoute(route).pipe(
+      Effect.catch((error) => Effect.sync(() => failure(error))),
+    ),
+  );
+});
+app.on('browser-window-focus', () => ready.seen());
 
 const receiveLink = Effect.fn('receiveLink')(
   function* (value: string) {
@@ -762,6 +778,11 @@ const start = Effect.fn('start')(function* () {
     if (quitting || !trusted(event) || !Result.isSuccess(appearance)) return;
     nativeTheme.themeSource = appearance.success;
     updateWindowBackground();
+  });
+  ipcMain.on('porcelain:walkthrough-ready', (event, value: unknown) => {
+    const route = Schema.decodeUnknownResult(desktopRouteSchema)(value);
+    if (quitting || !trusted(event) || !Result.isSuccess(route)) return;
+    if (window?.isFocused() !== true) ready.add(route.success);
   });
   ipcMain.on('porcelain:actions-ready', (event) => {
     if (quitting || window === undefined || !trusted(event)) return;

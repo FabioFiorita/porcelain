@@ -29,3 +29,4 @@ export {
   walkthroughViewKey,
   type StartedWalkthrough,
 } from './store/started.ts';
+export { readyWalkthrough } from './store/ready.ts';

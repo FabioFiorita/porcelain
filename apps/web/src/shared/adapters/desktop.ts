@@ -8,7 +8,6 @@ import type {
   DesktopAppUpdateState,
   DesktopPowerState,
 } from '@porcelain/contracts/desktop';
-import { workspaceRoute } from '@porcelain/contracts/projects';
 import { desktopShell } from '@/shared/shell';
 import { detectPlatform } from '@tanstack/react-hotkeys';
 
@@ -164,14 +163,14 @@ export function desktopCredentials() {
   return desktopShell ? window.porcelainDesktop?.credentials : undefined;
 }
 
+export function notifyWalkthroughReady(route: string): void {
+  if (desktopShell) window.porcelainDesktop?.walkthroughReady(route);
+}
+
 export const desktopOpens = Atom.family((receive: (route: string) => void) =>
   Atom.make((get) => {
     if (desktopShell && window.porcelainDesktop)
-      get.addFinalizer(
-        window.porcelainDesktop.onOpen((target) =>
-          receive(workspaceRoute(target)),
-        ),
-      );
+      get.addFinalizer(window.porcelainDesktop.onOpen(receive));
   }),
 );
 

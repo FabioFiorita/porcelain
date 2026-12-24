@@ -112,6 +112,7 @@ async function fixture(onAccepted?: () => void) {
       projectChanged: () => Effect.void,
       worktreeChanged: () => Effect.void,
       filesChanged: () => Effect.void,
+      walkthroughReady: () => Effect.void,
       gitActionProgressed: () => Effect.void,
       gitActionChanged: (receipt) =>
         Effect.sync(() => {

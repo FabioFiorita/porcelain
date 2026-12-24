@@ -143,6 +143,7 @@ const fixture = Effect.fn(function* (progress?: string) {
     projectChanged: () => Effect.void,
     worktreeChanged: () => Effect.void,
     filesChanged: () => Effect.void,
+    walkthroughReady: () => Effect.void,
     gitActionProgressed: (receipt) =>
       Effect.gen(function* () {
         progressReadbacks.push(yield* receipts.read({ requestId }));

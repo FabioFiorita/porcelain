@@ -376,6 +376,65 @@ test('a link opens in the page that is showing and keeps an unsaved draft', asyn
   expect(app.output.join('')).toContain(SAFE_QUIT_QUESTION);
 });
 
+test('Walkthroughs that become ready while Porcelain is behind share one notification, and a click opens the newest', async ({
+  desktop,
+}) => {
+  const app = await desktop.launch();
+  const page = await app.window();
+  await openSmokeProject(page, desktop.repository);
+  const place = new URL(page.url()).pathname;
+  await app.electron.evaluate(({ BrowserWindow, Notification }) => {
+    const view = BrowserWindow.getAllWindows()[0];
+    if (view === undefined) throw new Error('The app window is missing');
+    let focused = true;
+    view.isFocused = () => focused;
+    const visible = new Set<Electron.Notification>();
+    Notification.prototype.show = function () {
+      visible.add(this);
+    };
+    Notification.prototype.close = function () {
+      visible.delete(this);
+    };
+    Reflect.set(view, 'porcelainNotices', {
+      behind: () => {
+        focused = false;
+      },
+      titles: () => [...visible].map((notice) => notice.title),
+      click: () => [...visible].at(-1)?.emit('click'),
+    });
+  });
+  const notices = (act: 'behind' | 'titles' | 'click') =>
+    app.electron.evaluate(({ BrowserWindow }, act) => {
+      const view = BrowserWindow.getAllWindows()[0];
+      const held: unknown = view && Reflect.get(view, 'porcelainNotices');
+      const run: unknown =
+        typeof held === 'object' && held !== null
+          ? Reflect.get(held, act)
+          : undefined;
+      const answer: unknown =
+        typeof run === 'function' ? Reflect.apply(run, held, []) : undefined;
+      return Array.isArray(answer) ? answer.map(String) : [];
+    }, act);
+  const ready = (route: string) =>
+    page.evaluate((path) => porcelainDesktop.walkthroughReady(path), route);
+
+  await ready(place);
+  expect(await notices('titles')).toEqual([]);
+  await notices('behind');
+  await ready('https://example.test/');
+  await ready('/settings/general');
+  await expect
+    .poll(() => notices('titles'))
+    .toEqual(['A Walkthrough is ready']);
+  await ready(`${place}?entry=review`);
+  await expect
+    .poll(() => notices('titles'))
+    .toEqual(['2 Walkthroughs are ready']);
+  await notices('click');
+  await expect.poll(() => page.url()).toContain(`${place}?entry=review`);
+  await app.quit();
+});
+
 test('Quit still completes when the renderer never answers the draft check', async ({
   desktop,
 }) => {
