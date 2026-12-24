@@ -6,6 +6,8 @@ import StoreLinks from '../components/store-links.astro';
 import WalkthroughDemo from '../components/walkthrough-demo.astro';
 import realLight from '../assets/real-walkthrough-light.webp';
 import realDark from '../assets/real-walkthrough-dark.webp';
+import phoneLight from '../assets/real-walkthrough-phone-light.webp';
+import phoneDark from '../assets/real-walkthrough-phone-dark.webp';
 
 const description =
   'Porcelain gives what your coding agent changed to a fresh, read-only agent. It writes you a Walkthrough: a few short steps, in an order that makes sense, each with its real code.';
@@ -85,11 +87,13 @@ const rest = [
       <div class="grid items-end gap-x-20 gap-y-5 lg:grid-cols-2">
         <h2 class="heading">And this one is real.</h2>
         <p class="words max-w-xl">
-          Pull request 1258 in Porcelain’s own repository. It changed 27 files. The Walkthrough has 7 steps, and two of them ask
-          you to look closely.
+          Pull request 1258 in Porcelain’s own repository. It changed 27 files. The Walkthrough has 7 steps. Two are
+          marked for your judgment, one for accessibility and one for a tradeoff.
         </p>
       </div>
       <picture>
+        <source srcset={phoneDark.src} media="(max-width: 39.99rem) and (prefers-color-scheme: dark)" width={phoneDark.width} height={phoneDark.height} />
+        <source srcset={phoneLight.src} media="(max-width: 39.99rem)" width={phoneLight.width} height={phoneLight.height} />
         <source srcset={realDark.src} media="(prefers-color-scheme: dark)" />
         <img
           src={realLight.src}
@@ -97,7 +101,7 @@ const rest = [
           height={realLight.height}
           loading="lazy"
           class="mt-10 h-auto w-full rounded-lg shadow-[0_0_0_1px_var(--border)]"
-          alt="Step 2 of 7 in Porcelain, “Mobile rows lead with the branch”: two sentences, then the code with a note under the line it explains. The list of steps and the files reviewed so far are on the left."
+          alt="Step 2 of 7 in Porcelain, “Mobile rows lead with the branch”: two sentences, then the code with a note under the line it explains. On a wide screen the list of steps is on the left."
         />
       </picture>
     </section>

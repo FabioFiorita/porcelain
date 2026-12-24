@@ -22,7 +22,7 @@ Porcelain does not run your coding agent. It sits beside the one you already use
 ## What it does
 
 - **One step at a time.** A step is one or two sentences and then the real code, with notes under the line they explain. Marking its files reviewed takes you to the next one.
-- **The calls that are yours.** The agent reads the pull request, the diff, the repository and what you asked the builder for. It says where to look closely, and asks what only you can decide.
+- **The calls that are yours.** The agent reads the pull request, the diff, the repository and what you asked the builder for. It marks a risk or a tradeoff worth your judgment, and asks what only you can decide.
 - **Proof where it belongs.** Screenshots from the pull request sit on the step they show. The agent never edits code and never makes evidence up: no proof, nothing shown.
 - **Ask, then publish.** Ask about a step and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent.
 - **Code by step.** The Changes panel groups committed and uncommitted work by step. Its checkboxes keep track of the files you reviewed.
