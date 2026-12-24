@@ -56,26 +56,28 @@ const rest = [
       <div class="mt-10 lg:mt-6"><WalkthroughDemo serve={serve} /></div>
     </section>
 
-    <section class="column grid gap-x-20 gap-y-10 pt-32 lg:grid-cols-2 lg:pt-48">
-      <div>
+    <section class="column pt-32 lg:pt-48">
+      <div class="grid gap-x-20 gap-y-7 lg:grid-cols-2">
         <h2 class="heading">Written by an agent that wasn’t there.</h2>
-        <p class="words mt-7 max-w-xl">
-          The agent that built a change explains it with everything it already assumed. So Porcelain starts another one, through
-          the Claude Code or Codex you are signed in to. It reads the pull request, the diff, the repository and what you asked
-          for.
-        </p>
-        <p class="words mt-4 max-w-xl">
-          It can’t edit your code, and it doesn’t make up proof. A step with no screenshot shows none.
-        </p>
+        <div>
+          <p class="words max-w-xl">
+            The agent that built a change explains it with everything it already assumed. So Porcelain starts another one, through
+            the Claude Code or Codex you are signed in to. It reads the pull request, the diff, the repository and what you asked
+            for.
+          </p>
+          <p class="words mt-4 max-w-xl">
+            It can’t edit your code, and it doesn’t make up proof. A step with no screenshot shows none.
+          </p>
+        </div>
       </div>
-      <figure class="self-end">
-        <blockquote class="border-l-2 border-brand bg-brand-soft px-6 py-6 text-[1.35rem] leading-snug tracking-[-0.02em] text-pretty lg:px-8 lg:py-8 lg:text-[1.6rem]">
+      <figure class="mt-16 lg:mt-24">
+        <figcaption class="words">
+          This is what <a class="link" href={`${github}/blob/main/packages/agents/src/walkthrough-writing/writing-prompts.ts`}>its instructions</a> say about you:
+        </figcaption>
+        <blockquote class="mt-4 text-[1.75rem] leading-[1.15] font-medium tracking-[-0.04em] text-pretty text-cobalt sm:text-[2.4rem] lg:text-[clamp(2.4rem,3.7vw,3.35rem)] lg:leading-[1.1]">
           They read the code first and have little patience for text: a sentence earns its place only by saying what the code
           beside it cannot. When in doubt, leave it out.
         </blockquote>
-        <figcaption class="mt-4 text-sm text-muted-foreground">
-          About you, from <a class="link" href={`${github}/blob/main/packages/agents/src/walkthrough-writing/writing-prompts.ts`}>the instructions</a> that agent gets.
-        </figcaption>
       </figure>
     </section>
 

@@ -255,8 +255,7 @@ const outline = (step: number) => {
     transform: translate(-50%, -50%);
     transition:
       background-color 200ms,
-      color 200ms,
-      scale 300ms var(--ease-out);
+      color 200ms;
   }
 
   /* A finger needs more room than the circle shows. */
@@ -268,7 +267,7 @@ const outline = (step: number) => {
   }
 
   .stops button:hover {
-    scale: 1.1;
+    background: var(--brand-soft);
   }
 
   .stops button:focus-visible {
@@ -280,7 +279,6 @@ const outline = (step: number) => {
   .stops button[aria-current] {
     background: var(--cobalt);
     color: var(--background);
-    scale: 1.2;
   }
 
   .check {
