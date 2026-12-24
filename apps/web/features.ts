@@ -24,7 +24,10 @@ export const features = {
       ],
     },
     'app.shell': {
-      tests: ['apps/web/spec/e2e/app-routing.e2e.ts'],
+      tests: [
+        'apps/web/spec/e2e/app-routing.e2e.ts',
+        'apps/web/spec/e2e/app-first-paint.e2e.ts',
+      ],
       api: ['GET /api/inventory'],
     },
     'app.tab-title': {

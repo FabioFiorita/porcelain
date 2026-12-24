@@ -72,6 +72,7 @@ export function checkStyle(
   const webRoots = [
     'apps/web/src',
     'apps/web/spec',
+    'apps/web/public/first-paint.js',
     'apps/web/features.ts',
     'apps/web/vite.config.ts',
     'apps/web/bundle-budget.ts',

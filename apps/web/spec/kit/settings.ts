@@ -25,6 +25,15 @@ export async function savedPreferences(page: Page): Promise<unknown> {
   });
 }
 
+export async function saveAppearance(page: Page, appearance: string) {
+  await page.evaluate((value) => {
+    localStorage.setItem(
+      'porcelain.prototype.preferences',
+      JSON.stringify({ appearance: value }),
+    );
+  }, appearance);
+}
+
 export async function closeSettings(page: Page) {
   const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
   await settings.getByRole('button', { name: 'Close', exact: true }).click();

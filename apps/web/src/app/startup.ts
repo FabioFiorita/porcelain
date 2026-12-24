@@ -1,7 +1,6 @@
 function showLoadFailure() {
   const root = document.getElementById('root');
   if (!root || root.hasChildNodes()) return;
-  document.documentElement.style.colorScheme = 'light dark';
   const notice = document.createElement('div');
   notice.setAttribute('role', 'alert');
   notice.style.cssText =
