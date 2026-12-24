@@ -246,6 +246,13 @@ export type PullRequestMergeReview = {
   readonly callsNeedingCommit?: readonly number[] | undefined;
 };
 
+export function callsWaitingForCommit(
+  review: PullRequestMergeReview,
+  headSha: string,
+): readonly number[] {
+  return review.headOid === headSha ? (review.callsNeedingCommit ?? []) : [];
+}
+
 export function pullRequestMergeBlock(
   pull: Pick<
     LinkedPullRequest,
@@ -278,14 +285,14 @@ export function pullRequestMergeBlock(
     return checks.tone === 'failed'
       ? `${checks.label.replace(/^Checks failing$/, 'Checks are failing')}.`
       : `${checks.label.replace(/^Checks running$/, 'Checks are still running')}.`;
-  if (!review || review.headOid !== pull.headSha) return undefined;
+  if (!review) return undefined;
   if (review.undecidedCallStep === 'reading')
     return 'Reading your decisions on the calls.';
   if (review.undecidedCallStep === 'unreadable')
     return 'Your decisions on the calls could not be read.';
   if (review.undecidedCallStep !== undefined)
     return `Your call in step ${review.undecidedCallStep} is not decided yet.`;
-  const needsCommit = review.callsNeedingCommit?.[0];
+  const [needsCommit] = callsWaitingForCommit(review, pull.headSha);
   if (needsCommit !== undefined)
     return `Your call in step ${needsCommit} needs a new commit.`;
   return undefined;
@@ -539,13 +546,13 @@ export function worktreePullRequest<
   );
 }
 
-export function callNotesAtHead(
+export function callNotes(
   review: PullRequestMergeReview | undefined,
   headSha: string,
 ): readonly { readonly step: number; readonly state: string }[] {
-  if (review?.headOid !== headSha) return [];
+  if (!review) return [];
   const undecided = review.undecidedCallStep;
-  const needsCommit = review.callsNeedingCommit?.[0];
+  const [needsCommit] = callsWaitingForCommit(review, headSha);
   return [
     ...(typeof undecided === 'number'
       ? [{ step: undecided, state: 'is not decided yet' }]

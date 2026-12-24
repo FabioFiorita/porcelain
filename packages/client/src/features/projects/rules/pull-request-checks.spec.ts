@@ -549,6 +549,22 @@ it('names the open calls and a Walkthrough written for another commit', () => {
     label: 'Not ready to merge: the Walkthrough is for another commit',
     waitsFor: undefined,
   });
+  expect(
+    mergeReadiness({
+      status: pull([]),
+      baseBranch: 'main',
+      review: {
+        headOid: 'b'.repeat(40),
+        undecidedCallStep: 1,
+        undecidedCalls: 1,
+      },
+    }),
+  ).toMatchObject({
+    label:
+      'Not ready to merge: 1 decision open, the Walkthrough is for another commit',
+    waitsFor:
+      'Merge waits for: 1 decision open, the Walkthrough is for another commit.',
+  });
 });
 
 it('holds Merge while a call is decided against what the change does, until a new commit lands', () => {

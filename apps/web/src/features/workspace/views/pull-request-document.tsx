@@ -13,6 +13,7 @@ import {
 import { ArchivePullRequest } from '@/features/projects/index';
 import type { PullRequestRead } from '@porcelain/client/projects/rules';
 import {
+  callNotes,
   conversationCount,
   githubUnavailable,
   OLDER_CONVERSATION,
@@ -778,7 +779,6 @@ function PullRequestLive({
     ),
   );
   const headSha = status?.headSha ?? pull.headSha;
-  const current = review?.headOid === headSha ? review : undefined;
   const blockers = status
     ? pullRequestBlockers(status, pull.baseBranch, pull.mergeMethods)
     : [];
@@ -826,8 +826,7 @@ function PullRequestLive({
         notes={
           checkout && (
             <PullRequestCallNotes
-              undecidedCallStep={current?.undecidedCallStep}
-              callNeedingCommit={current?.callsNeedingCommit?.[0]}
+              notes={callNotes(review, headSha)}
               onOpenStep={openStep}
             />
           )
