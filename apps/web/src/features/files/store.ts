@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { ContextMenuItem, GitStatusEntry } from '@pierre/trees';
 import type { FileTreeEntry } from '@porcelain/client/files/rules';
 import { useAtomRef, useAtomSet, useAtomValue } from '@effect/atom-react';
+import { TEXT_SEARCH_DELAY_MS } from '@/config/limits';
 import { atomRegistry } from '@/shared/store';
 import {
   readTextFile,
@@ -50,6 +51,17 @@ export function useQuickOpenQuery() {
   return {
     query: useAtomValue(quickOpenQuery),
     setQuery: useAtomSet(quickOpenQuery),
+  };
+}
+const textSearchQuery = Atom.make('').pipe(Atom.keepAlive);
+const settledTextSearchQuery = textSearchQuery.pipe(
+  Atom.debounce(TEXT_SEARCH_DELAY_MS),
+);
+export function useTextSearchQuery() {
+  return {
+    query: useAtomValue(textSearchQuery),
+    settledQuery: useAtomValue(settledTextSearchQuery),
+    setQuery: useAtomSet(textSearchQuery),
   };
 }
 export function useFileDraftState(draft: FileDraftHandle) {

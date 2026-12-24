@@ -11,6 +11,7 @@ type GitMode = 'read' | 'write';
 
 export type GitReadOptions = {
   allowDifference?: boolean;
+  search?: boolean;
   maxBytes?: number;
   timeoutMs?: number;
   config?: readonly string[];
@@ -60,9 +61,11 @@ export const gitRead = Effect.fn('Git.read')(function* (
     (output.exitCode === 0 ||
       (options.allowDifference &&
         output.exitCode === 1 &&
-        output.stdout.length > 0))
+        output.stdout.length > 0) ||
+      (options.search && output.exitCode === 1))
   )
     return output.stdout;
+  if (output.stopped === 'output-limit' && options.search) return output.stdout;
   if (output.stopped === 'output-limit')
     return yield* new GitOutputLimitError();
   if (output.stopped === 'deadline') return yield* new GitTimeoutError();

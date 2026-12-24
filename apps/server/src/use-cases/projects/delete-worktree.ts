@@ -31,7 +31,7 @@ export class DeleteWorktreeUseCase extends Context.Service<
       return {
         execute: Effect.fn('DeleteWorktreeUseCase.execute')(function* (input) {
           const result = yield* access
-            .write(input.worktreeId, (worktree) =>
+            .exclusive(input.worktreeId, (worktree) =>
               remove.execute({ ...input, worktree }),
             )
             .pipe(

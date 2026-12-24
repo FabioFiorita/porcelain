@@ -285,7 +285,7 @@ it.effect(
       );
       const order: string[] = [];
       const caller = yield* Effect.forkChild(
-        access.write(
+        access.editFiles(
           'tree',
           () =>
             admittedWrite('tree', (confirm) =>
@@ -355,7 +355,7 @@ it.effect(
       let notifications = 0;
       const failure = new Error('Cannot close the written handle');
       const exit = yield* Effect.exit(
-        access.write(
+        access.editFiles(
           'tree',
           () =>
             admittedWrite('tree', (confirm) =>
@@ -471,7 +471,7 @@ it.effect(
       );
       let publications = 0;
       const caller = yield* Effect.forkChild(
-        access.write(
+        access.editFiles(
           'tree',
           () =>
             admittedWrite('tree', () =>
@@ -499,4 +499,74 @@ it.effect(
       yield* lanes.close();
       expect(publications).toBe(0);
     }),
+);
+
+function orderAroundAction(rewritesFiles: boolean) {
+  return Effect.gen(function* () {
+    const started = Deferred.makeUnsafe<void>();
+    const finish = Deferred.makeUnsafe<void>();
+    const consistency = { execute: () => Effect.void };
+    const laneContext = yield* Layer.build(
+      Lanes.layer.pipe(
+        Layer.provide(
+          Layer.succeed(LaneOptions, {
+            readCapacity: 2,
+            deadlineMs: 1000,
+            consistency,
+          }),
+        ),
+      ),
+    );
+    const lanes = Context.get(laneContext, Lanes);
+    const access = yield* WorktreeAccess.pipe(
+      Effect.provide(WorktreeAccess.layer),
+      Effect.provideService(CheckWorktreeUseCasePort, {
+        execute: () => Effect.succeed(worktree),
+      }),
+      Effect.provideService(WorktreeConsistencyProbe, consistency),
+      Effect.provideService(Lanes, lanes),
+      Effect.provideService(
+        LaneKeys,
+        yield* LaneKeys.pipe(Effect.provide(LaneKeys.layer)),
+      ),
+    );
+    const order: string[] = [];
+    const note = (entry: string) => Effect.sync(() => order.push(entry));
+    const action = yield* Effect.forkChild(
+      access.gitAction('tree', { rewritesFiles }, () =>
+        Deferred.succeed(started, undefined).pipe(
+          Effect.andThen(Deferred.await(finish)),
+          Effect.andThen(note('action')),
+        ),
+      ),
+      { startImmediately: true },
+    );
+    yield* Deferred.await(started);
+    const edit = yield* Effect.forkChild(
+      access.editFiles(
+        'tree',
+        () => note('edit'),
+        () => Effect.void,
+      ),
+      { startImmediately: true },
+    );
+    yield* access.read('tree', () => Effect.void);
+    yield* Deferred.succeed(finish, undefined);
+    yield* Fiber.join(action);
+    yield* Fiber.join(edit);
+    yield* lanes.close();
+    return order;
+  });
+}
+
+it.effect('a discard or pull lets reads through and holds up edits', () =>
+  Effect.gen(function* () {
+    expect(yield* orderAroundAction(true)).toEqual(['action', 'edit']);
+  }),
+);
+
+it.effect('a commit or push lets reads and edits through', () =>
+  Effect.gen(function* () {
+    expect(yield* orderAroundAction(false)).toEqual(['edit', 'action']);
+  }),
 );

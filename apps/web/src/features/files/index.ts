@@ -16,5 +16,6 @@ export { useDirectories, useDirectoryIfReady } from './queries/directory';
 export { useFileDraft } from './commands/edit-file';
 export { FileNavigation } from './views/file-navigation';
 export { FilesQuickOpen } from './views/quick-open';
+export { FilesTextSearch } from './views/text-search';
 export { useDiskChangeNotice } from './adapters/disk-change';
 export { useUnsavedDraftsGuard } from './adapters/unsaved-drafts';

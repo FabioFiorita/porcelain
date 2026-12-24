@@ -81,7 +81,7 @@ import { ReviewBoundary } from './review-boundary';
 import { ReviewSidebar, SURFACES, surfaceNames } from './review-sidebar';
 import { SideRail } from './side-rail';
 import { type ConnectionContext } from '@/shared/workspace/connection';
-import { FilesQuickOpen } from '@/features/files/index';
+import { FilesQuickOpen, FilesTextSearch } from '@/features/files/index';
 
 type Worktree = Project['worktrees'][number];
 
@@ -254,6 +254,13 @@ export function ReviewWorkspace({
     setSheetReturnsFocus(false);
     setMobileOpen(false);
   };
+  const openAtLine = (path: string, line?: number) =>
+    open(
+      { kind: 'file', path },
+      line === undefined
+        ? undefined
+        : { path, lines: { side: 'additions', start: line, end: line } },
+    );
   const setSurface = (next: Surface) => {
     onSearch({ surface: next });
   };
@@ -364,7 +371,13 @@ export function ReviewWorkspace({
         openFiles={layout.recentFiles}
         scope={scope}
         connection={context.connection}
-        onOpen={(path) => open({ kind: 'file', path })}
+        onOpen={openAtLine}
+      />
+      <FilesTextSearch
+        bindPopup={layout.bindQuickOpen}
+        scope={scope}
+        connection={context.connection}
+        onOpen={openAtLine}
       />
       <div className="flex min-h-0 flex-1">
         <ResizablePanelGroup
