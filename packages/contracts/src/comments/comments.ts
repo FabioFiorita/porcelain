@@ -38,6 +38,7 @@ const commentAnchorRequestSchema = Schema.Union([
     start: lineNumber,
     end: lineNumber,
     text: Schema.String.check(Schema.isMaxLength(MAX_SNAPSHOT_LENGTH)),
+    unique: Schema.optional(Schema.Boolean),
   }),
   Schema.Struct({ kind: Schema.Literal('file'), path: relativePathSchema }),
   Schema.Struct({ kind: Schema.Literal('step'), title }),

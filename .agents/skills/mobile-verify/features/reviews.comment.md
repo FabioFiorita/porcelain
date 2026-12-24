@@ -32,7 +32,7 @@ One draft comment in a native sheet: a new one on a Walkthrough step, a file or 
 - [Walkthrough](reviews.walkthrough-page.md) → a step → Comment.
 - A draft under a step → Edit comment.
 - The pull request and file screens push the same sheet for file and line anchors (`/comment?workspace=<key>&anchor=<JSON>`; a `lines` anchor carries `path`, `side`, `start`, `end` and the `text` snapshot the contract requires). A comment on lines shows that text above the box with its line numbers, removed lines tinted; past about five rows it scrolls inside its own frame.
-- Close (iOS sheet X, Android Back) returns without saving. Text typed so far is kept on the phone: the file shows it at its line as `Line n · Unfinished: …`, or above the diff as `Original line n · Unfinished: …` once the line changed, the Changes list counts it above the files, and Publish review lists it under Unfinished.
+- Close (iOS sheet X, Android Back) returns without saving. Text typed so far is kept on the phone: the file shows it at its line as `Line n · Unfinished: …`, or above the diff as `Original line n · Unfinished: …` once the line changed; it moves with its line like a saved draft ([file drafts](reviews.file.md)). The Changes list counts it above the files, and Publish review lists it under Unfinished.
 
 ## Driving it with agent-device
 

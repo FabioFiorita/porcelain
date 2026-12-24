@@ -1,10 +1,6 @@
 import { Atom } from 'effect/reactivity';
 import { unsentTexts } from '../../unsent/store/unsent.ts';
-import {
-  readUnfinished,
-  type UnfinishedComment,
-  type UnfinishedPlace,
-} from '../rules/unfinished.ts';
+import { readUnfinished, type UnfinishedComment } from '../rules/unfinished.ts';
 
 type Worktree = {
   readonly environmentId: string;
@@ -49,14 +45,4 @@ export const unfinishedComments = Atom.family(
         },
       );
     }),
-);
-
-export const unfinishedPlaces = Atom.family((worktree: Worktree) =>
-  Atom.make((get): readonly UnfinishedPlace[] =>
-    get(unfinishedComments(worktree)).map(({ id, anchor, commentId }) => ({
-      id,
-      anchor,
-      commentId,
-    })),
-  ),
 );

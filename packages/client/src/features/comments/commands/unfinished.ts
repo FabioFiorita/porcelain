@@ -1,6 +1,8 @@
-import type {
-  UnfinishedComment,
-  UnfinishedPlace,
+import {
+  anchorInFile,
+  followedPlace,
+  type UnfinishedComment,
+  type UnfinishedPlace,
 } from '../rules/unfinished.ts';
 
 type Kept = Omit<UnfinishedComment, 'id'> | undefined;
@@ -12,16 +14,18 @@ export function unfinishedBinding(
   ],
   { anchor, commentId }: Omit<UnfinishedPlace, 'id'>,
   original = '',
+  fileText?: string,
 ) {
+  const at = kept?.anchor ?? anchor;
   return {
     kept: kept !== undefined,
-    anchor: kept?.anchor ?? anchor,
+    anchor: followedPlace(at, fileText).anchor,
     text: kept?.text ?? original,
     write: (text: string) =>
       set(
         original !== '' && text === original
           ? undefined
-          : { text, anchor: kept?.anchor ?? anchor, commentId },
+          : { text, anchor: anchorInFile(at, fileText), commentId },
       ),
     drop: () => set(undefined),
     dropSent: (sent: string) =>

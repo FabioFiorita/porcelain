@@ -20,5 +20,5 @@ Preconditions: [surface baseline](README.md).
 
 - Reload the exact path/query when testing an explicit document address. An address with no document uses the saved selection for that worktree. Inactive Close buttons remain accessible while transparent.
 - Focus is saved per worktree or immutable review revision in the existing layout record. Reloading a split restores logical pane ownership without forcing DOM focus into an editor or composer. Old saved records default to the left pane.
-- Typed text that was not saved, for a line, a file, a step, a saved draft being edited, the review and a pull request comment, persists locally per computer until it is saved, sent or discarded. Escape keeps it, Discard throws it away. Text whose line is no longer shown is under Unfinished in the Comments dialog.
+- Typed text that was not saved, for a line, a file, a step, a saved draft being edited, the review and a pull request comment, persists locally per computer until it is saved, sent or discarded. Escape keeps it, Discard throws it away. A comment on a line, saved or not, moves with it when lines are added above, if its text appears once in the file; otherwise it stays and says the lines changed. Text whose line is no longer shown is under Unfinished in the Comments dialog.
 - Tabs/pins/folds persist locally. Reset via Unpin, close file tabs and Expand README.md.

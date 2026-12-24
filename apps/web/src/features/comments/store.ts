@@ -1,10 +1,11 @@
 import { Atom } from 'effect/reactivity';
 import { useAtom, useAtomMount, useAtomValue } from '@effect/atom-react';
 import {
+  commentedText,
+  followedComments,
+  followedPlaces,
   unfinishedBinding,
   unfinishedComment,
-  unfinishedComments,
-  unfinishedPlaces,
 } from '@porcelain/client/comments';
 import {
   commentEditId,
@@ -32,11 +33,11 @@ function worktreeOf(owner: CommentOwner) {
 }
 
 export function useUnfinishedComments(owner: CommentOwner) {
-  return useAtomValue(unfinishedComments(worktreeOf(owner)));
+  return useAtomValue(followedComments(ownerSelection(owner)));
 }
 
 export function useUnfinishedPlaces(owner: CommentOwner) {
-  return useAtomValue(unfinishedPlaces(worktreeOf(owner)));
+  return useAtomValue(followedPlaces(ownerSelection(owner)));
 }
 
 export function useUnfinishedComment(
@@ -44,11 +45,12 @@ export function useUnfinishedComment(
   place: UnfinishedPlace,
   original?: string,
 ) {
-  return unfinishedBinding(
-    useAtom(unfinishedComment({ ...worktreeOf(owner), id: place.id })),
-    place,
-    original,
+  const writing = useAtom(
+    unfinishedComment({ ...worktreeOf(owner), id: place.id }),
   );
+  const anchor = writing[0]?.anchor ?? place.anchor;
+  const fileText = useAtomValue(commentedText(ownerSelection(owner), anchor));
+  return unfinishedBinding(writing, place, original, fileText);
 }
 
 export function useCommentEdit(

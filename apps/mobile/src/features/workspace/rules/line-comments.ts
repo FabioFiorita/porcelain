@@ -1,6 +1,7 @@
-import type {
-  CommentAnchor,
-  UnfinishedComment,
+import {
+  shownLines,
+  type CommentAnchor,
+  type UnfinishedComment,
 } from '@porcelain/client/comments/rules';
 import type { RenderLine } from '../../../shared/rules/render-model';
 
@@ -14,6 +15,7 @@ export type NotedComment = {
   readonly anchor: CommentAnchor;
   readonly text: string;
   readonly outdated?: boolean;
+  readonly movedFrom?: UnfinishedComment['movedFrom'];
   readonly unfinished?: boolean;
 };
 type Side = LineAnchor['side'];
@@ -81,16 +83,19 @@ export function selectionLabel(range: ReviewRange) {
 function attachedLine(lines: readonly RenderLine[], comment: NotedComment) {
   const { anchor } = comment;
   if (anchor.kind !== 'lines' || comment.outdated) return undefined;
-  const range = linesInRange(lines, anchor);
-  if (
-    range.length !== anchor.end - anchor.start + 1 ||
-    range.some(
-      (line, index) => lineOn(line, anchor.side) !== anchor.start + index,
-    ) ||
-    snapshot(range) !== anchor.text
-  )
-    return undefined;
-  return range.at(-1)?.id;
+  const place = shownLines(
+    { anchor, movedFrom: comment.movedFrom },
+    (wanted) => {
+      const range = linesInRange(lines, wanted);
+      return range.length === wanted.end - wanted.start + 1 &&
+        range.every(
+          (line, index) => lineOn(line, wanted.side) === wanted.start + index,
+        )
+        ? snapshot(range)
+        : undefined;
+    },
+  );
+  return place && linesInRange(lines, place).at(-1)?.id;
 }
 
 function noteState({ outdated, unfinished }: NotedComment) {
@@ -110,7 +115,13 @@ export function withUnfinished(
     }),
     ...written
       .filter(({ commentId }) => commentId === undefined)
-      .map(({ id, anchor, text }) => ({ id, anchor, text, unfinished: true })),
+      .map(({ id, anchor, text, movedFrom }) => ({
+        id,
+        anchor,
+        text,
+        movedFrom,
+        unfinished: true,
+      })),
   ];
 }
 

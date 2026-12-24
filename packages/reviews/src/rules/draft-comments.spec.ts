@@ -3,7 +3,8 @@ import type { DraftCommentView } from '../models/draft-comment.ts';
 import {
   reviewPayload,
   draftCommentsMarkdown,
-  draftOutdated,
+  anchorInFile,
+  draftPlace,
   patchLines,
   planPullRequestReview,
 } from './draft-comments.ts';
@@ -68,23 +69,41 @@ describe('patchLines', () => {
   });
 });
 
-describe('draftOutdated', () => {
+describe('draftPlace', () => {
   const file = 'one\ntwo\nthree\n';
   it('keeps a comment current while its lines read the same', () => {
-    expect(draftOutdated(lines(2, 3, 'two\nthree'), file)).toBe(false);
+    expect(draftPlace(lines(2, 3, 'two\nthree'), file).outdated).toBe(false);
   });
   it('marks a comment outdated when its lines changed or the file is gone', () => {
-    expect(draftOutdated(lines(2, 3, 'two\nTHREE'), file)).toBe(true);
-    expect(draftOutdated(lines(9, 9, 'nine'), file)).toBe(true);
-    expect(draftOutdated(lines(1, 1, 'one'), undefined)).toBe(true);
+    expect(draftPlace(lines(2, 3, 'two\nTHREE'), file).outdated).toBe(true);
+    expect(draftPlace(lines(9, 9, 'nine'), file).outdated).toBe(true);
+    expect(draftPlace(lines(1, 1, 'one'), undefined).outdated).toBe(true);
   });
   it('never marks removed lines or step comments outdated', () => {
-    expect(draftOutdated(lines(1, 1, 'gone', 'deletions'), undefined)).toBe(
-      false,
+    expect(
+      draftPlace(lines(1, 1, 'gone', 'deletions'), undefined).outdated,
+    ).toBe(false);
+    expect(
+      draftPlace({ kind: 'step', title: 'Search' }, undefined).outdated,
+    ).toBe(false);
+  });
+  it('moves a comment with its line, and only when the line was the only one of its kind', () => {
+    const written = 'const total = sum(prices);\nreturn total;\n';
+    const kept = anchorInFile(
+      lines(1, 1, 'const total = sum(prices);'),
+      written,
     );
-    expect(draftOutdated({ kind: 'step', title: 'Search' }, undefined)).toBe(
-      false,
+    expect(draftPlace(kept, `// added\n${written}`)).toEqual({
+      anchor: { ...kept, start: 2, end: 2 },
+      outdated: false,
+      movedFrom: { start: 1, end: 1 },
+    });
+    const twice = `${written}${written}`;
+    const doubtful = anchorInFile(
+      lines(1, 1, 'const total = sum(prices);'),
+      twice,
     );
+    expect(draftPlace(doubtful, `// added\n${written}`).outdated).toBe(true);
   });
 });
 
@@ -343,7 +362,7 @@ describe('draftCommentsMarkdown', () => {
       [
         '# Review comments on `feature/note-search`',
         '',
-        'Head commit `79dba35aa`. 3 comments to address. Line numbers refer to the file at that commit; removed lines refer to the base.',
+        'Head commit `79dba35aa`. 3 comments to address. Line numbers refer to the files as they are now; removed lines refer to the base.',
         '',
         '## `src/search.ts`',
         '',

@@ -18,7 +18,9 @@ export {
 } from './comments.ts';
 export {
   commentEditId,
+  commentIdAt,
   newCommentId,
+  shownLines,
   unfinishedCount,
   unfinishedCountLabel,
   unfinishedElsewhere,

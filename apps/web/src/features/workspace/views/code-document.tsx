@@ -78,7 +78,8 @@ import {
   type LineRange,
 } from '@/features/comments/index';
 import {
-  newCommentId,
+  commentIdAt,
+  shownLines,
   type CommentAnchor,
   type DraftComment,
   type UnfinishedPlace,
@@ -215,13 +216,11 @@ function CodeSurface({
   unfinished?: readonly UnfinishedPlace[];
 }) {
   const [composer, setComposer] = useState<
-    (LineRange & { id: string; arriving: boolean }) | null
+    (LineRange & { id: string; box: string; arriving: boolean }) | null
   >(null);
   const place = useId();
   const [surfaceKey] = useState(() => ({}));
   useKeepOpenEdits(place);
-  const openComposer = (next: LineRange & { id: string }) =>
-    setComposer({ ...next, arriving: true });
   const { dark } = useTheme();
   const openHiddenLines = useOpenHiddenLines(gitContext.connection, scope);
   const { preferences, setPreference } = usePreferences();
@@ -399,6 +398,17 @@ function CodeSurface({
     return hasLines(diff, lines) ? diffLineText(diff, lines) : undefined;
   };
   const surface = commentSurface(compactThreads, range);
+  const openComposer = (next: LineRange & { id: string }) => {
+    const entry = byId.get(next.id);
+    if (!entry) return;
+    const { side, start, end } = next;
+    const text = linesOf(entry, next) ?? '';
+    const box = commentIdAt(
+      { kind: 'lines', path: entry.path, side, start, end, text },
+      unfinished,
+    );
+    setComposer({ ...next, box, arriving: true });
+  };
   const boxes = new Map<string, PlacedBox>();
   const composedIn = composer && byId.get(composer.id);
   if (composer && composedIn) {
@@ -414,28 +424,39 @@ function CodeSurface({
       end,
       text: linesOf(composedIn, composer) ?? '',
     };
-    const id = newCommentId(anchor);
+    const id = composer.box;
     const kept = unfinished.find((comment) => comment.id === id);
+    const moved =
+      kept?.anchor.kind === 'lines'
+        ? shownLines({ ...kept, anchor: kept.anchor }, (lines) =>
+            linesOf(composedIn, lines),
+          )
+        : undefined;
     boxes.set(id, {
       id,
-      anchor,
+      anchor: moved ?? anchor,
       entry: composer.id,
       arriving: composer.arriving,
-      changed:
-        kept?.anchor.kind === 'lines' && kept.anchor.text !== anchor.text,
+      changed: kept !== undefined && !moved,
     });
   }
-  for (const { id, anchor, commentId } of unfinished) {
+  for (const { id, anchor, commentId, movedFrom } of unfinished) {
     if (commentId !== undefined || anchor.kind !== 'lines' || boxes.has(id))
       continue;
     const onPath = entries.filter((entry) => entry.path === anchor.path);
-    const same = onPath.find((entry) => linesOf(entry, anchor) === anchor.text);
+    const same = onPath.flatMap((entry) => {
+      const lines = shownLines({ anchor, movedFrom }, (place) =>
+        linesOf(entry, place),
+      );
+      return lines ? [{ anchor: lines, entry: entry.id }] : [];
+    })[0];
     const changed =
       anchor.surface === surface
         ? onPath.find((entry) => linesOf(entry, anchor) !== undefined)
         : undefined;
-    const entry = same ?? changed;
-    if (entry) boxes.set(id, { id, anchor, entry: entry.id, changed: !same });
+    if (same) boxes.set(id, { id, ...same });
+    else if (changed)
+      boxes.set(id, { id, anchor, entry: changed.id, changed: true });
   }
   const closeBox = (id: string) => {
     const box = boxes.get(id);
@@ -458,7 +479,12 @@ function CodeSurface({
       const anchor = draft.anchor;
       if (anchor.kind !== 'lines' || anchor.path !== entry.path) continue;
       if (entry.kind === 'file' && anchor.side !== 'additions') continue;
-      note(anchor.side, anchor.end).drafts.push(draft);
+      const lines =
+        draft.movedFrom &&
+        shownLines({ anchor, movedFrom: draft.movedFrom }, (place) =>
+          linesOf(entry, place),
+        );
+      note(anchor.side, (lines ?? anchor).end).drafts.push(draft);
     }
     for (const box of boxes.values())
       if (box.entry === entry.id)

@@ -3,6 +3,7 @@ import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
 import {
   commentCommands,
+  commentedText,
   commentRemoval,
   commentReviewPost,
   commentReviewPreview,
@@ -48,10 +49,17 @@ export function useUnfinishedComment(
   comment: DraftComment | undefined,
 ) {
   const own = comment ? commentEditId(comment.id) : newCommentId(anchor);
+  const writing = useAtom(
+    unfinishedComment({ ...unfinishedKey(owner), id: id ?? own }),
+  );
+  const fileText = useAtomValue(
+    commentedText(ownerSelection(owner), writing[0]?.anchor ?? anchor),
+  );
   return unfinishedBinding(
-    useAtom(unfinishedComment({ ...unfinishedKey(owner), id: id ?? own })),
+    writing,
     { anchor, commentId: comment?.id },
     comment?.text,
+    fileText,
   );
 }
 

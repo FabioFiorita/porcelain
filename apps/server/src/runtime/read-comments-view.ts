@@ -9,6 +9,15 @@ import { draftCommentsMarkdown } from '@porcelain/reviews/rules';
 
 const COMMENTS_COMMAND = 'porcelain comments';
 
+export const readCommentedText = Effect.fn('Comments.readText')(function* (
+  texts: Context.Service.Shape<typeof ReadTextFileService>,
+  worktreeId: string,
+  path: string,
+) {
+  const read = yield* texts.execute({ worktreeId, path }).pipe(Effect.option);
+  return read._tag === 'Some' ? read.value.text : undefined;
+});
+
 export const readCommentsView = Effect.fn('Comments.readView')(function* (
   capabilities: {
     readonly status: ChangeStatusReader;
@@ -25,12 +34,11 @@ export const readCommentsView = Effect.fn('Comments.readView')(function* (
   for (const path of yield* capabilities.paths.execute({
     worktreeId,
     branch,
-  })) {
-    const read = yield* capabilities.texts
-      .execute({ worktreeId, path })
-      .pipe(Effect.option);
-    texts.set(path, read._tag === 'Some' ? read.value.text : undefined);
-  }
+  }))
+    texts.set(
+      path,
+      yield* readCommentedText(capabilities.texts, worktreeId, path),
+    );
   const comments = yield* capabilities.list.execute({
     worktreeId,
     branch,

@@ -54,6 +54,7 @@ export function CommentSheet({
             <CommentForm
               workspace={selected}
               anchor={value.anchor}
+              id={value.id}
               onClose={onClose}
             />
           ) : (

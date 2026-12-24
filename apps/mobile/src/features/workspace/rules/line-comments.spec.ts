@@ -1,6 +1,7 @@
 import { expect, it } from 'vite-plus/test';
 import type { DraftComment } from '@porcelain/client/comments/rules';
 import {
+  attachedDrafts,
   codeLines,
   lineCommentAnchor,
   noteComment,
@@ -230,4 +231,22 @@ it('shows a half-written comment on its line, an unsaved edit in place of its dr
     'three',
     'Line 3 · Unfinished: Why, and',
   ]);
+});
+
+it('puts a comment that moved on the line the shown version has it', () => {
+  const comment = {
+    ...draft('moved', {
+      kind: 'lines',
+      path: 'src/a.ts',
+      side: 'additions',
+      start: 5,
+      end: 5,
+      text: 'TWO',
+    }),
+    movedFrom: { start: 2, end: 2 },
+  };
+  expect(attachedDrafts(diff, [comment])).toEqual([comment]);
+  expect(attachedDrafts(diff, [{ ...comment, movedFrom: undefined }])).toEqual(
+    [],
+  );
 });
