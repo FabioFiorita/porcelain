@@ -37,9 +37,20 @@ export const commitsToPush = (branch: PushingBranch) =>
     ? branch.ahead
     : (branch.pushTarget?.ahead ?? branch.ahead);
 
+const hasRemoteName = (remoteName: string) => /^[\w.-]+$/.test(remoteName);
+
+export function unpushableTarget(branch: PushingBranch): string | null {
+  const target = pushTargetWhenRead(branch);
+  if (target && !hasRemoteName(target.remoteName))
+    return 'This branch pushes to a remote that has an address and no name. Push from a terminal.';
+  if (target && !target.destinationRef.startsWith('refs/heads/'))
+    return `This branch pushes to ${target.destinationRef}, which is not a branch. Push from a terminal.`;
+  return null;
+}
+
 export function remoteCopy(remoteName: string, ref: string) {
   const name = ref.replace(/^refs\/heads\//, '');
-  return /^[\w.-]+$/.test(remoteName)
+  return hasRemoteName(remoteName)
     ? `${remoteName}/${name}`
     : `${name} on another remote`;
 }

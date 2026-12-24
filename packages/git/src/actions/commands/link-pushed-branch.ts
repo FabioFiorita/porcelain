@@ -13,6 +13,7 @@ export const linkPushedBranch = Effect.fn('Git.linkPushedBranch')(
     branchRef: string,
     remote: ActionRemote,
     destinationRef: string,
+    refused: boolean,
   ): Effect.fn.Return<boolean, ActionFailure, ActionPlatform> {
     const name = shortBranchName(branchRef);
     const settings = new Map(
@@ -24,14 +25,15 @@ export const linkPushedBranch = Effect.fn('Git.linkPushedBranch')(
     const followedRef = settings.get(`branch.${name}.merge`);
     if (followedRemote === remote.name && followedRef === destinationRef)
       return true;
-    const followsAnotherName =
+    const mayReplaceLink =
+      !refused &&
       followedRemote === remote.name &&
       followedRef?.startsWith('refs/heads/') === true &&
       (settings.get('push.default') ?? 'simple') === 'simple' &&
       !settings.has(`remote.${remote.name}.push`);
     const follows = followedRemote !== undefined || followedRef !== undefined;
     const choseOtherwise =
-      (follows && !followsAnotherName) ||
+      (follows && !mayReplaceLink) ||
       settings.has(`branch.${name}.pushremote`) ||
       settings.has('remote.pushdefault') ||
       isTurnedOff(settings.get('push.autosetupremote'));

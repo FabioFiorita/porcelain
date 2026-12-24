@@ -541,7 +541,7 @@ test('a request that would push a branch over one with another name is refused u
     state: 'rejected',
     reason: 'CHANGED_SINCE_LOOKED',
     message:
-      'Porcelain pushes `asked` to `asked` on the remote, not to `main`. Reload or update Porcelain, then push again.',
+      'Porcelain pushes `asked` to `origin/asked`, not to `origin/main`. Reload or update Porcelain, then push again.',
   });
   expect(tipOf(session, 'asked', 'main')).toBe(made.main);
 
@@ -572,10 +572,17 @@ test('a branch whose name is taken on the remote by other commits is refused, an
     state: 'rejected',
     reason: 'NON_FAST_FORWARD',
     message:
-      '`origin/taken` has commits this branch does not have. Run `git pull origin taken` in a terminal, then push again.',
+      '`origin/taken` has commits this branch does not have. Run `git pull --no-rebase origin taken` in a terminal to bring them in, or rename this branch. Then push again.',
   });
   expect(tipOf(session, 'taken', 'taken')).toBe(theirs);
   expect(tipOf(session, 'taken', 'main')).toBe(made.main);
+  expect(await linkOf(session, 'taken')).toBe('origin/main');
+
+  await session.git('update-ref', 'refs/remotes/origin/taken', made.main);
+  expect(await pushAsShown(session)).toMatchObject({
+    state: 'rejected',
+    reason: 'NON_FAST_FORWARD',
+  });
   expect(await linkOf(session, 'taken')).toBe('origin/main');
 });
 
@@ -587,6 +594,14 @@ test('a developer who pushes to a remote of their own keeps following main, and 
   await session.git('init', '--bare', fork);
   await session.git('remote', 'add', 'fork', fork);
   await session.git('config', 'remote.pushDefault', 'fork');
+  expect(
+    await push(session, {
+      remoteName: 'origin',
+      destinationRef: 'refs/heads/triangle',
+      allowCreate: true,
+    }),
+  ).toMatchObject({ state: 'rejected', reason: 'CHANGED_SINCE_LOOKED' });
+  expect(tipOf(session, 'triangle', 'triangle')).toBe('');
   expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
   expect(tipOf(session, 'fork', 'triangle')).toBe(
     (await session.git('rev-parse', 'HEAD')).trim(),
@@ -615,6 +630,7 @@ test('pushing to a remote whose URL Porcelain cannot use is rejected as unsuppor
   session,
 }) => {
   await session.git('remote', 'add', 'daemon', 'git://127.0.0.1:9/remote.git');
+  await session.git('config', 'remote.pushDefault', 'daemon');
   const body = await action(
     session,
     {
@@ -642,6 +658,7 @@ test('pushing to a remote whose URL Porcelain cannot use is rejected as unsuppor
         'The remote URL is not one Porcelain can use. It supports a local path, SSH, and HTTPS without a user name, password or query in the URL. Change it with `git remote set-url`, or run this action from a terminal.',
     },
   );
+  await session.git('config', '--unset', 'remote.pushDefault');
 });
 
 test('running an action in a worktree that is not registered is not found and keeps no receipt', async ({

@@ -50,9 +50,15 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
     `${sourceOid}:${intent.destinationRef}`,
   ]);
   const { branch, trackingOid } = preparation.preview;
-  const link =
+  const link = (refused: boolean) =>
     intent.allowCreate && branch
-      ? linkPushedBranch(process, branch, remote, intent.destinationRef)
+      ? linkPushedBranch(
+          process,
+          branch,
+          remote,
+          intent.destinationRef,
+          refused,
+        )
       : Effect.succeed(!intent.allowCreate);
   const failure = processFailure(command);
   const records = command.stdout.toString('utf8').split('\n');
@@ -72,14 +78,14 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
       (Boolean(trackingOid) &&
         (yield* readActionAncestry(process, trackingOid ?? '', sourceOid))
           .kind === 'ancestor');
-    const linked = pushedBefore && (yield* link);
+    const linked = pushedBefore && (yield* link(true));
     const copy = remote.trackingRef.slice('refs/remotes/'.length);
     return {
       state: 'rejected',
       reason: 'NON_FAST_FORWARD',
       message: linked
         ? 'This branch is behind its remote. Pull before pushing.'
-        : `\`${copy}\` has commits this branch does not have. Run \`git pull ${remote.name} ${shortBranchName(intent.destinationRef)}\` in a terminal, then push again.`,
+        : `\`${copy}\` has commits this branch does not have. Run \`git pull --no-rebase ${remote.name} ${shortBranchName(intent.destinationRef)}\` in a terminal to bring them in, or rename this branch. Then push again.`,
       refreshRequired: true,
     };
   }
@@ -93,7 +99,7 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
       reason: 'OUTCOME_UNKNOWN',
       refreshRequired: true,
     };
-  yield* link;
+  yield* link(false);
   return {
     state: accepted[0].startsWith('=') ? 'no-change' : 'succeeded',
     result: {

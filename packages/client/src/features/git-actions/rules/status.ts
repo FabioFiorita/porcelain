@@ -8,6 +8,7 @@ import {
   commitsToPush,
   networkActionText,
   pushesToUpstream,
+  unpushableTarget,
 } from './push-target.ts';
 type Status = ReadGitStatusResponse;
 type Change = ReadChangesResponse['changes'][number]['comparisons'][number];
@@ -148,7 +149,9 @@ export function gitActionBlocker(
         return 'This worktree is not on a branch. Switch to one to push.';
       if (branch.behind > 0 && pushesToUpstream(branch))
         return 'Pull the upstream changes before pushing.';
-      return canPush(branch) ? null : 'No local commits to push.';
+      return canPush(branch)
+        ? unpushableTarget(branch)
+        : 'No local commits to push.';
     case 'pull':
       if (branch?.upstream === null || branch?.upstream === undefined)
         return UNLINKED_BRANCH;

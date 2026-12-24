@@ -117,4 +117,17 @@ it('never shows the address of a remote that has no name', () => {
     pushTarget: { ...topic, remoteName: 'https://token@example.com/fork.git' },
   };
   expect(shown(branch).button).toBe('Push 1 to topic on another remote');
+  expect(gitActionBlocker('push', statusOf(branch))).toBe(
+    'This branch pushes to a remote that has an address and no name. Push from a terminal.',
+  );
+});
+
+it('sends a push for review to a terminal', () => {
+  const branch = {
+    ...fromMain,
+    pushTarget: { ...topic, destinationRef: 'refs/for/main' },
+  };
+  expect(gitActionBlocker('push', statusOf(branch))).toBe(
+    'This branch pushes to refs/for/main, which is not a branch. Push from a terminal.',
+  );
 });

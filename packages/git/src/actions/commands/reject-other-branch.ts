@@ -13,9 +13,13 @@ import { readActionCommand } from './read-action-command.ts';
 export const rejectOtherBranch = Effect.fn('Git.rejectOtherBranch')(function* (
   process: GitProcessRunner,
   intent: Extract<GitActionIntent, { action: 'push' }>,
-  branchRef: string,
+  branchRef: string | null,
 ): Effect.fn.Return<void, ActionFailure, ActionPlatform> {
-  if (intent.destinationRef === branchRef) return;
+  if (!branchRef)
+    return yield* new GitActionRejectedError({
+      reason: 'CHANGED_SINCE_LOOKED',
+      detail: 'This worktree is not on a branch. Switch to one to push.',
+    });
   const config = yield* readActionCommand(process, [
     'config',
     '--null',
@@ -34,6 +38,6 @@ export const rejectOtherBranch = Effect.fn('Git.rejectOtherBranch')(function* (
     return;
   return yield* new GitActionRejectedError({
     reason: 'CHANGED_SINCE_LOOKED',
-    detail: `Porcelain pushes \`${shortBranchName(branchRef)}\` to \`${shortBranchName(target.destinationRef)}\` on the remote, not to \`${shortBranchName(intent.destinationRef)}\`. Reload or update Porcelain, then push again.`,
+    detail: `Porcelain pushes \`${shortBranchName(branchRef)}\` to \`${target.remoteName}/${shortBranchName(target.destinationRef)}\`, not to \`${intent.remoteName}/${shortBranchName(intent.destinationRef)}\`. Reload or update Porcelain, then push again.`,
   });
 });

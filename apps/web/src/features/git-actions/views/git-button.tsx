@@ -281,7 +281,7 @@ export function GitButton({
                 {running ? (
                   `${networkLabel(running.action)}…`
                 ) : (
-                  <TruncatedText text={text} />
+                  <TruncatedText text={text} cut={{ keep: text.slice(-12) }} />
                 )}
               </span>
             </TooltipTrigger>

@@ -117,6 +117,18 @@ describe('native checkout inspection', () => {
       settings: [['remote.origin.push', 'HEAD:refs/for/main']],
     },
     {
+      asked: 'a renamed copy, in short',
+      settings: [['remote.origin.push', 'topic:refs/heads/me/topic']],
+    },
+    {
+      asked: 'another head, in short',
+      settings: [['remote.origin.push', '@:next']],
+    },
+    {
+      asked: 'a short name for a full one',
+      settings: [['remote.origin.push', 'refs/heads/topic:next']],
+    },
+    {
       asked: 'a refspec over the upstream',
       settings: [
         ['remote.origin.push', '+HEAD:next'],
@@ -155,6 +167,40 @@ describe('native checkout inspection', () => {
       });
     },
   );
+
+  it('counts commits against the copy of the branch, not against branches grouped under its name', async () => {
+    git('switch', '-qc', 'topic');
+    git('config', 'branch.topic.remote', 'origin');
+    git('config', 'branch.topic.merge', 'refs/heads/main');
+    git('config', 'remote.origin.fetch', '+refs/heads/*:refs/remotes/origin/*');
+    git('update-ref', 'refs/remotes/origin/main', 'main');
+    git('commit', '-q', '--allow-empty', '-m', 'Topic');
+    for (const child of ['a', 'b'])
+      git('update-ref', `refs/remotes/origin/topic/${child}`, 'HEAD');
+    const ahead = async () =>
+      (
+        await run(
+          Effect.flatMap(session(), (opened) =>
+            readBranchDetails(opened, 'topic', null, gitLimits),
+          ),
+        )
+      ).pushTarget?.ahead;
+    expect(await ahead()).toBeNull();
+    for (const child of ['a', 'b'])
+      git('update-ref', '-d', `refs/remotes/origin/topic/${child}`);
+    git('update-ref', 'refs/remotes/origin/topic', 'main');
+    expect(await ahead()).toBe(1);
+  });
+
+  it('keeps the address of a remote without a name out of the status', async () => {
+    git('config', 'branch.main.pushRemote', 'https://token@example.com/a.git');
+    const details = await run(
+      Effect.flatMap(session(), (opened) =>
+        readBranchDetails(opened, 'main', null, gitLimits),
+      ),
+    );
+    expect(details.pushTarget?.remoteName).toBe('another remote');
+  });
 
   it.each([
     { state: 'a branch', expected: 'main', arrange: () => undefined },

@@ -50,7 +50,7 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
         detail: moved,
       });
 
-    if (intent.action === 'push' && branch)
+    if (intent.action === 'push')
       yield* rejectOtherBranch(process, intent, branch);
     const remote =
       intent.action === 'fetch' ||
