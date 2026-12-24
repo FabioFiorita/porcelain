@@ -7,11 +7,6 @@ const description =
   'Your repositories stay on your computer. Read how Porcelain pairs your devices, uses your Claude or Codex account, and delivers mobile updates through Expo.';
 const github = 'https://github.com/FabioFiorita/porcelain';
 
-const headline = [
-  { words: ['You', 'opened', 'the', 'privacy', 'page.'], tone: 'text-foreground' },
-  { words: ['Almost', 'nobody', 'does.'], tone: 'text-muted-foreground' },
-];
-
 const answers = [
   {
     question: 'Do I need an account?',
@@ -46,7 +41,7 @@ const answers = [
   {
     question: 'Does it talk to GitHub?',
     answer:
-      'Through the GitHub CLI, signed in as you. Porcelain reads your pull requests there, and downloads the screenshots in a pull request’s description straight from GitHub’s image hosts, so the walkthrough can place them. It posts a comment only when you click to post it.',
+      'Through the GitHub CLI, signed in as you. Porcelain reads your pull requests there, with the documents attached to them, and downloads the screenshots in a pull request’s description straight from GitHub’s image hosts, so the walkthrough can place them. It posts a comment or a review only when you click to post it.',
   },
   {
     question: 'Analytics? Crash reports? One tiny pixel?',
@@ -55,7 +50,7 @@ const answers = [
   {
     question: 'What else talks to the internet?',
     answer:
-      'The Mac app asks GitHub whether a new version is out, and updating the server asks npm the same question. Those requests carry a version number, not your code. Mobile update checks go to Expo over HTTPS. They can include a previous launch error, so the mobile app is not network-silent even when you use the local demo. Phone and tablet notifications, if you turn them on, go through Expo and then Apple or Google.',
+      'The Mac app asks GitHub whether a new version is out, and updating the server asks npm the same question. Those requests carry a version number, not your code. While a worktree is open, your computer also asks that repository’s own Git remote for new commits every five minutes, which you can turn off in Settings. Mobile update checks go to Expo over HTTPS. They can include a previous launch error, so the mobile app is not network-silent even when you use the local demo. Phone and tablet notifications, if you turn them on, go through Expo and then Apple or Google.',
   },
   {
     question: 'What about working remotely?',
@@ -75,7 +70,7 @@ const answers = [
   {
     question: 'What about phone notifications?',
     answer:
-      'You can ask to be told when a Walkthrough is ready. It is off until you turn it on in Settings, and until then the app asks neither Apple nor Google for a notification token. While it is on, the app sends Expo an installation id, the app’s id and the token Apple or Google gave the device, and gives each paired computer the push address Expo answers with. When a Walkthrough is ready, that computer sends Expo the address, the words “A Walkthrough is ready” and “Tap to read it.”, and internal ids that open it, and Expo passes them on through Apple or, on Android, Google’s Firebase. No project, branch or file name is sent. Turning it off gives up the token, so the device stops receiving them; an Android device has to be online for that. On Android, asking for the token also gives Google an installation id and the app’s version, and Google can keep that id after you turn notifications off. The address is deleted from a computer when you turn notifications off, forget the computer or revoke the device; for the first two, the computer has to answer.',
+      'Today’s phone and tablet apps send and receive none. The apps for 1.8, which come in January, can tell you when a Walkthrough is ready. It is off until you turn it on in Settings, and until then the app asks neither Apple nor Google for a notification token. While it is on, the app sends Expo an installation id, the app’s id and the token Apple or Google gave the device, and gives each paired computer the push address Expo answers with. When a Walkthrough is ready, that computer sends Expo the address, the words “A Walkthrough is ready” and “Tap to read it.”, and internal ids that open it, and Expo passes them on through Apple or, on Android, Google’s Firebase. No project, branch or file name is sent. Turning it off gives up the token, so the device stops receiving them; an Android device has to be online for that. On Android, asking for the token also gives Google an installation id, the app’s version and the versions of Firebase’s code in it, which store installed the app, the Android version, and the device’s type, brand, model and the maker’s code name for that model. The name you gave your device is not part of it. Google can keep the installation id after you turn notifications off. The address is deleted from a computer when you turn notifications off, forget the computer or revoke the device; for the first two, the computer has to answer.',
   },
   {
     question: 'How long does Expo keep this?',
@@ -85,7 +80,7 @@ const answers = [
   {
     question: 'How do I remove my data?',
     answer:
-      'Forget a computer in mobile Settings to remove its saved connection and pairing credentials from that device and end its access. If the computer does not answer, revoke the device there. Your repositories, walkthroughs and comments on that computer are separate: forgetting the connection does not delete them. Data already sent to GitHub, your AI provider or Expo follows that service’s controls and retention; uninstalling Porcelain does not promise to delete those records.',
+      'Forget a computer in mobile Settings to remove its saved connection and pairing credentials from that device and end its access. If the computer does not answer, revoke the device there. Your repositories, walkthroughs and comments on that computer are separate: forgetting the connection does not delete them. Data already sent to GitHub, your AI provider, Expo, Apple or Google follows that service’s controls and retention; uninstalling Porcelain does not promise to delete those records.',
   },
   {
     question: 'And my coding agent?',
@@ -106,112 +101,56 @@ const answers = [
 ---
 
 <Site title="Privacy — Porcelain" description={description}>
-  <main class="overflow-x-clip">
-    <section class="relative isolate mx-auto max-w-[1440px] px-5 pt-16 lg:px-10 lg:pt-28">
-      <div
-        class="pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_60%_70%_at_20%_0%,black,transparent)]"
-        aria-hidden="true"
-      >
-        <div
-          class="absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:64px_64px] opacity-70"
-        >
-        </div>
+  <main class="column pt-10 pb-24 lg:pt-16 lg:pb-32">
+    <h1 class="title">You opened the privacy page. Almost nobody does.</h1>
+    <p class="words mt-7 max-w-2xl">
+      So you care where your code goes. Good, so do we. Here is what stays on your devices, what your chosen AI provider receives, and what the mobile update service processes.
+    </p>
+
+    <div class="mt-20 grid grid-cols-1 items-center gap-x-20 gap-y-6 lg:mt-28 lg:grid-cols-2">
+      <p data-zero class="text-[clamp(6rem,17vw,15rem)] leading-[0.8] font-semibold tracking-[-0.07em] text-cobalt tabular-nums" aria-label="0">0</p>
+      <div>
+        <p class="text-2xl leading-tight font-semibold tracking-[-0.035em] text-balance lg:text-3xl">Bytes of your code stored in a Porcelain cloud backend.</p>
+        <p class="words mt-4 max-w-xl">There is no Porcelain cloud repository or account service. Your own computer holds the code. Mobile updates use Expo, which processes installation identifiers and diagnostics as described below. Notifications, if you turn them on, also go through Expo and then Apple or Google.</p>
       </div>
+    </div>
 
-      <p data-reveal class="font-mono text-xs tracking-[0.18em] text-muted-foreground uppercase">Privacy</p>
-      <h1 class="mt-6 text-[clamp(2.8rem,6.6vw,6.5rem)] leading-[0.94] font-semibold tracking-[-0.055em]">
-        {
-          headline.map((line) => (
-            <span class:list={['block', line.tone]}>
-              {line.words.map((word) => (
-                <>
-                  <span data-word class="inline-block">
-                    {word}
-                  </span>{' '}
-                </>
-              ))}
-            </span>
-          ))
-        }
-      </h1>
-      <p data-reveal class="mt-8 max-w-2xl text-lg leading-relaxed text-muted-foreground lg:text-xl lg:leading-relaxed">
-        So you care where your code goes. Good, so do we. Here is what stays on your devices, what your chosen AI provider receives, and what the mobile update service processes.
-      </p>
-
-      <div
-        data-reveal
-        class="mt-14 grid grid-cols-1 items-center gap-8 rounded-3xl border border-border bg-card p-8 shadow-[0_30px_80px_-50px_rgb(0_0_0/0.35)] lg:grid-cols-2 lg:gap-14 lg:p-14"
-      >
-        <p
-          data-zero
-          class="font-mono text-[clamp(4.5rem,10vw,9rem)] leading-none font-semibold tracking-[-0.06em] tabular-nums"
-          aria-label="0"
-        >
-          0
-        </p>
-        <div>
-          <p class="text-2xl font-semibold tracking-[-0.035em] lg:text-3xl">Bytes of your code stored in a Porcelain cloud backend.</p>
-          <p class="mt-3 text-muted-foreground">There is no Porcelain cloud repository or account service. Your own computer holds the code. Mobile updates use Expo, which processes installation identifiers and diagnostics as described below. Notifications, if you turn them on, also go through Expo and then Apple or Google.</p>
-          <p class="mt-5 font-mono text-sm text-muted-foreground/80">Your repository and the update service take different paths.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="mx-auto max-w-[1440px] px-5 pt-24 lg:px-10 lg:pt-36">
-      <h2 data-reveal class="text-[clamp(2rem,3.6vw,3.25rem)] leading-[1] font-semibold tracking-[-0.045em]">
-        The longer version.{' '}
-        <span class="text-muted-foreground">Still short.</span>
-      </h2>
+    <section class="pt-28 lg:pt-40">
+      <h2 class="heading">The longer version. Still short.</h2>
       <dl class="mt-12 border-t border-border">
         {
           answers.map((item) => (
             <div
-              data-reveal
-              class="grid grid-cols-1 gap-3 border-b border-border py-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-16 lg:py-10"
+              class="grid grid-cols-1 gap-x-20 gap-y-3 border-b border-border py-8 lg:grid-cols-2"
             >
-              <dt class="text-xl font-semibold tracking-[-0.03em] lg:text-2xl">{item.question}</dt>
-              <dd class="max-w-2xl text-lg leading-relaxed text-muted-foreground">{item.answer}</dd>
+              <dt class="text-2xl leading-tight font-semibold tracking-[-0.035em] text-balance">{item.question}</dt>
+              <dd class="words max-w-2xl">{item.answer}</dd>
             </div>
           ))
         }
       </dl>
       <p class="mt-8 max-w-3xl text-base leading-relaxed text-muted-foreground">
         Service details:{' '}
-        <a class="text-foreground underline" href="https://docs.expo.dev/eas-update/store-privacy-declarations/">Expo Update data processing</a>,{' '}
-        <a class="text-foreground underline" href="https://expo.dev/privacy">Expo’s privacy policy</a>,{' '}
-        <a class="text-foreground underline" href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a>{' '}
+        <a class="link" href="https://docs.expo.dev/eas-update/store-privacy-declarations/">Expo Update data processing</a>,{' '}
+        <a class="link" href="https://expo.dev/privacy">Expo’s privacy policy</a>,{' '}
+        <a class="link" href="https://firebase.google.com/support/privacy">Firebase’s privacy information</a>,{' '}
+        <a class="link" href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a>{' '}
         and{' '}
-        <a class="text-foreground underline" href="https://openai.com/policies/privacy-policy/">OpenAI’s privacy policy</a>.{' '}
-        Privacy questions:{' '} <a class="text-foreground underline" href="mailto:fabiolfp@gmail.com">fabiolfp@gmail.com</a>.
+        <a class="link" href="https://openai.com/policies/privacy-policy/">OpenAI’s privacy policy</a>.{' '}
+        Privacy questions:{' '} <a class="link" href="mailto:fabiolfp@gmail.com">fabiolfp@gmail.com</a>.
       </p>
     </section>
 
-    <section class="mx-auto max-w-[1440px] px-5 pt-24 pb-24 lg:px-10 lg:pt-32 lg:pb-32">
-      <div
-        data-reveal
-        class="relative isolate overflow-hidden rounded-[2rem] bg-foreground px-8 py-16 text-background lg:px-16 lg:py-24"
-      >
-        <div
-          class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,color-mix(in_oklab,var(--background)_9%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklab,var(--background)_9%,transparent)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_60%_80%_at_100%_0%,black,transparent)]"
-          aria-hidden="true"
-        >
-        </div>
-        <p class="text-[clamp(2.4rem,5.4vw,5rem)] leading-[0.95] font-semibold tracking-[-0.055em] text-background/55">
-          Don’t trust me?
-        </p>
-        <p class="text-[clamp(2.4rem,5.4vw,5rem)] leading-[0.95] font-semibold tracking-[-0.055em]">Check the source.</p>
-        <p class="mt-8 max-w-lg text-lg leading-relaxed text-background/65">
-          Every line is on GitHub under the MIT license: the server, the apps, the walkthrough agent’s prompts and flags,
-          the updater, and this page. Anything that could send your code somewhere would have to be in there.
-        </p>
-        <a
-          class="mt-10 inline-flex h-11 items-center gap-2 rounded-full bg-background px-5 text-sm font-medium text-foreground no-underline transition-transform hover:scale-[1.03] active:scale-[0.98]"
-          href={github}
-        >
-          <GithubMark />
-          Read the source
-        </a>
-      </div>
+    <section class="pt-28 lg:pt-40">
+      <h2 class="heading">Don’t trust me? Check the source.</h2>
+      <p class="words mt-7 max-w-2xl">
+        Every line is on GitHub under the MIT license: the server, the apps, the walkthrough agent’s prompts and flags,
+        the updater, and this page. Anything that could send your code somewhere would have to be in there.
+      </p>
+      <a class="button mt-8" href={github}>
+        <GithubMark />
+        Read the source
+      </a>
     </section>
   </main>
 

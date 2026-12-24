@@ -1,0 +1,86 @@
+---
+/* The finished wall, edge to edge, with its sky left open for words. */
+---
+
+<section class="wall" data-open-wall>
+  <div class="picture" aria-hidden="true"></div>
+  <div class="grout" aria-hidden="true"></div>
+  <div class="plate"><slot /></div>
+</section>
+
+<style>
+  .wall {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    background: var(--sky);
+    container-type: inline-size;
+  }
+
+  .plate {
+    position: relative;
+    grid-area: 1 / 1;
+    padding-bottom: calc(200cqw / 3);
+  }
+
+  /* On a wide wall the words fit in the sky beside the sun. */
+  @media (min-width: 64rem) {
+    .plate {
+      padding-bottom: 50cqw;
+    }
+  }
+
+  .picture {
+    grid-area: 1 / 1;
+    background: var(--mural-open) bottom / 100% auto no-repeat;
+    clip-path: circle(250cqw at 21% 94%);
+    transition: clip-path 1800ms var(--ease-out);
+  }
+
+  :global(.motion) .wall:not([data-seen]) .picture {
+    clip-path: circle(0 at 21% 94%);
+  }
+
+  /* Square tiles, six across like the wall at the top, counted from the bottom edge. */
+  .grout {
+    position: relative;
+    grid-area: 1 / 1;
+    background-image:
+      linear-gradient(to right, var(--background) 2px, transparent 2px),
+      linear-gradient(to top, var(--background) 2px, transparent 2px);
+    background-position:
+      -1px 0,
+      0 100%;
+    background-size: calc(100cqw / 6) calc(100cqw / 6);
+    /* The words sit on one large tile, so no line crosses them. */
+    mask-image: linear-gradient(to top, #000 calc(200cqw / 3 + 2px), transparent 0);
+  }
+
+  @media (min-width: 64rem) {
+    .grout {
+      mask-image:
+        linear-gradient(to top, #000 calc(50cqw + 2px), transparent 0),
+        linear-gradient(to right, transparent calc(200cqw / 3 - 1px), #000 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .picture {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const wall = document.querySelector('[data-open-wall]');
+  if (wall)
+    new IntersectionObserver(
+      ([entry], observer) => {
+        if (!entry?.isIntersecting) return;
+        wall.toggleAttribute('data-seen', true);
+        observer.disconnect();
+      },
+      { threshold: 0.4 },
+    ).observe(wall);
+</script>

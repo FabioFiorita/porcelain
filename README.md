@@ -1,8 +1,8 @@
 # Porcelain
 
-Your agent built it. A fresh one explains it.
+Your agent changed 24 files. Here’s the way through.
 
-Porcelain hands a change to an agent that has never seen it. That agent reads the work and writes a **Walkthrough**: a guide to what changed and why, one step at a time, with the decisions it leaves to you. Ask it anything. The agent that built the feature keeps working.
+Porcelain gives the change to a fresh agent that has never seen it. That agent writes you a **Walkthrough**: a few short steps in an order that makes sense, each with its real code, and the decisions it leaves to you. Ask it anything. The agent that built the feature keeps working.
 
 [Website](https://porcelain.fabiofiorita.com) · [Mac app](https://github.com/FabioFiorita/porcelain/releases) · [App Store](https://apps.apple.com/app/id6796720233) · [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain) · [npm](https://www.npmjs.com/package/@fabiofiorita/porcelain)
 
@@ -48,7 +48,7 @@ On Linux, keep it running as a user service:
 npx @fabiofiorita/porcelain@latest service install
 ```
 
-**iPhone, iPad and Android.** Get it on the [App Store](https://apps.apple.com/app/id6796720233) or [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain), then pair it from **Devices** in Porcelain’s Settings on your computer.
+**iPhone, iPad and Android.** The phone and tablet apps for 1.8 come in January. Today’s apps connect to 1.7.1 only. Until then, open Porcelain in your phone’s browser. The apps are on the [App Store](https://apps.apple.com/app/id6796720233) and [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain). Pair your phone’s browser, or the app, from **Devices** in Porcelain’s Settings on your computer.
 
 `npx @fabiofiorita/porcelain@latest --help` lists every command, and the [npm readme](https://www.npmjs.com/package/@fabiofiorita/porcelain?activeTab=readme) covers sharing on your network, updates and recovery.
 
@@ -66,7 +66,7 @@ A walkthrough is only as rich as what its agent can read: your conversations wit
 
 ## Privacy
 
-Porcelain has no account, no analytics and no server of its own. Your code stays on your machine, with one exception you choose: the walkthrough agent, and commit message generation if you use it, run through your own Claude Code or Codex sign-in, so what they read goes to Anthropic or OpenAI under your account, as in any session you run yourself. That includes what you typed in the coding sessions in that worktree, even about other work, some of the agent's replies, and the parts of recent Claude Code sessions elsewhere that are about the pull request. Porcelain reads your pull requests through the GitHub CLI, signed in as you, and downloads the screenshots in a pull request's description from GitHub's image hosts. It posts a comment only when you click. If you turn on notifications on your phone or tablet, your computer tells Expo, and Apple or Google, that a Walkthrough is ready, without naming the project, branch or files. The [privacy page](https://porcelain.fabiofiorita.com/privacy) has the details, and the source is right here.
+Porcelain has no account, no analytics and no server of its own. Your code stays on your machine, with one exception you choose: the walkthrough agent, and commit message generation if you use it, run through your own Claude Code or Codex sign-in, so what they read goes to Anthropic or OpenAI under your account, as in any session you run yourself. That includes what you typed in the coding sessions in that worktree, even about other work, some of the agent's replies, and the parts of recent Claude Code sessions elsewhere that are about the pull request. Porcelain reads your pull requests through the GitHub CLI, signed in as you, and downloads the screenshots in a pull request's description from GitHub's image hosts. It posts a comment only when you click. From January, if you turn on notifications in the phone or tablet app, your computer tells Expo, and Apple or Google, that a Walkthrough is ready, without naming the project, branch or files. The [privacy page](https://porcelain.fabiofiorita.com/privacy) has the details, and the source is right here.
 
 ## Contributing
 
