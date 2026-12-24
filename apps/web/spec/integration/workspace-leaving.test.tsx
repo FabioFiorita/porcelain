@@ -28,13 +28,13 @@ test('no shortcut and no click reaches the worktree being left while the next on
   const project = await server.project();
   const left = project.worktrees.find((entry) => entry.main);
   if (!left) throw new Error('The fixture has no main worktree');
+  const next = fetchGate.holdNextReviewedRead();
   const route = await render.route(
     `/${project.id}/${left.id}?entry=change:notes.txt`,
   );
   const { page } = route;
   const reviewed = page.getByRole('button', { name: 'Reviewed', exact: true });
   await expect.element(reviewed).toHaveAttribute('aria-pressed', 'false');
-  const next = fetchGate.holdNextReviewedRead();
   next.arm();
   const tried = reviewLayout.whileLeaving({
     press: EVERY_SHORTCUT,
@@ -55,6 +55,47 @@ test('no shortcut and no click reaches the worktree being left while the next on
     .toEqual([]);
 });
 
+test('a mark still being saved when the worktree changes is saved, and only in the worktree it was made in', async ({
+  repo,
+  render,
+  server,
+  fetchGate,
+}) => {
+  await browserPage.viewport(1280, 896);
+  await repo.worktree('elsewhere');
+  await repo.write('notes.txt', 'Changed notes\n');
+  await expect
+    .poll(async () => (await server.project()).worktrees.length)
+    .toBe(2);
+  const project = await server.project();
+  const left = project.worktrees.find((entry) => entry.main);
+  const other = project.worktrees.find((entry) => !entry.main);
+  if (!left || !other) throw new Error('The fixture lacks a worktree');
+  const marked = `/${project.id}/${left.id}?entry=change:notes.txt`;
+  const saving = fetchGate.holdNextMark();
+  const route = await render.route(marked);
+  const reviewed = route.page.getByRole('button', {
+    name: 'Reviewed',
+    exact: true,
+  });
+  await expect.element(reviewed).toHaveAttribute('aria-pressed', 'false');
+  saving.arm();
+  await userEvent.keyboard('r');
+  await saving.requested;
+  await expect.element(reviewed).toHaveAttribute('aria-pressed', 'true');
+  await route.navigate(`/${project.id}/${other.id}`);
+  await expect.element(reviewed).not.toBeInTheDocument();
+  await userEvent.keyboard('r');
+  saving.release();
+  await expect
+    .poll(async () =>
+      (await server.reviewedFiles()).marks.map((mark) => mark.path),
+    )
+    .toEqual(['notes.txt']);
+  await route.navigate(marked);
+  await expect.element(reviewed).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a commit dialog left open cannot commit once another worktree was chosen', async ({
   repo,
   render,
@@ -73,6 +114,7 @@ test('a commit dialog left open cannot commit once another worktree was chosen',
   const left = project.worktrees.find((entry) => entry.main);
   const other = project.worktrees.find((entry) => !entry.main);
   if (!left || !other) throw new Error('The fixture lacks a worktree');
+  const next = fetchGate.holdNextReviewedRead();
   const route = await render.route(`/${project.id}/${left.id}`);
   await route.page.getByRole('button', { name: 'Commit', exact: true }).click();
   const dialog = route.page.getByRole('dialog', {
@@ -87,7 +129,6 @@ test('a commit dialog left open cannot commit once another worktree was chosen',
     exact: true,
   });
   await expect.element(submit).toBeEnabled();
-  const next = fetchGate.holdNextReviewedRead();
   next.arm();
   const tried = reviewLayout.whileLeaving({ click: submit });
   await route.navigate(`/${project.id}/${other.id}`);
