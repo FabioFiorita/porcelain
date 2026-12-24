@@ -29,6 +29,7 @@ const WALKTHROUGH_ROUTES = [
   'POST /api/worktrees/:worktreeId/walkthrough',
   'POST /api/worktrees/:worktreeId/walkthrough/:runId/conversations/messages',
   'POST /api/worktrees/:worktreeId/walkthrough/:runId/conversations/messages/:messageId/retry',
+  'PUT /api/worktrees/:worktreeId/walkthrough/:runId/opened',
   'PUT /api/worktrees/:worktreeId/walkthrough/:runId/steps/:step/decision',
 ].toSorted();
 
@@ -248,6 +249,7 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
       route.includes('/walkthrough') &&
       !route.includes('/conversations') &&
       !route.includes('/steps/') &&
+      !route.endsWith('/opened') &&
       !route.includes('/walkthrough-settings'),
   );
   const requested = await server.requestedRoutes();
@@ -625,7 +627,7 @@ test('announces screenshots attached to a ready walkthrough to a client that is 
   );
 });
 
-test('records a decision on a step with who made it, keeps it after a refresh, clears it and refuses a step or option the walkthrough does not offer', async ({
+test('counts the open calls once a walkthrough is opened, records a decision on a step with who made it, keeps it after a refresh, clears it and refuses a step or option the walkthrough does not offer', async ({
   session,
   server,
 }) => {
@@ -688,6 +690,24 @@ test('records a decision on a step with who made it, keeps it after a refresh, c
     );
   expect(await decisions()).toEqual([]);
 
+  const standing = async () => {
+    const inventory = await read(session, {
+      method: 'GET',
+      path: '/api/inventory',
+    });
+    return list(inventory.projects)
+      .flatMap((project) => list(record(project).worktrees))
+      .map(record)
+      .find((worktree) => worktree.id === session.worktreeId)?.walkthrough;
+  };
+  const ready = { runId: run.id, state: 'ready' };
+  expect(await standing()).toEqual({ ...ready, opened: false, openCalls: 2 });
+  const opened = () =>
+    session.send({ method: 'PUT', path: `${root}/opened`, body: {} });
+  expect(await opened()).toMatchObject({ status: 200, body: true });
+  expect(await opened()).toMatchObject({ status: 200, body: false });
+  expect(await standing()).toEqual({ ...ready, opened: true, openCalls: 2 });
+
   const chosen = await decide(1, { decided: true, option: 'SQLite' });
   expect(chosen.status).toBe(200);
   const afterChoice = summary(chosen.body);
@@ -701,6 +721,7 @@ test('records a decision on a step with who made it, keeps it after a refresh, c
     afterChoice[0],
     { step: 2, option: undefined, decidedBy: 'device', dated: true },
   ]);
+  expect(await standing()).toEqual({ ...ready, opened: true, openCalls: 0 });
 
   const before = await decisions();
   for (const [step, body] of [
@@ -730,8 +751,10 @@ test('records a decision on a step with who made it, keeps it after a refresh, c
   expect((await decide(1, { decided: false })).status).toBe(200);
   expect((await decisions()).map(({ step }) => step)).toEqual([2]);
 
-  const registered = server.routes.filter((route) => route.includes('/steps/'));
-  expect(registered).toHaveLength(1);
+  const registered = server.routes.filter((route) =>
+    /\/(steps|opened)/.test(route),
+  );
+  expect(registered).toHaveLength(2);
   const requested = await server.requestedRoutes();
   expect(() => handlerCoverage([{ registered, requested }])).not.toThrow();
 });

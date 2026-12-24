@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { NodeServices } from '@effect/platform-node';
 import { Effect, Layer, ManagedRuntime } from 'effect';
 import {
+  WalkthroughInventoryReader,
   WalkthroughModelReader,
   WalkthroughStore,
   WalkthroughWriter,
@@ -649,6 +650,123 @@ it('keeps one decision per call of a run, replaces it, removes it and survives a
     expect(
       await runtime.runPromise(reopened.listDecisions('other', 'decided-run')),
     ).toEqual([]);
+  } finally {
+    await runtime.dispose();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it('says for each worktree whether its walkthrough is being written, was opened and has calls left', async () => {
+  const directory = mkdtempSync(join(temporaryRoot, 'walkthrough-standing-'));
+  const runtime = ManagedRuntime.make(
+    storageLayer(directory, {
+      busyTimeoutMs: 5000,
+    }).pipe(Layer.provide(NodeServices.layer)),
+  );
+  try {
+    const store = await runtime.runPromise(WalkthroughStore);
+    const reader = await runtime.runPromise(WalkthroughInventoryReader);
+    const standing = async () =>
+      (
+        await runtime.runPromise(
+          reader.readProject({
+            projectId: 'project',
+            worktrees: [{ id: 'worktree', branch: 'feature' }],
+          }),
+        )
+      ).walkthroughs.get('worktree');
+    const accepted = (id: string) => {
+      const { run, ...source } = job(id, id);
+      return { ...source, run: { ...run, branch: 'feature' } };
+    };
+    const decision = {
+      question: 'Show every note?',
+      options: [
+        { label: 'Yes', effect: 'Browse at once.', implemented: true },
+        { label: 'No', effect: 'A quiet start.', implemented: false },
+      ],
+    };
+    const stop = (title: string, asks: boolean) => ({
+      title,
+      summary: title,
+      pictures: [],
+      excerpts: [],
+      files: [],
+      ...(asks
+        ? { attention: { kind: 'behavior' as const, note: title, decision } }
+        : {}),
+    });
+    expect(await standing()).toBeUndefined();
+    const first = accepted('first');
+    await runtime.runPromise(store.accept(first));
+    expect(await standing()).toEqual({
+      title: undefined,
+      standing: {
+        runId: 'first',
+        state: 'writing',
+        opened: false,
+        openCalls: 0,
+      },
+    });
+    await runtime.runPromise(
+      store.save({
+        ...first.run,
+        state: {
+          status: 'ready',
+          content: {
+            version: 2,
+            title: 'Notes on demand',
+            summary: 'Changed',
+            facts: [],
+            stops: [stop('One', true), stop('Two', false), stop('Three', true)],
+          },
+          writtenAt: '2026-12-24T00:00:00.000Z',
+          durationMs: 1,
+        },
+      }),
+    );
+    await runtime.runPromise(
+      store.saveDecision(
+        { worktreeId: 'worktree', runId: 'first', step: 3 },
+        { decidedBy: { kind: 'owner' }, decidedAt: '2026-12-24T00:00:00.000Z' },
+      ),
+    );
+    expect((await standing())?.standing).toEqual({
+      runId: 'first',
+      state: 'ready',
+      opened: false,
+      openCalls: 1,
+    });
+    expect(await runtime.runPromise(store.markOpened('other', 'first'))).toBe(
+      false,
+    );
+    expect(
+      await runtime.runPromise(store.markOpened('worktree', 'first')),
+    ).toBe(true);
+    expect(
+      await runtime.runPromise(store.markOpened('worktree', 'first')),
+    ).toBe(false);
+    expect((await standing())?.standing.opened).toBe(true);
+
+    const second = accepted('second');
+    await runtime.runPromise(store.accept(second));
+    await runtime.runPromise(
+      store.save({
+        ...second.run,
+        state: {
+          status: 'failed',
+          failure: { kind: 'other', message: 'Writer failed' },
+        },
+      }),
+    );
+    expect(await standing()).toMatchObject({
+      standing: {
+        runId: 'second',
+        state: 'failed',
+        opened: false,
+        openCalls: 1,
+      },
+    });
   } finally {
     await runtime.dispose();
     rmSync(directory, { recursive: true, force: true });

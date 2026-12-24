@@ -44,6 +44,7 @@ export {
   navigatorComputerSections,
   navigatorRowSubtitle,
   navigatorRowSummary,
+  navigatorWalkthroughState,
   navigatorUncommittedLabel,
 } from './navigator-rows.ts';
 

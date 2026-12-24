@@ -59,6 +59,7 @@ export class DecideWalkthroughCallUseCase extends Context.Service<
               worktreeId: input.worktreeId,
               change: 'walkthrough-conversations',
             });
+            yield* events.inventoryChanged();
             return view;
           },
         ),
