@@ -17,6 +17,7 @@ import {
 } from '@porcelain/walkthroughs/services';
 import { WalkthroughQueue } from '../ports/walkthrough-queue.ts';
 import { WalkthroughAnswerQueue } from '../ports/walkthrough-answer-queue.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
 
 export class WalkthroughWorkflow extends Context.Service<
@@ -36,6 +37,7 @@ export class WalkthroughWorkflow extends Context.Service<
       const begin = yield* BeginWalkthroughService;
       const answers = yield* AnswerWalkthroughMessageService;
       const events = yield* AnnounceWalkthroughUseCasePort;
+      const phones = yield* NotifyWalkthroughReadyUseCasePort;
       const scope = yield* Scope.make();
       const serial = yield* Semaphore.make(1);
       const stop = Effect.fn('WalkthroughWorkflow.stop')(() =>
@@ -55,7 +57,7 @@ export class WalkthroughWorkflow extends Context.Service<
                 if (!job || job.run.state.status !== 'queued') return;
                 if (!(yield* begin.execute(id))) return;
                 yield* events.execute({ worktreeId: job.run.worktreeId });
-                yield* writer
+                const written = yield* writer
                   .execute(job, (activity) =>
                     events.execute({
                       worktreeId: job.run.worktreeId,
@@ -69,6 +71,13 @@ export class WalkthroughWorkflow extends Context.Service<
                       }),
                     ),
                   );
+                if (written.state.status === 'ready')
+                  yield* phones
+                    .execute({
+                      projectId: job.run.projectId,
+                      worktreeId: job.run.worktreeId,
+                    })
+                    .pipe(Effect.forkIn(scope));
               }),
             { deadlineMs: 46 * 60 * 1000 },
           ),

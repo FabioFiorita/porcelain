@@ -26,6 +26,7 @@ import {
 } from '@porcelain/walkthroughs/services';
 import { cliWalkthroughWriterLayer } from '@porcelain/agents/walkthrough-writing';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { WalkthroughWorkflow } from './walkthrough-workflow.ts';
 const processGroup = { lingerMs: 20, cleanupMs: 1000, pollMs: 5 };
 it('accepts one durable active run per head, serializes writers, drains foreign processes and defines restart recovery without losing evidence', async ({

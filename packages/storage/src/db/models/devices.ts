@@ -14,6 +14,7 @@ export class DeviceRow extends Model.Class<DeviceRow>('DeviceRow')({
   canManageSharing: Schema.BooleanFromBit,
   canEditWaysIn: Schema.BooleanFromBit,
   revokedAt: Schema.NullOr(Schema.String),
+  pushToken: Schema.NullOr(Schema.String),
 }) {
   static readonly tableName = 'devices';
 }

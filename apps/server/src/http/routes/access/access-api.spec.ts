@@ -86,6 +86,7 @@ async function fixture(owner = false) {
       saveReviewGitSettings: unused,
       revokeAccess: unused,
       setDeviceTrust: unused,
+      setNotifications: unused,
       setRemoteAccess: unused,
       setWaysInPermission: unused,
       setManagementPermission: unused,

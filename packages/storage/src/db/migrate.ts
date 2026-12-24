@@ -208,6 +208,10 @@ export const nativeMigrations = Migrator.fromRecord({
       executable TEXT NOT NULL
     )`;
   }),
+  '024_device_push_token': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE devices ADD push_token TEXT`;
+  }),
 });
 
 function assertMigrationHistory(

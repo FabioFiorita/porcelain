@@ -26,6 +26,7 @@ import { IdSource } from '@porcelain/kernel/ports';
 import type { WalkthroughJob } from '@porcelain/walkthroughs/models';
 import { cliWalkthroughWriterLayer } from '@porcelain/agents/walkthrough-writing';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { WalkthroughAnswerQueue } from '../ports/walkthrough-answer-queue.ts';
 import { LaneOptions } from '../ports/lane-options.ts';
 import { LaneKeys } from './lane-keys.ts';
@@ -148,6 +149,11 @@ async function fixture(
       Layer.provideMerge(services),
       Layer.provide(
         Layer.succeed(AnnounceWalkthroughUseCasePort, {
+          execute: () => Effect.void,
+        }),
+      ),
+      Layer.provide(
+        Layer.succeed(NotifyWalkthroughReadyUseCasePort, {
           execute: () => Effect.void,
         }),
       ),

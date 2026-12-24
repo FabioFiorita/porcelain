@@ -20,7 +20,7 @@ export class WriteWalkthroughService extends Context.Service<
     readonly execute: (
       job: WalkthroughJob,
       changed: (activity?: WalkthroughActivity) => Effect.Effect<void>,
-    ) => Effect.Effect<void>;
+    ) => Effect.Effect<WalkthroughRun>;
   }
 >()('@porcelain/walkthroughs/WriteWalkthroughService') {
   static readonly layer = Layer.effect(
@@ -199,6 +199,7 @@ export class WriteWalkthroughService extends Context.Service<
               }),
             ),
           );
+          return run;
         }, Effect.scoped),
       };
     }),

@@ -3,6 +3,8 @@ import { installedWalkthroughModelReaderLayer } from '@porcelain/agents/walkthro
 import { ghPullRequestReaderLayer } from '../adapters/reviews/gh-pull-request-reader.ts';
 import { makeGitHubAccessMemo } from '../adapters/reviews/github-access-memo.ts';
 import { IdSource } from '@porcelain/kernel/ports';
+import { PushSender } from '../ports/push-sender.ts';
+import { expoPushSenderLayer } from '../adapters/access/expo-push-sender.ts';
 import { DeviceConnectionStore } from '../ports/device-connection-store.ts';
 import { TunnelConnectionStore } from '../ports/tunnel-connection-store.ts';
 import { OwnerProbe } from '../ports/owner-probe.ts';
@@ -279,6 +281,7 @@ function serverResources(
               Layer.provide(Layer.succeed(RouteStateStore, stores.routeStates)),
             ),
             processRuntimeStatusReaderLayer(input.runtimeStatus),
+            expoPushSenderLayer,
           ),
         );
         const access = yield* composeAccess(context, {
@@ -286,6 +289,7 @@ function serverResources(
           stores,
           shared,
           deviceConnections,
+          pushSender: Context.get(accessContext, PushSender),
           tunnelConnections,
           pairingReachReader: Context.get(accessContext, PairingReachReader),
           runtimeStatusReader: Context.get(accessContext, RuntimeStatusReader),
@@ -402,6 +406,7 @@ function serverResources(
           projects.readInventory,
           reviews.listProjectPullRequests,
           adapters.githubReader,
+          access.notifyWalkthroughReady,
         );
         yield* walkthroughs.workflow.recover();
         const comments = yield* composeComments(context, {

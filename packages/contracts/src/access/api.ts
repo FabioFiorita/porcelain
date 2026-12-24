@@ -36,6 +36,10 @@ import {
 } from './environment.ts';
 import { readHealthResponseSchema } from './health.ts';
 import { issueLiveTicketResponseSchema } from './live-updates.ts';
+import {
+  setNotificationsRequestSchema,
+  setNotificationsResponseSchema,
+} from './notifications.ts';
 import { readOwnerStatusResponseSchema } from './owner.ts';
 import {
   clearBrowserSessionResponseSchema,
@@ -123,6 +127,15 @@ const sessionGroup = HttpApiGroup.make('session')
         httpFailure(DeviceViewerRequiredError, 'Forbidden'),
         httpFailure(TooManyLiveTicketsError, 'TooManyRequests'),
       ],
+    }),
+    HttpApiEndpoint.put('setNotifications', '/session/notifications', {
+      disableCodecs: true,
+      payload: setNotificationsRequestSchema,
+      success: setNotificationsResponseSchema.pipe(
+        HttpApiSchema.asNoContent({ decode: () => undefined }),
+        HttpApiSchema.status('NoContent'),
+      ),
+      error: httpFailure(DeviceViewerRequiredError, 'Forbidden'),
     }),
   )
   .middleware(PairedRequest)
