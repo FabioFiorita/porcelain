@@ -474,17 +474,10 @@ export function createDemoTransport(): Transport {
         ],
       });
     if (path === `${worktree}/walkthrough` && method === 'GET')
-      return json(
-        readWalkthroughResponseSchema,
-        url.searchParams.has('excerptStep')
-          ? {
-              walkthrough: undefined,
-              freshness: 'unknown',
-              capturedRunId: demoWalkthrough.id,
-              capturedPatch: demoPatch,
-            }
-          : { walkthrough: demoWalkthrough, freshness: 'current' },
-      );
+      return json(readWalkthroughResponseSchema, {
+        walkthrough: demoWalkthrough,
+        freshness: 'current',
+      });
     const conversationPath = `${worktree}/walkthrough/${demoWalkthrough.id}/conversations`;
     const view = () => ({
       runId: demoWalkthrough.id,
@@ -533,27 +526,23 @@ export function createDemoTransport(): Transport {
     }
     if (path === conversationPath)
       return json(walkthroughConversationsResponseSchema, view());
-    const decisionPath = `${worktree}/walkthrough/${demoWalkthrough.id}/calls/`;
-    if (path.startsWith(decisionPath) && method === 'PUT') {
-      const [step, call] = path
-        .slice(decisionPath.length)
-        .split('/')
-        .map((part) => Number(part));
+    const decided = new RegExp(
+      `^${worktree}/walkthrough/${demoWalkthrough.id}/steps/(\\d+)/decision$`,
+    ).exec(path);
+    if (decided && method === 'PUT') {
+      const step = Number(decided[1]);
       const choice = Schema.decodeUnknownSync(
         Schema.Struct({
           decided: Schema.Boolean,
           option: Schema.optional(Schema.String),
         }),
       )(body);
-      decisions = decisions.filter(
-        (entry) => entry.step !== step || entry.call !== call,
-      );
-      if (choice.decided && step !== undefined && call !== undefined)
+      decisions = decisions.filter((entry) => entry.step !== step);
+      if (choice.decided)
         decisions = [
           ...decisions,
           {
             step,
-            call,
             option: choice.option,
             decidedBy: {
               kind: 'device',

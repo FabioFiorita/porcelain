@@ -1,3 +1,4 @@
+import { page as browserPage } from 'vite-plus/test/browser';
 import { conversationFixture, expect, test } from './fixtures.tsx';
 
 test('an unwritten walkthrough offers one action: checking writers until one is available, then writing', async ({
@@ -10,7 +11,7 @@ test('an unwritten walkthrough offers one action: checking writers until one is 
   await repo.write('notes.md', 'A change to explain\n');
   const app = await render.route('/');
   const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await expect
     .element(
       page.getByText(
@@ -29,7 +30,7 @@ test('an unwritten walkthrough offers one action: checking writers until one is 
   await expect
     .element(
       page.getByRole('button', {
-        name: 'Writer: Claude / Opus 5.6 · high',
+        name: 'Writer: Claude / Opus 5.6 · medium',
         exact: true,
       }),
     )
@@ -136,7 +137,7 @@ test('an unavailable project override opens its own settings and clearing it ena
   });
   const app = await render.route('/');
   const page = app.page;
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await expect
     .element(
       page.getByText('Codex / removed-model · high is unavailable.', {
@@ -162,7 +163,7 @@ test('an unavailable project override opens its own settings and clearing it ena
     .click();
   await page
     .getByRole('option', {
-      name: 'Use the default · Claude / Opus 5.6 · high',
+      name: 'Use the default · Claude / Opus 5.6 · medium',
       exact: true,
     })
     .click();
@@ -174,7 +175,7 @@ test('an unavailable project override opens its own settings and clearing it ena
   await expect
     .element(
       page.getByRole('button', {
-        name: 'Writer: Claude / Opus 5.6 · high',
+        name: 'Writer: Claude / Opus 5.6 · medium',
         exact: true,
       }),
     )
@@ -203,7 +204,7 @@ test('hides Write and disables Save until the saved effort is changed', async ({
   });
   await codingTool.codexEffort(false);
   const { page } = await render.route('/');
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   const write = page.getByRole('button', {
     name: 'Write walkthrough',
     exact: true,
@@ -244,6 +245,7 @@ test.for([
 ] as const)(
   'hides the %s writer action when the saved effort disappears',
   async ([scenario, button], { repo, render, codingTool, server }) => {
+    await browserPage.viewport(1680, 896);
     await conversationFixture(scenario);
     const project = await server.project();
     await codingTool.codexEffort(true);
@@ -282,6 +284,7 @@ test.for([
 ] as const)(
   'keeps the %s action available while the writer check is held',
   async ([scenario, button], { render, fetchGate }) => {
+    await browserPage.viewport(1680, 896);
     await conversationFixture(scenario);
     const held = fetchGate.holdNextWriterSettings();
     held.arm();
@@ -301,6 +304,7 @@ test('a failed writer check leaves Update usable and can be checked again', asyn
   render,
   fetchGate,
 }) => {
+  await browserPage.viewport(1680, 896);
   await conversationFixture('pr');
   const restore = fetchGate.failWriterSettings();
   try {
@@ -336,6 +340,7 @@ test('checks a missing writer again after sign-in without leaving a ready walkth
   codingTool,
   server,
 }) => {
+  await browserPage.viewport(1680, 896);
   await conversationFixture('pr');
   const project = await server.project();
   await repo.walkthroughSettings(project.id, {

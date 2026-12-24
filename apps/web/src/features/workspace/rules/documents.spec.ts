@@ -31,37 +31,17 @@ it('names a walkthrough worktree after its first document until another tab is c
     }),
   ).toBe('Add notes — sample');
   expect(
-    workspaceTitle({
-      entry: 'walkthrough-step:2',
-      surface: undefined,
-      ...walkthrough,
-    }),
-  ).toBe('Step 2 — sample');
-  expect(
     workspaceTitle({ entry: 'review', surface: undefined, project: 'sample' }),
-  ).toBe('Review — sample');
+  ).toBe('Walkthrough — sample');
 });
 
 it.each(['handoff', 'walkthrough', 'walkthrough-changes', 'review'])(
-  'lands an old %s link on the Review tab',
+  'lands an old %s link on the Walkthrough tab',
   (entry) => {
     expect(parseEntry(entry)).toEqual({ kind: 'review' });
     expect(canonicalEntry(entry)).toBe('review');
   },
 );
-
-it('restores a step tab only from a positive step number', () => {
-  expect(parseEntry('walkthrough-step:3')).toEqual({
-    kind: 'walkthrough-step',
-    step: 3,
-  });
-  expect(entryKey({ kind: 'walkthrough-step', step: 3 })).toBe(
-    'walkthrough-step:3',
-  );
-  expect(parseEntry('walkthrough-step:0')).toBeNull();
-  expect(parseEntry('walkthrough-step:two')).toBeNull();
-  expect(parseEntry('walkthrough-step:1e3')).toBeNull();
-});
 
 it('restores distinct all-changes and Supporting files documents after navigation or reload', () => {
   expect(parseEntry('all-changes')).toEqual({ kind: 'all-changes' });

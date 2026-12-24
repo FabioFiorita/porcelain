@@ -7,10 +7,6 @@ import {
   logProviderFailure,
 } from './provider-failure.ts';
 import { codexOutputSchema } from './codex-output-schema.ts';
-import {
-  WALKTHROUGH_MCP_NAME,
-  WALKTHROUGH_MCP_TOKEN_ENV,
-} from './walkthrough-mcp.ts';
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -99,7 +95,6 @@ const mcpServersSchema = Schema.fromJsonString(
         Schema.Struct({
           type: Schema.Literal('streamable_http'),
           url: Schema.String,
-          bearer_token_env_var: Schema.optional(Schema.NullOr(Schema.String)),
         }),
       ]),
     }),
@@ -131,9 +126,6 @@ export type AgentTurn = {
   readonly timeoutMs: number;
   readonly idleMs?: number | undefined;
   readonly onActivity?: ((message: string) => Effect.Effect<void>) | undefined;
-  readonly walkthroughMcp?:
-    | { readonly url: string; readonly token: string }
-    | undefined;
   readonly wording: AgentTurnWording;
 };
 
@@ -187,13 +179,6 @@ export const agentTurns = (options: {
       const configArgs = [...CODEX_ISOLATION];
       configArgs.push(...(yield* codexCredentialArgs(fs, env.CODEX_HOME)));
       const mcpOverrides: string[] = [];
-      const catalog = turn.walkthroughMcp;
-      const trustedServer = (server: (typeof mcpServersSchema.Type)[number]) =>
-        catalog !== undefined &&
-        server.name === WALKTHROUGH_MCP_NAME &&
-        server.transport.type === 'streamable_http' &&
-        server.transport.url === catalog.url &&
-        server.transport.bearer_token_env_var === WALKTHROUGH_MCP_TOKEN_ENV;
       for (let check = 0; check < 2; check++) {
         const servers = yield* runProvider({
           command,
@@ -218,25 +203,12 @@ export const agentTurns = (options: {
           ),
         );
         if (check === 0) {
-          const disabled = servers
-            .filter(
-              (server) =>
-                catalog === undefined || server.name !== WALKTHROUGH_MCP_NAME,
-            )
-            .map(
-              (server) =>
-                `${JSON.stringify(server.name)}={enabled=false,${server.transport.type === 'stdio' ? `command=${JSON.stringify(server.transport.command)}` : `url=${JSON.stringify(server.transport.url)}`}}`,
-            );
-          if (catalog !== undefined)
-            disabled.push(
-              `${WALKTHROUGH_MCP_NAME}={enabled=true,url=${JSON.stringify(catalog.url)},bearer_token_env_var=${JSON.stringify(WALKTHROUGH_MCP_TOKEN_ENV)},required=true}`,
-            );
+          const disabled = servers.map(
+            (server) =>
+              `${JSON.stringify(server.name)}={enabled=false,${server.transport.type === 'stdio' ? `command=${JSON.stringify(server.transport.command)}` : `url=${JSON.stringify(server.transport.url)}`}}`,
+          );
           mcpOverrides.push('-c', `mcp_servers={${disabled.join(',')}}`);
-        } else if (
-          servers.some((server) => server.enabled && !trustedServer(server)) ||
-          (catalog !== undefined &&
-            !servers.some((server) => server.enabled && trustedServer(server)))
-        )
+        } else if (servers.some((server) => server.enabled))
           return yield* failure(
             'other',
             'The Codex MCP servers could not be disabled. Check its configuration, then try again.',
@@ -245,10 +217,7 @@ export const agentTurns = (options: {
       return [...configArgs, ...mcpOverrides];
     });
     const run = Effect.fn('AgentTurns.run')(function* (turn: AgentTurn) {
-      const isolated = {
-        ...isolatedEnvironment(turn.folder),
-        [WALKTHROUGH_MCP_TOKEN_ENV]: turn.walkthroughMcp?.token ?? '',
-      };
+      const isolated = isolatedEnvironment(turn.folder);
       const env = profileEnvironment(
         turn.provider === 'claude' ? claudeEnvironment(isolated) : isolated,
         turn.profile,
@@ -342,7 +311,7 @@ export const agentTurns = (options: {
         args.push('--output-last-message', answerPath);
         if (resuming) args.push(turn.session.id);
         args.push('-');
-        if (resuming) for (const path of turn.images) args.push('-i', path);
+        for (const path of turn.images) args.push('-i', path);
       }
       const failureTurn = {
         provider: turn.provider,

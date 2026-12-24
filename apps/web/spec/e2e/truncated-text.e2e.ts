@@ -94,7 +94,7 @@ for (const [width, colorScheme] of [
       exact: true,
     });
     const reviewTab = documents.getByRole('tab', {
-      name: 'Review',
+      name: 'Walkthrough',
       exact: true,
     });
     const commitTab = documents.getByRole('tab', { name: /^[0-9a-f]{7} / });

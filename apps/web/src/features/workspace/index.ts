@@ -13,6 +13,7 @@ export {
   firstDocumentTitleOwner,
   useReviewPanelOpen,
   pullRequestCheckFocus,
+  useWalkthroughReading,
 } from './store';
 
 export { ReviewBoundary } from './views/review-boundary';
@@ -21,7 +22,6 @@ export {
   NoChanges,
   PlainChangesDocument,
   type DocumentProps,
-  type WalkthroughCodeProps,
 } from './views/documents';
 
 export {
@@ -40,10 +40,14 @@ export {
 export type { BranchFileGrouping } from './views/branch-index';
 export type { ReviewWorkspaceProps } from './views/review-workspace';
 
-export { BranchState } from './views/branch-state';
-export { DocumentToolbar } from './views/document-toolbar';
 export { CODE_GUTTERS } from './views/code-document';
 export { ChangeCounts } from './views/change-counts';
 export { FoldButton } from './views/fold-button';
 
-export { StepReviewed, StepReviewMenu } from './views/reviewed-control';
+export {
+  FileReviewed,
+  StepReviewMenu,
+  type StepReviewScope,
+} from './views/reviewed-control';
+export { useToggleStepReviewed } from './commands/reviewed';
+export { useReviewedMarks } from './queries/reviewed';

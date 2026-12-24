@@ -27,7 +27,7 @@ git -C "$REPO" log --oneline main..feature | wc -l   # prints 2
 ```
 
 1. Navigate to `/`
-   Expect: tab "Review" selected; the working tree is clean, so the URL has no `entry`.
+   Expect: tab "Walkthrough" selected; the working tree is clean, so the URL has no `entry`.
 2. Click button `Side panel`, then click tab `Changes`
    Expect: the sheet shows tabs "Files", "Changes", "History" and, under them, tabs "Uncommitted" [selected] and "Branch".
 3. Click tab `Branch`

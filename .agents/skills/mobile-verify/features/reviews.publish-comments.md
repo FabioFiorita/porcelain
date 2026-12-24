@@ -33,7 +33,7 @@ The open draft comments of a worktree, each with its anchor, and two ways out: p
 
 ## How to get to it (user POV)
 
-- [Walkthrough](reviews.walkthrough-page.md) → Before you merge → Comments → Publish review (or Show once everything is posted).
+- [Walkthrough](reviews.walkthrough-page.md) → the draft comments below the steps → Publish review (or Show once everything is posted).
 - Close returns to the page; Back inside the review returns to the drafts.
 
 ## Driving it with agent-device

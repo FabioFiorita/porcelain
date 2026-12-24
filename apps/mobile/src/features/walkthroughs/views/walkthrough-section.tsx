@@ -1,13 +1,11 @@
 import { Box } from '../../../components/ui/box';
 import { Empty } from '../../../components/ui/empty';
 import { ErrorState } from '../../../components/ui/error-state';
-import { ListDetail } from '../../../components/ui/list-detail';
 import { Spinner } from '../../../components/ui/spinner';
 import { AsyncResult } from 'effect/reactivity';
 import { WorkspaceGate, type Workspace } from '../../projects/index';
 import { useWalkthrough } from '../queries/walkthrough';
 import { WalkthroughPage } from './walkthrough-page';
-import { WalkthroughSteps } from './walkthrough-steps';
 
 export function WalkthroughSection() {
   return (
@@ -36,19 +34,5 @@ function WalkthroughReader({ workspace }: { workspace: Workspace }) {
     ) : (
       <Spinner />
     );
-  const page = <WalkthroughPage workspace={workspace} phase={phase} />;
-  if (phase.kind !== 'ready' || phase.content.stops.length === 0) return page;
-  return (
-    <ListDetail
-      collapse="detail"
-      list={() => (
-        <WalkthroughSteps
-          workspace={workspace}
-          run={phase.run}
-          content={phase.content}
-        />
-      )}
-      detail={page}
-    />
-  );
+  return <WalkthroughPage workspace={workspace} phase={phase} />;
 }

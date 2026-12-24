@@ -13,7 +13,7 @@ import type {
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
-    porcelainWalkthroughBlocks: () => Promise<string>;
+    porcelainWalkthroughSteps: () => Promise<string>;
     porcelainWalkthroughConversations: (
       action:
         | 'pr'
