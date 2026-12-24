@@ -133,6 +133,7 @@ test('a device turns its notifications on and off, and no listing shows its toke
   const malformed = await set('https://push.example.com/fixture');
 
   expect(on.status).toBe(204);
+  expect(listing.status).toBe(200);
   expect(JSON.stringify(listing.body)).toContain('Notified phone');
   expect(JSON.stringify(listing.body)).not.toContain('PushToken');
   expect(off.status).toBe(204);

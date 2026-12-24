@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 import { WorktreesScreen } from '../../src/features/projects';
@@ -5,7 +6,9 @@ import { openNotification } from '../native/expo-notifications';
 import { routerNavigations } from '../native/expo-router';
 import { demoWorkspace, usePhoneScreen } from '../kit/screen';
 
-const [environmentId, projectId, worktreeId] = JSON.parse(demoWorkspace);
+const [environmentId, projectId, worktreeId] = Schema.decodeUnknownSync(
+  Schema.Array(Schema.String),
+)(JSON.parse(demoWorkspace));
 
 describe('Opening a Walkthrough notification', () => {
   const { show } = usePhoneScreen();
@@ -23,7 +26,7 @@ describe('Opening a Walkthrough notification', () => {
     await expect
       .poll(routerNavigations)
       .toEqual([
-        { action: 'dismissTo', pathname: '/(tabs)/(walkthrough)/walkthrough' },
+        { action: 'navigate', pathname: '/(tabs)/(walkthrough)/walkthrough' },
       ]);
   });
 

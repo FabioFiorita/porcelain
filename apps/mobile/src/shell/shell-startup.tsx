@@ -15,13 +15,14 @@ import {
 } from '../features/notifications';
 
 export function ShellStartup() {
+  const navigation = useNavigationContainerRef();
   useAtomMount(shellStartup);
   useAtomMount(keyCommandSync);
   useAtomMount(keyCommandRouting);
   useAtomMount(gitSuccessNotices);
-  useAtomMount(rememberPlace(useNavigationContainerRef()));
+  useAtomMount(rememberPlace(navigation));
   useAtomMount(pushRegistration);
-  useAtomMount(openNotifiedWalkthrough);
+  useAtomMount(openNotifiedWalkthrough(navigation));
   useAppKeyCommands();
   return (
     <Stack

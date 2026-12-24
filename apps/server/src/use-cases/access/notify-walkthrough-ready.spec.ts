@@ -14,7 +14,7 @@ import {
   SetPushTokenService,
 } from '@porcelain/access/services';
 import { storageLayer } from '@porcelain/storage';
-import { Effect, Layer, ManagedRuntime } from 'effect';
+import { Effect, Layer, ManagedRuntime, Schema } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,12 +29,13 @@ import { NotifyWalkthroughReadyUseCase } from './notify-walkthrough-ready.ts';
 import { SetNotificationsUseCase } from './set-notifications.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const STILL_USED_AT = '2999-01-01T00:00:00.000Z';
+const LAST_USED_LONG_AGO = '2026-01-01T00:00:00.000Z';
 const projectId = 'project';
 const worktreeId = 'worktree';
 const tokenOf = (id: string) => `ExponentPushToken[${id}]`;
 
-function device(id: string, daysUnused = 0): StoredDevice {
-  const at = new Date(Date.now() - daysUnused * DAY_MS - 1000).toISOString();
+function device(id: string, at = STILL_USED_AT): StoredDevice {
   return {
     id,
     label: `Phone of ${id}`,
@@ -46,14 +47,19 @@ function device(id: string, daysUnused = 0): StoredDevice {
   };
 }
 
+const messagesSchema = Schema.Array(
+  Schema.StructWithRest(Schema.Struct({ to: Schema.String }), [
+    Schema.Record(Schema.String, Schema.Unknown),
+  ]),
+);
+const readMessages = Schema.decodeUnknownSync(messagesSchema);
+
 async function computer(devices: readonly StoredDevice[]) {
   const directory = mkdtempSync(join(temporaryRoot, 'porcelain-push-'));
-  const requests: unknown[] = [];
+  const requests: (typeof messagesSchema.Type)[] = [];
   const unregistered = new Set<string>();
   const fetch: typeof globalThis.fetch = async (_, init) => {
-    const messages: { to: string }[] = JSON.parse(
-      await new Response(init?.body).text(),
-    );
+    const messages = readMessages(await new Response(init?.body).json());
     requests.push(messages);
     return Response.json({
       data: messages.map(({ to }) =>
@@ -136,7 +142,7 @@ async function computer(devices: readonly StoredDevice[]) {
     requests.length = 0;
     await session.runPromise(
       NotifyWalkthroughReadyUseCase.use((notify) =>
-        notify.execute({ projectId, worktreeId }),
+        notify.execute({ run: { projectId, worktreeId } }),
       ),
     );
     return [...requests];
@@ -144,10 +150,10 @@ async function computer(devices: readonly StoredDevice[]) {
   return { session, register, notified, unregistered };
 }
 
-const recipients = (requests: readonly unknown[]) =>
-  requests.flatMap((messages) =>
-    Array.isArray(messages) ? messages.map(({ to }) => to) : [],
-  );
+const recipients = (requests: readonly (typeof messagesSchema.Type)[]) =>
+  requests
+    .flatMap((messages) => messages.map(({ to }) => to))
+    .toSorted((left, right) => left.localeCompare(right));
 
 it('sends each registered phone a generic text with nothing but the ids that open the Walkthrough', async () => {
   const { session, register, notified } = await computer([
@@ -176,7 +182,7 @@ it('stops notifying a phone that is revoked, turned off, unused for too long or 
     device('kept'),
     device('revoked'),
     device('off'),
-    device('unused', 91),
+    device('unused', LAST_USED_LONG_AGO),
     device('uninstalled'),
   ]);
   for (const id of ['kept', 'revoked', 'off', 'unused', 'uninstalled'])
@@ -188,7 +194,7 @@ it('stops notifying a phone that is revoked, turned off, unused for too long or 
   );
   await register('off', null);
   unregistered.add(tokenOf('uninstalled'));
-  expect(recipients(await notified()).toSorted()).toEqual([
+  expect(recipients(await notified())).toEqual([
     tokenOf('kept'),
     tokenOf('uninstalled'),
   ]);

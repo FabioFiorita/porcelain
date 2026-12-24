@@ -73,10 +73,7 @@ export class WalkthroughWorkflow extends Context.Service<
                   );
                 if (written.state.status === 'ready')
                   yield* phones
-                    .execute({
-                      projectId: job.run.projectId,
-                      worktreeId: job.run.worktreeId,
-                    })
+                    .execute({ run: written })
                     .pipe(Effect.forkIn(scope));
               }),
             { deadlineMs: 46 * 60 * 1000 },

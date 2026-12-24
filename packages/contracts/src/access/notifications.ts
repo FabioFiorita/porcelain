@@ -10,9 +10,9 @@ export const setNotificationsRequestSchema = Schema.Struct({
 });
 export const setNotificationsResponseSchema = Schema.Undefined;
 
-export type SetNotificationsRequest = typeof setNotificationsRequestSchema.Type;
-export type SetNotificationsInput = SetNotificationsRequest & {
-  viewer: Principal;
-};
+export type SetNotificationsInput =
+  typeof setNotificationsRequestSchema.Type & {
+    viewer: Principal;
+  };
 export type SetNotificationsResponse =
   typeof setNotificationsResponseSchema.Type;

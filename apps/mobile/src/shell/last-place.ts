@@ -1,4 +1,3 @@
-import type { useNavigationContainerRef } from 'expo-router';
 import { AppState } from 'react-native';
 import { Atom } from 'effect/reactivity';
 import { filePlaceValues, readFilePlace } from '../features/files';
@@ -7,14 +6,13 @@ import {
   saveLastPlace,
   takeLastPlace,
 } from '../shared/adapters/last-place-storage';
+import type { Navigation } from '../shared/application/open-tab';
 import { selectionState } from '../shared/application/store';
 import {
   bareLaunch,
   lastPlaceHref,
   shownTab,
 } from '../shared/rules/last-place';
-
-type Navigation = ReturnType<typeof useNavigationContainerRef>;
 
 const started = takeLastPlace();
 

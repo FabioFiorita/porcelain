@@ -1,9 +1,5 @@
 import { Duration, Effect, Layer, Schedule, Schema } from 'effect';
-import {
-  HttpClient,
-  HttpClientRequest,
-  HttpClientResponse,
-} from 'effect/http';
+import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { PushSender } from '../../ports/push-sender.ts';
 
 const EXPO_PUSH_ADDRESS = 'https://exp.host/--/api/v2/push/send';
@@ -58,10 +54,12 @@ export const expoPushSenderLayer = Layer.effect(
               reasons: refusals.map(({ details }) => details?.error),
             }),
           );
-        return tokens.filter(
-          (_, index) =>
-            tickets[index]?.details?.error === 'DeviceNotRegistered',
-        );
+        return {
+          unknownTokens: tokens.filter(
+            (_, index) =>
+              tickets[index]?.details?.error === 'DeviceNotRegistered',
+          ),
+        };
       }),
     });
   }),

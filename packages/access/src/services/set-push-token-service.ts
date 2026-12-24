@@ -31,7 +31,7 @@ export class SetPushTokenService extends Context.Service<
               : undefined;
           if (!device || deviceRevoked(device))
             return yield* Effect.fail(new DeviceViewerRequiredError());
-          if (token !== null)
+          if (token !== undefined)
             for (const other of yield* devices.list())
               if (other.pushToken === token && other.id !== device.id)
                 yield* devices.recordPushToken({
@@ -40,7 +40,7 @@ export class SetPushTokenService extends Context.Service<
                 });
           yield* devices.recordPushToken({
             device,
-            token: token ?? undefined,
+            token,
           });
         }),
       };

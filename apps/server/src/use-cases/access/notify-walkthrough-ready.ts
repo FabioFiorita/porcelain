@@ -12,8 +12,7 @@ export class NotifyWalkthroughReadyUseCase extends Context.Service<
   NotifyWalkthroughReadyUseCase,
   {
     readonly execute: (input: {
-      projectId: string;
-      worktreeId: string;
+      run: { projectId: string; worktreeId: string };
     }) => Effect.Effect<void>;
   }
 >()('@porcelain/server/NotifyWalkthroughReadyUseCase') {
@@ -28,26 +27,30 @@ export class NotifyWalkthroughReadyUseCase extends Context.Service<
       const keys = yield* LaneKeys;
 
       return {
-        execute: Effect.fn('NotifyWalkthroughReadyUseCase.execute')(
-          function* ({ projectId, worktreeId }) {
-            const tokens = yield* lanes.run(keys.access(), 'read', () =>
-              list.execute(),
+        execute: Effect.fn('NotifyWalkthroughReadyUseCase.execute')(function* ({
+          run,
+        }) {
+          const tokens = yield* lanes.run(keys.access(), 'read', () =>
+            list.execute(),
+          );
+          if (tokens.length === 0) return;
+          const { environmentId } = yield* environment
+            .execute()
+            .pipe(Effect.orDie);
+          const { unknownTokens } = yield* sender.send(tokens, {
+            title: 'A Walkthrough is ready',
+            body: 'Tap to read it.',
+            data: {
+              environmentId,
+              projectId: run.projectId,
+              worktreeId: run.worktreeId,
+            },
+          });
+          if (unknownTokens.length > 0)
+            yield* lanes.run(keys.access(), 'write', () =>
+              forget.execute(unknownTokens),
             );
-            if (tokens.length === 0) return;
-            const { environmentId } = yield* environment
-              .execute()
-              .pipe(Effect.orDie);
-            const unknown = yield* sender.send(tokens, {
-              title: 'A Walkthrough is ready',
-              body: 'Tap to read it.',
-              data: { environmentId, projectId, worktreeId },
-            });
-            if (unknown.length > 0)
-              yield* lanes.run(keys.access(), 'write', () =>
-                forget.execute(unknown),
-              );
-          },
-        ),
+        }),
       };
     }),
   );

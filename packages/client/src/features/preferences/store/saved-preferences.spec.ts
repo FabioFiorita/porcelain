@@ -38,6 +38,7 @@ it.each([null, '{}', 'not-json', 'null', '[]'])(
         archiveDeleteRemoteBranch: false,
       },
       projectOrder: [],
+      notifyWalkthroughReady: false,
     });
   },
 );
@@ -124,6 +125,7 @@ const upgraded = {
   documentsDefault: 'source',
   reviewGitSettingsImportCandidate: legacyCandidate,
   projectOrder: [],
+  notifyWalkthroughReady: true,
 } as const;
 it('moves the old Reviews & Git choices into the import candidate and writes only the canonical shape', () => {
   const preferences = readPreferences(JSON.stringify(legacyRecord));

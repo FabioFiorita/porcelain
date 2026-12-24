@@ -5,4 +5,3 @@ export const notifiedWalkthroughSchema = Schema.Struct({
   projectId: Schema.String,
   worktreeId: Schema.String,
 });
-export type NotifiedWalkthrough = typeof notifiedWalkthroughSchema.Type;

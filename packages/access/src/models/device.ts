@@ -78,7 +78,10 @@ export type RevokeDeviceInput = {
 
 export type RevokeDeviceResult = { kind: 'revoked' } | { kind: 'not-revoked' };
 
-export type SetPushTokenInput = { viewer: Viewer; token: string | null };
+export type SetPushTokenInput = {
+  viewer: Viewer;
+  token: string | undefined;
+};
 
 export type SetDeviceTrustInput = { id: string; trusted: boolean };
 

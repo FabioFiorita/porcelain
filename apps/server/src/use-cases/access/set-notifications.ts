@@ -24,14 +24,15 @@ export class SetNotificationsUseCase extends Context.Service<
       const keys = yield* LaneKeys;
 
       return {
-        execute: Effect.fn('SetNotificationsUseCase.execute')(function* (
-          input: SetNotificationsInput,
-        ): Effect.fn.Return<
+        execute: Effect.fn('SetNotificationsUseCase.execute')(function* ({
+          viewer,
+          token,
+        }: SetNotificationsInput): Effect.fn.Return<
           SetNotificationsResponse,
           DeviceViewerRequiredError
         > {
           yield* lanes.run(keys.access(), 'write', () =>
-            setPushToken.execute(input),
+            setPushToken.execute({ viewer, token: token ?? undefined }),
           );
           return undefined;
         }),
