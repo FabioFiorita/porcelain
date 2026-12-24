@@ -276,7 +276,12 @@ export function primaryGitAction(status: GitActionStatus): PrimaryGitAction {
       hint: 'This worktree is not on a branch. Switch to one to push.',
     };
   const push = commitsToPush(branch) > 0;
-  if (branch.behind > 0 && !(push && !pushesToUpstream(branch)))
+  const followsLocal = branch.behind > 0 && branch.remoteName === '.';
+  if (
+    branch.behind > 0 &&
+    !followsLocal &&
+    !(push && !pushesToUpstream(branch))
+  )
     return {
       kind: 'run',
       action: 'pull',
@@ -293,8 +298,10 @@ export function primaryGitAction(status: GitActionStatus): PrimaryGitAction {
   return {
     kind: 'hint',
     label: 'Commit',
-    hint: branch.upstream
-      ? 'Nothing to commit, pull or push.'
-      : 'Nothing to commit. This branch is not linked to a remote yet. Push it from Git actions.',
+    hint: followsLocal
+      ? LOCAL_UPSTREAM
+      : branch.upstream
+        ? 'Nothing to commit, pull or push.'
+        : 'Nothing to commit. This branch is not linked to a remote yet. Push it from Git actions.',
   };
 }

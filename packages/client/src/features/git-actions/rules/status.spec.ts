@@ -122,6 +122,24 @@ describe('primaryGitAction', () => {
     expect(suggestedCount(primary, status)).toBe(2);
   });
 
+  it('does not suggest a pull from a branch on this computer, which it cannot do', () => {
+    expect(
+      primaryGitAction({
+        ...clean,
+        branch: {
+          name: 'topic',
+          upstream: 'main',
+          remoteName: '.',
+          ahead: 0,
+          behind: 1,
+        },
+      }),
+    ).toMatchObject({
+      kind: 'hint',
+      hint: 'This branch follows a branch on this computer. Bring its changes in from a terminal.',
+    });
+  });
+
   it('suggests pushing a branch that is only ahead, with how far ahead it is', () => {
     const status = { ...clean, branch: { ...clean.branch, ahead: 3 } };
     const primary = primaryGitAction(status);
