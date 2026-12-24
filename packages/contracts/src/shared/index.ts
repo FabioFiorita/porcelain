@@ -1,6 +1,7 @@
 export {
   apiErrorSchema,
   API_ERROR_STATUS,
+  AUTHENTICATION_REQUIRED,
   type ApiError,
   type ApiErrorCode,
 } from './api-error.ts';
@@ -20,6 +21,7 @@ export {
   COMMIT_MODEL_LENGTH,
   DEVICE_LABEL_LENGTH,
   DEVICE_PLATFORM_LENGTH,
+  DEVICE_UNUSED_DAYS,
   DIRECTORY_ENTRIES,
   ENVIRONMENT_NAME_LENGTH,
   ENVIRONMENT_PROTOCOL,

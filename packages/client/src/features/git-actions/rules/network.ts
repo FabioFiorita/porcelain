@@ -1,6 +1,7 @@
 import type { ReadGitStatusResponse } from '@porcelain/contracts/changes';
 import type { ActionInput, Receipt } from './git-action.ts';
 import { receiptWords, type GitNotice } from './feedback.ts';
+import { sharedStashes } from './discarded.ts';
 import {
   branchStatus,
   type GitActionStatus,
@@ -97,7 +98,9 @@ export function networkNotice(
       : receipt.state === 'conflicted'
         ? `${label} needs conflict resolution`
         : receipt.state === 'rejected'
-          ? `${label} did not run`
+          ? receipt.reason === 'GIT_REJECTED'
+            ? `${label} failed`
+            : `${label} did not run`
           : receipt.state === 'running'
             ? `${label} in progress`
             : label;
@@ -128,7 +131,7 @@ export function primaryTooltip(
     return `Commit ${plural(status.changes.length, 'changed file')}`;
   const branch = branchStatus(status);
   if (primary.kind === 'stash') {
-    const latest = branch?.stashes?.[0]?.message;
+    const latest = sharedStashes(branch?.stashes)[0]?.message;
     return latest ? `Apply the stash “${latest}”` : 'Apply the latest stash';
   }
   const upstream = branch?.upstream ?? 'the configured remote';

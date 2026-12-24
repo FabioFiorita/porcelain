@@ -9,7 +9,6 @@ import { Effect, Layer } from 'effect';
 import { admittedRead } from '@porcelain/effects/worktree';
 import {
   readCheckoutStatus,
-  readWorktreeSummary,
   readBranchDetails,
   readHeadBranch,
 } from '@porcelain/git/inspection';
@@ -30,16 +29,6 @@ export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
         GitIoFailure
       >();
       return {
-        readSummary: Effect.fn('GitChangeStatusReader.readSummary')(
-          (input: ReadWorktreeStatusInput) =>
-            readGitEffect(
-              input.worktreeId,
-              Effect.gen(function* () {
-                const { checkout, limits } = yield* open(input.worktreeId);
-                return yield* readWorktreeSummary(checkout, limits);
-              }).pipe(provideGit),
-            ),
-        ),
         readStatus: Effect.fn('GitChangeStatusReader.readStatus')(
           (input: ReadWorktreeStatusInput) =>
             admittedRead(

@@ -1,8 +1,8 @@
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import type { ListAccessInput, ListAccessResult } from '../models/pairing.ts';
-import { DeviceStore } from '../ports/device.ts';
+import { AuthenticateDeviceOptions, DeviceStore } from '../ports/device.ts';
 import { PairingGrantStore } from '../ports/pairing.ts';
-import { deviceRevoked } from '../rules/device-activity.ts';
+import { deviceLapsed, deviceRevoked } from '../rules/device-activity.ts';
 import { pairingGrantPending } from '../rules/pairing-grant.ts';
 
 export class ListAccessService extends Context.Service<
@@ -19,6 +19,7 @@ export class ListAccessService extends Context.Service<
       const pairingGrants = yield* PairingGrantStore;
       const devices = yield* DeviceStore;
       const clock = yield* Clock.Clock;
+      const options = yield* AuthenticateDeviceOptions;
 
       return {
         execute: Effect.fn('ListAccessService.execute')(function* (
@@ -51,6 +52,10 @@ export class ListAccessService extends Context.Service<
               ),
             devices: (yield* devices.list())
               .filter((device) => !deviceRevoked(device))
+              .map((device) => ({
+                ...device,
+                lapsed: deviceLapsed(device, now, options.unusedLifetimeMs),
+              }))
               .map(
                 ({
                   id,
@@ -64,6 +69,7 @@ export class ListAccessService extends Context.Service<
                   trusted,
                   canEditWaysIn,
                   canManageSharing,
+                  lapsed,
                 }) => ({
                   id,
                   label,
@@ -77,6 +83,7 @@ export class ListAccessService extends Context.Service<
                   canManageSharing: canManageSharing === true,
                   canEditWaysIn: canEditWaysIn === true,
                   ...(id === input?.viewerDeviceId ? { current: true } : {}),
+                  ...(lapsed ? { lapsed } : {}),
                 }),
               ),
           };

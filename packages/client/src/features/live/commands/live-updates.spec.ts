@@ -31,7 +31,7 @@ const decodeFrameTag = Schema.decodeUnknownSync(
   ),
 );
 
-const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
+const socketPort = (sendReady = true, revision: number = 0) =>
   Effect.gen(function* () {
     let silent = false;
     let holdNextReply = false;
@@ -124,12 +124,7 @@ const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
       follow: (value) =>
         Queue.offer(followed, value).pipe(
           Effect.andThen(
-            Queue.offer(
-              notices,
-              revision === 'unreported'
-                ? { type: 'subscribed' }
-                : { type: 'subscribed', revision },
-            ),
+            Queue.offer(notices, { type: 'subscribed', revision }),
           ),
           Effect.asVoid,
         ),
@@ -297,7 +292,7 @@ const recordedSocket = Effect.fn(function* (
   serverScope: Scope.Scope,
   openings: Queue.Queue<Effect.Success<ReturnType<typeof socketPort>>>,
   sendReady: boolean = true,
-  revision: number | 'unreported' = 0,
+  revision: number = 0,
 ) {
   const opened = yield* socketPort(sendReady, revision).pipe(
     Effect.provideService(Scope.Scope, serverScope),
@@ -1092,7 +1087,7 @@ const readiness = Effect.fn(function* (
 });
 
 const firstConnection = Effect.fn(function* (
-  serverRevision: number | 'unreported',
+  serverRevision: number,
   readRevisions: readonly number[],
 ) {
   const { scope, serverScope, openings } = yield* reconnectionFixture;
@@ -1105,7 +1100,7 @@ const firstConnection = Effect.fn(function* (
 });
 
 const firstCatchUp = Effect.fn(function* (
-  serverRevision: number | 'unreported',
+  serverRevision: number,
   readRevisions: readonly number[],
 ) {
   const subject = yield* firstConnection(serverRevision, readRevisions);
@@ -1123,14 +1118,6 @@ it.effect(
         yield* firstCatchUp(5, []),
         yield* firstCatchUp(5, [5, 4]),
       ]).toEqual([false, false, true]);
-    }),
-);
-
-it.effect(
-  'a first connection to a server that reports no revision asks reads to catch up',
-  () =>
-    Effect.gen(function* () {
-      expect(yield* firstCatchUp('unreported', [5])).toBe(true);
     }),
 );
 

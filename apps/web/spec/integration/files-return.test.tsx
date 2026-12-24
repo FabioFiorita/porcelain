@@ -80,6 +80,8 @@ test('returning to a file tab restores its reading position without marking it r
       (await server.reviewedFiles()).marks.map((mark) => mark.path),
     )
     .toEqual([path]);
+  await expect.element(reviewed).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(reviewed).toBeEnabled();
 });
 
 test('reopening Files keeps its confirmed tree visible while folder reads refresh', async ({

@@ -177,3 +177,19 @@ it('describes a conflicted receipt without a message in words', () => {
     }).description,
   ).toBe('Some files conflict. Resolve them, then commit.');
 });
+
+it('says a push failed when Git tried it and was refused', () => {
+  expect(
+    networkNotice('push', {
+      projectId: '11111111-1111-4111-8111-111111111111',
+      worktreeId: '0123456789abcdef0123456789abcdef',
+      requestId: '22222222-2222-4222-8222-222222222222',
+      action: 'push',
+      state: 'rejected',
+      reason: 'GIT_REJECTED',
+      acceptedAt: '2026-11-01T00:00:00.000Z',
+      progress: [],
+      message: 'remote: This branch is protected',
+    }).title,
+  ).toBe('Push failed');
+});

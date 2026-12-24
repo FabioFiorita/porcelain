@@ -335,8 +335,7 @@ function ListStep({
         )}
         {view && open.length === 0 && (
           <p className="text-ui text-muted-foreground">
-            No draft comments. Add one from any diff line, file, step or diagram
-            node.
+            No draft comments. Add one from any diff line, file or step.
           </p>
         )}
         {open.map((comment) => (

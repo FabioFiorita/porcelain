@@ -46,5 +46,5 @@ export const gitLimits = {
     subjectBytes: 512,
     bodyBytes: 4096,
   },
-  actions: { maxCommitPaths: 2000, hookBytes: MEBIBYTE, maxNewFiles: 10_000 },
+  actions: { maxCommitPaths: 2000, maxNewFiles: 10_000 },
 };

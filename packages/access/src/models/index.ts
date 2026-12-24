@@ -1,5 +1,6 @@
 export type {
   AuthenticateDeviceInput,
+  AuthenticateDeviceResult,
   AuthenticatedDevice,
   StoredDevice,
   DesktopSession,

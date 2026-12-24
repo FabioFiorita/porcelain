@@ -13,12 +13,8 @@ import {
   networkInput,
   networkNotice,
 } from '../rules/network.ts';
+import { discardedLabel, type DiscardedItem } from '../rules/discarded.ts';
 import { restoreStash } from './restore-stash.ts';
-export type DiscardedItem = {
-  oid: string;
-  path: string;
-  kind: 'hunk' | 'rename';
-};
 
 export type GitMenuControls = {
   details: {
@@ -133,10 +129,7 @@ export const recoverNetworkAction = Effect.fn('GitMenu.recoverNetwork')(
 export const restoreDiscardedItem = Effect.fn('GitMenu.restoreDiscarded')(
   function* (menu: GitMenuControls, runner: Runner, item: DiscardedItem) {
     const { details, notify } = menu;
-    const label =
-      item.kind === 'rename'
-        ? `rename of ${item.path}`
-        : `hunk of ${item.path}`;
+    const label = discardedLabel(item);
     let looked = Option.getOrUndefined(AsyncResult.value(details.result));
     if (!looked || AsyncResult.isFailure(details.result)) {
       menu.enableDetails();
@@ -144,7 +137,7 @@ export const restoreDiscardedItem = Effect.fn('GitMenu.restoreDiscarded')(
     }
     yield* restoreStash(
       runner,
-      { stashOid: item.oid, restoreIndex: item.kind === 'rename' },
+      { stashOid: item.oid, restoreIndex: item.kind !== 'hunk' },
       expectationFor(looked, [item.path], undefined, true),
       notify,
       {
@@ -158,7 +151,7 @@ export const restoreDiscardedItem = Effect.fn('GitMenu.restoreDiscarded')(
       Effect.catch((error) =>
         Effect.sync(() =>
           menu.notify({
-            title: `Could not restore the discarded ${item.kind === 'rename' ? `rename of ${item.path}` : `hunk of ${item.path}`}`,
+            title: `Could not restore the discarded ${discardedLabel(item)}`,
             description: gitErrorMessage(error),
             type: 'error',
           }),

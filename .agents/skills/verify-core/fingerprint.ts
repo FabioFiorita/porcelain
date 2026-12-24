@@ -11,7 +11,6 @@ const serverInputs: BuildInputs = {
     'apps/server/src',
     'apps/server/spec/kit',
     'apps/server/spec/fakes',
-    'packages/storage/drizzle',
     'pnpm-lock.yaml',
   ],
   apps: ['apps/server'],

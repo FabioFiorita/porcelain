@@ -1,3 +1,4 @@
+import { discardedItems } from './discarded.ts';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   gitActionBlocker,
@@ -135,6 +136,18 @@ describe('primaryGitAction', () => {
         branch: { ...clean.branch, stashes: [stash] },
       }),
     ).toEqual({ kind: 'stash', label: 'Apply stash' });
+  });
+
+  it('leaves a discarded file out of the suggestion and lists it with the discarded changes', () => {
+    const discarded = {
+      oid: 'b'.repeat(40),
+      message: 'On main: Porcelain discarded src/old name.ts',
+    };
+    const branch = { ...clean.branch, stashes: [discarded] };
+    expect(primaryGitAction({ ...clean, branch }).kind).toBe('hint');
+    expect(discardedItems(branch)).toEqual([
+      { oid: discarded.oid, path: 'src/old name.ts', kind: 'file' },
+    ]);
   });
 
   it('suggests committing before applying a waiting stash', () => {

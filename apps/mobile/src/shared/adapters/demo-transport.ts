@@ -20,7 +20,6 @@ import {
 import {
   readChangesResponseSchema,
   readGitStatusResponseSchema,
-  readWorktreeSummaryResponseSchema,
   readChangeDiffsResponseSchema,
   listReviewedFilesResponseSchema,
   setReviewedFilesResponseSchema,
@@ -235,14 +234,6 @@ export function createDemoTransport(): Transport {
       }
       return json(listFilePreferencesResponseSchema, { preferences });
     }
-    if (path === `${worktree}/summary`)
-      return json(readWorktreeSummaryResponseSchema, {
-        environmentId: demoRemote.environmentId,
-        worktreeId: demoWorktreeId,
-        additions: 2,
-        deletions: 1,
-        binaryFiles: 0,
-      });
     if (path === `${worktree}/changes`)
       return json(readChangesResponseSchema, demoChanges);
     if (path === `${worktree}/git/status`)

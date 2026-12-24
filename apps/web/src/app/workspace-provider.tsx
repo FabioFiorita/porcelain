@@ -29,8 +29,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         ]
       : [],
   );
-  const reportUnauthorized = useSignOutWhenUnauthorized();
-  useLiveQueries(connection, reportUnauthorized);
+  const signOut = useSignOutWhenUnauthorized();
+  useLiveQueries(connection, signOut);
   useLocalConnectionNotice();
   return (
     <>

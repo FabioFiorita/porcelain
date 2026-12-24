@@ -127,21 +127,18 @@ const prepareDatabaseBackup = Effect.fn('Installer.prepareDatabaseBackup')(
               throw new Error(
                 'The backup database failed SQLite integrity validation.',
               );
-            const migrationTable = database.prepare(
-              "SELECT name FROM sqlite_schema WHERE type = 'table' AND name = ?",
-            );
-            const migrationQueries = {
-              porcelain_migrations:
-                'SELECT migration_id FROM porcelain_migrations LIMIT 1',
-              __drizzle_migrations:
-                'SELECT hash FROM __drizzle_migrations LIMIT 1',
-            };
-            if (
-              !Object.entries(migrationQueries).some(
-                ([table, query]) =>
-                  migrationTable.get(table) !== undefined &&
-                  database.prepare(query).get() !== undefined,
+            const ledger = database
+              .prepare(
+                "SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'porcelain_migrations'",
               )
+              .get();
+            if (
+              ledger === undefined ||
+              database
+                .prepare(
+                  'SELECT migration_id FROM porcelain_migrations LIMIT 1',
+                )
+                .get() === undefined
             )
               throw new Error(
                 'The backup database must contain at least one applied Porcelain migration.',
@@ -161,15 +158,6 @@ const prepareDatabaseBackup = Effect.fn('Installer.prepareDatabaseBackup')(
       ),
     );
   },
-);
-
-export const validateDatabaseBackup = Effect.fn(
-  'Installer.validateDatabaseBackup',
-)((dataDirectory: string, backup: string) =>
-  prepareDatabaseBackup(dataDirectory, backup).pipe(
-    Effect.asVoid,
-    Effect.scoped,
-  ),
 );
 
 export const restoreDatabase = Effect.fn('Installer.restoreDatabase')(

@@ -55,3 +55,4 @@ Automated coverage: `access-restore-outage.e2e.ts`, `local-connection.spec.ts`.
 
 - Restore pass-through and dispatch `online`; headless pages may receive no focus/visibility event. Reloading would prove a different path.
 - “Could not reach Porcelain to restore this browser session.” is expected during outage.
+- One 401 on a request does not sign the browser out: the page asks `GET /api/session` first and stays when that answers 200.

@@ -2,6 +2,7 @@ import type {
   ReadGitStatusResponse,
   ReadChangesResponse,
 } from '@porcelain/contracts/changes';
+import { sharedStashes } from './discarded.ts';
 import type { GitAction } from './git-action.ts';
 type Status = ReadGitStatusResponse;
 type Change = ReadChangesResponse['changes'][number]['comparisons'][number];
@@ -141,8 +142,6 @@ export function gitActionBlocker(
     case 'pull':
       if (branch?.upstream === null || branch?.upstream === undefined)
         return 'No upstream branch to pull from.';
-      if (status.changes.length)
-        return 'Commit or stash local changes before pulling.';
       if (branch?.name === null)
         return 'Detached HEAD: check out a branch before pulling.';
       return null;
@@ -252,7 +251,7 @@ export function primaryGitAction(status: GitActionStatus): PrimaryGitAction {
       label: 'Pull',
     };
   if (branch.ahead > 0) return { kind: 'run', action: 'push', label: 'Push' };
-  if ((branch.stashes?.length ?? 0) > 0)
+  if (sharedStashes(branch.stashes).length > 0)
     return { kind: 'stash', label: 'Apply stash' };
   return {
     kind: 'hint',
