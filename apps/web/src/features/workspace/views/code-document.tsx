@@ -300,7 +300,7 @@ function CodeSurface({
   const followScroll = (view: ScrolledView) => {
     const top = view.getScrollTop();
     const atEnd = top + view.getHeight() >= view.getScrollHeight() - 1;
-    if (awaited !== undefined || atEnd) return;
+    if (awaited !== undefined || cursor || atEnd) return;
     const line = top + FOLLOW_SLACK;
     let inView: string | undefined;
     for (const item of view.getRenderedItems()) {
@@ -362,6 +362,7 @@ function CodeSurface({
     const step = stepLine(entry, range, { by, extend });
     if (!step) return;
     const lines = { id: entry.id, range: step.range };
+    setFocusedId(entry.id);
     folds.setCollapsed([entry.id], false);
     setSelection(lines);
     setCursor(lines);
@@ -375,6 +376,7 @@ function CodeSurface({
     });
   };
   const keepView = () => {
+    if (cursor) setCursor(null);
     if (awaited !== undefined) awaitJump(undefined);
   };
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
