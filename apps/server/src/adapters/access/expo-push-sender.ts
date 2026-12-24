@@ -1,10 +1,9 @@
 import { Duration, Effect, Layer, Schedule, Schema } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
+import { WALKTHROUGHS_CHANNEL } from '@porcelain/contracts/access';
 import { PushSender } from '../../ports/push-sender.ts';
 
 const EXPO_PUSH_ADDRESS = 'https://exp.host/--/api/v2/push/send';
-// The Android app makes this channel: apps/mobile/src/features/notifications/adapters/push-platform.android.ts.
-const ANDROID_CHANNEL = 'walkthroughs';
 const ANSWER_WITHIN = Duration.seconds(10);
 const RETRIES = 2;
 const FIRST_RETRY_AFTER = Duration.seconds(5);
@@ -33,7 +32,7 @@ export const expoPushSenderLayer = Layer.effect(
               to,
               sound: 'default',
               priority: 'high',
-              channelId: ANDROID_CHANNEL,
+              channelId: WALKTHROUGHS_CHANNEL,
               ...message,
             })),
           ),

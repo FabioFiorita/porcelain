@@ -86,6 +86,8 @@ export GOOGLE_SERVICES_JSON="$PWD/.eas/.env/GOOGLE_SERVICES_JSON"
 
 Without the file the app builds and runs, and Settings → General says that this copy can't send notifications. Set the variable, or leave it out, for Metro as well as for the build, because the app reads it from its configuration.
 
+Firebase would register every phone with Google when the app first opens. `app.config.ts` switches that off, so nothing is sent before the person turns the switch on. Android answers the same before the permission was ever asked and after one refusal, and versions before 13 never ask; the app treats the phone as asked once its Walkthroughs channel exists, which it creates when the switch is first turned on.
+
 The emulator receives real notifications when its image includes Google Play services.
 
 ## Commands
