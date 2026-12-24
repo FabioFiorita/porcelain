@@ -197,6 +197,7 @@ export function Item({
   ) : (
     <View
       testID={testID}
+      collapsable={false}
       className={inner}
       onLayout={onLayout}
       {...(accessibilityLabel || accessibilityActions
@@ -212,7 +213,7 @@ export function Item({
     </View>
   );
   return action ? (
-    <View className={frame}>
+    <View collapsable={false} className={frame}>
       {row}
       {action}
     </View>
