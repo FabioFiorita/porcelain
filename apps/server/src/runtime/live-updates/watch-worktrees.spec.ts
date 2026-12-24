@@ -439,7 +439,7 @@ describe('WatchWorktrees', () => {
     'advances the live revision when it starts watching, and not when a client names what it already watches',
     () =>
       Effect.gen(function* () {
-        const { open, revision } = yield* subject();
+        const { open, revision, watcher } = yield* subject();
         const first = yield* open();
         const second = yield* open();
         yield* first.replace({ projects: [], worktrees: [wish('one')] });
@@ -452,9 +452,16 @@ describe('WatchWorktrees', () => {
         expect(yield* revision()).toBe(started);
         yield* second.replace({
           projects: [PROJECT],
+          worktrees: [{ ...wish('one'), paths: ['src/covered.ts'] }],
+        });
+        expect(yield* revision()).toBe(started);
+        watcher.answerFollows('one', 'grown');
+        yield* second.replace({
+          projects: [PROJECT],
           worktrees: [{ ...wish('one'), paths: ['node_modules/pkg'] }],
         });
         expect(yield* revision()).toBe(started + 1);
+        watcher.answerFollows('one', 'unchanged');
         yield* second.replace({
           projects: [PROJECT],
           worktrees: [{ ...wish('one'), paths: ['node_modules/pkg'] }],
@@ -523,6 +530,16 @@ describe('WatchWorktrees', () => {
     }),
   );
 
+  it.effect('stops at once for a worktree Porcelain no longer lists', () =>
+    Effect.gen(function* () {
+      const { open, watcher } = yield* subject();
+      const demand = yield* open();
+      yield* demand.replace({ projects: [], worktrees: [wish('one')] });
+      watcher.unlist('one');
+      yield* demand.replace({ projects: [PROJECT], worktrees: [] });
+      expect(watcher.watched().worktrees).toEqual([]);
+    }),
+  );
   it.effect('stops lingering watches when it closes', () =>
     Effect.gen(function* () {
       const { open, watches, watcher } = yield* subject();
