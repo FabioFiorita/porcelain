@@ -64,6 +64,7 @@ it('reads and rewrites a browser record, dropping unknown fields and repairing o
     whitespace: 'hide',
     documentsDefault: 'source',
     projectOrder: ['local/one'],
+    notifyWalkthroughReady: true,
   } as const;
   const result = await Effect.runPromise(
     Effect.gen(function* () {

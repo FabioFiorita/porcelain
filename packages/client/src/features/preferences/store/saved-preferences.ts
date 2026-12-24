@@ -11,6 +11,7 @@ const fields = Schema.Struct({
   whitespace: Schema.Literals(['show', 'hide']),
   documentsDefault: Schema.Literals(['rendered', 'source']),
   projectOrder: Schema.Array(Schema.String),
+  notifyWalkthroughReady: Schema.Boolean,
 });
 export type Preferences = typeof fields.Type;
 export type PreferenceChange = Partial<Preferences>;
@@ -22,6 +23,7 @@ export const defaultPreferences: Preferences = {
   whitespace: 'show',
   documentsDefault: 'rendered',
   projectOrder: [],
+  notifyWalkthroughReady: false,
 };
 function savedField<S extends Schema.ConstraintDecoder<unknown>>(
   schema: S,
@@ -81,6 +83,11 @@ export const preferencesSchema = Schema.Unknown.pipe(
             field.projectOrder,
             saved.projectOrder,
             fallback.projectOrder,
+          ),
+          notifyWalkthroughReady: savedField(
+            field.notifyWalkthroughReady,
+            saved.notifyWalkthroughReady,
+            fallback.notifyWalkthroughReady,
           ),
         };
       },

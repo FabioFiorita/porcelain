@@ -1,3 +1,4 @@
+import { PushSender } from '../ports/push-sender.ts';
 import { DeviceConnectionStore } from '../ports/device-connection-store.ts';
 import { ReadEnvironmentUseCaseOptions } from '../ports/read-environment-use-case-options.ts';
 import { Logger } from '../ports/logger.ts';
@@ -43,6 +44,8 @@ import { ReadSessionUseCase } from '../use-cases/access/read-session.ts';
 import { ReadOwnerStatusUseCase } from '../use-cases/access/read-owner-status.ts';
 import { RedeemPairingUseCase } from '../use-cases/access/redeem-pairing.ts';
 import { RevokeAccessUseCase } from '../use-cases/access/revoke-access.ts';
+import { NotifyWalkthroughReadyUseCase } from '../use-cases/access/notify-walkthrough-ready.ts';
+import { SetNotificationsUseCase } from '../use-cases/access/set-notifications.ts';
 import { SetDeviceTrustUseCase } from '../use-cases/access/set-device-trust.ts';
 import {
   type ComposeContext,
@@ -71,6 +74,7 @@ export function composeAccess(
       protocol: context.settings.limits.access.environment.protocol,
     }),
     Layer.succeed(DeviceConnectionStore, dependencies.deviceConnections),
+    Layer.succeed(PushSender, dependencies.pushSender),
   );
   const native = accessServicesLayer(context, dependencies).pipe(
     Layer.provideMerge(ports),
@@ -103,6 +107,8 @@ export function composeAccess(
     RedeemPairingUseCase.layer,
     RevokeAccessUseCase.layer,
     SetDeviceTrustUseCase.layer,
+    SetNotificationsUseCase.layer,
+    NotifyWalkthroughReadyUseCase.layer,
     SetWaysInPermissionUseCase.layer,
     SetManagementPermissionUseCase.layer,
     AuthorizeSharingUseCase.layer,
@@ -145,6 +151,8 @@ export function composeAccess(
         redeemPairing: yield* RedeemPairingUseCase,
         revokeAccess: yield* RevokeAccessUseCase,
         setDeviceTrust: yield* SetDeviceTrustUseCase,
+        setNotifications: yield* SetNotificationsUseCase,
+        notifyWalkthroughReady: yield* NotifyWalkthroughReadyUseCase,
         setWaysInPermission: yield* SetWaysInPermissionUseCase,
         setManagementPermission: yield* SetManagementPermissionUseCase,
         authorizeSharing: yield* AuthorizeSharingUseCase,

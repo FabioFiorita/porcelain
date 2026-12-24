@@ -33,6 +33,7 @@ import {
 } from '@porcelain/walkthroughs/services';
 import { walkthroughDraft } from '../../../spec/kit/walkthrough-fixture.ts';
 import { AnnounceWalkthroughUseCasePort } from '../../ports/announce-walkthrough-use-case-port.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../../ports/notify-walkthrough-ready-use-case-port.ts';
 import { CheckWorktreeUseCasePort } from '../../ports/check-worktree-use-case-port.ts';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 import { LaneOptions } from '../../ports/lane-options.ts';
@@ -234,6 +235,9 @@ it.each(['start', 'ask', 'retry'] as const)(
           }),
           Layer.succeed(WorktreeConsistencyProbe, consistency),
           Layer.succeed(AnnounceWalkthroughUseCasePort, {
+            execute: () => Effect.void,
+          }),
+          Layer.succeed(NotifyWalkthroughReadyUseCasePort, {
             execute: () => Effect.void,
           }),
           delayedStore,

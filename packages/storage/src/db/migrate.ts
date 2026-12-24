@@ -222,6 +222,10 @@ export const nativeMigrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE walkthrough_runs ADD COLUMN opened INTEGER NOT NULL DEFAULT 0 CHECK(opened IN (0, 1))`;
     yield* sql`UPDATE walkthrough_runs SET opened = 1 WHERE status IN ('ready', 'failed')`;
   }),
+  '026_device_push_token': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE devices ADD push_token TEXT`;
+  }),
 });
 
 function assertMigrationHistory(

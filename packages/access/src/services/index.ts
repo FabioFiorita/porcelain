@@ -22,6 +22,9 @@ export { PlanServiceUpdateCheckService } from './plan-service-update-check-servi
 export { AuthenticateDesktopSessionService } from './authenticate-desktop-session-service.ts';
 export { IssueLiveTicketService } from './issue-live-ticket-service.ts';
 export { RedeemLiveTicketService } from './redeem-live-ticket-service.ts';
+export { SetPushTokenService } from './set-push-token-service.ts';
+export { ListPushTokensService } from './list-push-tokens-service.ts';
+export { ForgetPushTokensService } from './forget-push-tokens-service.ts';
 export { SetDeviceTrustService } from './set-device-trust-service.ts';
 export { AuthorizeServiceUpdateService } from './authorize-service-update-service.ts';
 export { AuthorizeWaysInService } from './authorize-ways-in-service.ts';

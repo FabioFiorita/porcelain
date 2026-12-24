@@ -20,6 +20,7 @@ import {
   WalkthroughQueue,
 } from '../ports/walkthrough-queue.ts';
 import { WalkthroughAnswerQueue } from '../ports/walkthrough-answer-queue.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
 
 const WRITTEN_AT_ONCE = 3;
@@ -42,6 +43,7 @@ export class WalkthroughWorkflow extends Context.Service<
       const begin = yield* BeginWalkthroughService;
       const answers = yield* AnswerWalkthroughMessageService;
       const events = yield* AnnounceWalkthroughUseCasePort;
+      const phones = yield* NotifyWalkthroughReadyUseCasePort;
       const scope = yield* Scope.make();
       const stop = Effect.fn('WalkthroughWorkflow.stop')(() =>
         Scope.close(scope, Exit.void),
@@ -62,7 +64,7 @@ export class WalkthroughWorkflow extends Context.Service<
                   const job = yield* store.readJob(id);
                   if (job === undefined || !(yield* begin.execute(id))) return;
                   yield* events.execute({ worktreeId });
-                  yield* writer
+                  const written = yield* writer
                     .execute(job, (activity) =>
                       events.execute({
                         worktreeId,
@@ -70,6 +72,10 @@ export class WalkthroughWorkflow extends Context.Service<
                       }),
                     )
                     .pipe(Effect.ensuring(events.execute({ worktreeId })));
+                  if (written.state.status === 'ready')
+                    yield* phones
+                      .execute({ run: written })
+                      .pipe(Effect.forkIn(scope));
                 }),
               ),
             { deadlineMs: PLACE_AND_WRITING_MS },

@@ -47,6 +47,7 @@ import { type SetEnvironmentIconUseCase } from '../../../use-cases/access/set-en
 import { type ReadReviewGitSettingsUseCase } from '../../../use-cases/access/read-review-git-settings.ts';
 import { type SaveReviewGitSettingsUseCase } from '../../../use-cases/access/save-review-git-settings.ts';
 import { type RevokeAccessUseCase } from '../../../use-cases/access/revoke-access.ts';
+import { type SetNotificationsUseCase } from '../../../use-cases/access/set-notifications.ts';
 import { type SetDeviceTrustUseCase } from '../../../use-cases/access/set-device-trust.ts';
 import { type SetRemoteAccessUseCase } from '../../../use-cases/access/set-remote-access.ts';
 import { type SetManagementPermissionUseCase } from '../../../use-cases/access/set-management-permission.ts';
@@ -60,6 +61,10 @@ type AccessUseCases = {
   >;
   issueLiveTicket: Pick<
     Context.Service.Shape<typeof IssueLiveTicketUseCase>,
+    'execute'
+  >;
+  setNotifications: Pick<
+    Context.Service.Shape<typeof SetNotificationsUseCase>,
     'execute'
   >;
   issuePairing: Pick<
@@ -365,6 +370,11 @@ export function accessRoutes(
             const { route } = yield* RequestConnection;
             return yield* useCases.issueLiveTicket.execute({ viewer, route });
           }),
+        )
+        .handle('setNotifications', ({ payload }) =>
+          Effect.flatMap(RequestCaller, (viewer) =>
+            useCases.setNotifications.execute({ ...payload, viewer }),
+          ),
         ),
   );
   const updatesHandlers = HttpApiBuilder.group(
