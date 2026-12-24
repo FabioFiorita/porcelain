@@ -82,9 +82,11 @@ export const walkthroughWriterSettingsSchema = Schema.Struct({
   writer: writerSchema,
   models: Schema.Array(walkthroughModelSchema),
   profiles: Schema.optional(Schema.Array(writerProfileSchema)),
-  availability: Schema.optional(
-    Schema.Literals(['ready', 'missing-model', 'unsupported-effort']),
-  ),
+  availability: Schema.Literals([
+    'ready',
+    'missing-model',
+    'unsupported-effort',
+  ]),
 });
 export type WalkthroughWriterSettings =
   typeof walkthroughWriterSettingsSchema.Type;

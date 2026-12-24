@@ -157,26 +157,6 @@ test('closed tabs come back in place, and Close others comes back in one step', 
   ).toBeDisabled();
 });
 
-for (const entry of ['handoff', 'walkthrough']) {
-  test(`an old ${entry} link lands on the one Walkthrough tab`, async ({
-    pairedPage: page,
-    app,
-  }) => {
-    await app.open(`${app.address().path}?entry=${entry}`);
-    const tabs = page.getByRole('tablist', {
-      name: 'Open documents',
-      exact: true,
-    });
-    await expect(tabs.getByRole('tab')).toHaveText(['Walkthrough']);
-    await expect(
-      tabs.getByRole('tab', { name: 'Walkthrough', exact: true }),
-    ).toHaveAttribute('aria-selected', 'true');
-    await expect
-      .poll(() => new URLSearchParams(app.address().query).get('entry'))
-      .toBe('review');
-  });
-}
-
 test('a branch diff identifies its comparison beside the source tab', async ({
   pairedPage: page,
   app,

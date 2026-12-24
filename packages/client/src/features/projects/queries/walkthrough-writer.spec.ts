@@ -24,6 +24,7 @@ it('sends one settings request when a reload renders the Review several times be
           effort: 'high',
         },
         models: [],
+        availability: 'missing-model',
       }),
     );
   });
@@ -46,7 +47,9 @@ it('refreshes the inherited writer when this computer publishes an inventory cha
   let reads = 0;
   const subject = create(() => {
     reads++;
-    return Promise.resolve(Response.json({ writer, models: [] }));
+    return Promise.resolve(
+      Response.json({ writer, models: [], availability: 'missing-model' }),
+    );
   });
   const atom = readWalkthroughWriterSettings(subject.connection);
   const stop = subject.registry.mount(atom);

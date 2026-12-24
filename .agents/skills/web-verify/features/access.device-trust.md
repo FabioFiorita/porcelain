@@ -6,7 +6,7 @@ On Settings → Computers → This computer → Pair a device the owner lets a p
 
 - Workspace → `Toggle Sidebar` (phone width) → `Settings` (navigator footer) → `Computers` → `Open This computer: <name>` → the switch "<device> can update Porcelain" in the device's row.
 - Keyboard: `Alt+Shift+S` on the workspace (focus outside a text field) opens Settings, then `Computers` → `Open This computer: <name>`.
-- Route: `/settings/devices` (both shells; administration is host-gated).
+- Route: `/settings/computers/this-computer` (both shells; administration is host-gated).
 - For a new device: `Computers` → `Open This computer: <name>` → Ways in → turn on a way in → `Computers` → `Open This computer: <name>` → "Device name" → switch "The paired device can update Porcelain" → `Create pairing link`.
 
 ## Driving it with browser
@@ -27,10 +27,10 @@ None on disk. The default server has two paired devices: "Development setup" (th
    Expect: URL ends `/settings/computers/this-computer`; list "Paired devices and links" with listitems "Development setup" and "Verification browser"; switch "Development setup can update Porcelain" not checked.
 4. Click switch named `Development setup can update Porcelain`
    Expect: switch "Development setup can update Porcelain" checked.
-5. Navigate to `/settings/devices`
+5. Navigate to `/settings/computers/this-computer`
    Expect: after the reload, switch "Development setup can update Porcelain" is still checked (the server kept it).
 6. Click switch named `Development setup can update Porcelain`
-   Expect: the switch is not checked; Navigate to `/settings/devices` shows it still not checked.
+   Expect: the switch is not checked; Navigate to `/settings/computers/this-computer` shows it still not checked.
 7. Fill textbox `Device name` with 'Release laptop'
    Expect: button "Create pairing link" enabled.
 8. Inspect switch named `The paired device can update Porcelain` (on by default)

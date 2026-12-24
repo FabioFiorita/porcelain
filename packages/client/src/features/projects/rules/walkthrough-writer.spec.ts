@@ -59,15 +59,6 @@ it('uses the server decision even when the displayed catalog lists the saved eff
   });
 });
 
-it('keeps a legacy settings response usable without inferring the writer status', () => {
-  expect(
-    walkthroughWriterStatus({
-      writer: settings.writer,
-      models: settings.models,
-    }).block,
-  ).toBeUndefined();
-});
-
 it('shows the effort reason once when the run already reported it', () => {
   const check = {
     failed: false,

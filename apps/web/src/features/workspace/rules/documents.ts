@@ -26,12 +26,6 @@ export type DocumentRef =
   | { kind: 'timeline'; path: string };
 
 export const REVIEW: DocumentRef = { kind: 'review' };
-const REVIEW_LINKS = [
-  'review',
-  'handoff',
-  'walkthrough',
-  'walkthrough-changes',
-];
 export const ALL_CHANGES: DocumentRef = { kind: 'all-changes' };
 export const CODE_CHANGES: DocumentRef = { kind: 'code' };
 export const SUPPORTING_FILES: DocumentRef = { kind: 'supporting' };
@@ -99,10 +93,10 @@ export function entryKey(ref: DocumentRef): string {
 
 export function parseEntry(entry: string | undefined): DocumentRef | null {
   if (entry === null || entry === undefined || entry === '') return null;
-  if (REVIEW_LINKS.includes(entry)) return REVIEW;
+  if (entry === 'review') return REVIEW;
   if (entry === 'all-changes') return ALL_CHANGES;
   if (entry === 'code') return CODE_CHANGES;
-  if (entry === 'supporting' || entry === 'specs') return SUPPORTING_FILES;
+  if (entry === 'supporting') return SUPPORTING_FILES;
   if (entry === 'branch') return BRANCH;
   if (entry === 'branch-code') return BRANCH_CODE;
   if (entry === 'graph') return GRAPH;
