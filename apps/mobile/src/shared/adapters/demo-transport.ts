@@ -19,6 +19,7 @@ import {
 } from '@porcelain/contracts/files';
 import {
   readChangesResponseSchema,
+  readChangeCountsResponseSchema,
   readGitStatusResponseSchema,
   readChangeDiffsResponseSchema,
   listReviewedFilesResponseSchema,
@@ -236,6 +237,16 @@ export function createDemoTransport(): Transport {
     }
     if (path === `${worktree}/changes`)
       return json(readChangesResponseSchema, demoChanges);
+    if (path === '/api/change-counts')
+      return json(readChangeCountsResponseSchema, {
+        environmentId: demoRemote.environmentId,
+        counts: [
+          {
+            worktreeId: demoWorktreeId,
+            changedFiles: demoChanges.changes.length,
+          },
+        ],
+      });
     if (path === `${worktree}/git/status`)
       return json(readGitStatusResponseSchema, {
         ...demoChanges,

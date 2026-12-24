@@ -5,6 +5,7 @@ export const TEXT_BYTES = MEBIBYTE;
 export const COMMIT_MESSAGE_BYTES = 16 * KIBIBYTE;
 export const COMMIT_GROUPS = 20;
 export const CHANGED_PATHS = 2000;
+export const CHANGE_COUNTS_PER_REQUEST = 32;
 export const REVIEWED_FILE_MARKS = 2000;
 export const DIRECTORY_ENTRIES = 2000;
 export const PATH_LENGTH = 4096;
