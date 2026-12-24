@@ -47,15 +47,22 @@ const signedOut =
   /not logged in|not signed in|sign in again|please (?:re-?)?run .*login|authentication_error|oauth|token.*expired|unauthorized/i;
 
 const LIMIT =
-  /^.*(?:hit your .*limit|usage limit|spending limit|quota exceeded|rate limit).*$/im;
+  /^.*(?:(?:hit|reached) your .*limit|(?:usage|spend|spending|rate) limit|out of (?:extra )?usage|requires usage credits|credit balance is too low|quota exceeded).*$/im;
 const MAX_LIMIT_LENGTH = 300;
 
 const temporaryFailure = (provider: 'codex' | 'claude', detail: string) => {
   const name = provider === 'codex' ? 'Codex' : 'Claude';
-  const limit = LIMIT.exec(detail)?.[0].trim();
+  const line = LIMIT.exec(detail)?.[0].trim();
+  const limit =
+    line === undefined || !line.includes('{')
+      ? line
+      : /"message":\s*"([^"\\]+)"/.exec(line)?.[1];
   if (limit !== undefined && limit.length <= MAX_LIMIT_LENGTH)
     return failure('unavailable', limit);
-  if (/rate_limit|too many requests|insufficient_quota/i.test(detail))
+  if (
+    line !== undefined ||
+    /rate_limit|too many requests|insufficient_quota/i.test(detail)
+  )
     return failure(
       'unavailable',
       `${name} reached a limit on your account. Try again later.`,
@@ -90,7 +97,10 @@ export const classifyProviderFailure = (
     turn.stopped,
   ),
 ) => {
-  if (/invalid_request_error|invalid_json_schema|invalid schema/i.test(detail))
+  if (
+    !LIMIT.test(detail) &&
+    /invalid_request_error|invalid_json_schema|invalid schema/i.test(detail)
+  )
     return providerFailure(turn.provider, detail, turn.stopped);
   if (signedOut.test(detail))
     return failure(

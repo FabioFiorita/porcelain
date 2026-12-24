@@ -758,7 +758,17 @@ it('keeps what the person told Claude never to read', async ({
     `${recordCalls} console.log(JSON.stringify({type:'result',result:'Done.'}));`,
     onTestFinished,
   );
-  await mkdir(join(test.folder, '.claude'));
+  const main = join(test.folder, 'main');
+  for (const folder of [test.folder, main])
+    await mkdir(join(folder, '.claude'), { recursive: true });
+  await writeFile(
+    join(test.folder, '.git'),
+    `gitdir: ${main}/.git/worktrees/linked\n`,
+  );
+  await writeFile(
+    join(main, '.claude/settings.local.json'),
+    JSON.stringify({ permissions: { deny: ['Read(/private/**)'] } }),
+  );
   await writeFile(
     join(test.folder, '.claude/settings.json'),
     JSON.stringify({
@@ -778,7 +788,11 @@ it('keeps what the person told Claude never to read', async ({
   expect(settings).toMatchObject({ disableAllHooks: true });
   expect(settings).toHaveProperty(
     'permissions.deny',
-    expect.arrayContaining(['Read(./.env)', `Read(/${homedir()}/keys/**)`]),
+    expect.arrayContaining([
+      'Read(./.env)',
+      `Read(/${homedir()}/keys/**)`,
+      `Read(/${test.folder}/private/**)`,
+    ]),
   );
 });
 

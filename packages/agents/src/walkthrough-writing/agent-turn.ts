@@ -261,10 +261,10 @@ export const agentTurns = (options: {
       const answerPath = join(turn.folder, `answer-${turn.label}.json`);
       const args: string[] = [];
       if (turn.provider === 'claude') {
-        const deny = yield* claudeDenyRules(fs, [
-          env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
-          join(turn.worktreePath, '.claude'),
-        ]);
+        const deny = yield* claudeDenyRules(fs, {
+          config: env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
+          worktree: turn.worktreePath,
+        });
         args.push(
           '-p',
           '--safe-mode',
