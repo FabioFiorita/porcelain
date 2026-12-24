@@ -29,12 +29,13 @@ export function StepCall({
   const label = attentionLabel(attention);
   return (
     <Card variant="warning" gap={2} padding={4} accessibilityLabel={label}>
-      <Text variant="caption" weight="medium" tone="warn">
-        {label}
-      </Text>
       {decision ? (
         <RichText text={decision.question} variant="headline" />
-      ) : null}
+      ) : (
+        <Text variant="caption" weight="medium" tone="warn">
+          {label}
+        </Text>
+      )}
       <RichText text={note} variant="secondary" />
       {decision ? <Choices {...target} decision={decision} /> : null}
     </Card>

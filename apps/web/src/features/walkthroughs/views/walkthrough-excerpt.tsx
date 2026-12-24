@@ -89,7 +89,7 @@ function LineNote({ note }: { note: Excerpt['notes'][number] }) {
   return (
     <div
       role="note"
-      className="max-w-reading rounded-r-md border-l-2 border-brand bg-brand-soft/50 px-3 py-2 font-sans text-ui whitespace-normal"
+      className="max-w-reading rounded-md bg-brand-soft px-3 py-2 font-sans text-ui whitespace-normal"
     >
       <p className="font-semibold text-foreground">
         <RichText text={note.title} />
@@ -230,8 +230,11 @@ export function WalkthroughExcerpt(props: ExcerptProps) {
             text={excerpt.path.split('/').slice(0, -1).join('/')}
           />
           <span className="shrink-0 text-muted-foreground tabular-nums">
-            {[excerptLines(excerpt), continues].filter(Boolean).join(' · ')}
+            {excerptLines(excerpt)}
           </span>
+          {continues && (
+            <span className="shrink-0 text-muted-foreground">{continues}</span>
+          )}
           <Button
             size="sm"
             variant="ghost-muted"

@@ -42,8 +42,8 @@ export function StepFiles({
   );
   if (groups.length === 0) return null;
   return (
-    <section aria-label="Also in this step" className="flex flex-col gap-4">
-      <h3 className="text-card-title font-semibold">Also in this step</h3>
+    <section aria-label="Other files" className="flex flex-col gap-4">
+      <h3 className="text-card-title font-semibold">Other files</h3>
       {groups.map(({ note, paths }, index) => (
         <div key={index} className="flex min-w-0 flex-col gap-2">
           {note && (

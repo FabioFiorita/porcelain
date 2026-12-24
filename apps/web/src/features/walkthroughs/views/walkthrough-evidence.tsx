@@ -106,7 +106,7 @@ function Enlarged({
         <DialogTitle>
           {shown && (
             <>
-              {shown.label} · <RichText text={shown.shows} />
+              {shown.label}: <RichText text={shown.shows} />
             </>
           )}
         </DialogTitle>

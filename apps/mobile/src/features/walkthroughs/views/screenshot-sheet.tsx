@@ -67,10 +67,7 @@ function ScreenshotReader({
     <Box className="flex-1" paddingX={4} paddingBottom={8} gap={3}>
       <Box className="flex-row items-center" gap={2}>
         <Box className="min-w-0 flex-1">
-          <RichText
-            text={`${item.label} · ${item.shows}`}
-            variant="secondary"
-          />
+          <RichText text={`${item.label}: ${item.shows}`} variant="secondary" />
         </Box>
         {items.length > 1 ? (
           <Box className="flex-row items-center" gap={1}>

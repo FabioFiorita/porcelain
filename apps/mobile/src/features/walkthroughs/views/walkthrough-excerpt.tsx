@@ -61,7 +61,7 @@ function Segment({
       {segment.notes.map((note, index) => (
         <Box
           key={index}
-          className="border-l-2 border-brand bg-brand-soft/50"
+          className="mx-2 my-1 rounded-md bg-brand-soft"
           paddingX={4}
           paddingY={2}
         >

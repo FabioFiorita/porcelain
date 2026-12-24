@@ -1,5 +1,6 @@
 import { CheckIcon } from 'lucide-react';
 import {
+  attentionLabel,
   callState,
   plainText,
   stepFilesLabel,
@@ -37,7 +38,7 @@ function StepFlag({
         state === 'decided' ? 'text-muted-foreground' : 'text-warn',
       )}
     >
-      {state ? CALL_TEXT[state] : 'Look closely'}
+      {state ? CALL_TEXT[state] : attentionLabel(attention)}
     </span>
   );
 }

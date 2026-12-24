@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import {
   ArrowDownIcon,
-  ArrowRightIcon,
   ArrowUpIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -267,11 +266,6 @@ export function WalkthroughGuide({
                 }}
               >
                 {files.left > 0 ? reviewFilesLabel(files.left) : 'Continue'}
-                {next ? (
-                  <ArrowRightIcon data-icon="inline-end" />
-                ) : (
-                  <CheckIcon data-icon="inline-end" />
-                )}
               </Button>
             </footer>
           )}

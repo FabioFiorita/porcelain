@@ -4,7 +4,6 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip';
-import { ArrowUpIcon } from 'lucide-react';
 import {
   askedText,
   developerTurns,
@@ -241,7 +240,6 @@ function Composer({
                   onClick={send}
                 >
                   Ask
-                  <ArrowUpIcon />
                 </InputGroupButton>
               }
             />

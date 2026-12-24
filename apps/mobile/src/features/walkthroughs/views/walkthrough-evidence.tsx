@@ -87,7 +87,7 @@ export function StepPictures({
           }
           caption={
             <RichText
-              text={`${picture.label} · ${picture.shows}`}
+              text={`${picture.label}: ${picture.shows}`}
               variant="caption"
               tone="muted"
               lines={3}

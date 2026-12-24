@@ -121,7 +121,7 @@ test('pictures open at full size and step through in order', async ({
   await expect
     .element(
       enlarged.getByRole('heading', {
-        name: 'After · Results with “3 notes found”',
+        name: 'After: Results with “3 notes found”',
         exact: true,
       }),
     )
@@ -132,7 +132,7 @@ test('pictures open at full size and step through in order', async ({
   await expect
     .element(
       enlarged.getByRole('heading', {
-        name: 'Before · Results without a count',
+        name: 'Before: Results without a count',
         exact: true,
       }),
     )

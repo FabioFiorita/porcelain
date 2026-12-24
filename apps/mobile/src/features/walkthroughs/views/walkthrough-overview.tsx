@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   callDecision,
+  attentionLabel,
   callState,
   plainText,
   stepFilesLabel,
@@ -65,7 +66,8 @@ function StepRow({
 }) {
   const { attention } = stop;
   const call = attention?.decision && callState(attention.decision, recorded);
-  const flag = attention && (call ? CALL_TEXT[call] : 'Look closely');
+  const flag =
+    attention && (call ? CALL_TEXT[call] : attentionLabel(attention));
   const files = stepFilesLabel(stopPaths(stop).length);
   const title = plainText(stop.title);
   return (

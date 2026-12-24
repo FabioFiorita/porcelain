@@ -1,4 +1,4 @@
-import { CheckIcon, CircleAlertIcon, EyeIcon } from 'lucide-react';
+import { CheckIcon, CircleAlertIcon } from 'lucide-react';
 import {
   DECIDING,
   NEEDS_A_COMMIT,
@@ -22,15 +22,12 @@ export function StepWarning(attention: StepAttention) {
   return (
     <p
       role="note"
-      className="flex max-w-reading items-start gap-2 rounded-lg border border-warn-border bg-warn-soft px-3 py-2 text-ui text-pretty text-foreground-2"
+      className="max-w-reading rounded-lg border border-warn-border bg-warn-soft px-3 py-2 text-ui text-pretty text-foreground-2"
     >
-      <EyeIcon aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warn" />
-      <span className="min-w-0">
-        <span className="font-medium text-warn">
-          {attentionLabel(attention)}:
-        </span>{' '}
-        <RichText text={attention.note} />
-      </span>
+      <span className="font-medium text-warn">
+        {attentionLabel(attention)}:
+      </span>{' '}
+      <RichText text={attention.note} />
     </p>
   );
 }
@@ -48,10 +45,6 @@ export function StepCall({
       aria-label={label}
       className="flex max-w-reading flex-col gap-2 rounded-lg border border-warn-border bg-warn-soft px-4 py-3 outline-none"
     >
-      <p className="flex items-center gap-1.5 text-caption font-medium text-warn">
-        <EyeIcon aria-hidden className="size-3.5" />
-        {label}
-      </p>
       <h3 className="text-card-title font-semibold text-pretty">
         <RichText text={decision.question} />
       </h3>
@@ -81,9 +74,9 @@ function Choices({
   return (
     <div className="flex flex-col gap-2">
       {decision.options.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-md border bg-card">
+        <ul className="flex flex-col divide-y divide-warn-border border-y border-warn-border">
           {decision.options.map(({ label, effect, implemented }) => (
-            <li key={label} className="flex items-start gap-3 px-3 py-2">
+            <li key={label} className="flex items-start gap-3 py-2">
               <div className="min-w-0 flex-1 text-ui">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
                   <RichText text={label} />
