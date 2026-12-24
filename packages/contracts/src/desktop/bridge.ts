@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import type { OpenTarget } from '../projects/index.ts';
+import type { OpenTarget } from '../projects/open-target.ts';
 
 export const DESKTOP_QUIT_CHECK_EVENT = 'porcelain:quit-check';
 

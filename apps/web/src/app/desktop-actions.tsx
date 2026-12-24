@@ -1,5 +1,4 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import { workspaceRoute } from '@porcelain/contracts/projects';
 import { useAtomMount } from '@effect/atom-react';
 import { notify } from '@/shared/views/notify';
 import { connectionErrorMessage } from '@porcelain/client/access/rules';
@@ -61,9 +60,9 @@ export function DesktopActions({
     }),
   );
   useAtomMount(
-    desktopOpens((target) => {
+    desktopOpens((route) => {
       setOpenMobile(false);
-      router.history.push(workspaceRoute(target));
+      router.history.push(route);
     }),
   );
   return (
