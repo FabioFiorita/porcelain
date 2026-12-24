@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
+import { ArrowUpRightIcon } from 'lucide-react';
 import {
   confirmedReviewGitSettings,
+  HELP_LINKS,
   reviewGitSettingsBlock,
   reviewGitSettingsKeptMessage,
   shownReviewGitSettings,
@@ -381,6 +383,31 @@ function ComputerPicker({
   );
 }
 
+function HelpLink({
+  label,
+  description,
+  href,
+}: {
+  label: string;
+  description: string;
+  href: string;
+}) {
+  return (
+    <Item render={<a href={href} target="_blank" rel="noreferrer" />}>
+      <ItemContent>
+        <ItemTitle>{label}</ItemTitle>
+        <ItemDescription>{description}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <ArrowUpRightIcon
+          aria-hidden="true"
+          className="size-3.5 text-muted-foreground"
+        />
+      </ItemActions>
+    </Item>
+  );
+}
+
 export function GeneralSettings() {
   return (
     <>
@@ -435,6 +462,20 @@ export function GeneralSettings() {
       <p className="text-xs text-muted-foreground">
         These preferences are saved on this device.
       </p>
+      <SettingsSection id="help" title="Help">
+        <SettingsGroup>
+          <HelpLink
+            label="Guide"
+            description="What a walkthrough is written from, and how to get a better one."
+            href={HELP_LINKS.guide}
+          />
+          <HelpLink
+            label="Report a problem"
+            description="Opens a new issue on GitHub."
+            href={HELP_LINKS.report}
+          />
+        </SettingsGroup>
+      </SettingsSection>
     </>
   );
 }

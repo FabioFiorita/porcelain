@@ -4,7 +4,7 @@ The Open project dialog browses the server's folders, starting in its project ho
 
 ## How to get to it (user POV)
 
-- Sidebar (phone width: `Toggle Sidebar` first, or `ControlOrMeta+b`) → `Open project` (plus button in the navigator header) → dialog "Open project" → region "Browse for a folder": click a folder to enter it, `Up` to go to the parent, a breadcrumb button (navigation "Folder path") to jump to an ancestor → `Open repository`.
+- Sidebar (phone width: `Toggle Sidebar` first, or `ControlOrMeta+b`) → `Open project` (plus button in the navigator header) → dialog "Open project" → region "Browse for a folder": click a folder to enter it, or type in `Folder name or full path`: a name narrows the list and Enter opens the first match, a pasted full path goes straight there, and a typed one goes on Enter. `Up` goes to the parent, a breadcrumb button (navigation "Folder path") to jump to an ancestor → `Open repository`.
 - Desktop shell with remote computers added: `Open project` is a menu → `This computer` (see `projects.open-remote`). The desktop app with its bridge opens the native folder picker instead of this dialog.
 
 ## Driving it with browser
