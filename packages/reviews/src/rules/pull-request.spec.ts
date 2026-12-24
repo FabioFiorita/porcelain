@@ -102,6 +102,7 @@ it.each([
 it('summarizes checks without losing the PR identity and defines the recent window as 30 days', () => {
   expect(mapPullRequestSummary(githubPullRequest())).toMatchObject({
     number: 423,
+    mergeable: 'MERGEABLE',
     checksSummary: 'SUCCESS',
     checksTruncated: false,
   });

@@ -83,6 +83,7 @@ export {
   watchPullStatusView,
 } from './queries/pull-request-status.ts';
 export {
+  openPullRequestCount,
   pullRequestPicker,
   readPullRequestPickerAgain,
 } from './queries/pull-request-picker.ts';
