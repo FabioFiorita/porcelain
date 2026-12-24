@@ -24,7 +24,6 @@ export {
 } from './commands/discard.ts';
 export {
   restoreDiscardedItem,
-  type DiscardedItem,
   type GitMenuControls,
 } from './commands/git-menu.ts';
 export {

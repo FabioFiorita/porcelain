@@ -16,7 +16,7 @@ export const restoreStash = Effect.fn('GitActions.restoreStash')(function* (
   words: { restored: string; failed: string },
 ) {
   const failure = yield* restore
-    .run({ action: 'stash-apply', ...stash }, expected)
+    .run({ action: 'stash-pop', ...stash }, expected)
     .pipe(
       Effect.map((receipt) =>
         receiptFailed(receipt) ? receiptWords(receipt) : null,

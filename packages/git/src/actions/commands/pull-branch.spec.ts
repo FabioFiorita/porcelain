@@ -2,7 +2,13 @@ import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { NodeServices } from '@effect/platform-node';
 import { Effect } from 'effect';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { pullBranch } from './pull-branch.ts';
@@ -39,9 +45,10 @@ const publish = (file: string, content: string) => {
 
 const runner: Parameters<typeof pullBranch>[0] = {
   limits: gitLimits,
-  execute: (args) =>
+  execute: (args, input) =>
     Effect.sync(() => {
       const result = spawnSync('git', ['-C', clone, ...args], {
+        ...(input === undefined ? {} : { input }),
         env: { ...process.env, GIT_EDITOR: ':', GIT_TERMINAL_PROMPT: '0' },
       });
       return {
@@ -257,14 +264,6 @@ describe('pullBranch', () => {
       change: 'a branch switched after the preview',
       alter: () => git(clone, 'switch', '-q', '-c', 'other'),
     },
-    {
-      change: 'an edit made after the preview',
-      alter: () => writeFileSync(join(clone, 'a.txt'), 'edited\n'),
-    },
-    {
-      change: 'a file created after the preview',
-      alter: () => writeFileSync(join(clone, 'new.txt'), 'new\n'),
-    },
   ])('refuses to integrate over $change', async ({ alter }) => {
     const command = preparation();
     publish('b.txt', 'bee\n');
@@ -280,11 +279,101 @@ describe('pullBranch', () => {
     });
   });
 
-  it('refuses a remote branch rewritten since the preview and keeps the tracking ref', async () => {
+  it.each<{ strategy: Strategy; diverged: boolean }>([
+    { strategy: 'ff-only', diverged: false },
+    { strategy: 'merge', diverged: false },
+    { strategy: 'merge', diverged: true },
+  ])(
+    'pulls around unrelated local work with $strategy (diverged: $diverged)',
+    async ({ strategy, diverged }) => {
+      commit(clone, 'mine.txt', 'committed\n');
+      git(clone, 'push', '-q', 'origin', 'main');
+      git(upstream, 'pull', '-q', 'origin', 'main');
+      if (diverged) commit(clone, 'c.txt', 'sea\n');
+      const command = preparation(strategy);
+      publish('b.txt', 'bee\n');
+      writeFileSync(join(clone, 'mine.txt'), 'edited\n');
+      writeFileSync(join(clone, 'new.txt'), 'new\n');
+      expect((await pull(command)).state).toBe('succeeded');
+      expect(git(clone, 'status', '--porcelain')).toBe(
+        'M mine.txt\n?? new.txt',
+      );
+      expect(readFileSync(join(clone, 'mine.txt'), 'utf8')).toBe('edited\n');
+      expect(readFileSync(join(clone, 'new.txt'), 'utf8')).toBe('new\n');
+    },
+  );
+
+  it.each<{ work: string; diverged: boolean; make: () => void }>(
+    [false, true].flatMap((diverged) => [
+      {
+        work: 'an edit to a pulled file',
+        diverged,
+        make: () => writeFileSync(join(clone, 'a.txt'), 'mine\n'),
+      },
+      {
+        work: 'a staged edit to a pulled file',
+        diverged,
+        make: () => {
+          writeFileSync(join(clone, 'a.txt'), 'mine\n');
+          git(clone, 'add', 'a.txt');
+        },
+      },
+      {
+        work: 'a new file the pull also brings',
+        diverged,
+        make: () => writeFileSync(join(clone, 'b.txt'), 'mine\n'),
+      },
+      {
+        work: 'an ignored file the pull also brings',
+        diverged,
+        make: () => {
+          writeFileSync(join(clone, '.git/info/exclude'), 'b.txt\n');
+          writeFileSync(join(clone, 'b.txt'), 'mine\n');
+        },
+      },
+    ]),
+  )(
+    'refuses to pull over $work (diverged: $diverged) and leaves every file as it was',
+    async ({ diverged, make }) => {
+      if (diverged) commit(clone, 'c.txt', 'sea\n');
+      const command = preparation('merge');
+      commit(upstream, 'a.txt', 'theirs\n');
+      publish('b.txt', 'bee\n');
+      make();
+      const seen = () => ({
+        head: head(),
+        index: git(clone, 'ls-files', '--stage'),
+        status: git(clone, 'status', '--porcelain', '--ignored'),
+        a: readFileSync(join(clone, 'a.txt'), 'utf8'),
+        b:
+          existsSync(join(clone, 'b.txt')) &&
+          readFileSync(join(clone, 'b.txt'), 'utf8'),
+        merging: existsSync(join(clone, '.git/MERGE_HEAD')),
+      });
+      const before = seen();
+      const outcome = await pull(command);
+      expect(outcome).toMatchObject({
+        state: 'rejected',
+        reason: 'GIT_REJECTED',
+      });
+      expect(outcome.message).toMatch(/[ab]\.txt/);
+      expect(seen()).toEqual(before);
+    },
+  );
+
+  it('refuses to rebase over local work that appeared after the preview', async () => {
+    const command = preparation('rebase');
+    publish('b.txt', 'bee\n');
+    writeFileSync(join(clone, 'new.txt'), 'new\n');
+    expect(await pull(command)).toMatchObject({ reason: 'STALE_PREPARATION' });
+  });
+
+  it('keeps the local branch when the remote was rewritten and only a fast-forward is allowed, and records where the remote is', async () => {
     const command = preparation();
     const tracking = command.preview.trackingOid;
     git(upstream, 'commit', '-q', '--amend', '-m', 'rewritten');
     git(upstream, 'push', '-q', '--force', 'origin', 'HEAD:refs/heads/main');
+    const rewritten = git(upstream, 'rev-parse', 'HEAD');
     expect({
       outcome: await pull(command),
       tracking: git(clone, 'rev-parse', 'refs/remotes/origin/main'),
@@ -295,7 +384,7 @@ describe('pullBranch', () => {
         reason: 'NON_FAST_FORWARD',
         refreshRequired: true,
       },
-      tracking,
+      tracking: rewritten,
       head: tracking,
     });
   });

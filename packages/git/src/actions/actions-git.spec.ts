@@ -5,6 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -165,24 +166,90 @@ describe('native Git actions', () => {
     });
   });
 
-  it('refuses a symbolic link hook before writing Git state', async () => {
+  it('runs a linked hook next to a folder of helpers, with sparse checkout turned off', async () => {
     const script = join(root, 'hook');
-    writeFileSync(script, '#!/bin/sh\nexit 0\n');
+    writeFileSync(
+      script,
+      '#!/bin/sh\ntouch "$(git rev-parse --git-dir)/ran"\n',
+    );
     chmodSync(script, 0o755);
     symlinkSync(script, join(checkout, '.git/hooks/pre-commit'));
-    const before = head();
+    mkdirSync(join(checkout, '.git/hooks/lib'));
+    git('config', 'core.sparseCheckout', 'false');
     writeFileSync(join(checkout, 'a.txt'), 'edited\n');
     expect(
       await run(
-        Effect.flip(
-          action({ action: 'commit', paths: ['a.txt'], message: 'edited' }),
-        ),
+        action({ action: 'commit', paths: ['a.txt'], message: 'edited' }),
+      ),
+    ).toMatchObject({ state: 'succeeded' });
+    expect(existsSync(join(checkout, '.git/ran'))).toBe(true);
+  });
+
+  it('knows a commit worked when its hook leaves a program running', async () => {
+    const hook = join(checkout, '.git/hooks/post-commit');
+    writeFileSync(hook, '#!/bin/sh\nsleep 30 >/dev/null 2>&1 &\n');
+    chmodSync(hook, 0o755);
+    writeFileSync(join(checkout, 'a.txt'), 'edited\n');
+    expect(
+      await run(
+        action({ action: 'commit', paths: ['a.txt'], message: 'edited' }),
+      ),
+    ).toMatchObject({ state: 'succeeded' });
+  });
+
+  it('says a push failed, in the words of the hook that refused it', async () => {
+    const remote = join(root, 'remote.git');
+    execFileSync('git', ['clone', '-q', '--bare', checkout, remote]);
+    const hook = join(remote, 'hooks/pre-receive');
+    writeFileSync(
+      hook,
+      "#!/bin/sh\nprintf '\\033[31mThis branch is protected\\033[0m\\n'\nexit 1\n",
+    );
+    chmodSync(hook, 0o755);
+    git('remote', 'add', 'origin', remote);
+    writeFileSync(join(checkout, 'a.txt'), 'published\n');
+    git('commit', '-q', '-am', 'published');
+    const outcome = await run(
+      action({
+        action: 'push',
+        remoteName: 'origin',
+        destinationRef: 'refs/heads/main',
+        allowCreate: false,
+      }),
+    );
+    expect(outcome).toMatchObject({
+      state: 'rejected',
+      reason: 'GIT_REJECTED',
+    });
+    expect(outcome.message?.split('\n')[0]).toBe(
+      'remote: This branch is protected',
+    );
+  });
+
+  it('fetches a remote branch that was rewritten', async () => {
+    const remote = join(root, 'remote.git');
+    execFileSync('git', ['clone', '-q', '--bare', checkout, remote]);
+    git('remote', 'add', 'origin', remote);
+    git('fetch', '-q', 'origin');
+    const local = head();
+    git('commit', '-q', '--amend', '-m', 'rewritten');
+    const rewritten = head();
+    git('push', '-q', '--force', 'origin', 'main');
+    git('update-ref', 'refs/remotes/origin/main', local);
+    git('reset', '-q', '--hard', local);
+    expect(
+      await run(
+        action({
+          action: 'fetch',
+          remoteName: 'origin',
+          sourceRef: 'refs/heads/main',
+        }),
       ),
     ).toMatchObject({
-      _tag: 'GitActionRejectedError',
-      reason: 'UNSUPPORTED_CONFIGURATION',
+      state: 'succeeded',
+      result: { trackingOid: rewritten },
     });
-    expect(head()).toBe(before);
+    expect(head()).toBe(local);
   });
 
   it('refuses an existing index lock before writing Git state', async () => {

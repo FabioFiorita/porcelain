@@ -182,7 +182,9 @@ export function CommitForm(
           ))}
         </div>
       )}
-      {uncertain && !receipt && <p role="status">Outcome not yet confirmed</p>}
+      {uncertain && !working && !receipt && (
+        <p role="status">Outcome not yet confirmed</p>
+      )}
       {error ? <GitActionError text={gitErrorMessage(error)} /> : null}
       {(staleDraft || (receipt && changedSinceLooked(receipt))) &&
         onLookAgain && (

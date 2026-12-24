@@ -45,7 +45,8 @@ const reasonWords: Record<NonNullable<Receipt['reason']>, string> = {
   CHANGED_SINCE_LOOKED: 'The files changed after you looked at them.',
   STALE_PREPARATION: 'The worktree changed while Git was preparing this.',
   REQUEST_MISMATCH: 'The request no longer matches the worktree.',
-  CHECKOUT_BUSY: 'Another Git action is running in this worktree.',
+  CHECKOUT_BUSY:
+    'Git cannot change this checkout right now. Finish any operation in progress, then try again.',
   UNSUPPORTED_CONFIGURATION: 'Porcelain does not support this Git setup.',
   NON_FAST_FORWARD: 'The remote has commits this branch does not. Pull first.',
   GIT_REJECTED: 'Git refused the change.',
