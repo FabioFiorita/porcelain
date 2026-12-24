@@ -2,8 +2,8 @@ import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
+  answerActivity,
   readWalkthroughConversations,
-  walkthroughActivity,
 } from '@porcelain/client/walkthroughs';
 import type { WalkthroughRun } from '@porcelain/client/walkthroughs/rules';
 import type { Workspace } from '../../projects/index';
@@ -32,12 +32,11 @@ export function useAnswerActivity(
   { workspace }: ConversationOwner,
   messageId: string,
 ) {
-  const activity = useAtomValue(
-    walkthroughActivity({
+  return useAtomValue(
+    answerActivity({
       environmentId: workspace.connection.environmentId,
       worktreeId: workspace.scope.worktreeId,
-      change: 'conversations',
+      messageId,
     }),
   );
-  return activity?.messageId === messageId ? activity.message : undefined;
 }

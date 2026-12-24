@@ -45,7 +45,6 @@ it('writes three walkthroughs at once, one per worktree, and keeps settings and 
         Layer.mergeAll(
           lanes,
           storageLayer(join(folder, 'data'), {
-            worktreeIdLength: 32,
             busyTimeoutMs: 5000,
           }).pipe(Layer.provide(NodeServices.layer)),
           Layer.succeed(WriteWalkthroughService, {
