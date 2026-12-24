@@ -75,7 +75,10 @@ async function buildWeb(outDir: string, desktop: boolean) {
     ],
     {
       cwd: join(root, 'apps/web'),
-      env: verificationEnvironment(process.env),
+      env: {
+        ...verificationEnvironment(process.env),
+        NODE_ENV: 'production',
+      },
       timeout: productionBuildTimeoutMs,
     },
   );

@@ -22,9 +22,17 @@ const manifestSchema = Schema.Struct({
   ),
 });
 const external = ['@parcel/watcher', 'trash', 'bufferutil', 'utf-8-validate'];
-export async function desktopCommand(command: string, args: readonly string[]) {
+export async function desktopCommand(
+  command: string,
+  args: readonly string[],
+  env: NodeJS.ProcessEnv = {},
+) {
   await new Promise<void>((resolveCommand, rejectCommand) => {
-    const child = spawn(command, args, { cwd: root, stdio: 'inherit' });
+    const child = spawn(command, args, {
+      cwd: root,
+      env: { ...process.env, ...env },
+      stdio: 'inherit',
+    });
     child.once('error', rejectCommand);
     child.once('close', (code) => {
       if (code === 0) resolveCommand();
@@ -122,18 +130,22 @@ export async function stageDesktop(stage: {
   await mkdir(stage.directory, { recursive: true });
   await rm(join(stage.directory, 'web'), { recursive: true, force: true });
   if (stage.web)
-    await desktopCommand('pnpm', [
-      '--filter',
-      '@porcelain/web',
-      'exec',
-      'vp',
-      'build',
-      '--mode',
-      'desktop',
-      '--outDir',
-      join(stage.directory, 'web'),
-      '--emptyOutDir',
-    ]);
+    await desktopCommand(
+      'pnpm',
+      [
+        '--filter',
+        '@porcelain/web',
+        'exec',
+        'vp',
+        'build',
+        '--mode',
+        'desktop',
+        '--outDir',
+        join(stage.directory, 'web'),
+        '--emptyOutDir',
+      ],
+      { NODE_ENV: 'production' },
+    );
   const banner = {
     js: "import { createRequire as porcelainRequire } from 'node:module'; const require = porcelainRequire(import.meta.url);",
   };
