@@ -8,7 +8,7 @@ import { expect } from 'vite-plus/test';
 import {
   apiError,
   invalidRequest,
-  pairingLinkForm,
+  localPairingLinkForm,
   revokedDevice,
 } from '../kit/answers.ts';
 import { inventory } from '../kit/reads.ts';
@@ -57,7 +57,7 @@ test('the owner lists no open pairing grants and the paired fixture device', asy
   ).toStrictEqual([session.fixture.device]);
 });
 
-test('the owner issues a pairing whose link opens the Porcelain app link and which is then listed', async ({
+test('the owner issues a pairing whose link opens the pairing page and which is then listed', async ({
   session,
 }) => {
   const response = await session.send(
@@ -80,7 +80,7 @@ test('the owner issues a pairing whose link opens the Porcelain app link and whi
     addresses: [session.address],
   });
   expect(grant.link).toMatch(
-    pairingLinkForm(
+    localPairingLinkForm(
       session.address,
       text((await inventory(session)).environmentId),
     ),

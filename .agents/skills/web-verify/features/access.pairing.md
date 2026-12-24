@@ -4,7 +4,7 @@ Opening a one-time pairing link checks the server's health, redeems the code as 
 
 ## How to get to it (user POV)
 
-- `porcelain pair "<label>"` prints the app link `https://porcelain.fabiofiorita.com/open/pair#c=<code>&e=<installation id>&a=<addresses>`; in a browser its page continues to `<first address>/pair#c=<code>&e=<installation id>` (a full page load), the link this map opens.
+- `porcelain pair "<label>"` prints the app link `https://porcelain.fabiofiorita.com/open/pair#c=<code>&e=<installation id>&a=<addresses>`; in a browser its page continues to `<first address>/pair#c=<code>&e=<installation id>` (a full page load), the link this map opens. When every address is on this computer (`localhost`, `127.0.0.1`, `[::1]`), it prints that `/pair` link itself, without a QR code.
 - The not-paired page shows the `porcelain pair "This browser" --address <origin>` command to get one.
 
 ## Driving it with browser

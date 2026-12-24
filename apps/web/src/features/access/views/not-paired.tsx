@@ -1,4 +1,5 @@
 import { UNUSED_ACCESS_LIMIT } from '../rules/unused-access';
+import { reachesOwnAddress } from '@porcelain/client/access/rules';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { CheckIcon, CopyIcon, XIcon } from 'lucide-react';
@@ -33,7 +34,14 @@ export function NotPaired({
   ended?: string | undefined;
   pending?: boolean;
 }) {
-  const command = `porcelain pair "This browser" --address ${pairingAddress()}`;
+  const address = pairingAddress();
+  const command = `porcelain pair "This browser" --address ${address}`;
+  let linkNote = reachesOwnAddress(address)
+    ? undefined
+    : 'On a phone, scan the QR code printed with the link.';
+  if (pending) {
+    linkNote = 'Checking that the link belongs to this Porcelain installation.';
+  }
   let firstStep = 'On your computer, run this';
   if (reason) {
     firstStep = 'On your computer, run it again';
@@ -101,18 +109,17 @@ export function NotPaired({
           <h3 className="font-semibold">
             {pending ? 'Checking the link' : 'Open the link it prints, here'}
           </h3>
-          <p
-            role={reason ? 'alert' : undefined}
-            className={cn(
-              'mt-1 text-ui leading-relaxed [overflow-wrap:anywhere]',
-              reason ? 'text-destructive' : 'text-muted-foreground',
-            )}
-          >
-            {reason ??
-              (pending
-                ? 'Checking that the link belongs to this Porcelain installation.'
-                : 'On a phone, scan the QR code printed with the link.')}
-          </p>
+          {(reason ?? linkNote) && (
+            <p
+              role={reason ? 'alert' : undefined}
+              className={cn(
+                'mt-1 text-ui leading-relaxed [overflow-wrap:anywhere]',
+                reason ? 'text-destructive' : 'text-muted-foreground',
+              )}
+            >
+              {reason ?? linkNote}
+            </p>
+          )}
         </PairingStep>
         <PairingStep number={3}>
           <h3 className="font-semibold">Read what your agents changed</h3>
