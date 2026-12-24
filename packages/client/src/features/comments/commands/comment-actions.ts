@@ -13,7 +13,8 @@ import {
   reviewUnavailableText,
   type CommentAnchor,
 } from '../rules/comments.ts';
-import { commentSelection } from '../queries/comments.ts';
+import { commentSelection, readComments } from '../queries/comments.ts';
+import { COMMENT_SHOWN_WAIT_MS } from '../../../config/limits.ts';
 import { unconfirmedReview } from '../store/review-writing.ts';
 import {
   commentCommands,
@@ -66,7 +67,7 @@ const draftKey = (target: CommentDraftTarget): CommentDraftTarget => {
 
 const saveDraft = Atom.family((target: CommentDraftTarget) =>
   clientRuntime(target.connection).fn(
-    Effect.fn('Comments.save')(function* (text: string) {
+    Effect.fn('Comments.save')(function* (text: string, get: Atom.FnContext) {
       const worktreeId = target.scope.worktreeId;
       const view = yield* requestApi(target.connection, (api) =>
         'commentId' in target
@@ -84,6 +85,9 @@ const saveDraft = Atom.family((target: CommentDraftTarget) =>
           'comments',
         ]),
       ]);
+      yield* get
+        .result(readComments(selectionOf(target)), { suspendOnWaiting: true })
+        .pipe(Effect.timeout(COMMENT_SHOWN_WAIT_MS), Effect.ignore);
       return view;
     }),
   ),

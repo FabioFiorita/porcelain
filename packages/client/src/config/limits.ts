@@ -22,6 +22,7 @@ export const COMMIT_MODELS_STALE_MS = 60_000;
 export const WALKTHROUGH_WRITER_IDLE_MS = 60_000;
 export const CHANGE_COUNT_GATHER_MS = 10;
 export const READ_RETAIN_IDLE_MS = 5 * 60_000;
+export const COMMENT_SHOWN_WAIT_MS = 1_000;
 
 export const FILE_PREVIEW_MAX_ASSETS = 64;
 export const FILE_PREVIEW_MAX_BYTES = 28 * 1024 * 1024;
