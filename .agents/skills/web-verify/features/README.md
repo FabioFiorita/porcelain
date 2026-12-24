@@ -112,6 +112,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [projects.pull-request-document](projects.pull-request-document.md) — PR source links keep their checkout and computer; archive returns after cleanup.
 - [reviews.changed-file-menu](reviews.changed-file-menu.md) — File menus, marking and timeline.
 - [reviews.mark-all](reviews.mark-all.md) — Batch file marking and completion.
+- [reviews.by-keyboard](reviews.by-keyboard.md) — Files, lines, comments and panels without the mouse.
 - [reviews.mark-file](reviews.mark-file.md) — File marking, unmarking and changed content.
 - [reviews.open-to-side](reviews.open-to-side.md) — Open files and commits in the other document pane.
 - [reviews.reload-layout](reviews.reload-layout.md) — Reload and retained document layout.

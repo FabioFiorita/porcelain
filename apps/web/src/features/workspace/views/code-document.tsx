@@ -56,6 +56,8 @@ import { ChangeCounts } from './change-counts';
 import { FoldButton } from './fold-button';
 import { isFolded } from '../rules/code-folds';
 import { discardSelection } from '../rules/discard-selection';
+import { stepLine } from '../adapters/code-lines';
+import { focusWhenShown } from '@/shared/lib/focus-when-shown';
 import type { DocumentInteraction } from '../rules/documents';
 import { type ReviewScope } from '@porcelain/client/changes/rules';
 import type { ReviewRange } from '@porcelain/client/changes/rules';
@@ -114,7 +116,11 @@ export type ListedComparison = {
   path: string;
   state: 'code' | 'pending' | 'omitted';
 };
-type PendingJump = { path: string; id?: string | undefined };
+type PendingJump = {
+  path: string;
+  id?: string | undefined;
+  focus?: boolean;
+};
 export type CodeHeaderControls = {
   collapse: ReactNode;
   whitespace: ReactNode;
@@ -240,6 +246,10 @@ function CodeSurface({
     saveSelection(selected);
     viewer.rememberSelection(selected);
   };
+  const [cursor, setCursor] = useState<CodeViewLineSelection | null>(null);
+  const [spoken, speak] = useState('');
+  const headers = useId();
+  const focusHeader = (id: string) => focusWhenShown(`${headers}-${id}`);
   const discard = discardSelection(selection?.range);
   const [focusedId, focus] = useState(() => viewer.focused());
   const [awaited, awaitJump] = useState<PendingJump>();
@@ -290,7 +300,7 @@ function CodeSurface({
   const followScroll = (view: ScrolledView) => {
     const top = view.getScrollTop();
     const atEnd = top + view.getHeight() >= view.getScrollHeight() - 1;
-    if (awaited !== undefined || atEnd) return;
+    if (awaited !== undefined || cursor || atEnd) return;
     const line = top + FOLLOW_SLACK;
     let inView: string | undefined;
     for (const item of view.getRenderedItems()) {
@@ -335,12 +345,38 @@ function CodeSurface({
   const focusEntry = (index: number) => {
     const entry = listed[index];
     if (!entry) return;
+    setSelection(null);
+    setCursor(null);
     setFocusedId(entry.id);
-    if (entries.some((shown) => shown.id === entry.id))
+    if (entries.some((shown) => shown.id === entry.id)) {
       viewer.scrollTo({ type: 'item', id: entry.id, align: 'start' });
-    else awaitJump({ path: entry.path, id: entry.id });
+      focusHeader(entry.id);
+    } else awaitJump({ path: entry.path, id: entry.id, focus: true });
+  };
+  const moveLine = (by: 1 | -1, extend: boolean) => {
+    const from = cursor ?? selection;
+    const started = entries.find((item) => item.id === from?.id);
+    const entry = cursor && started ? started : focusedEntry;
+    if (!entry) return;
+    const range = from && from.id === entry.id ? from.range : undefined;
+    const step = stepLine(entry, range, { by, extend });
+    if (!step) return;
+    const lines = { id: entry.id, range: step.range };
+    setFocusedId(entry.id);
+    folds.setCollapsed([entry.id], false);
+    setSelection(lines);
+    setCursor(lines);
+    speak(step.label);
+    viewer.scrollTo({
+      type: 'line',
+      id: entry.id,
+      lineNumber: step.range.end,
+      side: step.range.side,
+      align: 'nearest',
+    });
   };
   const keepView = () => {
+    if (cursor) setCursor(null);
     if (awaited !== undefined) awaitJump(undefined);
   };
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
@@ -602,19 +638,40 @@ function CodeSurface({
         <CodeShortcuts
           next={() => focusEntry(Math.min(focused + 1, listed.length - 1))}
           previous={() => focusEntry(Math.max(focused - 1, 0))}
+          line={moveLine}
           review={() => {
-            if (focusedEntry?.review) onToggleReviewed(focusedEntry);
+            if (!focusedEntry?.review) return;
+            onToggleReviewed(focusedEntry);
+            speak(
+              writeBlock ??
+                `${focusedEntry.path} ${focusedEntry.review.reviewed ? 'is not reviewed' : 'is reviewed'}`,
+            );
           }}
           comment={() => {
             const lines = selection ? commentRange(selection.range) : null;
-            if (!selection || !lines || commentDrafts === undefined) return;
+            if (commentDrafts === undefined) return;
+            if (!selection || !lines) {
+              speak('Select a line first with N or P.');
+              return;
+            }
             const entry = entries.find((item) => item.id === selection.id);
             if (entry?.kind === 'file' && lines.side !== 'additions') return;
             folds.setCollapsed([selection.id], false);
             openComposer({ id: selection.id, ...lines });
+            if (cursor)
+              viewer.scrollTo({
+                type: 'line',
+                id: selection.id,
+                lineNumber: lines.end,
+                side: lines.side,
+                align: 'center',
+              });
           }}
         />
       )}
+      <p aria-live="polite" className="sr-only">
+        {spoken}
+      </p>
       {staleSelection && !folded && (
         <p
           role="status"
@@ -710,6 +767,7 @@ function CodeSurface({
                   align: 'start',
                 });
                 setFocusedId(arrived.id);
+                if (awaited?.focus) focusHeader(arrived.id);
               }
               const requested = interaction.fileTarget;
               const requestedEntry = requested
@@ -780,6 +838,7 @@ function CodeSurface({
           selectedLines={selection}
           onSelectedLinesChange={(next) => {
             setSelection(next);
+            setCursor(null);
             if (next) setFocusedId(next.id);
           }}
           renderAnnotation={(...[annotation]) => {
@@ -817,6 +876,7 @@ function CodeSurface({
                 composing={composing !== undefined}
                 writing={writing}
                 onClose={() => {
+                  if (composer) focusHeader(composer.id);
                   setComposer(null);
                   setSelection(null);
                 }}
@@ -873,7 +933,14 @@ function CodeSurface({
                 : null;
             return (
               <span
-                className={cn('flex items-center', column ? 'gap-2' : 'gap-1')}
+                id={`${headers}-${item.id}`}
+                role="group"
+                aria-label={`${entry.path}, file ${listed.findIndex((file) => file.id === item.id) + 1} of ${listed.length}`}
+                tabIndex={-1}
+                className={cn(
+                  'flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  column ? 'gap-2' : 'gap-1',
+                )}
               >
                 {sectionStarts.has(item.id) && (
                   <span className="mr-2 border-r pr-2 font-sans text-xs font-medium">
@@ -946,17 +1013,23 @@ export const CODE_GUTTERS = 'px-4 @2xl/pane:px-6';
 function CodeShortcuts({
   next,
   previous,
+  line,
   review,
   comment,
 }: {
   next: () => void;
   previous: () => void;
+  line: (by: 1 | -1, extend: boolean) => void;
   review: () => void;
   comment: () => void;
 }) {
   const options = { ignoreInputs: true };
   useHotkey(SHORTCUTS.nextFile, next, options);
   useHotkey(SHORTCUTS.previousFile, previous, options);
+  useHotkey(SHORTCUTS.nextLine, () => line(1, false), options);
+  useHotkey(SHORTCUTS.previousLine, () => line(-1, false), options);
+  useHotkey(SHORTCUTS.extendDown, () => line(1, true), options);
+  useHotkey(SHORTCUTS.extendUp, () => line(-1, true), options);
   useHotkey(SHORTCUTS.comment, comment, options);
   return <FileReviewShortcut review={review} />;
 }

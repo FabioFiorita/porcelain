@@ -221,7 +221,7 @@ export function NavigatorWorktreeRow({
                   <button
                     type="button"
                     className={cn(
-                      'pointer-events-auto visible inline-flex h-4 shrink-0 cursor-pointer items-center rounded-md text-2xs whitespace-nowrap tabular-nums underline-offset-2 outline-none select-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+                      'pointer-events-auto visible inline-flex h-4 shrink-0 cursor-pointer items-center rounded-md text-2xs whitespace-nowrap tabular-nums underline-offset-2 select-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                       pullRequestText(part),
                     )}
                     aria-label={`Open PR #${part.number} · ${entry.projectName} · ${entry.environmentName} · ${navigatorChecksLabel(review?.checks)}${part.merged ? ' · Merged' : ''}`}
