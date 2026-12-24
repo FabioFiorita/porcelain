@@ -92,10 +92,11 @@ export const readTakenName = Effect.fn('Git.readTakenName')(function* (
       '--format=%(refname)',
       'refs/remotes',
     ]);
+    const ownCopy = `/${shortBranchName(destinationRef)}`;
     const elsewhere = copies.stdout
       .toString('utf8')
       .split('\n')
-      .some((ref) => ref !== '' && ref !== remote.trackingRef);
+      .some((ref) => ref !== '' && !ref.endsWith(ownCopy));
     if (copies.exitCode === 0 && !elsewhere) return 'made here';
   }
   return contained.exitCode === 0 ? 'already contained' : 'has other commits';

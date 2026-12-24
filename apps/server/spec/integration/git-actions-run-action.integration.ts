@@ -630,6 +630,7 @@ test('a clone that fetches only main keeps following main and pushes its branch 
   await session.git('commit', '--allow-empty', '-m', 'Beside narrow');
   await session.git('switch', 'narrow');
   await session.git('merge', '--no-edit', 'aside');
+  await session.git('branch', '-D', 'aside');
   expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
   await commitNote(session, 'Second on narrow');
   expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
