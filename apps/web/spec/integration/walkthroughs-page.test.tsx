@@ -589,6 +589,9 @@ for (const state of ['uncommitted', 'mixed', 'committed'] as const) {
       await app.navigate(
         `${app.location().split('?')[0]}?base=refs%2Fheads%2Freview-base&entry=${entry}`,
       );
+      await expect
+        .element(page.getByRole('tab', { name: /zebra\.md/, selected: true }))
+        .toBeVisible();
       await expect.element(reviewed).toHaveAttribute('aria-pressed', 'false');
       await reviewed.click();
       await expect

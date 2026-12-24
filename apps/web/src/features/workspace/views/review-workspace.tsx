@@ -94,6 +94,7 @@ import { FilesQuickOpen, FilesTextSearch } from '@/features/files/index';
 type Worktree = Project['worktrees'][number];
 
 export type FirstDocument = {
+  read: boolean;
   pending: boolean;
   guided: boolean;
 };
@@ -719,6 +720,7 @@ function PaneView({
   const pane = layout.panes[index] ?? { tabs: [], pinned: [], active: null };
   const deferredEntry = useDeferredValue(pane.active);
   const ready = useAtomValue(readyEntry);
+  const [readAhead] = useState(firstDocument.read ? pane.active : null);
   const requested = parseEntry(pane.active ?? undefined);
   const shownEntry =
     requested?.kind !== 'file' &&
@@ -880,7 +882,7 @@ function PaneView({
           >
             <ReviewBoundary
               documentKey={entry ?? undefined}
-              ready={ready !== undefined && ready === entry}
+              ready={entry !== null && (ready === entry || readAhead === entry)}
               pending={
                 <DocumentPending
                   document={ref}

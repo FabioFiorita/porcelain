@@ -1,7 +1,6 @@
 import {
   ReviewWorkspace,
   ReviewBoundary,
-  AlreadyRead,
   WorkspaceFramePending,
   comparesBranch,
   firstDocumentTitleOwner,
@@ -65,16 +64,14 @@ export function WorkspaceReview(next: Props) {
           documentKey={reviewOwner(props)}
           ready
         >
-          <AlreadyRead value={settled}>
-            <WorkspaceReviewContent {...props} />
-          </AlreadyRead>
+          <WorkspaceReviewContent {...props} read={settled} />
         </ReviewBoundary>
       </HeldPage>
     </>
   );
 }
 
-function WorkspaceReviewContent(props: Props) {
+function WorkspaceReviewContent({ read, ...props }: Props & { read: boolean }) {
   const scope = { projectId: props.projectId, worktreeId: props.worktree.id };
   const worktreeFirstDocument = useWorktreeFirstDocument(scope, props.context);
   const walkthroughTitle = useWalkthroughTabTitle(scope, props.context);
@@ -86,6 +83,7 @@ function WorkspaceReviewContent(props: Props) {
   );
   const knownGuide = props.worktree.walkthroughTitle !== undefined;
   const firstDocument: FirstDocument = {
+    read,
     pending: worktreeFirstDocument.pending && !knownGuide,
     guided: worktreeFirstDocument.pending
       ? knownGuide

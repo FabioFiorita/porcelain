@@ -15,7 +15,7 @@ export {
   waitedLong,
 } from './store';
 
-export { AlreadyRead, Loading } from './views/loading';
+export { Loading } from './views/loading';
 
 export { ReviewBoundary } from './views/review-boundary';
 
