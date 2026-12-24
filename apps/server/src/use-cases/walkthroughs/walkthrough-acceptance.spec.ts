@@ -114,7 +114,6 @@ it.each(['start', 'ask', 'retry'] as const)(
       return resume.promise;
     });
     const database = storageLayer(directory, {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer));
     const storage = ManagedRuntime.make(database);

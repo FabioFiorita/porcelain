@@ -26,7 +26,7 @@ Ask for this together with the release approval, and do it once the new version 
 
 1. Draft it. Check that `gh api repos/FabioFiorita/porcelain/releases/latest --jq .tag_name` names the previous version and that a Mac still on that version is offered nothing.
 2. Move npm's `latest` back, and check it with `npm view @fabiofiorita/porcelain dist-tags`.
-3. If `git diff v<previous> v<bad> -- packages/storage/src/db/migrate.ts packages/storage/drizzle` adds no migration, take one server back with `--allow-downgrade` and check that its projects and comments open. Otherwise skip this: never swap in a database backup for a rehearsal, because it loses what was saved since the update.
+3. If `git diff v<previous> v<bad> -- packages/storage/src/db/migrate.ts` adds no migration, take one server back with `--allow-downgrade` and check that its projects and comments open. Otherwise skip this: never swap in a database backup for a rehearsal, because it loses what was saved since the update.
 4. If both versions share a native runtime, deliver the previous version to phones and check the version in the app's settings after two cold launches.
 5. Undo it all: `gh release edit v<bad> --draft=false --latest`, `npm dist-tag add @fabiofiorita/porcelain@<bad> latest`, `porcelain service update`, and `gh workflow run mobile-delivery.yml --ref v<bad>`.
 6. For each step you ran, replace "never tried" above with the version and date. Correct whatever went differently.

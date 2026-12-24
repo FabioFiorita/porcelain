@@ -157,14 +157,6 @@ async function requiredFile(path: string): Promise<void> {
     throw new Error(`Required packaging input is missing: ${path}`);
   }
 }
-async function requiredDirectory(path: string): Promise<void> {
-  try {
-    const metadata = await stat(path);
-    if (!metadata.isDirectory()) throw new Error('not a directory');
-  } catch {
-    throw new Error(`Required packaging input is missing: ${path}`);
-  }
-}
 async function readJson(path: string): Promise<PackageJson> {
   return Schema.decodeUnknownSync(packageJsonSchema)(
     JSON.parse(await readFile(path, 'utf8')),
@@ -325,13 +317,7 @@ export async function buildPackage(): Promise<string> {
   const serverPackage = await readJson(
     join(repositoryRoot, 'apps/server/package.json'),
   );
-  const migrations = join(repositoryRoot, 'packages/storage/drizzle');
-  for (const input of [
-    join(repositoryRoot, 'apps/web/index.html'),
-    join(migrations, 'meta/_journal.json'),
-  ])
-    await requiredFile(input);
-  await requiredDirectory(join(migrations, 'meta'));
+  await requiredFile(join(repositoryRoot, 'apps/web/index.html'));
 
   const dependencies = pinEffectRuntimeDependencies(
     await readFile(join(repositoryRoot, 'pnpm-lock.yaml'), 'utf8'),
@@ -350,9 +336,6 @@ export async function buildPackage(): Promise<string> {
   await buildWeb(webOutput);
   await requiredFile(join(webOutput, 'index.html'));
   await buildServer(serverOutput, Object.keys(dependencies));
-  await cp(migrations, join(packageOutput, 'server/drizzle'), {
-    recursive: true,
-  });
 
   const packageJson = {
     name: '@fabiofiorita/porcelain',

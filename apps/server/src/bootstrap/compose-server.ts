@@ -157,7 +157,6 @@ function serverResources(
   ).pipe(
     Layer.provideMerge(
       storageLayer(input.settings.dataDirectory, {
-        worktreeIdLength: input.settings.limits.projects.worktreeIds.length,
         busyTimeoutMs: input.settings.limits.storage.busyTimeoutMs,
       }).pipe(Layer.provide(NodeServices.layer)),
     ),
