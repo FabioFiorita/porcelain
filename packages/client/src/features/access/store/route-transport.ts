@@ -27,6 +27,7 @@ export function createRouteTransport(
   const active = AtomRef.make<ConnectionRoute | undefined>(undefined);
   const routes = connectionRoutes(remote);
   const failedRoutes = new Map<string, 'refused' | 'failed'>();
+  let returning: string | undefined;
   const reset = () => {
     failedRoutes.clear();
     active.set(undefined);
@@ -36,7 +37,24 @@ export function createRouteTransport(
     reason: 'refused' | 'failed' = 'failed',
   ) => {
     failedRoutes.set(route.address, reason);
+    if (returning === route.address) returning = undefined;
     if (active.value?.address === route.address) active.set(undefined);
+  };
+  const rank = (route: ConnectionRoute) =>
+    routes.findIndex(({ address }) => address === route.address);
+  const checked = (answered: ConnectionRoute | undefined) => {
+    const current = active.value;
+    if (!answered || !current || rank(answered) >= rank(current)) {
+      returning = undefined;
+      return;
+    }
+    if (returning !== answered.address) {
+      returning = answered.address;
+      return;
+    }
+    returning = undefined;
+    failedRoutes.delete(answered.address);
+    active.set(answered);
   };
   const gate = Semaphore.makeUnsafe(1);
   const select = Effect.fn('RemoteRoute.select')(() =>
@@ -145,6 +163,10 @@ export function createRouteTransport(
 
   return {
     active,
+    checks: {
+      checked,
+      preferred: () => active.value?.address === remote.address,
+    },
     reset,
     failed,
     select,

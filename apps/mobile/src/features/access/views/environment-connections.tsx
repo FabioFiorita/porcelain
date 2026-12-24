@@ -50,8 +50,8 @@ export function EnvironmentConnections({
   return (
     <Box gap={3}>
       <Text variant="caption" tone="muted">
-        Connections are tried in this order when reconnecting. A healthy
-        connection stays in use.
+        Connections are tried in this order. Porcelain goes back to an earlier
+        one when it answers again.
       </Text>
       {routes.map((route, index) => (
         <Box key={route.address} gap={2}>
