@@ -1,4 +1,4 @@
-import { userEvent } from 'vite-plus/test/browser';
+import { page as browserPage, userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
 
 const path = 'long.txt';
@@ -11,6 +11,7 @@ test('hidden lines open in a diff, stay open through a save, and a comment and a
   render,
   server,
 }) => {
+  await browserPage.viewport(1280, 896);
   await repo.write(path, written({}));
   await repo.commit('Add a long file');
   await repo.write(path, written({ 20: 'twenty', 40: 'forty' }));
