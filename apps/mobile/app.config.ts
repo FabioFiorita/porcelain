@@ -157,6 +157,7 @@ const withFirebaseSilentUntilAsked: ConfigPlugin = (app) =>
 
 const beforeMainComponentName =
   /\n {2}\/\*\*\n {3}\* Returns the name of the main component/;
+const beforeCreatingTheScreen = /\n {4}super\.onCreate\(null\)/;
 
 const notificationTapsWhileLoading = `
   override fun onNewIntent(intent: android.content.Intent) {
@@ -164,19 +165,29 @@ const notificationTapsWhileLoading = `
     expo.modules.notifications.service.delegates.ExpoNotificationLifecycleListener().onNewIntent(intent)
   }
 `;
+const forgetOpenedNotificationWhenRestored = `
+    if (savedInstanceState != null) intent?.removeExtra("google.message_id")`;
 
 const withNotificationTapsWhileLoading: ConfigPlugin = (app) =>
   withMainActivity(app, (android) => {
     const { contents } = android.modResults;
     if (contents.includes(notificationTapsWhileLoading)) return android;
-    if (!beforeMainComponentName.test(contents))
+    if (
+      !beforeMainComponentName.test(contents) ||
+      !beforeCreatingTheScreen.test(contents)
+    )
       throw new Error(
         'Expo changed MainActivity, so app.config.ts must find another place for the notification taps that arrive while the app is loading.',
       );
-    android.modResults.contents = contents.replace(
-      beforeMainComponentName,
-      (match) => `${notificationTapsWhileLoading}${match}`,
-    );
+    android.modResults.contents = contents
+      .replace(
+        beforeCreatingTheScreen,
+        (match) => `${forgetOpenedNotificationWhenRestored}${match}`,
+      )
+      .replace(
+        beforeMainComponentName,
+        (match) => `${notificationTapsWhileLoading}${match}`,
+      );
     return android;
   });
 

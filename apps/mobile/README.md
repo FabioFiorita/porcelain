@@ -88,7 +88,7 @@ Without the file the app builds and runs, and Settings → General says that thi
 
 Firebase would register every phone with Google when the app first opens. `app.config.ts` switches that off, so nothing is sent before the person turns the switch on. Android answers the same before the permission was ever asked and after one refusal, and versions before 13 never ask; the app treats the phone as asked once its Walkthroughs channel exists, which it creates when the switch is first turned on.
 
-When Android has stopped the app in the background, a tap reaches the restarted app while it is still loading, and Expo drops it (`onNewIntent` in its `ReactActivityDelegateWrapper.kt`). `app.config.ts` makes the main screen hand the tap over as well. A tap can then arrive twice, and the app opens each notification once.
+When Android has stopped the app in the background, a tap reaches the restarted app while it is still loading, and Expo drops it (`onNewIntent` in its `ReactActivityDelegateWrapper.kt`). `app.config.ts` makes the main screen hand the tap over as well. A tap can then arrive twice, so the app ignores the notification it opened last. Android also restores the screen with the notification that first opened the app, which would open that Walkthrough again or keep the new tap out, so the restored screen forgets it.
 
 The emulator receives real notifications when its image includes Google Play services.
 
