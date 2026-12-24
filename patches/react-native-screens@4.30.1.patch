@@ -1,19 +1,63 @@
 diff --git a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
-index b72e709dfdca8f55db49356daa4306a4f4608601..6563e9ba12adc7bd855152733c4a095520a84de9 100644
+index b72e709dfdca8f55db49356daa4306a4f4608601..cb21ef9e15a3352d145ac2dce89349e8f9584afc 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
 +++ b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
-@@ -208,6 +208,10 @@ class TabsContainer internal constructor(
+@@ -117,6 +117,22 @@ class TabsContainer internal constructor(
+      */
+     private var isInExternalOperationContext: Boolean = false
+ 
++    /**
++     * Selecting a tab dispatches events, and an event can mount pending views, which asks for
++     * another update before this one ends. That request has to wait for this one.
++     */
++    private var isUpdating: Boolean = false
++
++    private inline fun <T> updating(block: () -> T): T {
++        val wasUpdating = isUpdating
++        isUpdating = true
++        try {
++            return block()
++        } finally {
++            isUpdating = wasUpdating
++        }
++    }
++
+     private var fragmentManager: FragmentManager? = null
+     private val requireFragmentManager: FragmentManager
+         get() = checkNotNull(fragmentManager) { "[RNScreens] Attempt to use nullish FragmentManager" }
+@@ -176,7 +192,7 @@ class TabsContainer internal constructor(
+         addView(contentView)
+         addView(bottomNavigationView)
+ 
+-        bottomNavigationView.setOnItemSelectedListener(this::onMenuItemSelected)
++        bottomNavigationView.setOnItemSelectedListener { item -> updating { onMenuItemSelected(item) } }
+         invalidationFlags.invalidateAll()
+     }
+ 
+@@ -208,8 +224,12 @@ class TabsContainer internal constructor(
       * No-op when nothing is dirty or the view is detached.
       */
      fun flushPendingUpdates() {
-+        if (observerRegistry.isEmitting) {
++        if (isUpdating) {
 +            post { flushPendingUpdates() }
 +            return
 +        }
          if (invalidationFlags.any() && isAttachedToWindow) {
-             performContainerUpdate()
+-            performContainerUpdate()
++            updating { performContainerUpdate() }
          }
-@@ -521,7 +525,7 @@ class TabsContainer internal constructor(
+     }
+ 
+@@ -305,7 +325,7 @@ class TabsContainer internal constructor(
+         // transaction is currently being committed. If this happens to be problematic, we might need
+         // to reevaluate our approach. See #4035.
+         if (navState.isNotEmpty()) {
+-            restoreNavigationStateIfNeeded()
++            updating { restoreNavigationStateIfNeeded() }
+         }
+ 
+         flushPendingUpdates()
+@@ -521,7 +541,7 @@ class TabsContainer internal constructor(
                  stateUpdateRequest,
                  TabsNavigationStateRejectionReason.STALE,
              )
@@ -22,7 +66,7 @@ index b72e709dfdca8f55db49356daa4306a4f4608601..6563e9ba12adc7bd855152733c4a0955
              return
          }
  
-@@ -538,7 +542,7 @@ class TabsContainer internal constructor(
+@@ -538,7 +558,7 @@ class TabsContainer internal constructor(
              )
          }
  
@@ -31,17 +75,3 @@ index b72e709dfdca8f55db49356daa4306a4f4608601..6563e9ba12adc7bd855152733c4a0955
      }
  
      private fun updateNavigationMenuStructure() {
-diff --git a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt
-index c995cdc6ed847e450a5001638fafd82ea0a52244..dd1fac5643347c5fa14ba11854b5f52cefc6226e 100644
---- a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt
-+++ b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt
-@@ -20,7 +20,8 @@ package com.swmansion.rnscreens.gamma.tabs.container
-  */
- internal class TabsNavigationStateObserverRegistry {
-     private val observers: MutableList<TabsNavigationStateObserver> = mutableListOf()
--    private var isEmitting: Boolean = false
-+    var isEmitting: Boolean = false
-+        private set
- 
-     /**
-      * Register an observer. Returns `false` if the observer is already registered or
