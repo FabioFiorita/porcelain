@@ -48,7 +48,7 @@ One step of the Walkthrough: its title, a sentence or two, a warning or one line
 Preconditions: [reviews.walkthrough-page](reviews.walkthrough-page.md) after `$C walkthrough sample`.
 
 1. Open step 1. Expect "Step 1 of 2", the call "Should an empty search show every note?" with two options, and `search.ts` with one note under line 2. Previous step is disabled.
-2. Choose Show no notes: "Decided: Show no notes" with Undo and "Needs a new commit: this change does not do this yet.", and Merge keeps waiting. Undo restores the choices. With writes blocked (a revoked or offline computer) the buttons are disabled.
+2. Choose Show no notes: "Decided: Show no notes" with Undo and "Needs a new commit: this change does not do this yet.", and Merge keeps waiting. Undo restores the choices. With writes blocked (a revoked or offline computer) the buttons are disabled, and the button at the end only says Continue and marks nothing.
 3. Press "Mark 1 file reviewed": step 2 opens at its top. Press Previous step: the button now reads Continue.
 4. Step 2 has two pictures, one excerpt and two files. Mark one file by its circle; the end button counts one less.
 5. Type a question and press Ask: the question, a `spinner`, then the answer with Add to review. Add to review → "Added to the review", and the list's draft count grows.

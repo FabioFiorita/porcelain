@@ -19,7 +19,7 @@ test('asks, preserves a draft through an answer, and adds the answer to the revi
     })
     .first();
   await composer.fill('  Keep this boundary.  ');
-  await userEvent.keyboard('{Enter}');
+  await page.getByRole('button', { name: 'Ask', exact: true }).first().click();
   await composer.fill('An unfinished thought');
   await expect
     .element(page.getByText(reply, { exact: true }).first())
@@ -104,7 +104,7 @@ test('a failed answer can be retried', async ({ render }) => {
     })
     .first();
   await composer.fill('Why here?');
-  await userEvent.keyboard('{Enter}');
+  await page.getByRole('button', { name: 'Ask', exact: true }).first().click();
   await expect
     .element(
       page
@@ -203,7 +203,10 @@ for (const { scenario, notice } of [
       })
       .first();
     await composer.fill('A comment on the retained page.');
-    await userEvent.keyboard('{Enter}');
+    await page
+      .getByRole('button', { name: 'Ask', exact: true })
+      .first()
+      .click();
     await expect
       .element(
         page
@@ -328,7 +331,7 @@ test('keeps a step draft when a new walkthrough retains its title', async ({
   });
   await step.fill(question);
   await conversationFixture('reject-send');
-  await userEvent.keyboard('{Enter}');
+  await page.getByRole('button', { name: 'Ask', exact: true }).first().click();
   await expect.element(error).toBeVisible();
   await repo.write(
     'walkthrough-fixture.txt',
@@ -338,6 +341,9 @@ test('keeps a step draft when a new walkthrough retains its title', async ({
   await expect
     .poll(async () => (await server.walkthrough()).walkthrough?.id)
     .toBe(revised);
+  await page
+    .getByRole('button', { name: 'Open walkthrough', exact: true })
+    .click();
   await expect
     .element(page.getByRole('heading', { name: /^The revised retry guidance/ }))
     .toBeVisible();
@@ -371,7 +377,7 @@ test('keeps a send error with its draft after switching worktrees', async ({
   await openStep(page, 'Failure handling');
   await step.fill(question);
   await conversationFixture('reject-send');
-  await userEvent.keyboard('{Enter}');
+  await page.getByRole('button', { name: 'Ask', exact: true }).first().click();
   await expect.element(error).toBeVisible();
   await sidebar.getByRole('button', { name: /other-draft-worktree/ }).click();
   await expect.element(step).not.toBeInTheDocument();
@@ -380,7 +386,7 @@ test('keeps a send error with its draft after switching worktrees', async ({
   await expect.element(error).toBeVisible();
   await step.fill('Can you explain the retry schedule?');
   await expect.element(error).not.toBeInTheDocument();
-  await userEvent.keyboard('{Enter}');
+  await page.getByRole('button', { name: 'Ask', exact: true }).first().click();
   await expect.element(step).toHaveValue('');
   await expect.element(error).not.toBeInTheDocument();
 });
@@ -401,10 +407,32 @@ test('an empty question keeps Ask reachable and says it is unavailable', async (
   const send = page.getByRole('button', { name: 'Ask', exact: true }).first();
   await expect.element(send).toHaveAttribute('aria-disabled', 'true');
   await composer.click();
-  await userEvent.keyboard('{Tab}{Tab}');
+  await userEvent.keyboard('{Tab}');
   await expect.element(send).toHaveFocus();
   await userEvent.keyboard('{Enter}');
   await expect.element(composer).toHaveValue('');
   await composer.fill('Is this boundary needed?');
   await expect.element(send).not.toHaveAttribute('aria-disabled', 'true');
+});
+
+test('C and Ctrl+Enter save a comment on a step and never ask the agent', async ({
+  render,
+}) => {
+  await conversationFixture('pr');
+  await browserPage.viewport(1280, 896);
+  const { page } = await render.route('/');
+  const step = await openStep(page, 'Retry boundary');
+  await userEvent.keyboard('c');
+  await userEvent.keyboard('Keep the retry here.');
+  await userEvent.keyboard('{Control>}{Enter}{/Control}');
+  await expect
+    .element(
+      step
+        .getByRole('article', { name: 'Comment', exact: true })
+        .getByText('Keep the retry here.', { exact: true }),
+    )
+    .toBeVisible();
+  await expect
+    .element(page.getByText('Keep the retry here.', { exact: true }))
+    .toBeVisible();
 });

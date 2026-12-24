@@ -119,6 +119,7 @@ export function WalkthroughStep({
   const next = nextStepLabel(content.stops, step);
   const left = review.steps[step - 1]?.left ?? 0;
   const leave = next ? onNext : onDone;
+  const marks = left > 0 && !(leave && marking.blocked);
   const onward = next ? 'Continue' : 'Back to all steps';
   const decision = stop.attention?.decision;
   const call = stop.attention ? (
@@ -207,10 +208,10 @@ export function WalkthroughStep({
                 </Text>
               ) : null}
               <Button
-                label={left > 0 ? reviewFilesLabel(left) : onward}
-                disabled={left > 0 && !marking.blocked && marking.disabled}
+                label={marks ? reviewFilesLabel(left) : onward}
+                disabled={marks && marking.disabled}
                 onPress={() => {
-                  if (left > 0)
+                  if (marks)
                     marking.toggle(
                       review.closing[step - 1] ?? { branch: [], worktree: [] },
                     );

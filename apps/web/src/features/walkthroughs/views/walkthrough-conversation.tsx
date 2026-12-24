@@ -217,7 +217,7 @@ function Composer({
   };
   return (
     <>
-      <InputGroup>
+      <InputGroup data-comment-composer="">
         <InputGroupTextarea
           value={text}
           rows={1}
@@ -229,31 +229,21 @@ function Composer({
           onKeyDown={(event) => {
             if (
               event.key === 'Enter' &&
-              !event.shiftKey &&
+              (event.metaKey || event.ctrlKey) &&
               !event.nativeEvent.isComposing
             ) {
               event.preventDefault();
-              send();
+              if (!commenting) comment();
             }
           }}
         />
         <InputGroupAddon align="inline-end">
-          <InputGroupButton
-            size="xs"
-            variant="outline"
-            focusableWhenDisabled
-            disabled={!text.trim() || commenting || Boolean(writeBlock)}
-            aria-description={writeBlock}
-            onClick={comment}
-          >
-            Comment
-          </InputGroupButton>
           <Tooltip>
             <TooltipTrigger
               render={
                 <InputGroupButton
                   size="xs"
-                  variant="default"
+                  variant="outline"
                   aria-label="Ask"
                   focusableWhenDisabled
                   disabled={!text.trim() || waiting || Boolean(writeBlock)}
@@ -266,6 +256,16 @@ function Composer({
             />
             <TooltipContent>Ask the agent that wrote this</TooltipContent>
           </Tooltip>
+          <InputGroupButton
+            size="xs"
+            variant="default"
+            focusableWhenDisabled
+            disabled={!text.trim() || commenting || Boolean(writeBlock)}
+            aria-description={writeBlock}
+            onClick={comment}
+          >
+            Comment
+          </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
       {(failure ?? commentFailure) && (

@@ -148,6 +148,8 @@ export function WalkthroughGuide({
     document.interaction.active &&
     document.interaction.hidden !== true;
   const next = nextStepLabel(content.stops, step);
+  const cannotMark = reviewing.writeBlock !== undefined;
+  const marks = files.left > 0 && !(next && cannotMark);
   return (
     <div
       ref={setRoot}
@@ -255,17 +257,14 @@ export function WalkthroughGuide({
               )}
               <Button
                 size="lg"
-                disabled={
-                  files.left > 0 && reviewing.writeBlock === undefined
-                    ? reviewing.disabled
-                    : false
-                }
+                disabled={marks && reviewing.disabled}
+                aria-description={reviewing.writeBlock}
                 onClick={() => {
-                  if (files.left > 0) reviewing.toggle();
+                  if (marks) reviewing.toggle();
                   goTo(step + 1);
                 }}
               >
-                {files.left > 0 ? reviewFilesLabel(files.left) : 'Continue'}
+                {marks ? reviewFilesLabel(files.left) : 'Continue'}
               </Button>
             </footer>
           )}
