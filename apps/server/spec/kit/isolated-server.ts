@@ -119,6 +119,7 @@ type Manifest = {
   socketPath: string;
   credentialFile: string;
   hitsFile: string;
+  gitCommandsFile: string;
   bin: string;
   installation: string;
   codingTool: string;
@@ -355,6 +356,7 @@ function manifestOf(value: unknown): Manifest {
     socketPath: text(manifest.socketPath),
     credentialFile: text(manifest.credentialFile),
     hitsFile: text(manifest.hitsFile),
+    gitCommandsFile: text(manifest.gitCommandsFile),
     bin: text(manifest.bin),
     installation: text(manifest.installation),
     codingTool: text(manifest.codingTool),
@@ -477,6 +479,7 @@ export class ServerHandle {
   readonly fixture: Fixture;
   readonly routes: readonly string[];
   private readonly hitsFile: string;
+  private readonly gitCommandsFile: string;
   private readonly bin: string;
   private readonly codingTool: string;
 
@@ -493,6 +496,7 @@ export class ServerHandle {
     this.fixture = manifest.fixture;
     this.routes = manifest.routes;
     this.hitsFile = manifest.hitsFile;
+    this.gitCommandsFile = manifest.gitCommandsFile;
     this.bin = manifest.bin;
     this.codingTool = manifest.codingTool;
     this.credential = credentials.credential;
@@ -529,6 +533,16 @@ export class ServerHandle {
     return existsSync(this.hitsFile)
       ? hitsOf(await readFile(this.hitsFile, 'utf8'))
       : [];
+  }
+
+  async gitCommands(): Promise<string[]> {
+    const recorded = existsSync(this.gitCommandsFile)
+      ? await readFile(this.gitCommandsFile, 'utf8')
+      : '';
+    return recorded
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => text(JSON.parse(line)));
   }
 
   async hits(): Promise<Hit[]> {
