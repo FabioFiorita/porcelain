@@ -213,7 +213,10 @@ function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
   return (
     <div
       style={{
-        minHeight: file.unifiedLineCount * LINE_HEIGHT + CODE_PADDING,
+        minHeight:
+          file.hunks.reduce((lines, hunk) => lines + hunk.unifiedLineCount, 0) *
+            LINE_HEIGHT +
+          CODE_PADDING,
       }}
     >
       <FileDiff<LineEntry>

@@ -42,7 +42,7 @@ import {
 import { usePreferences } from '@/features/preferences/index';
 import type { RemoteConnection } from '@porcelain/client/access';
 import type { WorktreeTarget } from '../rules/worktree-target';
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import { Collapsible } from '@/components/ui/collapsible';
 import {
   Tooltip,
   TooltipTrigger,
@@ -81,6 +81,7 @@ import { DeleteWorktreeDialog } from './delete-worktree';
 import { ProjectActions, type ProjectOrderActions } from './project-actions';
 import { NavigatorHeader } from './navigator-header';
 import { NavigatorProjectHeader } from './navigator-project-header';
+import { FoldContent } from '@/shared/views/fold';
 import { Gliding } from '@/shared/views/gliding';
 import { NavigatorWorktreeRow } from './navigator-worktree-row';
 import { OpenProjectMenu } from './open-project-menu';
@@ -502,7 +503,7 @@ export function ProjectNavigator({
                         drag={dragSource(key, heading.project.name)}
                       />
                     )}
-                    <CollapsibleContent>
+                    <FoldContent open={heading.expanded}>
                       {missing.map((source) => (
                         <div
                           key={source.key}
@@ -603,7 +604,7 @@ export function ProjectNavigator({
                             No matching worktrees
                           </p>
                         )}
-                    </CollapsibleContent>
+                    </FoldContent>
                   </Collapsible>
                 </div>
               );
