@@ -31,7 +31,7 @@ api:
 
 # preferences.appearance
 
-General saves Theme, Long lines, one document default for Markdown and HTML and, on iPhone and iPad, the Walkthrough notification for this app across cold launches.
+General saves Theme, Long lines, one document default for Markdown and HTML and the Walkthrough notification for this app across cold launches.
 
 ## How to get to it (user POV)
 
@@ -47,13 +47,16 @@ Preconditions: [surface baseline](README.md).
 3. Back to Settings → Computers preserves paired state/Add computer. Close Settings and confirm you return to the same tab.
 4. Corrupt one field of the disposable preference record, cold-launch: only that field resets to default; other choices stay. Exercise refused read/write: old record remains, choices disable, and Read saved preferences again recovers.
 
-6. On iPhone and iPad, Notifications has one switch, When a Walkthrough is ready, off at first. Turn it on: iOS asks for permission once. Refuse, and the switch stays on with a line saying notifications are turned off on this device and Open Settings; allow it there, return, and the line goes. A computer that is off or on an older version is named below the switch and gets the change when the app is next opened. Turning it off also stops the device itself receiving, so a computer that did not get the change can no longer reach it. Android has no Notifications section.
-7. Opening a notification selects its worktree and shows Walkthrough, both with the app running (over Settings or a sheet too) and from a cold launch. On an iOS simulator, send one with `xcrun simctl push <device> com.fabiofiorita.porcelain.dev <file>`, where the file holds `{"aps":{"alert":{"title":"A Walkthrough is ready","body":"Tap to read it."}},"body":{"environmentId":"…","projectId":"…","worktreeId":"…"}}`. A computer that is no longer paired gives a notice instead. While that worktree is already open, nothing pops up.
+5. Notifications has one switch, When a Walkthrough is ready, off at first. Turn it on: iOS asks for permission once, and Android 13 or newer asks then too (never earlier) and gets one notification channel, Walkthroughs. Refuse, and the switch stays on with a line saying notifications are turned off on this device and Open Settings; allow it there, return, and the line goes. A computer that is off or on an older version is named below the switch and gets the change when the app is next opened. Turning it off also stops the device itself receiving, so a computer that did not get the change can no longer reach it. An Android build made without the Firebase file shows one sentence instead of the switch.
+6. Opening a notification selects its worktree and shows Walkthrough, both with the app running (over Settings or a sheet too) and from a cold launch. On an iOS simulator, send one with `xcrun simctl push <device> com.fabiofiorita.porcelain.dev <file>`, where the file holds `{"aps":{"alert":{"title":"A Walkthrough is ready","body":"Tap to read it."}},"body":{"environmentId":"…","projectId":"…","worktreeId":"…"}}`. A computer that is no longer paired gives a notice instead. While that worktree is already open, nothing pops up.
 
 Automated coverage: `store.spec.ts`, `saved-preferences.spec.ts`, `general-settings.spec.tsx`.
 
 ## Gotchas
 
-- A simulator never receives what the server sends. Real delivery needs the Apple push key held by Expo and a real device.
+- An iOS simulator never receives what the server sends. Real delivery there needs the Apple push key held by Expo and a real device.
+- An Android emulator does receive it when its image has Google Play services and the client was built and started with `GOOGLE_SERVICES_JSON` set (see `apps/mobile/README.md`, Android). The disposable server's sandbox has no network, so it only logs that the push service took nothing; send the same message to `https://exp.host/--/api/v2/push/send` from the host instead, with the device's address kept out of evidence.
+- Turn the emulator's Wi-Fi off first (`settings wifi off`) and leave mobile data on. Its Wi-Fi connection to Google goes quiet after a few minutes, and messages then arrive late or not at all.
+- The development client drops the notification that launched the app, so opening one from a closed app needs a release build (`gradlew app:assembleRelease` with `APP_VARIANT=development`). Also open the app from one notification, stop it with `am kill`, then tap a second one: Android restores the screen with the first.
 - A failed read must not write defaults over saved data; a failed write keeps the last successful choices.
 - Destination-specific consumption needs Files/History/Review proof. Diff layout/Supporting files are absent; archive switches are under Changes & Git.

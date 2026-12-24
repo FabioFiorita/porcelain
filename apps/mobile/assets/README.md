@@ -19,7 +19,9 @@ path, fitted to Icon Composer's 1024-square canvas. The full-size source remains
 the Android legacy input. There is no custom resizing pipeline.
 
 `adaptive-foreground.png` pads the glyph inside Android's adaptive safe area;
-its alpha also supplies the system-tinted monochrome icon. `splash.png` is the
+its alpha also supplies the system-tinted monochrome icon. `notification-icon.png`
+is that alpha in white, cropped to the glyph on a 96-square canvas, because
+Android draws a notification's small icon from its transparency alone. `splash.png` is the
 charcoal glyph for light appearance. `splash-dark.png` is an unchanged copy of
 the original ceramic tile, visible against the dark background. Both splashes
 use centered contain sizing, and the backgrounds match `packages/theme`'s
