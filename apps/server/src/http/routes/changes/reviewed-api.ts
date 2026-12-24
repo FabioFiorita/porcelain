@@ -17,22 +17,8 @@ const handlers = HttpApiBuilder.group(
       .handle('listReviewedFiles', ({ params, query }) =>
         listReviewedFiles.execute({ ...params, ...query }),
       )
-      .handle('setReviewedFile', ({ params, payload }) =>
-        setReviewedFiles.execute({
-          ...params,
-          ...payload,
-          onConflict: 'refuse',
-        }),
-      )
       .handle('setReviewedFiles', ({ params, payload }) =>
-        setReviewedFiles.execute({
-          ...params,
-          ...payload,
-          onConflict: 'report',
-        }),
-      )
-      .handle('removeReviewedFile', ({ params, query }) =>
-        removeReviewedFiles.execute({ ...params, ...query }),
+        setReviewedFiles.execute({ ...params, ...payload }),
       )
       .handle('removeReviewedFiles', ({ params, payload }) =>
         removeReviewedFiles.execute({ ...params, ...payload }),

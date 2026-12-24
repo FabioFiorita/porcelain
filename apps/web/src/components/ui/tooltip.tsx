@@ -29,6 +29,7 @@ function Tooltip({
   type = 'description',
   disabled = false,
   hoverable = true,
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof TooltipRoot> & { hoverable?: boolean }) {
   const [silent, setSilent] = React.useState(false);
@@ -48,6 +49,15 @@ function Tooltip({
         delay={delay}
         type={type}
         disabled={disabled || silent}
+        onOpenChange={(open, details) => {
+          if (
+            open &&
+            details.reason === 'trigger-focus' &&
+            !document.activeElement?.matches(':focus-visible')
+          )
+            details.cancel();
+          else onOpenChange?.(open, details);
+        }}
         {...props}
         {...(silent || (pointerAway && !hoverable && props.open === undefined)
           ? { open: false }

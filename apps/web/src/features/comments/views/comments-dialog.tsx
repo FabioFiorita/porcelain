@@ -7,6 +7,7 @@ import {
   openComments,
   postedComments,
   postedReview,
+  READING_PULL_REQUEST,
   reviewVerdicts,
   unfinishedElsewhere,
   type PostedReview,
@@ -22,6 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { PendingButton } from '@/shared/views/pending-button';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { copyText } from '@/shared/workspace/copy';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
@@ -217,6 +219,14 @@ function ReviewStep({
         )}
       </div>
       <DialogFooter>
+        {waiting && (
+          <p
+            role="status"
+            className="mr-auto self-center text-caption text-muted-foreground"
+          >
+            Sending the review to GitHub…
+          </p>
+        )}
         {failure && (
           <p role="alert" className="mr-auto text-caption text-destructive">
             {failure.message}
@@ -241,15 +251,16 @@ function ReviewStep({
           <ArrowLeftIcon data-icon="inline-start" />
           Back
         </Button>
-        <Button
-          disabled={!review.request || waiting || Boolean(writeBlock)}
+        <PendingButton
+          pending={waiting}
+          disabled={!review.request || Boolean(writeBlock)}
           aria-description={writeBlock}
           onClick={() => {
             if (review.request) void post(review.request);
           }}
         >
           {verdicts.find((entry) => entry.verdict === review.verdict)?.action}
-        </Button>
+        </PendingButton>
       </DialogFooter>
     </>
   );
@@ -271,6 +282,10 @@ function PublishStep({
   onReview: (preview: ReviewPreview) => void;
 }) {
   const { unavailable, waiting, read } = useReviewPreview(owner, onReview);
+  const offer =
+    count === 0
+      ? 'Approve it or request changes. You have no draft comments.'
+      : 'One review, each comment on its file and line.';
   return (
     <>
       <DialogHeader>
@@ -284,15 +299,18 @@ function PublishStep({
         <OutputRow
           title="Review on the pull request"
           detail={
-            unavailable ??
-            (count === 0
-              ? 'Approve it or request changes. You have no draft comments.'
-              : 'One review, each comment on its file and line.')
+            <span role="status">
+              {waiting ? READING_PULL_REQUEST : (unavailable ?? offer)}
+            </span>
           }
           action={
-            <Button size="sm" disabled={waiting} onClick={() => void read()}>
+            <PendingButton
+              size="sm"
+              pending={waiting}
+              onClick={() => void read()}
+            >
               {count === 0 ? 'Continue' : 'Preview review'}
-            </Button>
+            </PendingButton>
           }
         />
         {count > 0 && (

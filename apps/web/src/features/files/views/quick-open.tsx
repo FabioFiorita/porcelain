@@ -21,7 +21,6 @@ import {
 } from '@porcelain/client/files/rules';
 import { useWorktreePaths } from '../queries/paths';
 import { useDirectories } from '../queries/directory';
-import { quickOpenDialog, quickOpenOperations } from '../overlays';
 import { useQuickOpenActions } from '../commands/quick-open';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
@@ -31,9 +30,12 @@ import {
   useWorktreeChoices,
 } from '@/features/projects/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { useFileNavigationState, useQuickOpenQuery } from '../store';
+import { useFileNavigationState, useSearchDialog } from '../store';
 
-type WorktreeChoices = ReturnType<typeof useWorktreeChoices>;
+type WorktreeChoices = readonly (Omit<
+  ReturnType<typeof useWorktreeChoices>[number],
+  'open'
+> & { open: () => void })[];
 
 const FILES_BEFORE_WORKTREES = 5;
 
@@ -46,10 +48,12 @@ type Props = {
 };
 
 export function FilesQuickOpen(props: Props) {
-  useHotkey(SHORTCUTS.findFile, () => quickOpenOperations.toggle());
+  const { open, onOpenChange, toggle } = useSearchDialog('files');
+  useHotkey(SHORTCUTS.findFile, toggle);
   return (
     <CommandDialog
-      controller={quickOpenDialog}
+      open={open}
+      onOpenChange={onOpenChange}
       title="Find a file"
       description="Find a file by name or relative path, or another worktree by its branch, title or project."
     >
@@ -59,10 +63,8 @@ export function FilesQuickOpen(props: Props) {
 }
 
 function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
-  const { query, setQuery, select } = useQuickOpenActions(
-    onOpen,
-    quickOpenOperations,
-  );
+  const { close } = useSearchDialog('files');
+  const { query, setQuery, select, leave } = useQuickOpenActions(onOpen, close);
   const preferences = useFilePreferencesRead(connection, scope.projectId);
   const visibility = Option.getOrUndefined(
     AsyncResult.value(preferences.result),
@@ -76,14 +78,22 @@ function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
     `${connection.environmentId}:${scope.projectId}:${scope.worktreeId}`,
   );
   const showHidden = navigation.state.showHidden;
-  const worktrees = useWorktreeChoices(query, scope.worktreeId);
+  const worktrees = useWorktreeChoices(query, scope.worktreeId).map(
+    (choice) => ({
+      ...choice,
+      open: () => {
+        leave();
+        choice.open();
+      },
+    }),
+  );
   return (
     <Command
       ref={bindPopup}
       filter={false}
       query={query}
       onQueryChange={setQuery}
-      onEscape={() => quickOpenOperations.close()}
+      onEscape={close}
     >
       <CommandInput
         aria-label="Find a file by name"
@@ -280,7 +290,6 @@ function QuickOpenSearch({
 }
 
 function QuickOpenWorktrees({ worktrees }: { worktrees: WorktreeChoices }) {
-  const { setQuery } = useQuickOpenQuery();
   return worktrees.map(({ key, title, place, open }) => (
     <TruncatedText
       key={key}
@@ -290,11 +299,7 @@ function QuickOpenWorktrees({ worktrees }: { worktrees: WorktreeChoices }) {
         <CommandItem
           value={key}
           aria-label={`Worktree ${title}, ${place}`}
-          onSelect={() => {
-            quickOpenOperations.close();
-            setQuery('');
-            open();
-          }}
+          onSelect={open}
         >
           <FolderGitIcon className="text-muted-foreground" />
           {label}

@@ -23,6 +23,7 @@ import {
   selectionKey,
 } from '@porcelain/client/changes/rules';
 import { FileHeading } from './file-heading';
+import { FilePending } from './document-pending';
 import {
   Tooltip,
   TooltipContent,
@@ -61,7 +62,7 @@ import type { ReviewScope } from '@porcelain/client/changes/rules';
 import { CodeDocument } from './code-document';
 import { FindBar } from './find-bar';
 import type { FileFindMatch } from '../rules/find-in-text';
-import { PendingSpinner, StateNotice } from '@/shared/views/state-notice';
+import { StateNotice } from '@/shared/views/state-notice';
 import { MARKDOWN_READER_MAX_CHARACTERS } from '@/config/limits';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
@@ -108,7 +109,7 @@ function LinkedFileDocument(props: FileDocumentProps) {
   const parent = props.path.split('/').slice(0, -1).join('/');
   const { connection } = props.context;
   const folder = useDirectoryIfReady(connection, props.scope, parent);
-  if (folder === undefined) return <FilePending />;
+  if (folder === undefined) return <FilePending path={props.path} />;
   const name = props.path.split('/').at(-1);
   const link = folder.entries.find((entry) => entry.name === name);
   if (link?.kind === 'symlink')
@@ -170,17 +171,13 @@ function NotShownFile({
   );
 }
 
-function FilePending() {
-  return (
-    <div aria-busy="true" className="grid min-h-24 flex-1 place-items-center">
-      <PendingSpinner label="Loading file" />
-    </div>
-  );
-}
-
 function TextFileDocument(props: FileDocumentProps) {
   const read = useFileDraft(props.context, props.scope, props.path);
-  return read ? <OpenedTextFile {...props} read={read} /> : <FilePending />;
+  return read ? (
+    <OpenedTextFile {...props} read={read} />
+  ) : (
+    <FilePending path={props.path} />
+  );
 }
 
 type OpenedFileProps = FileDocumentProps & {
@@ -229,7 +226,7 @@ function LargeFileStart({
 }: OpenedFileProps) {
   const start = useTextStart(props.context.connection, props.scope, props.path);
   const state = useFileDraftState(draft);
-  if (start === undefined) return <FilePending />;
+  if (start === undefined) return <FilePending path={props.path} />;
   if ('kind' in start)
     return <NotShownFile {...props} message={start.reason} />;
   return (

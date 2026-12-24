@@ -26,7 +26,7 @@ Porcelain does not run your coding agent. It sits beside the one you already use
 - **Your decisions, in place.** When only you can settle something, the step asks, beside the code it is about. The agent has read your conversations with the builder too, so it can tell you where the work departs from what you asked for.
 - **Pictures where they belong.** Screenshots from the pull request sit on the step they show. The agent never edits code and never makes evidence up: no proof, nothing shown.
 - **Ask, then publish.** Ask about a step or a line and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent when there is no pull request.
-- **Code by step.** The Changes panel groups committed and uncommitted work by step.
+- **The plain diff, too.** The Changes panel lists every committed and uncommitted file with its diff, and shows which ones you reviewed.
 - **Made for big repositories.** Pin the files you read, hide the ones you never open, and browse History as a commit graph with a timeline for each file, with commit, pull and push in the same place.
 - **Every machine, one place.** Run a server where each repository lives and reach all of them from one Porcelain, locally, over your network or remotely.
 
@@ -48,7 +48,7 @@ On Linux, keep it running as a user service:
 npx @fabiofiorita/porcelain@latest service install
 ```
 
-**iPhone, iPad and Android.** Get it on the [App Store](https://apps.apple.com/app/id6796720233) or [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain), then pair it from **Devices** in Porcelain’s Settings on your computer.
+**iPhone, iPad and Android.** The phone and tablet apps for 1.8 come in January. Today’s apps connect to 1.7.1 only. Until then, open Porcelain in your phone’s browser. The apps are on the [App Store](https://apps.apple.com/app/id6796720233) and [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain). Pair your phone’s browser, or the app, from **Devices** in Porcelain’s Settings on your computer.
 
 `npx @fabiofiorita/porcelain@latest --help` lists every command, and the [npm readme](https://www.npmjs.com/package/@fabiofiorita/porcelain?activeTab=readme) covers sharing on your network, updates and recovery.
 
@@ -66,7 +66,7 @@ A walkthrough is only as rich as what its agent can read: your conversations wit
 
 ## Privacy
 
-Porcelain has no account, no analytics and no server of its own. Your code stays on your machine, with one exception you choose: the walkthrough agent, and commit message generation if you use it, run through your own Claude Code or Codex sign-in, so what they read goes to Anthropic or OpenAI under your account, as in any session you run yourself. That includes what you typed in the coding sessions in that worktree, even about other work, some of the agent's replies, and the parts of recent Claude Code sessions elsewhere that are about the pull request. Porcelain reads your pull requests through the GitHub CLI, signed in as you, and downloads the screenshots in a pull request's description from GitHub's image hosts. It posts a comment only when you click. If you turn on notifications on your phone or tablet, your computer tells Expo, and Apple or Google, that a Walkthrough is ready, without naming the project, branch or files. The [privacy page](https://porcelain.fabiofiorita.com/privacy) has the details, and the source is right here.
+Porcelain has no account, no analytics and no server of its own. Your code stays on your machine, with one exception you choose: the walkthrough agent, and commit message generation if you use it, run through your own Claude Code or Codex sign-in, so what they read goes to Anthropic or OpenAI under your account, as in any session you run yourself. That includes what you typed in the coding sessions in that worktree, even about other work, some of the agent's replies, and the parts of recent Claude Code sessions elsewhere that are about the pull request. Porcelain reads your pull requests through the GitHub CLI, signed in as you, and downloads the screenshots in a pull request's description from GitHub's image hosts. It posts a comment only when you click. From January, if you turn on notifications in the phone or tablet app, your computer tells Expo, and Apple or Google, that a Walkthrough is ready, without naming the project, branch or files. The [privacy page](https://porcelain.fabiofiorita.com/privacy) has the details, and the source is right here.
 
 ## Contributing
 

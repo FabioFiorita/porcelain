@@ -62,6 +62,7 @@ async function setup(
         comparison: { ...comparison, headOid },
         files: [{ path: 'src/a.ts', patch: PATCH }],
       }),
+    openOfBranch: () => Effect.die('not read'),
     decision: () => Effect.succeed(github.decided),
     post: (input) =>
       Effect.sync(() => {

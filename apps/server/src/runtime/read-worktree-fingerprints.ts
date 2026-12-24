@@ -11,12 +11,16 @@ export const readWorktreeFingerprints = Effect.fn(
   >,
   worktreeId: string,
   purpose: 'listing' | 'review',
+  paths?: readonly string[],
 ) {
-  const status = yield* statusReader.readStatus({ worktreeId });
+  const status = yield* statusReader.readStatus({
+    worktreeId,
+    ...(paths === undefined ? {} : { paths }),
+  });
   const { changes } = yield* fingerprintReader.execute({
     worktreeId,
     comparisons: status.changes,
-    paths: undefined,
+    paths,
     listing: purpose === 'listing',
   });
   return { status, changes };

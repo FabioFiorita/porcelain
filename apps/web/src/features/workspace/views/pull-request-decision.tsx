@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import { cn } from '@/shared/lib/utils';
+import { PendingLine, PendingShape } from '@/shared/views/pending-shapes';
 import { StateIcon, sectionHeading } from './pull-request-checks';
 
 const blockerStates = {
@@ -56,6 +57,7 @@ export function PullRequestDecision({
   context,
   projectId,
   blockers,
+  reading,
   walkthrough,
   changedSinceReview,
   review,
@@ -70,6 +72,7 @@ export function PullRequestDecision({
   context: ConnectionContext;
   projectId: string;
   blockers: readonly MergeBlocker[];
+  reading: boolean;
   walkthrough: WalkthroughStanding | undefined;
   review: PullRequestMergeReview | undefined;
   changedSinceReview: readonly string[];
@@ -147,6 +150,13 @@ export function PullRequestDecision({
               )}
             </li>
           ))}
+          {reading && (
+            <li>
+              <PendingShape label="Reading what blocks the merge">
+                <PendingLine width={210} />
+              </PendingShape>
+            </li>
+          )}
           {blockers.length === 0 && status && (
             <li className="flex h-7 min-w-0 items-center gap-2 text-ui">
               <StateIcon state="passed" />

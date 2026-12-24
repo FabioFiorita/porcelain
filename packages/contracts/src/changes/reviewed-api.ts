@@ -10,16 +10,11 @@ import {
   UnbornBranchError,
   UnrelatedBranchError,
 } from '@porcelain/changes/errors';
-import { ReviewedMarkConflictError } from '@porcelain/reviews/errors';
 import {
   listReviewedFilesQuerySchema,
   listReviewedFilesResponseSchema,
-  setReviewedFileRequestSchema,
-  setReviewedFileResponseSchema,
   setReviewedFilesRequestSchema,
   setReviewedFilesResponseSchema,
-  removeReviewedFileQuerySchema,
-  removeReviewedFileResponseSchema,
   removeReviewedFilesRequestSchema,
   removeReviewedFilesResponseSchema,
 } from './reviewed-files.ts';
@@ -39,24 +34,6 @@ export class ReviewedFilesApi extends porcelainApi.add(
         },
       ),
       HttpApiEndpoint.put(
-        'setReviewedFile',
-        '/api/worktrees/:worktreeId/reviewed',
-        {
-          disableCodecs: true,
-          params: worktreeParamsSchema,
-          payload: setReviewedFileRequestSchema,
-          success: setReviewedFileResponseSchema,
-          error: [
-            ...worktreeFailures,
-            ...gitReadFailures,
-            httpFailure(ReviewedMarkConflictError, 'Conflict'),
-            httpFailure(BranchBaseNotFoundError, 'NotFound'),
-            httpFailure(UnbornBranchError, 'Conflict'),
-            httpFailure(UnrelatedBranchError, 'Conflict'),
-          ],
-        },
-      ),
-      HttpApiEndpoint.put(
         'setReviewedFiles',
         '/api/worktrees/:worktreeId/reviewed-bulk',
         {
@@ -67,22 +44,10 @@ export class ReviewedFilesApi extends porcelainApi.add(
           error: [
             ...worktreeFailures,
             ...gitReadFailures,
-            httpFailure(ReviewedMarkConflictError, 'Conflict'),
             httpFailure(BranchBaseNotFoundError, 'NotFound'),
             httpFailure(UnbornBranchError, 'Conflict'),
             httpFailure(UnrelatedBranchError, 'Conflict'),
           ],
-        },
-      ),
-      HttpApiEndpoint.delete(
-        'removeReviewedFile',
-        '/api/worktrees/:worktreeId/reviewed',
-        {
-          disableCodecs: true,
-          params: worktreeParamsSchema,
-          query: removeReviewedFileQuerySchema.fields,
-          success: removeReviewedFileResponseSchema,
-          error: worktreeFailures,
         },
       ),
       HttpApiEndpoint.delete(

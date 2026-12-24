@@ -1,5 +1,8 @@
 import { readReviewedFiles } from '@porcelain/client/changes';
-import type { ReviewRange } from '@porcelain/client/changes/rules';
+import type {
+  ReviewedInput,
+  ReviewRange,
+} from '@porcelain/client/changes/rules';
 import {
   createWorktreeConnection,
   type Transport,
@@ -7,7 +10,7 @@ import {
 import { Effect, Layer, Option, Schema, Stream } from 'effect';
 import { AsyncResult, AtomRegistry, type Atom } from 'effect/reactivity';
 import { afterEach, expect, it } from 'vite-plus/test';
-import { reviewedCommands } from './reviewed.ts';
+import { reviewedCommand, type ReviewedOutcome } from './reviewed.ts';
 
 const scope = { projectId: 'project', worktreeId: '0'.repeat(32) };
 const fingerprint = 'a'.repeat(64);
@@ -24,11 +27,12 @@ const owned: {
 function fixture(
   transport: Transport,
   range: ReviewRange = { kind: 'worktree' },
+  timeoutMs = 10_000,
 ) {
   const lifetime = createWorktreeConnection(
     {
       environmentId: 'environment',
-      timeoutMs: 10_000,
+      timeoutMs,
       transport,
     },
     undefined,
@@ -40,7 +44,7 @@ function fixture(
     ...lifetime,
     registry,
     state: readReviewedFiles({ scope, connection: lifetime.connection, range }),
-    commands: reviewedCommands({
+    command: reviewedCommand({
       scope,
       connection: lifetime.connection,
       range,
@@ -55,13 +59,24 @@ function read<A, E>(
     AtomRegistry.getResult(subject.registry, atom, { suspendOnWaiting: true }),
   );
 }
-function execute<Input, A, E>(
-  subject: { registry: AtomRegistry.AtomRegistry },
-  command: Atom.AtomResultFn<Input, A, E>,
-  input: Input,
-) {
-  subject.registry.set(command, input);
-  return read(subject, command);
+function change(subject: ReturnType<typeof fixture>, input: ReviewedInput) {
+  return new Promise<ReviewedOutcome>((settled) => {
+    subject.registry.set(subject.command, { ...input, settled });
+  });
+}
+function mark(subject: ReturnType<typeof fixture>, ...paths: string[]) {
+  return change(subject, {
+    kind: 'mark',
+    entries: paths.map((path) => ({
+      path,
+      fingerprint,
+      reviewStatus: 'unreviewed',
+    })),
+  });
+}
+function sent(init: RequestInit | undefined) {
+  const { files = [], paths = [] } = body(init);
+  return `${init?.method} ${[...files.map((file) => file.path), ...paths].join(' ')}`;
 }
 function shown(subject: ReturnType<typeof fixture>, paths: readonly string[]) {
   return Effect.runPromise(
@@ -87,119 +102,164 @@ afterEach(async () => {
   owned.length = 0;
 });
 
-it('shows both queued intents immediately, then rolls both back after the first fails without sending the dependent mark', async () => {
+it('shows marks at once, sends the ones made meanwhile together, and keeps them when an earlier one is refused', async () => {
   const held = Promise.withResolvers<Response>();
+  const started = Promise.withResolvers<void>();
   const writes: string[] = [];
-  const subject = fixture((path, init) => {
-    if (init?.method === 'PUT') {
-      writes.push(path);
+  const saved = (paths: readonly string[]) => ({
+    ...confirmed,
+    marks: [kept, ...paths.map((path) => ({ ...kept, path }))],
+  });
+  let marks = confirmed;
+  const subject = fixture((_, init) => {
+    if (init?.method !== 'PUT') return Promise.resolve(Response.json(marks));
+    writes.push(sent(init));
+    if (writes.length === 1) {
+      started.resolve();
       return held.promise;
     }
-    return Promise.resolve(Response.json(confirmed));
-  });
-  const stop = subject.registry.mount(subject.state);
-  try {
-    expect(await read(subject, subject.state)).toEqual(confirmed);
-    const first = execute(subject, subject.commands.set, {
-      path: 'first.md',
-      fingerprint,
-    });
-    const second = execute(subject, subject.commands.set, {
-      path: 'second.md',
-      fingerprint,
-    });
-    const completed = Promise.allSettled([first, second]);
-    expect(
-      Option.getOrThrow(
-        await shown(subject, ['kept.md', 'first.md', 'second.md']),
-      )._tag,
-    ).toBe('Success');
-    const rolledBack = shown(subject, ['kept.md']);
-    held.resolve(
-      Response.json(
-        { statusCode: 409, error: 'Conflict', message: 'File changed' },
-        { status: 409 },
-      ),
+    marks = saved(['second.md', 'third.md']);
+    return Promise.resolve(
+      Response.json({ ...marks, marked: [], conflicts: [] }),
     );
-    expect((await completed).map((result) => result.status)).toEqual([
-      'rejected',
-      'rejected',
-    ]);
-    expect(
-      Option.getOrThrow(AsyncResult.value(Option.getOrThrow(await rolledBack))),
-    ).toEqual(confirmed);
-    expect(writes).toEqual([`/api/worktrees/${scope.worktreeId}/reviewed`]);
-  } finally {
-    held.resolve(Response.json(confirmed));
-    stop();
-  }
-});
-
-it('rebases the remaining optimistic mark over a partial-conflict reply instead of retaining a refused mark', async () => {
-  const firstReply = Promise.withResolvers<Response>();
-  const secondReply = Promise.withResolvers<Response>();
-  const subject = fixture((path, init) => {
-    if (path.endsWith('/reviewed-bulk')) return firstReply.promise;
-    if (init?.method === 'PUT') return secondReply.promise;
-    return Promise.resolve(Response.json(confirmed));
   });
   const stop = subject.registry.mount(subject.state);
   try {
     await read(subject, subject.state);
-    const bulk = execute(subject, subject.commands.bulk, {
-      kind: 'mark',
-      entries: [{ path: 'first.md', fingerprint, reviewStatus: 'unreviewed' }],
-    });
-    const second = execute(subject, subject.commands.set, {
-      path: 'second.md',
-      fingerprint,
-    });
-    const completed = Promise.allSettled([bulk, second]);
-    await shown(subject, ['kept.md', 'first.md', 'second.md']);
-    const rebased = shown(subject, ['kept.md', 'second.md']);
-    firstReply.resolve(
+    const outcomes = [mark(subject, 'first.md')];
+    await started.promise;
+    outcomes.push(mark(subject, 'second.md'), mark(subject, 'third.md'));
+    await shown(subject, ['kept.md', 'first.md', 'second.md', 'third.md']);
+    const rebased = shown(subject, ['kept.md', 'second.md', 'third.md']);
+    held.resolve(
       Response.json({
         ...confirmed,
         marked: [],
         conflicts: [{ path: 'first.md', reason: 'stale' }],
       }),
     );
-    expect(await bulk).toMatchObject({
-      kind: 'mark',
-      report: { marked: [], failed: [{ path: 'first.md' }] },
-    });
-    expect(
-      Option.getOrThrow(
-        AsyncResult.value(Option.getOrThrow(await rebased)),
-      ).marks.map((mark) => mark.path),
-    ).toEqual(['kept.md', 'second.md']);
-    const saved = {
-      worktreeId: scope.worktreeId,
-      marks: [
-        kept,
-        {
-          path: 'second.md',
-          fingerprint,
-          reviewedAt: '2026-10-06T04:00:00.000Z',
-        },
-      ],
-    };
-    secondReply.resolve(Response.json(saved));
-    expect(await second).toEqual(saved);
-    expect((await completed).map((result) => result.status)).toEqual([
-      'fulfilled',
-      'fulfilled',
-    ]);
-  } finally {
-    firstReply.resolve(
-      Response.json({ ...confirmed, marked: [], conflicts: [] }),
+    await rebased;
+    const [first, second, third] = await Promise.all(outcomes);
+    expect(first?.refusal?.description).toBe(
+      'first.md changed since it was shown.',
     );
-    secondReply.resolve(Response.json(confirmed));
+    expect([second?.refusal, third?.refusal]).toEqual([undefined, undefined]);
+    expect(writes).toEqual(['PUT first.md', 'PUT second.md third.md']);
+  } finally {
+    held.resolve(Response.json(confirmed));
     stop();
   }
 });
 
-it('refuses a write completed after disconnect and never publishes its mark', async () => {
+it('ends in the last state chosen when a file is marked, unmarked and marked again', async () => {
+  const held = Promise.withResolvers<void>();
+  const writes: string[] = [];
+  let marks = confirmed;
+  const subject = fixture(async (_, init) => {
+    if (init?.method === 'GET') return Response.json(marks);
+    writes.push(sent(init));
+    await held.promise;
+    marks =
+      init?.method === 'PUT'
+        ? { ...confirmed, marks: [kept, { ...kept, path: 'file.md' }] }
+        : confirmed;
+    return Response.json({ ...marks, marked: [], conflicts: [] });
+  });
+  const stop = subject.registry.mount(subject.state);
+  try {
+    await read(subject, subject.state);
+    const outcomes = [mark(subject, 'file.md')];
+    await shown(subject, ['kept.md', 'file.md']);
+    outcomes.push(change(subject, { kind: 'unmark', paths: ['file.md'] }));
+    await shown(subject, ['kept.md']);
+    outcomes.push(mark(subject, 'file.md'));
+    await shown(subject, ['kept.md', 'file.md']);
+    outcomes.push(change(subject, { kind: 'unmark', paths: ['file.md'] }));
+    held.resolve();
+    const settled = await Promise.all(outcomes);
+    expect(settled.map((outcome) => outcome.refusal)).toEqual(
+      outcomes.map(() => undefined),
+    );
+    expect(writes).toEqual(['PUT file.md', 'DELETE file.md']);
+    expect(await read(subject, subject.state)).toEqual(confirmed);
+  } finally {
+    held.resolve();
+    stop();
+  }
+});
+
+it('puts a mark back and says why when the server cannot be reached', async () => {
+  const subject = fixture((_, init) =>
+    init?.method === 'PUT'
+      ? Promise.reject(new TypeError('Failed to fetch'))
+      : Promise.resolve(Response.json(confirmed)),
+  );
+  const stop = subject.registry.mount(subject.state);
+  try {
+    await read(subject, subject.state);
+    const { refusal } = await mark(subject, 'lost.md');
+    expect(refusal?.description).toBe('Could not reach Porcelain.');
+    expect(
+      Option.getOrThrow(
+        AsyncResult.value(Option.getOrThrow(await shown(subject, ['kept.md']))),
+      ),
+    ).toEqual(confirmed);
+  } finally {
+    stop();
+  }
+});
+
+it('says when the server did not answer in time, and still sends the mark made meanwhile', async () => {
+  const { subject, writes } = silentFixture(200);
+  const stop = subject.registry.mount(subject.state);
+  try {
+    await read(subject, subject.state);
+    const silent = mark(subject, 'silent.md');
+    await expect.poll(() => writes).toEqual(['PUT silent.md']);
+    const next = mark(subject, 'next.md');
+    expect((await silent).refusal?.description).toBe(
+      'Porcelain did not answer in time.',
+    );
+    expect((await next).refusal).toBeUndefined();
+    expect(writes).toEqual(['PUT silent.md', 'PUT next.md']);
+  } finally {
+    stop();
+  }
+});
+
+it('saves every mark after the person leaves the worktree', async () => {
+  const held = Promise.withResolvers<void>();
+  const writes: string[] = [];
+  const subject = fixture(async (_, init) => {
+    if (init?.method === 'GET') return Response.json(confirmed);
+    writes.push(sent(init));
+    await held.promise;
+    return init?.signal?.aborted
+      ? Promise.reject(new Error('Aborted'))
+      : Response.json({ ...confirmed, marked: [], conflicts: [] });
+  });
+  const stops = [
+    subject.registry.mount(subject.state),
+    subject.registry.mount(subject.command),
+  ];
+  await read(subject, subject.state);
+  const outcomes = [mark(subject, 'first.md')];
+  await expect.poll(() => writes).toEqual(['PUT first.md']);
+  outcomes.push(mark(subject, 'second.md'));
+  await shown(subject, ['kept.md', 'first.md', 'second.md']);
+  for (const stop of stops) stop();
+  await expect
+    .poll(() => subject.registry.getNodes().has(subject.state))
+    .toBe(false);
+  held.resolve();
+  expect((await Promise.all(outcomes)).map(({ refusal }) => refusal)).toEqual([
+    undefined,
+    undefined,
+  ]);
+  expect(writes).toEqual(['PUT first.md', 'PUT second.md']);
+});
+
+it('never publishes a mark answered after the connection closed', async () => {
   const held = Promise.withResolvers<Response>();
   const started = Promise.withResolvers<void>();
   const subject = fixture((_, init) => {
@@ -212,33 +272,19 @@ it('refuses a write completed after disconnect and never publishes its mark', as
   const stop = subject.registry.mount(subject.state);
   try {
     await read(subject, subject.state);
-    subject.registry.set(subject.commands.set, {
-      path: 'late.md',
-      fingerprint,
-    });
-    const completed = Effect.runPromiseExit(
-      AtomRegistry.getResult(subject.registry, subject.commands.set, {
-        suspendOnWaiting: true,
-      }),
-    );
+    void mark(subject, 'late.md');
     await started.promise;
     await shown(subject, ['kept.md', 'late.md']);
     const rolledBack = shown(subject, ['kept.md']);
     void subject.close();
     held.resolve(
       Response.json({
-        worktreeId: scope.worktreeId,
-        marks: [
-          kept,
-          {
-            path: 'late.md',
-            fingerprint,
-            reviewedAt: '2026-10-06T04:00:00.000Z',
-          },
-        ],
+        ...confirmed,
+        marks: [kept, { ...kept, path: 'late.md' }],
+        marked: ['late.md'],
+        conflicts: [],
       }),
     );
-    expect((await completed)._tag).toBe('Failure');
     expect(
       Option.getOrThrow(AsyncResult.value(Option.getOrThrow(await rolledBack))),
     ).toEqual(confirmed);
@@ -248,6 +294,58 @@ it('refuses a write completed after disconnect and never publishes its mark', as
   }
 });
 
+it('closes the connection at once while one mark is unanswered and another waits', async () => {
+  const { subject, writes } = silentFixture();
+  const stop = subject.registry.mount(subject.state);
+  try {
+    await read(subject, subject.state);
+    void mark(subject, 'first.md');
+    await expect.poll(() => writes).toEqual(['PUT first.md']);
+    void mark(subject, 'second.md');
+    await shown(subject, ['kept.md', 'first.md', 'second.md']);
+    let closed = false;
+    void subject.close().then(() => {
+      closed = true;
+    });
+    await expect.poll(() => closed, { timeout: 2_000 }).toBe(true);
+    expect(writes).toEqual(['PUT first.md']);
+  } finally {
+    stop();
+  }
+});
+
+function silentFixture(timeoutMs?: number) {
+  const writes: string[] = [];
+  const subject = fixture(
+    (_, init) => {
+      if (init?.method !== 'GET') writes.push(sent(init));
+      return init?.method !== 'GET' && writes.length === 1
+        ? new Promise<Response>(() => {})
+        : Promise.resolve(
+            Response.json({ ...confirmed, marked: [], conflicts: [] }),
+          );
+    },
+    undefined,
+    timeoutMs,
+  );
+  return { subject, writes };
+}
+function body(init: RequestInit | undefined) {
+  if (!(init?.body instanceof Uint8Array))
+    throw new Error('Expected request bytes');
+  return Schema.decodeUnknownSync(
+    Schema.fromJsonString(
+      Schema.Struct({
+        files: Schema.optional(
+          Schema.Array(
+            Schema.Struct({ path: Schema.String, fingerprint: Schema.String }),
+          ),
+        ),
+        paths: Schema.optional(Schema.Array(Schema.String)),
+      }),
+    ),
+  )(new TextDecoder().decode(init.body));
+}
 function bulkFixture(
   answer: (
     files: readonly { path: string; fingerprint: string }[],
@@ -259,21 +357,13 @@ function bulkFixture(
     files: readonly { path: string; fingerprint: string }[];
   }[] = [];
   const subject = fixture((path, init) => {
-    const body = init?.body;
-    if (!(body instanceof Uint8Array))
-      throw new Error('Expected request bytes');
-    const parsed = Schema.decodeUnknownSync(
-      Schema.fromJsonString(
-        Schema.Struct({
-          files: Schema.Array(
-            Schema.Struct({ path: Schema.String, fingerprint: Schema.String }),
-          ),
-        }),
-      ),
-    )(new TextDecoder().decode(body));
-    requests.push({ path, files: parsed.files });
-    return Promise.resolve(answer(parsed.files, requests.length));
+    if (init?.method === 'GET')
+      return Promise.resolve(Response.json(confirmed));
+    const { files = [] } = body(init);
+    requests.push({ path, files });
+    return Promise.resolve(answer(files, requests.length));
   });
+  subject.registry.mount(subject.state);
   return { ...subject, requests };
 }
 const entries = Array.from({ length: 2001 }, (_, number) => ({
@@ -292,25 +382,21 @@ it('chunks bulk marks at the wire limit and reports partial conflicts without lo
       conflicts: number === 1 ? [{ path: 'file-1', reason: 'stale' }] : [],
     }),
   );
-  const result = await execute(subject, subject.commands.bulk, {
-    kind: 'mark',
-    entries,
-  });
-  if (result.kind !== 'mark') throw new Error('Expected a mark report');
+  const { report } = await change(subject, { kind: 'mark', entries });
   expect(subject.requests.map((request) => request.files.length)).toEqual([
     2000, 1,
   ]);
   expect(subject.requests[1]?.files).toEqual([
     { path: 'file-2000', fingerprint },
   ]);
-  expect(result.report.marked).toHaveLength(2000);
-  expect(result.report.failed).toEqual([
+  expect(report?.marked).toHaveLength(2000);
+  expect(report?.failed).toEqual([
     {
       path: 'file-1',
-      error: new Error('The file changed since it was shown.'),
+      message: 'file-1 changed since it was shown.',
     },
   ]);
-  expect(result.report.skipped).toEqual([]);
+  expect(report?.skipped).toEqual([]);
 });
 it('stops a bulk operation after its first refused chunk', async () => {
   const subject = bulkFixture(() =>
@@ -319,9 +405,11 @@ it('stops a bulk operation after its first refused chunk', async () => {
       { status: 403 },
     ),
   );
-  await expect(
-    execute(subject, subject.commands.bulk, { kind: 'mark', entries }),
-  ).rejects.toMatchObject({ message: 'Review refused', status: 403 });
+  expect((await change(subject, { kind: 'mark', entries })).refusal).toEqual({
+    title: 'Could not update review',
+    description: 'The review could not be saved.',
+    type: 'error',
+  });
   expect(subject.requests.map((request) => request.files.length)).toEqual([
     2000,
   ]);
@@ -360,25 +448,14 @@ it('uses the selected branch for reads and unmarks, its declared base for marks,
       range: otherBase,
     }),
   );
+  subject.registry.mount(subject.state);
   await read(subject, subject.state);
-  await execute(subject, subject.commands.remove, 'README.md');
-  await execute(subject, subject.commands.bulk, {
-    kind: 'unmark',
-    paths: ['README.md'],
-  });
-  await execute(subject, subject.commands.bulk, {
-    kind: 'mark',
-    entries: [{ path: 'README.md', fingerprint, reviewStatus: 'unreviewed' }],
-  });
+  await change(subject, { kind: 'unmark', paths: ['README.md'] });
+  await mark(subject, 'README.md');
   expect(requests[0]?.path).toBe(
     `/api/worktrees/${scope.worktreeId}/reviewed?scope=branch&branch=refs%2Fheads%2Ftopic`,
   );
   expect(requests.filter((request) => request.method !== 'GET')).toEqual([
-    {
-      path: `/api/worktrees/${scope.worktreeId}/reviewed?path=README.md&scope=branch&branch=refs%2Fheads%2Ftopic`,
-      method: 'DELETE',
-      body: null,
-    },
     {
       path: `/api/worktrees/${scope.worktreeId}/reviewed-bulk`,
       method: 'DELETE',

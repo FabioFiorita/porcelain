@@ -209,7 +209,7 @@ export function WalkthroughStep({
               ) : null}
               <Button
                 label={marks ? reviewFilesLabel(left) : onward}
-                disabled={marks && marking.disabled}
+                disabled={marks && marking.blocked}
                 onPress={() => {
                   if (marks)
                     marking.toggle(

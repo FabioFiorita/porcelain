@@ -55,6 +55,9 @@ test('finding a long line outside the viewport also works before the highlighter
     await expect(
       file.getByRole('heading', { name: path, exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Edit', exact: true }),
+    ).toBeVisible();
 
     await page.keyboard.press('ControlOrMeta+f');
     const find = file.getByRole('textbox', {

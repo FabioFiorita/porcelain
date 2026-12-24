@@ -13,6 +13,7 @@ export {
   rememberWorktree,
   useNavigatorOpen,
   useRecentWorktrees,
+  worktreeAhead,
 } from './store';
 
 export type { WorktreeTarget } from './rules/worktree-target';

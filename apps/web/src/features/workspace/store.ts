@@ -2,7 +2,11 @@ import { useId } from 'react';
 import type { CodeViewHandle } from '@pierre/diffs/react';
 import type { CodeViewLineSelection } from '@pierre/diffs';
 import { atomRegistry } from '@/shared/store';
-import { DIFF_WINDOW_FILES } from '@/config/limits';
+import {
+  DIFF_WINDOW_FILES,
+  LONG_WAIT_MS,
+  READ_AHEAD_INTENT_MS,
+} from '@/config/limits';
 import {
   useAtom,
   useAtomSet,
@@ -245,6 +249,24 @@ export function useCodeViewScroll(owner: string) {
   };
 }
 
+export const pointedEntry = Atom.make<string | undefined>(undefined);
+export const entryAhead = pointedEntry.pipe(
+  Atom.debounce(READ_AHEAD_INTENT_MS),
+);
+export const readyEntry = Atom.make<string | undefined>(undefined).pipe(
+  Atom.keepAlive,
+);
+export const readyEntryOwner = Atom.family((entry: string | undefined) =>
+  Atom.make((get) => {
+    get.set(readyEntry, entry);
+    get.addFinalizer(() => {
+      if (!get.registry.getNodes().has(readyEntry)) return;
+      if (get.registry.get(readyEntry) === entry)
+        get.registry.set(readyEntry, undefined);
+    });
+  }).pipe(Atom.setIdleTTL(0)),
+);
+
 const diffFocus = Atom.family(
   (_document: { worktreeId: string; entry: string }) =>
     Atom.make<string | null>(null).pipe(Atom.keepAlive),
@@ -321,4 +343,28 @@ export const pullRequestCheckFocus = Atom.make<
 
 export const pullRequestConversationPlace = Atom.family((_document: string) =>
   Atom.make<number | null>(null).pipe(Atom.keepAlive),
+);
+
+export const waitedLong = Atom.family((owner: string) =>
+  Atom.make((get) => {
+    if (owner === '') return false;
+    const timer = setTimeout(() => get.setSelf(true), LONG_WAIT_MS);
+    get.addFinalizer(() => clearTimeout(timer));
+    return false;
+  }).pipe(Atom.setIdleTTL(0)),
+);
+
+export const drawnOnce = Atom.family((owner: string) =>
+  Atom.make((get) => {
+    if (owner === '') return false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => get.setSelf(true));
+    });
+    get.addFinalizer(() => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    });
+    return false;
+  }).pipe(Atom.setIdleTTL(0)),
 );

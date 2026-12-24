@@ -7,7 +7,7 @@ export {
   MarkdownReader,
   markdownReaderDocument,
 } from './views/markdown-reader';
-export { useFileDraftState, useReaderPlaces } from './store';
+export { searching, useFileDraftState, useReaderPlaces } from './store';
 export { useTextContents, useTextStart } from './queries/text';
 export { FileEditor } from './views/lazy-file-editor';
 export { HtmlPreview } from './views/html-preview';

@@ -1,5 +1,3 @@
-import type { ComponentType, ReactNode } from 'react';
-
 import { useState } from 'react';
 import { notify } from '@/shared/views/notify';
 import { DiscardButton } from '@/features/git-actions/index';
@@ -35,9 +33,9 @@ import {
   comparisonScope,
 } from '@porcelain/client/changes/rules';
 
-import { type BranchFileGrouping, BranchIndex } from './branch-index';
+import { BranchIndex } from './branch-index';
 import { useDiffFocus } from '../store';
-import { ChangeRow, type ChangeRowExtra } from './change-row';
+import { ChangeRow } from './change-row';
 import { useFileComments } from '@/features/comments/index';
 import { worktreeChangeMarks } from '@porcelain/client/files/rules';
 
@@ -71,25 +69,9 @@ type ScopeProps = {
   onBase: (base: string | undefined) => void;
 };
 
-export type ReviewIndexProps = WorkspaceChangesProps & ScopeProps;
-
-export type UncommittedFileGrouping = ComponentType<{
-  base: string | undefined;
-  scope: ReviewScope;
-  context: ConnectionContext;
-  paths: readonly string[];
-  row: (path: string, extra?: ChangeRowExtra) => ReactNode;
-  activeEntry: string | undefined;
-  onOpen: OpenDocument;
-}>;
-
-export type ChangeGrouping = {
-  branch: BranchFileGrouping;
-  uncommitted: UncommittedFileGrouping;
-};
+type ReviewIndexProps = WorkspaceChangesProps & ScopeProps;
 
 export function ReviewIndex({
-  grouping,
   scope,
   context,
   activeEntry,
@@ -99,7 +81,7 @@ export function ReviewIndex({
   base,
   onChangeScope,
   onBase,
-}: ReviewIndexProps & { grouping?: ChangeGrouping }) {
+}: ReviewIndexProps) {
   const { connection } = context;
   usePrefetchReviewed(scope, context);
   const list = useChanges(scope, connection);
@@ -132,7 +114,6 @@ export function ReviewIndex({
           activeEntry={activeEntry}
           onOpen={onOpen}
           sideLabel={sideLabel}
-          grouping={grouping?.branch}
         />
       )}
       {!branch && (
@@ -144,7 +125,6 @@ export function ReviewIndex({
           sideLabel={sideLabel}
           list={list}
           changes={changes}
-          grouping={grouping?.uncommitted}
           base={base}
           onBranch={() => onChangeScope('branch')}
         />
@@ -161,13 +141,11 @@ function LayersView({
   sideLabel,
   list,
   changes,
-  grouping: Grouping,
   base,
   onBranch,
 }: WorkspaceChangesProps & {
   base: string | undefined;
   onBranch: () => void;
-  grouping: UncommittedFileGrouping | undefined;
   list: ChangeList;
   changes: readonly ReviewChangeItem[];
 }) {
@@ -209,18 +187,6 @@ function LayersView({
           </Button>
         </div>
       );
-    if (Grouping)
-      return (
-        <Grouping
-          base={base}
-          scope={scope}
-          context={context}
-          paths={paths}
-          row={renderChange}
-          activeEntry={activeEntry}
-          onOpen={onOpen}
-        />
-      );
     return (
       <>
         <SidebarDocumentRow
@@ -250,9 +216,8 @@ function LayersView({
       </>
     );
   };
-  const renderChange = (path: string, extra?: ChangeRowExtra) => (
+  const renderChange = (path: string) => (
     <ChangeRow
-      {...extra}
       key={path}
       path={path}
       document={{ kind: 'change', path }}
@@ -315,7 +280,7 @@ function LayersView({
             </p>
           )}
           {navigation()}
-          {!Grouping && code.length > 0 && (
+          {code.length > 0 && (
             <SidebarGroup
               name="Changed files"
               count={code.length}
@@ -330,7 +295,7 @@ function LayersView({
               {code.map(({ path }) => renderChange(path))}
             </SidebarGroup>
           )}
-          {!Grouping && sections.length > 0 && (
+          {sections.length > 0 && (
             <SidebarGroup
               name="Supporting files"
               count={paths.length - code.length}

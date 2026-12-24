@@ -11,6 +11,7 @@ export {
   postedComments,
   postedReview,
   quotedAnswer,
+  READING_PULL_REQUEST,
   reviewVerdicts,
   type CommentAnchor,
   type DraftComment,

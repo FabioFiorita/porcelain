@@ -1,6 +1,9 @@
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
-import { ALL_CHANGES, surfaceTitles } from '../rules/documents';
+import { leaveOnPress } from '@/shared/lib/motion';
+import { useAtomValue } from '@effect/atom-react';
+import { ALL_CHANGES, surfaceEntry, surfaceTitles } from '../rules/documents';
+import { readyEntry } from '../store';
 import { useElement } from '@/shared/hooks/use-element';
 import type { ReactNode } from 'react';
 import {
@@ -23,9 +26,9 @@ import {
   type Surface,
 } from '@/shared/workspace/search';
 import { ReviewBoundary } from './review-boundary';
+import { SurfacePending } from './document-pending';
 import { StateNotice } from '@/shared/views/state-notice';
-import type { ReviewIndexProps } from './review-index';
-import type { ComponentType } from 'react';
+import { ReviewIndex } from './review-index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
 type ChangesScope = {
@@ -36,7 +39,6 @@ type ChangesScope = {
 };
 
 type SidebarProps = {
-  changesNavigation: ComponentType<ReviewIndexProps>;
   scope: ReviewScope;
   context: ConnectionContext;
   worktreePath: string;
@@ -52,15 +54,18 @@ type SidebarProps = {
 
 export function ReviewSidebar({
   layout,
+  still,
   onSurface,
   ...props
 }: SidebarProps & {
   layout: 'docked' | 'sheet';
+  still: boolean;
   onSurface: (surface: Surface) => void;
 }) {
   return (
     <SidePanel
       layout={layout}
+      still={still}
       surfaces={SURFACES}
       names={surfaceNames()}
       published={false}
@@ -76,6 +81,7 @@ export function ReviewSidebar({
 
 function SidePanel({
   layout,
+  still,
   surfaces,
   names,
   published,
@@ -84,6 +90,7 @@ function SidePanel({
   children,
 }: {
   layout: 'docked' | 'sheet';
+  still: boolean;
   surfaces: readonly Surface[];
   names: Record<Surface, string>;
   published: boolean;
@@ -102,12 +109,14 @@ function SidePanel({
   const content = children(actionsTarget);
   return (
     <aside
+      ref={layout === 'docked' ? leaveOnPress : undefined}
       aria-label="Review sidebar"
       data-testid="review-sidebar"
       className={cn(
         'flex h-full min-h-0 flex-col overflow-hidden rounded-paper bg-card shadow-paper',
         layout === 'docked' &&
-          'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-1 duration-base ease-out',
+          !still &&
+          'motion-safe:animate-in motion-safe:fade-in-40 motion-safe:slide-in-from-right-2 duration-base ease-out',
       )}
     >
       {layout === 'docked' ? (
@@ -193,7 +202,6 @@ export function SurfaceIcon({
 }
 
 function SidebarSurface({
-  changesNavigation: ReviewIndex,
   scope,
   context,
   worktreePath,
@@ -207,6 +215,7 @@ function SidebarSurface({
   changes,
   actionsTarget,
 }: SidebarProps & { actionsTarget: HTMLElement | null }) {
+  const ready = useAtomValue(readyEntry);
   if (!available)
     return (
       <div className="p-3">
@@ -218,8 +227,9 @@ function SidebarSurface({
     <ReviewBoundary
       connection={context.connection}
       scope={scope}
-      quiet
-      key={`${scope.worktreeId}:${surface}`}
+      pending={<SurfacePending surface={surface} />}
+      documentKey={surface}
+      ready={ready === surfaceEntry(surface)}
     >
       {surface === 'changes' && (
         <ReviewIndex

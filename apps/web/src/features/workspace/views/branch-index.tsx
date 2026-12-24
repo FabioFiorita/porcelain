@@ -28,7 +28,8 @@ import {
   SidebarDocumentRow,
   SidebarGroup,
 } from './sidebar-section';
-import { ChangeRow, type ChangeRowExtra } from './change-row';
+import { PendingFileRows, PendingShape } from '@/shared/views/pending-shapes';
+import { ChangeRow } from './change-row';
 import { useFileComments } from '@/features/comments/index';
 import {
   branchChangedFile,
@@ -38,18 +39,8 @@ import {
 import { SupportingSections } from './supporting-files';
 import { useSupportingFilesApart } from '@/features/preferences/index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
-import { type ComponentType, type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import type { BranchChangeItem } from '@porcelain/client/changes/rules';
-
-export type BranchFileGrouping = ComponentType<{
-  scope: ReviewScope;
-  context: ConnectionContext;
-  base: string | undefined;
-  items: readonly BranchChangeItem[];
-  row: (item: BranchChangeItem, extra?: ChangeRowExtra) => ReactNode;
-  activeEntry: string | undefined;
-  onOpen: OpenDocument;
-}>;
 
 export function BranchIndex({
   scope,
@@ -58,9 +49,7 @@ export function BranchIndex({
   activeEntry,
   onOpen,
   sideLabel,
-  grouping,
 }: {
-  grouping?: BranchFileGrouping | undefined;
   scope: ReviewScope;
   context: ConnectionContext;
   base: string | undefined;
@@ -69,7 +58,16 @@ export function BranchIndex({
   sideLabel: string;
 }) {
   return (
-    <BranchState scope={scope} context={context} base={base} quiet>
+    <BranchState
+      scope={scope}
+      context={context}
+      base={base}
+      pending={
+        <PendingShape label="Comparing the branch" className="px-2.5 pt-2">
+          <PendingFileRows count={14} />
+        </PendingShape>
+      }
+    >
       {(branch) => (
         <BranchFileList
           scope={scope}
@@ -79,7 +77,6 @@ export function BranchIndex({
           activeEntry={activeEntry}
           onOpen={onOpen}
           sideLabel={sideLabel}
-          grouping={grouping}
         />
       )}
     </BranchState>
@@ -94,9 +91,7 @@ function BranchFileList({
   activeEntry,
   onOpen,
   sideLabel,
-  grouping: Grouping,
 }: {
-  grouping: BranchFileGrouping | undefined;
   scope: ReviewScope;
   context: ConnectionContext;
   base: string | undefined;
@@ -134,9 +129,8 @@ function BranchFileList({
       : refLabel(branch.head.branch);
   const commits = counted(branch.commits, 'commit');
   const allLabel = 'All branch changes';
-  const row = (item: BranchChangeItem, extra?: ChangeRowExtra) => (
+  const row = (item: BranchChangeItem) => (
     <ChangeRow
-      {...extra}
       key={item.path}
       path={item.path}
       document={{ kind: 'branch-file', path: item.path }}
@@ -181,7 +175,6 @@ function BranchFileList({
             label={allLabel}
             active={activeEntry === entryKey(BRANCH)}
             onOpen={() => onOpen(BRANCH)}
-            plain={Grouping !== undefined}
           >
             <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <TruncatedText className="min-w-0 flex-1" text={allLabel} />
@@ -194,7 +187,6 @@ function BranchFileList({
               label="Branch code changes"
               active={activeEntry === entryKey(BRANCH_CODE)}
               onOpen={() => onOpen(BRANCH_CODE)}
-              plain={Grouping !== undefined}
             >
               <FileCodeIcon className="size-3.5 shrink-0 text-muted-foreground" />
               <TruncatedText
@@ -211,34 +203,17 @@ function BranchFileList({
               No changes since {refLabel(branch.base.ref)}
             </p>
           )}
-          {Grouping ? (
-            <Grouping
-              scope={scope}
-              context={context}
-              base={base}
-              items={items}
-              row={row}
-              activeEntry={activeEntry}
-              onOpen={onOpen}
-            />
-          ) : (
-            <>
-              {code.map((item) => row(item))}
-              {sections.length > 0 && (
-                <SidebarGroup
-                  name="Supporting files"
-                  count={items.length - code.length}
-                  expanded={supporting}
-                  onExpanded={setSupporting}
-                  onAll={setSupporting}
-                >
-                  <SupportingSections
-                    sections={sections}
-                    row={(item) => row(item)}
-                  />
-                </SidebarGroup>
-              )}
-            </>
+          {code.map(row)}
+          {sections.length > 0 && (
+            <SidebarGroup
+              name="Supporting files"
+              count={items.length - code.length}
+              expanded={supporting}
+              onExpanded={setSupporting}
+              onAll={setSupporting}
+            >
+              <SupportingSections sections={sections} row={row} />
+            </SidebarGroup>
           )}
         </div>
       </ScrollArea>
