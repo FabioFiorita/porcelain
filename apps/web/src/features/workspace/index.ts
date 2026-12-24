@@ -10,6 +10,7 @@ export { SupportingSections } from './views/supporting-files';
 export { CheckResultIcon } from './views/pull-request-parts';
 
 export {
+  drawnOnce,
   firstDocumentTitle,
   firstDocumentTitleOwner,
   pullRequestCheckFocus,
@@ -17,7 +18,7 @@ export {
   waitedLong,
 } from './store';
 
-export { Loading } from './views/loading';
+export { AlreadyRead, Loading } from './views/loading';
 
 export { ReviewBoundary } from './views/review-boundary';
 

@@ -12,7 +12,7 @@ export function useChanges(scope: ChangesScope, connection: Connection) {
 }
 
 export function useSettledChanges(scope: ChangesScope, connection: Connection) {
-  useSettledRead(readChanges({ scope, connection }));
+  return useSettledRead(readChanges({ scope, connection }));
 }
 
 export function useReviewOverview(scope: ChangesScope, connection: Connection) {

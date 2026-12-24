@@ -16,10 +16,13 @@ export function usePendingRead<A, E>(
   return { result, value: Option.getOrUndefined(readValue(result)) };
 }
 
+const settled = <A, E>(result: AsyncResult.AsyncResult<A, E>) =>
+  !AsyncResult.isInitial(result);
+
 export function useSettledRead<A, E>(
   atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
 ) {
-  useAtomSuspense(atom, { includeFailure: true });
+  return useAtomValue(atom, settled);
 }
 
 export function useConfirmedRead<A, E>(

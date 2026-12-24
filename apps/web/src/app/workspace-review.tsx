@@ -2,9 +2,11 @@ import {
   ReviewWorkspace,
   ReviewIndex,
   ReviewBoundary,
+  AlreadyRead,
   WorkspaceFramePending,
   comparesBranch,
   firstDocumentTitleOwner,
+  drawnOnce,
   waitedLong,
   type FirstDocument,
   type ReviewWorkspaceProps,
@@ -16,10 +18,9 @@ import {
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
 import { searching } from '@/features/files/index';
-import { SettledWorktree, WorktreeReads } from './worktree-reads';
+import { useSettledWorktree, WorktreeReads } from './worktree-reads';
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
-import { useDeferredValue, useState } from 'react';
-import { LONG_WAIT_MS } from '@/config/limits';
+import { useState } from 'react';
 import { HeldPage } from '@/shared/views/held-page';
 
 type Props = Omit<
@@ -32,24 +33,20 @@ const reviewOwner = ({ context, worktree }: Props) =>
 
 export function WorkspaceReview(next: Props) {
   const owner = reviewOwner(next);
-  const [atOnce, setAtOnce] = useState<string | undefined>(owner);
-  const overdue = useAtomValue(waitedLong(owner));
+  const [shown, setShown] = useState(next);
+  const behind = reviewOwner(shown) !== owner;
+  const drawn = useAtomValue(drawnOnce(behind ? owner : ''));
+  const overdue = useAtomValue(waitedLong(behind ? owner : ''));
   const searchOpen = useAtomValue(searching);
-  const previous = useDeferredValue(next);
-  const behind = reviewOwner(previous) !== owner;
-  const hurried = atOnce === owner || (behind && searchOpen);
-  if (atOnce !== (hurried ? owner : undefined))
-    setAtOnce(hurried ? owner : undefined);
-  const leaving = behind && !hurried;
-  const props = leaving ? previous : next;
-  const pending = (
-    <WorkspaceFramePending
-      search={next.search}
-      walkthroughTitle={next.worktree.walkthroughTitle}
-    />
+  const settled = useSettledWorktree(
+    { projectId: next.projectId, worktreeId: next.worktree.id },
+    next.context,
   );
+  const leaving = behind && !searchOpen && !overdue && !(drawn && settled);
+  if (!leaving && shown !== next) setShown(next);
+  const props = leaving ? shown : next;
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <>
       <WorktreeReads
         projectId={next.projectId}
         worktreeId={next.worktree.id}
@@ -60,33 +57,25 @@ export function WorkspaceReview(next: Props) {
           comparesBranch(next.search.entry)
         }
       />
-      <HeldPage held={leaving} onShowNext={() => setAtOnce(owner)}>
+      <HeldPage held={leaving} onShowNext={() => setShown(next)}>
         <ReviewBoundary
-          pending={pending}
+          pending={
+            <WorkspaceFramePending
+              search={next.search}
+              walkthroughTitle={next.worktree.walkthroughTitle}
+            />
+          }
           connection={props.context.connection}
           scope={{ projectId: props.projectId, worktreeId: props.worktree.id }}
           documentKey={reviewOwner(props)}
           ready
         >
-          {!overdue && !leaving && !hurried && (
-            <SettledWorktree
-              projectId={props.projectId}
-              worktreeId={props.worktree.id}
-              context={props.context}
-            />
-          )}
-          <WorkspaceReviewContent {...props} />
+          <AlreadyRead value={settled}>
+            <WorkspaceReviewContent {...props} />
+          </AlreadyRead>
         </ReviewBoundary>
       </HeldPage>
-      {leaving && (
-        <div
-          className="pending-shape absolute inset-0 z-10 flex bg-frame"
-          style={{ animationDelay: `${LONG_WAIT_MS}ms` }}
-        >
-          {pending}
-        </div>
-      )}
-    </div>
+    </>
   );
 }
 

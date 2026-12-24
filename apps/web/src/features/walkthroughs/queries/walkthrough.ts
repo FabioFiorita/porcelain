@@ -52,7 +52,7 @@ export function useSettledWalkthrough(
   scope: ReviewScope,
   context: ConnectionContext,
 ) {
-  useSettledRead(focusedWalkthrough(worktreeSelection(scope, context)));
+  return useSettledRead(focusedWalkthrough(worktreeSelection(scope, context)));
 }
 
 const notInView = Atom.make(undefined);

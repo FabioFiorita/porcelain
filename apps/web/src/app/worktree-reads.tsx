@@ -45,20 +45,14 @@ export function WorktreeReads({
   return null;
 }
 
-export function SettledWorktree({
-  projectId,
-  worktreeId,
-  context,
-}: {
-  projectId: string;
-  worktreeId: string;
-  context: ConnectionContext;
-}) {
-  const scope = { projectId, worktreeId };
-  useSettledWalkthrough(scope, context);
-  useSettledChanges(scope, context.connection);
-  useSettledReviewed(scope, context);
-  return null;
+export function useSettledWorktree(
+  scope: { projectId: string; worktreeId: string },
+  context: ConnectionContext,
+) {
+  const walkthrough = useSettledWalkthrough(scope, context);
+  const changes = useSettledChanges(scope, context.connection);
+  const reviewed = useSettledReviewed(scope, context);
+  return walkthrough && changes && reviewed;
 }
 
 export function WorktreeAhead() {

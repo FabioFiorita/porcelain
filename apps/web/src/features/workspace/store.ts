@@ -353,3 +353,18 @@ export const waitedLong = Atom.family((owner: string) =>
     return false;
   }).pipe(Atom.setIdleTTL(0)),
 );
+
+export const drawnOnce = Atom.family((owner: string) =>
+  Atom.make((get) => {
+    if (owner === '') return false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => get.setSelf(true));
+    });
+    get.addFinalizer(() => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    });
+    return false;
+  }).pipe(Atom.setIdleTTL(0)),
+);

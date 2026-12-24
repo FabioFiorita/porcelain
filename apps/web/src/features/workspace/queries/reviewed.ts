@@ -39,7 +39,7 @@ export function useSettledReviewed(
   scope: ReviewScope,
   context: ConnectionContext,
 ) {
-  useSettledRead(
+  return useSettledRead(
     readReviewedFiles({
       scope,
       connection: context.connection,
