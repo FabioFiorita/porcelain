@@ -4,7 +4,7 @@ const unsentTextSchema = Schema.Struct({
   text: Schema.String,
   about: Schema.optionalKey(Schema.Unknown),
 });
-export type UnsentText = typeof unsentTextSchema.Type;
+type UnsentText = typeof unsentTextSchema.Type;
 export type UnsentTexts = Readonly<Record<string, UnsentText>>;
 export type UnsentChange = Readonly<Record<string, UnsentText | undefined>>;
 
