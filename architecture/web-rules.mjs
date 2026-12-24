@@ -1886,7 +1886,7 @@ export const webRules = {
       const coloured = /^border-[lrse]-(?!\d|\[|border\b|transparent\b)/;
       const line = /^border-[lrse]$/;
       const colour =
-        /^border-(?:\(|\[|(?!(?:[xytblrse]|border|solid|dashed|dotted|double|none|collapse|separate|spacing)\b)[a-z])/;
+        /^border-(?:\(|\[|(?!(?:[xytblrse]|border|input|control|solid|dashed|dotted|double|none|collapse|separate|spacing)\b)[a-z])/;
       const inset = /^shadow-\[inset_-?[1-9]\d*px_0(?:px)?_/;
       const check = (node, text) => {
         if (typeof text !== 'string') return;

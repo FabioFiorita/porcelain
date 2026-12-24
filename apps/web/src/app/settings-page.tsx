@@ -128,8 +128,8 @@ function SectionOutline({
             onGo(id);
           }}
           className={cn(
-            'flex h-6 min-w-0 items-center rounded-md px-2 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30',
-            active === id && 'bg-muted text-foreground',
+            'flex h-6 min-w-0 items-center rounded-md px-2 text-xs text-muted-foreground outline-none hover:text-foreground-2 focus-visible:ring-2 focus-visible:ring-ring/30',
+            active === id && 'text-foreground hover:text-foreground',
           )}
         >
           <TruncatedText text={title} className="min-w-0" />

@@ -1759,7 +1759,7 @@ export const saveBoth = Atom.writable(
     rule: 'web-no-side-accents',
     path: 'apps/web/src/features/files/views/probe-view.tsx',
     valid:
-      'export const View = () => <><aside className="md:border-l" /><nav className="border-r border-border" /><blockquote className="border-l pl-4 text-muted-foreground" /><button className="rounded-l-none border-l-0 border-input" /><i className="data-vertical:border-l data-vertical:border-l-transparent" /><div className="border border-brand/25 bg-brand-soft" /></>;',
+      'export const View = () => <><aside className="md:border-l" /><nav className="border-r border-border" /><blockquote className="border-l border-control pl-4 text-muted-foreground" /><button className="rounded-l-none border-l-0 border-input" /><i className="data-vertical:border-l data-vertical:border-l-transparent" /><div className="border border-brand/25 bg-brand-soft" /></>;',
     invalid:
       'export const View = ({ on }) => <><div className="border-l-2 pl-4" /><div className="md:border-l border-brand" /><div className="border-r-(--tone)" /><div className={`shadow-[inset_2px_0_0_var(--brand)] ${on}`} /></>;',
     errors: 4,

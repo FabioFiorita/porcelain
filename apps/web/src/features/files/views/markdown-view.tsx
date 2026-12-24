@@ -180,7 +180,7 @@ function Alert({ role, children }: { role: string; children: ReactNode[] }) {
       role="note"
       aria-label={alert.label}
       className={cn(
-        'my-4 rounded-lg border border-(--alert)/25 bg-(--alert)/6 px-4 py-3 [&>div>:first-child]:mt-0 [&>div>:last-child]:mb-0',
+        'my-4 rounded-lg border border-(--alert)/25 bg-(--alert)/6 px-4 py-2.5 [&>div>:first-child]:mt-0 [&>div>:last-child]:mb-0',
         alert.tone,
       )}
     >
@@ -446,7 +446,7 @@ const SHARED: Record<string, string> = {
   code: 'rounded-sm bg-muted px-1 py-px font-mono text-[0.875em]',
   kbd: 'rounded-xs border border-b-2 bg-muted px-1.5 py-px font-mono text-[0.8em] text-foreground',
   blockquote:
-    'my-4 border-l pl-4 text-muted-foreground [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&>p]:my-2',
+    'my-4 border-l border-control pl-4 text-muted-foreground [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&>p]:my-2',
   hr: 'my-6 border-t',
   details: 'my-4 rounded-lg border px-3 py-2 open:pb-3',
   summary: 'cursor-pointer font-medium select-none',
