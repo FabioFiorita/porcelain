@@ -24,11 +24,13 @@ export function WorktreeReads({
   worktreeId,
   context,
   base,
+  branch = true,
 }: {
   projectId: string;
   worktreeId: string;
   context: ConnectionContext;
   base?: string | undefined;
+  branch?: boolean;
 }) {
   const scope = { projectId, worktreeId };
   const { connection } = context;
@@ -38,8 +40,8 @@ export function WorktreeReads({
   useReviewGitSettings(connection);
   useWorktreeFirstDocument(scope, context);
   useComments({ scope, context });
-  useBranchChanges(scope, connection, base ?? pullBase);
-  useBranchBases(scope, connection, true);
+  useBranchChanges(branch ? scope : undefined, connection, base ?? pullBase);
+  useBranchBases(scope, connection, branch);
   return null;
 }
 

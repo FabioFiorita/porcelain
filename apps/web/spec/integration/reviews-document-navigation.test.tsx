@@ -293,6 +293,9 @@ test('each document panel is labelled by its own tab as the keyboard switches ta
     `/${project.id}/${worktree.id}?entry=file:README.md`,
   );
   const screen = route.page;
+  await expect
+    .element(screen.getByRole('tab', { name: 'README.md', exact: true }))
+    .toHaveAttribute('aria-selected', 'true');
   for (const [name, keys] of [
     ['Walkthrough', '{Alt>}{ArrowLeft}{/Alt}'],
     ['notes.md', '{Alt>}{ArrowLeft}{/Alt}'],

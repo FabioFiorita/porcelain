@@ -91,6 +91,18 @@ export function entryKey(ref: DocumentRef): string {
   }
 }
 
+const BRANCH_KINDS: readonly DocumentRef['kind'][] = [
+  'review',
+  'branch',
+  'branch-code',
+  'branch-file',
+];
+
+export function comparesBranch(entry: string | undefined): boolean {
+  const ref = parseEntry(entry);
+  return ref === null || BRANCH_KINDS.includes(ref.kind);
+}
+
 export function parseEntry(entry: string | undefined): DocumentRef | null {
   if (entry === null || entry === undefined || entry === '') return null;
   if (entry === 'review') return REVIEW;

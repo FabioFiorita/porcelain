@@ -3,6 +3,7 @@ import {
   ReviewIndex,
   ReviewBoundary,
   WorkspaceFramePending,
+  comparesBranch,
   firstDocumentTitleOwner,
   type FirstDocument,
   type ReviewWorkspaceProps,
@@ -53,6 +54,10 @@ export function WorkspaceReview(next: Props) {
         worktreeId={next.worktree.id}
         context={next.context}
         base={next.search.base}
+        branch={
+          next.worktree.walkthroughTitle !== undefined ||
+          comparesBranch(next.search.entry)
+        }
       />
       <div className="contents" inert={leaving}>
         <ReviewBoundary
