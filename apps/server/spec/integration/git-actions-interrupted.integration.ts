@@ -6,7 +6,7 @@ import { gitInterruptionTest as it } from '../kit/server-test.ts';
 
 const ALTERNATES = '.git/objects/info/alternates';
 
-it('an action that outlives its deadline ends interrupted with an unknown outcome', async ({
+it('an action that outlives its deadline ends interrupted and says it ran out of time', async ({
   session,
 }) => {
   const path = session.fixture.readme.path;
@@ -38,6 +38,6 @@ it('an action that outlives its deadline ends interrupted with an unknown outcom
   expect(settled.receipt).toMatchObject({
     requestId,
     state: 'interrupted',
-    reason: 'OUTCOME_UNKNOWN',
+    reason: 'DEADLINE_EXCEEDED',
   });
 });

@@ -180,6 +180,13 @@ export const features = {
       ],
       api: ['GET /api/worktrees/:worktreeId/text'],
     },
+    'files.text-search': {
+      tests: ['apps/web/spec/integration/files-text-search.test.tsx'],
+      api: [
+        'GET /api/worktrees/:worktreeId/search',
+        'GET /api/worktrees/:worktreeId/text',
+      ],
+    },
     'files.timeline': {
       tests: [
         'apps/web/spec/integration/files-timeline.test.tsx',

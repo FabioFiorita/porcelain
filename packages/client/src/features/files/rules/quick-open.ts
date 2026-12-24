@@ -9,6 +9,11 @@ export function quickOpenPath(query: string): string | null {
   return decoded._tag === 'Some' ? decoded.value : null;
 }
 
+export function quickOpenLine(query: string): number | undefined {
+  const line = Number(/:(\d+)(?::\d+)?$/.exec(query.trim())?.[1]);
+  return Number.isSafeInteger(line) && line > 0 ? line : undefined;
+}
+
 const withoutLineNumber = (query: string) =>
   query.trim().replace(/(?::\d+){1,2}$/, '');
 

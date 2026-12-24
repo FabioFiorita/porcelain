@@ -17,4 +17,5 @@ export {
   ReadFileVersionService,
   type ReadFileVersionFailure,
 } from './read-file-version-service.ts';
+export { SearchTextService } from './search-text-service.ts';
 export { ReadPreviewFileService } from './read-preview-file-service.ts';

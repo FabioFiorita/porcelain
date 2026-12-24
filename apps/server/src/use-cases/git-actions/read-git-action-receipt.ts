@@ -51,7 +51,7 @@ export class ReadGitActionReceiptUseCase extends Context.Service<
             requireAvailableProject: false,
           });
           return yield* lanesCapability.run(
-            laneKeysCapability.receipts(worktree),
+            laneKeysCapability.repository(worktree),
             'read',
             () =>
               readGitActionReceiptCapability.execute({

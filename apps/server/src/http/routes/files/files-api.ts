@@ -18,10 +18,12 @@ import { type ReadFileAssetUseCase } from '../../../use-cases/files/read-file-as
 import { type ReadFileVersionUseCase } from '../../../use-cases/files/read-file-version.ts';
 import { type ReadPreviewAssetsUseCase } from '../../../use-cases/files/read-preview-assets.ts';
 import { type ReadTextFileUseCase } from '../../../use-cases/files/read-text-file.ts';
+import { type SearchTextUseCase } from '../../../use-cases/files/search-text.ts';
 
 type FilesUseCases = {
   listDirectory: Context.Service.Shape<typeof ListDirectoryUseCase>;
   listWorktreePaths: Context.Service.Shape<typeof ListWorktreePathsUseCase>;
+  searchText: Context.Service.Shape<typeof SearchTextUseCase>;
   readTextFile: Context.Service.Shape<typeof ReadTextFileUseCase>;
   readFileAsset: Context.Service.Shape<typeof ReadFileAssetUseCase>;
   readFileVersion: Context.Service.Shape<typeof ReadFileVersionUseCase>;
@@ -38,6 +40,9 @@ function filesGroup(useCases: FilesUseCases, tickets: PreviewFileTickets) {
       )
       .handle('listWorktreePaths', ({ params }) =>
         useCases.listWorktreePaths.execute(params),
+      )
+      .handle('searchText', ({ params, query }) =>
+        useCases.searchText.execute({ ...params, ...query }),
       )
       .handle('readTextFile', ({ params, query }) =>
         useCases.readTextFile.execute({ ...params, ...query }),
