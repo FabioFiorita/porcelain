@@ -12,7 +12,7 @@ export { CheckResultIcon } from './views/pull-request-parts';
 export {
   firstDocumentTitle,
   firstDocumentTitleOwner,
-  useReviewPanelOpen,
+  heldLongEnough,
   pullRequestCheckFocus,
   useWalkthroughReading,
 } from './store';

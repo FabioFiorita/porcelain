@@ -2,7 +2,11 @@ import { useId } from 'react';
 import type { CodeViewHandle } from '@pierre/diffs/react';
 import type { CodeViewLineSelection } from '@pierre/diffs';
 import { atomRegistry } from '@/shared/store';
-import { DIFF_WINDOW_FILES, READ_AHEAD_INTENT_MS } from '@/config/limits';
+import {
+  DIFF_WINDOW_FILES,
+  PREVIOUS_WORKTREE_MS,
+  READ_AHEAD_INTENT_MS,
+} from '@/config/limits';
 import {
   useAtom,
   useAtomSet,
@@ -338,4 +342,12 @@ export const pullRequestCheckFocus = Atom.make<
 
 export const pullRequestConversationPlace = Atom.family((_document: string) =>
   Atom.make<number | null>(null).pipe(Atom.keepAlive),
+);
+
+export const heldLongEnough = Atom.family((_owner: string) =>
+  Atom.make((get) => {
+    const timer = setTimeout(() => get.setSelf(true), PREVIOUS_WORKTREE_MS);
+    get.addFinalizer(() => clearTimeout(timer));
+    return false;
+  }).pipe(Atom.setIdleTTL(0)),
 );

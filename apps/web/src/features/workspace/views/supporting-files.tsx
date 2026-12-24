@@ -33,8 +33,8 @@ export function SupportingSections<File>({
             {`${name} (${counted(files.length, 'file')})`}
           </span>
         </button>
-        <Fold open={expanded} className="pl-3">
-          {files.map(row)}
+        <Fold open={expanded}>
+          <div className="pl-3">{files.map(row)}</div>
         </Fold>
       </section>
     );

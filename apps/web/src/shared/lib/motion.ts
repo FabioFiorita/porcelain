@@ -5,6 +5,7 @@ const PRESS_MS = 1000;
 
 let keyAt = -Infinity;
 let pressAt = -Infinity;
+const leaving = new Map<HTMLElement, DOMRect | undefined>();
 
 if (typeof window !== 'undefined') {
   const options = { capture: true, passive: true };
@@ -19,6 +20,8 @@ if (typeof window !== 'undefined') {
     'pointerdown',
     () => {
       pressAt = performance.now();
+      for (const element of leaving.keys())
+        leaving.set(element, element.getBoundingClientRect());
     },
     options,
   );
@@ -49,20 +52,24 @@ export function arriveOnPress(element: HTMLElement | null | undefined) {
 
 export function leaveOnPress(element: HTMLElement | null) {
   if (!element) return;
+  leaving.set(element, undefined);
   return () => {
     const place = element.parentElement;
-    const fast = pressed() ? timing(element, 'fast') : undefined;
-    if (!place || !fast) return;
-    const { top, left, width, height } = element.getBoundingClientRect();
+    const seen = leaving.get(element);
+    leaving.delete(element);
+    if (!place || !seen || !pressed()) return;
+    const { top, left, width, height } = seen;
     queueMicrotask(() => {
       if (element.isConnected || !place.isConnected) return;
+      const fast = timing(place, 'fast');
+      if (!fast) return;
       const layer = document.createElement('div');
       layer.inert = true;
       layer.setAttribute('aria-hidden', 'true');
       layer.style.cssText = `position:fixed;top:${top}px;left:${left}px;width:${width}px;height:${height}px;pointer-events:none`;
       layer.append(element);
       pageRoot()?.append(layer);
-      layer
+      void layer
         .animate([{ opacity: 1 }, { opacity: 0 }], fast)
         .finished.finally(() => layer.remove());
     });

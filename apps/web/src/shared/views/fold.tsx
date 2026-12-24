@@ -24,18 +24,14 @@ export function FoldIcon({
 
 export function Fold({
   open,
-  className,
   children,
 }: {
   open: boolean;
-  className?: string;
   children: ReactNode;
 }) {
   return (
     <Collapsible open={open}>
-      <CollapsibleContent className={cn(className)}>
-        {children}
-      </CollapsibleContent>
+      <CollapsibleContent>{children}</CollapsibleContent>
     </Collapsible>
   );
 }

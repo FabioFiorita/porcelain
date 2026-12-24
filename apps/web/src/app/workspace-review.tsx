@@ -5,6 +5,7 @@ import {
   WorkspaceFramePending,
   comparesBranch,
   firstDocumentTitleOwner,
+  heldLongEnough,
   type FirstDocument,
   type ReviewWorkspaceProps,
 } from '@/features/workspace/index';
@@ -16,7 +17,6 @@ import {
 } from '@/features/walkthroughs/index';
 import { SettledWorktree, WorktreeReads } from './worktree-reads';
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
-import { Atom } from 'effect/reactivity';
 import { useDeferredValue } from 'react';
 import { PREVIOUS_WORKTREE_MS } from '@/config/limits';
 import { cn } from '@/shared/lib/utils';
@@ -28,14 +28,6 @@ type Props = Omit<
 
 const reviewOwner = ({ context, worktree }: Props) =>
   `${context.connection.environmentId}:${worktree.id}`;
-
-const heldLongEnough = Atom.family((_owner: string) =>
-  Atom.make((get) => {
-    const timer = setTimeout(() => get.setSelf(true), PREVIOUS_WORKTREE_MS);
-    get.addFinalizer(() => clearTimeout(timer));
-    return false;
-  }).pipe(Atom.setIdleTTL(0)),
-);
 
 export function WorkspaceReview(next: Props) {
   const overdue = useAtomValue(heldLongEnough(reviewOwner(next)));

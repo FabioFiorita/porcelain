@@ -88,7 +88,7 @@ export function PendingPullRows({ count }: { count: number }) {
 export function PendingLine({ width }: { width: number }) {
   return (
     <div className="flex h-7 items-center gap-2">
-      <Skeleton className="size-3.5 rounded-full" />
+      <Skeleton className="size-3.5" />
       <Skeleton style={{ width }} />
     </div>
   );

@@ -362,22 +362,24 @@ function StepList<File>({
                 </SidebarDocumentRow>
               </div>
             </StepReviewMenu>
-            <Fold open={expanded} className="pl-3">
-              <CodeFirstRows
-                files={files}
-                describe={describe}
-                row={row}
-                context={review.context}
-              />
-              {entry.elsewhere.map((path) => (
-                <ElsewhereRow
-                  key={path}
-                  path={path}
-                  folder={folders.get(path)}
-                  where={elsewhere}
-                  onOpen={onOpen}
+            <Fold open={expanded}>
+              <div className="pl-3">
+                <CodeFirstRows
+                  files={files}
+                  describe={describe}
+                  row={row}
+                  context={review.context}
                 />
-              ))}
+                {entry.elsewhere.map((path) => (
+                  <ElsewhereRow
+                    key={path}
+                    path={path}
+                    folder={folders.get(path)}
+                    where={elsewhere}
+                    onOpen={onOpen}
+                  />
+                ))}
+              </div>
             </Fold>
           </div>
         );
