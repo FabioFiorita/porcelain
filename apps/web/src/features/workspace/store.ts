@@ -8,7 +8,7 @@ import { Atom, AsyncResult } from 'effect/reactivity';
 import { Clock, Option, Schema, SchemaGetter, Stream } from 'effect';
 import { storageRuntime } from '@/shared/adapters/storage';
 import { parseCodeFolds, withFolds } from './rules/code-folds';
-import { type Pane, parseTabLayout } from './rules/tab-strip';
+import { type ClosedTabs, type Pane, parseTabLayout } from './rules/tab-strip';
 import { releaseTitle, type OwnedTitle } from './rules/first-document-title';
 
 const savedFlag = Schema.decodeUnknownOption(
@@ -91,6 +91,9 @@ export const tabActivationState = Atom.family((_worktreeId: string) =>
     actives: readonly [string | null, string | null] | null;
   }>({ recent: [], actives: null }).pipe(Atom.keepAlive),
 );
+const closedTabs = Atom.family((_worktreeId: string) =>
+  Atom.make<readonly ClosedTabs[]>([]).pipe(Atom.keepAlive),
+);
 const folds = Atom.family((key: string) =>
   Atom.kvs({
     runtime: storageRuntime,
@@ -106,8 +109,11 @@ export function useTabLayoutStore(worktreeId: string) {
   const set = useAtomSet(atom);
   const registry = useAtomValue(atomRegistry);
   const activation = tabActivationState(worktreeId);
+  const closed = closedTabs(worktreeId);
   return {
     panes,
+    closed: useAtomValue(closed),
+    setClosed: useAtomSet(closed),
     saved,
     focused,
     activeEntries,
