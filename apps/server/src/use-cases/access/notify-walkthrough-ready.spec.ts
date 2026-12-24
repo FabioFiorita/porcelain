@@ -180,6 +180,8 @@ it('sends each registered phone a generic text with nothing but the ids that ope
       {
         to: tokenOf('phone'),
         sound: 'default',
+        priority: 'high',
+        channelId: 'walkthroughs',
         title: 'A Walkthrough is ready',
         body: 'Tap to read it.',
         data: { environmentId, projectId, worktreeId },

@@ -17,6 +17,16 @@ fi
 commit=$(git rev-parse HEAD)
 message="Production $commit"
 
+# EAS gives the Firebase file to its own builders only. Without it here, this machine's fingerprint never matches a build.
+if [[ "$PLATFORM" == android ]]; then
+  eas env:pull --environment production --non-interactive
+  export GOOGLE_SERVICES_JSON="$PWD/.eas/.env/GOOGLE_SERVICES_JSON"
+  if [[ ! -s "$GOOGLE_SERVICES_JSON" ]]; then
+    echo "The production environment on EAS has no GOOGLE_SERVICES_JSON file, so $label was not delivered." >> "$summary"
+    exit 1
+  fi
+fi
+
 # A binary uploaded by hand has no finished EAS submission; Google Play then refuses its version code as used.
 in_store() {
   local submissions

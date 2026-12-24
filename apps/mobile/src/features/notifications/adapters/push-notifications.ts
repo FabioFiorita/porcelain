@@ -1,14 +1,12 @@
 import * as Notifications from 'expo-notifications';
 import type { PushPermission } from '../rules/push-permission';
+import { neverAsked, prepareToAsk } from './push-platform';
 
-export const pushNotificationsSupported = true;
-
-function permission({
-  granted,
-  canAskAgain,
-}: Notifications.NotificationPermissionsStatus): PushPermission {
-  if (granted) return 'allowed';
-  return canAskAgain ? 'not-asked' : 'refused';
+async function permission(
+  status: Notifications.NotificationPermissionsStatus,
+): Promise<PushPermission> {
+  if (await neverAsked(status)) return 'not-asked';
+  return status.granted ? 'allowed' : 'refused';
 }
 
 export async function readPushPermission() {
@@ -16,6 +14,7 @@ export async function readPushPermission() {
 }
 
 export async function requestPushPermission() {
+  await prepareToAsk();
   return permission(await Notifications.requestPermissionsAsync());
 }
 

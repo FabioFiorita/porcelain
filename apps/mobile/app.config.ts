@@ -1,6 +1,7 @@
 import 'tsx/cjs';
 import { readFileSync } from 'node:fs';
 import { type ExpoConfig } from 'expo/config';
+import { AndroidConfig, withAndroidManifest } from 'expo/config-plugins';
 
 import { buildIdentity } from './src/shared/rules/build-identity.ts';
 
@@ -17,6 +18,9 @@ if (
 )
   throw new Error('The root package.json must name the release version.');
 const { version } = rootPackage;
+
+// Without this file an Android build works and has no notifications; see README.md.
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
 
 const config: ExpoConfig = {
   name: identity.name,
@@ -41,6 +45,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: identity.bundleIdentifier,
+    ...(googleServicesFile === undefined ? {} : { googleServicesFile }),
     intentFilters: [
       {
         action: 'VIEW',
@@ -64,7 +69,10 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
-    'expo-notifications',
+    [
+      'expo-notifications',
+      { icon: './assets/notification-icon.png', color: '#0a0a0a' },
+    ],
     'expo-sqlite',
     [
       'expo-camera',
@@ -133,4 +141,12 @@ const config: ExpoConfig = {
   extra: { eas: { projectId } },
 };
 
-export default config;
+// Firebase would otherwise register every phone with Google when the app first opens.
+export default withAndroidManifest(config, (android) => {
+  AndroidConfig.Manifest.addMetaDataItemToMainApplication(
+    AndroidConfig.Manifest.getMainApplicationOrThrow(android.modResults),
+    'firebase_messaging_auto_init_enabled',
+    'false',
+  );
+  return android;
+});

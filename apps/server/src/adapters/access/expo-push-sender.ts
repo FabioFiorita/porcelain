@@ -3,6 +3,8 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { PushSender } from '../../ports/push-sender.ts';
 
 const EXPO_PUSH_ADDRESS = 'https://exp.host/--/api/v2/push/send';
+// The Android app makes this channel: apps/mobile/src/features/notifications/adapters/push-platform.android.ts.
+const ANDROID_CHANNEL = 'walkthroughs';
 const ANSWER_WITHIN = Duration.seconds(10);
 const RETRIES = 2;
 const FIRST_RETRY_AFTER = Duration.seconds(5);
@@ -27,7 +29,13 @@ export const expoPushSenderLayer = Layer.effect(
         const request = HttpClientRequest.post(EXPO_PUSH_ADDRESS).pipe(
           HttpClientRequest.acceptJson,
           HttpClientRequest.bodyJsonUnsafe(
-            tokens.map((to) => ({ to, sound: 'default', ...message })),
+            tokens.map((to) => ({
+              to,
+              sound: 'default',
+              priority: 'high',
+              channelId: ANDROID_CHANNEL,
+              ...message,
+            })),
           ),
         );
         const tickets = yield* client.execute(request).pipe(

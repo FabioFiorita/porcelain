@@ -31,7 +31,7 @@ Expo Updates checks for compatible updates at launch without delaying startup fo
 
 The development client cannot update over the air, so check the download and restart once per release that changes them, on a `preview` build. It publishes to its own channel, which no store installation reads. Building on this machine with `--local` uses no EAS build; publishing needs the owner's approval.
 
-1. From `apps/mobile`, at the release candidate, run `APP_VARIANT=production eas build --profile preview --platform android --local` and install the APK on an emulator.
+1. From `apps/mobile`, at the release candidate, fetch the Firebase file as in [Android](#android) and run `APP_VARIANT=production eas build --profile preview --platform android --local` and install the APK on an emulator.
 2. Open Porcelain → Settings → Try the demo. Open a worktree, then Files, open a file and scroll to a line you can recognise. Keep the app open.
 3. Change a visible label, such as Privacy policy, without committing it. Run `APP_VARIANT=production eas update --channel preview --environment production --message "In-app update check"`.
 4. In the same running app, press Settings → Check for updates. Restart to update replaces it, and the drawer's Settings row reads Update ready.
@@ -63,13 +63,30 @@ Production uses the existing Porcelain App Store Connect app (`6796720233`, bund
 
 Android builds allow HTTP connections to user-paired servers, including the local-network addresses advertised by Porcelain. This native setting requires a new binary; an OTA update cannot enable it in an older build.
 
-## Notifications on iPhone and iPad
+## Notifications
 
-When a Walkthrough is ready, the Porcelain server on the developer's computer posts a generic message to Expo's push service, which passes it to Apple. Expo needs an Apple push key for this, set up once before the first release that has the feature: in `apps/mobile`, run `eas credentials --platform ios`, choose the production profile, then **Push Notifications: Manage your Apple Push Notifications Key**, and set up a new key while signed in to Apple. Without the key the app works and no notification arrives.
+When a Walkthrough is ready, the Porcelain server on the developer's computer posts a generic message to Expo's push service, which passes it to Apple or Google.
+
+### iPhone and iPad
+
+Expo needs an Apple push key, set up once before the first release that has the feature: in `apps/mobile`, run `eas credentials --platform ios`, choose the production profile, then **Push Notifications: Manage your Apple Push Notifications Key**, and set up a new key while signed in to Apple. Without the key the app works and no notification arrives.
 
 The feature also adds the Push Notifications capability, so the store provisioning profile has to be renewed. EAS does that during the build with the App Store Connect key it holds for submissions. If the GitHub build stops on the provisioning profile instead, run `eas build --platform ios --profile production` once from a terminal and sign in to Apple.
 
-Android is left out, because it would need Firebase. `expo-notifications` is excluded from Android autolinking in `package.json`.
+### Android
+
+Google's messages go through the Firebase project `porcelain-a84b9`. Expo holds the key that sends them, for `com.fabiofiorita.porcelain` and `com.fabiofiorita.porcelain.dev`. The build needs the project's `google-services.json`, which never goes into Git. It is the EAS file variable `GOOGLE_SERVICES_JSON`, in all three environments, and one file covers every package name.
+
+EAS builders receive the file by themselves. Every other machine has to fetch it, because the file is part of the native fingerprint: `scripts/deliver-mobile.sh` does so on GitHub, and without it an over-the-air update would not match the store build. For a build or an update from a terminal:
+
+```sh
+eas env:pull --environment development --non-interactive
+export GOOGLE_SERVICES_JSON="$PWD/.eas/.env/GOOGLE_SERVICES_JSON"
+```
+
+Without the file the app builds and runs, and Settings → General says that this copy can't send notifications. Set the variable, or leave it out, for Metro as well as for the build, because the app reads it from its configuration.
+
+The emulator receives real notifications when its image includes Google Play services.
 
 ## Commands
 
