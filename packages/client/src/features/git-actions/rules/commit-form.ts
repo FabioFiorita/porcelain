@@ -8,16 +8,39 @@ export type CommitFormProps = {
   status: GitActionStatus;
   liveBranch: GitActionStatus['branch'];
   action?: 'commit' | 'amend';
-  initialMessage?: string;
   lastCommitMessage?: string;
   replacedSubject?: string;
   onBusy: (busy: boolean) => void;
   onDone: (notice: GitNotice) => void;
   onLookAgain?: (() => Promise<void>) | undefined;
 };
+export type KeptMessage = {
+  readonly text: string;
+  readonly head: string | null;
+};
+
+function keptCommitMessage(
+  { commit, amend }: CommitMessages,
+  head: string | null,
+  lastCommitMessage: string,
+) {
+  const committed =
+    commit?.head !== head && commit?.text.trim() === lastCommitMessage.trim();
+  return {
+    message: commit && !committed ? commit.text : '',
+    amendMessage: amend?.head === head ? amend.text : lastCommitMessage,
+  };
+}
+
+type CommitMessages = {
+  readonly commit: KeptMessage | undefined;
+  readonly amend: KeptMessage | undefined;
+};
+
 export function commitFormDefaults(
   action: 'commit' | 'amend',
-  initialMessage: string,
+  kept: CommitMessages,
+  head: string | null,
   lastCommitMessage: string,
 ): {
   mode: CommitMode;
@@ -29,8 +52,7 @@ export function commitFormDefaults(
 } {
   return {
     mode: action === 'amend' ? 'amend' : 'single',
-    message: action === 'commit' ? initialMessage : '',
-    amendMessage: action === 'amend' ? initialMessage : lastCommitMessage,
+    ...keptCommitMessage(kept, head, lastCommitMessage),
     excluded: new Set(),
     added: new Set(),
     groups: null,

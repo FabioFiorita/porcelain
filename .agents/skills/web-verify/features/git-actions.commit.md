@@ -19,7 +19,9 @@ Preconditions: fresh README.md is modified/unstaged; no fixture commit is needed
 2. Type a message and click Commit selected files. The dialog closes by itself, a notice says Committed with the subject, and Changes no longer lists README. Repeat with another disk change through Git actions → /^Commit…/.
 3. The action POST answers 202, then its receipt turns terminal. Compare the final subject and the clean tree independently.
 
-`git-actions-commit-draft.test.tsx` covers the typed message, the focus in Message, the submit button and Mod+Enter. `git-actions-draft-commit.test.tsx` leaves an excluded file uncommitted.
+`git-actions-commit-draft.test.tsx` covers the typed message, the focus in Message, the submit button, Mod+Enter, and typed commit, amend and stash messages that wait for the dialog to open again. `git-actions-draft-commit.test.tsx` leaves an excluded file uncommitted.
+
+A typed message waits in the dialog, per worktree and on this device, through Escape, a reload or a change of worktree, until the commit works or it is cleared. An amend message waits only while the last commit is the one it was typed for. A generated message waits only once it is edited, because an unedited draft belongs to the files it was generated from. Messages in Use groups and the choice of files are not kept.
 
 ## Gotchas
 

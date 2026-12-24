@@ -153,6 +153,10 @@ export function CommitForm(
                 ? undefined
                 : (message) => {
                     message.focus();
+                    message.setSelectionRange(
+                      message.value.length,
+                      message.value.length,
+                    );
                     setMessageFocused(true);
                   }
             }
