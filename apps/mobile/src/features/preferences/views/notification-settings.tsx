@@ -5,7 +5,11 @@ import { CardRows } from '../../../components/ui/card';
 import { ErrorState } from '../../../components/ui/error-state';
 import { GroupHeader } from '../../../components/ui/group-header';
 import { Text } from '../../../components/ui/text';
-import { useNotificationSetting } from '../../notifications';
+import {
+  pushNotificationsSupported,
+  pushService,
+  useNotificationSetting,
+} from '../../notifications';
 import { PreferenceSwitch } from './preference-choice';
 
 export function NotificationSettings({
@@ -17,6 +21,16 @@ export function NotificationSettings({
 }) {
   const { permission, failed, missed, turn, tryAgain } =
     useNotificationSetting();
+  if (!pushNotificationsSupported)
+    return (
+      <Box gap={2}>
+        <GroupHeader variant="section" label="Notifications" />
+        <Text variant="secondary">
+          This copy of the app was built without Firebase, so it can’t tell you
+          when a Walkthrough is ready.
+        </Text>
+      </Box>
+    );
   return (
     <Box gap={2}>
       <GroupHeader variant="section" label="Notifications" />
@@ -24,7 +38,7 @@ export function NotificationSettings({
         <PreferenceSwitch
           testID="notify-walkthrough-ready"
           label="When a Walkthrough is ready"
-          description="Sent through Expo and Apple, without project, branch or file names."
+          description={`Sent through Expo and ${pushService}, without project, branch or file names.`}
           checked={checked}
           disabled={disabled}
           onChange={turn}

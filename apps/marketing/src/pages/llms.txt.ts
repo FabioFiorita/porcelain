@@ -16,7 +16,7 @@ Around the Walkthrough, Porcelain has a file tree for very large repositories (f
 - [Porcelain](https://porcelain.fabiofiorita.com/): A small Walkthrough to step through, a real one, who writes it, how your comments go back, and what else is in the app.
 - [Guide](https://porcelain.fabiofiorita.com/guide/): What the walkthrough agent reads, instructions to paste into AGENTS.md, how pull request screenshots reach a step, and how to read, answer and update a Walkthrough.
 - [Install](https://porcelain.fabiofiorita.com/install/): The Mac app, or a server on Linux or Mac, on the machine that holds your repositories. Then the app for iPhone, iPad and Android.
-- [Privacy](https://porcelain.fabiofiorita.com/privacy/): Local repositories and pairing, your chosen Claude or Codex account, mobile storage, camera use and the data Expo Update processes to deliver mobile updates.
+- [Privacy](https://porcelain.fabiofiorita.com/privacy/): Local repositories and pairing, your chosen Claude or Codex account, mobile storage, camera use, notifications and the data Expo Update processes to deliver mobile updates.
 
 ## Download
 

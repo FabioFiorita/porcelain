@@ -39,7 +39,9 @@ export const getLastNotificationResponse = () => null;
 export const clearLastNotificationResponse = () => undefined;
 
 type Opened = (response: {
-  notification: { request: { content: { data: unknown } } };
+  notification: {
+    request: { identifier: string; content: { data: unknown } };
+  };
 }) => void;
 const listeners = new Set<Opened>();
 
@@ -48,7 +50,10 @@ export function addNotificationResponseReceivedListener(listener: Opened) {
   return { remove: () => listeners.delete(listener) };
 }
 
-export function openNotification(data: unknown) {
+export function openNotification(
+  data: unknown,
+  identifier: string = crypto.randomUUID(),
+) {
   for (const listener of listeners)
-    listener({ notification: { request: { content: { data } } } });
+    listener({ notification: { request: { identifier, content: { data } } } });
 }

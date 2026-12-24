@@ -12,6 +12,7 @@ import {
   readPushToken,
   stopPush,
 } from '../adapters/push-notifications';
+import { pushNotificationsSupported } from '../adapters/push-platform';
 
 const notifyWanted = Atom.make((get) => {
   get.addFinalizer(preferencesState.subscribe(() => get.refreshSelf()));
@@ -20,7 +21,7 @@ const notifyWanted = Atom.make((get) => {
 });
 
 export const pushRegistration = Atom.make((get) => {
-  const wanted = get(notifyWanted);
+  const wanted = pushNotificationsSupported ? get(notifyWanted) : undefined;
   const again = () => get.refreshSelf();
   const computers = remoteConnectionState.value.filter(
     ({ remote }) => remote.environmentId !== demoRemote.environmentId,

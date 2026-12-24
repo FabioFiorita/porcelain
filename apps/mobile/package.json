@@ -70,14 +70,5 @@
     "tsx": "4.23.13",
     "vite-plus": "catalog:",
     "yaml": "2.9.0"
-  },
-  "expo": {
-    "autolinking": {
-      "android": {
-        "exclude": [
-          "expo-notifications"
-        ]
-      }
-    }
   }
 }

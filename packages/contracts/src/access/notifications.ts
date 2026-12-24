@@ -16,3 +16,5 @@ export type SetNotificationsInput =
   };
 export type SetNotificationsResponse =
   typeof setNotificationsResponseSchema.Type;
+
+export const WALKTHROUGHS_CHANNEL = 'walkthroughs';
