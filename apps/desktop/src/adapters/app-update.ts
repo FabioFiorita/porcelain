@@ -37,10 +37,17 @@ export function openAppUpdate(
 ) {
   let state: DesktopAppUpdateState = { status: 'unavailable' };
   let downloading: Deferred.Deferred<void, AppUpdateError> | undefined;
+  let refreshing = false;
+  const read = () => state;
   const publish = (next: DesktopAppUpdateState) => {
     state = next;
     receive(next);
   };
+  const installationActive = () =>
+    state.status === 'downloading' ||
+    state.status === 'ready' ||
+    state.status === 'installing';
+  const busy = () => state.status === 'checking' || installationActive();
   if (updater !== undefined) {
     state = { status: 'idle' };
     updater.on('update-downloaded', () => {
@@ -48,6 +55,7 @@ export function openAppUpdate(
         Deferred.doneUnsafe(downloading, Effect.void);
     });
     updater.on('error', (error) => {
+      if (refreshing && !busy()) return;
       publish({ status: 'error', message: error.message });
       if (downloading !== undefined)
         Deferred.doneUnsafe(
@@ -56,11 +64,6 @@ export function openAppUpdate(
         );
     });
   }
-  const read = () => state;
-  const installationActive = () =>
-    state.status === 'downloading' ||
-    state.status === 'ready' ||
-    state.status === 'installing';
   const check = Effect.fn('AppUpdate.check')(
     function* (): Effect.fn.Return<void, AppUpdateError> {
       if (installationActive()) return;
@@ -89,6 +92,34 @@ export function openAppUpdate(
       }),
     ),
   );
+  const refresh = Effect.fn('AppUpdate.refresh')(function* () {
+    if (updater === undefined || refreshing || busy()) return;
+    refreshing = true;
+    const result = yield* Effect.tryPromise({
+      try: () => updater.checkForUpdates(),
+      catch: (error) => failure(error, 'Could not check for an app update'),
+    }).pipe(
+      Effect.catch((error) =>
+        Effect.sync(() => {
+          process.stderr.write(
+            `Porcelain: app update not checked: ${error.message}\n`,
+          );
+          return null;
+        }),
+      ),
+      Effect.ensuring(
+        Effect.sync(() => {
+          refreshing = false;
+        }),
+      ),
+    );
+    if (result === null || busy()) return;
+    publish(
+      result.isUpdateAvailable
+        ? { status: 'available', version: result.updateInfo.version }
+        : { status: 'idle' },
+    );
+  });
   const download = Effect.fn('AppUpdate.download')(
     function* (feed: Updater, version: string) {
       publish({ status: 'downloading', version });
@@ -127,5 +158,5 @@ export function openAppUpdate(
       });
     yield* download(updater, state.version);
   });
-  return { read, check, install };
+  return { read, check, refresh, install };
 }

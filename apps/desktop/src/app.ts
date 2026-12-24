@@ -724,6 +724,14 @@ const start = Effect.fn('start')(function* () {
     window?.webContents.send('porcelain:action', pendingAction);
     pendingAction = undefined;
   }
+  if (settings.updateFeed) {
+    runtime.runFork(
+      appUpdate.refresh().pipe(Effect.delay('6 hours'), Effect.forever),
+    );
+    powerMonitor.on('resume', () => {
+      runtime.runFork(appUpdate.refresh().pipe(Effect.delay('1 minute')));
+    });
+  }
   const link = pendingLink;
   pendingLink = undefined;
   if (link !== undefined)
