@@ -256,7 +256,7 @@ function PullRequestViewport({
   return (
     <div
       ref={attach}
-      className="@container/pr flex min-h-0 min-w-0 flex-1 flex-col overflow-auto"
+      className="@container/pr relative flex min-h-0 min-w-0 flex-1 flex-col overflow-auto"
     >
       {children}
     </div>

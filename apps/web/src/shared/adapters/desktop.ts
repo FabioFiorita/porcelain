@@ -39,6 +39,15 @@ export function setDesktopAppearance(appearance: DesktopAppearance): void {
   if (desktopShell) window.porcelainDesktop?.setAppearance(appearance);
 }
 
+function makeRoomForWindowButtons() {
+  const zoomedOut =
+    window.innerWidth / (window.outerWidth || window.innerWidth);
+  document.documentElement.style.setProperty(
+    '--zoomed-out',
+    String(Math.max(1, zoomedOut)),
+  );
+}
+
 export function connectDesktopChrome(): () => void {
   if (!desktopShell || !window.porcelainDesktop) return () => undefined;
   document.documentElement.classList.add('desktop-shell');
@@ -50,8 +59,12 @@ export function connectDesktopChrome(): () => void {
     document.documentElement.classList.toggle('desktop-fullscreen', value);
   fullscreen(window.porcelainDesktop?.isFullscreen() ?? false);
   const unsubscribe = window.porcelainDesktop?.onFullscreen(fullscreen);
+  makeRoomForWindowButtons();
+  window.addEventListener('resize', makeRoomForWindowButtons);
   return () => {
     unsubscribe?.();
+    window.removeEventListener('resize', makeRoomForWindowButtons);
+    document.documentElement.style.removeProperty('--zoomed-out');
     document.documentElement.classList.remove(
       'desktop-shell',
       'desktop-mac',

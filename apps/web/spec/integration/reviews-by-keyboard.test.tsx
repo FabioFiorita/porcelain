@@ -55,4 +55,9 @@ test('a comment is written on a chosen line without the mouse, and focus returns
     )
     .toBeVisible();
   await expect.element(header('second.txt, file 2 of 2')).toHaveFocus();
+
+  await userEvent.keyboard('n');
+  await expect
+    .element(app.page.getByText('Added line 4: yellow', { exact: true }))
+    .toBeInTheDocument();
 });
