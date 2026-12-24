@@ -18,6 +18,7 @@ import { HttpApiClient } from 'effect/http-api';
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -46,6 +47,8 @@ import {
 } from './adapters/encrypted-credentials.ts';
 import { openAppUpdate } from './adapters/app-update.ts';
 import electronUpdater from 'electron-updater';
+import { recordPageCrash } from './rules/page-crash.ts';
+import { pageMenu } from './rules/page-menu.ts';
 import { restoreWindowBounds } from './rules/window-bounds.ts';
 import { registerDesktopScheme, serveDesktop } from './app-protocol.ts';
 import fixPath from 'fix-path';
@@ -185,12 +188,52 @@ function failure(error: unknown) {
   process.stderr.write(
     `${error instanceof Error ? error.message : 'The local server failed'}\n`,
   );
-  dialog.showErrorBox(
-    'Porcelain could not continue',
-    error instanceof Error ? error.message : 'The local server failed',
-  );
+  const title = 'Porcelain could not continue';
+  const message =
+    error instanceof Error ? error.message : 'The local server failed';
+  if (!app.isReady()) dialog.showErrorBox(title, message);
+  else if (
+    dialog.showMessageBoxSync({
+      type: 'error',
+      message: title,
+      detail: message,
+      buttons: ['Restart Porcelain', 'Quit'],
+      defaultId: 0,
+      cancelId: 1,
+    }) === 0
+  )
+    app.relaunch();
   app.quit();
 }
+
+let pageCrashes: number[] = [];
+const recoverPage = Effect.fn('recoverPage')(function* (
+  view: BrowserWindow,
+  reason: string,
+) {
+  const crash = recordPageCrash(pageCrashes, Date.now());
+  pageCrashes = crash.crashes;
+  const line = `Porcelain: the page stopped (${reason})\n`;
+  process.stderr.write(line);
+  if (server !== undefined) yield* server.note(line);
+  if (crash.next === 'ask') {
+    const answer = yield* Effect.promise(() =>
+      dialog.showMessageBox(view, {
+        type: 'error',
+        message: 'Porcelain keeps stopping',
+        detail: 'The page stopped several times in the last minute.',
+        buttons: ['Reload', 'Quit'],
+        defaultId: 0,
+        cancelId: 0,
+      }),
+    );
+    if (answer.response === 1) {
+      app.quit();
+      return;
+    }
+  }
+  if (!quitting && !view.isDestroyed()) view.webContents.reload();
+});
 
 const openWindow = Effect.fn('openWindow')(function* () {
   const local = server;
@@ -280,6 +323,11 @@ const openWindow = Effect.fn('openWindow')(function* () {
     window = undefined;
     actionsReady = false;
   });
+  view.webContents.on('render-process-gone', (_event, { reason }) => {
+    if (quitting || view.isDestroyed() || reason === 'clean-exit') return;
+    actionsReady = false;
+    runtime.runFork(recoverPage(view, reason));
+  });
   view.once('ready-to-show', () => {
     if (!quitting && !view.isDestroyed()) view.show();
   });
@@ -297,20 +345,14 @@ const openWindow = Effect.fn('openWindow')(function* () {
     if (!appDocument(url)) event.preventDefault();
   });
   view.webContents.on('context-menu', (_event, params) => {
-    if (params.isEditable)
-      Menu.buildFromTemplate([
-        { role: 'undo' },
-        { role: 'redo' },
-        { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' },
-      ]).popup({ window: view });
-    else if (params.selectionText)
-      Menu.buildFromTemplate([{ role: 'copy' }, { role: 'selectAll' }]).popup({
-        window: view,
-      });
+    const items = pageMenu(params, {
+      correct: (word) => view.webContents.replaceMisspelling(word),
+      learn: (word) =>
+        view.webContents.session.addWordToSpellCheckerDictionary(word),
+      copyLink: (url) => void clipboard.writeText(url),
+      copyImage: () => view.webContents.copyImageAt(params.x, params.y),
+    });
+    if (items.length > 0) Menu.buildFromTemplate(items).popup({ window: view });
   });
   view.webContents.setWindowOpenHandler(({ url }) => {
     openExternal(url);
