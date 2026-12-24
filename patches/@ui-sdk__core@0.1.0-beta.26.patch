@@ -1,8 +1,8 @@
 diff --git a/dist/foundation/platform/announce.js b/dist/foundation/platform/announce.js
-index bd7558f73de73a701771aa20ae26bf4657bec83c..c0881e32663fe9463b3c9f160efe93d0597a39e3 100644
+index eb4f9f6520d126d3bd16a2992b9614fb908cefbd..c1a1ba56bd29afbf1bb604e499f15b5bfb65329b 100644
 --- a/dist/foundation/platform/announce.js
 +++ b/dist/foundation/platform/announce.js
-@@ -15,7 +15,6 @@ function regionIn(doc, priority) {
+@@ -16,7 +16,6 @@ function regionIn(doc, priority) {
      return existing;
    }
    const region = doc.createElement("div");
@@ -10,21 +10,20 @@ index bd7558f73de73a701771aa20ae26bf4657bec83c..c0881e32663fe9463b3c9f160efe93d0
    region.setAttribute("aria-live", priority);
    region.setAttribute("aria-atomic", "true");
    region.setAttribute(
-@@ -52,6 +51,9 @@ function announce(text, {
-   clearTimeout(pending[priority]);
-   pending[priority] = setTimeout(() => {
+@@ -58,7 +57,7 @@ function announce(text, {
      region.textContent = text;
-+    pending[priority] = setTimeout(() => {
-+      region.textContent = "";
+     waiting.clearing = setTimeout(() => {
+       region.textContent = "";
+-    }, 7e3);
 +    }, 500);
    }, 100);
  }
  export {
 diff --git a/dist/foundation/platform/layers.js b/dist/foundation/platform/layers.js
-index a615ec6776ed11da0c1a3426e1ad5d347aa80beb..db6d45a5aadfe340324737151829c1a3bc5a507e 100644
+index 15161532c8489026612d2ba15c1a7bc7c36e325b..a2f94042be230899f9dbd43c8f4f9709f29e690e 100644
 --- a/dist/foundation/platform/layers.js
 +++ b/dist/foundation/platform/layers.js
-@@ -139,13 +139,7 @@ function listen(doc, win) {
+@@ -211,13 +211,7 @@ function listen(doc, win) {
          if (insideTree(layer, target, event)) {
            break;
          }
@@ -40,34 +39,40 @@ index a615ec6776ed11da0c1a3426e1ad5d347aa80beb..db6d45a5aadfe340324737151829c1a3
      }
      return { dismissed, consume };
 diff --git a/dist/foundation/popups/modal.js b/dist/foundation/popups/modal.js
-index 47dad83f7ca53435fd410f48ea9417c694240c86..077ee5a112c36845efa78c33970e77855333f7a9 100644
+index 9e3f4cee39c03ed20d0faa0d2904f685c26122bd..c11e0ed6fbad3bda96bd82a0a48de7a5b3b8a628 100644
 --- a/dist/foundation/popups/modal.js
 +++ b/dist/foundation/popups/modal.js
-@@ -166,7 +166,8 @@ function guardTouch(modal) {
+@@ -218,13 +218,8 @@ function guardTouch(modal) {
      }
    };
  }
--var liveRegions = '[aria-live]:not([aria-live="off"]):not([data-slot="carousel-content"]),[role="status"],[role="alert"],[role="log"],output';
+-var liveRegions = [
+-  '[aria-live]:not([data-slot="carousel-content"]):not([data-slot="calendar-heading"])',
+-  '[role="status"]',
+-  '[role="alert"]',
+-  '[role="log"]',
+-  "output"
+-].map((selector) => `${selector}:not([aria-live="off"])`).join(",");
 +var liveRegions = "[data-ui-sdk-announcer]";
 +var hiddenByModal = /* @__PURE__ */ new WeakSet();
  function parentOf(node) {
    const parent = node.parentNode;
    return parent instanceof ShadowRoot ? parent.host : parent;
-@@ -199,6 +200,10 @@ function applyInert(keep) {
-         const count = shared.inert.get(sibling) ?? (sibling.inert ? Infinity : 0);
-         if (count === 0) {
+@@ -262,6 +257,10 @@ function applyInert(keep) {
+           watches.get(sibling)?.();
+           watches.delete(sibling);
            sibling.inert = true;
 +          if (!sibling.hasAttribute("aria-hidden")) {
 +            sibling.setAttribute("aria-hidden", "true");
 +            hiddenByModal.add(sibling);
 +          }
          }
-         if (count !== Infinity) {
-           shared.inert.set(sibling, count + 1);
-@@ -215,6 +220,9 @@ function applyInert(keep) {
-       }
-       if (count <= 1) {
-         el.inert = false;
+         if (!watches.has(sibling)) {
+           watchInert(sibling);
+@@ -281,6 +280,9 @@ function applyInert(keep) {
+         const wrote = watches.get(el)?.();
+         watches.delete(el);
+         el.inert = !!wrote;
 +        if (hiddenByModal.delete(el)) {
 +          el.removeAttribute("aria-hidden");
 +        }
