@@ -34,6 +34,9 @@ test('opening a repository with one checkout gives it a direct project row in th
   await dialog.getByRole('button', { name: 'Up', exact: true }).click();
   await field.fill('brow');
   await expect(
+    dialog.getByRole('button', { name: 'browsed', exact: true }),
+  ).toBeVisible();
+  await expect(
     dialog.getByRole('button', { name: 'plain', exact: true }),
   ).not.toBeAttached();
   await field.press('Enter');

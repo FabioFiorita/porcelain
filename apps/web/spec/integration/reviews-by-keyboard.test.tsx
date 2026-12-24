@@ -16,8 +16,9 @@ test('a comment is written on a chosen line without the mouse, and focus returns
     .element(app.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toBeVisible();
   await app.navigate(`${app.location().split('?')[0]}?entry=all-changes`);
-  const header = (name: string) => app.page.getByRole('group', { name });
-  await expect.element(header('second.txt, file')).toBeVisible();
+  const header = (name: string) =>
+    app.page.getByRole('group', { name, exact: true });
+  await expect.element(header('second.txt, file 2 of 2')).toBeVisible();
 
   await userEvent.keyboard('c');
   await expect
@@ -26,9 +27,9 @@ test('a comment is written on a chosen line without the mouse, and focus returns
     )
     .toBeInTheDocument();
   await userEvent.keyboard('jk');
-  await expect.element(header('first.txt, file')).toHaveFocus();
+  await expect.element(header('first.txt, file 1 of 2')).toHaveFocus();
   await userEvent.keyboard('j');
-  await expect.element(header('second.txt, file')).toHaveFocus();
+  await expect.element(header('second.txt, file 2 of 2')).toHaveFocus();
 
   await userEvent.keyboard('n');
   await expect
@@ -41,7 +42,9 @@ test('a comment is written on a chosen line without the mouse, and focus returns
 
   await userEvent.keyboard('c');
   await expect
-    .element(app.page.getByRole('textbox', { name: 'New comment' }))
+    .element(
+      app.page.getByRole('textbox', { name: 'New comment', exact: true }),
+    )
     .toHaveFocus();
   await userEvent.keyboard('Why these two?{Control>}{Enter}{/Control}');
   await expect
@@ -51,5 +54,5 @@ test('a comment is written on a chosen line without the mouse, and focus returns
         .getByText('Why these two?', { exact: true }),
     )
     .toBeVisible();
-  await expect.element(header('second.txt, file')).toHaveFocus();
+  await expect.element(header('second.txt, file 2 of 2')).toHaveFocus();
 });
