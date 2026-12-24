@@ -53,7 +53,6 @@ import {
 } from '@/components/ui/scroll-area';
 import { shortOid } from '@porcelain/client/history/rules';
 import { cn } from '@/shared/lib/utils';
-import { Gliding } from '@/shared/views/gliding';
 import { parseEntry } from '../rules/documents';
 import {
   permanentTab,
@@ -313,71 +312,63 @@ export function DocumentTabs({
               };
             }}
           >
-            <Gliding order={tabs.join()}>
-              {(bind) => (
-                <div
-                  ref={bind}
-                  className="flex h-full w-full items-center gap-1 px-1.5"
-                >
-                  {tabs
-                    .filter((key) => !permanentTab(key))
-                    .map((key, index) => {
-                      const isPinned = pinned.includes(key);
-                      const endOfPinned =
-                        isPinned &&
-                        !pinned.includes(tabs[index + 1] ?? '') &&
-                        index < tabs.length - 1;
-                      const document = parseEntry(key);
-                      const tabProps = {
-                        tabKey: key,
-                        folder: folders.get(tabPath(key)[0] ?? ''),
-                        ids: ids(key),
-                        active: key === active,
-                        tabStop: key === tabStop,
-                        pinned: isPinned,
-                        hasUnpinned: tabs.some(
-                          (item) =>
-                            !permanentTab(item) && !pinned.includes(item),
-                        ),
-                        hasOthers: tabs.some(
-                          (item) =>
-                            item !== key &&
-                            !permanentTab(item) &&
-                            !pinned.includes(item),
-                        ),
-                        side,
-                        ...actions,
-                        onActivate: activateTab,
-                      };
-                      return (
+            <div className="flex h-full w-full items-center gap-1 px-1.5">
+              {tabs
+                .filter((key) => !permanentTab(key))
+                .map((key, index) => {
+                  const isPinned = pinned.includes(key);
+                  const endOfPinned =
+                    isPinned &&
+                    !pinned.includes(tabs[index + 1] ?? '') &&
+                    index < tabs.length - 1;
+                  const document = parseEntry(key);
+                  const tabProps = {
+                    tabKey: key,
+                    folder: folders.get(tabPath(key)[0] ?? ''),
+                    ids: ids(key),
+                    active: key === active,
+                    tabStop: key === tabStop,
+                    pinned: isPinned,
+                    hasUnpinned: tabs.some(
+                      (item) => !permanentTab(item) && !pinned.includes(item),
+                    ),
+                    hasOthers: tabs.some(
+                      (item) =>
+                        item !== key &&
+                        !permanentTab(item) &&
+                        !pinned.includes(item),
+                    ),
+                    side,
+                    ...actions,
+                    onActivate: activateTab,
+                  };
+                  return (
+                    <span
+                      key={key}
+                      className={cn(
+                        'flex h-full items-center',
+                        key === active ? 'shrink-0' : 'min-w-18 shrink',
+                      )}
+                    >
+                      {commitContext && document?.kind === 'commit' ? (
+                        <CommitTab
+                          {...tabProps}
+                          commitContext={commitContext}
+                          oid={document.oid}
+                        />
+                      ) : (
+                        <DocumentTab {...tabProps} />
+                      )}
+                      {endOfPinned && (
                         <span
-                          key={key}
-                          className={cn(
-                            'flex h-full items-center',
-                            key === active ? 'shrink-0' : 'min-w-18 shrink',
-                          )}
-                        >
-                          {commitContext && document?.kind === 'commit' ? (
-                            <CommitTab
-                              {...tabProps}
-                              commitContext={commitContext}
-                              oid={document.oid}
-                            />
-                          ) : (
-                            <DocumentTab {...tabProps} />
-                          )}
-                          {endOfPinned && (
-                            <span
-                              aria-hidden="true"
-                              className="mx-0.5 h-4 w-px shrink-0 bg-border"
-                            />
-                          )}
-                        </span>
-                      );
-                    })}
-                </div>
-              )}
-            </Gliding>
+                          aria-hidden="true"
+                          className="mx-0.5 h-4 w-px shrink-0 bg-border"
+                        />
+                      )}
+                    </span>
+                  );
+                })}
+            </div>
           </ScrollStripViewport>
           <ScrollBar
             orientation="horizontal"

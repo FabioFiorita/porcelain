@@ -260,6 +260,7 @@ export const readyEntryOwner = Atom.family((entry: string | undefined) =>
   Atom.make((get) => {
     get.set(readyEntry, entry);
     get.addFinalizer(() => {
+      if (!get.registry.getNodes().has(readyEntry)) return;
       if (get.registry.get(readyEntry) === entry)
         get.registry.set(readyEntry, undefined);
     });

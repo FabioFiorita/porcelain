@@ -395,7 +395,7 @@ export function ReviewWorkspace({
         connection={context.connection}
         onOpen={openAtLine}
       />
-      <div className="flex min-h-0 flex-1">
+      <div data-leaving-from="" className="flex min-h-0 flex-1">
         <ResizablePanelGroup
           orientation="horizontal"
           className="min-h-0 flex-1"

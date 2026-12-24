@@ -54,7 +54,7 @@ export function leaveOnPress(element: HTMLElement | null) {
   if (!element) return;
   leaving.set(element, undefined);
   return () => {
-    const place = element.parentElement;
+    const place = element.closest('[data-leaving-from]');
     const seen = leaving.get(element);
     leaving.delete(element);
     if (!place || !seen || !pressed()) return;

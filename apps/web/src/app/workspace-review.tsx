@@ -17,7 +17,7 @@ import {
 } from '@/features/walkthroughs/index';
 import { SettledWorktree, WorktreeReads } from './worktree-reads';
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
-import { useDeferredValue } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { PREVIOUS_WORKTREE_MS } from '@/config/limits';
 import { cn } from '@/shared/lib/utils';
 
@@ -30,6 +30,7 @@ const reviewOwner = ({ context, worktree }: Props) =>
   `${context.connection.environmentId}:${worktree.id}`;
 
 export function WorkspaceReview(next: Props) {
+  const [first] = useState(reviewOwner(next));
   const overdue = useAtomValue(heldLongEnough(reviewOwner(next)));
   const previous = useDeferredValue(next);
   const leaving = reviewOwner(previous) !== reviewOwner(next);
@@ -65,7 +66,7 @@ export function WorkspaceReview(next: Props) {
           scope={{ projectId: props.projectId, worktreeId: props.worktree.id }}
           documentKey={reviewOwner(props)}
         >
-          {!overdue && (
+          {!overdue && reviewOwner(props) !== first && (
             <SettledWorktree
               projectId={props.projectId}
               worktreeId={props.worktree.id}

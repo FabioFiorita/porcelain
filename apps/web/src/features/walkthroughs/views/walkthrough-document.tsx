@@ -1,3 +1,4 @@
+import { useAtomValue } from '@effect/atom-react';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { useDeferredValue, useState, type ReactNode } from 'react';
 import { Option } from 'effect';
@@ -19,6 +20,7 @@ import {
 } from '@porcelain/client/walkthroughs/rules';
 import {
   CODE_GUTTERS,
+  heldLongEnough,
   NoChanges,
   ReviewPending,
   type ComparedBranch,
@@ -280,6 +282,9 @@ function useReviewCode(
       hidden,
     ),
   );
+  const overdue = useAtomValue(
+    heldLongEnough(`branch:${props.scope.worktreeId}`),
+  );
   const branch = Option.getOrUndefined(AsyncResult.value(result));
   const sections = reviewCodeSections({
     content,
@@ -290,7 +295,7 @@ function useReviewCode(
     sections,
     branch,
     settled: branch !== undefined,
-    reading: AsyncResult.isInitial(result),
+    reading: AsyncResult.isInitial(result) && !overdue,
   };
 }
 
