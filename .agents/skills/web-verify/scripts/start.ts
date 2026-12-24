@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { readServerHealth } from '../../verify-core/health.ts';
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import {
   appendFileSync,
   closeSync,
@@ -12,7 +13,6 @@ import {
 import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { promisify } from 'node:util';
 import {
   IsolatedServer,
   Recorder,
@@ -33,7 +33,7 @@ import {
   repositoryRoot as root,
   type Life,
 } from '../../verify-core/registry.ts';
-import { registry } from './instance.ts';
+import { builtWebFingerprint, registry } from './instance.ts';
 import { verificationEnvironment } from '../../verify-core/environment.ts';
 
 export const vp = join(root, 'apps/web/node_modules/.bin/vp');
@@ -62,8 +62,10 @@ async function reachable(url: string, deadline: number): Promise<void> {
     await sleep(200);
   }
 }
-async function buildWeb(outDir: string, desktop: boolean) {
-  await promisify(execFile)(
+async function buildWeb(outDir: string, evidence: string, desktop: boolean) {
+  const logPath = join(evidence, 'web-build.log');
+  const log = openSync(logPath, 'a', 0o600);
+  const build = spawn(
     vp,
     [
       'build',
@@ -79,9 +81,14 @@ async function buildWeb(outDir: string, desktop: boolean) {
         ...verificationEnvironment(process.env),
         NODE_ENV: 'production',
       },
+      stdio: ['ignore', log, log],
       timeout: productionBuildTimeoutMs,
     },
   );
+  closeSync(log);
+  await once(build, 'exit');
+  if (build.exitCode !== 0)
+    throw new Error(`The web build failed. Read ${logPath}`);
 }
 async function serveVite(
   server: IsolatedServer,
@@ -184,7 +191,8 @@ export function serve(folder: string): Promise<void> {
     const evidence = registry.evidenceFolder(life.id);
     const build = join(folder, 'build');
     await buildIsolatedServer(build);
-    if (production) await buildWeb(join(build, BUILT_WEB), desktop);
+    const webFingerprint = production ? builtWebFingerprint() : undefined;
+    if (production) await buildWeb(join(build, BUILT_WEB), evidence, desktop);
     const server = await IsolatedServer.start(
       root,
       build,
@@ -237,6 +245,7 @@ export function serve(folder: string): Promise<void> {
       desktop,
       production,
       realTiming,
+      webFingerprint,
       manifest: server.manifestPath,
     };
   });

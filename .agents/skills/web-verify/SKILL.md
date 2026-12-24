@@ -50,4 +50,4 @@ $C profile-compare <before NNN-profile.json> <after NNN-profile.json>
 
 ## Finish
 
-Vite reloads web and shared-client edits. Restart after server, contract or CLI edits. Use `--instance <id>` when running several instances. Run changed tests and the map's named test. Close the browser session, run the card's stop command, then `$C evidence --instance <id>`. A failed stop keeps private ownership state for recovery. Inspect its report before retrying. Distinguish live journeys, automated tests and source review.
+Vite reloads web and shared-client edits. Restart after server, contract or CLI edits, and a `--production` instance after any edit. Use `--instance <id>` when running several instances. Run changed tests and the map's named test. Close the browser session, run the card's stop command, then `$C evidence --instance <id>`. A failed stop keeps private ownership state for recovery. Inspect its report before retrying. Distinguish live journeys, automated tests and source review.

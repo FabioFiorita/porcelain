@@ -31,7 +31,7 @@ Run Git and filesystem changes in `fixtures.repositoryPath`. Use `ids`, `server 
 
 On a fresh instance run `$C github-read <owner/repository> <pr-number> <account>... --instance <id>` with authorized host accounts. The temporary socket bridge permits only project and PR reads through host `gh`. Report that transport limitation. Loopback leaves LAN and remote behavior unverified. Drive those connections when affected.
 
-Run `apps/server/spec/integration/transfer-budgets.integration.ts` for changes list, first History page or ready Walkthrough payloads. Raise limits only for deliberate growth. Start web-verify with `--coding-tool` at each commit. Run `node scripts/transfer-benchmark.ts seed <connection.json>`, then `run <connection.json> --out <file>` on each and `compare <before> <after>`.
+Run `apps/server/spec/integration/transfer-budgets.integration.ts` for changes list, first History page or ready Walkthrough payloads. Raise limits only for deliberate growth. Start web-verify with `--coding-tool --real-timing` at each commit. Run `node scripts/transfer-benchmark.ts seed <connection.json>`, then `run <connection.json> --out <file>` on each and `compare <before> <after>`.
 
 ## Evidence and cleanup
 

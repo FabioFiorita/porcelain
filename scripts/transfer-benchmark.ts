@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import {
   seedLargeBranch,
   seedLargeChanges,
@@ -22,7 +22,9 @@ const usage = `Usage: node scripts/transfer-benchmark.ts <command>
 const connectionSchema = Schema.Struct({
   serverUrl: Schema.String,
   requiredOrigin: Schema.Struct({ http: Schema.String }),
-  realTiming: Schema.Boolean,
+  realTiming: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(false)),
+  ),
   credentialFiles: Schema.Struct({ fixture: Schema.String }),
   fixtures: Schema.Struct({
     worktreeId: Schema.String,

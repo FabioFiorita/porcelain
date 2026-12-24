@@ -265,17 +265,16 @@ async function command(args: readonly string[]): Promise<string> {
       return sweep(instance, args);
     });
   if (name === 'logs')
-    return registry
-      .redactor(instance)
-      .text(
-        (
-          await Promise.all(
-            ['server.log', 'vite.log', 'supervisor.log'].map((file) =>
-              readFile(join(instance.evidence, file), 'utf8'),
-            ),
-          )
-        ).join('\n'),
-      );
+    return registry.redactor(instance).text(
+      (
+        await Promise.all(
+          ['server.log', 'web-build.log', 'vite.log', 'supervisor.log']
+            .map((file) => join(instance.evidence, file))
+            .filter((path) => existsSync(path))
+            .map((path) => readFile(path, 'utf8')),
+        )
+      ).join('\n'),
+    );
   return registry.drive(instance, args, async () => {
     const output = await serverSide(instance, name, rest, values, args);
     if (output === undefined) throw new Usage(usage);
