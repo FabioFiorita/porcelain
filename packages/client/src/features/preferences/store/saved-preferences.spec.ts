@@ -32,6 +32,7 @@ it.each([
   ['appearance', 'automatic'],
   ['diffStyle', 'side-by-side'],
   ['lineOverflow', true],
+  ['codeSize', 14],
   ['documentsDefault', 'preview'],
   ['projectOrder', ['local/one', 2]],
 ] as const)(
@@ -61,6 +62,7 @@ it('reads and rewrites a browser record, dropping unknown fields and repairing o
     appearance: 'light',
     diffStyle: 'split',
     lineOverflow: 'wrap',
+    codeSize: 'large',
     whitespace: 'hide',
     documentsDefault: 'source',
     projectOrder: ['local/one'],

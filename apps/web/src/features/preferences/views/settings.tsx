@@ -349,6 +349,16 @@ export function GeneralSettings() {
       <SettingsSection id="code" title="Code">
         <SettingsGroup>
           <Choice
+            label="Code size"
+            description="Resizes code only, in diffs, files and documents."
+            name="codeSize"
+            options={[
+              { value: 'small', label: 'Small' },
+              { value: 'default', label: 'Default' },
+              { value: 'large', label: 'Large' },
+            ]}
+          />
+          <Choice
             label="Diff layout"
             description="Split shows old and new side by side."
             name="diffStyle"
