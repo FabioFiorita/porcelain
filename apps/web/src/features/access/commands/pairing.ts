@@ -1,3 +1,4 @@
+import { weakFamily } from '@/shared/lib/weak-family';
 import { Atom, type AtomRegistry } from 'effect/reactivity';
 import {
   pairBrowserSession,
@@ -25,7 +26,7 @@ export function pairBrowser(
   );
 }
 
-export const pairingLinkChanges = Atom.family((invalidate: () => void) =>
+export const pairingLinkChanges = weakFamily((invalidate: () => void) =>
   Atom.make((get) => {
     const pairFromLink = () => {
       if (window.location.hash) invalidate();
