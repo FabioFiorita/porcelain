@@ -25,7 +25,6 @@ import {
   ReadCommitFilesService,
   ReadBranchChangesService,
   ReadWorktreeStatusService,
-  ReadWorktreeSummaryService,
   ReadChangeFingerprintsService,
   ReadChangeDiffsService,
 } from '@porcelain/changes/services';
@@ -39,7 +38,6 @@ import { ReadChangeDiffsUseCase } from '../use-cases/changes/read-change-diffs.t
 import { ReadChangesUseCase } from '../use-cases/changes/read-changes.ts';
 import { ReadCommitDiffsUseCase } from '../use-cases/changes/read-commit-diffs.ts';
 import { ReadCommitFilesUseCase } from '../use-cases/changes/read-commit-files.ts';
-import { ReadWorktreeSummaryUseCase } from '../use-cases/changes/read-worktree-summary.ts';
 import { ReadGitStatusUseCase } from '../use-cases/changes/read-git-status.ts';
 import { makeSharedReads } from '../runtime/shared-reads.ts';
 import { CheckWorktreeUseCasePort } from '../ports/check-worktree-use-case-port.ts';
@@ -101,7 +99,6 @@ export function composeChanges(
   );
   const services = Layer.mergeAll(
     WorktreeAccess.layer,
-    ReadWorktreeSummaryService.layer,
     ReadBranchDetailsService.layer,
     ListCommitsService.layer,
     ReadCommitFilesService.layer,
@@ -120,7 +117,6 @@ export function composeChanges(
     ReadChangesUseCase.layer,
     ReadChangeDiffsUseCase.layer,
     ReadGitStatusUseCase.layer,
-    ReadWorktreeSummaryUseCase.layer,
     ListCommitsUseCase.layer,
     ListFileCommitsUseCase.layer,
     ReadCommitFilesUseCase.layer,
@@ -136,7 +132,6 @@ export function composeChanges(
         readChanges: yield* ReadChangesUseCase,
         readChangeDiffs: yield* ReadChangeDiffsUseCase,
         readGitStatus: yield* ReadGitStatusUseCase,
-        readWorktreeSummary: yield* ReadWorktreeSummaryUseCase,
         listCommits: yield* ListCommitsUseCase,
         listFileCommits: yield* ListFileCommitsUseCase,
         readCommitFiles: yield* ReadCommitFilesUseCase,

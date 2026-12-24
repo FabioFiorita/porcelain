@@ -51,9 +51,11 @@ export type AuthenticateDeviceInput = {
 
 export type AuthenticatedDevice = { deviceId: string };
 
+type DeviceEnding = 'revoked' | 'unused' | 'other-way-in';
+
 export type AuthenticateDeviceResult =
   | { kind: 'authenticated'; deviceId: string }
-  | { kind: 'refused' };
+  | { kind: 'refused'; ended?: DeviceEnding | undefined };
 
 export type AuthenticateDeviceOptions = { unusedLifetimeMs: number };
 

@@ -75,7 +75,7 @@ export const readWorkingTree = Effect.fn('Git.readWorkingTree')(function* (
       '--no-color',
       `--find-renames=${limits.renames.similarityPercent}%`,
       '--diff-algorithm=myers',
-      '--no-indent-heuristic',
+      '--indent-heuristic',
       `--unified=${limits.inspection.contextLines}`,
       '--src-prefix=a/',
       '--dst-prefix=b/',

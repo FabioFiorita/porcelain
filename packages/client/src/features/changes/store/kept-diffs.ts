@@ -12,8 +12,11 @@ import {
 } from '../rules/changes.ts';
 
 export const keptDiffs = Atom.family(
-  (_: { connection: RuntimeConnection; scope: WorktreeScope }) =>
-    new Map<string, { fingerprint: string; content: DiffContent }>(),
+  (_: {
+    connection: RuntimeConnection;
+    scope: WorktreeScope;
+    hideWhitespace: boolean;
+  }) => new Map<string, { fingerprint: string; content: DiffContent }>(),
 );
 
 type KeptDiffs = ReturnType<typeof keptDiffs>;
@@ -58,7 +61,11 @@ export function keepDiffs(
     const key = selectionKey(selection);
     const content = contents.get(key);
     const fingerprint = fingerprints.get(selectionPath(selection));
-    if (fingerprint && content && content.kind !== 'omitted')
+    if (
+      fingerprint &&
+      content &&
+      (content.kind !== 'omitted' || content.reason === 'only-whitespace')
+    )
       kept.set(key, { fingerprint, content });
     else kept.delete(key);
   }

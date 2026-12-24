@@ -18,7 +18,6 @@ worktreePresenceStoreContract(
     );
     const session = ManagedRuntime.make(
       storageLayer(dataDirectory, {
-        worktreeIdLength: 32,
         busyTimeoutMs: 5000,
       }).pipe(Layer.provide(NodeServices.layer)),
     );

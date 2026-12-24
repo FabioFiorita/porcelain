@@ -33,6 +33,7 @@ export type BranchDiffsRequest = {
   baseOid: string;
   headOid: string;
   paths: readonly (readonly string[])[];
+  hideWhitespace?: boolean;
 };
 
 type BranchBase = {

@@ -387,7 +387,9 @@ async function checkCiInputs(entry) {
     doNotFollow: { path: `node_modules|${productSource.source}` },
   };
   const browserSpecs = globSync('apps/web/spec/integration/*.test.tsx');
-  for (const [suite, { roots, files }] of Object.entries(entry.runtimeSuites)) {
+  for (const [suite, { roots, files = [] }] of Object.entries(
+    entry.runtimeSuites,
+  )) {
     const entries = roots.flatMap((pattern) => {
       const paths = globSync(pattern);
       strictEqual(paths.length > 0, true, `${suite} harness entry: ${pattern}`);

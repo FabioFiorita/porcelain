@@ -1,8 +1,8 @@
 # git-actions.suggested-step
 
-The Git button (group "Git controls", left of Git actions) suggests the next step: Commit while anything changed, then Pull, then Push, and, once nothing is left to commit, pull or push, Apply stash for a waiting stash; following it brings the stashed changes back and keeps the stash.
+The Git button (group "Git controls", left of Git actions) suggests the next step: Commit while anything changed, then Pull, then Push, and, once nothing is left to commit, pull or push, Apply stash for a waiting stash (never for a file the developer discarded); following it brings the stashed changes back and keeps the stash.
 
-Pull works before the user visits Settings: an unconfigured computer uses merge, the existing default. A confirmed rebase preference is honored. Unreadable settings still show their read failure; no upstream, dirty worktree, detached HEAD and in-progress operations retain their Git-specific reasons.
+Pull works before the user visits Settings: an unconfigured computer uses merge, the existing default. A confirmed rebase preference is honored. Unreadable settings still show their read failure; no upstream, detached HEAD and in-progress operations retain their Git-specific reasons. Local changes do not block Pull: Git pulls around unrelated ones and refuses, leaving every file as it was, when the pull would touch them. A rebasing Pull still asks for a clean worktree.
 
 ## How to get to it (user POV)
 

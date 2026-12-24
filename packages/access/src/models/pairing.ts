@@ -131,6 +131,7 @@ type ListedDevice = Device & {
   canManageSharing: boolean;
   canEditWaysIn: boolean;
   current?: boolean | undefined;
+  lapsed?: boolean | undefined;
 };
 
 export type ListAccessResult = {

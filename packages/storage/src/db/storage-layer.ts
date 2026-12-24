@@ -16,7 +16,7 @@ import { sqliteDraftCommentStoreLayer } from '../repositories/reviews/sqlite-dra
 
 export function storageLayer(
   dataDirectory: string,
-  options: { worktreeIdLength: number; busyTimeoutMs: number },
+  options: { busyTimeoutMs: number },
 ) {
   return Layer.mergeAll(
     sqliteWalkthroughStoreLayer,

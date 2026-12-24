@@ -59,7 +59,7 @@ const excerpt = (path: string): WalkthroughStop['excerpts'][number] => ({
   patch: '',
 });
 
-const attention = { kind: 'product', note: 'It matters.' } as const;
+const attention = { kind: 'behavior', note: 'It matters.' } as const;
 
 const content = (
   over: Partial<WalkthroughContent> = {},

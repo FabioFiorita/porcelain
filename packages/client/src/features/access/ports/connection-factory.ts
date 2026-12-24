@@ -5,9 +5,15 @@ import type { LiveConnection } from '../../live/ports/connection.ts';
 import type { BrowserSession } from '../rules/browser-session.ts';
 import type { Remote } from '../rules/remotes.ts';
 
+export type RouteChecks = {
+  readonly checked: (answered: ConnectionRoute | undefined) => void;
+  readonly preferred: () => boolean;
+};
+
 export type EnvironmentConnection = LiveConnection & {
   readonly address: string;
   readonly activeRoute?: AtomRef.ReadonlyRef<ConnectionRoute | undefined>;
+  readonly routeChecks?: RouteChecks;
 };
 
 export type RemoteConnection = {

@@ -40,7 +40,6 @@ it.each([
   'apps/web/src/features/files/views/file-tree.tsx',
   'apps/server/src/cli/serve.ts',
   'packages/client/src/shared/api/client.ts',
-  'packages/storage/drizzle/0000_initial.sql',
   'apps/web/spec/e2e/fixtures.ts',
   'pnpm-lock.yaml',
 ])('runs every web journey when %s changes', (path) => {

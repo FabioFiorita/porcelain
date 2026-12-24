@@ -39,6 +39,7 @@ export class ReadBranchDiffsService extends Context.Service<
             baseOid: input.baseOid,
             headOid: input.headOid,
             paths: input.paths,
+            hideWhitespace: input.hideWhitespace,
           });
           if (read.kind === 'missing')
             return yield* Effect.fail(new CommitNotFoundError());

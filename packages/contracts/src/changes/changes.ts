@@ -72,6 +72,7 @@ export const readChangeDiffsRequestSchema = Schema.Struct({
   selections: Schema.Array(gitChangeSelectionSchema)
     .check(Schema.isMinLength(1))
     .check(Schema.isMaxLength(DIFFS_PER_REQUEST)),
+  hideWhitespace: Schema.optional(Schema.Boolean),
 });
 
 export const readChangeDiffsResponseSchema = Schema.Struct({

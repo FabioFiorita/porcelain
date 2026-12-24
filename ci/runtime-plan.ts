@@ -12,11 +12,9 @@ const packageInputs = new Set([
 const browserIntegrationSpec =
   /^apps\/web\/spec\/integration\/[^/]+\.test\.tsx$/;
 const kernelTestKit = 'packages/kernel/spec/kit/';
-const migrations = 'packages/storage/drizzle/';
 const webBuild = /^apps\/web\/(?:vite\.config|bundle-budget|dev-pair)\.ts$/;
 const sandboxHarness = (path: string) =>
   path.startsWith(kernelTestKit) ||
-  path.startsWith(migrations) ||
   /^apps\/server\/spec\/(?:kit|fakes|fixtures)\//.test(path);
 const browserIntegrationHarness = (path: string) =>
   sandboxHarness(path) ||
@@ -42,7 +40,6 @@ const webInput = (path: string) =>
 const testOnly = (path: string) => /\/spec\/|\.spec\.tsx?$/.test(path);
 const desktopHarness = (path: string) =>
   path.startsWith(kernelTestKit) ||
-  path.startsWith(migrations) ||
   webBuild.test(path) ||
   /^apps\/server\/spec\/kit\/(?:owner|development-pairing)\.ts$/.test(path) ||
   /^apps\/desktop\/(?:playwright\.config\.ts$|spec\/)/.test(path);

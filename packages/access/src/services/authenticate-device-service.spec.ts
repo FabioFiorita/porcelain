@@ -150,7 +150,7 @@ describe('AuthenticateDeviceService', () => {
         Effect.runSync(
           service.execute({ credential: token, route, address: '10.0.0.1' }),
         ),
-      ).toEqual({ kind: 'refused' });
+      ).toEqual({ kind: 'refused', ended: 'other-way-in' });
       expect(sightings.find({ deviceId })).toBeUndefined();
     },
   );
@@ -167,6 +167,7 @@ describe('AuthenticateDeviceService', () => {
       Effect.runSync(service.execute({ credential: token, route: 'lan' })),
     ).toEqual({
       kind: 'refused',
+      ended: 'other-way-in',
     });
   });
 
@@ -178,6 +179,7 @@ describe('AuthenticateDeviceService', () => {
       Effect.runSync(service.execute({ credential: token, route: 'lan' })),
     ).toEqual({
       kind: 'refused',
+      ended: 'revoked',
     });
   });
 
@@ -204,6 +206,7 @@ describe('AuthenticateDeviceService', () => {
       ),
     ).toEqual({
       kind: 'refused',
+      ended: 'unused',
     });
   });
 

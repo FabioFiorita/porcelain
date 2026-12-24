@@ -41,7 +41,7 @@ test('a step opens on its code with the notes in place, and records the call the
     .element(step.getByText(LABEL_LINE, { exact: true }))
     .toBeVisible();
 
-  const call = step.getByRole('region', { name: 'Product', exact: true });
+  const call = step.getByRole('region', { name: 'Behavior', exact: true });
   const kept = call.getByRole('listitem').filter({ hasText: 'Show all notes' });
   await expect
     .element(kept.getByText('In this change', { exact: true }))

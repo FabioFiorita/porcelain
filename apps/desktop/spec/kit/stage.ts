@@ -166,15 +166,6 @@ export async function stageDesktop(stage: {
     external: ['electron', ...external],
     banner,
   });
-  await rm(join(stage.directory, 'server/drizzle'), {
-    recursive: true,
-    force: true,
-  });
-  await cp(
-    join(root, 'packages/storage/drizzle'),
-    join(stage.directory, 'server/drizzle'),
-    { recursive: true },
-  );
   const server = await manifest(join(root, 'apps/server'));
   const dependencies: Record<string, string> = {};
   for (const name of external) {

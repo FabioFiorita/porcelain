@@ -9,7 +9,7 @@ for (const width of [1440, 414]) {
     app,
   }) => {
     await page.setViewportSize({ width, height: 260 });
-    for (let index = 1; index <= 5; index++) {
+    for (let index = 1; index <= 8; index++) {
       await repo.worktree(`position-${index}`);
     }
     await app.reload();
@@ -22,7 +22,9 @@ for (const width of [1440, 414]) {
       await page
         .getByRole('button', { name: 'Toggle Sidebar', exact: true })
         .click();
-    const selected = navigator.getByRole('button', { name: /, Current$/ });
+    const selected = navigator.getByRole('button', {
+      name: /, 1 uncommitted file, Current$/,
+    });
     const row = navigator.getByRole('button', { name: /^position-4, / });
     await expect(selected).toBeVisible();
     await expect(row).toBeAttached();
@@ -32,7 +34,7 @@ for (const width of [1440, 414]) {
       bounds.x + bounds.width / 2,
       bounds.y + bounds.height / 2,
     );
-    await page.mouse.wheel(0, 1_000);
+    await page.mouse.wheel(0, 90);
     await expect(selected).not.toBeInViewport();
     await expect(row).toBeInViewport();
     const relativeTop = async () => {
@@ -59,8 +61,14 @@ for (const width of [1440, 414]) {
     await expect(selected).not.toBeInViewport();
 
     if (width === 1440) {
+      const statuses = await app.holdWorktreeStatus();
+      statuses.arm();
       await app.reload();
       await expect(row).toBeInViewport();
+      await expect(selected).not.toBeAttached();
+      await expect.poll(relativeTop).toBeCloseTo(before, 0);
+      statuses.release();
+      await expect(selected).toBeAttached();
       await expect.poll(relativeTop).toBeCloseTo(before, 0);
       await expect(selected).not.toBeInViewport();
     }

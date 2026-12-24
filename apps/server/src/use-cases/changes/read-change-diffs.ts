@@ -69,6 +69,7 @@ export class ReadChangeDiffsUseCase extends Context.Service<
               expectedStatusToken,
               expectedFiles,
               selections,
+              hideWhitespace,
             } = input;
             return accessCapability.read(worktreeId, () =>
               Effect.gen(function* () {
@@ -115,6 +116,7 @@ export class ReadChangeDiffsUseCase extends Context.Service<
                   .execute({
                     worktreeId,
                     comparisons: selected.comparisons,
+                    hideWhitespace,
                   })
                   .pipe(
                     Effect.catch((failure) =>

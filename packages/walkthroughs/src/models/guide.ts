@@ -25,11 +25,11 @@ const decisionSchema = Schema.Struct({
 });
 const attentionSchema = Schema.Struct({
   kind: Schema.Literals([
-    'tradeoff',
-    'contract',
-    'product',
-    'risk',
-    'accessibility',
+    'security',
+    'data',
+    'compatibility',
+    'cost',
+    'behavior',
   ]),
   note: Schema.String,
 });

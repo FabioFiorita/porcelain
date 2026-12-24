@@ -11,7 +11,11 @@ import type {
 import { DEFAULT_VIRTUAL_FILE_METRICS } from '@pierre/diffs';
 import { CodeView, type CodeViewReactOptions } from '@pierre/diffs/react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
+import {
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  PilcrowIcon,
+} from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -113,6 +117,7 @@ export type ListedComparison = {
 type PendingJump = { path: string; id?: string | undefined };
 export type CodeHeaderControls = {
   collapse: ReactNode;
+  whitespace: ReactNode;
   current: string | undefined;
   counts: ReadonlyMap<string, LineCounts>;
   open: (path: string) => void;
@@ -164,7 +169,7 @@ function CodeSurface({
   header,
   footer,
   headerLeading,
-  headerActions,
+  headerActions: givenHeaderActions,
   emptyActions,
   toolbar,
   foundMatch,
@@ -205,7 +210,7 @@ function CodeSurface({
   };
   const { dark } = useTheme();
   const openHiddenLines = useOpenHiddenLines(gitContext.connection, scope);
-  const { preferences } = usePreferences();
+  const { preferences, setPreference } = usePreferences();
   const comparisons: readonly ListedComparison[] =
     givenListed ??
     entries.map((entry) => ({ id: entry.id, path: entry.path, state: 'code' }));
@@ -484,7 +489,44 @@ function CodeSurface({
       {collapseLabel}
     </Button>
   );
+  const whitespaceHidden = preferences.whitespace === 'hide';
+  const whitespaceLabel = whitespaceHidden
+    ? 'Show whitespace'
+    : 'Hide whitespace';
+  const toggleWhitespace = () =>
+    setPreference('whitespace', whitespaceHidden ? 'show' : 'hide');
+  const whitespaceControl =
+    expandable && column && !folded ? (
+      <Button size="sm" variant="ghost" onClick={toggleWhitespace}>
+        <PilcrowIcon aria-hidden="true" data-icon="inline-start" />
+        {whitespaceLabel}
+      </Button>
+    ) : null;
+  const whitespaceAction =
+    expandable && !column ? (
+      <BarAction
+        label={whitespaceLabel}
+        icon={PilcrowIcon}
+        iconOnly={!whitespaceHidden}
+        onClick={toggleWhitespace}
+      />
+    ) : null;
+  const headerActions = whitespaceAction ? (
+    <>
+      {givenHeaderActions}
+      {whitespaceAction}
+    </>
+  ) : (
+    givenHeaderActions
+  );
   const collapseControl = entries.length > 1 && !folded ? collapseButton : null;
+  const viewControls =
+    whitespaceControl || collapseControl ? (
+      <>
+        {whitespaceControl}
+        {collapseControl}
+      </>
+    ) : null;
   const paneFile =
     interaction.toolbarTarget !== undefined &&
     /^(file|review-file|review-change|change|branch):/.test(interaction.entry);
@@ -513,13 +555,17 @@ function CodeSurface({
         {headerActions}
       </>
     ) : (
-      (emptyActions ?? headerActions)
+      <>
+        {emptyActions ?? givenHeaderActions}
+        {whitespaceAction}
+      </>
     ));
   const renderHeader =
     header &&
     (() =>
       header({
         collapse: collapseControl,
+        whitespace: whitespaceControl,
         current: listed[focused]?.path,
         counts: lineCounts(entries),
         open: (path) => {
@@ -601,7 +647,7 @@ function CodeSurface({
           </div>
         )}
       {toolbar
-        ? toolbar(collapseControl)
+        ? toolbar(viewControls)
         : !column &&
           collapseControl && (
             <div className="flex shrink-0 justify-end px-3">

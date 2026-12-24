@@ -72,6 +72,8 @@ import {
   type GitActionStatus,
   networkActionBlocker,
   gitActionReason,
+  discardedItems,
+  discardedLabel,
   primaryGitAction,
   shownBranch,
   statusFromChanges,
@@ -196,6 +198,7 @@ export function GitButton({
     (primaryBlocked && pullBlock ? pullBlock : primaryTooltip(primary, status));
   const count = suggestedCount(primary, status);
   const branch = branchStatus(status);
+  const discarded = discardedItems(branch);
   const running = network.running;
   const result = network.result?.type === 'error' ? network.result : null;
   const progressShown = shown && (Boolean(running) || Boolean(result));
@@ -447,16 +450,13 @@ export function GitButton({
                 className="mx-2 my-1"
               />
             )}
-            {!reading && (branch?.discarded?.length ?? 0) > 0 && (
+            {!reading && discarded.length > 0 && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Discarded</DropdownMenuLabel>
-                  {branch?.discarded?.map((item) => {
-                    const label =
-                      item.kind === 'rename'
-                        ? `Restore discarded rename of ${item.path}`
-                        : `Restore discarded hunk of ${item.path}`;
+                  {discarded.map((item) => {
+                    const label = `Restore discarded ${discardedLabel(item)}`;
                     return (
                       <Tooltip key={item.oid}>
                         <TooltipTrigger

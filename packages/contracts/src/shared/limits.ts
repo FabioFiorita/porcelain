@@ -9,6 +9,7 @@ export const REVIEWED_FILE_MARKS = 2000;
 export const DIRECTORY_ENTRIES = 2000;
 export const PATH_LENGTH = 4096;
 export const DEVICE_LABEL_LENGTH = 80;
+export const DEVICE_UNUSED_DAYS = 90;
 export const DEVICE_PLATFORM_LENGTH = 120;
 export const WORKTREE_ID_LENGTH = 32;
 export const ERROR_STATUS_MIN = 400;
