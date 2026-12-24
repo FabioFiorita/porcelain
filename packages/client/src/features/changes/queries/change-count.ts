@@ -2,7 +2,7 @@ import { CHANGE_COUNTS_PER_REQUEST } from '@porcelain/contracts/shared';
 import { Effect, Request, RequestResolver } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { CHANGE_COUNT_GATHER_MS } from '../../../config/limits.ts';
-import { requestApi } from '../../../shared/api/client.ts';
+import { inBackground, requestApi } from '../../../shared/api/client.ts';
 import type {
   RuntimeConnection,
   WorktreeSelection,
@@ -42,7 +42,7 @@ const changeCounts = Atom.family((connection: RuntimeConnection) =>
     Effect.fn('Changes.readCounts')(function* (entries) {
       const counts = yield* requestCounts(connection, [
         ...new Set(entries.map(({ request }) => request.worktreeId)),
-      ]).pipe(Effect.provideContext(entries[0].context));
+      ]).pipe(inBackground, Effect.provideContext(entries[0].context));
       for (const entry of entries) {
         const count = counts.get(entry.request.worktreeId);
         yield* count === undefined

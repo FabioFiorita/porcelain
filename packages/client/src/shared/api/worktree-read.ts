@@ -42,14 +42,15 @@ export function worktreeRead<A, E, R>(
     }),
   );
   const atom: Atom.Atom<AsyncResult.AsyncResult<A, E | ConnectionError>> =
-    refresh === 'after-settling'
-      ? refreshAfterSettling(
-          connection,
-          scope,
-          surface,
-          request.pipe(Atom.setIdleTTL(0)),
-        )
-      : reactiveRead(connection, scope, surface, request);
+    refreshAfterSettling(
+      connection,
+      scope,
+      surface,
+      request.pipe(Atom.setIdleTTL(0)),
+      refresh === 'after-settling'
+        ? (result) => result.waiting
+        : (result) => result.waiting && AsyncResult.isInitial(result),
+    );
   return atom;
 }
 
@@ -58,6 +59,7 @@ function refreshAfterSettling<A, E>(
   scope: WorktreeScope,
   surface: readonly unknown[],
   read: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
+  unfinished: (result: AsyncResult.AsyncResult<A, E>) => boolean,
 ) {
   const invalidation = reactiveRead(
     connection,
@@ -69,7 +71,7 @@ function refreshAfterSettling<A, E>(
     let pending = false;
     const dispatcher = get.registry.schedulerAsync.makeDispatcher();
     const refresh = () => {
-      if (!pending || get.once(read).waiting) return;
+      if (!pending || unfinished(get.once(read))) return;
       pending = false;
       get.refresh(read);
     };

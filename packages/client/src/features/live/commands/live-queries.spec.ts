@@ -5,6 +5,8 @@ import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 import { AtomRegistry, Reactivity } from 'effect/reactivity';
 import { readFilePreferences, readInventory } from '@porcelain/client/projects';
 import { readDirectory, readTextFile } from '@porcelain/client/files';
+import { readChanges } from '../../changes/queries/changes.ts';
+import { readProjectPullRequests } from '../../projects/queries/pull-requests.ts';
 import { readChangeCount } from '../../changes/queries/change-count.ts';
 import {
   answerActivity,
@@ -602,7 +604,9 @@ it('a project preference notice refreshes its preferences while leaving inventor
     subject
       .live()
       ?.onNotice({ type: 'project', projectId, change: 'preferences' });
-    expect((await read()).preferences[0]?.hidden).toBe(true);
+    await expect
+      .poll(async () => (await read()).preferences[0]?.hidden)
+      .toBe(true);
     expect(preferences).toBe(2);
     expect(inventories).toBe(1);
   } finally {
@@ -676,7 +680,7 @@ it('native file reads catch up when ready, refresh from notices and release thei
     subject
       .live()
       ?.onNotice({ type: 'worktree', projectId, worktreeId, change: 'files' });
-    expect(await read()).toMatchObject({ text: 'After' });
+    await expect.poll(read).toMatchObject({ text: 'After' });
     expect(reads).toBe(3);
     contents = 'Later';
     subject.live()?.onNotice({ type: 'subscribed', revision: 0 });
@@ -766,6 +770,81 @@ it('finishes slow directory and text reads amid live edits, then catches up once
     expect(signals).toHaveLength(4);
   } finally {
     release.resolve();
+    for (const dispose of stop) dispose();
+    await subject.cleanup();
+  }
+});
+
+it('a Git change in many worktrees keeps a first answer on its way and leaves room beside the lists', async () => {
+  const projects = [1, 2, 3].map(
+    (n) => `${n}1111111-1111-4111-8111-111111111111`,
+  );
+  const scope = { projectId, worktreeId: '0123456789abcdef0123456789abcdef' };
+  const asked = Promise.withResolvers<AbortSignal>();
+  const answer = Promise.withResolvers<void>();
+  const lists = Promise.withResolvers<void>();
+  let changeReads = 0;
+  let listReads = 0;
+  const subject = await setup(async (path, init) => {
+    if (path.endsWith('/changes')) {
+      changeReads += 1;
+      if (init?.signal) asked.resolve(init.signal);
+      await answer.promise;
+      return Response.json({
+        environmentId,
+        worktreeId: scope.worktreeId,
+        statusToken: `${changeReads}`.repeat(64),
+        headOid: null,
+        inProgress: null,
+        mergeHeadOid: null,
+        branch: null,
+        changes: [],
+      });
+    }
+    if (path.endsWith('/pull-requests')) {
+      listReads += 1;
+      if (listReads > projects.length) await lists.promise;
+      return Response.json({ kind: 'unavailable', reason: 'offline' });
+    }
+    return Response.json({
+      environmentId,
+      environment: { name: 'Live', custom: false },
+      projects: [],
+    });
+  });
+  const pulls = projects.map((id) =>
+    readProjectPullRequests({ connection: subject.connection, projectId: id }),
+  );
+  const changes = readChanges({ connection: subject.connection, scope });
+  const stop = pulls.map((list) => subject.registry.mount(list));
+  try {
+    for (const list of pulls) await readClientAtom(subject.registry, list);
+    stop.push(subject.registry.mount(changes));
+    const first = await asked.promise;
+    for (const id of projects)
+      for (const worktree of ['a', 'b'])
+        subject.live()?.onNotice({
+          type: 'worktree',
+          projectId: id,
+          worktreeId: worktree.repeat(32),
+          change: 'git',
+        });
+    subject.live()?.onNotice({ type: 'worktree', ...scope, change: 'git' });
+    await expect.poll(() => listReads).toBe(projects.length + 2);
+    expect(first.aborted).toBe(false);
+    answer.resolve();
+    await expect
+      .poll(() => subject.registry.get(changes))
+      .toMatchObject({
+        waiting: false,
+        value: { statusToken: '2'.repeat(64) },
+      });
+    expect(listReads).toBe(projects.length + 2);
+    lists.resolve();
+    await expect.poll(() => listReads).toBe(projects.length * 2);
+  } finally {
+    answer.resolve();
+    lists.resolve();
     for (const dispose of stop) dispose();
     await subject.cleanup();
   }

@@ -5,7 +5,11 @@ import type {
   PullRequestStatus,
 } from '@porcelain/contracts/projects';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
-import { requestApi, type PorcelainApi } from '../../../shared/api/client.ts';
+import {
+  inBackground,
+  requestApi,
+  type PorcelainApi,
+} from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
 import { queryKeys } from '../../../shared/api/query-keys.ts';
@@ -24,11 +28,19 @@ function query<A, E>(
   input: ProjectInput,
   request: (api: PorcelainApi) => Effect.Effect<A, E>,
   accepts: (answer: A) => boolean = () => true,
+  inSidebar = false,
 ) {
   return clientRuntime(input.connection)
-    .atom(
+    .atom((get) =>
       Effect.gen(function* () {
-        const answer = yield* requestApi(input.connection, request);
+        const read = requestApi(input.connection, request);
+        const answered = Option.isSome(
+          Option.flatMap(
+            get.self<AsyncResult.AsyncResult<A, E>>(),
+            AsyncResult.value,
+          ),
+        );
+        const answer = yield* inSidebar && answered ? inBackground(read) : read;
         yield* currentAnswerEffect(input.connection, accepts(answer));
         return answer;
       }),
@@ -101,13 +113,18 @@ export const readProjectPullChecks = Atom.family((input: PullInput) =>
         params: { projectId: input.projectId, number: input.number },
       }),
     (answer) => answer.kind !== 'available' || answer.number === input.number,
+    true,
   ).pipe(retainRead),
 );
 export const readProjectPullRequests = Atom.family((input: ProjectInput) =>
-  query(input, (api) =>
-    api.pullRequests.listProjectPullRequests({
-      params: { projectId: input.projectId },
-    }),
+  query(
+    input,
+    (api) =>
+      api.pullRequests.listProjectPullRequests({
+        params: { projectId: input.projectId },
+      }),
+    undefined,
+    true,
   ),
 );
 export const readProjectGitHubAccount = Atom.family((input: ProjectInput) =>
