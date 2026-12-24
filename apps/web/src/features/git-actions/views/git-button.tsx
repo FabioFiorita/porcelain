@@ -471,10 +471,7 @@ export function GitButton({
                           }
                         >
                           <Undo2Icon />
-                          <TruncatedText
-                            className="min-w-0"
-                            text={label}
-                          />
+                          <TruncatedText className="min-w-0" text={label} />
                         </TooltipTrigger>
                         <TooltipContent>
                           {label}. Kept until you restore it.
