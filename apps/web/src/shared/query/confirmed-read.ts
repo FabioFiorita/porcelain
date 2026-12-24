@@ -16,6 +16,12 @@ export function usePendingRead<A, E>(
   return { result, value: Option.getOrUndefined(readValue(result)) };
 }
 
+export function useSettledRead<A, E>(
+  atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
+) {
+  useAtomSuspense(atom, { includeFailure: true });
+}
+
 export function useConfirmedRead<A, E>(
   atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
 ) {

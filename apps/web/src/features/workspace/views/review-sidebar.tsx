@@ -55,15 +55,18 @@ type SidebarProps = {
 
 export function ReviewSidebar({
   layout,
+  still,
   onSurface,
   ...props
 }: SidebarProps & {
   layout: 'docked' | 'sheet';
+  still: boolean;
   onSurface: (surface: Surface) => void;
 }) {
   return (
     <SidePanel
       layout={layout}
+      still={still}
       surfaces={SURFACES}
       names={surfaceNames()}
       published={false}
@@ -79,6 +82,7 @@ export function ReviewSidebar({
 
 function SidePanel({
   layout,
+  still,
   surfaces,
   names,
   published,
@@ -87,6 +91,7 @@ function SidePanel({
   children,
 }: {
   layout: 'docked' | 'sheet';
+  still: boolean;
   surfaces: readonly Surface[];
   names: Record<Surface, string>;
   published: boolean;
@@ -110,6 +115,7 @@ function SidePanel({
       className={cn(
         'flex h-full min-h-0 flex-col overflow-hidden rounded-paper bg-card shadow-paper',
         layout === 'docked' &&
+          !still &&
           'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-1 duration-base ease-out',
       )}
     >

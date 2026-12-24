@@ -13,10 +13,11 @@ import {
   useWalkthroughTabTitle,
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
-import { WorktreeReads } from './worktree-reads';
-import { useAtomMount } from '@effect/atom-react';
+import { SettledWorktree, WorktreeReads } from './worktree-reads';
+import { useAtomMount, useAtomValue } from '@effect/atom-react';
+import { Atom } from 'effect/reactivity';
 import { useDeferredValue } from 'react';
-import { PENDING_SHAPE_DELAY_MS } from '@/config/limits';
+import { PREVIOUS_WORKTREE_MS } from '@/config/limits';
 
 type Props = Omit<
   ReviewWorkspaceProps,
@@ -26,7 +27,16 @@ type Props = Omit<
 const reviewOwner = ({ context, worktree }: Props) =>
   `${context.connection.environmentId}:${worktree.id}`;
 
+const heldLongEnough = Atom.family((_owner: string) =>
+  Atom.make((get) => {
+    const timer = setTimeout(() => get.setSelf(true), PREVIOUS_WORKTREE_MS);
+    get.addFinalizer(() => clearTimeout(timer));
+    return false;
+  }).pipe(Atom.setIdleTTL(0)),
+);
+
 export function WorkspaceReview(next: Props) {
+  const overdue = useAtomValue(heldLongEnough(reviewOwner(next)));
   const previous = useDeferredValue(next);
   const leaving = reviewOwner(previous) !== reviewOwner(next);
   const props = leaving ? previous : next;
@@ -51,13 +61,20 @@ export function WorkspaceReview(next: Props) {
           scope={{ projectId: props.projectId, worktreeId: props.worktree.id }}
           documentKey={reviewOwner(props)}
         >
+          {!overdue && (
+            <SettledWorktree
+              projectId={props.projectId}
+              worktreeId={props.worktree.id}
+              context={props.context}
+            />
+          )}
           <WorkspaceReviewContent {...props} />
         </ReviewBoundary>
       </div>
       {leaving && (
         <div
           className="pending-shape absolute inset-0 z-10 flex bg-frame"
-          style={{ animationDelay: `${PENDING_SHAPE_DELAY_MS}ms` }}
+          style={{ animationDelay: `${PREVIOUS_WORKTREE_MS}ms` }}
         >
           {pending}
         </div>

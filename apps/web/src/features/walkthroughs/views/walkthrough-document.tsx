@@ -354,7 +354,10 @@ export function ReviewDocument(props: DocumentProps) {
         </Column>
       </div>
     ) : (
-      <ReviewPending label="Loading walkthrough" />
+      <ReviewPending
+        label="Loading walkthrough"
+        title={props.walkthroughTitle}
+      />
     );
   const body = () => {
     const overCode = (header: ReactNode) => (

@@ -1,4 +1,5 @@
 export {
+  useSettledWalkthrough,
   useWalkthroughTabTitle,
   useWorktreeFirstDocument,
 } from './queries/walkthrough';

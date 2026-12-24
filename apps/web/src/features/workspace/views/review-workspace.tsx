@@ -144,6 +144,8 @@ export function ReviewWorkspace({
       setMobileOpen(false);
     }
   }
+  const [openFromStart, setOpenFromStart] = useState(panelOpen);
+  if (openFromStart && !panelOpen) setOpenFromStart(false);
   const railToggle = useElement<HTMLButtonElement>();
   const mobileTrigger = useElement<HTMLButtonElement>();
   const mobileSheet = useElement<HTMLDivElement>();
@@ -314,6 +316,7 @@ export function ReviewWorkspace({
     <ReviewSidebar
       changesNavigation={changesNavigation}
       layout={placement}
+      still={openFromStart}
       scope={scope}
       context={context}
       worktreePath={worktree.path}
@@ -897,6 +900,7 @@ function PaneView({
                   document={ref}
                   sideLabel={openToSideText(paneSide(split, index))}
                   base={base}
+                  walkthroughTitle={walkthroughTitle}
                   onOpen={onOpen}
                   onBrowse={onBrowse}
                   active={showing && focused && !pending}

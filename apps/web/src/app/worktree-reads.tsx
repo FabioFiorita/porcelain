@@ -3,14 +3,19 @@ import {
   useBranchBases,
   useBranchChanges,
   useReviewOverview,
+  useSettledChanges,
 } from '@/features/changes/index';
 import { useComments } from '@/features/comments/index';
 import { useReviewGitSettings } from '@/features/preferences/index';
 import { worktreeAhead } from '@/features/projects/index';
-import { useWorktreeFirstDocument } from '@/features/walkthroughs/index';
+import {
+  useSettledWalkthrough,
+  useWorktreeFirstDocument,
+} from '@/features/walkthroughs/index';
 import {
   usePrefetchReviewed,
   usePullRequestBase,
+  useSettledReviewed,
 } from '@/features/workspace/index';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 
@@ -35,6 +40,22 @@ export function WorktreeReads({
   useComments({ scope, context });
   useBranchChanges(scope, connection, base ?? pullBase);
   useBranchBases(scope, connection, true);
+  return null;
+}
+
+export function SettledWorktree({
+  projectId,
+  worktreeId,
+  context,
+}: {
+  projectId: string;
+  worktreeId: string;
+  context: ConnectionContext;
+}) {
+  const scope = { projectId, worktreeId };
+  useSettledWalkthrough(scope, context);
+  useSettledChanges(scope, context.connection);
+  useSettledReviewed(scope, context);
   return null;
 }
 

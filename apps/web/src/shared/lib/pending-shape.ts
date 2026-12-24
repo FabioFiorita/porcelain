@@ -15,7 +15,7 @@ function arrive(place: Element | null) {
     style.getPropertyValue('--transition-duration-slow'),
   );
   if (!duration) return undefined;
-  return place.animate([{ opacity: 0 }, { opacity: 1 }], {
+  return place.animate([{ opacity: 0.35 }, { opacity: 1 }], {
     duration,
     easing: style.getPropertyValue('--ease-out'),
   });

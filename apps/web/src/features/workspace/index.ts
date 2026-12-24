@@ -53,5 +53,9 @@ export {
   type StepReviewScope,
 } from './views/reviewed-control';
 export { useToggleStepReviewed } from './commands/reviewed';
-export { usePrefetchReviewed, useReviewedMarks } from './queries/reviewed';
+export {
+  usePrefetchReviewed,
+  useReviewedMarks,
+  useSettledReviewed,
+} from './queries/reviewed';
 export { usePullRequestBase } from './queries/pull-request';
