@@ -17,7 +17,7 @@ import type { ConnectionContext } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { SidebarMenuItem } from '@/components/ui/sidebar';
 import { cn } from '@/shared/lib/utils';
-import { pointedWorktree } from '../store';
+import { pointedWorktree, useSecondLineHeld } from '../store';
 import { NavigatorRowMenu } from './navigator-row-menu';
 
 type Props = {
@@ -115,6 +115,11 @@ export function NavigatorWorktreeRow({
       ))}
     </span>
   );
+  const secondLineHeld = useSecondLineHeld(
+    entry.key,
+    subtitle.length > 0,
+    entry.changes.state !== 'loading' && entry.pullRequest.state !== 'loading',
+  );
   const linked = subtitle.some((part) => part.kind === 'pull-request');
   const firstLine = project ? 'h-8 pl-2' : 'h-7 pl-3';
   return (
@@ -202,6 +207,7 @@ export function NavigatorWorktreeRow({
                     </span>
                   )}
                 </span>
+                {secondLineHeld && line(() => null)}
                 {subtitle.length > 0 &&
                   line((part) =>
                     part.kind === 'title' ? (

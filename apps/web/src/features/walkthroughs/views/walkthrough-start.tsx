@@ -56,7 +56,7 @@ export function WalkthroughStart({
   return (
     <section
       aria-labelledby="walkthrough-start"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border bg-muted/50 px-4 py-2.5"
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border bg-muted/50 px-4 py-2.5"
     >
       <header className="flex min-w-0 flex-[1_1_16rem] flex-wrap items-baseline gap-x-2.5 @xl/pane:flex-nowrap">
         <h1

@@ -442,7 +442,7 @@ const tabFocus = Atom.family((_owner: string) =>
           ) ?? []),
         ].find((element) => element.dataset.entry === target.key);
         if (!tab?.isConnected) return;
-        tab.focus();
+        tab.focus({ focusVisible: false });
         if (tab.ownerDocument.activeElement === tab && destination === target) {
           destination = null;
           restoringQuickOpen = false;
