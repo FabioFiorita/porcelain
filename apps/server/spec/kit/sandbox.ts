@@ -3,9 +3,12 @@ import { Schema } from 'effect';
 import { execFileSync, spawn } from 'node:child_process';
 import {
   accessSync,
+  closeSync,
   constants,
   existsSync,
+  openSync,
   readFileSync,
+  readSync,
   readdirSync,
   realpathSync,
   statSync,
@@ -140,14 +143,28 @@ export async function buildIsolatedServer(output: string): Promise<void> {
     await vendor(name, from, join(output, 'node_modules'), copied);
   }
 }
-function hostExecutable(name: string): string {
+function isScript(path: string): boolean {
+  const file = openSync(path, 'r');
+  try {
+    const start = Buffer.alloc(2);
+    readSync(file, start);
+    return start.toString() === '#!';
+  } finally {
+    closeSync(file);
+  }
+}
+function hostExecutable(
+  name: string,
+  accepts: (path: string) => boolean = () => true,
+): string {
   for (const directory of (process.env.PATH ?? '')
     .split(delimiter)
     .filter(Boolean)) {
     const candidate = join(directory, name);
     try {
       accessSync(candidate, constants.X_OK);
-      if (statSync(candidate).isFile()) return realpathSync(candidate);
+      if (statSync(candidate).isFile() && accepts(candidate))
+        return realpathSync(candidate);
     } catch {
       continue;
     }
@@ -437,7 +454,7 @@ async function main() {
   try {
     const confine =
       process.platform === 'linux' ? hostExecutable('bwrap') : SEATBELT;
-    const git = hostExecutable('git');
+    const git = hostExecutable('git', (path) => !isScript(path));
     const installation = await install(given, scratch);
     const { bin } = installation;
     const codingToolExecutable = join(
