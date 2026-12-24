@@ -21,12 +21,7 @@ export function CommentsSummary({ workspace }: { workspace: Workspace }) {
       pathname: '/publish-comments',
       params: { workspace: workspace.key },
     });
-  if (open.length === 0 && posted === 0)
-    return (
-      <Text variant="secondary" tone="muted">
-        No draft comments
-      </Text>
-    );
+  if (open.length === 0 && posted === 0) return null;
   return (
     <Box className="flex-row flex-wrap items-center justify-between" gap={2}>
       <Text variant="secondary" className="min-w-0 shrink">

@@ -45,7 +45,6 @@ export class DecideWalkthroughCallUseCase extends Context.Service<
                   worktreeId: input.worktreeId,
                   runId: input.runId,
                   step: input.step,
-                  call: input.call,
                   decision: input.decided
                     ? {
                         option: input.option,

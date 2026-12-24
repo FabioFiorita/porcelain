@@ -367,6 +367,7 @@ function BranchDiffs({
     <div className="flex min-h-0 flex-1 flex-col">
       <CodeDocument
         comments
+        expandable
         fullHeight={fullHeight}
         disableFileHeader={single}
         column={!single}

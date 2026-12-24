@@ -29,6 +29,12 @@ import type { LineAnchor, CommentOwner } from '../queries/comments';
 
 const MAX_LENGTH = 8000;
 
+export type AskAgent = {
+  waiting: boolean;
+  failure: string | undefined;
+  send: (text: string, onAsked: () => void) => void;
+};
+
 function CommentComposer({
   owner,
   draft,
@@ -37,6 +43,8 @@ function CommentComposer({
   onFocused,
   label,
   submitLabel = 'Comment',
+  ask,
+  onAsked,
   onSaved,
   onClose,
 }: {
@@ -47,6 +55,8 @@ function CommentComposer({
   onFocused: () => void;
   label: string;
   submitLabel?: string;
+  ask?: AskAgent | undefined;
+  onAsked?: () => void;
   onSaved?: () => void;
   onClose: () => void;
 }) {
@@ -58,9 +68,10 @@ function CommentComposer({
   } = useSaveComment(owner, draft, onSaved ?? onClose);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const trimmed = text.trim();
+  const problem = failure ?? ask?.failure;
+  const idle = Boolean(trimmed) && !waiting && !ask?.waiting && !writeBlock;
   const submit = () => {
-    if (!trimmed || waiting || writeBlock) return;
-    void save(trimmed);
+    if (idle) void save(trimmed);
   };
   return (
     <div className="flex flex-col gap-2 font-sans" data-comment-composer="">
@@ -71,7 +82,9 @@ function CommentComposer({
         maxLength={MAX_LENGTH}
         rows={2}
         aria-label={label}
-        placeholder="Leave a comment"
+        placeholder={
+          ask ? 'Comment on these lines, or ask the agent' : 'Leave a comment'
+        }
         className="min-h-14"
         onChange={(event) => onText(event.target.value)}
         onKeyDown={(event) => {
@@ -90,17 +103,28 @@ function CommentComposer({
         }}
       />
       <div className="flex items-center justify-end gap-2">
-        {failure && (
+        {problem && (
           <p role="alert" className="mr-auto text-caption text-destructive">
-            {failure}
+            {problem}
           </p>
         )}
         <Button size="sm" variant="ghost" onClick={onClose}>
           Cancel
         </Button>
+        {ask && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!idle}
+            aria-description={writeBlock}
+            onClick={() => ask.send(trimmed, onAsked ?? onClose)}
+          >
+            Ask
+          </Button>
+        )}
         <Button
           size="sm"
-          disabled={!trimmed || waiting || Boolean(writeBlock)}
+          disabled={!idle}
           aria-description={writeBlock}
           onClick={submit}
         >
@@ -298,9 +322,11 @@ function NewComment({
   owner,
   anchor,
   writing,
+  ask,
   onClose,
   onSaved,
 }: {
+  ask: AskAgent | undefined;
   owner: CommentOwner;
   anchor: CommentAnchor;
   writing: string | undefined;
@@ -309,6 +335,10 @@ function NewComment({
 }) {
   const own = useId();
   const { text, focus, write, focused, clear } = useNewComment(writing ?? own);
+  const close = () => {
+    clear();
+    onClose();
+  };
   return (
     <CommentComposer
       owner={owner}
@@ -317,10 +347,9 @@ function NewComment({
       onFocused={focused}
       label="New comment"
       draft={{ anchor }}
-      onClose={() => {
-        clear();
-        onClose();
-      }}
+      ask={ask}
+      onAsked={close}
+      onClose={close}
       onSaved={() => {
         clear();
         onSaved();
@@ -335,9 +364,11 @@ export function CommentThread({
   anchor,
   composing,
   writing,
+  ask,
   onClose,
   className,
 }: {
+  ask?: AskAgent | undefined;
   owner: CommentOwner;
   drafts: readonly DraftComment[];
   anchor: CommentAnchor | undefined;
@@ -374,6 +405,7 @@ export function CommentThread({
           owner={owner}
           anchor={anchor}
           writing={writing}
+          ask={ask}
           onClose={onClose}
           onSaved={saved}
         />

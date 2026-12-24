@@ -21,7 +21,7 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 ```
 
 1. Navigate to `/`
-   Expect: title "Review — repository"; tab "Review" selected.
+   Expect: title "Walkthrough — repository"; tab "Walkthrough" selected.
 2. Click button `Side panel`, then click tab `Changes`
    Expect: tabs "Uncommitted" and "Branch".
 3. Click tab `Branch`

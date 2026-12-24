@@ -94,7 +94,6 @@ import {
   UnsupportedPathEncodingError,
 } from '@porcelain/git/errors';
 import {
-  InvalidLineRangeError,
   WorktreeChangedError,
   WorktreeNotFoundError,
   RepositoryUnavailableError,
@@ -175,7 +174,6 @@ const rules: readonly StatusRule[] = [
   {
     errors: [
       SelectionMismatchError,
-      InvalidLineRangeError,
       UnnamedDiffSelectionError,
       InvalidHunkRangeError,
 

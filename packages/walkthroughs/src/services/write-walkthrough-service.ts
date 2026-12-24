@@ -163,14 +163,14 @@ export class WriteWalkthroughService extends Context.Service<
             });
             yield* record(
               'validating',
-              'Checking the written walkthrough against captured files, evidence and what you said.',
+              'Checking the written walkthrough against the captured change.',
             );
-            const content = qualifyWalkthrough(
-              result.content,
-              job,
-              evidence,
-              transcript,
-            );
+            const content = qualifyWalkthrough(result.content, job, evidence);
+            if (content.stops.length === 0)
+              return yield* new WalkthroughFailedError({
+                kind: 'unusable_output',
+                message: 'The writer returned a walkthrough without steps.',
+              });
             run = {
               ...run,
               sessionId: result.sessionId,

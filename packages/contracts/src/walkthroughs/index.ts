@@ -3,7 +3,6 @@ export {
   readWalkthroughResponseSchema,
   type StartWalkthroughRequest,
   type ReadWalkthroughResult,
-  type ReadWalkthroughQuery,
   type WalkthroughAssetParams,
 } from './api.ts';
 
@@ -35,10 +34,8 @@ export {
   type WalkthroughConversationsResult,
 } from './conversations.ts';
 
-export {
-  walkthroughContentSchema,
-  walkthroughBlockSchema,
-  type WalkthroughBlock,
-  walkthroughBlockRequestSchema,
-  type WalkthroughBlockRequest,
+export type {
+  WalkthroughContent,
+  WalkthroughExcerpt,
+  WalkthroughStop,
 } from '@porcelain/walkthroughs/models';

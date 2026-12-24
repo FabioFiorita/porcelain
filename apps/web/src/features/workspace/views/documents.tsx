@@ -67,10 +67,6 @@ import type { ComponentType } from 'react';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import { counted, shownChangesText } from '@porcelain/client/changes/rules';
 
-export type WalkthroughCodeProps = DocumentProps & {
-  document: Extract<DocumentRef, { kind: 'walkthrough-step' }>;
-};
-
 export type DocumentProps = {
   base: string | undefined;
   scope: ReviewScope;
@@ -96,10 +92,8 @@ export function DocumentView({
   base,
   toolbarTarget,
   review: Review,
-  walkthroughCode: WalkthroughCode,
   fileTarget,
 }: {
-  walkthroughCode?: ComponentType<WalkthroughCodeProps> | undefined;
   scope: ReviewScope;
   context: ConnectionContext;
   toolbarTarget?: HTMLElement | null | undefined;
@@ -154,10 +148,6 @@ export function DocumentView({
       return <BranchDocument {...props} codeOnly />;
     case 'branch-file':
       return <BranchFileDocument {...props} path={document.path} />;
-    case 'walkthrough-step':
-      return WalkthroughCode ? (
-        <WalkthroughCode {...props} document={document} />
-      ) : null;
     case 'timeline':
       return <TimelineDocument {...props} path={document.path} />;
     case 'graph':

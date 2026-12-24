@@ -252,17 +252,3 @@ export function commentFailureText(error: unknown, fallback: string): string {
 export function quotedAnswer(question: string, answer: string): string {
   return `> ${question.replaceAll('\n', '\n> ')}\n\n${answer}`;
 }
-
-export function nodeCommentCounts(
-  view: CommentsResponse | undefined,
-  title: string,
-): ReadonlyMap<string, number> {
-  const counts = new Map<string, number>();
-  for (const comment of openComments(view))
-    if (comment.anchor.kind === 'node' && comment.anchor.title === title)
-      counts.set(
-        comment.anchor.node,
-        (counts.get(comment.anchor.node) ?? 0) + 1,
-      );
-  return counts;
-}

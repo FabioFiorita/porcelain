@@ -11,7 +11,7 @@ test('a discarded rename is listed in the Git menu and restoring it brings the r
   await repo.rename(original, renamed);
   const app = await render.route('/');
   await expect
-    .element(app.page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(app.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toBeVisible();
   await app.navigate(`${app.location().split('?')[0]}?entry=change:${renamed}`);
   await app.page

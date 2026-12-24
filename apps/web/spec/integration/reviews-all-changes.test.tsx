@@ -10,7 +10,7 @@ for (const surface of ['Files'] as const) {
     const workspace = await render.workspace();
     const changes = workspace
       .getByRole('tablist', { name: 'Open documents', exact: true })
-      .getByRole('tab', { name: 'Review', exact: true });
+      .getByRole('tab', { name: 'Walkthrough', exact: true });
     await expect
       .element(workspace.getByText('No changes to review.', { exact: true }))
       .toBeVisible();
@@ -339,7 +339,7 @@ test('a hidden Review reads no patches until it is shown again', async ({
       })
       .toBeGreaterThan(patches),
   ).rejects.toThrow();
-  await app.page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await app.page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await expect.element(local.getByText('After', { exact: true })).toBeVisible();
   await expect
     .poll(async () => (await server.changeDiffHits()).length)
@@ -379,7 +379,7 @@ test('a hidden Review reads no untracked text until it is shown again', async ({
   await expect(
     expect.poll(drafts, { timeout: 2000 }).toBeGreaterThan(before),
   ).rejects.toThrow();
-  await app.page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await app.page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await expect
     .element(local.getByText('Second draft', { exact: true }))
     .toBeVisible();

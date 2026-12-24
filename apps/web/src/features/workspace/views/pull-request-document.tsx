@@ -56,7 +56,11 @@ import {
   PullRequestCallNotes,
   PullRequestDraftNote,
 } from './pull-request-review-notes';
-import { pullRequestCheckFocus, pullRequestConversationPlace } from '../store';
+import {
+  pullRequestCheckFocus,
+  pullRequestConversationPlace,
+  useWalkthroughReading,
+} from '../store';
 import { PublishReviewButton } from '@/features/comments/index';
 import { useRerunChecks } from '../commands/pull-request-actions';
 import { usePullRequestPage } from '../queries/pull-request';
@@ -733,8 +737,16 @@ function PullRequestLive({
   const blockers = status
     ? pullRequestBlockers(status, pull.baseBranch, pull.mergeMethods)
     : [];
+  const { goTo } = useWalkthroughReading(
+    checkout?.worktreeId ?? '',
+    standing.walkthrough?.runId ?? '',
+    standing.walkthrough?.content.stops.length ?? 1,
+  );
   const openStep = onOpen
-    ? (step: number) => onOpen({ kind: 'walkthrough-step', step })
+    ? (step: number) => {
+        goTo(step);
+        onOpen({ kind: 'review' });
+      }
     : undefined;
   return (
     <>
@@ -803,8 +815,6 @@ function PullRequestLive({
           pendingReruns={pendingReruns}
           rerunning={rerun.pending}
           onRerun={onRerun}
-          citations={standing.citations}
-          onOpenStep={openStep}
         />
       ) : (
         <section aria-label="Checks" className="mt-8 min-w-0">

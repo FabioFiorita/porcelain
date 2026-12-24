@@ -83,14 +83,14 @@ test('a ready walkthrough of a wide branch stays within its byte budget', async 
   if (state?.status !== 'ready')
     throw new Error('Expected a ready Walkthrough');
   const files = state.content.stops.flatMap((stop) =>
-    stop.blocks.flatMap((block) => (block.kind === 'files' ? block.files : [])),
+    stop.files.flatMap((group) => group.paths),
   );
   expect(files).toEqual(
     expect.arrayContaining(
-      Array.from({ length: LARGE_REPOSITORY.branchChanges }, (_, index) => ({
-        path: `feature/step-${index}/change.ts`,
-        note: 'Changed',
-      })),
+      Array.from(
+        { length: LARGE_REPOSITORY.branchChanges },
+        (_, index) => `feature/step-${index}/change.ts`,
+      ),
     ),
   );
   expect(walkthrough.wire).toBeLessThanOrEqual(BUDGET_BYTES.walkthrough.wire);

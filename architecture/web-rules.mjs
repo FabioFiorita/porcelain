@@ -1882,11 +1882,7 @@ export const webRules = {
   'web-no-side-accents': {
     create(context) {
       const path = webPath(context);
-      if (
-        !path.startsWith(webSource) ||
-        path.startsWith(`${webSource}features/walkthroughs/`)
-      )
-        return {};
+      if (!path.startsWith(webSource)) return {};
       const thick = /^border-[lrse]-(?:[2-9]|\d{2,}|\[)/;
       const coloured =
         /^border-[lrse]-(?!\d|\[|(?:border|input|control|transparent)\b)/;

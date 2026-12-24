@@ -4,7 +4,6 @@ import {
   commentFailureText,
   commentSpread,
   inlineReviewLocation,
-  nodeCommentCounts,
   quotedAnswer,
   reviewForm,
   reviewFormFrom,
@@ -184,29 +183,4 @@ it('quotes every line of the question above the agent’s answer', () => {
   expect(quotedAnswer('Why local?\nAnd later?', 'The owner decides.')).toBe(
     '> Why local?\n> And later?\n\nThe owner decides.',
   );
-});
-
-it('counts the open drafts on each node of one step’s diagrams', () => {
-  const view = {
-    branch: 'feature',
-    headOid: 'a'.repeat(40),
-    markdown: '',
-    comments: [
-      comment({ kind: 'node', title: 'Keep it', node: 'view' }),
-      {
-        ...comment({ kind: 'node', title: 'Keep it', node: 'view' }),
-        id: 'second',
-      },
-      comment({ kind: 'node', title: 'Other step', node: 'view' }),
-      {
-        ...comment({ kind: 'node', title: 'Keep it', node: 'search' }),
-        publication: {
-          status: 'published' as const,
-          url: 'https://example.com',
-          publishedAt: '2026-11-25T00:00:00.000Z',
-        },
-      },
-    ],
-  };
-  expect([...nodeCommentCounts(view, 'Keep it')]).toEqual([['view', 2]]);
 });

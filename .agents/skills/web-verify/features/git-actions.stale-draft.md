@@ -58,11 +58,13 @@ Fresh instance. Setup: `printf 'Seen when the dialog opened\n' > "$REPO/README.m
 ### Case 3: when a later group's file changes after drafting, the refusal and Look again flag the remaining groups stale
 
 Fresh instance. Setup on disk:
+
 ```sh
 git -C "$REPO" add --all && git -C "$REPO" -c user.name='Porcelain Verification' -c user.email=verify@example.invalid commit -m "Commit the sample change first"
 printf 'README.md drafted in groups\n' > "$REPO/README.md"
 printf 'NOTES.md drafted in groups\n' > "$REPO/NOTES.md"
 ```
+
 Navigate to `/`, then wait for button `Mark NOTES.md as reviewed` and wait for button named `Mark README.md as reviewed`.
 
 1. Click button `Commit`, click tab `Use groups`, then click button `Generate with AI` and wait for button `Commit groups in order`

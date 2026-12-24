@@ -150,7 +150,7 @@ function callReasons(
   if (review.undecidedCallStep !== undefined) {
     const open = Math.max(review.undecidedCalls ?? 1, 1);
     reasons.push({
-      text: `${plural(open, 'call', 'calls')} open`,
+      text: `${plural(open, 'decision', 'decisions')} open`,
       blocksMerge: true,
       failed: false,
     });
@@ -158,7 +158,7 @@ function callReasons(
   const needsCommit = review.callsNeedingCommit?.length ?? 0;
   if (needsCommit > 0)
     reasons.push({
-      text: `${plural(needsCommit, 'call needs', 'calls need')} a new commit`,
+      text: `${plural(needsCommit, 'decision needs', 'decisions need')} a new commit`,
       blocksMerge: true,
       failed: false,
     });
@@ -285,7 +285,7 @@ export function walkthroughStanding({
       : undefined;
   const label =
     readiness?.label ??
-    (open > 0 ? `${plural(open, 'call', 'calls')} open` : undefined);
+    (open > 0 ? `${plural(open, 'decision', 'decisions')} open` : undefined);
   if (!label && !pull) return undefined;
   return {
     label,
