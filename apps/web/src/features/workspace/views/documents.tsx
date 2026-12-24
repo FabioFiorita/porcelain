@@ -46,7 +46,7 @@ import {
 } from './branch-document';
 import { CommitDocument } from './commit-document';
 import { DocumentToolbar } from './document-toolbar';
-import { CODE_GUTTERS } from './code-document';
+import { CODE_GUTTERS } from '../rules/code-gutters';
 import { ChangeTable } from './change-table';
 
 import { FileDocument } from './file-document';

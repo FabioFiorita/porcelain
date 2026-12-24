@@ -2,6 +2,7 @@ import {
   ReviewWorkspace,
   ReviewIndex,
   ReviewBoundary,
+  WorkspaceFramePending,
   firstDocumentTitleOwner,
   type FirstDocument,
   type ReviewWorkspaceProps,
@@ -13,20 +14,48 @@ import {
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
 import { useAtomMount } from '@effect/atom-react';
+import { useDeferredValue } from 'react';
+import { PENDING_SHAPE_DELAY_MS } from '@/config/limits';
 
 type Props = Omit<
   ReviewWorkspaceProps,
   'review' | 'changesNavigation' | 'firstDocument'
 >;
 
-export function WorkspaceReview(props: Props) {
+const reviewOwner = ({ context, worktree }: Props) =>
+  `${context.connection.environmentId}:${worktree.id}`;
+
+export function WorkspaceReview(next: Props) {
+  const previous = useDeferredValue(next);
+  const leaving = reviewOwner(previous) !== reviewOwner(next);
+  const props = leaving ? previous : next;
+  const pending = (
+    <WorkspaceFramePending
+      search={next.search}
+      walkthroughTitle={next.worktree.walkthroughTitle}
+    />
+  );
   return (
-    <ReviewBoundary
-      connection={props.context.connection}
-      scope={{ projectId: props.projectId, worktreeId: props.worktree.id }}
-    >
-      <WorkspaceReviewContent {...props} />
-    </ReviewBoundary>
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="contents" inert={leaving}>
+        <ReviewBoundary
+          pending={pending}
+          connection={props.context.connection}
+          scope={{ projectId: props.projectId, worktreeId: props.worktree.id }}
+          documentKey={reviewOwner(props)}
+        >
+          <WorkspaceReviewContent {...props} />
+        </ReviewBoundary>
+      </div>
+      {leaving && (
+        <div
+          className="pending-shape absolute inset-0 z-10 flex bg-frame"
+          style={{ animationDelay: `${PENDING_SHAPE_DELAY_MS}ms` }}
+        >
+          {pending}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -40,17 +69,18 @@ function WorkspaceReviewContent(props: Props) {
       title: walkthroughTitle,
     }),
   );
+  const knownGuide = props.worktree.walkthroughTitle !== undefined;
   const firstDocument: FirstDocument = {
-    pending: worktreeFirstDocument.pending,
-    guided: worktreeFirstDocument.guided,
+    pending: worktreeFirstDocument.pending && !knownGuide,
+    guided: worktreeFirstDocument.pending
+      ? knownGuide
+      : worktreeFirstDocument.guided,
   };
   return (
     <ReviewWorkspace
       {...props}
       review={ReviewDocument}
-      changesNavigation={
-        worktreeFirstDocument.guided ? WalkthroughIndex : ReviewIndex
-      }
+      changesNavigation={firstDocument.guided ? WalkthroughIndex : ReviewIndex}
       firstDocument={firstDocument}
     />
   );

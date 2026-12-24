@@ -38,11 +38,7 @@ import { MarkdownView } from '@/features/files/index';
 import { minuteClock } from '@porcelain/client/history';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { cn } from '@/shared/lib/utils';
-import {
-  StateFailure,
-  StateNotice,
-  StateSpinner,
-} from '@/shared/views/state-notice';
+import { StateFailure, StateNotice } from '@/shared/views/state-notice';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { atomRegistry } from '@/shared/store';
 import type { ConnectionContext } from '@/shared/workspace/connection';
@@ -54,6 +50,7 @@ import {
   sectionHeading,
 } from './pull-request-checks';
 import { githubProse, PullRequestArtifacts } from './pull-request-artifacts';
+import { PullRequestPending } from './document-pending';
 import { PullRequestDecision } from './pull-request-decision';
 import { PullRequestComposer } from './pull-request-composer';
 import { readWalkthroughMergeReview } from '@porcelain/client/walkthroughs';
@@ -113,7 +110,7 @@ export function PullRequestDocument({
     number,
   );
   if (!pull) {
-    if (!problem) return <StateSpinner label="Reading the pull request" />;
+    if (!problem) return <PullRequestPending number={number} />;
     if (problem === 'failed')
       return (
         <StateFailure

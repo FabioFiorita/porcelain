@@ -20,13 +20,14 @@ import {
 import {
   CODE_GUTTERS,
   NoChanges,
+  ReviewPending,
   type ComparedBranch,
   type DocumentProps,
 } from '@/features/workspace/index';
 import { useBranchChanges, useChanges } from '@/features/changes/index';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
-import { StateFailure, StateSpinner } from '@/shared/views/state-notice';
+import { StateFailure } from '@/shared/views/state-notice';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import { useStartWalkthrough } from '../commands/start-walkthrough';
 import {
@@ -353,7 +354,7 @@ export function ReviewDocument(props: DocumentProps) {
         </Column>
       </div>
     ) : (
-      <StateSpinner label="Loading walkthrough" />
+      <ReviewPending label="Loading walkthrough" />
     );
   const body = () => {
     const overCode = (header: ReactNode) => (

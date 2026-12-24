@@ -50,7 +50,7 @@ import {
   type CodeHeaderControls,
   type ListedComparison,
 } from './code-document';
-import { ReservedCode } from './reserved-code';
+import { PendingFiles } from './pending-files';
 import { fileReviewControl, ReviewedControl } from './reviewed-control';
 import {
   comparisonRead,
@@ -246,7 +246,7 @@ export function ReviewCodeDocument({
     );
     return reasons.length > 0 ? [{ item, reasons, current, before }] : [];
   });
-  const entries = items.flatMap((item): CodeEntry[] =>
+  const readEntries = items.flatMap((item): CodeEntry[] =>
     item.comparisons.flatMap((change): CodeEntry[] => {
       const writes = comparisonWrites(
         item.comparisons.map(readOf),
@@ -289,7 +289,7 @@ export function ReviewCodeDocument({
         : [];
     }),
   );
-  const rendered = new Map(entries.map((entry) => [entry.id, entry.path]));
+  const rendered = new Map(readEntries.map((entry) => [entry.id, entry.path]));
   const omittedPaths = new Set(unrenderable.map(({ item }) => item.path));
   const listed = items.flatMap((item) =>
     item.comparisons.flatMap((change): ListedComparison[] => {
@@ -316,7 +316,15 @@ export function ReviewCodeDocument({
         : [];
     }),
   );
-  const renderedPaths = new Set(entries.map((entry) => entry.path));
+  const waiting = listed.filter((entry) => entry.state === 'pending');
+  const firstWaiting = listed.findIndex((entry) => entry.state === 'pending');
+  const ahead = new Set(
+    listed
+      .slice(0, firstWaiting < 0 ? listed.length : firstWaiting)
+      .map((entry) => entry.id),
+  );
+  const entries = readEntries.filter((entry) => ahead.has(entry.id));
+  const renderedPaths = new Set(readEntries.map((entry) => entry.path));
   const paneFile =
     interaction.toolbarTarget !== undefined &&
     /^(file|change|branch):/.test(interaction.entry);
@@ -364,7 +372,7 @@ export function ReviewCodeDocument({
     entries.length === 0 &&
     (diffs.pending || untracked.pending)
   )
-    return <ReservedCode count={items.length} />;
+    return <PendingFiles paths={items.map((item) => item.path)} />;
   return (
     <CodeDocument
       comments
@@ -388,6 +396,7 @@ export function ReviewCodeDocument({
       interaction={interaction}
       entries={entries}
       listed={listed}
+      waiting={waiting.map((entry) => entry.path)}
       paths={items.map((item) => item.path)}
       column={column}
       folded={folded}

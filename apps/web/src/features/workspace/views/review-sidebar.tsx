@@ -23,6 +23,7 @@ import {
   type Surface,
 } from '@/shared/workspace/search';
 import { ReviewBoundary } from './review-boundary';
+import { SurfacePending } from './document-pending';
 import { StateNotice } from '@/shared/views/state-notice';
 import type { ReviewIndexProps } from './review-index';
 import type { ComponentType } from 'react';
@@ -218,8 +219,8 @@ function SidebarSurface({
     <ReviewBoundary
       connection={context.connection}
       scope={scope}
-      quiet
-      key={`${scope.worktreeId}:${surface}`}
+      pending={<SurfacePending surface={surface} />}
+      documentKey={surface}
     >
       {surface === 'changes' && (
         <ReviewIndex

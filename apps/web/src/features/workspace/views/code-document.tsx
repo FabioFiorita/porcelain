@@ -38,6 +38,8 @@ import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { usePreferences, useTheme } from '@/features/preferences/index';
 import { fileChangeBars } from '../adapters/file-changes';
 import { revealFileMatch } from '../adapters/reveal-file-match';
+import { CODE_GUTTERS } from '../rules/code-gutters';
+import { PendingFiles } from './pending-files';
 import type { FileFindMatch } from '../rules/find-in-text';
 
 import {
@@ -98,6 +100,7 @@ type Props = {
   onReview?: (entry: CodeEntry) => void;
   entries: readonly CodeEntry[];
   listed?: readonly ListedComparison[];
+  waiting?: readonly string[] | undefined;
   paths?: readonly string[];
   scope: ReviewScope;
   context: ConnectionContext;
@@ -183,6 +186,7 @@ function CommentedSurface(
 function CodeSurface({
   entries,
   listed: givenListed,
+  waiting = [],
   paths,
   scope,
   context: gitContext,
@@ -796,7 +800,7 @@ function CodeSurface({
           )}
       {!folded &&
         entries.length === 0 &&
-        (header || headerActions || footer) && (
+        (header || headerActions || footer || waiting.length > 0) && (
           <div
             className={cn(
               'min-h-0 flex-1 overflow-auto',
@@ -804,14 +808,15 @@ function CodeSurface({
             )}
             data-testid="empty-code-document"
           >
-            {headerLeading && (
+            {headerLeading && waiting.length === 0 && (
               <div className="flex items-center gap-1 px-3.5 py-2">
                 {headerLeading}
               </div>
             )}
             {renderHeader?.()}
+            <PendingFiles paths={waiting} column={column} />
             {footer?.()}
-            {!paneFile && headerActions && (
+            {!paneFile && headerActions && waiting.length === 0 && (
               <div className="flex justify-end px-3.5 py-2">
                 <ButtonGroup>{headerActions}</ButtonGroup>
               </div>
@@ -1089,8 +1094,6 @@ function isTextField(target: EventTarget) {
     target instanceof Element && target.closest('input, textarea') !== null
   );
 }
-
-export const CODE_GUTTERS = 'px-4 @2xl/pane:px-6';
 
 function CodeShortcuts({
   next,

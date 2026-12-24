@@ -304,7 +304,6 @@ export function ConnectedWorkspace({
       >
         {review ? (
           <WorkspaceReview
-            key={`${shownOn ?? ''}:${review.selection.worktree.id}`}
             navigationTrigger={navigationTrigger}
             worktree={review.selection.worktree}
             projectId={review.selection.projectId}

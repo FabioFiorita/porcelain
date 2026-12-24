@@ -41,7 +41,9 @@ export {
 export type { BranchFileGrouping } from './views/branch-index';
 export type { ReviewWorkspaceProps } from './views/review-workspace';
 
-export { CODE_GUTTERS } from './views/code-document';
+export { CODE_GUTTERS } from './rules/code-gutters';
+export { ReviewPending } from './views/document-pending';
+export { WorkspaceFramePending } from './views/workspace-frame-pending';
 export { ChangeCounts } from './views/change-counts';
 export { FoldButton } from './views/fold-button';
 

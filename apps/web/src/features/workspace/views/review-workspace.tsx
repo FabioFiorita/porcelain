@@ -5,7 +5,6 @@ import type { DocumentProps } from './documents';
 import type { ReviewIndexProps } from './review-index';
 
 import { useAtomMount } from '@effect/atom-react';
-import { StateSpinner } from '@/shared/views/state-notice';
 import { useElement, type ElementTarget } from '@/shared/hooks/use-element';
 import { AsyncResult } from 'effect/reactivity';
 import { Option } from 'effect';
@@ -78,6 +77,8 @@ import { DocumentView } from './documents';
 import { BranchBasePicker } from './branch-base-picker';
 import { usePullRequestBase } from '../queries/pull-request';
 import { ReviewBoundary } from './review-boundary';
+import { DocumentPending } from './document-pending';
+import { TabStripPending } from './workspace-frame-pending';
 import {
   ReviewSidebar,
   SIDE_PANEL_HEADER,
@@ -405,6 +406,7 @@ export function ReviewWorkspace({
               <ConflictGuidance scope={scope} context={context} onOpen={open} />
               <DocumentArea
                 worktreeName={worktreeLabel(worktree.branch)}
+                walkthroughTitle={worktree.walkthroughTitle}
                 review={review}
                 firstDocument={firstDocument}
                 changesNavigation={changesNavigation}
@@ -534,6 +536,7 @@ type PaneContext = ReviewContentProps & {
   navigatorOpen: boolean;
   navigatorOpenMobile: boolean;
   worktreeName: string;
+  walkthroughTitle: string | undefined;
   tabControls: (pane: PaneIndex) => ReactNode;
 };
 
@@ -553,7 +556,15 @@ function awaitingResult(result: AsyncResult.AsyncResult<unknown, unknown>) {
 function DocumentArea(props: DocumentAreaProps) {
   const awaitingChanges = awaitingResult(props.overview);
   if (props.needsDefault && (awaitingChanges || props.firstDocument.pending)) {
-    return <StateSpinner label="Loading review" />;
+    return (
+      <div className="@container/pane flex min-h-0 flex-1 flex-col">
+        <TabStripPending />
+        <DocumentPending
+          document={null}
+          walkthroughTitle={props.walkthroughTitle}
+        />
+      </div>
+    );
   }
   return <DocumentPanes {...props} />;
 }
@@ -576,6 +587,7 @@ function DocumentPanes({
   navigatorOpen,
   navigatorOpenMobile,
   worktreeName,
+  walkthroughTitle,
   tabControls,
 }: DocumentAreaProps) {
   const focusedPane = layout.panes[focused] ?? {
@@ -631,6 +643,7 @@ function DocumentPanes({
     navigatorOpen,
     navigatorOpenMobile,
     worktreeName,
+    walkthroughTitle,
     tabControls,
   });
 
@@ -688,6 +701,7 @@ function PaneView({
   navigatorOpen,
   navigatorOpenMobile,
   worktreeName,
+  walkthroughTitle,
   tabControls,
 }: PaneContext & {
   index: PaneIndex;
@@ -860,6 +874,12 @@ function PaneView({
           >
             <ReviewBoundary
               documentKey={entry ?? undefined}
+              pending={
+                <DocumentPending
+                  document={ref}
+                  walkthroughTitle={walkthroughTitle}
+                />
+              }
               connection={context.connection}
               scope={scope}
             >

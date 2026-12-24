@@ -28,6 +28,7 @@ import {
   SidebarDocumentRow,
   SidebarGroup,
 } from './sidebar-section';
+import { PendingFileRows, PendingShape } from '@/shared/views/pending-shapes';
 import { ChangeRow, type ChangeRowExtra } from './change-row';
 import { useFileComments } from '@/features/comments/index';
 import {
@@ -69,7 +70,16 @@ export function BranchIndex({
   sideLabel: string;
 }) {
   return (
-    <BranchState scope={scope} context={context} base={base} quiet>
+    <BranchState
+      scope={scope}
+      context={context}
+      base={base}
+      pending={
+        <PendingShape label="Comparing the branch" className="px-2.5 pt-2">
+          <PendingFileRows count={14} />
+        </PendingShape>
+      }
+    >
       {(branch) => (
         <BranchFileList
           scope={scope}

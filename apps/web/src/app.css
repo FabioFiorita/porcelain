@@ -122,6 +122,11 @@
     backwards;
 }
 
+.pending-shape {
+  animation: pending-appear var(--transition-duration-slow) var(--ease-out)
+    backwards;
+}
+
 @keyframes pending-leave {
   to {
     visibility: hidden;
