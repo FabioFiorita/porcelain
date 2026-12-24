@@ -259,14 +259,16 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       ) {
         const rows = yield* sql<{
           payload: string;
-        }>`SELECT payload FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}) ORDER BY sequence DESC`.pipe(
+          branch: string | null;
+          readable: number;
+        }>`SELECT payload, json_extract(payload, '$.run.branch') AS branch, (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}) AS readable FROM walkthrough_runs WHERE worktree_id = ${worktreeId} ORDER BY sequence DESC`.pipe(
           Effect.orDie,
         );
-        return rows
-          .map((row) => decode(row.payload).run)
-          .find(
-            (run) => current === undefined || run.branch === current.branch,
-          );
+        const latest = rows.find(
+          (row) =>
+            current === undefined || row.branch === (current.branch ?? null),
+        );
+        return latest?.readable === 1 ? decode(latest.payload).run : undefined;
       }),
       findOlderVersion: Effect.fn('WalkthroughStore.findOlderVersion')(
         function* (
@@ -468,14 +470,16 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
                 id: string;
                 status: WalkthroughRun['state']['status'];
                 opened: number;
+                readable: number;
               }>`
-                SELECT id, status, opened
+                SELECT id, status, opened,
+                  (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}) AS readable
                 FROM walkthrough_runs
-                WHERE worktree_id = ${id} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal})
+                WHERE worktree_id = ${id}
                   AND json_extract(payload, '$.run.branch') = ${branch}
                 ORDER BY sequence DESC LIMIT 1
               `.pipe(Effect.orDie);
-              if (!latest) continue;
+              if (!latest?.readable) continue;
               const [ready] = yield* sql<{ title: string; openCalls: number }>`
                 SELECT json_extract(payload, '$.run.state.content.title') AS title,
                   (

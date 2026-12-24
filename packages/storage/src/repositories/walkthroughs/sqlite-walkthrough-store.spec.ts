@@ -852,9 +852,35 @@ it('treats a walkthrough saved in an older shape as not written, and keeps it st
   );
   try {
     const store = await runtime.runPromise(WalkthroughStore);
-    const older = await runtime.runPromise(store.accept(job('older', 'head')));
+    const reader = await runtime.runPromise(WalkthroughInventoryReader);
+    const onMain = (id: string) => {
+      const { run, ...source } = job(id, 'head');
+      return { ...source, run: { ...run, branch: 'main' } };
+    };
+    const standing = async () =>
+      (
+        await runtime.runPromise(
+          reader.readProject({
+            projectId: 'project',
+            worktrees: [{ id: 'worktree', branch: 'main' }],
+          }),
+        )
+      ).walkthroughs.get('worktree');
+    const failedBefore = onMain('failed-before');
+    await runtime.runPromise(store.accept(failedBefore));
+    await runtime.runPromise(
+      store.save({
+        ...failedBefore.run,
+        state: {
+          status: 'failed',
+          failure: { kind: 'other', message: 'Writer failed' },
+        },
+      }),
+    );
+    expect((await standing())?.standing.state).toBe('failed');
+    const older = await runtime.runPromise(store.accept(onMain('older')));
     const payload = JSON.stringify({
-      ...job('older', 'head'),
+      ...onMain('older'),
       run: {
         ...older,
         state: {
@@ -870,6 +896,10 @@ it('treats a walkthrough saved in an older shape as not written, and keeps it st
       )
       .run(payload);
     expect(await runtime.runPromise(store.read('worktree'))).toBeUndefined();
+    expect(
+      await runtime.runPromise(store.read('worktree', { branch: 'main' })),
+    ).toBeUndefined();
+    expect(await standing()).toBeUndefined();
     expect(await runtime.runPromise(store.readJob('older'))).toBeUndefined();
     expect(
       await runtime.runPromise(
@@ -882,7 +912,7 @@ it('treats a walkthrough saved in an older shape as not written, and keeps it st
       ),
     ).toBe(false);
     expect(
-      (await runtime.runPromise(store.accept(job('rewritten', 'head')))).id,
+      (await runtime.runPromise(store.accept(onMain('rewritten')))).id,
     ).toBe('rewritten');
     expect(
       database
