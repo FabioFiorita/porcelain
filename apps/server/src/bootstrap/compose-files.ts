@@ -121,19 +121,11 @@ export function composeFiles(
   ).pipe(Layer.provideMerge(services));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(operations);
-    return yield* Effect.gen(function* () {
-      const useCases = {
-        listDirectory: yield* ListDirectoryUseCase,
-        readTextFile: yield* ReadTextFileUseCase,
-        readFileAsset: yield* ReadFileAssetUseCase,
-        readFileVersion: yield* ReadFileVersionUseCase,
-        readPreviewAssets: yield* ReadPreviewAssetsUseCase,
-        readPreviewFile: yield* ReadPreviewFileUseCase,
-        editFile: yield* EditFileUseCase,
-        listWorktreePaths: yield* ListWorktreePathsUseCase,
-        searchText: yield* SearchTextUseCase,
-      };
-      return { routes: filesRoutes(useCases, limits.http, tickets), tickets };
-    }).pipe(Effect.provideContext(runtime));
+    return {
+      routes: filesRoutes(limits.http, tickets).pipe(
+        Layer.provide(Layer.succeedContext(runtime)),
+      ),
+      tickets,
+    };
   });
 }

@@ -8,7 +8,7 @@ import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
 import { makeManagedLan } from '../runtime/managed-lan.ts';
 import { ManagedLanStatusReporter } from '@porcelain/access/ports';
-import { Effect, Layer } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 import { accessServicesLayer } from './access-layers.ts';
 import { accessRoutes } from '../http/routes/access/access-api.ts';
 import {
@@ -122,50 +122,38 @@ export function composeAccess(
         ),
       ),
     );
-    return yield* Effect.gen(function* () {
-      const useCases = {
-        authenticateDevice: yield* AuthenticateDeviceUseCase,
-        issueLiveTicket: yield* IssueLiveTicketUseCase,
-        redeemLiveTicket: yield* RedeemLiveTicketUseCase,
-        endDeviceAccess: yield* EndDeviceAccessUseCase,
-        checkRequestOrigin: yield* CheckRequestOriginUseCase,
-        identifyRequestClient: yield* IdentifyRequestClientUseCase,
-        checkLocalRequest: yield* CheckLocalRequestUseCase,
-        readServiceUpdate: yield* ReadServiceUpdateUseCase,
-        startServiceUpdate: yield* StartServiceUpdateUseCase,
-        renameEnvironment: yield* RenameEnvironmentUseCase,
-        setEnvironmentIcon: yield* SetEnvironmentIconUseCase,
-        readReviewGitSettings: yield* ReadReviewGitSettingsUseCase,
-        saveReviewGitSettings: yield* SaveReviewGitSettingsUseCase,
-        readRemoteAccess: yield* ReadRemoteAccessUseCase,
-        setRemoteAccess: yield* SetRemoteAccessUseCase,
-        openRemoteRoutes: yield* OpenRemoteRoutesUseCase,
-        closeRemoteRoutes: yield* CloseRemoteRoutesUseCase,
-        flushDeviceActivity: yield* FlushDeviceActivityUseCase,
-        issuePairing: yield* IssuePairingUseCase,
-        listAccess: yield* ListAccessUseCase,
-        readHealth: yield* ReadHealthUseCase,
-        readSession: yield* ReadSessionUseCase,
-        readEnvironment: yield* ReadEnvironmentUseCase,
-        readOwnerStatus: yield* ReadOwnerStatusUseCase,
-        redeemPairing: yield* RedeemPairingUseCase,
-        revokeAccess: yield* RevokeAccessUseCase,
-        setDeviceTrust: yield* SetDeviceTrustUseCase,
-        setNotifications: yield* SetNotificationsUseCase,
-        notifyWalkthroughReady: yield* NotifyWalkthroughReadyUseCase,
-        setWaysInPermission: yield* SetWaysInPermissionUseCase,
-        setManagementPermission: yield* SetManagementPermissionUseCase,
-        authorizeSharing: yield* AuthorizeSharingUseCase,
-      };
-      return {
-        ...useCases,
-        managedLan,
-        routes: accessRoutes(
-          useCases,
-          dependencies.deviceConnections,
-          context.settings.limits.http,
-        ),
-      };
-    }).pipe(Effect.provideContext(runtime));
+    const provideUseCases = Layer.provide(Layer.succeedContext(runtime));
+    const routes = accessRoutes(
+      dependencies.deviceConnections,
+      context.settings.limits.http,
+    );
+    return {
+      authenticateDevice: Context.get(runtime, AuthenticateDeviceUseCase),
+      redeemLiveTicket: Context.get(runtime, RedeemLiveTicketUseCase),
+      endDeviceAccess: Context.get(runtime, EndDeviceAccessUseCase),
+      checkRequestOrigin: Context.get(runtime, CheckRequestOriginUseCase),
+      identifyRequestClient: Context.get(runtime, IdentifyRequestClientUseCase),
+      checkLocalRequest: Context.get(runtime, CheckLocalRequestUseCase),
+      openRemoteRoutes: Context.get(runtime, OpenRemoteRoutesUseCase),
+      closeRemoteRoutes: Context.get(runtime, CloseRemoteRoutesUseCase),
+      flushDeviceActivity: Context.get(runtime, FlushDeviceActivityUseCase),
+      notifyWalkthroughReady: Context.get(
+        runtime,
+        NotifyWalkthroughReadyUseCase,
+      ),
+      authorizeSharing: Context.get(runtime, AuthorizeSharingUseCase),
+      managedLan,
+      routes: {
+        public: routes.public.pipe(provideUseCases),
+        browser: routes.browser.pipe(provideUseCases),
+        pairing: routes.pairing.pipe(provideUseCases),
+        session: routes.session.pipe(provideUseCases),
+        updates: routes.updates.pipe(provideUseCases),
+        remoteAccess: routes.remoteAccess.pipe(provideUseCases),
+        reviewGitSettings: routes.reviewGitSettings.pipe(provideUseCases),
+        sharing: routes.sharing.pipe(provideUseCases),
+        owner: routes.owner.pipe(provideUseCases),
+      },
+    };
   });
 }

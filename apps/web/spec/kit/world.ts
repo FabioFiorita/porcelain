@@ -284,7 +284,12 @@ export class World {
   }
 
   async codingTool(): Promise<CodingToolReplies> {
-    await (await this.session()).installCodingTool();
+    const session = await this.session();
+    await session.installCodingTool();
+    await session.read({
+      method: 'GET',
+      path: '/api/walkthrough-settings?refresh=true',
+    });
     const { message, groups } = this.server.fixture.codingTool;
     return { message, groups };
   }

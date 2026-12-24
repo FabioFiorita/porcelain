@@ -12,11 +12,22 @@ export class ReadFileVersionUseCase {
 const route = `
 import { FilesApi } from '@porcelain/contracts/files';
 import { HttpApiBuilder } from 'effect/http-api';
-import { Layer } from 'effect';
-const handlers = HttpApiBuilder.group(FilesApi, 'files', (handlers) =>
-  handlers.handle('readTextFile', ({ params, query }) => useCases.readTextFile.execute({ ...params, ...query })));
+import { Effect, Layer } from 'effect';
+const handlers = HttpApiBuilder.group(FilesApi, 'files', Effect.fnUntraced(function* (handlers) {
+  const readTextFile = yield* ReadTextFileUseCase;
+  return handlers.handle('readTextFile', ({ params, query }) => readTextFile.execute({ ...params, ...query }));
+}));
 export const routes = HttpApiBuilder.layer(FilesApi).pipe(Layer.provide(handlers));`;
 const path = 'apps/server/src/http/routes/files/files-api.ts';
+const sharedHandlers = (answer) => `
+const administrationHandlers = Effect.gen(function* () {
+  const listAccess = yield* ListAccessUseCase;
+  return { listAccess: ({ payload }) => ${answer} };
+});
+const handlers = HttpApiBuilder.group(SharingApi, 'administration', Effect.fnUntraced(function* (handlers) {
+  const administration = yield* administrationHandlers;
+  return handlers.handle('listAccess', administration.listAccess);
+}));`;
 
 const nativeHealthOperation = `import { Context, Effect, Layer } from 'effect';
 export class ReadHealthUseCase extends Context.Service<ReadHealthUseCase, {
@@ -275,12 +286,12 @@ it('reads once', async () => { const result = await read(); if (result) it('asse
   })),
   ...[
     route.replace(
-      'useCases.readTextFile.execute({ ...params, ...query })',
+      'readTextFile.execute({ ...params, ...query })',
       'Effect.succeed({ text: "wrong" })',
     ),
     route.replace(
-      'useCases.readTextFile.execute({ ...params, ...query })',
-      'Effect.andThen(useCases.readTextFile.execute(params), useCases.editFile.execute(query))',
+      'readTextFile.execute({ ...params, ...query })',
+      'Effect.andThen(readTextFile.execute(params), editFile.execute(query))',
     ),
   ].map((invalid) => ({
     rule: 'feature-route-handler',
@@ -292,6 +303,13 @@ it('reads once', async () => { const result = await read(); if (result) it('asse
     invalid,
     errors: 1,
   })),
+  {
+    rule: 'feature-route-handler',
+    path,
+    valid: sharedHandlers('listAccess.execute(payload)'),
+    invalid: sharedHandlers('Effect.succeed([])'),
+    errors: 1,
+  },
   ...['', 'input: ReadTextFileInput, signal?: AbortSignal'].map((args) => ({
     rule: 'operation-class-shape',
     path: 'packages/files/src/services/read-text-file-service.ts',

@@ -20,7 +20,7 @@ import { EventPublisher } from '../ports/event-publisher.ts';
 import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
 import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts';
-import { Effect, Layer, Clock } from 'effect';
+import { Context, Effect, Layer, Clock } from 'effect';
 import { GitActionWorkflow } from '../runtime/git-action-workflow.ts';
 import { WorktreeAccess } from '../runtime/worktree-access.ts';
 import { gitActionsRoutes } from '../http/routes/git-actions/git-actions-api.ts';
@@ -174,19 +174,12 @@ export function composeGitActions(
   ).pipe(Layer.provideMerge(workflow));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(operations);
-    return yield* Effect.gen(function* () {
-      const useCases = {
-        runGitAction: yield* RunGitActionUseCase,
-        readGitActionReceipt: yield* ReadGitActionReceiptUseCase,
-        listCommitModels: yield* ListCommitModelsUseCase,
-        generateCommitDraft: yield* GenerateCommitDraftUseCase,
-      };
-      return {
-        ...useCases,
-        gitActionWorkflow: yield* GitActionWorkflow,
-        checkOpenRemotes: yield* CheckOpenRemotesUseCase,
-        routes: gitActionsRoutes(useCases),
-      };
-    }).pipe(Effect.provideContext(runtime));
+    return {
+      gitActionWorkflow: Context.get(runtime, GitActionWorkflow),
+      checkOpenRemotes: Context.get(runtime, CheckOpenRemotesUseCase),
+      routes: gitActionsRoutes.pipe(
+        Layer.provide(Layer.succeedContext(runtime)),
+      ),
+    };
   });
 }
