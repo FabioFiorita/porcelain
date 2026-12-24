@@ -4,6 +4,7 @@ import { type ExpoConfig } from 'expo/config';
 import {
   AndroidConfig,
   withAndroidManifest,
+  withMainActivity,
   type ConfigPlugin,
 } from 'expo/config-plugins';
 
@@ -154,4 +155,30 @@ const withFirebaseSilentUntilAsked: ConfigPlugin = (app) =>
     return android;
   });
 
-export default withFirebaseSilentUntilAsked(config);
+const beforeMainComponentName =
+  /\n {2}\/\*\*\n {3}\* Returns the name of the main component/;
+
+const notificationTapsWhileLoading = `
+  override fun onNewIntent(intent: android.content.Intent) {
+    super.onNewIntent(intent)
+    expo.modules.notifications.service.delegates.ExpoNotificationLifecycleListener().onNewIntent(intent)
+  }
+`;
+
+const withNotificationTapsWhileLoading: ConfigPlugin = (app) =>
+  withMainActivity(app, (android) => {
+    const { contents } = android.modResults;
+    if (!beforeMainComponentName.test(contents))
+      throw new Error(
+        'Expo changed MainActivity, so app.config.ts must find another place for the notification taps that arrive while the app is loading.',
+      );
+    android.modResults.contents = contents.replace(
+      beforeMainComponentName,
+      (match) => `${notificationTapsWhileLoading}${match}`,
+    );
+    return android;
+  });
+
+export default withNotificationTapsWhileLoading(
+  withFirebaseSilentUntilAsked(config),
+);
