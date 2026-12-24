@@ -1,3 +1,24 @@
+diff --git a/dist/components/menu/menu-api.js b/dist/components/menu/menu-api.js
+index 9d348da..983235c 100644
+--- a/dist/components/menu/menu-api.js
++++ b/dist/components/menu/menu-api.js
+@@ -1,5 +1,4 @@
+ // src/components/menu/menu-api.ts
+-import { escapesLayerAbove } from "../../foundation/platform/layers.js";
+ import { isRTL } from "../../foundation/platform/env.js";
+ import {
+   activeElement,
+@@ -776,10 +775,6 @@ function menuApiBody(context) {
+         return;
+       case "Escape": {
+         const child = openChild();
+-        const layer = child ? child.internal.layer() : popup.layer();
+-        if (escapesLayerAbove(layer?.order ?? 0, target.ownerDocument)) {
+-          return;
+-        }
+         if (child && child.internal.layer()?.takesEscape?.() !== false) {
+           event.preventDefault();
+           child.hide({ reason: "escape-key", event, focus: false });
 diff --git a/dist/foundation/platform/announce.js b/dist/foundation/platform/announce.js
 index eb4f9f6520d126d3bd16a2992b9614fb908cefbd..c1a1ba56bd29afbf1bb604e499f15b5bfb65329b 100644
 --- a/dist/foundation/platform/announce.js
