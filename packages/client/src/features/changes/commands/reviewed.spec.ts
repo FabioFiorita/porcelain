@@ -27,11 +27,12 @@ const owned: {
 function fixture(
   transport: Transport,
   range: ReviewRange = { kind: 'worktree' },
+  timeoutMs = 10_000,
 ) {
   const lifetime = createWorktreeConnection(
     {
       environmentId: 'environment',
-      timeoutMs: 10_000,
+      timeoutMs,
       transport,
     },
     undefined,
@@ -206,6 +207,70 @@ it('puts a mark back and says why when the server cannot be reached', async () =
   } finally {
     stop();
   }
+});
+
+it('says when the server did not answer in time, and still sends the mark made meanwhile', async () => {
+  const writes: string[] = [];
+  const subject = fixture(
+    (_, init) => {
+      if (init?.method === 'GET')
+        return Promise.resolve(Response.json(confirmed));
+      writes.push(sent(init));
+      return writes.length === 1
+        ? new Promise<Response>(() => {})
+        : Promise.resolve(
+            Response.json({ ...confirmed, marked: [], conflicts: [] }),
+          );
+    },
+    undefined,
+    200,
+  );
+  const stop = subject.registry.mount(subject.state);
+  try {
+    await read(subject, subject.state);
+    const silent = mark(subject, 'silent.md');
+    await expect.poll(() => writes).toEqual(['PUT silent.md']);
+    const next = mark(subject, 'next.md');
+    expect((await silent).refusal?.description).toBe(
+      'Porcelain did not answer in time.',
+    );
+    expect((await next).refusal).toBeUndefined();
+    expect(writes).toEqual(['PUT silent.md', 'PUT next.md']);
+  } finally {
+    stop();
+  }
+});
+
+it('saves every mark after the person leaves the worktree', async () => {
+  const held = Promise.withResolvers<void>();
+  const writes: string[] = [];
+  const subject = fixture(async (_, init) => {
+    if (init?.method === 'GET') return Response.json(confirmed);
+    writes.push(sent(init));
+    await held.promise;
+    return init?.signal?.aborted
+      ? Promise.reject(new Error('Aborted'))
+      : Response.json({ ...confirmed, marked: [], conflicts: [] });
+  });
+  const stops = [
+    subject.registry.mount(subject.state),
+    subject.registry.mount(subject.command),
+  ];
+  await read(subject, subject.state);
+  const outcomes = [mark(subject, 'first.md')];
+  await expect.poll(() => writes).toEqual(['PUT first.md']);
+  outcomes.push(mark(subject, 'second.md'));
+  await shown(subject, ['kept.md', 'first.md', 'second.md']);
+  for (const stop of stops) stop();
+  await expect
+    .poll(() => subject.registry.getNodes().has(subject.state))
+    .toBe(false);
+  held.resolve();
+  expect((await Promise.all(outcomes)).map(({ refusal }) => refusal)).toEqual([
+    undefined,
+    undefined,
+  ]);
+  expect(writes).toEqual(['PUT first.md', 'PUT second.md']);
 });
 
 it('never publishes a mark answered after the connection closed', async () => {

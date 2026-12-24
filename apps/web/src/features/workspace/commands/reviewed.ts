@@ -67,6 +67,7 @@ export function useToggleStepReviewed(
     Boolean(writeBlock) || groups.every(({ plan }) => plan.blocked);
   const toggle = () => {
     if (disabled) return;
+    const told = new Set<string>();
     for (const { entries, plan, review } of groups) {
       if (entries.length === 0) continue;
       review({
@@ -74,7 +75,9 @@ export function useToggleStepReviewed(
           ? { kind: 'unmark', paths: plan.reviewedPaths }
           : { kind: 'mark', entries }),
         settled: ({ refusal }) => {
-          if (refusal) notify(refusal);
+          if (!refusal || told.has(refusal.description)) return;
+          told.add(refusal.description);
+          notify(refusal);
         },
       });
     }

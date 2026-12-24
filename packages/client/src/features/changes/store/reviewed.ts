@@ -1,6 +1,7 @@
 import type { ListReviewedFilesResponse } from '@porcelain/contracts/changes';
 import { REVIEWED_FILE_MARKS } from '@porcelain/contracts/shared';
 import {
+  Cause,
   Context,
   DateTime,
   Effect,
@@ -8,10 +9,12 @@ import {
   Layer,
   Option,
   Result,
-  Scope,
 } from 'effect';
 import { Atom } from 'effect/reactivity';
-import type { ConnectionError } from '../../../shared/api/connection-error.ts';
+import {
+  type ConnectionError,
+  unansweredError,
+} from '../../../shared/api/connection-error.ts';
 import type { WriteNotSentError } from '../../../shared/api/write-queue.ts';
 import {
   porcelainClient,
@@ -112,7 +115,6 @@ export class ReviewedFilesState extends Context.Service<
           Option.none(),
           queryKeys.worktreeReads(connection, scope, surface),
         );
-        const lifetime = yield* Scope.Scope;
         const params = { worktreeId: scope.worktreeId };
         const unsent = new Map<string, Unsent>();
         const outcomes = new WeakMap<Unsent, Outcome>();
@@ -173,6 +175,11 @@ export class ReviewedFilesState extends Context.Service<
           let confirmed = Option.none<ListReviewedFilesResponse>();
           for (const request of requests) {
             const result = yield* request.answer.pipe(
+              Effect.catchCause((cause) =>
+                Cause.hasInterruptsOnly(cause) && !connection.isClosed()
+                  ? Effect.fail(unansweredError())
+                  : Effect.failCause(cause),
+              ),
               Effect.tap((answer) =>
                 currentAnswerEffect(
                   connection,
@@ -200,7 +207,7 @@ export class ReviewedFilesState extends Context.Service<
           stream: state.stream,
           outlive: (work) =>
             work.pipe(
-              Effect.forkIn(lifetime, { startImmediately: true }),
+              Effect.forkIn(connection.scope, { startImmediately: true }),
               Effect.flatMap(Fiber.join),
             ),
           change: Effect.fn('Reviews.change')(function* (changes, base) {
