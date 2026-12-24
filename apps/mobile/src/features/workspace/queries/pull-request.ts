@@ -18,7 +18,7 @@ import {
   pullRequestBlockers,
   pullRequestCheckout,
   pullRequestMergeBlock,
-  callNotesAtHead,
+  callNotes,
   withPullRequestStatus,
   type PullRequestArtifact,
 } from '@porcelain/client/projects/rules';
@@ -147,7 +147,7 @@ export function usePullRequestMerge(
     blockers: live.status
       ? pullRequestBlockers(live.status, merged.baseBranch, merged.mergeMethods)
       : [],
-    callNotes: callNotesAtHead(review, merged.headSha),
+    callNotes: callNotes(review, merged.headSha),
     block,
   };
 }

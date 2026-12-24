@@ -6,7 +6,7 @@ import {
   pullRequestBase,
   pullRequestCheckout,
   pullRequestWorktreeChoices,
-  callNotesAtHead,
+  callNotes,
   githubUnavailable,
   pullRequestChecks,
   pullRequestCommentBlock,
@@ -330,7 +330,7 @@ it.each([
   expect(pullRequestMergeBlock({ ...mergeablePull, ...change })).toBe(reason);
 });
 
-it('blocks an undecided call only for the head that would merge', () => {
+it('blocks an undecided call, also after a new commit', () => {
   expect(
     pullRequestMergeBlock(mergeablePull, {
       headOid: mergeablePull.headSha,
@@ -342,7 +342,7 @@ it('blocks an undecided call only for the head that would merge', () => {
       headOid: 'ba370399bd1b3ac1a2c5a1d0f00df00df00df00d',
       undecidedCallStep: 2,
     }),
-  ).toBeUndefined();
+  ).toBe('Your call in step 2 is not decided yet.');
   expect(
     pullRequestMergeBlock(mergeablePull, {
       headOid: mergeablePull.headSha,
@@ -408,20 +408,22 @@ it('finds the checkout of a pull request by its head branch', () => {
   ).toBeUndefined();
 });
 
-it('notes an undecided call and a call needing a commit only at the pull request head', () => {
+it('notes an undecided call until it is decided, and a call needing a commit until one lands', () => {
   const review = {
     headOid: 'abc',
     undecidedCallStep: 2,
     callsNeedingCommit: [1, 3],
   };
-  expect(callNotesAtHead(review, 'abc')).toEqual([
+  expect(callNotes(review, 'abc')).toEqual([
     { step: 2, state: 'is not decided yet' },
     { step: 1, state: 'needs a new commit' },
   ]);
-  expect(callNotesAtHead(review, 'def')).toEqual([]);
-  expect(callNotesAtHead(undefined, 'abc')).toEqual([]);
+  expect(callNotes(review, 'def')).toEqual([
+    { step: 2, state: 'is not decided yet' },
+  ]);
+  expect(callNotes(undefined, 'abc')).toEqual([]);
   expect(
-    callNotesAtHead({ headOid: 'abc', undecidedCallStep: 'reading' }, 'abc'),
+    callNotes({ headOid: 'abc', undecidedCallStep: 'reading' }, 'abc'),
   ).toEqual([]);
 });
 

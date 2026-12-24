@@ -1,5 +1,5 @@
 import { MessageSquareIcon } from 'lucide-react';
-import type { PullRequestMergeReview } from '@porcelain/client/projects/rules';
+import type { callNotes } from '@porcelain/client/projects/rules';
 import { PublishReviewButton } from '@/features/comments/index';
 import { Button } from '@/components/ui/button';
 import type { ConnectionContext } from '@/shared/workspace/connection';
@@ -37,32 +37,15 @@ function CallNote({
 }
 
 export function PullRequestCallNotes({
-  undecidedCallStep,
-  callNeedingCommit,
+  notes,
   onOpenStep,
 }: {
-  undecidedCallStep: PullRequestMergeReview['undecidedCallStep'];
-  callNeedingCommit: number | undefined;
+  notes: ReturnType<typeof callNotes>;
   onOpenStep: ((step: number) => void) | undefined;
 }) {
-  return (
-    <>
-      {typeof undecidedCallStep === 'number' && (
-        <CallNote
-          step={undecidedCallStep}
-          state="is not decided yet"
-          onOpenStep={onOpenStep}
-        />
-      )}
-      {callNeedingCommit !== undefined && (
-        <CallNote
-          step={callNeedingCommit}
-          state="needs a new commit"
-          onOpenStep={onOpenStep}
-        />
-      )}
-    </>
-  );
+  return notes.map(({ step, state }) => (
+    <CallNote key={step} step={step} state={state} onOpenStep={onOpenStep} />
+  ));
 }
 
 export function PullRequestDraftNote({
