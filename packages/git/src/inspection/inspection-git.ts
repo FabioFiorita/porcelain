@@ -5,6 +5,7 @@ import { readInProgress } from './commands/read-in-progress.ts';
 import { readBranchTracking } from './commands/read-branch-tracking.ts';
 import { readStashes } from './commands/read-stashes.ts';
 import { readHeadCommit } from './commands/read-head-commit.ts';
+import { readPushTarget } from './commands/read-push-target.ts';
 import { readUpstreamOid } from './commands/read-upstream-oid.ts';
 import { readDiscarded } from './commands/read-discarded.ts';
 import type { EffectCheckoutSession } from './interfaces/git-session.ts';
@@ -39,10 +40,15 @@ export const readBranchDetails = Effect.fn('Git.readBranchDetails')(function* (
     tracking?.remoteName && tracking.upstream
       ? yield* readUpstreamOid(checkout.path, tracking.upstream, limits)
       : null;
+  const pushTarget =
+    branch && tracking
+      ? yield* readPushTarget(checkout.path, branch, tracking, limits)
+      : null;
   return {
     remoteName: tracking?.remoteName ?? null,
     sourceRef: tracking?.sourceRef ?? null,
     upstreamOid,
+    pushTarget,
     stashes,
     discarded: yield* readDiscarded(checkout.path, limits),
     headCommit,

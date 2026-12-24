@@ -1,5 +1,6 @@
 import type { GitNotice } from './feedback.ts';
 import type { ActionInput, Receipt } from './git-action.ts';
+import { commitsToPush, remoteCopy } from './push-target.ts';
 import type { GitActionStatus } from './status.ts';
 
 type DoneInput = Exclude<ActionInput, { action: 'switch' | 'discard' }>;
@@ -15,8 +16,8 @@ const counted = (count: number, noun: string) =>
 
 const subjectOf = (message: string) => message.trim().split('\n')[0] ?? '';
 
-const remoteCopy = (remoteName: string, ref: string) =>
-  `\`${remoteName}/${ref.replace(/^refs\/heads\//, '')}\``;
+const copyOf = (remoteName: string, ref: string) =>
+  `\`${remoteCopy(remoteName, ref)}\``;
 
 export function doneNotice(
   input: DoneInput,
@@ -44,23 +45,23 @@ export function doneNotice(
         branch?.stashes?.find(({ oid }) => oid === input.stashOid)?.message,
       );
     case 'push': {
-      const to = remoteCopy(input.remoteName, input.destinationRef);
+      const to = copyOf(input.remoteName, input.destinationRef);
       if (!changed) return done('Nothing to push', `${to} is up to date.`);
       return done(
-        branch?.upstream && branch.ahead > 0
-          ? `Pushed ${counted(branch.ahead, 'commit')}`
+        branch?.upstream && commitsToPush(branch) > 0
+          ? `Pushed ${counted(commitsToPush(branch), 'commit')}`
           : 'Pushed',
         `To ${to}`,
       );
     }
     case 'pull': {
-      const from = remoteCopy(input.remoteName, input.sourceRef);
+      const from = copyOf(input.remoteName, input.sourceRef);
       return changed
         ? done('Pulled', `From ${from}`)
         : done('Nothing to pull', `Up to date with ${from}.`);
     }
     case 'fetch': {
-      const from = remoteCopy(input.remoteName, input.sourceRef);
+      const from = copyOf(input.remoteName, input.sourceRef);
       return changed
         ? done('Fetched', `From ${from}`)
         : done('Nothing new to fetch', `Up to date with ${from}.`);

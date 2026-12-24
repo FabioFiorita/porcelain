@@ -3,6 +3,7 @@ import type { ActionFailure, ActionPlatform } from '../dtos/action-failure.ts';
 import type { GitActionCommand, GitActionOutcome } from '../dtos/git-action.ts';
 import type { ActionRemote } from '../dtos/git-action-snapshot.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
+import { shortBranchName } from '../../shared/parsers/refs.ts';
 import { processFailure } from '../parsers/parse-process-result.ts';
 import { ambiguousRewrite } from './inspect-action-remote.ts';
 import { linkPushedBranch } from './link-pushed-branch.ts';
@@ -51,7 +52,7 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
   const { branch, trackingOid } = preparation.preview;
   const link =
     intent.allowCreate && branch
-      ? linkPushedBranch(process, branch, remote.trackingRef)
+      ? linkPushedBranch(process, branch, remote, intent.destinationRef)
       : Effect.succeed(!intent.allowCreate);
   const failure = processFailure(command);
   const records = command.stdout.toString('utf8').split('\n');
@@ -78,7 +79,7 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
       reason: 'NON_FAST_FORWARD',
       message: linked
         ? 'This branch is behind its remote. Pull before pushing.'
-        : `\`${copy}\` has commits this branch does not have, and the two are not linked. Run \`git fetch ${remote.name}\` and \`git branch --set-upstream-to=${copy}\`, then pull.`,
+        : `\`${copy}\` has commits this branch does not have. Run \`git pull ${remote.name} ${shortBranchName(intent.destinationRef)}\` in a terminal, then push again.`,
       refreshRequired: true,
     };
   }

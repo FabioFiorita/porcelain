@@ -20,7 +20,7 @@ api:
 
 # git-actions.menu
 
-History tab → the top bar's Git actions button (a branch icon: SF Symbols `arrow.triangle.branch` on iOS, Material `call_split` on Android). Only Fetch and Pull appear. When a Git status read fails, Fetch and Pull stay disabled and the menu adds Read Git status again. Leaving History removes its menu. Progress, unconfirmed outcomes and errors appear inside History, leaving commits readable; a successful Fetch or Pull shows a short Fetched or Pulled notice near the bottom edge, clear of the top bar and above any open sheet, instead. Shared client rules, receipt recovery and the computer's Changes & Git pull strategy match web.
+History tab → the top bar's Git actions button (a branch icon: SF Symbols `arrow.triangle.branch` on iOS, Material `call_split` on Android). Only Fetch and Pull appear. On a branch that follows one with another name they read `Fetch from origin/main` and `Pull from origin/main`. When a Git status read fails, Fetch and Pull stay disabled and the menu adds Read Git status again. Leaving History removes its menu. Progress, unconfirmed outcomes and errors appear inside History, leaving commits readable; a successful Fetch or Pull shows a short Fetched or Pulled notice near the bottom edge, clear of the top bar and above any open sheet, instead. Shared client rules, receipt recovery and the computer's Changes & Git pull strategy match web.
 
 ## Driving it with agent-device
 

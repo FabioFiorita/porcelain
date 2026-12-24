@@ -183,9 +183,9 @@ it('pushes the ahead branch to its upstream and reports Push like Fetch and Pull
   const stop = subject.registry.mount(subject.menu);
   try {
     expect((await subject.until(ready)).actions).toEqual({
-      fetch: { blocker: undefined, pending: false },
-      pull: { blocker: undefined, pending: false },
-      push: { blocker: undefined, pending: false },
+      fetch: { label: 'Fetch', blocker: undefined, pending: false },
+      pull: { label: 'Pull', blocker: undefined, pending: false },
+      push: { label: 'Push', blocker: undefined, pending: false },
     });
     expect(await subject.run('push')).toEqual({
       title: 'Pushed 2 commits',
@@ -218,6 +218,7 @@ it('shows why Push is blocked and refuses to run it', async () => {
   const stop = subject.registry.mount(subject.menu);
   try {
     expect((await subject.until(ready)).actions.push).toEqual({
+      label: 'Push',
       blocker: 'Pull the upstream changes before pushing.',
       pending: false,
     });
