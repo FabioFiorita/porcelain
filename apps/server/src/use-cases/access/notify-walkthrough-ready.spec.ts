@@ -14,7 +14,7 @@ import {
   SetPushTokenService,
 } from '@porcelain/access/services';
 import { storageLayer } from '@porcelain/storage';
-import { Effect, Layer, ManagedRuntime, Schema } from 'effect';
+import { Effect, Layer, ManagedRuntime } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,22 +47,28 @@ function device(id: string, at = STILL_USED_AT): StoredDevice {
   };
 }
 
-const messagesSchema = Schema.Array(
-  Schema.StructWithRest(Schema.Struct({ to: Schema.String }), [
-    Schema.Record(Schema.String, Schema.Unknown),
-  ]),
-);
-const readMessages = Schema.decodeUnknownSync(messagesSchema);
+function recipientsOf(messages: unknown): string[] {
+  return Array.isArray(messages)
+    ? messages.flatMap((message: unknown) =>
+        typeof message === 'object' &&
+        message !== null &&
+        'to' in message &&
+        typeof message.to === 'string'
+          ? [message.to]
+          : [],
+      )
+    : [];
+}
 
 async function computer(devices: readonly StoredDevice[]) {
   const directory = mkdtempSync(join(temporaryRoot, 'porcelain-push-'));
-  const requests: (typeof messagesSchema.Type)[] = [];
+  const requests: unknown[] = [];
   const unregistered = new Set<string>();
   const fetch: typeof globalThis.fetch = async (_, init) => {
-    const messages = readMessages(await new Response(init?.body).json());
+    const messages: unknown = await new Response(init?.body).json();
     requests.push(messages);
     return Response.json({
-      data: messages.map(({ to }) =>
+      data: recipientsOf(messages).map((to) =>
         unregistered.has(to)
           ? { status: 'error', details: { error: 'DeviceNotRegistered' } }
           : { status: 'ok', id: 'ticket' },
@@ -150,9 +156,9 @@ async function computer(devices: readonly StoredDevice[]) {
   return { session, register, notified, unregistered };
 }
 
-const recipients = (requests: readonly (typeof messagesSchema.Type)[]) =>
+const recipients = (requests: readonly unknown[]) =>
   requests
-    .flatMap((messages) => messages.map(({ to }) => to))
+    .flatMap(recipientsOf)
     .toSorted((left, right) => left.localeCompare(right));
 
 it('sends each registered phone a generic text with nothing but the ids that open the Walkthrough', async () => {

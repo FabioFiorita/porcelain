@@ -108,6 +108,7 @@ const legacyRecord = {
   archiveDeleteWorktree: false,
   archiveDeleteLocalBranch: true,
   archiveDeleteRemoteBranch: false,
+  notifyWalkthroughReady: true,
 } as const;
 const legacyCandidate = {
   pullStrategy: 'rebase',
