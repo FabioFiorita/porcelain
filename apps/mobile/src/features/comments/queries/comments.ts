@@ -2,8 +2,8 @@ import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import {
   commentSelection,
   commentsRead,
+  followedComments,
   readComments,
-  unfinishedComments,
 } from '@porcelain/client/comments';
 import type { Workspace } from '../../projects/index';
 
@@ -21,7 +21,7 @@ export function unfinishedKey({ connection, scope }: CommentOwner) {
 }
 
 export function useUnfinishedComments(owner: CommentOwner) {
-  return useAtomValue(unfinishedComments(unfinishedKey(owner)));
+  return useAtomValue(followedComments(ownerSelection(owner)));
 }
 
 export function useComments(owner: CommentOwner) {

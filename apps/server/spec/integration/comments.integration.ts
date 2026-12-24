@@ -193,6 +193,27 @@ else console.log('{}');
       ),
     ).toEqual(edited);
 
+    const written = 'const a = 1;\nconst b = 2;\nconst c = 3;\n';
+    await session.writeFile('src/app.ts', `// Added above\n${written}`);
+    const below = await view('GET', root);
+    expect(
+      below.comments.find((comment) => comment.id === lineId),
+    ).toMatchObject({
+      anchor: { start: 2, end: 3 },
+      movedFrom: { start: 1, end: 2 },
+      outdated: false,
+    });
+    expect(await preview()).toMatchObject({
+      inline: [{ id: lineId, startLine: 1, line: 2 }],
+    });
+    await session.writeFile('src/app.ts', written.replace('b = 2', 'b = 4'));
+    expect(
+      (await view('GET', root)).comments.find(
+        (comment) => comment.id === lineId,
+      ),
+    ).toMatchObject({ anchor: { start: 1, end: 2 }, outdated: true });
+    await session.writeFile('src/app.ts', written);
+
     const missing = `${root}/00000000-0000-4000-8000-000000000001`;
     for (const request of [
       { method: 'PATCH', path: missing, body: { text: 'Lost' } },

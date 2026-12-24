@@ -12,12 +12,16 @@ import {
   ListDraftCommentsService,
   SaveDraftCommentService,
 } from '@porcelain/reviews/services';
+import { followedPath } from '@porcelain/reviews/rules';
 import type {
   ChangeCommentInput,
   CommentsResponse,
 } from '@porcelain/contracts/comments';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
-import { readCommentsView } from '../../runtime/read-comments-view.ts';
+import {
+  readCommentedText,
+  readCommentsView,
+} from '../../runtime/read-comments-view.ts';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 import type { WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 
@@ -57,12 +61,21 @@ export class ChangeCommentUseCase extends Context.Service<
                 const status = yield* capabilities.status.readStatus({
                   worktreeId,
                 });
+                const path = followedPath(input.anchor);
                 yield* save.execute({
                   worktreeId,
                   branch: status.branch?.name ?? '',
                   headOid: status.headOid ?? '',
                   anchor: input.anchor,
                   text: input.text,
+                  fileText:
+                    path === undefined
+                      ? undefined
+                      : yield* readCommentedText(
+                          capabilities.texts,
+                          worktreeId,
+                          path,
+                        ),
                 });
               } else
                 yield* edit.execute({

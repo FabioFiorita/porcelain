@@ -14,3 +14,8 @@ export type {
   PublishReviewResponse,
   ReviewPreviewResponse,
 } from './comments.ts';
+export {
+  areUniqueLines,
+  followedLines,
+  type LineSpan,
+} from '@porcelain/kernel/followed-lines';

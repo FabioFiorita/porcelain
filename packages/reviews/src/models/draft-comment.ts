@@ -18,6 +18,7 @@ export const draftCommentAnchorSchema = Schema.Union([
     start: Schema.Int,
     end: Schema.Int,
     text: Schema.String,
+    unique: Schema.optional(Schema.Boolean),
   }),
   Schema.Struct({ kind: Schema.Literal('file'), path: Schema.String }),
   Schema.Struct({ kind: Schema.Literal('step'), title: Schema.String }),
@@ -52,6 +53,9 @@ export type DraftComment = typeof draftCommentSchema.Type;
 export const draftCommentViewSchema = Schema.Struct({
   ...draftCommentSchema.fields,
   outdated: Schema.Boolean,
+  movedFrom: Schema.optional(
+    Schema.Struct({ start: Schema.Int, end: Schema.Int }),
+  ),
 });
 export type DraftCommentView = typeof draftCommentViewSchema.Type;
 

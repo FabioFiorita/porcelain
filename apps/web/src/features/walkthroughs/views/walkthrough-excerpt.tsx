@@ -13,7 +13,8 @@ import {
 } from '@/features/comments/index';
 import { basename } from '@porcelain/client/changes/rules';
 import {
-  newCommentId,
+  commentIdAt,
+  shownLines,
   type CommentAnchor,
   type DraftComment,
 } from '@porcelain/client/comments/rules';
@@ -56,6 +57,11 @@ type LineBox = CommentBox & {
   anchor: Extract<CommentAnchor, { kind: 'lines' }>;
 };
 
+type ExcerptFile = ReturnType<typeof processFile>;
+
+const textIn = (file: NonNullable<ExcerptFile>) => (lines: LineRange) =>
+  hasLines(file, lines) ? diffLineText(file, lines) : undefined;
+
 const diffSide = (side: Excerpt['side']): Side =>
   side === 'old' ? 'deletions' : 'additions';
 
@@ -64,6 +70,7 @@ function useLineEntries(
   excerpt: Excerpt,
   turns: readonly LineTurn[],
   boxes: readonly LineBox[],
+  file: ExcerptFile,
 ) {
   const { view } = useComments(owner);
   const entries = new Map<string, LineEntry>();
@@ -90,8 +97,12 @@ function useLineEntries(
       draft.publication.status === 'draft' &&
       anchor.kind === 'lines' &&
       anchor.path === excerpt.path
-    )
-      at(anchor.side, anchor.end).drafts.push(draft);
+    ) {
+      const { movedFrom } = draft;
+      const lines =
+        file && movedFrom && shownLines({ anchor, movedFrom }, textIn(file));
+      at(anchor.side, (lines ?? anchor).end).drafts.push(draft);
+    }
   }
   for (const box of boxes) at(box.anchor.side, box.anchor.end).boxes.push(box);
   return [...entries.values()];
@@ -100,9 +111,9 @@ function useLineEntries(
 function useLineBoxes(
   owner: ConversationScope,
   path: string,
-  file: ReturnType<typeof processFile>,
+  file: ExcerptFile,
 ) {
-  const [composing, setComposing] = useState<LineRange>();
+  const [composing, setComposing] = useState<LineRange & { box: string }>();
   const [arriving, setArriving] = useState(false);
   const boxes = new Map<string, LineBox>();
   const unfinished = useUnfinishedPlaces(owner);
@@ -110,10 +121,12 @@ function useLineBoxes(
     const anchor = {
       kind: 'lines' as const,
       path,
-      ...composing,
+      side: composing.side,
+      start: composing.start,
+      end: composing.end,
       text: diffLineText(file, composing),
     };
-    const id = newCommentId(anchor);
+    const id = composing.box;
     const kept = unfinished.find((comment) => comment.id === id)?.anchor;
     boxes.set(id, {
       id,
@@ -122,21 +135,36 @@ function useLineBoxes(
       changed: kept?.kind === 'lines' && kept.text !== anchor.text,
     });
   }
-  for (const { id, anchor, commentId } of unfinished)
+  for (const { id, anchor, commentId, movedFrom } of unfinished) {
     if (
-      file &&
-      commentId === undefined &&
-      anchor.kind === 'lines' &&
-      anchor.path === path &&
-      hasLines(file, anchor) &&
-      diffLineText(file, anchor) === anchor.text &&
-      !boxes.has(id)
+      !file ||
+      commentId !== undefined ||
+      anchor.kind !== 'lines' ||
+      anchor.path !== path ||
+      boxes.has(id)
     )
-      boxes.set(id, { id, anchor });
+      continue;
+    const lines = shownLines({ anchor, movedFrom }, textIn(file));
+    if (lines) boxes.set(id, { id, anchor: lines });
+  }
   return {
     boxes: [...boxes.values()],
     open: (range: LineRange | undefined) => {
-      setComposing(range);
+      setComposing(
+        file &&
+          range && {
+            ...range,
+            box: commentIdAt(
+              {
+                kind: 'lines',
+                path,
+                ...range,
+                text: diffLineText(file, range),
+              },
+              unfinished,
+            ),
+          },
+      );
       setArriving(true);
     },
     arrived: () => setArriving(false),
@@ -172,7 +200,7 @@ function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
     excerpt.path,
     file,
   );
-  const entries = useLineEntries(owner, excerpt, turns, boxes);
+  const entries = useLineEntries(owner, excerpt, turns, boxes, file);
   if (!file)
     return (
       <p className="px-3 py-2 text-ui text-muted-foreground">

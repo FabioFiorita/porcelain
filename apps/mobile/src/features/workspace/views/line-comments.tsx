@@ -2,6 +2,7 @@ import { useAtom } from '@effect/atom-react';
 import { useRouter } from 'expo-router';
 import {
   anchorPath,
+  commentIdAt,
   commentsAt,
   type CommentAnchor,
 } from '@porcelain/client/comments/rules';
@@ -29,7 +30,9 @@ import {
 } from '../rules/line-comments';
 import { lineSelection } from '../store';
 
-type CommentTarget = { anchor: CommentAnchor } | { commentId: string };
+type CommentTarget =
+  | { anchor: CommentAnchor; id?: string }
+  | { commentId: string };
 
 function useOpenComment(workspace: Workspace) {
   const router = useRouter();
@@ -38,7 +41,7 @@ function useOpenComment(workspace: Workspace) {
       pathname: '/comment',
       params:
         'anchor' in target
-          ? newCommentParams(workspace.key, target.anchor)
+          ? newCommentParams(workspace.key, target.anchor, target.id)
           : editCommentParams(workspace.key, target.commentId),
     });
 }
@@ -93,7 +96,7 @@ export function useLineComments({
       const noted = noteComment(id);
       if (!noted) return;
       const kept = unfinished.find((comment) => comment.id === noted);
-      open(kept ? { anchor: kept.anchor } : { commentId: noted });
+      open(kept ? { anchor: kept.anchor, id: kept.id } : { commentId: noted });
     },
   };
 }
@@ -121,6 +124,7 @@ export function LineSelectionBar({
 }) {
   const open = useOpenComment(workspace);
   const [selected, setSelected] = useAtom(lineSelection(page));
+  const unfinished = useUnfinishedComments(workspace);
   if (!selected) return null;
   const { comment } = selected;
   return (
@@ -147,7 +151,10 @@ export function LineSelectionBar({
           accessibilityLabel={`Comment on ${selectionLabel(selected.range).toLowerCase()}`}
           onPress={() => {
             setSelected(undefined);
-            open({ anchor: comment.anchor });
+            open({
+              anchor: comment.anchor,
+              id: commentIdAt(comment.anchor, unfinished),
+            });
           }}
         />
       ) : null}

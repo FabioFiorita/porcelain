@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./followed-lines": "./src/rules/followed-lines.ts",
     "./models": "./src/models/index.ts",
     "./ports": "./src/ports/index.ts",
     "./relative-path": "./src/rules/relative-path.ts",

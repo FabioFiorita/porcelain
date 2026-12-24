@@ -1,12 +1,12 @@
 import { expect, test } from './fixtures.ts';
 
-test('a half-written comment comes back at its line after leaving and reloading, and is still shown once the line changed', async ({
+test('a half-written comment comes back after leaving and reloading, moves with its line, and is still shown once the line changed', async ({
   app,
   page,
   repo,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await repo.write('notes.txt', 'one\ntwo\nthree\n');
+  await repo.write('notes.txt', 'one\ntwo\nthree is a line\n');
   const opened = await app.open(await app.link('this'));
   await opened.keyboard.press('Alt+2');
   await opened
@@ -17,8 +17,10 @@ test('a half-written comment comes back at its line after leaving and reloading,
     exact: true,
   });
   const box = code.getByRole('textbox', { name: 'New comment', exact: true });
-  await expect(code.getByText('three', { exact: true })).toBeVisible();
-  for (const line of ['one', 'two', 'three']) {
+  await expect(
+    code.getByText('three is a line', { exact: true }),
+  ).toBeVisible();
+  for (const line of ['one', 'two', 'three is a line']) {
     await opened.keyboard.press('n');
     await expect(
       code.getByText(new RegExp(`line \\d: ${line}$`, 'i')),
@@ -39,26 +41,44 @@ test('a half-written comment comes back at its line after leaving and reloading,
 
   await app.reload();
   await expect(box).toHaveValue('Why three?');
-  await repo.write('notes.txt', 'one\ntwo\nsomething else\n');
-  await expect(
-    code.getByText('These lines changed since you started this comment.', {
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(box).toHaveValue('Why three?');
-
-  await opened
-    .getByRole('button', { name: '1 unfinished comment', exact: true })
-    .click();
+  const list = opened.getByRole('button', {
+    name: '1 unfinished comment',
+    exact: true,
+  });
   const comments = opened.getByRole('dialog');
   const unfinished = comments.getByRole('region', {
     name: 'Unfinished comments',
     exact: true,
   });
-  await expect(unfinished.getByText('three', { exact: true })).toBeVisible();
+  const changed = code.getByText(
+    'These lines changed since you started this comment.',
+    { exact: true },
+  );
+  await box.press('End');
+  await box.press('?');
+  await repo.write('notes.txt', 'zero\none\ntwo\nthree is a line\n');
+  await list.click();
+  await expect(
+    unfinished.getByText('notes.txt, line 4', { exact: true }),
+  ).toBeVisible();
+  await opened.keyboard.press('Escape');
+  await expect(comments).not.toBeAttached();
+  await expect(box).toHaveValue('Why three??');
+  await expect(changed).not.toBeAttached();
+
+  await repo.write('notes.txt', 'one\ntwo\nsomething else\n');
+  await expect(changed).toBeVisible();
+  await expect(box).toHaveValue('Why three??');
+
+  await list.click();
+  await expect(
+    unfinished.getByText('three is a line', { exact: true }),
+  ).toBeVisible();
   await unfinished
     .getByRole('button', { name: 'Comment', exact: true })
     .click();
-  await expect(comments.getByText('Why three?', { exact: true })).toBeVisible();
+  await expect(
+    comments.getByText('Why three??', { exact: true }),
+  ).toBeVisible();
   await expect(unfinished).not.toBeAttached();
 });
