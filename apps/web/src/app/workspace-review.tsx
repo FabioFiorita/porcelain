@@ -8,7 +8,6 @@ import {
 } from '@/features/workspace/index';
 import {
   ReviewDocument,
-  WalkthroughIndex,
   useWalkthroughTabTitle,
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
@@ -48,9 +47,7 @@ function WorkspaceReviewContent(props: Props) {
     <ReviewWorkspace
       {...props}
       review={ReviewDocument}
-      changesNavigation={
-        worktreeFirstDocument.guided ? WalkthroughIndex : ReviewIndex
-      }
+      changesNavigation={ReviewIndex}
       firstDocument={firstDocument}
     />
   );

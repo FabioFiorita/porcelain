@@ -72,11 +72,29 @@ const walkthroughFactSchema = Schema.Struct({
   text: Schema.String,
 });
 const walkthroughSidesSchema = Schema.Struct({
-  before: Schema.String,
+  before: Schema.optional(Schema.String),
   now: Schema.String,
 });
+const walkthroughSizeSchema = Schema.Struct({
+  files: Schema.Int,
+  additions: Schema.Int,
+  deletions: Schema.Int,
+});
+const walkthroughMediaSchema = Schema.Struct({
+  ...pictureSchema.fields,
+  video: Schema.optional(Schema.Literal(true)),
+});
+const walkthroughPointSchema = Schema.Struct({
+  section: Schema.Int,
+  kind: Schema.Literals(['changed', 'question', 'noticed']),
+  size: walkthroughSizeSchema,
+  tryIt: Schema.optional(Schema.String),
+  before: Schema.optional(walkthroughMediaSchema),
+  now: Schema.optional(walkthroughMediaSchema),
+});
 const walkthroughChangeSchema = Schema.Struct({
-  ...walkthroughSidesSchema.fields,
+  before: Schema.String,
+  now: Schema.String,
   example: Schema.optional(Schema.String),
   nothingChanges: Schema.optional(Schema.String),
   pictures: Schema.optional(
@@ -88,12 +106,20 @@ export const walkthroughContentSchema = Schema.Struct({
   title: Schema.String,
   summary: Schema.String,
   change: Schema.optional(walkthroughChangeSchema),
+  sections: Schema.optional(
+    Schema.Array(
+      Schema.Struct({ title: Schema.String, summary: Schema.String }),
+    ),
+  ),
+  behind: Schema.optional(Schema.Array(filesSchema)),
   rest: Schema.optional(Schema.Array(filesSchema)),
+  size: Schema.optional(walkthroughSizeSchema),
   facts: Schema.Array(walkthroughFactSchema),
   stops: Schema.Array(
     Schema.Struct({
       ...stopSchema.fields,
       sides: Schema.optional(walkthroughSidesSchema),
+      point: Schema.optional(walkthroughPointSchema),
       attention: Schema.optional(
         Schema.Struct({
           ...attentionSchema.fields,
@@ -117,4 +143,6 @@ export type WalkthroughContent = typeof walkthroughContentSchema.Type;
 export type WalkthroughStop = WalkthroughContent['stops'][number];
 export type WalkthroughExcerpt = WalkthroughStop['excerpts'][number];
 export type WalkthroughChange = typeof walkthroughChangeSchema.Type;
+export type WalkthroughPoint = typeof walkthroughPointSchema.Type;
+export type WalkthroughMedia = typeof walkthroughMediaSchema.Type;
 export type WalkthroughFact = typeof walkthroughFactSchema.Type;

@@ -1,13 +1,10 @@
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAtomValue } from '@effect/atom-react';
 import { ChevronRightIcon } from 'lucide-react';
 import { readWalkthroughMergeReview } from '@porcelain/client/walkthroughs';
 import {
-  attentionLabel,
   plainText,
   reviewCodeCount,
-  stepTurns,
-  stopConversations,
   type ReviewCode as ReviewCodeFiles,
   type WalkthroughChange,
   type WalkthroughContent,
@@ -23,51 +20,40 @@ import {
   type ComparedBranch,
   type DocumentProps,
 } from '@/features/workspace/index';
+import { Side, Step } from './before-after-step';
 import { MergePullRequest } from '@/features/projects/index';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
-import { TruncatedText } from '@/shared/views/truncated-text';
-import {
-  useConversations,
-  type ConversationScope,
-} from '../queries/conversations';
 import { useWalkthroughPull, type WalkthroughPull } from '../queries/pull';
 import { RichText } from './rich-text';
 import { ReviewCode } from './walkthrough-code';
-import {
-  ConversationTurn,
-  WalkthroughConversation,
-} from './walkthrough-conversation';
+import { WalkthroughConversation } from './walkthrough-conversation';
 import {
   StepBar,
   StepContents,
-  StepNumber,
   scrollInPage,
   useStepPosition,
 } from './before-after-steps';
-import { StepCall, StepWarning } from './walkthrough-decision';
 import { ComparedPicture } from './walkthrough-evidence';
-import { ExcerptCode } from './walkthrough-excerpt';
 
 const SIDE_BY_SIDE = 760;
 const NAMED_FAILURES = 5;
 const CALL_FROM_TOP = 200;
-const TEST_FILE =
+export const TEST_FILE =
   /(^|\/)(spec|test|tests|__tests__)\/|\.(spec|test|integration)\./;
 
-type Source = {
+export type Source = {
   document: DocumentProps;
   run: WalkthroughRun;
   content: WalkthroughContent;
 };
-type Sides = { readonly before: string; readonly now: string };
 
-function useWide() {
+export function useWide(width = SIDE_BY_SIDE) {
   const [wide, setWide] = useState(true);
   const measure = (element: HTMLElement | null) => {
     if (!element) return;
     const observer = new ResizeObserver(() =>
-      setWide(element.clientWidth >= SIDE_BY_SIDE),
+      setWide(element.clientWidth >= width),
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -96,7 +82,7 @@ function showStep(root: Element | null | undefined, step: number) {
   target.focus({ preventScroll: true });
 }
 
-function Merge({
+export function Merge({
   pull,
   className,
   variant = 'default',
@@ -131,10 +117,14 @@ function Merge({
   );
 }
 
-function MergeLine({
+export function MergeLine({
   pull,
+  decide = true,
   ...source
-}: Source & { pull: WalkthroughPull | undefined }) {
+}: Source & {
+  pull: WalkthroughPull | undefined;
+  decide?: boolean;
+}) {
   const review = useMergeReview(source);
   const standing = walkthroughStanding({ pull, review });
   if (!standing?.label) return null;
@@ -157,7 +147,7 @@ function MergeLine({
       {standing.label === 'Ready to merge' && (
         <Merge {...source} pull={pull} variant="outline" />
       )}
-      {pull?.status && typeof step === 'number' && (
+      {decide && pull?.status && typeof step === 'number' && (
         <Button
           variant="outline"
           size="sm"
@@ -182,42 +172,6 @@ function MergeLine({
   );
 }
 
-function Side({
-  name,
-  text,
-  children,
-  large = false,
-}: {
-  name: 'Before' | 'Now';
-  text: string;
-  children?: ReactNode;
-  large?: boolean;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <h3
-        className={cn(
-          'font-semibold',
-          large ? 'text-section' : 'text-ui',
-          name === 'Before' && 'text-muted-foreground',
-        )}
-      >
-        {name}
-      </h3>
-      <p
-        className={cn(
-          'max-w-reading text-pretty',
-          large ? 'text-prose' : 'text-ui',
-          name === 'Before' && 'text-foreground-2',
-        )}
-      >
-        <RichText text={text} />
-      </p>
-      {children}
-    </div>
-  );
-}
-
 function WholeChange({
   document,
   run,
@@ -233,6 +187,7 @@ function WholeChange({
         context={document.context}
         run={run}
         item={pictures[side]}
+        height="max-h-96"
       />
     );
   return (
@@ -262,157 +217,7 @@ function WholeChange({
   );
 }
 
-function CodeBox({ path, children }: { path: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 overflow-hidden rounded-lg border">
-      <div className="flex min-h-8 items-center border-b bg-muted/50 px-3 text-caption text-muted-foreground">
-        <TruncatedText className="min-w-0 font-mono" cut="start" text={path} />
-      </div>
-      {children}
-    </div>
-  );
-}
-
-const changesBothSides = (patch: string) =>
-  /^-(?!-- )/m.test(patch) && /^\+(?!\+\+ )/m.test(patch);
-
-function Code({
-  wide,
-  excerpt,
-  ...rest
-}: Omit<ComponentProps<typeof ExcerptCode>, 'split'> & { wide: boolean }) {
-  if (!excerpt.old)
-    return (
-      <CodeBox path={excerpt.path}>
-        <ExcerptCode
-          {...rest}
-          excerpt={excerpt}
-          split={wide && changesBothSides(excerpt.patch)}
-        />
-      </CodeBox>
-    );
-  return (
-    <div
-      className={cn('grid items-start gap-x-8 gap-y-3', wide && 'grid-cols-2')}
-    >
-      <CodeBox path={excerpt.old.path}>
-        <ExcerptCode
-          {...rest}
-          turns={[]}
-          excerpt={{ ...excerpt, ...excerpt.old, side: 'old', notes: [] }}
-          split={false}
-        />
-      </CodeBox>
-      <CodeBox path={excerpt.path}>
-        <ExcerptCode {...rest} excerpt={excerpt} split={false} />
-      </CodeBox>
-    </div>
-  );
-}
-
-function Step({
-  document,
-  run,
-  content,
-  step,
-  code,
-  branch,
-  wide,
-}: Source & {
-  step: number;
-  code: ReviewCodeFiles;
-  branch: ComparedBranch | undefined;
-  wide: boolean;
-}) {
-  const [whole, setWhole] = useState(false);
-  const stop = content.stops[step - 1]!;
-  const sides: Sides = stop.sides ?? { before: '', now: stop.summary };
-  const owner: ConversationScope = { ...document, run };
-  const { view } = useConversations(owner);
-  const { onLines, below } = stepTurns(
-    stop.excerpts,
-    stopConversations(view, stop.title),
-  );
-  const { attention } = stop;
-  const files = reviewCodeCount(code);
-  const numbered = content.stops.length > 1;
-  return (
-    <article
-      data-step={step}
-      aria-label={plainText(stop.title)}
-      className={cn('flex min-w-0 flex-col gap-4', numbered && 'border-t pt-6')}
-    >
-      <h2
-        tabIndex={-1}
-        className="flex items-start gap-3 text-section font-semibold text-pretty outline-none"
-      >
-        {numbered && <StepNumber step={step} large />}
-        <span className="max-w-reading min-w-0">
-          <RichText text={stop.title} />
-        </span>
-      </h2>
-      <div className={cn('grid gap-x-8 gap-y-3', wide && 'grid-cols-2')}>
-        <Side name="Before" text={sides.before} />
-        <Side name="Now" text={sides.now} />
-      </div>
-      {attention && !attention.decision && <StepWarning {...attention} />}
-      {attention?.decision && (
-        <StepCall
-          owner={owner}
-          step={step}
-          note={attention.note}
-          label={attentionLabel(attention)}
-          decision={attention.decision}
-        />
-      )}
-      {!whole &&
-        stop.excerpts.map((excerpt, index) => (
-          <Code
-            key={index}
-            document={document}
-            owner={owner}
-            title={stop.title}
-            excerpt={excerpt}
-            turns={onLines[index]!}
-            wide={wide}
-          />
-        ))}
-      {files > 0 && (
-        <Button
-          variant="link"
-          size="flush"
-          className="self-start"
-          aria-expanded={whole}
-          onClick={() => setWhole(!whole)}
-        >
-          {whole
-            ? 'Show only the lines that matter'
-            : `Show the full diff${files > 1 ? ` of ${files} files` : ''}`}
-        </Button>
-      )}
-      {whole && (
-        <ReviewCode
-          document={document}
-          entry={`review:whole-${step}`}
-          code={code}
-          branch={branch}
-          eager
-          label={plainText(stop.title)}
-        />
-      )}
-      {below.map((turn) => (
-        <ConversationTurn
-          key={turn.message.id}
-          owner={owner}
-          turn={turn}
-          stepTitle={plainText(stop.title)}
-        />
-      ))}
-    </article>
-  );
-}
-
-function checksText(pull: WalkthroughPull | undefined) {
+export function checksText(pull: WalkthroughPull | undefined) {
   const checks = pull?.status?.checks ?? [];
   const count = (state: ReturnType<typeof checkState>) =>
     checks.filter((check) => checkState(check) === state).length;
@@ -543,7 +348,7 @@ export function BeforeAfter({
             change={change}
             wide={wide}
           />
-          {numbered && <StepContents stops={content.stops} onSelect={goTo} />}
+          {numbered && <StepContents content={content} onSelect={goTo} />}
           <p className="text-caption text-muted-foreground">{written}</p>
         </div>
         <div ref={track} className="flex min-w-0 flex-col">

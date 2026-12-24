@@ -36,6 +36,7 @@ export {
 
 export type {
   WalkthroughChange,
+  WalkthroughMedia,
   WalkthroughContent,
   WalkthroughExcerpt,
   WalkthroughStop,

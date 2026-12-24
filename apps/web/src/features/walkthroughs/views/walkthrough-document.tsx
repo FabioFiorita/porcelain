@@ -39,6 +39,7 @@ import { useSteadyPhase } from '../queries/steady-phase';
 import { useWalkthroughWriter } from '../queries/writer';
 import { WalkthroughAbout, WalkthroughSource } from './walkthrough-about';
 import { BeforeAfter } from './before-after';
+import { SectionedChange } from './sectioned-change';
 import { WalkthroughEnd } from './walkthrough-end';
 import { WalkthroughGuide } from './walkthrough-guide';
 import { WalkthroughStep } from './walkthrough-step';
@@ -149,6 +150,24 @@ function Written({
       </p>
     ) : undefined;
   };
+  const written = (
+    <>
+      Written by {walkthroughModelLabel(run, writer.settings)} from reading the
+      code, not from running it.
+    </>
+  );
+  if (content.sections)
+    return (
+      <SectionedChange
+        document={props}
+        run={run}
+        content={content}
+        sections={content.sections}
+        outside={code.sections.outside}
+        banner={banner()}
+        written={written}
+      />
+    );
   if (content.change)
     return (
       <BeforeAfter
@@ -159,12 +178,7 @@ function Written({
         code={code.sections}
         branch={code.branch}
         banner={banner()}
-        source={
-          <>
-            Written by {walkthroughModelLabel(run, writer.settings)} from
-            reading the code, not from running it.
-          </>
-        }
+        source={written}
       />
     );
   return (

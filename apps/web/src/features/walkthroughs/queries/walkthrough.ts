@@ -121,11 +121,16 @@ export function useWorktreeFirstDocument(
 }
 
 const assetUrl = Atom.family(
-  (input: Parameters<typeof readWalkthroughAsset>[0]) =>
+  ({
+    type,
+    ...input
+  }: Parameters<typeof readWalkthroughAsset>[0] & { type?: string }) =>
     Atom.make((get) => {
       const result = get(readWalkthroughAsset(input));
       return AsyncResult.map(result, (bytes) => {
-        const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes)]));
+        const url = URL.createObjectURL(
+          new Blob([Uint8Array.from(bytes)], type ? { type } : {}),
+        );
         get.addFinalizer(() => URL.revokeObjectURL(url));
         return url;
       });
@@ -137,6 +142,7 @@ export function useWalkthroughAssetUrl(input: {
   context: ConnectionContext;
   runId: string;
   assetId: string;
+  type?: string;
 }) {
   const read = {
     ...worktreeSelection(input.scope, input.context),
@@ -144,7 +150,9 @@ export function useWalkthroughAssetUrl(input: {
     assetId: input.assetId,
   };
   return {
-    url: useAtomValue(assetUrl(read)),
+    url: useAtomValue(
+      assetUrl(input.type ? { ...read, type: input.type } : read),
+    ),
     retry: useAtomRefresh(readWalkthroughAsset(read)),
   };
 }

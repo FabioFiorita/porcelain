@@ -183,10 +183,58 @@ export function WalkthroughPictures({
   );
 }
 
+type ComparedProps = Source & {
+  item: WalkthroughPicture;
+  height: 'max-h-72' | 'max-h-96';
+};
+
+function ComparedVideo({ item, height, scope, context, run }: ComparedProps) {
+  const { url, retry } = useWalkthroughAssetUrl({
+    scope,
+    context,
+    runId: run.id,
+    assetId: item.assetId,
+    type: 'video/mp4',
+  });
+  if (AsyncResult.isSuccess(url))
+    return (
+      <video
+        controls
+        muted
+        playsInline
+        preload="metadata"
+        aria-label={item.shows}
+        src={`${url.value}#t=0.1`}
+        className={cn('mt-1.5 w-full rounded-md border bg-card', height)}
+      />
+    );
+  if (AsyncResult.isFailure(url) && !url.waiting)
+    return (
+      <StateNotice
+        role="alert"
+        message="This video could not be loaded."
+        action={
+          <Button variant="outline" size="sm" onClick={retry}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  return (
+    <span className="mt-1.5 flex h-60 w-full items-center justify-center rounded-md border bg-muted">
+      <PendingSpinner label="Reading the video" />
+    </span>
+  );
+}
+
 export function ComparedPicture({
-  item,
-  ...source
-}: Source & { item: WalkthroughPicture }) {
+  video,
+  ...props
+}: ComparedProps & { video?: true | undefined }) {
+  return video ? <ComparedVideo {...props} /> : <ComparedStill {...props} />;
+}
+
+function ComparedStill({ item, height: limit, ...source }: ComparedProps) {
   const [open, setOpen] = useState<number | null>(null);
   const [height, setHeight] = useState<number>();
   return (
@@ -210,7 +258,8 @@ export function ComparedPicture({
           item={item}
           height={height}
           className={cn(
-            'max-h-96 w-full rounded-md border bg-card',
+            'w-full rounded-md border bg-card',
+            limit,
             height === undefined
               ? 'object-contain'
               : 'object-cover object-left',

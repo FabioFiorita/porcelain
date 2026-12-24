@@ -3,6 +3,7 @@ import { useHotkey } from '@tanstack/react-hotkeys';
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 import {
   plainText,
+  type WalkthroughContent,
   type WalkthroughStop,
 } from '@porcelain/client/walkthroughs/rules';
 import type { DocumentProps } from '@/features/workspace/index';
@@ -79,7 +80,14 @@ export function StepNumber({
   );
 }
 
-export function StepContents({ stops, onSelect }: Steps) {
+export function StepContents({
+  content,
+  onSelect,
+}: {
+  content: WalkthroughContent;
+  onSelect: (step: number) => void;
+}) {
+  const { stops } = content;
   return (
     <nav aria-label="Steps" className="flex flex-col gap-1.5">
       <h2 className="text-ui font-semibold">In {stops.length} steps</h2>
@@ -104,7 +112,7 @@ export function StepContents({ stops, onSelect }: Steps) {
   );
 }
 
-function StepKeys({ onMove }: { onMove: (delta: 1 | -1) => void }) {
+export function StepKeys({ onMove }: { onMove: (delta: 1 | -1) => void }) {
   const move =
     (delta: 1 | -1) =>
     ({ target }: KeyboardEvent) => {
