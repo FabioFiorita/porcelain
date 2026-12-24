@@ -1,8 +1,3 @@
-/*
-  The painted wall: one landscape, 600 by 400, cut into 6 by 4 tiles by CSS.
-  It is drawn here instead of kept as four image files, because the same
-  drawing is painted or only outlined, by day or by night.
-*/
 interface Paint {
   readonly ink: string;
   readonly deep: string;
@@ -55,7 +50,8 @@ export const paints = {
 export type PaintName = keyof typeof paints;
 
 const round = (value: number) => Number(value.toFixed(1));
-const range = (count: number) => Array.from({ length: count }, (_, index) => index);
+const range = (count: number) =>
+  Array.from({ length: count }, (_, index) => index);
 
 const strokes = (d: string, color: string, width: number) =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -66,7 +62,9 @@ const rings = (
   color: string,
   width: number,
 ) =>
-  `<g fill="none" stroke="${color}" stroke-width="${width}">${range(Math.floor((to - from) / step) + 1)
+  `<g fill="none" stroke="${color}" stroke-width="${width}">${range(
+    Math.floor((to - from) / step) + 1,
+  )
     .map((index) => `<circle cx="${x}" cy="${y}" r="${from + index * step}"/>`)
     .join('')}</g>`;
 
@@ -118,9 +116,19 @@ const sun = ({ ink, deep, glaze }: Paint) => {
 
 const moon = ({ ink, mid, glaze, sky }: Paint, open: boolean) => {
   const stars = [
-    [40, 26, 5], [176, 34, 3.4], [330, 26, 4], [372, 104, 3.4], [152, 126, 4],
-    [250, 118, 3], [560, 34, 5], [508, 92, 3], [22, 128, 3], [320, 84, 3],
-    [576, 96, 3], [206, 78, 5], [104, 152, 3],
+    [40, 26, 5],
+    [176, 34, 3.4],
+    [330, 26, 4],
+    [372, 104, 3.4],
+    [152, 126, 4],
+    [250, 118, 3],
+    [560, 34, 5],
+    [508, 92, 3],
+    [22, 128, 3],
+    [320, 84, 3],
+    [576, 96, 3],
+    [206, 78, 5],
+    [104, 152, 3],
   ]
     .filter(([x = 0, y = 0]) => !open || x > 300 || y > 130)
     .map(
@@ -131,7 +139,12 @@ const moon = ({ ink, mid, glaze, sky }: Paint, open: boolean) => {
   return `${rings([436, 78], [54, 78, 12], mid, 1.6)}<circle cx="436" cy="78" r="42" fill="${glaze === sky ? ink : glaze}"/><circle cx="452" cy="68" r="35" fill="${sky}"/><path d="${stars}" fill="${glaze === sky ? ink : glaze}"/>`;
 };
 
-const cloud = ({ ink, mid, glaze }: Paint, x: number, y: number, scale: number) =>
+const cloud = (
+  { ink, mid, glaze }: Paint,
+  x: number,
+  y: number,
+  scale: number,
+) =>
   `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0 40a18 18 0 0 1 6-35a26 26 0 0 1 48-10a22 22 0 0 1 38 10a18 18 0 0 1 6 35Z" fill="${glaze}" stroke="${ink}" stroke-width="${round(2.4 / scale)}"/>${strokes('M12 30h70M34 20h44', mid, round(2 / scale))}</g>`;
 
 const birds = ({ ink }: Paint) =>
@@ -150,7 +163,12 @@ const birds = ({ ink }: Paint) =>
     2.6,
   );
 
-const tree = ({ ink, deep, glaze }: Paint, x: number, y: number, scale: number) =>
+const tree = (
+  { ink, deep, glaze }: Paint,
+  x: number,
+  y: number,
+  scale: number,
+) =>
   `<g transform="translate(${x} ${y}) scale(${scale})">${strokes('M0 0V-26', ink, 4)}<ellipse cy="-42" rx="14" ry="24" fill="${deep}" stroke="${ink}" stroke-width="2.4"/>${strokes('M0-20V-58M0-30l8-8M0-30l-8-8M0-42l7-7M0-42l-7-7', glaze, 2)}</g>`;
 
 const house = ({ ink, deep, mid, glaze }: Paint) =>
@@ -159,34 +177,73 @@ const house = ({ ink, deep, mid, glaze }: Paint) =>
 type Point = readonly [number, number];
 type Curve = readonly [Point, Point, Point, Point];
 
-/* The road, from the bottom edge to the door of the house. */
 const road: readonly Curve[] = [
-  [[70, 412], [84, 372], [150, 366], [196, 352]],
-  [[196, 352], [262, 332], [250, 296], [208, 284]],
-  [[208, 284], [168, 270], [190, 246], [246, 252]],
-  [[246, 252], [330, 262], [376, 306], [434, 296]],
-  [[434, 296], [500, 284], [470, 236], [432, 226]],
-  [[432, 226], [404, 216], [418, 192], [462, 190]],
+  [
+    [70, 412],
+    [84, 372],
+    [150, 366],
+    [196, 352],
+  ],
+  [
+    [196, 352],
+    [262, 332],
+    [250, 296],
+    [208, 284],
+  ],
+  [
+    [208, 284],
+    [168, 270],
+    [190, 246],
+    [246, 252],
+  ],
+  [
+    [246, 252],
+    [330, 262],
+    [376, 306],
+    [434, 296],
+  ],
+  [
+    [434, 296],
+    [500, 284],
+    [470, 236],
+    [432, 226],
+  ],
+  [
+    [432, 226],
+    [404, 216],
+    [418, 192],
+    [462, 190],
+  ],
 ];
 
 export const roadPath = road
-  .map(([start, a, b, end], index) => `${index === 0 ? `M${start.join(' ')}` : ''}C${a.join(' ')} ${b.join(' ')} ${end.join(' ')}`)
+  .map(
+    ([start, a, b, end], index) =>
+      `${index === 0 ? `M${start.join(' ')}` : ''}C${a.join(' ')} ${b.join(' ')} ${end.join(' ')}`,
+  )
   .join('');
 
 const between = ([p0, p1, p2, p3]: Curve, t: number): Point => {
   const u = 1 - t;
   const mix = (axis: 0 | 1) =>
-    u ** 3 * p0[axis] + 3 * u * u * t * p1[axis] + 3 * u * t * t * p2[axis] + t ** 3 * p3[axis];
+    u ** 3 * p0[axis] +
+    3 * u * u * t * p1[axis] +
+    3 * u * t * t * p2[axis] +
+    t ** 3 * p3[axis];
   return [mix(0), mix(1)];
 };
 
-const samples = road.flatMap((curve) => range(60).map((index) => between(curve, index / 60)));
+const samples = road.flatMap((curve) =>
+  range(60).map((index) => between(curve, index / 60)),
+);
 const travelled = samples.reduce<number[]>((sums, point, index) => {
   const before = samples[index - 1] ?? point;
-  return [...sums, (sums.at(-1) ?? 0) + Math.hypot(point[0] - before[0], point[1] - before[1])];
+  return [
+    ...sums,
+    (sums.at(-1) ?? 0) + Math.hypot(point[0] - before[0], point[1] - before[1]),
+  ];
 }, []);
 
-/* A place on the road, by how much of it is behind you: 0 at the edge, 1 at the door. */
 export function onRoad(progress: number): Point {
   const total = travelled.at(-1) ?? 0;
   const index = travelled.findIndex((length) => length >= total * progress);
@@ -194,26 +251,62 @@ export function onRoad(progress: number): Point {
   return [round(x), round(y)];
 }
 
-/* An open sky leaves room for words over the hills. */
-export function landscape(name: PaintName, sky: 'clouds' | 'open' = 'clouds'): string {
+export function landscape(
+  name: PaintName,
+  sky: 'clouds' | 'open' = 'clouds',
+): string {
   const paint = paints[name];
   const { ink, deep, mid, wash, glaze, night } = paint;
   const field = (d: string, fill: string, pattern: string, index: number) =>
     `<clipPath id="f${index}"><path d="${d}"/></clipPath><path d="${d}" fill="${fill}"/><g clip-path="url(#f${index})">${pattern}</g>${strokes(d, ink, 2.4)}`;
   const land = [
-    ['M-10 230C40 150 110 140 170 190C200 214 220 226 250 236L250 300H-10Z', wash, rings([90, 270], [20, 170, 11], mid, 1.6)],
-    ['M330 250C380 150 470 130 540 180C570 200 590 214 620 220V320H330Z', wash, rings([470, 290], [20, 220, 11], mid, 1.6)],
-    ['M170 250C230 150 300 130 350 190C380 224 410 240 440 250V310H170Z', deep, rings([290, 300], [30, 220, 12], glaze, 1.8)],
-    ['M-10 262C60 226 140 226 210 262C240 276 270 280 300 280V420H-10Z', mid, furrows(glaze)],
-    ['M250 282C330 236 420 230 500 262C540 276 580 270 620 254V420H250Z', wash, scales(ink)],
-    ['M-10 330C70 300 170 306 240 340C300 366 360 380 420 420H-10Z', deep, dots(glaze)],
-    ['M340 420C380 350 470 320 620 330V420Z', mid, rings([620, 430], [20, 320, 12], glaze, 2)],
+    [
+      'M-10 230C40 150 110 140 170 190C200 214 220 226 250 236L250 300H-10Z',
+      wash,
+      rings([90, 270], [20, 170, 11], mid, 1.6),
+    ],
+    [
+      'M330 250C380 150 470 130 540 180C570 200 590 214 620 220V320H330Z',
+      wash,
+      rings([470, 290], [20, 220, 11], mid, 1.6),
+    ],
+    [
+      'M170 250C230 150 300 130 350 190C380 224 410 240 440 250V310H170Z',
+      deep,
+      rings([290, 300], [30, 220, 12], glaze, 1.8),
+    ],
+    [
+      'M-10 262C60 226 140 226 210 262C240 276 270 280 300 280V420H-10Z',
+      mid,
+      furrows(glaze),
+    ],
+    [
+      'M250 282C330 236 420 230 500 262C540 276 580 270 620 254V420H250Z',
+      wash,
+      scales(ink),
+    ],
+    [
+      'M-10 330C70 300 170 306 240 340C300 366 360 380 420 420H-10Z',
+      deep,
+      dots(glaze),
+    ],
+    [
+      'M340 420C380 350 470 320 620 330V420Z',
+      mid,
+      rings([620, 430], [20, 320, 12], glaze, 2),
+    ],
   ] as const;
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">',
     `<path d="M0 0H600V400H0Z" fill="${paint.sky}"/>`,
     night ? moon(paint, sky === 'open') : sun(paint),
-    ...(sky === 'open' ? [] : [night ? '' : birds(paint), cloud(paint, 60, 44, 1), cloud(paint, 228, 30, 0.72)]),
+    ...(sky === 'open'
+      ? []
+      : [
+          night ? '' : birds(paint),
+          cloud(paint, 60, 44, 1),
+          cloud(paint, 228, 30, 0.72),
+        ]),
     cloud(paint, 520, 120, 0.7),
     ...land.map(([d, fill, pattern], index) => field(d, fill, pattern, index)),
     strokes(roadPath, ink, 27),

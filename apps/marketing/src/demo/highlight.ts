@@ -14,12 +14,13 @@ const colors: Record<string, string> = {
   mark: 'var(--syn-punct)',
 };
 
-/* Colors the few words the made-up change uses, with the app's own code colors. */
 export function highlight(line: string): readonly Token[] {
   const tokens: Token[] = [];
   let end = 0;
   for (const match of line.matchAll(grammar)) {
-    const name = Object.entries(match.groups ?? {}).find(([, text]) => text)?.[0];
+    const name = Object.entries(match.groups ?? {}).find(
+      ([, text]) => text,
+    )?.[0];
     if (match.index > end) tokens.push({ text: line.slice(end, match.index) });
     tokens.push({ text: match[0], ...(name && { color: colors[name] }) });
     end = match.index + match[0].length;

@@ -1,7 +1,3 @@
-/*
-  The made-up change people review on the home page. Its 24 files are the 24
-  tiles of the wall, so each step owns the tiles its files sit on.
-*/
 type Tile = readonly [column: number, row: number];
 
 export interface CodeLine {
@@ -17,19 +13,38 @@ export interface Step {
   readonly caption: string;
   readonly file: string;
   readonly lines: readonly CodeLine[];
-  readonly note: { readonly after: number; readonly title: string; readonly body: string };
+  readonly note: {
+    readonly after: number;
+    readonly title: string;
+    readonly body: string;
+  };
   readonly decision?: {
     readonly question: string;
-    readonly options: readonly { readonly label: string; readonly effect: string; readonly here?: true }[];
+    readonly options: readonly {
+      readonly label: string;
+      readonly effect: string;
+      readonly here?: true;
+    }[];
   };
-  /* How far along the road this step stands. */
   readonly progress: number;
   readonly files: readonly { readonly path: string; readonly tile: Tile }[];
 }
 
-const same = (number: number, text: string): CodeLine => ({ number, kind: 'same', text });
-const added = (number: number, text: string): CodeLine => ({ number, kind: 'added', text });
-const removed = (number: number, text: string): CodeLine => ({ number, kind: 'removed', text });
+const same = (number: number, text: string): CodeLine => ({
+  number,
+  kind: 'same',
+  text,
+});
+const added = (number: number, text: string): CodeLine => ({
+  number,
+  kind: 'added',
+  text,
+});
+const removed = (number: number, text: string): CodeLine => ({
+  number,
+  kind: 'removed',
+  text,
+});
 
 export const change = {
   title: 'Bring back deleted notes',
@@ -93,7 +108,8 @@ export const change = {
     },
     {
       title: 'The trash empties itself',
-      summary: 'A nightly job erases notes that were deleted more than 30 days ago.',
+      summary:
+        'A nightly job erases notes that were deleted more than 30 days ago.',
       caption: 'The only real delete left',
       file: 'src/trash/empty-trash.ts',
       lines: [
@@ -110,8 +126,15 @@ export const change = {
       decision: {
         question: 'How long should a deleted note wait?',
         options: [
-          { label: '30 days', effect: 'After that, it is gone for good.', here: true },
-          { label: 'Until someone empties the trash', effect: 'Nothing is lost on its own.' },
+          {
+            label: '30 days',
+            effect: 'After that, it is gone for good.',
+            here: true,
+          },
+          {
+            label: 'Until someone empties the trash',
+            effect: 'Nothing is lost on its own.',
+          },
         ],
       },
       progress: 0.67,
@@ -126,7 +149,8 @@ export const change = {
     },
     {
       title: 'People can bring a note back',
-      summary: 'The sidebar has a Trash page. Restore puts a note back in the folder it came from.',
+      summary:
+        'The sidebar has a Trash page. Restore puts a note back in the folder it came from.',
       caption: 'Where a restored note goes',
       file: 'src/trash/restore-note.ts',
       lines: [
@@ -151,7 +175,13 @@ export const change = {
       ],
     },
   ],
-} as const satisfies { readonly title: string; readonly steps: readonly Step[] };
+} as const satisfies {
+  readonly title: string;
+  readonly steps: readonly Step[];
+};
 
 export const steps: readonly Step[] = change.steps;
-export const fileCount = steps.reduce((sum, step) => sum + step.files.length, 0);
+export const fileCount = steps.reduce(
+  (sum, step) => sum + step.files.length,
+  0,
+);
