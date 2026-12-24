@@ -34,6 +34,6 @@ Open an uncached syntax-heavy file. Literal source and line numbers appear befor
 
 ## Gotchas
 
-A text file over 1 MiB shows its first 512 KB as source, with a line above the code that says its size. That view takes no comments.
+A text file over 1 MiB shows its first 512 KB as source (less when a line is longer than 10,000 characters), with a line above the code that says its size. That view takes no comments.
 
 Walkthrough conversations are separate and remain on the Walkthrough page.
