@@ -8,4 +8,5 @@ export const DeviceType = {
 
 export const deviceType = DeviceType.PHONE;
 export const osName = 'iOS';
+export const osVersion = '26.0';
 export const platformApiLevel = null;

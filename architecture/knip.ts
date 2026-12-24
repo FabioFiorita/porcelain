@@ -59,7 +59,7 @@ function expoEntries(source: string, path: string): string {
       (node.type === 'ExportNamedDeclaration' &&
         node.specifiers.length === 1 &&
         node.specifiers[0]?.exported.type === 'Identifier' &&
-        ['default', 'unstable_settings'].includes(
+        ['default', 'unstable_settings', 'ErrorBoundary'].includes(
           node.specifiers[0].exported.name,
         )) ||
       (node.type === 'ExportNamedDeclaration' &&

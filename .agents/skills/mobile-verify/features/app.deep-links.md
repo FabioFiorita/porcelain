@@ -13,7 +13,7 @@ api:
 
 # app.deep-links
 
-Pairing links open the pairing form. Unknown destinations, including removed published-review links and the bare launch path, return to the one existing copy of the tabs on Walkthrough, never a second copy.
+Pairing links open the pairing form. Unknown destinations, including removed published-review links, return to the one existing copy of the tabs on Walkthrough, never a second copy. A launch without a destination opens the section that was on screen when the app last left the foreground (see [shell](app.shell.md)), and Walkthrough when there is none; a link's own destination wins over that place.
 
 ## How to get to it (user POV)
 
