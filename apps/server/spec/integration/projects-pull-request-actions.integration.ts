@@ -13,7 +13,9 @@ const JOB_LOG = [
   '2026-11-25T10:00:30Z ##[group]Set up job',
   '2026-11-25T10:00:31Z Preparing',
   '2026-11-25T10:01:10Z ##[group]Run tests',
-  '2026-11-25T10:02:00Z 1 test failed',
+  '2026-11-25T10:02:00Z  FAIL  src/cart.spec.ts > adds up',
+  '2026-11-25T10:02:00Z AssertionError: expected 3 to be 4',
+  '2026-11-25T10:02:00Z ⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯',
   '2026-11-25T10:02:01Z ##[error]Process completed with exit code 1.',
   '',
 ].join('\n');
@@ -128,10 +130,24 @@ else if (endpoint.endsWith('/pulls/7/merge')) {
         source: 'step',
         lines: [
           { text: 'Run tests', level: 'group' },
-          { text: '1 test failed', level: 'plain' },
+          { text: ' FAIL  src/cart.spec.ts > adds up', level: 'plain' },
+          { text: 'AssertionError: expected 3 to be 4', level: 'plain' },
+          { text: '⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯', level: 'plain' },
           { text: 'Process completed with exit code 1.', level: 'error' },
         ],
         omitted: 0,
+      },
+      failures: {
+        found: [
+          {
+            title: 'adds up',
+            summary: 'AssertionError: expected 3 to be 4',
+            path: 'src/cart.spec.ts',
+            lines: ['AssertionError: expected 3 to be 4'],
+            omitted: 0,
+          },
+        ],
+        unlisted: 0,
       },
     });
     expect(

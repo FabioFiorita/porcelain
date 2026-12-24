@@ -105,6 +105,19 @@ const lintLog = [
   },
 ];
 
+const lintFailures = {
+  found: [
+    {
+      title: 'Unexpected any. Specify a different type',
+      path: 'src/welcome.ts',
+      line: 1,
+      lines: ['1:33  error  Unexpected any. Specify a different type'],
+      omitted: 0,
+    },
+  ],
+  unlisted: 0,
+};
+
 export function demoPullRequests() {
   let state: Status['state'] = 'open';
   let lintFailed = true;
@@ -232,6 +245,7 @@ export function demoPullRequests() {
             : [{ text: 'Done.', level: 'plain' }],
           omitted: 0,
         },
+        ...(path.includes('/202/') ? { failures: lintFailures } : {}),
       });
     if (path === `${pullPath}/artifacts`)
       return json(listPullArtifactsResponseSchema, {

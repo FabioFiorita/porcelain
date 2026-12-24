@@ -71,6 +71,7 @@ export {
   checkLog,
   readCheckLogAgain,
   pullRequestBaseOf,
+  type CheckLog,
 } from './queries/pull-requests.ts';
 export {
   artifactBody,

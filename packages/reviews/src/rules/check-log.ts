@@ -11,7 +11,9 @@ const ESCAPES = new RegExp(
   'g',
 );
 
-function utf8Length(text: string) {
+type StepLog = Pick<CheckLogExcerpt, 'source' | 'lines'>;
+
+export function utf8Length(text: string) {
   let length = 0;
   for (let index = 0; index < text.length; index++) {
     const unit = text.charCodeAt(index);
@@ -40,14 +42,10 @@ function classify(text: string): CheckLogLine | undefined {
   return { text: clipped(rest), level: 'plain' };
 }
 
-export function checkLogExcerpt(
+export function stepLog(
   log: string,
   window: { from?: string | undefined; to?: string | undefined } = {},
-  limits: { lines: number; bytes: number } = {
-    lines: CHECK_LOG_LINES,
-    bytes: CHECK_LOG_BYTES,
-  },
-): CheckLogExcerpt {
+): StepLog {
   const from = window.from === undefined ? NaN : Date.parse(window.from);
   const to = window.to === undefined ? NaN : Date.parse(window.to) + 1000;
   const windowed = Number.isFinite(from);
@@ -66,10 +64,22 @@ export function checkLogExcerpt(
       )
     : [];
   const source = inStep.length > 0 ? 'step' : 'job';
-  const lines = (source === 'step' ? inStep : all).flatMap((line) => {
-    const classified = classify(line.text);
-    return classified ? [classified] : [];
-  });
+  return {
+    source,
+    lines: (source === 'step' ? inStep : all).flatMap((line) => {
+      const classified = classify(line.text);
+      return classified ? [classified] : [];
+    }),
+  };
+}
+
+export function checkLogExcerpt(
+  { source, lines }: StepLog,
+  limits: { lines: number; bytes: number } = {
+    lines: CHECK_LOG_LINES,
+    bytes: CHECK_LOG_BYTES,
+  },
+): CheckLogExcerpt {
   const lastError = lines.findLastIndex((line) => line.level === 'error');
   let end = lastError === -1 ? lines.length : lastError + 1;
   while (

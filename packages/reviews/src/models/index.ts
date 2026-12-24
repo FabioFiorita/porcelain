@@ -13,6 +13,7 @@ export {
   githubPullStatusSchema,
   pullRequestStatusSchema,
   checkLogExcerptSchema,
+  checkFailuresSchema,
   checkLogUnavailableReasonSchema,
   pullRequestRerunTargetSchema,
   pullRequestArtifactSchema,
@@ -23,6 +24,8 @@ export type {
   PullRequestMergeMethod,
   PullCheckDetail,
   CheckLogLine,
+  CheckFailure,
+  CheckFailures,
   PullRequestRerunTarget,
   PullRequestArtifact,
 } from './pull-request.ts';

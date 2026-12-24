@@ -47,6 +47,7 @@ export type CopyTarget =
   | 'comments'
   | 'device ID'
   | 'draft'
+  | 'failures'
   | 'full path'
   | 'pairing link'
   | 'path'

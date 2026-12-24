@@ -1,10 +1,14 @@
 import type {
+  CheckFailure,
+  CheckFailures,
   PullCheckDetail,
   PullRequestRerunTarget,
   PullRequestStatus,
   ReadCheckLogResponse,
 } from '@porcelain/contracts/projects';
 export type {
+  CheckFailure,
+  CheckFailures,
   CheckLogLine,
   PullRequestRerunTarget,
   ReadCheckLogResponse,
@@ -461,6 +465,28 @@ export function checkLogHeading(
   step: number,
 ) {
   return `${excerpt.source === 'step' ? `Step ${step}` : 'End of the job log'}, ${excerpt.omitted > 0 ? 'last ' : ''}${excerpt.lines.length} lines`;
+}
+
+export function failuresHeading({ found, unlisted }: CheckFailures) {
+  const total = found.length + unlisted;
+  const count = `${total} ${total === 1 ? 'failure' : 'failures'}`;
+  return unlisted > 0 ? `${count}, ${found.length} shown` : count;
+}
+
+export function failurePlace({ path, line }: CheckFailure) {
+  if (path === undefined || line === undefined) return path;
+  return `${path}:${line}`;
+}
+
+export function failuresText({ found }: CheckFailures) {
+  return found
+    .map((failure) =>
+      [
+        [failurePlace(failure), failure.title].filter(Boolean).join(' '),
+        ...failure.lines,
+      ].join('\n'),
+    )
+    .join('\n\n');
 }
 
 export function toggledKey<K>(current: ReadonlySet<K>, key: K): ReadonlySet<K> {

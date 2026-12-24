@@ -190,7 +190,7 @@ registerHooks({ load(url, context, next) {
       ...(entry.absent ?? []),
     ])
       ok(!output.includes(absent), `${entry.name}: ${output}`);
-    return `PASS diagnostic ${entry.name}: ${output}`;
+    return `PASS diagnostic ${entry.name}\n`;
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

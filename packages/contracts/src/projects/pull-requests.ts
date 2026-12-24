@@ -11,6 +11,7 @@ import {
   pullRequestMergeMethodSchema,
   pullRequestStatusSchema,
   checkLogExcerptSchema,
+  checkFailuresSchema,
   checkLogUnavailableReasonSchema,
   pullRequestRerunTargetSchema,
   githubUnavailableReasonSchema,
@@ -137,6 +138,7 @@ export const readCheckLogResponseSchema = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal('available'),
     excerpt: checkLogExcerptSchema,
+    failures: Schema.optional(checkFailuresSchema),
   }),
   Schema.Struct({
     kind: Schema.Literal('unavailable'),
@@ -206,6 +208,8 @@ export type CommentOnPullRequestResponse =
 export type {
   PullCheckDetail,
   CheckLogLine,
+  CheckFailure,
+  CheckFailures,
   PullRequestRerunTarget,
   PullRequestArtifact,
 } from '@porcelain/reviews/models';

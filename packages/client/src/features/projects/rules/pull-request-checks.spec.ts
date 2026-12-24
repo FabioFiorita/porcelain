@@ -1,5 +1,7 @@
 import { expect, it } from 'vite-plus/test';
 import {
+  failuresHeading,
+  failuresText,
   pullStatusView,
   checkDurationLabel,
   failedJobsRerunRequest,
@@ -708,4 +710,24 @@ it('names a check under its group without repeating the group name before it', (
   expect(
     checkNameInGroup({ name: 'reviewdog-lint / eslint', group: 'reviewdog' }),
   ).toBe('reviewdog-lint / eslint');
+});
+
+it('counts the failures a log names, and those it only mentions', () => {
+  const found = [
+    {
+      title: 'adds up',
+      path: 'src/cart.spec.ts',
+      line: 12,
+      lines: ['expected 3 to be 4'],
+      omitted: 0,
+    },
+    { title: 'Not formatted', path: 'src/a.ts', lines: [], omitted: 0 },
+  ];
+  expect(failuresHeading({ found: found.slice(1), unlisted: 0 })).toBe(
+    '1 failure',
+  );
+  expect(failuresHeading({ found, unlisted: 7 })).toBe('9 failures, 2 shown');
+  expect(failuresText({ found, unlisted: 0 })).toBe(
+    'src/cart.spec.ts:12 adds up\nexpected 3 to be 4\n\nsrc/a.ts Not formatted',
+  );
 });
