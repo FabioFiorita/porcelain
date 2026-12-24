@@ -32,14 +32,15 @@ it.effect('stops waiting for a login shell that never answers', () =>
     const { shell, folder } = yield* shellThat(
       'touch "$(dirname "$0")/started"\nexec sleep 600',
     );
-    const reading = yield* Effect.forkChild(readLoginShellPath(shell));
+    const reading = yield* Effect.forkChild(
+      readLoginShellPath(shell, '/usr/bin:/usr/local/bin'),
+    );
     yield* fs
       .exists(join(folder, 'started'))
       .pipe(Effect.repeat({ until: (started) => started }));
     yield* TestClock.adjust('10 seconds');
-    const path = yield* Fiber.join(reading);
-    expect(path.split(':')).toEqual(
-      expect.arrayContaining(['/opt/homebrew/bin', '/usr/bin']),
+    expect(yield* Fiber.join(reading)).toBe(
+      '/usr/bin:/usr/local/bin:/opt/homebrew/bin',
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

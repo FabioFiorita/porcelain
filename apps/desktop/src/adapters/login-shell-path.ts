@@ -22,6 +22,7 @@ function withUsualFolders(path: string): string {
 
 export const readLoginShellPath = Effect.fn('readLoginShellPath')(function* (
   shell = loginShell(),
+  current = process.env.PATH ?? '',
 ) {
   const output = yield* ChildProcess.make(shell, ['-ilc', SCRIPT], {
     env: PLAIN_START,
@@ -33,7 +34,10 @@ export const readLoginShellPath = Effect.fn('readLoginShellPath')(function* (
     Effect.flatMap((child) =>
       child.stdout.pipe(
         Stream.decodeText(),
-        Stream.scan('', (text, chunk) => text + chunk),
+        Stream.scan(
+          () => '',
+          (text, chunk) => text + chunk,
+        ),
         Stream.takeUntil((text) => text.split(MARK).length > 2),
         Stream.runLast,
       ),
@@ -50,5 +54,5 @@ export const readLoginShellPath = Effect.fn('readLoginShellPath')(function* (
   process.stderr.write(
     'Porcelain: the login shell did not give its PATH; using the usual folders\n',
   );
-  return withUsualFolders(process.env.PATH ?? '');
+  return withUsualFolders(current);
 });
