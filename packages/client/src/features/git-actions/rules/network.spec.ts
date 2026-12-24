@@ -72,10 +72,10 @@ describe('networkInput', () => {
   it('refuses to fetch or pull when no upstream is configured', () => {
     const detached = { ...branch, upstream: undefined };
     expect(() => networkInput('fetch', detached, 'merge')).toThrow(
-      'This branch is not linked to a remote branch yet. Pushing links it.',
+      'This branch is not linked to a remote branch yet. A push usually links it.',
     );
     expect(() => networkInput('pull', detached, 'merge')).toThrow(
-      'This branch is not linked to a remote branch yet. Pushing links it.',
+      'This branch is not linked to a remote branch yet. A push usually links it.',
     );
   });
 

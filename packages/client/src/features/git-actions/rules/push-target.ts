@@ -44,7 +44,7 @@ export function unpushableTarget(branch: PushingBranch): string | null {
   if (target && !hasRemoteName(target.remoteName))
     return 'This branch pushes to a remote that has an address and no name. Push from a terminal.';
   if (target && !target.destinationRef.startsWith('refs/heads/'))
-    return `This branch pushes to ${target.destinationRef}, which is not a branch. Push from a terminal.`;
+    return `This branch pushes to ${target.destinationRef}, which is not a branch. Push from a terminal and say where.`;
   return null;
 }
 

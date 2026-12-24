@@ -119,6 +119,8 @@ export function acknowledgedWalkthroughPhase(
         walkthrough: phase.kind === 'unwritten' ? undefined : phase.run,
         attempt: phase.kind === 'ready' ? phase.attempt : undefined,
         freshness: phase.kind === 'ready' ? phase.freshness : 'unknown',
+        olderVersion:
+          phase.kind === 'unwritten' ? phase.olderVersion : undefined,
       },
       accepted,
     ),

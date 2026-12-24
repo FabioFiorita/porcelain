@@ -268,6 +268,18 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
             (run) => current === undefined || run.branch === current.branch,
           );
       }),
+      findOlderVersion: Effect.fn('WalkthroughStore.findOlderVersion')(
+        function* (
+          worktreeId: string,
+          current: { branch: string | undefined },
+        ) {
+          const rows =
+            yield* sql`SELECT 1 FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND json_extract(payload, '$.run.branch') IS ${current.branch ?? null} AND status = 'ready' AND json_extract(payload, '$.run.state.content.version') IS NOT ${walkthroughVersionSchema.literal} LIMIT 1`.pipe(
+              Effect.orDie,
+            );
+          return rows.length > 0;
+        },
+      ),
       listPending: Effect.fn('WalkthroughStore.listPending')(function* () {
         const rows = yield* sql<{
           payload: string;

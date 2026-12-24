@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import type { ActionFailure, ActionPlatform } from '../dtos/action-failure.ts';
 import type { GitActionIntent } from '../dtos/git-action.ts';
+import type { GitPushPlan } from '../../shared/dtos/push-target.ts';
 import { GitActionRejectedError } from '../../shared/errors/git-action-rejected-error.ts';
 import {
   MATCHED_PUSH_REF,
@@ -10,11 +11,11 @@ import { shortBranchName } from '../../shared/parsers/refs.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
 import { readActionCommand } from './read-action-command.ts';
 
-export const rejectOtherBranch = Effect.fn('Git.rejectOtherBranch')(function* (
+export const checkPushTarget = Effect.fn('Git.checkPushTarget')(function* (
   process: GitProcessRunner,
   intent: Extract<GitActionIntent, { action: 'push' }>,
   branchRef: string | null,
-): Effect.fn.Return<void, ActionFailure, ActionPlatform> {
+): Effect.fn.Return<GitPushPlan, ActionFailure, ActionPlatform> {
   if (!branchRef)
     return yield* new GitActionRejectedError({
       reason: 'CHANGED_SINCE_LOOKED',
@@ -35,7 +36,7 @@ export const rejectOtherBranch = Effect.fn('Git.rejectOtherBranch')(function* (
     target.remoteName === intent.remoteName &&
     target.destinationRef === intent.destinationRef
   )
-    return;
+    return target;
   return yield* new GitActionRejectedError({
     reason: 'CHANGED_SINCE_LOOKED',
     detail: `Porcelain pushes \`${shortBranchName(branchRef)}\` to \`${target.remoteName}/${shortBranchName(target.destinationRef)}\`, not to \`${intent.remoteName}/${shortBranchName(intent.destinationRef)}\`. Reload or update Porcelain, then push again.`,

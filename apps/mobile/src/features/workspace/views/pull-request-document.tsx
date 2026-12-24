@@ -159,6 +159,18 @@ function PullRequestPage({
             pendingReruns={merge.pendingReruns}
           />
         ) : null}
+        {!merge.status && !merge.problem ? (
+          <Box gap={2}>
+            <SectionHeading label="Checks" />
+            <Text
+              variant="secondary"
+              tone="muted"
+              accessibilityLiveRegion="polite"
+            >
+              Reading checks
+            </Text>
+          </Box>
+        ) : null}
         <PullRequestArtifacts target={target} headSha={merge.pull.headSha} />
         <Box gap={2}>
           <SectionHeading

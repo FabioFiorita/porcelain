@@ -8,6 +8,7 @@ import type { GitActionSnapshot } from '../dtos/git-action-snapshot.ts';
 import { GitActionRejectedError } from '../../shared/errors/git-action-rejected-error.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
 import { whatMoved } from '../parsers/what-moved.ts';
+import { checkPushTarget } from './check-push-target.ts';
 import { checkStashCollisions } from './check-stash-collisions.ts';
 import { inspectActionConfig } from './inspect-action-config.ts';
 import { inspectActionRemote } from './inspect-action-remote.ts';
@@ -17,7 +18,6 @@ import { readActionStatus } from './read-action-status.ts';
 import { readOptionalActionOid } from './read-optional-action-oid.ts';
 import { readStashLog } from './read-stash-log.ts';
 import { rejectBusyCheckout } from './reject-busy-checkout.ts';
-import { rejectOtherBranch } from './reject-other-branch.ts';
 
 export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
   function* (
@@ -50,8 +50,10 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
         detail: moved,
       });
 
-    if (intent.action === 'push')
-      yield* rejectOtherBranch(process, intent, branch);
+    const pushPlan =
+      intent.action === 'push'
+        ? yield* checkPushTarget(process, intent, branch)
+        : undefined;
     const remote =
       intent.action === 'fetch' ||
       intent.action === 'pull' ||
@@ -108,7 +110,9 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
     }
     return {
       stashLog,
-      ...(remote ? { remote } : {}),
+      ...(remote
+        ? { remote: { ...remote, acceptedByGit: pushPlan?.acceptedByGit } }
+        : {}),
       preview: {
         headOid,
         branch,

@@ -55,8 +55,8 @@ function Toaster({ children }: { children?: React.ReactNode }) {
         toaster={toast}
         aria-label="Notifications"
         side="bottom"
-        align="end"
-        className="pointer-events-none fixed inset-x-4 bottom-4 m-0 mx-auto block w-auto max-w-sm overflow-visible bg-transparent p-0 outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full [&>ol]:relative"
+        align="start"
+        className="pointer-events-none fixed inset-x-4 bottom-18 m-0 mx-auto block w-auto max-w-sm overflow-visible bg-transparent p-0 outline-none sm:right-auto sm:left-4 sm:mx-0 sm:w-full [&>ol]:relative"
       >
         {(data) => (
           <Toast

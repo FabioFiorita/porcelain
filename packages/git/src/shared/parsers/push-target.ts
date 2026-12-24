@@ -1,4 +1,4 @@
-import type { GitPushTarget } from '../dtos/push-target.ts';
+import type { GitPushPlan } from '../dtos/push-target.ts';
 import { parseConfigList } from './conversion-filters.ts';
 import { shortBranchName } from './refs.ts';
 
@@ -12,15 +12,20 @@ export function pushTarget(
   config: string,
   branchRef: string,
   matchedRef: string,
-): GitPushTarget {
+): GitPushPlan {
   const entries = parseConfigList(config);
   const settings = new Map(entries.map(({ key, value }) => [key, value]));
   const branch = `branch.${shortBranchName(branchRef)}`;
   const upstreamRemote = settings.get(`${branch}.remote`);
+  const merge = settings.get(`${branch}.merge`);
+  const fetchRemote =
+    upstreamRemote && upstreamRemote !== '.'
+      ? upstreamRemote
+      : defaultRemote(entries);
   const remote =
     settings.get(`${branch}.pushremote`) ||
     settings.get('remote.pushdefault') ||
-    (upstreamRemote && upstreamRemote !== '.' ? upstreamRemote : 'origin');
+    fetchRemote;
   const remoteName = isRemoteName(remote) ? remote : 'another remote';
   const refspecs = entries
     .filter(({ key }) => key === `remote.${remote}.push`)
@@ -32,15 +37,36 @@ export function pushTarget(
         namedDestination(refspecs, branchRef) ||
         fullRef(matchedRef) ||
         branchRef,
+      acceptedByGit: true,
     };
-  const asksForUpstream =
-    ['upstream', 'tracking'].includes(settings.get('push.default') ?? '') &&
-    remote === upstreamRemote;
+  const mode = settings.get('push.default') ?? 'simple';
+  const byName = mode === 'current' || mode === 'matching';
+  const followsUpstream =
+    merge !== undefined &&
+    remote === upstreamRemote &&
+    (mode === 'upstream' ||
+      mode === 'tracking' ||
+      (!byName && !merge.startsWith('refs/heads/')));
   return {
     remoteName,
-    destinationRef:
-      (asksForUpstream && settings.get(`${branch}.merge`)) || branchRef,
+    destinationRef: followsUpstream ? merge : branchRef,
+    acceptedByGit:
+      byName ||
+      followsUpstream ||
+      remote !== fetchRemote ||
+      (merge === undefined && isTurnedOn(settings.get('push.autosetupremote'))),
   };
+}
+
+const isTurnedOn = (setting = '') =>
+  ['true', 'yes', 'on', '1'].includes(setting.toLowerCase());
+
+function defaultRemote(entries: ReturnType<typeof parseConfigList>) {
+  const names = new Set(
+    entries.flatMap(({ key }) => /^remote\.(.+)\.url$/u.exec(key)?.[1] ?? []),
+  );
+  const [only = 'origin'] = names;
+  return names.size === 1 ? only : 'origin';
 }
 
 function namedDestination(refspecs: readonly string[], branchRef: string) {

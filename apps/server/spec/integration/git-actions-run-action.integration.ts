@@ -414,18 +414,19 @@ const linkOf = async (session: Session, branch = session.fixture.branch) =>
     )
   ).trim();
 
+const onRemote = (session: Session, remote: string, ...args: string[]) =>
+  execFileSync('git', ['-C', `${session.projectHome}/${remote}.git`, ...args], {
+    encoding: 'utf8',
+  }).trim();
+
 const tipOf = (session: Session, remote: string, branch: string) =>
-  execFileSync(
-    'git',
-    [
-      '-C',
-      `${session.projectHome}/${remote}.git`,
-      'for-each-ref',
-      '--format=%(objectname)',
-      `refs/heads/${branch}`,
-    ],
-    { encoding: 'utf8' },
-  ).trim();
+  onRemote(
+    session,
+    remote,
+    'for-each-ref',
+    '--format=%(objectname)',
+    `refs/heads/${branch}`,
+  );
 
 async function branchFromRemoteMain(session: Session, name: string) {
   await emptyRemote(session, name);
@@ -584,6 +585,45 @@ test('a branch whose name is taken on the remote by other commits is refused, an
     reason: 'NON_FAST_FORWARD',
   });
   expect(await linkOf(session, 'taken')).toBe('origin/main');
+});
+
+test('a remote branch this branch was never pushed to is left where it is, and the link stays', async ({
+  session,
+}) => {
+  await using made = await branchFromRemoteMain(session, 'production');
+  const refused = {
+    state: 'rejected',
+    reason: 'GIT_REJECTED',
+    message:
+      '`origin/production` already exists, and this branch was never pushed to it. If it is the right one, run `git push -u origin production` in a terminal. If not, rename this branch.',
+  };
+  onRemote(session, 'production', 'branch', 'production', 'main');
+  expect(await pushAsShown(session)).toMatchObject(refused);
+  await session.git('remote', 'update');
+  await session.git('branch', '--unset-upstream');
+  expect(await pushAsShown(session)).toMatchObject(refused);
+  expect(tipOf(session, 'production', 'production')).toBe(made.main);
+  expect(await linkOf(session, 'production')).toBe('');
+});
+
+test('a clone that fetches only main links a pushed branch and pushes it again', async ({
+  session,
+}) => {
+  await using _ = await branchFromRemoteMain(session, 'narrow');
+  await session.git(
+    'config',
+    'remote.origin.fetch',
+    '+refs/heads/main:refs/remotes/origin/main',
+  );
+  expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
+  expect((await session.git('config', 'branch.narrow.merge')).trim()).toBe(
+    'refs/heads/narrow',
+  );
+  await commitNote(session, 'Second on narrow');
+  expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
+  expect(tipOf(session, 'narrow', 'narrow')).toBe(
+    (await session.git('rev-parse', 'HEAD')).trim(),
+  );
 });
 
 test('a developer who pushes to a remote of their own keeps following main, and nothing is left to push', async ({

@@ -2,7 +2,7 @@
 
 The first push of a branch links it to its remote copy, so Pull, Fetch and the next push work. The link is left alone when the developer set one, chose another push remote (`remote.pushDefault`, `branch.<name>.pushRemote`) or turned `push.autoSetupRemote` off. A branch that was pushed without a link gets one on its next push, even when there is nothing new. A notice says how many commits went where.
 
-A push goes to a branch of the same name on the remote, never to another one. A branch made with `git switch -c topic origin/main` follows `origin/main`, so its button reads "Push 1 to origin/topic" and its menu "Pull from origin/main" and "Fetch from origin/main"; the push links it to `origin/topic`, and the names go away. If the remote already has that name with other commits, the push is refused with a command to run; Porcelain never forces.
+A push goes to a branch of the same name on the remote, never to another one. A branch made with `git switch -c topic origin/main` follows `origin/main`, so its button reads "Push 1 to origin/topic" and its menu "Pull from origin/main" and "Fetch from origin/main"; the push links it to `origin/topic`, and the names go away. If the remote already has that name and this clone never pushed to it, the push is refused with a command to run, even when it could fast-forward. If it was pushed from here and gained other commits, it is refused too. Porcelain never overwrites a remote branch: it sends the create-only form of `--force-with-lease`, which Git accepts only when the name is free. Settings that make `git push` accept an existing name, such as `push.default=current` or `push.autoSetupRemote`, are followed. A checkout of a pull request that only follows `refs/pull/<n>/head` cannot push.
 
 Git settings that ask for another place win: `push.default` as `upstream` or `tracking`, a push remote (`remote.pushDefault`, `branch.<name>.pushRemote`) or a refspec (`remote.<name>.push`). The button then names that place, at narrow widths too, and the link stays as the developer set it. `push.default=current` also keeps the link. The server refuses a push to a branch of another name that Git was not asked for.
 
@@ -27,7 +27,7 @@ git -C "$REPO" remote add origin git://127.0.0.1:9/remote.git
 
 `git-actions-push.test.tsx` checks that Pull is unavailable, that Push is refused with its reason until Escape, that a lost response offers Check outcome without pushing again, and that a branch made from a remote copy pushes to its own name.
 
-Not in the test: "Push did not run" is still there after about 6 seconds, longer than a toast lasts. Pull's reason reads "This branch is not linked to a remote branch yet. Pushing links it."
+Not in the test: "Push did not run" is still there after about 6 seconds, longer than a toast lasts. Pull's reason reads "This branch is not linked to a remote branch yet. A push usually links it."
 
 ### Observable proof
 

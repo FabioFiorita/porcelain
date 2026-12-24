@@ -16,6 +16,7 @@ export class ReadWalkthroughUseCase extends Context.Service<
         walkthrough: WalkthroughRun | undefined;
         attempt: WalkthroughRun | undefined;
         freshness: WalkthroughFreshness;
+        olderVersion: boolean;
       },
       WorktreeAccessFailure | GitIoFailure
     >;

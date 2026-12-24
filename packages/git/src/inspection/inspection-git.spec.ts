@@ -192,6 +192,29 @@ describe('native checkout inspection', () => {
     expect(await ahead()).toBe(1);
   });
 
+  it('takes the only remote whatever its name, and never swaps a pull request for a branch of its own', async () => {
+    const target = async () =>
+      (
+        await run(
+          Effect.flatMap(session(), (opened) =>
+            readBranchDetails(opened, 'main', null, gitLimits),
+          ),
+        )
+      ).pushTarget;
+    git('remote', 'add', 'github', checkout);
+    expect(await target()).toMatchObject({
+      remoteName: 'github',
+      destinationRef: 'refs/heads/main',
+    });
+    git('config', 'branch.main.remote', 'github');
+    git('config', 'branch.main.pushRemote', 'github');
+    git('config', 'branch.main.merge', 'refs/pull/12/head');
+    expect(await target()).toMatchObject({
+      remoteName: 'github',
+      destinationRef: 'refs/pull/12/head',
+    });
+  });
+
   it('keeps the address of a remote without a name out of the status', async () => {
     git('config', 'branch.main.pushRemote', 'https://token@example.com/a.git');
     const details = await run(

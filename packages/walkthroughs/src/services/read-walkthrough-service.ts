@@ -19,6 +19,7 @@ export class ReadWalkthroughService extends Context.Service<
         walkthrough: WalkthroughRun | undefined;
         attempt: WalkthroughRun | undefined;
         freshness: WalkthroughFreshness;
+        olderVersion: boolean;
       },
       GitIoFailure,
       WorktreeRead
@@ -55,6 +56,11 @@ export class ReadWalkthroughService extends Context.Service<
                   .pipe(Effect.catch(() => Effect.succeed(undefined)));
           return {
             walkthrough,
+            olderVersion:
+              walkthrough === undefined &&
+              (yield* store.findOlderVersion(input.worktreeId, {
+                branch: head.branch,
+              })),
             freshness:
               walkthrough === undefined || identity === undefined
                 ? 'unknown'

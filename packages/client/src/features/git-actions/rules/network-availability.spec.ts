@@ -45,7 +45,9 @@ it('preserves upstream and worktree blockers with default pull settings', () => 
       },
       undefined,
     ),
-  ).toBe('This branch is not linked to a remote branch yet. Pushing links it.');
+  ).toBe(
+    'This branch is not linked to a remote branch yet. A push usually links it.',
+  );
   expect(
     networkActionBlocker(
       'fetch',

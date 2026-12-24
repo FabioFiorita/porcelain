@@ -872,6 +872,16 @@ it('treats a walkthrough saved in an older shape as not written, and keeps it st
     expect(await runtime.runPromise(store.read('worktree'))).toBeUndefined();
     expect(await runtime.runPromise(store.readJob('older'))).toBeUndefined();
     expect(
+      await runtime.runPromise(
+        store.findOlderVersion('worktree', { branch: older.branch }),
+      ),
+    ).toBe(true);
+    expect(
+      await runtime.runPromise(
+        store.findOlderVersion('worktree', { branch: 'another' }),
+      ),
+    ).toBe(false);
+    expect(
       (await runtime.runPromise(store.accept(job('rewritten', 'head')))).id,
     ).toBe('rewritten');
     expect(
