@@ -1,0 +1,29 @@
+diff --git a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
+index b72e709dfdca8f55db49356daa4306a4f4608601..4d83898deee15b23f68abddc3da5ff122602aaf4 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsContainer.kt
+@@ -208,6 +208,10 @@ class TabsContainer internal constructor(
+      * No-op when nothing is dirty or the view is detached.
+      */
+     fun flushPendingUpdates() {
++        if (observerRegistry.isEmitting) {
++            post { flushPendingUpdates() }
++            return
++        }
+         if (invalidationFlags.any() && isAttachedToWindow) {
+             performContainerUpdate()
+         }
+diff --git a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt
+index c995cdc6ed847e450a5001638fafd82ea0a52244..dd1fac5643347c5fa14ba11854b5f52cefc6226e 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/TabsNavigationStateObserverRegistry.kt
+@@ -20,7 +20,8 @@ package com.swmansion.rnscreens.gamma.tabs.container
+  */
+ internal class TabsNavigationStateObserverRegistry {
+     private val observers: MutableList<TabsNavigationStateObserver> = mutableListOf()
+-    private var isEmitting: Boolean = false
++    var isEmitting: Boolean = false
++        private set
+ 
+     /**
+      * Register an observer. Returns `false` if the observer is already registered or
