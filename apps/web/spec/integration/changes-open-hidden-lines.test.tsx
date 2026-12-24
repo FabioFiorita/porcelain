@@ -27,7 +27,7 @@ test('hidden lines open in a diff, stay open through a save, and a comment and a
   await expect.element(text('twenty')).toBeVisible();
   await expect.element(text('line 30')).not.toBeInTheDocument();
 
-  await code.getByText('13 unmodified lines', { exact: true }).last().click();
+  await code.getByText('13 unmodified lines', { exact: true }).first().click();
   await expect.element(text('line 30')).toBeVisible();
 
   await repo.write(
@@ -93,7 +93,7 @@ test('a file that changed since its diff was read never opens with the newer lin
   gate.arm();
   await repo.write(path, `a new first line\n${written({ 20: 'twenty' })}`);
   await gate.requested;
-  await code.getByText('16 unmodified lines', { exact: true }).last().click();
+  await code.getByText('16 unmodified lines', { exact: true }).first().click();
   await expect
     .element(
       app.page.getByText('This file has changed since this diff was read.', {
