@@ -57,6 +57,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [changes.branch-marks](changes.branch-marks.md) — Branch-scoped reviewed marks.
 - [changes.branch-read-more](changes.branch-read-more.md) — Diff pagination and retained content.
 - [changes.diff-recovery](changes.diff-recovery.md) — Changed-worktree recovery during diff loading.
+- [changes.image-versions](changes.image-versions.md) — A changed image before and after.
 - [changes.hidden-lines](changes.hidden-lines.md) — Opening the unmodified lines of a diff.
 - [changes.live-update](changes.live-update.md) — External writes, additions and removals.
 - [changes.many-diffs](changes.many-diffs.md) — Large change lists and complete diff loading.

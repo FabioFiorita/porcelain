@@ -6,7 +6,11 @@ export type ChangeSelection = {
 
 export type ChangeDiffContent =
   | { kind: 'text'; patch: string }
-  | { kind: 'binary' }
+  | {
+      kind: 'binary';
+      oldObjectId?: string | undefined;
+      newObjectId?: string | undefined;
+    }
   | { kind: 'metadata-only'; patch: string }
   | {
       kind: 'omitted';

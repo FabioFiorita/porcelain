@@ -1,4 +1,8 @@
-import { FileReader, ReadFileAssetOptions } from '@porcelain/files/ports';
+import {
+  FileReader,
+  ReadFileAssetOptions,
+  StoredFileReader,
+} from '@porcelain/files/ports';
 import { Effect } from 'effect';
 import { withReadLease } from '@porcelain/effects/worktree';
 import { describe, expect, it } from 'vite-plus/test';
@@ -24,6 +28,11 @@ function serviceWith(files: Record<string, FileRead>, maxBytes = 1024) {
     ReadFileAssetService.pipe(
       Effect.provide(ReadFileAssetService.layer),
       Effect.provideService(FileReader, new InMemoryFileReader({ files })),
+      Effect.provideService(StoredFileReader, {
+        isObject: () => false,
+        read: () => Effect.die('No stored version was asked for'),
+        readText: () => Effect.die('No stored text was asked for'),
+      }),
       Effect.provideService(ReadFileAssetOptions, {
         maxBytes,
         base64ChunkBytes: 0x8000,

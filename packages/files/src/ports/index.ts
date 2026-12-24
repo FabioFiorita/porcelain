@@ -6,7 +6,7 @@ export {
 export {
   FileReader,
   FileWriter,
-  StoredTextReader,
+  StoredFileReader,
   EditFileOptions,
   ReadTextFileOptions,
 } from './file.ts';
