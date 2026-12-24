@@ -341,7 +341,7 @@ function ActionForm({
             onCheckedChange={(checked) => setOption(checked === true)}
           />
           {action === 'stash-create'
-            ? 'Include untracked files'
+            ? 'Include new files'
             : 'Restore staged changes'}
         </label>
       </fieldset>

@@ -1,6 +1,7 @@
 import { walkthroughCodeScopes } from '@porcelain/client/walkthroughs/rules';
 import type { ReviewComparison } from '../../../shared/rules/review-comparison';
 import {
+  comparisonNote,
   counted,
   diffSelection,
   shownChangesText,
@@ -48,11 +49,7 @@ export function changeEntries(snapshot: ReviewSnapshot): ChangeEntry[] {
     file.comparisons.map((change) => ({
       key: `${file.path}\0${change.scope}`,
       path: file.path,
-      details: [
-        change.scope === 'unmerged'
-          ? `conflict: ${change.conflict}`
-          : change.scope,
-      ],
+      details: [comparisonNote(change)],
       scope: change.scope,
       read: worktreeRead(change, file.fingerprint ?? undefined),
     })),

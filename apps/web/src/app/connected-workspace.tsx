@@ -23,6 +23,7 @@ import type { Sheet } from '@/components/ui/sheet';
 import { StateNotice, StateSpinner } from '@/shared/views/state-notice';
 import { Sidebar, SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Kbd } from '@/components/ui/kbd';
 import {
   Tooltip,
@@ -419,9 +420,20 @@ function EmptyWorkspaceContent({
     );
   if (firstRun)
     return (
-      <Button size="sm" onClick={onOpenProject}>
-        Open project
-      </Button>
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>
+            Porcelain helps you understand what your coding agent changed.
+          </EmptyTitle>
+        </EmptyHeader>
+        <p className="max-w-sm text-xs/relaxed text-muted-foreground">
+          Open a project and pick a worktree. Then read its changes, or ask for
+          a Walkthrough that explains them one step at a time.
+        </p>
+        <Button size="sm" onClick={onOpenProject}>
+          Open project
+        </Button>
+      </Empty>
     );
   return notice;
 }

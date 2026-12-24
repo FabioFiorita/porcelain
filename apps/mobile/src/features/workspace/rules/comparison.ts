@@ -14,6 +14,7 @@ import {
   mergeBranchChanges,
   mergeReviewChanges,
   type ReviewStatus,
+  comparisonScope,
 } from '@porcelain/client/changes/rules';
 import {
   branchChangeMarks,
@@ -79,7 +80,7 @@ export function reviewFiles(
           .map((change) =>
             change.scope === 'unmerged'
               ? `Conflict: ${change.conflict}`
-              : change.scope,
+              : comparisonScope(change),
           )
           .join(' · '),
       }))

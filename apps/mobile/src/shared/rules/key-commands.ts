@@ -138,7 +138,7 @@ export const keyBindings = {
     modifiers: ['command', 'shift'],
   },
   documentMode: {
-    title: 'Show Source or Rendered',
+    title: 'Show Source or Preview',
     group: 'document',
     key: 's',
     modifiers: ['command', 'shift'],

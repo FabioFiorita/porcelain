@@ -83,7 +83,7 @@ function FileEditor({
       {renderToolbar?.(controls)}
       {changed && (
         <p className="border-b bg-graph-4/10 px-3.5 py-1.5 text-xs text-graph-4">
-          Saving edits the changes you are reviewing.
+          This file has uncommitted changes. What you save is added to them.
         </p>
       )}
       {state.error !== null && state.error !== undefined && (

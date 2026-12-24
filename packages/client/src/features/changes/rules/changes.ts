@@ -20,6 +20,16 @@ export function changePath(change: Change) {
     : (change.newPath ?? change.oldPath ?? '');
 }
 
+export function comparisonScope(change: Change) {
+  return change.scope === 'untracked' ? 'unstaged' : change.scope;
+}
+
+export function comparisonNote(change: Change) {
+  if (change.scope === 'unmerged') return `conflict: ${change.conflict}`;
+  const kind = change.scope === 'untracked' ? 'added' : change.kind;
+  return `${comparisonScope(change)}, ${kind}`;
+}
+
 export function selectionKey(selection: ChangeSelection) {
   return `${selection.scope}\n${selection.oldPath}\n${selection.newPath}`;
 }

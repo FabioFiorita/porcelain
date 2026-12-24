@@ -11,16 +11,25 @@ export function groupedCommitModels(models: readonly CommitModel[]) {
   return [...groups.entries()];
 }
 
+const FIRST_CHOICES = [
+  /^codex:(?:.*-)?luna(?:-|:|$)/,
+  /^claude:haiku(:|$)/,
+  /^claude:sonnet(:|$)/,
+];
+
 export function resolveCommitModel(
   models: readonly CommitModel[] | undefined,
   preferred: string,
+  writer: string | undefined,
 ): string | undefined {
   const explicit = models?.filter((model) => !model.id.endsWith(':default'));
+  const first = (choices: readonly CommitModel[] | undefined) =>
+    FIRST_CHOICES.flatMap(
+      (choice) => choices?.find((model) => choice.test(model.id)) ?? [],
+    )[0]?.id;
   return (
     explicit?.find((model) => model.id === preferred)?.id ??
-    explicit?.find((model) => /^codex:(?:.*-)?luna(?:-|:|$)/.test(model.id))
-      ?.id ??
-    explicit?.find((model) => /^claude:haiku(:|$)/.test(model.id))?.id ??
-    explicit?.find((model) => /^claude:sonnet(:|$)/.test(model.id))?.id
+    first(explicit?.filter((model) => model.id.startsWith(`${writer}:`))) ??
+    first(explicit)
   );
 }

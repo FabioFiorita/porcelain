@@ -28,7 +28,6 @@ const STATUS_MARKS: Partial<Record<GitStatus, string>> = {
   deleted: 'D',
   modified: 'M',
   renamed: 'R',
-  untracked: 'U',
 };
 
 const STATUS_TONES: Partial<Record<GitStatus, string>> = {
@@ -36,7 +35,6 @@ const STATUS_TONES: Partial<Record<GitStatus, string>> = {
   deleted: 'text-del-fg',
   modified: 'text-brand',
   renamed: 'text-brand',
-  untracked: 'text-add-fg',
 };
 
 const PIN_STATES: Record<PinnedFileEntry['state'], string> = {

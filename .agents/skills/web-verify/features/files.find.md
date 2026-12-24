@@ -29,7 +29,7 @@ Verify navigation to far line 3902 in reader/editor. Only the text GET occurs; z
 
 ## Gotchas
 
-- `Mod+F` opens the find bar only while the file shows as source and is not being edited; on a Markdown file in Reader or an HTML file in Preview it does nothing until you click tab "Source". It works with focus anywhere in the page (it is not ignored in inputs).
+- `Mod+F` opens the find bar only while the file shows as source and is not being edited; on a Markdown or HTML file in Preview it does nothing until you click tab "Source". It works with focus anywhere in the page (it is not ignored in inputs).
 - In the editor, the editor itself must hold focus for `Mod+F` to open its panel (click it first); otherwise nothing opens.
 - Matching is case-insensitive ("needle" matches "NEEDLE"); the count caps at 10,000 and then reads "N of 10000+". An empty result reads "No results".
 - A single click on `long.txt` (untracked, so a change) opens its diff, not the file; use the tree menu's "Open file".

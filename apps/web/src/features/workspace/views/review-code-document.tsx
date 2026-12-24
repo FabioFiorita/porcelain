@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import {
   changeId,
   changePath,
+  comparisonNote,
   selectionKey,
 } from '@porcelain/client/changes/rules';
 import {
@@ -259,7 +260,7 @@ export function ReviewCodeDocument({
               changeId(change),
               item.path,
               text,
-              notes.get(item.path) ?? 'untracked',
+              notes.get(item.path) ?? comparisonNote(change),
             ),
             section: sectionOf(item.path),
             current: writes.discard,
