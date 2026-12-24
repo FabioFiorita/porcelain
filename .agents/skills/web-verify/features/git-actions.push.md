@@ -2,12 +2,16 @@
 
 The first push of a branch links it to its remote copy, so Pull, Fetch and the next push work. The link is left alone when the developer set one, chose another push remote (`remote.pushDefault`, `branch.<name>.pushRemote`) or turned `push.autoSetupRemote` off. A branch that was pushed without a link gets one on its next push, even when there is nothing new. A notice says how many commits went where.
 
+A push goes to a branch of the same name on the remote, never to another one. A branch made with `git switch -c topic origin/main` follows `origin/main`, so its button reads "Push 1 to origin/topic" and its menu "Pull from origin/main" and "Fetch from origin/main"; the push links it to `origin/topic`, and the names go away. If the remote already has that name with other commits, the push is refused with a command to run; Porcelain never forces.
+
+Git settings that ask for another place win: `push.default` as `upstream` or `tracking`, a push remote (`remote.pushDefault`, `branch.<name>.pushRemote`) or a refspec (`remote.<name>.push`). The button then names that place, at narrow widths too, and the link stays as the developer set it. `push.default=current` also keeps the link. The server refuses a push to a branch of another name that Git was not asked for.
+
 Pushing to a remote whose URL Porcelain cannot use is refused with how to change it, in the Git button's box, which keeps the reason until closed instead of a passing toast; Pull stays unavailable and the branch gains no upstream.
 
 ## How to get to it (user POV)
 
 - Git actions → menuitem "Push" (label "Push", description "Send committed changes").
-- The Git button itself (left of Git actions) once the tree is clean and the branch is ahead of its upstream: it reads "Push" and runs the push directly.
+- The Git button itself (left of Git actions) once the tree is clean and the branch is ahead of its upstream: it reads "Push" and how many commits, and runs the push directly.
 
 ## Driving it with browser
 
@@ -21,7 +25,7 @@ Preconditions: [surface baseline](README.md).
 git -C "$REPO" remote add origin git://127.0.0.1:9/remote.git
 ```
 
-`git-actions-push.test.tsx` checks that Pull is unavailable, that Push is refused with its reason until Escape, and that a lost response offers Check outcome without pushing again.
+`git-actions-push.test.tsx` checks that Pull is unavailable, that Push is refused with its reason until Escape, that a lost response offers Check outcome without pushing again, and that a branch made from a remote copy pushes to its own name.
 
 Not in the test: "Push did not run" is still there after about 6 seconds, longer than a toast lasts. Pull's reason reads "This branch is not linked to a remote branch yet. Pushing links it."
 

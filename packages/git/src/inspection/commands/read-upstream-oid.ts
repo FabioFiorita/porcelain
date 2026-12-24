@@ -9,9 +9,15 @@ export const readUpstreamOid = Effect.fn('Git.readUpstreamOid')(function* (
 ) {
   const output = yield* runInspection(
     checkout,
-    ['for-each-ref', '--format=%(objectname)', upstream],
+    [
+      'for-each-ref',
+      '--count=1',
+      '--format=%(objectname) %(refname)',
+      upstream,
+    ],
     limits,
     { maxBytes: limits.inspection.upstreamOidBytes },
   );
-  return output.toString('utf8').trimEnd() || null;
+  const [oid, ref] = output.toString('utf8').trimEnd().split(' ');
+  return oid && ref === upstream ? oid : null;
 });

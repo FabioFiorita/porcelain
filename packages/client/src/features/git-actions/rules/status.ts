@@ -4,6 +4,12 @@ import type {
 } from '@porcelain/contracts/changes';
 import { sharedStashes } from './discarded.ts';
 import type { GitAction } from './git-action.ts';
+import {
+  commitsToPush,
+  networkActionText,
+  pushesToUpstream,
+  unpushableTarget,
+} from './push-target.ts';
 type Status = ReadGitStatusResponse;
 type Change = ReadChangesResponse['changes'][number]['comparisons'][number];
 
@@ -76,6 +82,11 @@ export function branchStatus(status: GitActionStatus): GitBranchStatus | null {
   return status.branch ?? null;
 }
 
+const canPush = (branch: GitBranchStatus) =>
+  commitsToPush(branch) > 0 ||
+  !branch.upstream ||
+  (!pushesToUpstream(branch) && branch.pushTarget?.ahead === undefined);
+
 export const UNLINKED_BRANCH =
   'This branch is not linked to a remote branch yet. Pushing links it.';
 
@@ -136,11 +147,10 @@ export function gitActionBlocker(
       if (!branch) return null;
       if (branch.name === null || branch.name === undefined)
         return 'This worktree is not on a branch. Switch to one to push.';
-      if (branch.behind > 0) return 'Pull the upstream changes before pushing.';
-      return branch.ahead > 0 ||
-        branch.upstream === null ||
-        branch.upstream === undefined
-        ? null
+      if (branch.behind > 0 && pushesToUpstream(branch))
+        return 'Pull the upstream changes before pushing.';
+      return canPush(branch)
+        ? unpushableTarget(branch)
         : 'No local commits to push.';
     case 'pull':
       if (branch?.upstream === null || branch?.upstream === undefined)
@@ -218,7 +228,20 @@ export function suggestedCount(
   const branch = branchStatus(status);
   if (primary.kind !== 'run' || branch === null || branch === undefined)
     return null;
-  return primary.action === 'pull' ? branch.behind : branch.ahead;
+  return primary.action === 'pull' ? branch.behind : commitsToPush(branch);
+}
+
+export function primaryText(
+  primary: PrimaryGitAction,
+  status: GitActionStatus,
+): string {
+  return primary.kind === 'run'
+    ? networkActionText(
+        primary.action,
+        branchStatus(status),
+        suggestedCount(primary, status),
+      )
+    : primary.label;
 }
 
 export function primaryGitAction(status: GitActionStatus): PrimaryGitAction {
@@ -247,13 +270,19 @@ export function primaryGitAction(status: GitActionStatus): PrimaryGitAction {
       label: 'Commit',
       hint: 'This worktree is not on a branch. Switch to one to push.',
     };
-  if (branch.behind > 0)
+  const push = commitsToPush(branch) > 0;
+  if (branch.behind > 0 && !(push && !pushesToUpstream(branch)))
     return {
       kind: 'run',
       action: 'pull',
-      label: 'Pull',
+      label: networkActionText('pull', branch),
     };
-  if (branch.ahead > 0) return { kind: 'run', action: 'push', label: 'Push' };
+  if (push)
+    return {
+      kind: 'run',
+      action: 'push',
+      label: networkActionText('push', branch),
+    };
   if (sharedStashes(branch.stashes).length > 0)
     return { kind: 'stash', label: 'Apply stash' };
   return {

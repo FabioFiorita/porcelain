@@ -52,3 +52,66 @@ it('refuses Pull when the computer’s settings cannot be read before reading Gi
     },
   ]);
 });
+
+it('stops a push whose place was never shown when Git settings send it to another branch, and names it', async () => {
+  const notices: GitNotice[] = [];
+  const branch = {
+    name: 'topic',
+    upstream: 'origin/main',
+    ahead: 1,
+    behind: 0,
+  };
+  const menu: GitMenuControls = {
+    details: {
+      result: AsyncResult.initial(),
+      read: () =>
+        Effect.succeed({
+          environmentId: '44444444-4444-4444-8444-444444444444',
+          worktreeId: '0123456789abcdef0123456789abcdef',
+          statusToken: 'a'.repeat(64),
+          consistency: 'best-effort',
+          headOid: undefined,
+          inProgress: undefined,
+          mergeHeadOid: undefined,
+          headCommit: undefined,
+          changes: [],
+          branch: {
+            ...branch,
+            remoteName: 'origin',
+            sourceRef: 'refs/heads/main',
+            upstreamOid: undefined,
+            pushTarget: {
+              remoteName: 'origin',
+              destinationRef: 'refs/heads/main',
+              ahead: undefined,
+            },
+            stashes: [],
+            discarded: [],
+          },
+        }),
+    },
+    enableDetails: () => undefined,
+    pull: { kind: 'ready', strategy: 'merge' },
+    notify: (notice) => notices.push(notice),
+    onProgress: () => undefined,
+    onResult: (notice) => notices.push(notice),
+  };
+
+  await Effect.runPromise(
+    runNetworkAction(
+      menu,
+      { run: () => Effect.die(new Error('Push must not run')) },
+      'push',
+      branch,
+    ),
+  );
+
+  expect(notices).toEqual([
+    {
+      title: 'Push did not run',
+      description:
+        'Your Git settings push this branch to `origin/main`. Push again if that is where it should go.',
+      type: 'error',
+    },
+  ]);
+});

@@ -12,6 +12,7 @@ import type { GitScope } from '../rules/git-action.ts';
 import { gitErrorMessage, type GitNotice } from '../rules/feedback.ts';
 import { networkTitle, type NetworkAction } from '../rules/network.ts';
 import { networkActionBlocker } from '../rules/network-availability.ts';
+import { networkActionText } from '../rules/push-target.ts';
 import {
   networkMenuAttemptNotice,
   networkMenuFeedback,
@@ -43,7 +44,7 @@ export type NetworkMenuActivity = {
 export type NetworkMenu = NetworkMenuActivity & {
   actions: Record<
     NetworkAction,
-    { blocker: string | undefined; pending: boolean }
+    { label: string; blocker: string | undefined; pending: boolean }
   >;
   statusFailed: boolean;
 };
@@ -83,7 +84,11 @@ export const networkMenu = Atom.family((selection: Selection) =>
     const settings = get(readReviewGitSettingsView(connection));
     const looked = Option.getOrUndefined(AsyncResult.value(status));
     const pullBlock = reviewGitSettingsBlock(settings);
-    const state = (action: NetworkAction) => {
+    const state = (action: NetworkAction) => ({
+      label: networkActionText(action, looked?.branch),
+      ...availability(action),
+    });
+    const availability = (action: NetworkAction) => {
       const pending =
         !looked ||
         !AsyncResult.isSuccess(

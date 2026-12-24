@@ -60,6 +60,7 @@ import type {
 } from '@porcelain/client/git-actions/rules';
 import {
   gitActionGroups,
+  gitActionLabel,
   gitActions,
 } from '@porcelain/client/git-actions/rules';
 import {
@@ -75,9 +76,9 @@ import {
   discardedItems,
   discardedLabel,
   primaryGitAction,
+  primaryText,
   shownBranch,
   statusFromChanges,
-  suggestedCount,
 } from '@porcelain/client/git-actions/rules';
 import { GitActionIcon } from './git-action-icon';
 import { GitActionInspection } from './git-action-inspection';
@@ -108,11 +109,8 @@ export function GitButton({
   });
   const [detailsEnabled, setDetailsEnabled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const settled =
-    overview !== null &&
-    overview !== undefined &&
-    primaryGitAction(statusFromChanges(overview)).kind === 'hint';
-  const detailsLive = detailsEnabled || settled;
+  const listed = overview && primaryGitAction(statusFromChanges(overview)).kind;
+  const detailsLive = detailsEnabled || listed === 'hint' || listed === 'run';
   const details = useGitStatus(scope, connection, detailsLive);
   const detailedStatus = Option.getOrUndefined(
     AsyncResult.value(details.result),
@@ -196,8 +194,11 @@ export function GitButton({
   const primaryTip =
     writeBlock ??
     (primaryBlocked && pullBlock ? pullBlock : primaryTooltip(primary, status));
-  const count = suggestedCount(primary, status);
+  const text = primaryText(primary, status);
+  const named =
+    primary.kind === 'run' && primary.label !== gitActionLabel(primary.action);
   const branch = branchStatus(status);
+  const tipRepeatsText = !network.running && !writeBlock && !primaryBlocked;
   const discarded = discardedItems(branch);
   const running = network.running;
   const result = network.result?.type === 'error' ? network.result : null;
@@ -223,7 +224,7 @@ export function GitButton({
   return (
     <>
       <ButtonGroup aria-label="Git controls" className="shrink-0">
-        <Tooltip>
+        <Tooltip disabled={named && tipRepeatsText}>
           <Popover open={progressShown} onOpenChange={setShown}>
             <TooltipTrigger
               render={
@@ -263,19 +264,25 @@ export function GitButton({
               <PendingContent pending={Boolean(running)}>
                 <GitActionIcon
                   action={primaryIcon(primary)}
-                  className="size-3.5"
+                  className={cn(
+                    'size-3.5',
+                    named && 'hidden @min-lg/pane:block',
+                  )}
                 />
               </PendingContent>
               <span
                 ref={measureLabel}
                 aria-hidden="true"
-                className="hidden @min-lg/pane:inline"
+                className={cn(
+                  named ? 'flex max-w-34 @min-lg/pane:max-w-64' : 'hidden',
+                  '@min-lg/pane:inline-flex',
+                )}
               >
-                {running ? `${networkLabel(running.action)}…` : primary.label}
-                {!running &&
-                  count !== null &&
-                  count !== undefined &&
-                  ` ${count}`}
+                {running ? (
+                  `${networkLabel(running.action)}…`
+                ) : (
+                  <TruncatedText text={text} cut={{ keep: text.slice(-12) }} />
+                )}
               </span>
             </TooltipTrigger>
             <PopoverContent align="end" className="w-80">
@@ -422,7 +429,9 @@ export function GitButton({
                         >
                           <GitActionIcon action={candidate.id} />
                           <span className="flex min-w-0 flex-col">
-                            <TruncatedText text={candidate.label} />
+                            <TruncatedText
+                              text={shared?.label ?? candidate.label}
+                            />
                             {(recoveringStash || blocker) && (
                               <span className="text-xs whitespace-normal text-muted-foreground">
                                 {recoveringStash

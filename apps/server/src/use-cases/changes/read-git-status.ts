@@ -55,6 +55,9 @@ export class ReadGitStatusUseCase extends Context.Service<
                       remoteName: details.remoteName,
                       sourceRef: details.sourceRef,
                       upstreamOid: details.upstreamOid,
+                      ...(details.pushTarget && {
+                        pushTarget: details.pushTarget,
+                      }),
                       stashes: details.stashes,
                       discarded: details.discarded,
                     },
