@@ -339,7 +339,12 @@ export function ReviewCodeDocument({
     entries.length === 0 &&
     (diffs.pending || untracked.pending)
   )
-    return <PendingFiles paths={items.map((item) => item.path)} />;
+    return (
+      <>
+        {toolbar?.(null)}
+        <PendingFiles paths={items.map((item) => item.path)} />
+      </>
+    );
   return (
     <CodeDocument
       comments
@@ -364,6 +369,7 @@ export function ReviewCodeDocument({
       entries={entries}
       listed={listed}
       waiting={waiting.map((entry) => entry.path)}
+      reading={diffs.pending || untracked.pending}
       paths={items.map((item) => item.path)}
       column={column}
       folded={folded}

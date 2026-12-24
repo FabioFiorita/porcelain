@@ -3,6 +3,7 @@ import type { ReviewCode as ReviewCodeFiles } from '@porcelain/client/walkthroug
 import {
   BranchDocument,
   FoldButton,
+  PendingFiles,
   PlainChangesDocument,
   type ComparedBranch,
   type DocumentHeading,
@@ -21,6 +22,7 @@ export function ReviewCode({
   label,
   branch,
   eager,
+  reading = false,
 }: {
   document: DocumentProps;
   entry: string;
@@ -28,12 +30,14 @@ export function ReviewCode({
   label: string;
   branch: ComparedBranch | undefined;
   eager: boolean;
+  reading?: boolean;
 }) {
   const [shown, setShown] = useState(DIFF_WINDOW_FILES);
   const [near, setNear] = useState(eager);
   const [folded, setFolded] = useState<readonly CodeScope[]>([]);
   if (eager && !near) setNear(true);
   const committed = branch ? code.branch : [];
+  if (reading) return <PendingFiles paths={code.worktree} />;
   if (committed.length === 0 && code.worktree.length === 0) return null;
   if (!near)
     return (

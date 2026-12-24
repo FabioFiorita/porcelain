@@ -258,6 +258,7 @@ type Code = {
   sections: ReturnType<typeof reviewCodeSections>;
   branch: ComparedBranch | undefined;
   settled: boolean;
+  reading: boolean;
 };
 
 const hasCode = (code: ReviewCodeFiles, branch: ComparedBranch | undefined) =>
@@ -286,6 +287,7 @@ function useReviewCode(
     sections,
     branch,
     settled: branch !== undefined,
+    reading: AsyncResult.isInitial(result),
   };
 }
 
@@ -337,6 +339,7 @@ export function ReviewDocument(props: DocumentProps) {
       entry="review:all"
       code={code.sections.outside}
       branch={code.branch}
+      reading={code.reading}
       eager
       label="Every changed file"
     />

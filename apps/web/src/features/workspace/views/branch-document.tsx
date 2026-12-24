@@ -381,7 +381,23 @@ function BranchDiffs({
     entries.length === 0 &&
     diffs.pending
   )
-    return <PendingFiles paths={reached.map((file) => file.path)} />;
+    return (
+      <>
+        {heading && (
+          <DocumentToolbar
+            inline
+            title={heading.title}
+            titleLabel={heading.titleLabel}
+            embedded={heading.embedded}
+            leading={heading.leading}
+            subtitle={counted(items.length, 'file')}
+          >
+            {heading.after}
+          </DocumentToolbar>
+        )}
+        <PendingFiles paths={reached.map((file) => file.path)} />
+      </>
+    );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -408,6 +424,7 @@ function BranchDiffs({
           ) : undefined
         }
         entries={entries}
+        reading={diffs.pending}
         waiting={
           diffs.pending
             ? reached.flatMap((file) => (patchOf(file) ? [] : [file.path]))

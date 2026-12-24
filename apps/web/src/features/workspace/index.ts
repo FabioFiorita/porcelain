@@ -45,6 +45,7 @@ export { CODE_GUTTERS } from './rules/code-gutters';
 export { ReviewPending } from './views/document-pending';
 export { WorkspaceFramePending } from './views/workspace-frame-pending';
 export { ChangeCounts } from './views/change-counts';
+export { PendingFiles } from './views/pending-files';
 export { FoldButton } from './views/fold-button';
 
 export {

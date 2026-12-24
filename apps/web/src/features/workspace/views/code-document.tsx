@@ -40,6 +40,7 @@ import { fileChangeBars } from '../adapters/file-changes';
 import { revealFileMatch } from '../adapters/reveal-file-match';
 import { CODE_GUTTERS } from '../rules/code-gutters';
 import { PendingFiles } from './pending-files';
+import { Spinner } from '@/components/ui/spinner';
 import type { FileFindMatch } from '../rules/find-in-text';
 
 import {
@@ -101,6 +102,7 @@ type Props = {
   entries: readonly CodeEntry[];
   listed?: readonly ListedComparison[];
   waiting?: readonly string[] | undefined;
+  reading?: boolean;
   paths?: readonly string[];
   scope: ReviewScope;
   context: ConnectionContext;
@@ -187,6 +189,7 @@ function CodeSurface({
   entries,
   listed: givenListed,
   waiting = [],
+  reading = false,
   paths,
   scope,
   context: gitContext,
@@ -620,7 +623,11 @@ function CodeSurface({
   const whitespaceControl =
     expandable && column && !folded ? (
       <Button size="sm" variant="ghost" onClick={toggleWhitespace}>
-        <PilcrowIcon aria-hidden="true" data-icon="inline-start" />
+        {reading ? (
+          <Spinner aria-hidden="true" data-icon="inline-start" />
+        ) : (
+          <PilcrowIcon aria-hidden="true" data-icon="inline-start" />
+        )}
         {whitespaceLabel}
       </Button>
     ) : null;

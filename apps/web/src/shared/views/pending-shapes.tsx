@@ -66,6 +66,32 @@ export function PendingCommitRows({ count }: { count: number }) {
   ));
 }
 
+export function PendingPullRows({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, index) => (
+    <div key={index} className="flex h-12 items-start gap-2 px-2 pt-2">
+      <Skeleton className="size-3.5" />
+      <span className="flex flex-col gap-2.5 pt-0.5">
+        <Skeleton
+          className="h-2.5"
+          style={{ width: (NAMES[index % NAMES.length] ?? 0) + 140 }}
+        />
+        <Skeleton
+          style={{ width: (NAMES[(index + 3) % NAMES.length] ?? 0) + 60 }}
+        />
+      </span>
+    </div>
+  ));
+}
+
+export function PendingLine({ width }: { width: number }) {
+  return (
+    <div className="flex h-7 items-center gap-2">
+      <Skeleton className="size-3.5 rounded-full" />
+      <Skeleton style={{ width }} />
+    </div>
+  );
+}
+
 export function PendingCodeLines({ count }: { count: number }) {
   return Array.from({ length: count }, (_, index) => {
     const [indent, width] = LINES[index % LINES.length] ?? [0, 0];

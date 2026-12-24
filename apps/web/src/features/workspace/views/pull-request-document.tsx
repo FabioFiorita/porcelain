@@ -51,6 +51,7 @@ import {
 } from './pull-request-checks';
 import { githubProse, PullRequestArtifacts } from './pull-request-artifacts';
 import { PullRequestPending } from './document-pending';
+import { PendingLine, PendingShape } from '@/shared/views/pending-shapes';
 import { PullRequestDecision } from './pull-request-decision';
 import { PullRequestComposer } from './pull-request-composer';
 import { readWalkthroughMergeReview } from '@porcelain/client/walkthroughs';
@@ -810,6 +811,7 @@ function PullRequestLive({
         context={context}
         projectId={projectId}
         blockers={blockers}
+        reading={!status && !problem}
         walkthrough={
           standing.walkthroughHead && onOpen
             ? {
@@ -871,9 +873,10 @@ function PullRequestLive({
               stale={false}
             />
           ) : (
-            <p role="status" className="pt-3 text-ui text-muted-foreground">
-              Reading checks
-            </p>
+            <PendingShape label="Reading checks" className="pt-1">
+              <PendingLine width={92} />
+              <PendingLine width={64} />
+            </PendingShape>
           )}
         </section>
       )}

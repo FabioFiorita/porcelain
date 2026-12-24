@@ -13,6 +13,7 @@ import {
   type PostedReview,
 } from '@porcelain/client/comments/rules';
 import { Button } from '@/components/ui/button';
+import { PendingButton } from '@/shared/views/pending-button';
 import {
   Dialog,
   DialogContent,
