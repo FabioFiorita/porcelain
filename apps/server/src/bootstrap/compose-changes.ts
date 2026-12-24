@@ -14,17 +14,12 @@ import { changesRoutes } from '../http/routes/changes/changes-api.ts';
 import { WorktreeAccess } from '../runtime/worktree-access.ts';
 import {
   CheckCommitService,
-  ListBranchBasesService,
   ReadBranchDiffsService,
   CheckDiffSelectionService,
   ConfirmDiffObservationService,
-  ListCommitsService,
-  ListFileCommitsService,
-  ReadBranchDetailsService,
   ReadCommitDiffsService,
   ReadCommitFilesService,
   ReadBranchChangesService,
-  ReadWorktreeStatusService,
   ReadChangeFingerprintsService,
   ReadChangeDiffsService,
 } from '@porcelain/changes/services';
@@ -57,12 +52,7 @@ export function composeChanges(
   const { lanes, laneKeys } = context;
   const { shared } = dependencies;
   const { checkWorktree } = dependencies;
-  const {
-    readEnvironment,
-    readWorktreeStatus,
-    readChangeFingerprints,
-    readChangeDiffs,
-  } = shared;
+  const { readEnvironment, readChangeFingerprints, readChangeDiffs } = shared;
   const { branchRangeReader } = shared;
   const ports = Layer.mergeAll(
     Layer.succeed(CheckWorktreeUseCasePort, checkWorktree),
@@ -77,7 +67,6 @@ export function composeChanges(
     ),
     Layer.succeed(ReadBranchChangesService, shared.readBranchChanges),
     Layer.succeed(BranchRangeReader, branchRangeReader),
-    Layer.succeed(ReadWorktreeStatusService, readWorktreeStatus),
     Layer.succeed(ReadChangeFingerprintsService, readChangeFingerprints),
     Layer.succeed(ReadEnvironmentService, readEnvironment),
     Layer.succeed(ReadChangeDiffsService, readChangeDiffs),
@@ -100,16 +89,12 @@ export function composeChanges(
   );
   const services = Layer.mergeAll(
     WorktreeAccess.layer,
-    ReadBranchDetailsService.layer,
-    ListCommitsService.layer,
     ReadCommitFilesService.layer,
     CheckCommitService.layer,
     ReadCommitDiffsService.layer,
     ReadBranchDiffsService.layer,
-    ListBranchBasesService.layer,
     CheckDiffSelectionService.layer,
     ConfirmDiffObservationService.layer,
-    ListFileCommitsService.layer,
   ).pipe(Layer.provideMerge(ports));
   const operations = Layer.mergeAll(
     ReadBranchChangesUseCase.layer,

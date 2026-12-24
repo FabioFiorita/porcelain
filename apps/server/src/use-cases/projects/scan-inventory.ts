@@ -1,9 +1,9 @@
+import { InventoryStore } from '@porcelain/projects/ports';
 import { Effect, Context, Layer } from 'effect';
 import { type ProjectNotFoundError } from '@porcelain/projects/errors';
 import {
   ListKnownWorktreesService,
   ListProjectWorktreesService,
-  ListRegisteredProjectsService,
   RecordWorktreeCatalogService,
   RecordWorktreePresenceService,
   UpdateProjectAvailabilityService,
@@ -20,8 +20,7 @@ export class ScanInventoryUseCase extends Context.Service<
   static readonly layer = Layer.effect(
     ScanInventoryUseCase,
     Effect.gen(function* () {
-      const listRegisteredProjectsCapability =
-        yield* ListRegisteredProjectsService;
+      const inventoryStore = yield* InventoryStore;
       const listKnownWorktreesCapability = yield* ListKnownWorktreesService;
       const listProjectWorktreesCapability = yield* ListProjectWorktreesService;
       const updateProjectAvailabilityCapability =
@@ -42,8 +41,7 @@ export class ScanInventoryUseCase extends Context.Service<
               'write',
               () =>
                 Effect.gen(function* () {
-                  const inventory =
-                    yield* listRegisteredProjectsCapability.execute();
+                  const inventory = yield* inventoryStore.read();
                   const { listings: before } =
                     yield* listKnownWorktreesCapability.execute(inventory);
                   const listings = yield* Effect.forEach(
@@ -66,8 +64,7 @@ export class ScanInventoryUseCase extends Context.Service<
                         projects: inventory.projects,
                         listings,
                       });
-                      const refreshed =
-                        yield* listRegisteredProjectsCapability.execute();
+                      const refreshed = yield* inventoryStore.read();
                       const { listings: after } =
                         yield* listKnownWorktreesCapability.execute(refreshed);
                       return knownWorktreesChanged(before, after);

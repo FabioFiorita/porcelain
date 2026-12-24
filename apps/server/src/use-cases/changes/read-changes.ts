@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { readWorktreeFingerprints } from '../../runtime/read-worktree-fingerprints.ts';
 import { type MissingEnvironmentIdentityError } from '@porcelain/access/errors';
 import { Context, Effect, Layer } from 'effect';
@@ -5,10 +6,7 @@ import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { type WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 import { type GitIoFailure } from '@porcelain/git/errors';
 import { ReadEnvironmentService } from '@porcelain/access/services';
-import {
-  ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
-} from '@porcelain/changes/services';
+import { ReadChangeFingerprintsService } from '@porcelain/changes/services';
 import { type ReadChangesResponse } from '@porcelain/contracts/changes';
 import { type WorktreeParams } from '@porcelain/contracts/shared';
 
@@ -27,7 +25,7 @@ export class ReadChangesUseCase extends Context.Service<
     ReadChangesUseCase,
     Effect.gen(function* () {
       const accessCapability = yield* WorktreeAccess;
-      const readWorktreeStatusCapability = yield* ReadWorktreeStatusService;
+      const statusReader = yield* ChangeStatusReader;
       const readChangeFingerprintsCapability =
         yield* ReadChangeFingerprintsService;
       const readEnvironmentCapability = yield* ReadEnvironmentService;
@@ -44,7 +42,7 @@ export class ReadChangesUseCase extends Context.Service<
             return accessCapability.read(worktreeId, () =>
               Effect.gen(function* () {
                 const { status, changes } = yield* readWorktreeFingerprints(
-                  readWorktreeStatusCapability,
+                  statusReader,
                   readChangeFingerprintsCapability,
                   worktreeId,
                   'listing',

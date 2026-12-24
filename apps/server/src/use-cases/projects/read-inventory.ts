@@ -1,4 +1,5 @@
-import { ReadProjectWalkthroughsService } from '@porcelain/walkthroughs/services';
+import { WalkthroughInventoryReader } from '@porcelain/walkthroughs/ports';
+import { InventoryStore } from '@porcelain/projects/ports';
 import { type MissingEnvironmentIdentityError } from '@porcelain/access/errors';
 import { Cache, Context, Effect, Exit, Layer } from 'effect';
 import {
@@ -8,7 +9,6 @@ import {
 import { type ReadInventoryResponse } from '@porcelain/contracts/projects';
 import {
   ListKnownWorktreesService,
-  ListRegisteredProjectsService,
   ReadRepositoryOriginService,
 } from '@porcelain/projects/services';
 import {
@@ -30,9 +30,8 @@ export class ReadInventoryUseCase extends Context.Service<
   static readonly layer = Layer.effect(
     ReadInventoryUseCase,
     Effect.gen(function* () {
-      const walkthroughs = yield* ReadProjectWalkthroughsService;
-      const listRegisteredProjectsCapability =
-        yield* ListRegisteredProjectsService;
+      const walkthroughs = yield* WalkthroughInventoryReader;
+      const inventoryStore = yield* InventoryStore;
       const listKnownWorktreesCapability = yield* ListKnownWorktreesService;
       const readEnvironmentCapability = yield* ReadEnvironmentService;
       const readEnvironmentLabelCapability = yield* ReadEnvironmentLabelService;
@@ -65,8 +64,7 @@ export class ReadInventoryUseCase extends Context.Service<
               'read',
               () =>
                 Effect.gen(function* () {
-                  const inventory =
-                    yield* listRegisteredProjectsCapability.execute();
+                  const inventory = yield* inventoryStore.read();
                   return {
                     inventory,
                     listings: (yield* listKnownWorktreesCapability.execute(
@@ -97,7 +95,7 @@ export class ReadInventoryUseCase extends Context.Service<
             );
             const projects = yield* Effect.forEach(report.projects, (project) =>
               Effect.gen(function* () {
-                const metadata = yield* walkthroughs.execute({
+                const metadata = yield* walkthroughs.readProject({
                   projectId: project.id,
                   worktrees: project.worktrees,
                 });

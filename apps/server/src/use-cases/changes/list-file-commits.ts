@@ -1,8 +1,8 @@
+import { CommitHistoryReader } from '@porcelain/changes/ports';
 import { Effect, Context, Layer } from 'effect';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { type WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 import { type GitIoFailure } from '@porcelain/git/errors';
-import { ListFileCommitsService } from '@porcelain/changes/services';
 import {
   type ListFileCommitsQuery,
   type ListFileCommitsResponse,
@@ -24,7 +24,7 @@ export class ListFileCommitsUseCase extends Context.Service<
     ListFileCommitsUseCase,
     Effect.gen(function* () {
       const accessCapability = yield* WorktreeAccess;
-      const listFileCommitsCapability = yield* ListFileCommitsService;
+      const history = yield* CommitHistoryReader;
 
       return {
         execute: Effect.fn('ListFileCommitsUseCase.execute')(function* (
@@ -37,7 +37,7 @@ export class ListFileCommitsUseCase extends Context.Service<
             const { worktreeId, path, limit, after } = input;
             return accessCapability.read(worktreeId, () =>
               Effect.gen(function* () {
-                const listed = yield* listFileCommitsCapability.execute({
+                const listed = yield* history.listFileCommits({
                   worktreeId,
                   path,
                   limit,

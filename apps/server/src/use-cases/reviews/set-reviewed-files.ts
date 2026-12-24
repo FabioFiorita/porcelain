@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { readWorktreeFingerprints } from '../../runtime/read-worktree-fingerprints.ts';
 import { type GitIoFailure } from '@porcelain/git/errors';
 import {
@@ -12,7 +13,6 @@ import { type WorktreeAccessFailure } from '../../ports/worktree-access-failure.
 import {
   ReadBranchChangesService,
   ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
 } from '@porcelain/changes/services';
 import {
   type ReviewedFileConflictPolicy,
@@ -46,7 +46,7 @@ export class SetReviewedFilesUseCase extends Context.Service<
     SetReviewedFilesUseCase,
     Effect.gen(function* () {
       const accessCapability = yield* WorktreeAccess;
-      const readWorktreeStatusCapability = yield* ReadWorktreeStatusService;
+      const statusReader = yield* ChangeStatusReader;
       const readChangeFingerprintsCapability =
         yield* ReadChangeFingerprintsService;
       const readBranchChangesCapability = yield* ReadBranchChangesService;
@@ -55,7 +55,7 @@ export class SetReviewedFilesUseCase extends Context.Service<
       function operationWorktreeChanges(worktreeId: string) {
         return Effect.gen(function* () {
           const { changes } = yield* readWorktreeFingerprints(
-            readWorktreeStatusCapability,
+            statusReader,
             readChangeFingerprintsCapability,
             worktreeId,
             'review',

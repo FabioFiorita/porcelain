@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { GenerateCommitDraftUseCaseOptions } from '../../ports/generate-commit-draft-use-case-options.ts';
 
 import { ReadCommitProfileModelsService } from '@porcelain/walkthroughs/services';
@@ -5,7 +6,6 @@ import { Effect, Context, Layer } from 'effect';
 import {
   ConfirmDiffObservationService,
   ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
 } from '@porcelain/changes/services';
 import {
   type GenerateCommitDraftRequest,
@@ -48,7 +48,7 @@ export class GenerateCommitDraftUseCase extends Context.Service<
     GenerateCommitDraftUseCase,
     Effect.gen(function* () {
       const accessCapability = yield* WorktreeAccess;
-      const readWorktreeStatusCapability = yield* ReadWorktreeStatusService;
+      const statusReader = yield* ChangeStatusReader;
       const readChangeFingerprintsCapability =
         yield* ReadChangeFingerprintsService;
       const confirmDiffObservationCapability =
@@ -87,7 +87,7 @@ export class GenerateCommitDraftUseCase extends Context.Service<
             worktreeId,
             (worktree) =>
               Effect.gen(function* () {
-                const status = yield* readWorktreeStatusCapability.execute({
+                const status = yield* statusReader.readStatus({
                   worktreeId,
                 });
                 const fingerprints =

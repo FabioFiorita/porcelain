@@ -23,6 +23,7 @@ const domainSource = new RegExp(
 const domainModule = new RegExp(
   `^@porcelain/(?:${domainPackage}/(?:services|models)|kernel/models)$`,
 );
+const domainPorts = new RegExp(`^@porcelain/${domainPackage}/ports$`);
 const useCaseSource = /\/apps\/server\/src\/use-cases\//;
 const useCaseValueModule = new RegExp(
   `^@porcelain/(?:${domainPackage}|kernel)/(?:rules|errors)$`,
@@ -3469,13 +3470,14 @@ export default {
             if (
               typeof source === 'string' &&
               (useCaseValueModule.test(source) ||
+                domainPorts.test(source) ||
                 (source === '@porcelain/git/errors' && typeOnlyImport(node)))
             )
               return;
             context.report({
               node,
               message:
-                'Use cases import only @porcelain/<domain>/services, @porcelain/<domain>/models, @porcelain/kernel/models, @porcelain/contracts/<domain> as types, @porcelain/<domain or kernel>/{rules,errors}, ../../runtime/<file> and ../../ports/<file>, because orchestration must use public domain boundaries and validated contracts.',
+                'Use cases import only @porcelain/<domain>/{services,ports}, @porcelain/<domain>/models, @porcelain/kernel/models, @porcelain/contracts/<domain> as types, @porcelain/<domain or kernel>/{rules,errors}, ../../runtime/<file> and ../../ports/<file>, because orchestration must use public domain boundaries and validated contracts.',
             });
           },
           ExportNamedDeclaration(node) {

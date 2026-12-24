@@ -1,3 +1,4 @@
+import { CommitModelReader } from '@porcelain/git-actions/ports';
 import { ListCommitModelsUseCaseOptions } from '../../ports/list-commit-models-use-case-options.ts';
 import { ReadCommitProfileModelsService } from '@porcelain/walkthroughs/services';
 import { Effect, Context, Layer } from 'effect';
@@ -5,7 +6,6 @@ import {
   type ListCommitModelsQuery,
   type ListCommitModelsResponse,
 } from '@porcelain/contracts/git-actions';
-import { ListCommitModelsService } from '@porcelain/git-actions/services';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
 
@@ -20,7 +20,7 @@ export class ListCommitModelsUseCase extends Context.Service<
   static readonly layer = Layer.effect(
     ListCommitModelsUseCase,
     Effect.gen(function* () {
-      const listCommitModelsCapability = yield* ListCommitModelsService;
+      const commitModels = yield* CommitModelReader;
       const keys = yield* LaneKeys;
       const writers = yield* ReadCommitProfileModelsService;
       const lanesCapability = yield* Lanes;
@@ -39,7 +39,7 @@ export class ListCommitModelsUseCase extends Context.Service<
             if (profileModels !== undefined) return profileModels;
           }
           return yield* lanesCapability.unqueued(
-            () => listCommitModelsCapability.execute(),
+            () => commitModels.list(),
             optionsCapability,
           );
         }),

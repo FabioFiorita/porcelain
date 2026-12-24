@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { type MissingEnvironmentIdentityError } from '@porcelain/access/errors';
 import { Context, Effect, Layer } from 'effect';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
@@ -14,7 +15,6 @@ import {
   ConfirmDiffObservationService,
   ReadChangeDiffsService,
   ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
 } from '@porcelain/changes/services';
 import {
   type ReadChangeDiffsRequest,
@@ -42,7 +42,7 @@ export class ReadChangeDiffsUseCase extends Context.Service<
     ReadChangeDiffsUseCase,
     Effect.gen(function* () {
       const accessCapability = yield* WorktreeAccess;
-      const readWorktreeStatusCapability = yield* ReadWorktreeStatusService;
+      const statusReader = yield* ChangeStatusReader;
       const readChangeFingerprintsCapability =
         yield* ReadChangeFingerprintsService;
       const checkDiffSelectionCapability = yield* CheckDiffSelectionService;
@@ -73,7 +73,7 @@ export class ReadChangeDiffsUseCase extends Context.Service<
             } = input;
             return accessCapability.read(worktreeId, () =>
               Effect.gen(function* () {
-                const before = yield* readWorktreeStatusCapability.execute({
+                const before = yield* statusReader.readStatus({
                   worktreeId,
                 });
                 const selected = yield* checkDiffSelectionCapability.execute({
@@ -95,7 +95,7 @@ export class ReadChangeDiffsUseCase extends Context.Service<
                   previousStamp: undefined,
                 });
                 const confirmUnchanged = Effect.gen(function* () {
-                  const after = yield* readWorktreeStatusCapability.execute({
+                  const after = yield* statusReader.readStatus({
                     worktreeId,
                   });
                   const reobserved =

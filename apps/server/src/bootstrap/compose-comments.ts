@@ -1,6 +1,6 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Clock, Context, Effect, Layer } from 'effect';
 import { IdSource } from '@porcelain/kernel/ports';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
 import { DraftCommentStore } from '@porcelain/reviews/ports';
 import {
@@ -64,7 +64,7 @@ export function composeComments(
     Layer.succeed(LaneKeys, context.laneKeys),
     Layer.succeed(CheckWorktreeUseCasePort, dependencies.checkWorktree),
     Layer.succeed(WorktreeConsistencyProbe, shared.confirmWorktree),
-    Layer.succeed(ReadWorktreeStatusService, shared.readWorktreeStatus),
+    Layer.succeed(ChangeStatusReader, shared.changeStatusReader),
     Layer.succeed(ReadTextFileService, shared.readTextFileService),
     Layer.succeed(
       ResolveProjectGitHubUseCasePort,

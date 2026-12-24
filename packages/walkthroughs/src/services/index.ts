@@ -4,8 +4,6 @@ export { StartWalkthroughService } from './start-walkthrough-service.ts';
 export { BeginWalkthroughService } from './begin-walkthrough-service.ts';
 export { WriteWalkthroughService } from './write-walkthrough-service.ts';
 
-export { ReadProjectWalkthroughsService } from './read-project-walkthroughs-service.ts';
-
 export { SaveWalkthroughSettingsService } from './save-walkthrough-settings-service.ts';
 
 export { RecordWalkthroughPullRequestsService } from './record-walkthrough-pull-requests-service.ts';

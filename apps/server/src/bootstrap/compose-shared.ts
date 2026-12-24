@@ -21,7 +21,6 @@ import {
   ReadBranchChangesService,
   ReadChangeDiffsService,
   ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
 } from '@porcelain/changes/services';
 import {
   WorktreeCatalogStore,
@@ -33,7 +32,6 @@ import {
   CheckWorktreeService,
   ConfirmWorktreeService,
   ListKnownWorktreesService,
-  ListRegisteredProjectsService,
 } from '@porcelain/projects/services';
 import { InvalidateReviewedMarksService } from '@porcelain/reviews/services';
 import { gitBranchRangeReaderLayer } from '../adapters/changes/git-branch-range-reader.ts';
@@ -110,14 +108,12 @@ export function composeShared(dependencies: SharedDependencies) {
       .pipe(Layer.provideMerge(ports));
     const services = Layer.mergeAll(
       ReadTextFileService.layer,
-      ReadWorktreeStatusService.layer,
       ReadChangeFingerprintsService.layer,
       ReadChangeDiffsService.layer,
       CheckWorktreeService.layer,
       ConfirmWorktreeService.layer,
       CheckRefreshedWorktreeService.layer,
       ReadBranchChangesService.layer,
-      ListRegisteredProjectsService.layer,
       ListKnownWorktreesService.layer,
       InvalidateReviewedMarksService.layer,
     ).pipe(Layer.provideMerge(native));
@@ -137,12 +133,10 @@ export function composeShared(dependencies: SharedDependencies) {
         readEnvironmentLabel: yield* ReadEnvironmentLabelService,
         hostNames: yield* HostNameReader,
         readTextFileService: yield* ReadTextFileService,
-        readWorktreeStatus: yield* ReadWorktreeStatusService,
         readChangeFingerprints: yield* ReadChangeFingerprintsService,
         branchRangeReader: yield* BranchRangeReader,
         readBranchChanges: yield* ReadBranchChangesService,
         readChangeDiffs: yield* ReadChangeDiffsService,
-        listRegisteredProjects: yield* ListRegisteredProjectsService,
         listKnownWorktrees: yield* ListKnownWorktreesService,
         invalidateReviewedMarks: yield* InvalidateReviewedMarksService,
       };

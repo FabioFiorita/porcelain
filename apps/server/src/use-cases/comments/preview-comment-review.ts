@@ -1,8 +1,8 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Context, Effect, Layer } from 'effect';
 import type { GitIoFailure } from '@porcelain/git/errors';
 import type { ProjectNotFoundError } from '@porcelain/projects/errors';
 import type { ReviewChangedError } from '@porcelain/reviews/errors';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
 import {
   ListCommentedPathsService,
@@ -38,7 +38,7 @@ export class PreviewCommentReviewUseCase extends Context.Service<
       const access = yield* WorktreeAccess;
       const preview = yield* PreviewPullRequestReviewService;
       const capabilities = {
-        status: yield* ReadWorktreeStatusService,
+        status: yield* ChangeStatusReader,
         texts: yield* ReadTextFileService,
         paths: yield* ListCommentedPathsService,
         list: yield* ListDraftCommentsService,
