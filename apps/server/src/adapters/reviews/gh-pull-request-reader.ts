@@ -172,6 +172,7 @@ export const ghPullRequestReaderLayer = (
             ),
           );
           yield* access.rememberReadable(target, allowed);
+          if (!allowed) yield* access.forgetAccounts;
           return allowed;
         }),
         read: (input) =>

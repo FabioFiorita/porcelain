@@ -7,6 +7,7 @@ import { DeviceRow } from '../../db/models/devices.ts';
 function storedDevice({
   lastSeenAddress,
   revokedAt,
+  pushToken,
   routeInferred,
   trusted,
   canEditWaysIn,
@@ -21,6 +22,7 @@ function storedDevice({
     ...(canEditWaysIn ? { canEditWaysIn } : {}),
     ...(canManageSharing ? { canManageSharing } : {}),
     ...(revokedAt === null ? {} : { revokedAt }),
+    ...(pushToken === null ? {} : { pushToken }),
   };
 }
 export const sqliteDeviceStoreLayer = Layer.effect(
@@ -53,7 +55,7 @@ export const sqliteDeviceStoreLayer = Layer.effect(
       markRevoked: Effect.fn('DeviceStore.markRevoked')(function* (
         input: Parameters<DeviceStore['markRevoked']>[0],
       ) {
-        yield* sql`UPDATE devices SET revoked_at = ${input.revokedAt} WHERE id = ${input.device.id}`.pipe(
+        yield* sql`UPDATE devices SET revoked_at = ${input.revokedAt}, push_token = NULL WHERE id = ${input.device.id}`.pipe(
           Effect.orDie,
         );
       }),
@@ -68,6 +70,13 @@ export const sqliteDeviceStoreLayer = Layer.effect(
         input: Parameters<DeviceStore['recordTrust']>[0],
       ) {
         yield* sql`UPDATE devices SET trusted = ${input.trusted ? 1 : 0} WHERE id = ${input.device.id}`.pipe(
+          Effect.orDie,
+        );
+      }),
+      recordPushToken: Effect.fn('DeviceStore.recordPushToken')(function* (
+        input: Parameters<DeviceStore['recordPushToken']>[0],
+      ) {
+        yield* sql`UPDATE devices SET push_token = ${input.token ?? null} WHERE id = ${input.device.id}`.pipe(
           Effect.orDie,
         );
       }),

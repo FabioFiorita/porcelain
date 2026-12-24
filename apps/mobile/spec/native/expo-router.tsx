@@ -113,13 +113,15 @@ export function useRootNavigationState() {
   };
 }
 
+const navigationContainer = {
+  current: null,
+  isReady: () => true,
+  getRootState: () => undefined,
+  dispatch: () => undefined,
+};
+
 export function useNavigationContainerRef() {
-  return {
-    current: null,
-    isReady: () => true,
-    getRootState: () => undefined,
-    dispatch: () => undefined,
-  };
+  return navigationContainer;
 }
 
 export function usePreventRemove(

@@ -26,6 +26,7 @@ import {
 } from '@porcelain/walkthroughs/services';
 import { cliWalkthroughWriterLayer } from '@porcelain/agents/walkthrough-writing';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { WalkthroughWorkflow } from './walkthrough-workflow.ts';
 const processGroup = { lingerMs: 20, cleanupMs: 1000, pollMs: 5 };
 it('accepts one durable active run per head, queues a fourth writer, drains foreign processes and defines restart recovery without losing evidence', async ({
@@ -152,6 +153,11 @@ it('accepts one durable active run per head, queues a fourth writer, drains fore
   const layers = WalkthroughWorkflow.layer.pipe(
     Layer.provideMerge(services),
     Layer.provide(events),
+    Layer.provide(
+      Layer.succeed(NotifyWalkthroughReadyUseCasePort, {
+        execute: () => Effect.die('No Walkthrough became ready.'),
+      }),
+    ),
     Layer.provide(
       Layer.mergeAll(
         LaneKeys.layer,

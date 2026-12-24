@@ -84,6 +84,7 @@ export const sqlitePairingGrantStoreLayer = Layer.effect(
             canEditWaysIn: false,
             canManageSharing: device.canManageSharing === true,
             revokedAt: device.revokedAt ?? null,
+            pushToken: device.pushToken ?? null,
           });
           yield* sql`INSERT INTO devices ${sql.insert(row)}`;
         }).pipe(sql.withTransaction, Effect.asVoid, Effect.orDie);

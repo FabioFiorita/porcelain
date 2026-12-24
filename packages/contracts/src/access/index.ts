@@ -54,6 +54,10 @@ export {
   type SetWaysInPermissionResponse,
 } from './pairing.ts';
 export {
+  type SetNotificationsInput,
+  type SetNotificationsResponse,
+} from './notifications.ts';
+export {
   type Principal,
   type ReadSessionRequest,
   type ReadSessionResponse,

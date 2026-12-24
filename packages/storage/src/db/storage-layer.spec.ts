@@ -103,6 +103,7 @@ describe('storageLayer', () => {
     await open();
     edit(`DROP TRIGGER walkthrough_runs_follow_worktree;
       ALTER TABLE walkthrough_runs DROP COLUMN opened;
+      ALTER TABLE devices DROP COLUMN push_token;
       DELETE FROM porcelain_migrations WHERE migration_id > 23;
       INSERT INTO inventory_projects VALUES ('kept', 'Kept', 1, '/kept/.git', 'kept', 1, 0), ('leaving', 'Leaving', 1, '/leaving/.git', 'leaving', 1, 1);
       INSERT INTO worktree_presence VALUES ('live', 'kept', NULL, 0), ('missing', 'kept', '${at}', 0), ('preserved', 'kept', NULL, 1), ('other', 'leaving', NULL, 0);`);
@@ -125,8 +126,9 @@ describe('storageLayer', () => {
 
   it('counts the walkthroughs finished before the update as opened', async () => {
     await open();
-    edit(`DELETE FROM porcelain_migrations WHERE migration_id = 25;
+    edit(`DELETE FROM porcelain_migrations WHERE migration_id > 24;
       ALTER TABLE walkthrough_runs DROP COLUMN opened;
+      ALTER TABLE devices DROP COLUMN push_token;
       INSERT INTO walkthrough_runs (id, worktree_id, head_oid, status, payload)
         SELECT value, 'worktree', 'head', value, '{}' FROM json_each('["ready", "failed", "running"]');`);
     await open();

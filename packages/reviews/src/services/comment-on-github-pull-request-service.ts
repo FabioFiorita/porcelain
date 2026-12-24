@@ -10,7 +10,6 @@ function failure(reason: PullRequestActionRefusedError['reason']) {
 }
 
 type ConfirmedComment = {
-  readonly kind: 'confirmed';
   readonly target: GitHubWriteTarget;
   readonly displayed: GitHubRepository & { readonly number: number };
   readonly body: string;
@@ -20,7 +19,7 @@ export class CommentOnGitHubPullRequestService extends Context.Service<
   CommentOnGitHubPullRequestService,
   {
     readonly execute: (
-      input: ConfirmedComment | { readonly kind: 'legacy' },
+      input: ConfirmedComment,
     ) => Effect.Effect<{ url: string }, PullRequestActionRefusedError>;
   }
 >()('@porcelain/reviews/CommentOnGitHubPullRequestService') {
@@ -31,8 +30,6 @@ export class CommentOnGitHubPullRequestService extends Context.Service<
       return {
         execute: Effect.fn('CommentOnGitHubPullRequestService.execute')(
           function* (input) {
-            if (input.kind === 'legacy')
-              return yield* failure('comment-target-required');
             const { target, displayed, body } = input;
             if (target.kind === 'unavailable')
               return yield* failure(target.reason);

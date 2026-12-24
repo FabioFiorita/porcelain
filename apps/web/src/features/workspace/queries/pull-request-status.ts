@@ -28,7 +28,7 @@ export function usePullRequestStatus(
   connection: Connection,
   projectId: string,
   number: number,
-  repository: PullStatus['repository'] | undefined,
+  repository: PullStatus['repository'],
 ) {
   const input = {
     connection,

@@ -60,7 +60,7 @@ Verify loading (one delayed spinner), missing PR, rate limit and disconnected st
 
 To check comment refusal, have the fake serve the same PR number from two repositories. Type a draft, switch the checkout origin and send. The composer keeps the text, explains that the checkout points to a different GitHub repository and sends no POST to the fake. Reopen the current PR and send a new draft. Check that the fake records one POST to the new repository.
 
-For a renamed repository, keep the checkout origin at the old name and have the fake return the new GitHub URL. Confirm the comment appears in the conversation and the fake records a POST through the same alias the server read. An older server that omits the repository can still display the PR. Its composer disables sending and asks to update that computer.
+For a renamed repository, keep the checkout origin at the old name and have the fake return the new GitHub URL. Confirm the comment appears in the conversation and the fake records a POST through the same alias the server read.
 
 Have the fake accept a discussion comment and lose its reply. Check that the draft stays, the composer asks the developer to check the conversation before posting again, the refreshed conversation shows the comment, and the fake records one POST. A definite refusal still shows GitHub's reason.
 

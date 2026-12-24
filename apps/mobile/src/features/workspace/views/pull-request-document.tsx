@@ -1,4 +1,3 @@
-import { updatePorcelainOnComputer } from '@porcelain/client/preferences/rules';
 import { useAtom } from '@effect/atom-react';
 import { pullRequestCommentDraft } from '@porcelain/client/projects';
 import type { ReactNode } from 'react';
@@ -413,10 +412,9 @@ function PullRequestComposer({
   );
   const body = draft?.body ?? '';
   const offline = useWritesBlocked(target.connection.environmentId);
-  const repositoryBlock = repository
-    ? pullRequestCommentBlock(draft, repository)
-    : updatePorcelainOnComputer('github-comment');
-  const writeBlock = offline ? 'The computer is offline.' : repositoryBlock;
+  const writeBlock = offline
+    ? 'The computer is offline.'
+    : pullRequestCommentBlock(draft, repository);
   const comment = useCommentOnPullRequest(target);
   return (
     <MessageComposer
@@ -432,7 +430,7 @@ function PullRequestComposer({
         )
       }
       onSend={() => {
-        if (draft?.repository && body.trim() && !writeBlock)
+        if (draft && body.trim() && !writeBlock)
           void comment.submit(draft.repository, body);
       }}
     />

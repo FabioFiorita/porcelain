@@ -19,6 +19,7 @@ export type Device = {
 export type StoredDevice = Device & {
   secretHash: string;
   revokedAt?: string | undefined;
+  pushToken?: string | undefined;
 };
 
 export type DeviceDetailLimits = {
@@ -33,6 +34,11 @@ export type DeviceSighting = { device: StoredDevice };
 export type DeviceRevocation = { device: StoredDevice; revokedAt: string };
 
 export type DeviceTrust = { device: StoredDevice; trusted: boolean };
+
+export type DevicePushToken = {
+  device: StoredDevice;
+  token: string | undefined;
+};
 
 export type DeviceManagementPermission = {
   device: StoredDevice;
@@ -71,6 +77,11 @@ export type RevokeDeviceInput = {
 };
 
 export type RevokeDeviceResult = { kind: 'revoked' } | { kind: 'not-revoked' };
+
+export type SetPushTokenInput = {
+  viewer: Viewer;
+  token: string | undefined;
+};
 
 export type SetDeviceTrustInput = { id: string; trusted: boolean };
 

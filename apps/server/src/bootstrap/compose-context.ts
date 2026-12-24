@@ -7,6 +7,7 @@ import {
   type RuntimeStatusReader,
   type TunnelProbe,
 } from '@porcelain/access/ports';
+import { type PushSender } from '../ports/push-sender.ts';
 import { type DeviceConnectionStore } from '../ports/device-connection-store.ts';
 import { type TunnelConnectionStore } from '../ports/tunnel-connection-store.ts';
 import { type ServiceUpdateRunner } from '../ports/service-update-runner.ts';
@@ -37,6 +38,7 @@ export type AccessDependencies = {
   desktopSession: ServerHost['desktopSession'];
   shared: Shared;
   deviceConnections: DeviceConnectionStore;
+  pushSender: PushSender;
   tunnelConnections: TunnelConnectionStore;
   pairingReachReader: PairingReachReader;
   runtimeStatusReader: RuntimeStatusReader;

@@ -11,5 +11,3 @@ export {
   reviewGitSettingsBlock,
   type ReviewGitSettingsView,
 } from './review-git-settings.ts';
-
-export { updatePorcelainOnComputer } from './computer-version.ts';

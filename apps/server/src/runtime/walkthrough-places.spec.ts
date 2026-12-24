@@ -12,18 +12,20 @@ import {
   WriteWalkthroughService,
 } from '@porcelain/walkthroughs/services';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { WalkthroughAnswerQueue } from '../ports/walkthrough-answer-queue.ts';
 import { LaneOptions } from '../ports/lane-options.ts';
 import { LaneKeys } from './lane-keys.ts';
 import { Lanes } from './lanes.ts';
 import { WalkthroughWorkflow } from './walkthrough-workflow.ts';
 
-it('writes three walkthroughs at once, one per worktree, and keeps settings and answers going meanwhile', async ({
+it('writes three walkthroughs at once, one per worktree, keeps settings and answers going meanwhile and tells the phone about each one that is ready', async ({
   onTestFinished,
 }) => {
   const folder = await mkdtemp(join(temporaryRoot, 'walkthrough-places-'));
   onTestFinished(() => rm(folder, { recursive: true, force: true }));
   const started: string[] = [];
+  const notified: string[] = [];
   const finish = new Map<string, Deferred.Deferred<void>>();
   let answers = 0;
   const lanes = Layer.mergeAll(
@@ -54,6 +56,27 @@ it('writes three walkthroughs at once, one per worktree, and keeps settings and 
                 finish.set(run.id, finished);
                 started.push(run.id);
                 yield* Deferred.await(finished);
+                return {
+                  ...run,
+                  state:
+                    run.id === 'two'
+                      ? {
+                          status: 'failed',
+                          failure: { kind: 'other', message: 'Stopped.' },
+                        }
+                      : {
+                          status: 'ready',
+                          content: {
+                            version: 2,
+                            title: '',
+                            facts: [],
+                            summary: '',
+                            stops: [],
+                          },
+                          writtenAt: '2026-11-09T00:00:00.000Z',
+                          durationMs: 1,
+                        },
+                };
               }),
           }),
           Layer.succeed(AnswerWalkthroughMessageService, {
@@ -65,6 +88,12 @@ it('writes three walkthroughs at once, one per worktree, and keeps settings and 
           }),
           Layer.succeed(AnnounceWalkthroughUseCasePort, {
             execute: () => Effect.void,
+          }),
+          Layer.succeed(NotifyWalkthroughReadyUseCasePort, {
+            execute: ({ run }) =>
+              Effect.sync(() => {
+                notified.push(run.worktreeId);
+              }),
           }),
         ),
       ),
@@ -132,4 +161,5 @@ it('writes three walkthroughs at once, one per worktree, and keeps settings and 
   await end('one');
   await expect.poll(() => started).toHaveLength(5);
   expect(started).toContain('one-again');
+  await expect.poll(() => notified).toEqual(['worktree-one']);
 });
