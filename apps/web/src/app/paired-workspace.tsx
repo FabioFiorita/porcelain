@@ -20,11 +20,12 @@ import {
   shownRemoteWorkspace,
   useConnectedContext,
   useRemoteConnection,
+  useRemoteConnections,
 } from '@/features/access/index';
 import {
   forgetMissingWorktree,
   useInventory,
-  useLastWorktree,
+  useRecentWorktrees,
   worktreeLocation,
 } from '@/features/projects/index';
 import { desktopShell } from '@/shared/shell';
@@ -202,20 +203,21 @@ function WorkspaceHome({
 }) {
   const { connection } = useConnectedContext();
   const inventory = useInventory(connection);
-  const last = useLastWorktree();
-  const lastRemote = useRemoteConnection(last?.remote ?? '');
-  const lastHere = selectedWorktreeInProject(inventory, last?.worktreeId);
-  const target =
-    worktree === undefined
-      ? ((lastHere?.worktree.available ? lastHere : undefined) ??
-        selectedWorktreeInProject(
-          inventory,
-          firstAvailableWorktree(inventory)?.id,
-        ))
-      : selectedWorktreeInProject(inventory, worktree);
+  const remotes = useRemoteConnections();
+  const last = useRecentWorktrees().find((recent) =>
+    recent.remote === null
+      ? selectedWorktreeInProject(inventory, recent.worktreeId)?.worktree
+          .available
+      : desktopShell &&
+        remotes.some(({ remote }) => remote.environmentId === recent.remote),
+  );
+  const target = selectedWorktreeInProject(
+    inventory,
+    worktree ?? last?.worktreeId ?? firstAvailableWorktree(inventory)?.id,
+  );
   const missing = worktree !== undefined && settled && !target;
   useAtomMount(forgetMissingWorktree(missing ? worktree : undefined));
-  if (worktree === undefined && last && desktopShell && lastRemote && settled)
+  if (worktree === undefined && last && last.remote !== null && settled)
     return <Navigate {...worktreeLocation(last)} replace />;
   if (target && settled)
     return (

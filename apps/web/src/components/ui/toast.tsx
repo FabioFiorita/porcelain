@@ -64,7 +64,7 @@ function Toaster({ children }: { children?: React.ReactNode }) {
             className={cn(
               'group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-md border bg-popover text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
               '[--gap:0.75rem] [--height:var(--toast-front-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset,0px)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-y,0px))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]',
-              'h-(--height) [transform:translateX(var(--toast-swipe-x,0px))_translateY(calc(var(--toast-swipe-y,0px)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--transition-duration-slower)_var(--ease-out),opacity_var(--transition-duration-slower)_var(--ease-out),height_var(--transition-duration-base)_var(--ease-out)] data-swiping:transition-none motion-reduce:transition-none',
+              'h-(--height) [transform:translateX(var(--toast-swipe-x,0px))_translateY(calc(var(--toast-swipe-y,0px)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--transition-duration-slower)_var(--ease-out),opacity_var(--transition-duration-slower)_var(--ease-out),height_var(--transition-duration-base)_var(--ease-out)] data-swiping:transition-none',
               "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
               'data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-x,0px))_translateY(var(--offset-y))]',
               'data-starting-style:[transform:translateY(150%)]',
@@ -87,7 +87,7 @@ function Toaster({ children }: { children?: React.ReactNode }) {
                 />
                 <ToastDescription
                   data-slot="toast-description"
-                  className="text-sm text-muted-foreground"
+                  className="max-h-48 overflow-y-auto text-sm wrap-anywhere text-muted-foreground select-text"
                 />
               </div>
               <ToastAction

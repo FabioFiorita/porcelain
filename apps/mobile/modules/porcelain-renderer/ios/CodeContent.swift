@@ -17,20 +17,16 @@ struct CodeContent: View {
   var body: some View {
     if model.fit { fitted } else { scrolling }
   }
-  // Context lines in a diff keep an empty marker slot so their code lines up with the +/− rows.
-  private var marked: Bool { model.lines.contains { $0.kind == "added" || $0.kind == "removed" } }
   private var gutterWidth: CGFloat {
     textWidth(AttributedString(String(repeating: "0", count: model.gutterDigits)), fallbackFont: codeFont) + model.tokens.inset
   }
   // A page of diffs scrolls vertically itself, so a fitted surface draws every row and reports its height to its layout node.
   @ViewBuilder private var fitted: some View {
     let gutterWidth = self.gutterWidth
-    let marked = self.marked
+    let marked = model.marked
     let width = model.viewportWidth
     if width > 0 {
-      let contentWidth = model.wrap ? width : model.lines.reduce(width) { width, line in
-        max(width, rowWidth(line, gutterWidth: gutterWidth, marked: marked))
-      }
+      let contentWidth = model.wrap ? width : widestRow(atLeast: width, gutterWidth: gutterWidth, marked: marked)
       let rows = VStack(alignment: .leading, spacing: 0) {
         ForEach(model.lines) { line in lineView(line, gutterWidth: gutterWidth, marked: marked) }
       }
@@ -52,12 +48,10 @@ struct CodeContent: View {
   }
   @ViewBuilder private var scrolling: some View {
     let gutterWidth = self.gutterWidth
-    let marked = self.marked
+    let marked = model.marked
     GeometryReader { viewport in
       // A lazy stack takes its ideal width from its first row, which can be much shorter than a later code line.
-      let contentWidth = model.wrap ? viewport.size.width : model.lines.reduce(viewport.size.width) { width, line in
-        max(width, rowWidth(line, gutterWidth: gutterWidth, marked: marked))
-      }
+      let contentWidth = model.wrap ? viewport.size.width : widestRow(atLeast: viewport.size.width, gutterWidth: gutterWidth, marked: marked)
       ScrollView(model.wrap ? [.vertical] : [.vertical, .horizontal]) {
         LazyVStack(alignment: .leading, spacing: 0) {
           ForEach(model.lines) { line in lineView(line, gutterWidth: gutterWidth, marked: marked) }
@@ -96,6 +90,11 @@ struct CodeContent: View {
       measured.append(NSAttributedString(string: String(text[run.range].characters), attributes: [.font: font as UIFont]))
     }
     return ceil(measured.size().width)
+  }
+  private func widestRow(atLeast width: CGFloat, gutterWidth: CGFloat, marked: Bool) -> CGFloat {
+    model.widestCandidates.reduce(width) { width, line in
+      max(width, rowWidth(line, gutterWidth: gutterWidth, marked: marked))
+    }
   }
   private func rowWidth(_ line: CodeLine, gutterWidth: CGFloat, marked: Bool) -> CGFloat {
     if line.kind == "gap" {

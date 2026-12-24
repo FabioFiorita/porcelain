@@ -75,6 +75,7 @@ export async function checkStyle(
     'apps/web/spec',
     'apps/web/features.ts',
     'apps/web/vite.config.ts',
+    'apps/web/bundle-budget.ts',
     'apps/web/dev-pair.ts',
     'apps/web/vitest.config.ts',
     'apps/web/playwright.config.ts',

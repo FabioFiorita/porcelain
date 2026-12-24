@@ -47,6 +47,7 @@ import {
   useListDetailLayout,
 } from '../../../components/ui/list-detail';
 import { useOpenFileBeside } from '../commands/open-file';
+import { fileDocument } from '../store';
 
 type ContentProps = {
   path: string;
@@ -365,7 +366,7 @@ function FileCode({
 }) {
   const reading = useDocumentReadingLine(
     workspace.key,
-    JSON.stringify(['file', path]),
+    fileDocument(path),
     text,
   );
   const comments = useLineComments({
