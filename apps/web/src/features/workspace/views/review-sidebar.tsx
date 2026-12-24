@@ -112,7 +112,13 @@ function SidePanel({
     >
       {layout === 'docked' ? (
         <>
-          <header className="flex h-11 shrink-0 items-center gap-1 border-b pr-2.5 pl-4">
+          <header
+            id={SIDE_PANEL_HEADER}
+            role="group"
+            aria-label={names[surface]}
+            tabIndex={-1}
+            className="flex h-11 shrink-0 items-center gap-1 rounded-t-paper border-b pr-2.5 pl-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          >
             <TruncatedText
               className="text-ui leading-5 font-semibold"
               render={<h2 />}
@@ -160,6 +166,8 @@ function SidePanel({
     </aside>
   );
 }
+
+export const SIDE_PANEL_HEADER = 'side-panel-header';
 
 export const SURFACES: readonly Surface[] = ['files', 'changes', 'history'];
 

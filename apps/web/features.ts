@@ -457,6 +457,13 @@ export const features = {
         'PUT /api/worktrees/:worktreeId/reviewed-bulk',
       ],
     },
+    'reviews.by-keyboard': {
+      tests: ['apps/web/spec/integration/reviews-by-keyboard.test.tsx'],
+      api: [
+        'PUT /api/worktrees/:worktreeId/reviewed',
+        'POST /api/worktrees/:worktreeId/comments',
+      ],
+    },
     'reviews.mark-file': {
       tests: ['apps/web/spec/integration/reviews-mark-file.test.tsx'],
       api: [

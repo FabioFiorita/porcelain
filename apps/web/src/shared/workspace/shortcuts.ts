@@ -17,6 +17,10 @@ export const SHORTCUTS = {
   surfaceHistory: 'Alt+3',
   nextFile: 'J',
   previousFile: 'K',
+  nextLine: 'N',
+  previousLine: 'P',
+  extendDown: 'Shift+N',
+  extendUp: 'Shift+P',
   toggleReviewed: 'R',
   comment: 'C',
   findInFile: 'Mod+F',
@@ -56,6 +60,10 @@ export const SHORTCUT_GROUPS: {
     items: [
       { keys: SHORTCUTS.nextFile, label: 'Next file' },
       { keys: SHORTCUTS.previousFile, label: 'Previous file' },
+      { keys: SHORTCUTS.nextLine, label: 'Select the next line' },
+      { keys: SHORTCUTS.previousLine, label: 'Select the previous line' },
+      { keys: SHORTCUTS.extendDown, label: 'Add the next line' },
+      { keys: SHORTCUTS.extendUp, label: 'Add the previous line' },
       { keys: SHORTCUTS.toggleReviewed, label: 'Toggle reviewed' },
       {
         keys: SHORTCUTS.comment,

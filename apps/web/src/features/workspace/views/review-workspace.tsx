@@ -78,7 +78,13 @@ import { DocumentView } from './documents';
 import { BranchBasePicker } from './branch-base-picker';
 import { usePullRequestBase } from '../queries/pull-request';
 import { ReviewBoundary } from './review-boundary';
-import { ReviewSidebar, SURFACES, surfaceNames } from './review-sidebar';
+import {
+  ReviewSidebar,
+  SIDE_PANEL_HEADER,
+  SURFACES,
+  surfaceNames,
+} from './review-sidebar';
+import { focusWhenShown } from '@/shared/lib/focus-when-shown';
 import { SideRail } from './side-rail';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import { FilesQuickOpen, FilesTextSearch } from '@/features/files/index';
@@ -269,13 +275,17 @@ export function ReviewWorkspace({
     if (desktop) setPanelOpen(true);
     else setMobileOpen(true);
   };
-  useHotkey(SHORTCUTS.surfaceChanges, () => showSurface('changes'), {
+  const goToSurface = (next: Surface) => {
+    showSurface(next);
+    if (desktop) focusWhenShown(SIDE_PANEL_HEADER);
+  };
+  useHotkey(SHORTCUTS.surfaceChanges, () => goToSurface('changes'), {
     ignoreInputs: true,
   });
-  useHotkey(SHORTCUTS.surfaceFiles, () => showSurface('files'), {
+  useHotkey(SHORTCUTS.surfaceFiles, () => goToSurface('files'), {
     ignoreInputs: true,
   });
-  useHotkey(SHORTCUTS.surfaceHistory, () => showSurface('history'), {
+  useHotkey(SHORTCUTS.surfaceHistory, () => goToSurface('history'), {
     ignoreInputs: true,
   });
   const browseTrigger = useElement<HTMLElement>();
