@@ -25,6 +25,13 @@ export async function savedPreferences(page: Page): Promise<unknown> {
   });
 }
 
+export async function paintedPage(page: Page) {
+  return page.evaluate(() => ({
+    ink: getComputedStyle(document.documentElement).color,
+    text: document.body.innerText.trim(),
+  }));
+}
+
 export async function closeSettings(page: Page) {
   const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
   await settings.getByRole('button', { name: 'Close', exact: true }).click();

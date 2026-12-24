@@ -21,6 +21,7 @@ import { World } from '../kit/world.ts';
 import { serverBuild } from './global-setup.ts';
 import {
   capturePreviewRequests,
+  failAppStart,
   failInventory,
   failSharingRead,
   failRemoteStatus,
@@ -235,6 +236,7 @@ async function appOf(page: Page, world: World, live: LiveFixture) {
       await page.goto(address);
     },
     holdPairingRestore: () => holdPairingRestore(page.context()),
+    failAppStart: () => failAppStart(page.context()),
     async holdFileHighlighter() {
       let markRequested: () => void = () => {};
       const requested = new Promise<void>((resolve) => {

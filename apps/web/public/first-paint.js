@@ -1,20 +1,19 @@
 (() => {
-  let appearance;
+  let saved = '';
   try {
-    const saved = localStorage.getItem('porcelain.prototype.preferences');
-    appearance = JSON.parse(saved ?? '{}').appearance;
+    saved = localStorage.getItem('porcelain.prototype.preferences') ?? '';
   } catch {
-    appearance = 'system';
+    saved = '';
   }
-  const dark =
-    appearance === 'dark' ||
-    (appearance !== 'light' &&
-      matchMedia('(prefers-color-scheme: dark)').matches);
+  const chosen = /"appearance":"(light|dark)"/.exec(saved)?.[1];
+  const dark = chosen
+    ? chosen === 'dark'
+    : matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.classList.toggle('dark', dark);
   document
     .querySelector('meta[name="color-scheme"]')
-    .setAttribute('content', dark ? 'dark' : 'light');
+    ?.setAttribute('content', dark ? 'dark' : 'light');
   document
     .querySelector('meta[name="theme-color"]')
-    .setAttribute('content', dark ? '#161618' : '#ffffff');
+    ?.setAttribute('content', dark ? '#161618' : '#ffffff');
 })();

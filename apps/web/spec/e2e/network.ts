@@ -79,6 +79,13 @@ export function holdChangeCounts(context: BrowserContext) {
   );
 }
 
+export function failAppStart(context: BrowserContext) {
+  return browserNetwork(context).fail(
+    (request) => pathOf(request) === '/src/main.tsx',
+    503,
+  );
+}
+
 export function failInventory(context: BrowserContext) {
   return browserNetwork(context).fail(
     (request) => pathOf(request) === '/api/inventory',
