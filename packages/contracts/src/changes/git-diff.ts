@@ -1,9 +1,14 @@
 import { Schema } from 'effect';
+import { oidSchema } from '../shared/oid.ts';
 import { DIFFS_PER_REQUEST, PATHS_PER_CHANGE } from '../shared/limits.ts';
 
 export const gitDiffContentSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal('text'), patch: Schema.String }),
-  Schema.Struct({ kind: Schema.Literal('binary') }),
+  Schema.Struct({
+    kind: Schema.Literal('binary'),
+    oldObjectId: Schema.optional(oidSchema),
+    newObjectId: Schema.optional(oidSchema),
+  }),
   Schema.Struct({
     kind: Schema.Literal('metadata-only'),
     patch: Schema.String,

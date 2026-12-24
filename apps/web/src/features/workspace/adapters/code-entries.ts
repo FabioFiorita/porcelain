@@ -58,7 +58,17 @@ type Surface = Readonly<Record<never, never>>;
 
 const shownDiffs = new WeakMap<Surface, Map<string, FileDiffMetadata>>();
 const reopening = new WeakSet<FileDiffMetadata>();
-const shownFiles = new Map<string, { file: FileContents; revision: number }>();
+const shownFiles = new Map<string, FileContents>();
+const SHOWN_FILES = 500;
+const shownFileRevisions = { last: 0 };
+
+function keepShownFile(id: string, file: FileContents) {
+  shownFiles.delete(id);
+  shownFiles.set(id, file);
+  const [oldest] = shownFiles.keys();
+  if (shownFiles.size > SHOWN_FILES && oldest !== undefined)
+    shownFiles.delete(oldest);
+}
 
 function shownIn(surface: Surface) {
   const shown = shownDiffs.get(surface) ?? new Map<string, FileDiffMetadata>();
@@ -83,17 +93,20 @@ export function codeTarget(
     return { type: 'diff', fileDiff };
   }
   const shown = shownFiles.get(entry.id);
-  if (shown?.file.name === entry.path && shown.file.contents === entry.contents)
-    return { type: 'file', file: shown.file };
-  const revision = (shown?.revision ?? 0) + 1;
+  if (shown?.name === entry.path && shown.contents === entry.contents) {
+    keepShownFile(entry.id, shown);
+    return { type: 'file', file: shown };
+  }
+  const revision = shownFileRevisions.last + 1;
   if (!Number.isSafeInteger(revision))
     throw new Error('File highlighting exhausted its revision identifiers.');
+  shownFileRevisions.last = revision;
   const file = {
     name: entry.path,
     contents: entry.contents,
     cacheKey: JSON.stringify([entry.id, entry.path, revision]),
   };
-  shownFiles.set(entry.id, { file, revision });
+  keepShownFile(entry.id, file);
   return { type: 'file', file };
 }
 

@@ -38,7 +38,7 @@ export type ReadTextFileInput = {
   path: string;
 };
 
-export type StoredTextInput = {
+export type StoredFileInput = {
   worktreeId: string;
   objectId: string;
   maxBytes: number;
