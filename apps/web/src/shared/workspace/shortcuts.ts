@@ -1,3 +1,6 @@
+export const MODAL_CONTENT =
+  '[data-slot=dialog-content], [data-slot=alert-dialog-content]';
+
 export const SHORTCUTS = {
   saveFile: 'Mod+S',
   leaveEditor: 'Escape',
@@ -20,6 +23,7 @@ export const SHORTCUTS = {
   nextTab: 'Alt+ArrowRight',
   previousTab: 'Alt+ArrowLeft',
   closeTab: 'Alt+W',
+  reopenTab: 'Alt+Shift+T',
   openToSide: 'Alt+\\',
 } as const;
 
@@ -73,6 +77,7 @@ export const SHORTCUT_GROUPS: {
       { keys: SHORTCUTS.nextTab, label: 'Next tab' },
       { keys: SHORTCUTS.previousTab, label: 'Previous tab' },
       { keys: SHORTCUTS.closeTab, label: 'Close tab' },
+      { keys: SHORTCUTS.reopenTab, label: 'Reopen closed tab' },
       { keys: SHORTCUTS.openToSide, label: 'Open the tab to the side' },
     ],
   },
