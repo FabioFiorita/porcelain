@@ -63,7 +63,7 @@ export const sampleWalkthroughDraft: WalkthroughDraft = {
       summary:
         'Finding a note used to mean scrolling the whole list. `findNotes` now keeps the notes whose title holds the words.',
       attention: {
-        kind: 'product',
+        kind: 'behavior',
         note: 'Every title contains an empty text, so an empty search keeps the full list.',
         decision: {
           question: 'Should an empty search show every note?',
