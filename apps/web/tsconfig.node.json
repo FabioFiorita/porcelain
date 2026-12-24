@@ -8,6 +8,7 @@
   },
   "include": [
     "vite.config.ts",
+    "bundle-budget.ts",
     "dev-pair.ts",
     "vitest.config.ts",
     "playwright.config.ts",
