@@ -2,7 +2,7 @@
 
 <!-- Two or three sentences: what changed and the problem it solves. -->
 
-Surfaces: <!-- Which of AGENTS.md's "Hit every surface" checks applied (entry points, clients, contract, the way back, connections), and how. -->
+Where it is used: <!-- Which of the five questions in AGENTS.md's "Everywhere the change is used" applied (apps, ways in, undo, server location, wire contract), and how. -->
 
 ## Verified
 
