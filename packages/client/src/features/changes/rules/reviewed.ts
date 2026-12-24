@@ -1,10 +1,11 @@
 import type { ListReviewedFilesResponse } from '@porcelain/contracts/changes';
 import { counted, plural } from './counted.ts';
 import {
+  basename,
+  failureText,
   isFingerprintable,
   type ReviewChangeItem,
   type SetReviewedBulkResponse,
-  type SetReviewedRequest,
 } from './review.ts';
 
 export type ReviewRange =
@@ -35,10 +36,7 @@ export function inChunks<T>(items: readonly T[], size: number): T[][] {
   return chunks;
 }
 
-export type MarkReviewedInput = Pick<
-  SetReviewedRequest,
-  'path' | 'fingerprint'
->;
+export type RefusedMark = SetReviewedBulkResponse['conflicts'][number];
 
 export type BulkReviewReport = {
   marked: string[];
@@ -46,7 +44,7 @@ export type BulkReviewReport = {
     path: string;
     reason: 'not-fingerprintable' | 'already-reviewed';
   }>;
-  failed: Array<{ path: string; error: unknown }>;
+  failed: Array<{ path: string; message: string }>;
 };
 
 function uniqueByPath<T extends { path: string }>(entries: readonly T[]): T[] {
@@ -79,24 +77,24 @@ export function bulkMarkPlan(entries: readonly ReviewableItem[]) {
   return { report, files };
 }
 
+function refusedMarkText({ path, reason }: RefusedMark) {
+  return reason === 'missing'
+    ? `${basename(path)} is no longer in the change list.`
+    : `${basename(path)} changed since it was shown.`;
+}
+
 export function bulkMarkReport(
-  report: BulkReviewReport,
-  response: SetReviewedBulkResponse,
+  { files, report }: ReturnType<typeof bulkMarkPlan>,
+  refused: readonly RefusedMark[],
 ): BulkReviewReport {
+  const failed = new Set(refused.map(({ path }) => path));
   return {
     ...report,
-    marked: [...report.marked, ...response.marked],
-    failed: [
-      ...report.failed,
-      ...response.conflicts.map((conflict) => ({
-        path: conflict.path,
-        error: new Error(
-          conflict.reason === 'missing'
-            ? 'That file is no longer in the change list.'
-            : 'The file changed since it was shown.',
-        ),
-      })),
-    ],
+    marked: files.map(({ path }) => path).filter((path) => !failed.has(path)),
+    failed: refused.map((refusal) => ({
+      path: refusal.path,
+      message: refusedMarkText(refusal),
+    })),
   };
 }
 
@@ -138,13 +136,28 @@ export function completionRefusal(
       description: `${bulkReportText(report)} ${unavailableCompletionText(unavailable)}`,
       type: report.failed.length > 0 ? 'error' : 'warning',
     };
-  if (report.failed.length > 0)
+  const [failed, ...others] = report.failed;
+  if (failed && others.length === 0)
+    return {
+      title: 'Could not mark reviewed',
+      description: failed.message,
+      type: 'error',
+    };
+  if (failed)
     return {
       title: 'Some files changed before they were marked',
       description: bulkReportText(report),
       type: 'error',
     };
   return undefined;
+}
+
+export function changeRefusal(error: unknown): ReviewNotice {
+  return {
+    title: 'Could not update review',
+    description: failureText(error, 'The review could not be saved.'),
+    type: 'error',
+  };
 }
 
 export function markAllPlan(entries: readonly ReviewableItem[]) {
@@ -214,19 +227,21 @@ export type ReviewToggleTarget = {
   fingerprint?: string | null | undefined;
 };
 
-export function reviewToggle(
-  target: ReviewToggleTarget | undefined,
-  pending: boolean,
-):
-  | { kind: 'mark'; input: MarkReviewedInput }
-  | { kind: 'unmark'; path: string }
-  | null {
-  if (!target?.fingerprint || pending) return null;
-  return target.reviewed
-    ? { kind: 'unmark', path: target.path }
+export type ReviewedInput =
+  | { kind: 'mark'; entries: readonly ReviewableItem[] }
+  | { kind: 'unmark'; paths: readonly string[] };
+
+export function reviewToggle({
+  path,
+  fingerprint,
+  reviewed,
+}: ReviewToggleTarget): ReviewedInput | undefined {
+  if (!fingerprint) return undefined;
+  return reviewed
+    ? { kind: 'unmark', paths: [path] }
     : {
         kind: 'mark',
-        input: { path: target.path, fingerprint: target.fingerprint },
+        entries: [{ path, fingerprint, reviewStatus: 'unreviewed' }],
       };
 }
 

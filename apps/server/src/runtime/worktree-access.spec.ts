@@ -570,3 +570,56 @@ it.effect('a commit or push lets reads and edits through', () =>
     expect(yield* orderAroundAction(false)).toEqual(['edit', 'action']);
   }),
 );
+
+it.effect(
+  'a reviewed mark does not wait for a read that is still running',
+  () =>
+    Effect.gen(function* () {
+      const started = Deferred.makeUnsafe<void>();
+      const finish = Deferred.makeUnsafe<void>();
+      const consistency = { execute: () => Effect.void };
+      const laneContext = yield* Layer.build(
+        Lanes.layer.pipe(
+          Layer.provide(
+            Layer.succeed(LaneOptions, {
+              readCapacity: 2,
+              deadlineMs: 1000,
+              consistency,
+            }),
+          ),
+        ),
+      );
+      const lanes = Context.get(laneContext, Lanes);
+      const access = yield* WorktreeAccess.pipe(
+        Effect.provide(WorktreeAccess.layer),
+        Effect.provideService(CheckWorktreeUseCasePort, {
+          execute: () => Effect.succeed(worktree),
+        }),
+        Effect.provideService(WorktreeConsistencyProbe, consistency),
+        Effect.provideService(Lanes, lanes),
+        Effect.provideService(
+          LaneKeys,
+          yield* LaneKeys.pipe(Effect.provide(LaneKeys.layer)),
+        ),
+      );
+      const slow = yield* Effect.forkChild(
+        access.reviews('tree', 'read', () =>
+          Deferred.succeed(started, undefined).pipe(
+            Effect.andThen(Deferred.await(finish)),
+          ),
+        ),
+        { startImmediately: true },
+      );
+      yield* Deferred.await(started);
+      const marked = yield* access.changeReviewedMarks(
+        'tree',
+        () => Effect.succeed('marked'),
+        Effect.succeed,
+        () => Effect.void,
+      );
+      expect(marked).toBe('marked');
+      yield* Deferred.succeed(finish, undefined);
+      yield* Fiber.join(slow);
+      yield* lanes.close();
+    }),
+);

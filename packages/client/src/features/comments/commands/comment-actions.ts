@@ -39,6 +39,7 @@ export type CommentSaving = {
 
 export type CommentRemoval = {
   readonly pending: boolean;
+  readonly gone: boolean;
   readonly failure: string | undefined;
 };
 
@@ -130,6 +131,7 @@ export const commentRemoval = Atom.family((target: CommentTarget) =>
     removeComment({ ...selectionOf(target), commentId: target.commentId }),
     (result): CommentRemoval => ({
       pending: result.waiting,
+      gone: result.waiting || AsyncResult.isSuccess(result),
       failure: settledFailure(result, (error) =>
         commentFailureText(error, 'The comment was not deleted.'),
       ),

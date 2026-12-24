@@ -60,16 +60,18 @@ const compare = Effect.fn('Git.compare')(function* (
     limits,
   );
   if (mergeBase === null) return { kind: 'unrelated' } satisfies BranchRange;
-  const files = yield* readFiles(path, mergeBase, head.oid, limits);
-  const commits = Number(
-    (yield* runHistory(
-      path,
-      ['rev-list', '--count', `${mergeBase}..${head.oid}`],
-      limits,
-    ))
-      .toString('utf8')
-      .trim(),
+  const [files, counted] = yield* Effect.all(
+    [
+      readFiles(path, mergeBase, head.oid, request.paths ?? [], limits),
+      runHistory(
+        path,
+        ['rev-list', '--count', `${mergeBase}..${head.oid}`],
+        limits,
+      ),
+    ],
+    { concurrency: 'unbounded' },
   );
+  const commits = Number(counted.toString('utf8').trim());
   if (!Number.isSafeInteger(commits))
     return yield* Effect.fail(new UnsupportedHistoryDataError());
   return {
@@ -109,6 +111,7 @@ const readFiles = Effect.fn('Git.readFiles')(function* (
   path: string,
   from: string,
   to: string,
+  paths: readonly string[],
   limits: GitLimits,
 ) {
   const output = yield* runHistory(
@@ -123,6 +126,7 @@ const readFiles = Effect.fn('Git.readFiles')(function* (
       from,
       to,
       '--',
+      ...paths,
     ],
     limits,
   );

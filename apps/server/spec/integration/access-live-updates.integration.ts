@@ -322,12 +322,8 @@ test("marking a file reviewed tells a watching viewer the worktree's reviewed ma
 
   const response = await session.send({
     method: 'PUT',
-    path: worktreePath(session, '/reviewed'),
-    body: {
-      path: session.fixture.readme.path,
-      reviewed: true,
-      fingerprint,
-    },
+    path: worktreePath(session, '/reviewed-bulk'),
+    body: { files: [{ path: session.fixture.readme.path, fingerprint }] },
   });
 
   expect(response.status).toBe(200);

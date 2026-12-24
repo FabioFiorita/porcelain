@@ -27,6 +27,7 @@ export class LaneKeys extends Context.Service<
     ) => string;
     readonly receipts: (worktree: Pick<Worktree, 'repositoryId'>) => string;
     readonly reviews: (worktree: Pick<Worktree, 'repositoryId'>) => string;
+    readonly reviewedMarks: (worktree: Pick<Worktree, 'id'>) => string;
   }
 >()('@porcelain/server/LaneKeys') {
   static readonly layer = Layer.effect(
@@ -74,6 +75,9 @@ export class LaneKeys extends Context.Service<
       function reviews(worktree: Pick<Worktree, 'repositoryId'>): string {
         return worktree.repositoryId;
       }
+      function reviewedMarks(worktree: Pick<Worktree, 'id'>): string {
+        return `reviewed-marks:${worktree.id}`;
+      }
       return {
         walkthroughs,
         walkthroughWriting,
@@ -89,6 +93,7 @@ export class LaneKeys extends Context.Service<
         checkoutFiles,
         receipts,
         reviews,
+        reviewedMarks,
       };
     }),
   );

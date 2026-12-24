@@ -255,7 +255,7 @@ export function DraftCard({
 }) {
   const own = useId();
   const edit = useCommentEdit(owner, comment, place ?? own);
-  const { failure, waiting, remove } = useRemoveComment(owner, comment.id);
+  const { failure, gone, remove } = useRemoveComment(owner, comment.id);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const published = comment.publication.status === 'published';
   const anchor = comment.anchor;
@@ -266,6 +266,7 @@ export function DraftCard({
       owner.jump(anchor, surface);
     }
   };
+  if (gone) return null;
   if (edit.editing)
     return (
       <div className="flex flex-col gap-1.5">
@@ -320,7 +321,7 @@ export function DraftCard({
             <IconAction
               label="Delete comment"
               icon={Trash2Icon}
-              disabled={Boolean(writeBlock) || waiting}
+              disabled={Boolean(writeBlock)}
               onClick={() => remove()}
             />
           </span>

@@ -5,7 +5,6 @@ import type {
 } from '@porcelain/contracts/changes';
 import type {
   ListReviewedFilesResponse,
-  SetReviewedFileRequest,
   SetReviewedFilesResponse,
 } from '@porcelain/contracts/changes';
 
@@ -16,7 +15,6 @@ type ChangeDiffs = ReadChangeDiffsResponse;
 export type DiffContent = ChangeDiffs['diffs'][number]['content'];
 type ReviewedMark = ListReviewedFilesResponse['marks'][number];
 type ReviewedMarksResponse = ListReviewedFilesResponse;
-export type SetReviewedRequest = SetReviewedFileRequest;
 export type SetReviewedBulkResponse = SetReviewedFilesResponse;
 export type ReviewStatus = 'unreviewed' | 'reviewed' | 'stale';
 export type ReviewChangeItem = FileChange & {
@@ -118,10 +116,14 @@ export function reviewErrorMessage(error: unknown) {
 }
 
 export function readFailureMessage(error: unknown, subject: string) {
+  return failureText(error, `${subject} could not be loaded.`);
+}
+
+export function failureText(error: unknown, other: string) {
   return error instanceof Error &&
     (error.name === 'ConnectionError' || error.name === 'WriteNotSentError')
     ? error.message.replace(/\s*Try again\.$/, '')
-    : `${subject} could not be loaded.`;
+    : other;
 }
 
 export function isFingerprintable<

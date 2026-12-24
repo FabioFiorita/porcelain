@@ -12,10 +12,14 @@ import type { EffectCheckoutSession } from './interfaces/git-session.ts';
 import type { GitLimits } from '../shared/dtos/git-limits.ts';
 
 export const readCheckoutStatus = Effect.fn('Git.readCheckoutStatus')(
-  function* (checkout: EffectCheckoutSession, limits: GitLimits) {
+  function* (
+    checkout: EffectCheckoutSession,
+    limits: GitLimits,
+    paths?: readonly string[],
+  ) {
     yield* checkout.verify();
     const [status, operation] = yield* Effect.all(
-      [readStatus(checkout, limits), readInProgress(checkout.path)],
+      [readStatus(checkout, limits, paths), readInProgress(checkout.path)],
       { concurrency: 'unbounded' },
     );
     return { ...status, ...operation };

@@ -21,3 +21,4 @@ export { ReadGitHubCheckLogService } from './read-github-check-log-service.ts';
 export { RerunGitHubChecksService } from './rerun-github-checks-service.ts';
 export { CommentOnGitHubPullRequestService } from './comment-on-github-pull-request-service.ts';
 export { ListCommentedPathsService } from './list-commented-paths-service.ts';
+export { CheckReviewedFilesService } from './check-reviewed-files-service.ts';
