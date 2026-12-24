@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Result, Schema } from 'effect';
 import { frontmatter, markdown, markdownLinkProblems } from './feature-maps.ts';
@@ -24,7 +24,7 @@ const testFolders = [
 ];
 const testName = /\.(?:spec|test|e2e|integration)\.tsx?$/;
 const testFile =
-  /(?<![\w<>{}*./-])[\w./-]*\w\.(?:spec|test|e2e|integration)\.tsx?\b/g;
+  /(?<![\w<>{}*$./-])[\w./-]*\w\.(?:spec|test|e2e|integration)\.tsx?\b/g;
 const pnpmBuiltins = new Set([
   'add',
   'dlx',
@@ -46,15 +46,22 @@ const skillSchema = Schema.Struct({
   description: Schema.NonEmptyString.check(Schema.isMaxLength(1024)),
 });
 
-const generated = new Set(['node_modules', 'dist', 'ios', 'android', '.expo']);
+const generated = ['node_modules', 'dist', 'ios', 'android', '.expo'];
 
-function filesUnder(root: string, folder: string, wanted: RegExp): string[] {
+function filesUnder(
+  root: string,
+  folder: string,
+  wanted: RegExp,
+  skipped: readonly string[],
+): string[] {
   const absolute = join(root, folder);
   if (!existsSync(absolute)) return [];
   return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
     const path = `${folder}/${entry.name}`;
     if (entry.isDirectory())
-      return generated.has(entry.name) ? [] : filesUnder(root, path, wanted);
+      return skipped.includes(entry.name)
+        ? []
+        : filesUnder(root, path, wanted, skipped);
     return wanted.test(entry.name) ? [path] : [];
   });
 }
@@ -62,7 +69,7 @@ function filesUnder(root: string, folder: string, wanted: RegExp): string[] {
 export function agentTextFiles(root: string): string[] {
   return [
     ...rootFiles.filter((file) => existsSync(join(root, file))),
-    ...filesUnder(root, skillsFolder, /\.md$/),
+    ...filesUnder(root, skillsFolder, /\.md$/, ['node_modules']),
   ];
 }
 
@@ -97,20 +104,17 @@ function pathProblems(
 }
 
 function testProblems(root: string, files: readonly string[]): string[] {
-  const names = new Set(
-    testFolders
-      .flatMap((folder) => filesUnder(root, folder, testName))
-      .map((path) => basename(path)),
+  const paths = testFolders.flatMap((folder) =>
+    filesUnder(root, folder, testName, generated),
   );
   return files.flatMap((file) => {
     const text = readFileSync(join(root, file), 'utf8');
     const tests = new Set(text.match(testFile) ?? []);
     return [...tests]
-      .filter((test) =>
-        repositoryPath.test(test)
-          ? !existsSync(join(root, test))
-          : !names.has(basename(test)),
-      )
+      .filter((test) => {
+        const named = `/${test.replace(/^(?:\.{1,2}\/)+/, '')}`;
+        return !paths.some((path) => `/${path}`.endsWith(named));
+      })
       .map(
         (test) =>
           `${file}: ${test} names a test that does not exist; name the test that now covers it or delete the mention, because an agent skips a check by hand when the text says a test performs it`,
