@@ -126,8 +126,9 @@ describe('storageLayer', () => {
 
   it('counts the walkthroughs finished before the update as opened', async () => {
     await open();
-    edit(`DELETE FROM porcelain_migrations WHERE migration_id = 25;
+    edit(`DELETE FROM porcelain_migrations WHERE migration_id > 24;
       ALTER TABLE walkthrough_runs DROP COLUMN opened;
+      ALTER TABLE devices DROP COLUMN push_token;
       INSERT INTO walkthrough_runs (id, worktree_id, head_oid, status, payload)
         SELECT value, 'worktree', 'head', value, '{}' FROM json_each('["ready", "failed", "running"]');`);
     await open();
