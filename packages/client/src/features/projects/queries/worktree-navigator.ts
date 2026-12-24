@@ -178,6 +178,22 @@ function connectionInventories(
   };
 }
 
+export const readWorktreeEntries = Atom.family(
+  (connections: readonly RuntimeConnection[]) =>
+    Atom.readable((get) =>
+      connectionInventories(get, connections).reads.flatMap(
+        ({ connection, inventory }) =>
+          inventory?.projects.flatMap((project) =>
+            navigatorInventoryEntries(
+              project,
+              connection.environmentId,
+              inventory.environment.name,
+            ),
+          ) ?? [],
+      ),
+    ).pipe(Atom.setIdleTTL(0)),
+);
+
 function savedProjects(
   connection: RuntimeConnection,
   snapshot: WorktreeSnapshot,

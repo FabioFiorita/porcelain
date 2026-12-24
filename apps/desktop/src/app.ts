@@ -1,4 +1,5 @@
 import { externalLink } from '@porcelain/client/links/rules';
+import { HELP_LINKS } from '@porcelain/client/preferences/rules';
 import { NodeServices } from '@effect/platform-node';
 import {
   Cause,
@@ -633,6 +634,25 @@ const start = Effect.fn('start')(function* () {
         ],
       },
       { role: 'windowMenu' },
+      {
+        role: 'help',
+        submenu: [
+          {
+            id: 'open-guide',
+            label: 'Porcelain Guide',
+            click: () => {
+              openExternal(HELP_LINKS.guide);
+            },
+          },
+          {
+            id: 'report-problem',
+            label: 'Report a Problem',
+            click: () => {
+              openExternal(HELP_LINKS.report);
+            },
+          },
+        ],
+      },
     ]),
   );
   server = yield* startLocalServer(settings);
