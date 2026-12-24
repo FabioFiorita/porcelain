@@ -65,7 +65,8 @@ function follow(
     }
     if (!place || endedAt - startedAt <= PENDING_SHAPE_DELAY_MS) return;
     queueMicrotask(() => {
-      if (!together.continued) together.arrivals.push(...arrive(arriving(place)));
+      if (!together.continued)
+        together.arrivals.push(...arrive(arriving(place)));
     });
   };
 }

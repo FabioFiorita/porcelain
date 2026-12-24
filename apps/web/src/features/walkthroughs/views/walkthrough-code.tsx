@@ -11,6 +11,9 @@ import {
   type DocumentProps,
 } from '@/features/workspace/index';
 import { DIFF_WINDOW_FILES } from '@/config/limits';
+import { useSupportingFilesApart } from '@/features/preferences/index';
+import { groupChangedFiles } from '@porcelain/client/changes/rules';
+import { isImagePath } from '@porcelain/client/files/rules';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type CodeScope = 'branch' | 'uncommitted';
@@ -40,10 +43,16 @@ export function ReviewCode({
   if (eager && !near) setNear(true);
   const committed = branch ? code.branch : [];
   const first: CodeScope = committed.length > 0 ? 'branch' : 'uncommitted';
+  const apart = useSupportingFilesApart(document.context.connection);
+  const inPageOrder = (paths: readonly string[]) =>
+    groupChangedFiles(paths, apart, (path) => ({
+      path,
+      deleted: false,
+    })).ordered.filter((path) => !isImagePath(path));
   const pending = (
     <PendingScope
       title={reading ? undefined : SCOPE_TITLES[first]}
-      paths={first === 'branch' ? committed : code.worktree}
+      paths={inPageOrder(first === 'branch' ? committed : code.worktree)}
     />
   );
   if (reading) return pending;

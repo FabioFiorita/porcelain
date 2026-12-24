@@ -64,10 +64,7 @@ export function FilesQuickOpen(props: Props) {
 
 function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
   const { close } = useSearchDialog('files');
-  const { query, setQuery, select, leave } = useQuickOpenActions(
-    onOpen,
-    close,
-  );
+  const { query, setQuery, select, leave } = useQuickOpenActions(onOpen, close);
   const preferences = useFilePreferencesRead(connection, scope.projectId);
   const visibility = Option.getOrUndefined(
     AsyncResult.value(preferences.result),

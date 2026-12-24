@@ -240,6 +240,9 @@ function useSource(
     : { kind: 'ready', url: assetUrl(answer) };
 }
 
+const PICTURE =
+  /\/user-attachments\/assets\/|\.(?:png|jpe?g|gif|webp|avif)(?:[?#]|$)/i;
+
 function MarkdownImage({
   element,
   file,
@@ -249,6 +252,7 @@ function MarkdownImage({
 }) {
   const source = useSource(file, element.source);
   const [failed, setFailed] = useState<string>();
+  const [loaded, setLoaded] = useState<string>();
   const alt = typeof element.props.alt === 'string' ? element.props.alt : '';
   if (source.kind === 'failed')
     return <Unavailable alt={alt} reason={source.reason} />;
@@ -261,6 +265,10 @@ function MarkdownImage({
       />
     );
   if (failed === source.url) return <Unavailable alt={alt} reason="failed" />;
+  const reserved =
+    loaded !== source.url &&
+    element.props.width === undefined &&
+    PICTURE.test(source.url);
   return (
     <img
       {...element.props}
@@ -269,8 +277,12 @@ function MarkdownImage({
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
+      onLoad={() => setLoaded(source.url)}
       onError={() => setFailed(source.url)}
-      className="inline h-auto max-w-full align-middle"
+      className={cn(
+        'inline h-auto max-w-full align-middle',
+        reserved && 'aspect-video w-full rounded-lg bg-muted/50',
+      )}
     />
   );
 }
