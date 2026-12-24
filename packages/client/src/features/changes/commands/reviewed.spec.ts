@@ -308,6 +308,32 @@ it('never publishes a mark answered after the connection closed', async () => {
   }
 });
 
+it('closes the connection at once while one mark is unanswered and another waits', async () => {
+  const writes: string[] = [];
+  const subject = fixture((_, init) => {
+    if (init?.method === 'GET')
+      return Promise.resolve(Response.json(confirmed));
+    writes.push(sent(init));
+    return new Promise<Response>(() => {});
+  });
+  const stop = subject.registry.mount(subject.state);
+  try {
+    await read(subject, subject.state);
+    void mark(subject, 'first.md');
+    await expect.poll(() => writes).toEqual(['PUT first.md']);
+    void mark(subject, 'second.md');
+    await shown(subject, ['kept.md', 'first.md', 'second.md']);
+    let closed = false;
+    void subject.close().then(() => {
+      closed = true;
+    });
+    await expect.poll(() => closed, { timeout: 2_000 }).toBe(true);
+    expect(writes).toEqual(['PUT first.md']);
+  } finally {
+    stop();
+  }
+});
+
 function body(init: RequestInit | undefined) {
   if (!(init?.body instanceof Uint8Array))
     throw new Error('Expected request bytes');
