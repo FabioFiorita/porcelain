@@ -295,7 +295,7 @@ export const LIMITS: Limits = {
     summaryLink: { lifetimeMs: HOUR_MS, secretBytes: 32 },
   },
   gitActions: {
-    deadlineMs: 2 * MINUTE_MS,
+    deadlineMs: 10 * MINUTE_MS,
     processDeadlineMs: 2 * MINUTE_MS,
     receipts: { maxReceipts: 200 },
     progress: { progressLines: 200 },
