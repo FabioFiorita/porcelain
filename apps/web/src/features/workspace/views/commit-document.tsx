@@ -249,6 +249,7 @@ export function CommitDocument({
               total={total}
               omitted={omitted}
               patchOf={patchOf}
+              reading={diffs.pending}
               failed={diffs.failed}
               onRetry={diffs.retry}
             />
@@ -272,6 +273,7 @@ function CommitHeader({
   files,
   omitted,
   patchOf,
+  reading,
   failed,
   onRetry,
   branch,
@@ -287,6 +289,7 @@ function CommitHeader({
   files: readonly CommitFile[];
   omitted: readonly CommitFile[];
   patchOf: (file: CommitFile) => DiffContent | undefined;
+  reading: boolean;
   failed: boolean;
   onRetry: () => void;
 }) {
@@ -341,7 +344,7 @@ function CommitHeader({
               <ChangeCounts counts={total} />
             </span>
           )}
-          {!total && commit.files.length > 0 && (
+          {!total && !reading && commit.files.length > 0 && (
             <span className="ml-2 font-normal text-muted-foreground">
               {failed ? 'Line counts unavailable' : 'Line counts incomplete'}
             </span>

@@ -7,9 +7,10 @@ type Shown = {
   startedAt: number;
   endedAt: number;
   continued: boolean;
-  arrivals: readonly Animation[];
+  arrivals: Animation[];
 };
 
+let endingNow: Shown | undefined;
 let previous: Shown = {
   startedAt: 0,
   endedAt: -Infinity,
@@ -47,16 +48,24 @@ function follow(
   element.style.animationDelay = `${startedAt + PENDING_SHAPE_DELAY_MS - now}ms`;
   const place = element.parentElement;
   return () => {
-    const shown: Shown = {
+    const endedAt = performance.now();
+    const together = endingNow ?? {
       startedAt,
-      endedAt: performance.now(),
+      endedAt,
       continued: false,
       arrivals: [],
     };
-    previous = shown;
-    if (!place || shown.endedAt - startedAt <= PENDING_SHAPE_DELAY_MS) return;
+    together.startedAt = Math.min(together.startedAt, startedAt);
+    if (!endingNow) {
+      endingNow = together;
+      previous = together;
+      queueMicrotask(() => {
+        endingNow = undefined;
+      });
+    }
+    if (!place || endedAt - startedAt <= PENDING_SHAPE_DELAY_MS) return;
     queueMicrotask(() => {
-      if (!shown.continued) shown.arrivals = arrive(arriving(place));
+      if (!together.continued) together.arrivals.push(...arrive(arriving(place)));
     });
   };
 }
