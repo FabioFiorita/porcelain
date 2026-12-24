@@ -341,7 +341,16 @@ test('a link opens in the page that is showing and keeps an unsaved draft', asyn
   );
   const app = await desktop.launch();
   const page = await app.window();
-  await openSmokeProject(page, desktop.repository);
+  await appRequest(page, 'POST', '/api/projects', { path: desktop.repository });
+  await page.reload();
+  const worktrees = page.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
+  });
+  await worktrees
+    .getByRole('button', { name: /^main, desktop-smoke,/ })
+    .click();
+  await expectSmokeProjectSelected(page);
   const started = page.url();
   const editor = await openNotesEditor(page);
   await page.keyboard.insertText('Keep my draft.\n');
@@ -353,9 +362,9 @@ test('a link opens in the page that is showing and keeps an unsaved draft', asyn
 
   const link = `porcelain://open?path=${encodeURIComponent(linked)}`;
   expect(await desktop.launchSecondInstance(link)).toBe(0);
-  const other = page
-    .getByRole('navigation', { name: 'Projects and worktrees', exact: true })
-    .getByRole('button', { name: /^linked, desktop-smoke,/ });
+  const other = worktrees.getByRole('button', {
+    name: /^linked, desktop-smoke,/,
+  });
   await expect(other).toHaveAttribute('aria-current', 'page');
   expect(page.url().split('?')[0]).not.toBe(started.split('?')[0]);
 
