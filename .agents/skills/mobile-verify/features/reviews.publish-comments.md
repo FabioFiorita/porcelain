@@ -15,6 +15,7 @@ selectors:
   - 'These drafts will be posted as one review if they are still open.'
   - 'Summary'
   - 'Post review'
+  - 'Discard my changes'
   - 'Back'
   - 'Review posted'
   - 'Pull request approved'
@@ -56,7 +57,8 @@ Preconditions: [reviews.walkthrough-page](reviews.walkthrough-page.md) with at l
 
 ## Gotchas
 
-- On the review form, a typed summary or an edited comment body makes swipe-down, Close and Back ask Discard your draft?; while Post review is in flight they are held until it finishes.
+- On the review form, a typed summary or an edited comment body is kept on the phone until the review is posted or Discard my changes is pressed. While Post review is in flight, swipe-down, Close and Back are held until it finishes.
+- Comments that were started and not saved are listed first, under Unfinished, each in its own form.
 
 - Posting needs a real GitHub pull request and gh on the connected computer; the fixture's fake GitHub does not answer the review preview.
 - Editing here happens in place, so the sheet never stacks a second sheet.

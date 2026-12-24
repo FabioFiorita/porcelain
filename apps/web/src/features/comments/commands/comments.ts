@@ -13,16 +13,13 @@ import {
   commentReviewPreview,
   commentSaving,
   keptReview,
+  keptReviewForm,
   previewCommentReview,
   removeComment,
   reviewFormBinding,
   saveComment,
   type CommentDraft,
 } from '@porcelain/client/comments';
-import {
-  reviewFormFrom,
-  type ReviewForm,
-} from '@porcelain/client/comments/rules';
 import { ownerSelection, type CommentOwner } from '../queries/comments';
 
 export type ReviewPreview = Extract<
@@ -72,28 +69,18 @@ export function useReviewPreview(
 
 export function useReviewForm(owner: CommentOwner, preview: ReviewPreview) {
   const { connection, scope } = ownerSelection(owner);
-  const [kept, setKept] = useAtom(
+  const kept = useAtom(
     keptReview({
       environmentId: connection.environmentId,
       worktreeId: scope.worktreeId,
+      pullRequest: preview.pullRequest,
     }),
   );
   const [verdict, setVerdict] = useState<ReviewVerdict>('comment');
   return {
     verdict,
     setVerdict,
-    ...reviewFormBinding(
-      [
-        reviewFormFrom(preview, kept),
-        (change: (form: ReviewForm) => ReviewForm) =>
-          setKept((current) => ({
-            preview,
-            form: change(reviewFormFrom(preview, current)),
-          })),
-      ],
-      preview,
-      verdict,
-    ),
+    ...reviewFormBinding(keptReviewForm(kept, preview), preview, verdict),
   };
 }
 

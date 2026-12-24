@@ -14,6 +14,7 @@ import {
   ProjectSelectionCommands,
   ProjectSelectionStorage,
   ProjectSelectionStore,
+  WorkspaceSelectionCleanup,
   WorktreeSnapshots,
   WorktreeSnapshotStorage,
   workspaceSelectionCleanupLayer,
@@ -27,6 +28,7 @@ import { accessPlatform } from '../adapters/access-platform';
 import { environmentStorage } from '../adapters/environment-storage';
 import { projectSelectionStorage } from '../adapters/selection-storage';
 import { preferenceStorage } from '../adapters/preference-storage';
+import { deviceUnsentStorage } from '../adapters/unsent-storage';
 import { worktreeSnapshotStorage } from '../adapters/worktree-snapshot-storage';
 
 const memoMap = Layer.makeMemoMapUnsafe();
@@ -52,7 +54,20 @@ const snapshots = WorktreeSnapshots.layer.pipe(
     Layer.succeed(WorktreeSnapshotStorage, worktreeSnapshotStorage),
   ),
 );
-const cleanup = workspaceSelectionCleanupLayer.pipe(
+const cleanup = Layer.effect(
+  WorkspaceSelectionCleanup,
+  Effect.map(WorkspaceSelectionCleanup, (workspace) => ({
+    forgetEnvironment: (environmentId) =>
+      workspace
+        .forgetEnvironment(environmentId)
+        .pipe(
+          Effect.ensuring(
+            Effect.sync(() => deviceUnsentStorage.remove(environmentId)),
+          ),
+        ),
+  })),
+).pipe(
+  Layer.provide(workspaceSelectionCleanupLayer),
   Layer.provide(Layer.merge(stores, snapshots)),
 );
 const services = Layer.mergeAll(

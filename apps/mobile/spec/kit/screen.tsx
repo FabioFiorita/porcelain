@@ -30,6 +30,11 @@ export function usePhoneScreen() {
     state.root = createRoot(state.container);
   });
 
+  function restart() {
+    state.root?.unmount();
+    if (state.container) state.root = createRoot(state.container);
+  }
+
   afterEach(() => {
     state.root?.unmount();
     state.container?.remove();
@@ -63,6 +68,7 @@ export function usePhoneScreen() {
   }
 
   return {
+    restart,
     show: async (
       screen: ReactNode,
       {

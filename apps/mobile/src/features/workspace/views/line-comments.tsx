@@ -9,6 +9,7 @@ import {
   editCommentParams,
   newCommentParams,
   useComments,
+  useUnfinishedComments,
 } from '../../comments/index';
 import type { ReviewRange } from '../../../components/ui/code-range';
 import { FloatingBar } from '../../../components/ui/floating-bar';
@@ -24,6 +25,7 @@ import {
   noteComment,
   selectionLabel,
   withDraftNotes,
+  withUnfinished,
 } from '../rules/line-comments';
 import { lineSelection } from '../store';
 
@@ -70,7 +72,13 @@ export function useLineComments({
   const view = useDraftComments(workspace);
   const open = useOpenComment(workspace);
   const [selected, setSelected] = useAtom(lineSelection(page));
-  const onFile = commentsAt(view, (anchor) => anchorPath(anchor) === path);
+  const unfinished = useUnfinishedComments(workspace).filter(
+    ({ anchor }) => anchorPath(anchor) === path,
+  );
+  const onFile = withUnfinished(
+    commentsAt(view, (anchor) => anchorPath(anchor) === path),
+    unfinished,
+  );
   const drafts = attachedOnly ? attachedDrafts(lines, onFile) : onFile;
   return {
     selection: selected?.section === section ? selected.range : undefined,
@@ -82,8 +90,10 @@ export function useLineComments({
       }),
     decorate: (shown) => withDraftNotes(shown, drafts),
     onExpand: (id) => {
-      const commentId = noteComment(id);
-      if (commentId) open({ commentId });
+      const noted = noteComment(id);
+      if (!noted) return;
+      const kept = unfinished.find((comment) => comment.id === noted);
+      open(kept ? { anchor: kept.anchor } : { commentId: noted });
     },
   };
 }

@@ -164,39 +164,44 @@ export type ReviewForm = {
   readonly bodies: Readonly<Record<string, string>>;
 };
 
-export function reviewForm(preview: ReviewPreview): ReviewForm {
-  return { summary: '', bodies: reviewBodies(preview) };
-}
-
 export type KeptReview = {
-  readonly preview: ReviewPreview;
-  readonly form: ReviewForm;
+  readonly summary: string;
+  readonly bodies: Readonly<
+    Record<string, { readonly from: string; readonly text: string }>
+  >;
 };
 
 export function reviewFormFrom(
   preview: ReviewPreview,
-  kept: KeptReview | undefined,
+  kept: KeptReview,
 ): ReviewForm {
-  const fresh = reviewForm(preview);
-  if (!kept || !samePullRequest(kept.preview, preview)) return fresh;
-  const before = reviewBodies(kept.preview);
   return {
-    summary: kept.form.summary,
+    summary: kept.summary,
     bodies: Object.fromEntries(
-      Object.entries(fresh.bodies).map(([id, text]) => [
-        id,
-        before[id] === text ? (kept.form.bodies[id] ?? text) : text,
-      ]),
+      Object.entries(reviewBodies(preview)).map(([id, text]) => {
+        const written = kept.bodies[id];
+        return [id, written?.from === text ? written.text : text];
+      }),
     ),
   };
 }
 
-function samePullRequest(one: ReviewPreview, other: ReviewPreview): boolean {
-  return (
-    one.pullRequest.number === other.pullRequest.number &&
-    one.pullRequest.owner === other.pullRequest.owner &&
-    one.pullRequest.repo === other.pullRequest.repo
-  );
+export function keepReview(
+  preview: ReviewPreview,
+  form: ReviewForm,
+): KeptReview {
+  const original = reviewBodies(preview);
+  return {
+    summary: form.summary,
+    bodies: Object.fromEntries(
+      Object.entries(form.bodies).flatMap(([id, text]) => {
+        const from = original[id];
+        return from === undefined || from === text
+          ? []
+          : [[id, { from, text }]];
+      }),
+    ),
+  };
 }
 
 export function reviewFormEdited(

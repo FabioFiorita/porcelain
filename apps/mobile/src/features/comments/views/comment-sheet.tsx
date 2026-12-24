@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Keyboard } from 'react-native';
 import { Option, Schema } from 'effect';
 import {
@@ -10,13 +9,16 @@ import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Empty } from '../../../components/ui/empty';
 import { Input } from '../../../components/ui/input';
-import { useAskBeforeDiscarding } from '../../../components/ui/leave-guard';
 import { Sheet } from '../../../components/ui/sheet';
 import { Spinner } from '../../../components/ui/spinner';
 import { Text } from '../../../components/ui/text';
 import { useWritesBlocked } from '../../access';
 import { WorkspaceGate, type Workspace } from '../../projects/index';
-import { useRemoveComment, useSaveComment } from '../commands/comments';
+import {
+  useRemoveComment,
+  useSaveComment,
+  useUnfinishedComment,
+} from '../commands/comments';
 import { useComments } from '../queries/comments';
 import { commentTargetSchema } from '../rules/comment-target';
 import { CommentedLines } from './commented-lines';
@@ -99,34 +101,40 @@ function EditComment({
 
 export function CommentForm({
   workspace,
-  anchor,
+  anchor: target,
   comment,
+  id,
   onClose,
 }: {
   workspace: Workspace;
   anchor: CommentAnchor;
   comment?: DraftComment | undefined;
+  id?: string | undefined;
   onClose: () => void;
 }) {
-  const [text, setText] = useState(comment?.text ?? '');
+  const writing = useUnfinishedComment(
+    workspace,
+    { id, anchor: target },
+    comment,
+  );
+  const { anchor, text } = writing;
   const save = useSaveComment(
     workspace,
     comment ? { commentId: comment.id } : { anchor },
   );
   const blocked = useWritesBlocked(workspace.connection.environmentId);
   const trimmed = text.trim();
-  const release = useAskBeforeDiscarding(
-    trimmed !== (comment?.text ?? '').trim(),
-  );
-  const done = () => {
-    release();
+  const discard = () => {
+    writing.drop();
     onClose();
   };
   const submit = () => {
     if (!trimmed || save.pending || blocked) return;
     Keyboard.dismiss();
     void save.save(trimmed).then((saved) => {
-      if (saved) done();
+      if (!saved) return;
+      writing.dropSent(trimmed);
+      onClose();
     });
   };
   return (
@@ -140,7 +148,7 @@ export function CommentForm({
         accessibilityLabel={comment ? 'Edit comment' : 'New comment'}
         placeholder="Leave a comment"
         disabled={save.pending}
-        onChangeText={setText}
+        onChangeText={writing.write}
       />
       {save.failure ? (
         <Text variant="caption" tone="destructive" accessibilityRole="alert">
@@ -153,12 +161,20 @@ export function CommentForm({
         disabled={!trimmed || blocked}
         onPress={submit}
       />
+      {writing.kept ? (
+        <Button
+          label="Discard"
+          variant="plain"
+          disabled={save.pending}
+          onPress={discard}
+        />
+      ) : null}
       {comment ? (
         <DeleteComment
           workspace={workspace}
           commentId={comment.id}
           blocked={blocked}
-          onDeleted={done}
+          onDeleted={discard}
         />
       ) : null}
       <Text variant="caption" tone="muted">
