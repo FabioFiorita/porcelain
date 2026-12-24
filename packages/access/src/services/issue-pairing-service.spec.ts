@@ -36,7 +36,7 @@ async function setup() {
           port: 4173,
           policy: {
             allowedHosts: ['laptop.local'],
-            localAddresses: ['192.168.1.20'],
+            localAddresses: ['192.168.1.20', '127.0.0.1', '::1'],
           },
         }),
       ),
@@ -123,6 +123,18 @@ describe('IssuePairingService', () => {
       appOrigin: 'https://porcelain.example',
     });
   });
+
+  it.each([
+    [['http://127.0.0.1:4173'], undefined],
+    [['http://localhost:4173', 'http://[::1]:4173'], undefined],
+    [['http://127.0.0.1:4173', address], 'https://porcelain.example'],
+  ])(
+    'opens an address only this computer can reach directly, and any other through the app: %j',
+    async (addresses, appOrigin) => {
+      const { service } = await setup();
+      expect(issueOne(service, addresses).link.appOrigin).toBe(appOrigin);
+    },
+  );
 
   it('issues an untrusted grant unless the owner asks for a trusted one', async () => {
     const { grants, service } = await setup();

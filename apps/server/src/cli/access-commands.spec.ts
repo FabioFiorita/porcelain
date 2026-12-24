@@ -115,7 +115,6 @@ it('issues a pairing with CLI settings while sending only contract fields', asyn
       settings,
       { stdout: (text) => output.push(text), stderr: () => {} },
       await limits(),
-      false,
     ),
   );
   expect(test.calls).toEqual([
@@ -131,7 +130,7 @@ it('issues a pairing with CLI settings while sending only contract fields', asyn
   ]);
   expect(output.join('')).toBe(
     'Phone\nhttp://localhost:3000/pair#c=test-code&e=test-environment\n' +
-      'Expires 2026-10-07T12:15:00.000Z\n\n' +
+      `Expires at ${new Date('2026-10-07T12:15:00.000Z').toLocaleTimeString([], { timeStyle: 'short' })}\n\n` +
       'This link works once, for 15 minutes.\n' +
       'A device paired with it is trusted: it may update Porcelain.\n',
   );

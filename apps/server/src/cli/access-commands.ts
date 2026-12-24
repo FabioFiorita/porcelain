@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { DateTime, Effect } from 'effect';
 import { pairingLink } from '@porcelain/contracts/access';
 import {
   DEVICE_LABEL_LENGTH,
@@ -24,6 +24,19 @@ function printable(value: string, limit = DEVICE_PLATFORM_LENGTH): string {
     .join('');
 }
 
+function localTime(instant: string) {
+  return DateTime.formatLocal(DateTime.makeUnsafe(instant), {
+    timeStyle: 'short',
+  });
+}
+
+function localDateAndTime(instant: string) {
+  return DateTime.formatLocal(DateTime.makeUnsafe(instant), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
+
 function qr(link: string) {
   return Effect.callback<string>((resume) => {
     qrcode.generate(link, { small: true }, (code: string) =>
@@ -43,7 +56,6 @@ export const issuePairings = Effect.fn('issuePairings')(function* (
   pairing: PairingRequest,
   output: Output,
   limits: Limits,
-  withQr = true,
 ) {
   const minutes = limits.access.pairingGrant.lifetimeMs / MINUTE_MS;
   const answer = yield* ownerRequest(
@@ -62,8 +74,9 @@ export const issuePairings = Effect.fn('issuePairings')(function* (
     output.stdout(`${printable(grant.grant.label, DEVICE_LABEL_LENGTH)}\n`);
     const link = pairingLink(grant.link);
     output.stdout(`${link}\n`);
-    if (withQr) output.stdout(`${yield* qr(link)}\n`);
-    output.stdout(`Expires ${grant.grant.expiresAt}\n\n`);
+    if (grant.link.appOrigin !== undefined)
+      output.stdout(`${yield* qr(link)}\n`);
+    output.stdout(`Expires at ${localTime(grant.grant.expiresAt)}\n\n`);
   }
   output.stdout(
     answer.grants.length === 1
@@ -91,7 +104,7 @@ export const listAccess = Effect.fn('listAccess')(function* (
     output.stdout('Pending links\n');
     for (const grant of listing.grants)
       output.stdout(
-        `  ${grant.id}  ${printable(grant.label, DEVICE_LABEL_LENGTH)}  ${grant.trusted ? 'trusted  ' : ''}expires ${grant.expiresAt}\n`,
+        `  ${grant.id}  ${printable(grant.label, DEVICE_LABEL_LENGTH)}  ${grant.trusted ? 'trusted  ' : ''}expires at ${localTime(grant.expiresAt)}\n`,
       );
     output.stdout('\n');
   }
@@ -106,7 +119,7 @@ export const listAccess = Effect.fn('listAccess')(function* (
         `over ${device.route}  ` +
         `${device.trusted ? 'trusted' : 'not trusted'}  ` +
         `${device.lapsed ? 'access ended, unused too long  ' : ''}` +
-        `last seen ${device.lastSeenAt}${device.lastSeenAddress ? ` from ${printable(device.lastSeenAddress, limits.cli.printedAddressLength)}` : ''}\n`,
+        `last seen ${localDateAndTime(device.lastSeenAt)}${device.lastSeenAddress ? ` from ${printable(device.lastSeenAddress, limits.cli.printedAddressLength)}` : ''}\n`,
     );
 });
 

@@ -56,7 +56,7 @@ type PairingLink = {
   addresses: string[];
   code: Redacted.Redacted<string>;
   environmentId: string;
-  appOrigin: string;
+  appOrigin: string | undefined;
 };
 
 export type IssuedPairingGrant = {
