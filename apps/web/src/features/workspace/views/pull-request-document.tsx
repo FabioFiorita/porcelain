@@ -49,6 +49,7 @@ import {
   PullRequestChecks,
   sectionHeading,
 } from './pull-request-checks';
+import { githubProse, PullRequestArtifacts } from './pull-request-artifacts';
 import { PullRequestDecision } from './pull-request-decision';
 import { PullRequestComposer } from './pull-request-composer';
 import { readWalkthroughMergeReview } from '@porcelain/client/walkthroughs';
@@ -164,6 +165,12 @@ export function PullRequestDocument({
           checkout={checkout}
           onOpen={onOpen}
         />
+        <PullRequestArtifacts
+          connection={context.connection}
+          projectId={projectId}
+          number={number}
+          pull={pull}
+        />
         <section aria-label="Description" className="mt-8 min-w-0">
           <div className={sectionHeading}>
             <h2>Description</h2>
@@ -176,10 +183,7 @@ export function PullRequestDocument({
             </div>
           </div>
           {pull.description.trim() ? (
-            <MarkdownView
-              text={pull.description}
-              className="pt-3 text-(length:--text-prose) leading-6 wrap-anywhere text-foreground-2 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-base [&_h3]:leading-6 [&_h3]:text-foreground [&_code]:text-ui [&_code]:leading-5 [&_p]:leading-6 [&_p]:mt-1 [&_p]:mb-0 [&_ul]:mt-2 [&_ul]:mb-0 [&_ol]:mt-2 [&_ol]:mb-0 [&_li]:my-0 [&_h1]:mb-0 [&_h2]:mb-0 [&_h3]:mb-0 [&_h1]:tracking-pr-subheading [&_h2]:tracking-pr-subheading [&_h3]:tracking-pr-subheading [&_code]:rounded-sm [&_code]:px-1.25 [&_code]:py-px [&_code]:ring-1 [&_code]:ring-border [&_code]:ring-inset"
-            />
+            <MarkdownView text={pull.description} className={githubProse} />
           ) : (
             <p className="pt-3 text-ui text-muted-foreground">
               No description provided.

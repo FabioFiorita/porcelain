@@ -64,6 +64,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [reviews.all-changes](reviews.all-changes.md) — Every changed file of a comparison as one scrolling page.
 - [reviews.file](reviews.file.md) — Review diffs, source selection and feedback.
 - [reviews.pull-request](reviews.pull-request.md) — Pull request page: merge blockers, live checks with steps and logs, re-run, conversation and comment.
+- [reviews.pull-request-artifact](reviews.pull-request-artifact.md) — One GitHub artifact of a pull request: Markdown or a static HTML page.
 - [reviews.merge-pull-request](reviews.merge-pull-request.md) — Merge sheet: allowed methods, the same blockers, pinned head, archive offer.
 - [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Walkthrough a fresh agent wrote: its steps with their review progress, draft comments and merge.
 - [reviews.comment](reviews.comment.md) — Add, edit or delete one draft comment on a step, node, file or lines.
