@@ -1,8 +1,8 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { NodeServices } from '@effect/platform-node';
-import { Effect } from 'effect';
+import { Effect, FileSystem, Layer } from 'effect';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { listWorktrees } from './list-worktrees.ts';
@@ -174,6 +174,31 @@ describe('listWorktrees', () => {
       _tag: 'GitCommandError',
       exitCode: 128,
     });
+  });
+
+  it('fails when the repository is replaced while it is being listed', async () => {
+    const { main } = repositoryWithFeature();
+    const metadata = join(main, '.git');
+    const replacing = Layer.effect(
+      FileSystem.FileSystem,
+      Effect.map(FileSystem.FileSystem, (fs) =>
+        FileSystem.make({
+          ...fs,
+          readDirectory: (path, options) =>
+            Effect.suspend(() => {
+              renameSync(metadata, join(root, 'original.git'));
+              git(root, 'init', '-q', '-b', 'main', main);
+              return fs.readDirectory(path, options);
+            }),
+        }),
+      ),
+    ).pipe(Layer.provideMerge(NodeServices.layer));
+    const failure = await Effect.runPromise(
+      Effect.flip(listWorktrees(main, gitLimits)).pipe(
+        Effect.provide(replacing),
+      ),
+    );
+    expect(failure._tag).toBe('RepositoryIdentityMismatchError');
   });
 
   it('refuses a bare repository', async () => {
