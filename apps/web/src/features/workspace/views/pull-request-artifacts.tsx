@@ -1,3 +1,5 @@
+import { useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { useState } from 'react';
 import {
   ArrowUpRightIcon,
@@ -92,6 +94,7 @@ function ArtifactRow({
   open: boolean;
   onToggle: () => void;
 }) {
+  const now = useAtomValue(minuteClock);
   const older = olderArtifactNote(artifact, pull.headSha);
   const url = artifactUrl(pull.url, artifact.number);
   const Icon = artifact.kind === 'html' ? FileCodeIcon : FileTextIcon;
@@ -105,7 +108,7 @@ function ArtifactRow({
       <span className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
         {artifactDetail(
           artifact,
-          artifact.updatedAt && relativeTime(artifact.updatedAt, Date.now()),
+          artifact.updatedAt && relativeTime(artifact.updatedAt, now),
         )}
       </span>
     </>

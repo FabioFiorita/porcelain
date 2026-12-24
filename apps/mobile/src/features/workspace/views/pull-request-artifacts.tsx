@@ -1,3 +1,5 @@
+import { useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { useRouter } from 'expo-router';
 import {
   artifactDetail,
@@ -24,6 +26,7 @@ export function PullRequestArtifacts({
   headSha: string;
 }) {
   const router = useRouter();
+  const now = useAtomValue(minuteClock);
   const { items, failed, reading, refresh } = usePullRequestArtifacts(target);
   if (items.length === 0 && !failed) return null;
   return (
@@ -63,8 +66,7 @@ export function PullRequestArtifacts({
                 olderArtifactNote(artifact, headSha),
                 artifactDetail(
                   artifact,
-                  artifact.updatedAt &&
-                    relativeTime(artifact.updatedAt, Date.now()),
+                  artifact.updatedAt && relativeTime(artifact.updatedAt, now),
                 ),
               ]
                 .filter(Boolean)

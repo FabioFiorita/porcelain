@@ -1,3 +1,5 @@
+import { useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { compactRelativeTime } from '@porcelain/client/history/rules';
 import { Fragment, type ReactNode, type Ref } from 'react';
 import {
@@ -86,11 +88,11 @@ export function NavigatorWorktreeRow({
     .filter(Boolean)
     .join(' · ');
   const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${walkthrough ? `, ${walkthrough.label}` : ''}${active ? ', Current' : ''}`;
+  const now = useAtomValue(minuteClock);
   const summary = navigatorRowSummary(entry, {
     compact: project !== undefined,
     age:
-      entry.headCommittedAt &&
-      compactRelativeTime(entry.headCommittedAt, Date.now()),
+      entry.headCommittedAt && compactRelativeTime(entry.headCommittedAt, now),
   });
   const line = (piece: (part: (typeof subtitle)[number]) => ReactNode) => (
     <span

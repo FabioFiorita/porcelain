@@ -1,4 +1,4 @@
-import { useAtom } from '@effect/atom-react';
+import { useAtom, useAtomValue } from '@effect/atom-react';
 import { pullRequestCommentDraft } from '@porcelain/client/projects';
 import { useState, type ReactNode } from 'react';
 import { ScrollView } from 'react-native';
@@ -20,6 +20,7 @@ import {
 } from '@porcelain/client/projects/rules';
 import { useComputerConnection } from '../../projects/index';
 import { useWritesBlocked } from '../../access';
+import { minuteClock } from '@porcelain/client/history';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { Badge } from '../../../components/ui/badge';
 import { Box } from '../../../components/ui/box';
@@ -114,6 +115,7 @@ function PullRequestPage({
 }) {
   const activity = useScreenActivity();
   const merge = usePullRequestMerge(target, pull, activity);
+  const now = useAtomValue(minuteClock);
   const link = usePreviewLink();
   return (
     <>
@@ -166,7 +168,7 @@ function PullRequestPage({
                 {[
                   pull.author ? `by ${pull.author}` : undefined,
                   pull.createdAt
-                    ? relativeTime(pull.createdAt, Date.now())
+                    ? relativeTime(pull.createdAt, now)
                     : undefined,
                 ]
                   .filter(Boolean)
@@ -194,6 +196,7 @@ function PullRequestPage({
 }
 
 function PullRequestHeader({ pull }: { pull: PullRequest }) {
+  const now = useAtomValue(minuteClock);
   const repository = pullRequestRepository(pull.url)?.split('/').at(-1);
   return (
     <Box gap={2}>
@@ -234,7 +237,7 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
           {pull.baseBranch} ← {pull.headBranch}
         </Text>
         <Text variant="caption" tone="muted">
-          updated {relativeTime(pull.updatedAt, Date.now())}
+          updated {relativeTime(pull.updatedAt, now)}
         </Text>
       </Box>
       {pull.labels.length > 0 ? (
@@ -391,6 +394,7 @@ function TimelineEntry({
   onLink: (url: string) => void;
   children?: ReactNode;
 }) {
+  const now = useAtomValue(minuteClock);
   const review = pullReviewState(item.reviewState);
   const line = item.line ?? item.originalLine;
   const file =
@@ -408,7 +412,7 @@ function TimelineEntry({
         ) : null}
         <Text variant="caption" tone="muted" className="flex-1">
           {!review && item.kind === 'comment' ? 'commented · ' : ''}
-          {relativeTime(item.time, Date.now())}
+          {relativeTime(item.time, now)}
         </Text>
         <IconButton
           icon="external"
