@@ -30,7 +30,7 @@ A change is done when it works for each developer who meets it, not only on the 
 4. **Where is the server?** On the same machine, across the local network and in a remote environment it behaves differently.
 5. **Does it cross the wire?** Then it is a schema in `packages/contracts`.
 
-Drive the change with the verification skill of each affected app before opening the PR.
+Before opening the PR, drive the change with the verification skill of everything it affects: web, desktop, mobile or server.
 
 ## Tests
 
