@@ -163,6 +163,18 @@ function attemptControls(
   return { controls, remember, outcome: () => outcome };
 }
 
+const settledStatus = Effect.fn('NetworkMenu.settledStatus')(function* (
+  registry: AtomRegistry.AtomRegistry,
+  selection: Selection,
+) {
+  const status = readGitStatus(key(selection));
+  const shown = registry.get(status);
+  if (AsyncResult.isSuccess(shown) && shown.waiting)
+    yield* AtomRegistry.getResult(registry, status, {
+      suspendOnWaiting: true,
+    }).pipe(Effect.ignore);
+});
+
 const runNetwork = Effect.fn('NetworkMenu.run')(function* (
   registry: AtomRegistry.AtomRegistry,
   selection: Selection,
@@ -177,6 +189,7 @@ const runNetwork = Effect.fn('NetworkMenu.run')(function* (
     operation: previous,
   });
   const attempt: NetworkMenuAttempt = { action, previous };
+  yield* settledStatus(registry, selection);
   const { blocker } = registry.get(networkMenu(key(selection))).actions[action];
   const commands = registry.get(
     readGitActionCommands({ connection, scope, action }),
@@ -266,7 +279,7 @@ export const checkNetworkMenuOutcome = Atom.family((selection: Selection) =>
         });
         return outcome();
       }
-      yield* recoverNetworkAction(controls, commands.value, action);
+      yield* recoverNetworkAction(controls, commands.value, running.input);
       return outcome();
     }),
     { concurrent: true },

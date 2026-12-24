@@ -1,6 +1,5 @@
 import { Effect } from 'effect';
 import type { ActionFailure, ActionPlatform } from '../dtos/action-failure.ts';
-import { shortBranchName } from '../../shared/parsers/refs.ts';
 import type {
   GitActionExpectation,
   GitActionIntent,
@@ -8,6 +7,7 @@ import type {
 import type { GitActionSnapshot } from '../dtos/git-action-snapshot.ts';
 import { GitActionRejectedError } from '../../shared/errors/git-action-rejected-error.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
+import { whatMoved } from '../parsers/what-moved.ts';
 import { checkStashCollisions } from './check-stash-collisions.ts';
 import { inspectActionConfig } from './inspect-action-config.ts';
 import { inspectActionRemote } from './inspect-action-remote.ts';
@@ -28,27 +28,25 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
       process,
       intent.action === 'commit',
     );
-    if (inProgress !== expected.inProgress)
-      return yield* new GitActionRejectedError({
-        reason: 'CHANGED_SINCE_LOOKED',
-      });
     const mergeHeadOid =
       inProgress === 'merge'
         ? yield* readOptionalActionOid(process, 'MERGE_HEAD')
         : null;
-    if (mergeHeadOid !== expected.mergeHeadOid)
-      return yield* new GitActionRejectedError({
-        reason: 'CHANGED_SINCE_LOOKED',
-      });
     yield* inspectActionConfig(process, intent.action);
     const headOid = yield* readOptionalActionOid(process, 'HEAD');
     const branch = yield* readActionBranch(process);
-    if (
-      headOid !== expected.headOid ||
-      (branch === null ? null : shortBranchName(branch)) !== expected.branch
-    )
+    const moved = whatMoved(
+      {
+        ...expected,
+        branch:
+          expected.branch === null ? null : `refs/heads/${expected.branch}`,
+      },
+      { headOid, branch, inProgress, mergeHeadOid },
+    );
+    if (moved)
       return yield* new GitActionRejectedError({
         reason: 'CHANGED_SINCE_LOOKED',
+        detail: moved,
       });
 
     const remote =
@@ -60,9 +58,15 @@ export const inspectActionTarget = Effect.fn('Git.inspectActionTarget')(
     const trackingOid = remote
       ? yield* readOptionalActionOid(process, remote.trackingRef)
       : null;
-    if (intent.action === 'push' && trackingOid !== expected.upstreamOid)
+    if (
+      intent.action === 'push' &&
+      !intent.allowCreate &&
+      trackingOid !== expected.upstreamOid
+    )
       return yield* new GitActionRejectedError({
         reason: 'CHANGED_SINCE_LOOKED',
+        detail:
+          'The remote branch changed after you looked at it. Check what arrived, then push again.',
       });
 
     const stash =

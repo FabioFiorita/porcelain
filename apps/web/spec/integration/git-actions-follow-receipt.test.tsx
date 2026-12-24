@@ -1,4 +1,3 @@
-import { userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
 
 test('a commit made while the live connection is down shows its outcome once the app reconnects and reads the receipt', async ({
@@ -26,11 +25,10 @@ test('a commit made while the live connection is down shows its outcome once the
 
   await live.reconnecting();
   live.restore();
-  await expect
-    .element(dialog.getByText('succeeded', { exact: true }))
-    .toBeVisible();
-  await userEvent.keyboard('{Escape}');
   await expect.element(dialog).not.toBeInTheDocument();
+  await expect
+    .element(workspace.getByText('Committed', { exact: true }))
+    .toBeVisible();
 });
 
 test('a stash pop refused while the live connection is down shows a plain explanation once the app reconnects and reads the receipt', async ({
@@ -70,10 +68,6 @@ test('a stash pop refused while the live connection is down shows a plain explan
   await stash
     .getByRole('button', { name: 'Stash changes', exact: true })
     .click();
-  await expect
-    .element(stash.getByText('succeeded', { exact: true }))
-    .toBeVisible();
-  await userEvent.keyboard('{Escape}');
   await expect.element(stash).not.toBeInTheDocument();
 
   await repo.write(readme, local);

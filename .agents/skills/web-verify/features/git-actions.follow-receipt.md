@@ -1,6 +1,6 @@
 # git-actions.follow-receipt
 
-A Git action that settles while the live connection is down stays in progress ("Committing…", "Working…") until the app reconnects; then the app reads the action's receipt and shows how it ended, whether it succeeded or Git refused it.
+A Git action that settles while the live connection is down stays in progress ("Committing…", "Working…") until the app reconnects; then the app reads the action's receipt. A success closes the dialog with a notice; a refusal stays in the dialog with its reason.
 
 ## How to get to it (user POV)
 
@@ -19,7 +19,7 @@ By hand, drop the live WebSocket and reject reconnects (see [routing recipes and
 
 ### Observable proof
 
-While live traffic is down, completed Git still shows disabled Committing…/Working…. Restore after a refused reconnect, then confirm succeeded receipt or pop refusal with README untouched.
+While live traffic is down, completed Git still shows disabled Committing…/Working…. Restore after a refused reconnect, then confirm the dialog closed with its notice, or the pop refusal with README untouched.
 
 ## Gotchas
 

@@ -8,6 +8,7 @@ import {
   type RunGitActionResponse,
 } from '@porcelain/contracts/git-actions';
 import { idleClientAtoms } from '../../../../spec/kit/client-fixture.ts';
+import { readGitStatus } from '../../changes/queries/changes.ts';
 import { createWorktreeConnection } from '../../../shared/api/worktree-connection.ts';
 import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 import { OperationStore } from '../ports/operation-store.ts';
@@ -178,7 +179,6 @@ const ready = (menu: NetworkMenu) =>
 it('pushes the ahead branch to its upstream and reports Push like Fetch and Pull', async () => {
   const subject = setup({ ahead: 2, behind: 0 }, () => ({
     state: 'succeeded',
-    message: 'Pushed 2 commits',
   }));
   const stop = subject.registry.mount(subject.menu);
   try {
@@ -188,8 +188,8 @@ it('pushes the ahead branch to its upstream and reports Push like Fetch and Pull
       push: { blocker: undefined, pending: false },
     });
     expect(await subject.run('push')).toEqual({
-      title: 'Push',
-      description: 'Pushed 2 commits',
+      title: 'Pushed 2 commits',
+      description: 'To `origin/main`',
       type: 'success',
     });
     expect(subject.sent.map((request) => request.input)).toEqual([
@@ -202,7 +202,7 @@ it('pushes the ahead branch to its upstream and reports Push like Fetch and Pull
     ]);
     expect(subject.registry.get(subject.menu)).toMatchObject({
       running: undefined,
-      result: { title: 'Push', type: 'success' },
+      result: { title: 'Pushed', type: 'success' },
       retryAction: undefined,
     });
   } finally {
@@ -241,6 +241,22 @@ it('shows why Push is blocked and refuses to run it', async () => {
   }
 });
 
+it('pushes a commit made a moment ago, while its Git status is still being read', async () => {
+  const branch = { ahead: 0, behind: 0 };
+  const subject = setup(branch, () => ({ state: 'succeeded' }));
+  const stop = subject.registry.mount(subject.menu);
+  try {
+    await subject.until(ready);
+    branch.ahead = 1;
+    subject.registry.refresh(readGitStatus(subject.selection));
+    expect((await subject.run('push'))?.title).toBe('Pushed 1 commit');
+    expect(subject.sent).toHaveLength(1);
+  } finally {
+    stop();
+    await cleanup();
+  }
+});
+
 it('keeps a running Fetch, with Check outcome, after the menu is closed and reopened', async () => {
   let state: RunGitActionResponse['state'] = 'running';
   const subject = setup({ ahead: 0, behind: 0 }, () => ({
@@ -269,8 +285,8 @@ it('keeps a running Fetch, with Check outcome, after the menu is closed and reop
     expect(shown.actions.pull.blocker).toBe('A Git action is in progress.');
     state = 'succeeded';
     expect(await subject.checkOutcome()).toEqual({
-      title: 'Fetch',
-      description: 'Git finished.',
+      title: 'Fetched',
+      description: 'From `origin/main`',
       type: 'success',
     });
     expect(subject.reads).toHaveLength(1);

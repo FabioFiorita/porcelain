@@ -1,6 +1,6 @@
 # git-actions.commit-branch-moved
 
-A commit expects the branch the dialog looked at when it opened: if the worktree switches to another branch afterwards, even one on the same commit, the server refuses the commit because the files changed after the dialog looked at them and nothing is committed.
+A commit expects the branch the dialog looked at when it opened: if the worktree switches to another branch afterwards, even one on the same commit, the server refuses the commit, says which branch the worktree switched to, and commits nothing.
 
 ## How to get to it (user POV)
 

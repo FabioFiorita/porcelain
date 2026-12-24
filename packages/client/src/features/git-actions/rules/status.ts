@@ -76,6 +76,9 @@ export function branchStatus(status: GitActionStatus): GitBranchStatus | null {
   return status.branch ?? null;
 }
 
+export const UNLINKED_BRANCH =
+  'This branch is not linked to a remote branch yet. Pushing links it.';
+
 const wholeListWork: Partial<Record<GitAction, string>> = {
   'stash-create': 'stash these changes',
   'stash-apply': 'apply this stash',
@@ -141,13 +144,13 @@ export function gitActionBlocker(
         : 'No local commits to push.';
     case 'pull':
       if (branch?.upstream === null || branch?.upstream === undefined)
-        return 'No upstream branch to pull from.';
+        return UNLINKED_BRANCH;
       if (branch?.name === null)
-        return 'Detached HEAD: check out a branch before pulling.';
+        return 'This worktree is not on a branch. Switch to one to pull.';
       return null;
     case 'fetch':
       return branch?.upstream === null || branch?.upstream === undefined
-        ? 'No upstream branch to fetch.'
+        ? UNLINKED_BRANCH
         : null;
     case 'stash-create':
       return null;

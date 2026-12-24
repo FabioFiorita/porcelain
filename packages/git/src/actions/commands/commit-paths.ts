@@ -8,6 +8,7 @@ import { readOptionalActionOid } from './read-optional-action-oid.ts';
 import { rejectBusyCheckout } from './reject-busy-checkout.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
 import { processFailure } from '../parsers/parse-process-result.ts';
+import { whatMoved } from '../parsers/what-moved.ts';
 import { readActionBranch } from './read-action-branch.ts';
 import { readActionCommand } from './read-action-command.ts';
 import { readGitPaths } from './read-git-paths.ts';
@@ -64,14 +65,20 @@ export const commitPaths = Effect.fn('Git.commitPaths')(function* (
         : null;
     const headOid = yield* readOptionalActionOid(process, 'HEAD');
     const branch = yield* readActionBranch(process);
-    if (
-      headOid !== preparation.preview.headOid ||
-      branch !== preparation.preview.branch ||
-      inProgress !== (preparation.preview.inProgress ?? null) ||
-      mergeHeadOid !== (preparation.preview.mergeHeadOid ?? null)
-    )
+    const { preview } = preparation;
+    const moved = whatMoved(
+      {
+        headOid: preview.headOid,
+        branch: preview.branch,
+        inProgress: preview.inProgress ?? null,
+        mergeHeadOid: preview.mergeHeadOid ?? null,
+      },
+      { headOid, branch, inProgress, mergeHeadOid },
+    );
+    if (moved)
       return yield* new GitActionRejectedError({
         reason: 'CHANGED_SINCE_LOOKED',
+        detail: moved,
       });
     temporary = yield* fs.makeTempDirectory({
       directory: dirname(indexPath),

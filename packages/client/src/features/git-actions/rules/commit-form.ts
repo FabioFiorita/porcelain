@@ -1,3 +1,4 @@
+import type { GitNotice } from './feedback.ts';
 import type { CommitDraft, GitScope } from './git-action.ts';
 import type { GitActionStatus } from './status.ts';
 export type Group = CommitDraft['groups'][number] & { id: string };
@@ -11,6 +12,7 @@ export type CommitFormProps = {
   lastCommitMessage?: string;
   replacedSubject?: string;
   onBusy: (busy: boolean) => void;
+  onDone: (notice: GitNotice) => void;
   onLookAgain?: (() => Promise<void>) | undefined;
 };
 export function commitFormDefaults(

@@ -32,6 +32,7 @@ import {
   changedSinceLooked,
   gitErrorMessage,
   receiptFailed,
+  receiptWords,
 } from '@porcelain/client/git-actions/rules';
 import { BranchTracking } from '@/features/history/index';
 import { branchTracking } from '@porcelain/client/history/rules';
@@ -174,7 +175,7 @@ export function CommitForm(
       )}
       {receipt && !(error && receiptFailed(receipt)) && (
         <div role="status" className="text-sm">
-          <p>{receipt.state}</p>
+          <p>{receiptWords(receipt)}</p>
           {receipt.progress.map((line) => (
             <p key={line} className="text-xs text-muted-foreground">
               {line}
