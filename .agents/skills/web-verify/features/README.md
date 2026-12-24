@@ -57,10 +57,12 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [changes.branch-marks](changes.branch-marks.md) — Branch-scoped reviewed marks.
 - [changes.branch-read-more](changes.branch-read-more.md) — Diff pagination and retained content.
 - [changes.diff-recovery](changes.diff-recovery.md) — Changed-worktree recovery during diff loading.
+- [changes.image-versions](changes.image-versions.md) — A changed image before and after.
 - [changes.hidden-lines](changes.hidden-lines.md) — Opening the unmodified lines of a diff.
 - [changes.live-update](changes.live-update.md) — External writes, additions and removals.
 - [changes.many-diffs](changes.many-diffs.md) — Large change lists and complete diff loading.
 - [changes.review-branch](changes.review-branch.md) — Uncommitted and branch comparisons.
+- [changes.whitespace](changes.whitespace.md) — Hiding changes to spaces and tabs.
 - [files.create](files.create.md) — Create files and folders, cancel and validate names.
 - [files.duplicate](files.duplicate.md) — Duplicate files beside the original and open the copy.
 - [files.edit-conflict](files.edit-conflict.md) — Concurrent changes and conflict recovery.
@@ -104,7 +106,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [projects.remove](projects.remove.md) — Project removal and cancellation.
 - [projects.rename](projects.rename.md) — Project naming and persistence.
 - [projects.review-pull-request](projects.review-pull-request.md) — Open a project's pull request as a worktree from the project menu.
-- [preferences.reviews-git](preferences.reviews-git.md) — Changes & Git settings each computer keeps, the first import and the computer picker.
+- [preferences.reviews-git](preferences.reviews-git.md) — Changes & Git settings each computer keeps, their starting defaults and the computer picker.
 - [projects.search](projects.search.md) — Search, filters, checkout selection and deferred summaries.
 - [projects.worktree-actions](projects.worktree-actions.md) — Worktree branch switching and one-off deletion choices.
 - [projects.pull-request-document](projects.pull-request-document.md) — PR source links keep their checkout and computer; archive returns after cleanup.

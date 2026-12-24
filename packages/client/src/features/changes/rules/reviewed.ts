@@ -126,28 +126,6 @@ function unavailableCompletionText(paths: readonly string[]) {
   return `${unavailableReviewText(paths)} This stop stays open until every file can be marked reviewed.`;
 }
 
-export function completionPlan(entries: readonly ReviewableItem[]) {
-  const { files, report } = bulkMarkPlan(entries);
-  const unavailable = report.skipped
-    .filter((entry) => entry.reason === 'not-fingerprintable')
-    .map((entry) => entry.path);
-  return {
-    eligible: files.length,
-    unavailable,
-    blocked: unavailable.length > 0 && files.length === 0,
-    action:
-      unavailable.length === 0
-        ? undefined
-        : files.length > 0
-          ? 'Mark available files reviewed'
-          : 'Review unavailable',
-    explanation:
-      unavailable.length > 0
-        ? unavailableCompletionText(unavailable)
-        : undefined,
-  };
-}
-
 export function completionRefusal(
   report: BulkReviewReport,
 ): ReviewNotice | undefined {

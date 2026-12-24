@@ -23,7 +23,7 @@ export class SetWaysInPermissionService extends Context.Service<
       return {
         execute: Effect.fn('SetWaysInPermissionService.execute')(function* (
           input: SetWaysInPermissionInput,
-        ): Effect.fn.Return<SetWaysInPermissionResult, DeviceNotFoundError> {
+        ) {
           const device = yield* devices.find({ deviceId: input.id });
           if (!device || deviceRevoked(device))
             return yield* Effect.fail(new DeviceNotFoundError());

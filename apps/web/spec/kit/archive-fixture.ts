@@ -35,6 +35,7 @@ export async function archiveFixture(
     commentRepository?: string;
     open?: boolean;
     onMain?: boolean;
+    artifact?: { name: string; html: string };
   } = {},
 ) {
   const branch = options.branch ?? 'archive-fixture';
@@ -88,7 +89,8 @@ export async function archiveFixture(
     headRepository: { url: remote },
     mergeable: 'UNKNOWN',
     labels: { nodes: [], pageInfo: { hasNextPage: false } },
-    comments: { nodes: [], pageInfo: { hasNextPage: false } },
+    comments: { nodes: [], pageInfo: { hasPreviousPage: false } },
+    reviewThreads: { nodes: [] },
     reviews: {
       nodes: options.codeComment
         ? [
@@ -120,7 +122,7 @@ export async function archiveFixture(
             },
           ]
         : [],
-      pageInfo: { hasNextPage: false },
+      pageInfo: { hasPreviousPage: false },
     },
   };
   const manifestPath = join(home, 'manifest.json');
@@ -142,6 +144,23 @@ pullRequest.comments.nodes = posted.map(({ body }, index) => ({
 if (args[0] === 'auth' && args[1] === 'status') console.log('["fixture"]');
 else if (args[0] === 'auth') console.log('fixture-credential');
 else if (endpoint === repo) console.log('{}');
+else if (endpoint?.startsWith(repo + '/pulls/423/artifacts/1')) console.log(JSON.stringify({ type: 'embedded_html', body: ${JSON.stringify(options.artifact?.html ?? '')} }));
+else if (endpoint?.startsWith(repo + '/pulls/423/artifacts')) console.log(${JSON.stringify(
+    JSON.stringify(
+      options.artifact
+        ? [
+            {
+              number: 1,
+              name: options.artifact.name,
+              type: 'embedded_html',
+              commit_oid: 'b'.repeat(40),
+              updated_at: '2026-12-23T10:00:00Z',
+              updated_by_actor: { login: 'fixture-reviewer' },
+            },
+          ]
+        : [],
+    ),
+  )});
 else if (${options.commentRepository !== undefined} && endpoint === repo + '/issues/423/comments' && args.includes('POST')) {
   const { body } = JSON.parse(fs.readFileSync(0, 'utf8'));
   fs.writeFileSync(commentsFile, JSON.stringify([...posted, { endpoint, body }]));
@@ -176,16 +195,7 @@ else console.log(JSON.stringify({data:{repository:args.some(arg=>arg.includes('P
   await session.read({
     method: 'PATCH',
     path: '/api/review-git-settings',
-    body: {
-      kind: 'initialize',
-      settings: {
-        pullStrategy: 'merge',
-        collapseSpecs: false,
-        archiveDeleteWorktree: true,
-        archiveDeleteLocalBranch: true,
-        archiveDeleteRemoteBranch: true,
-      },
-    },
+    body: { collapseSpecs: false, archiveDeleteRemoteBranch: true },
   });
   return {
     githubComments: (): unknown =>

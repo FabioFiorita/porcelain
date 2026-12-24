@@ -138,6 +138,7 @@ export const gitCommitHistoryReaderLayer = (
           {
             oid: input.oid,
             paths: input.paths,
+            hideWhitespace: input.hideWhitespace === true,
             ...(input.parent === undefined ? {} : { parent: input.parent }),
           },
           limits,

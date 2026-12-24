@@ -37,8 +37,8 @@ export function HtmlFrame({
       ref={(frame) => {
         if (!frame) return;
         const listen = (event: MessageEvent) => {
-          const page = frame.contentWindow?.frames[0];
-          if (!page || event.source !== page) return;
+          const outer = frame.contentWindow;
+          if (!outer?.length || event.source !== outer[0]) return;
           const href = previewLinkHref(event.data);
           if (href !== undefined) onLink(href);
           const scrollTop = previewScrollTop(event.data);
@@ -47,7 +47,14 @@ export function HtmlFrame({
         window.addEventListener('message', listen);
         return () => window.removeEventListener('message', listen);
       }}
-      onLoad={() => requestAnimationFrame(() => requestAnimationFrame(onReady))}
+      onLoad={({ currentTarget: frame }) => {
+        if (!covered) return;
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (frame.isConnected) onReady();
+          }),
+        );
+      }}
       title={covered ? undefined : title}
       aria-label={covered ? undefined : title}
       aria-hidden={covered || undefined}

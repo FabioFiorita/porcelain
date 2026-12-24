@@ -58,10 +58,7 @@ export class IssuePairingService extends Context.Service<
       return {
         execute: Effect.fn('IssuePairingService.execute')(function* (
           input: IssuePairingInput,
-        ): Effect.fn.Return<
-          IssuePairingResult,
-          InvalidPairingAddressError | InvalidDeviceDetailsError
-        > {
+        ) {
           const reach = pairingReachReader.current();
           if (
             !input.addresses.every((address) =>

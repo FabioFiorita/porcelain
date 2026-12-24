@@ -10,12 +10,17 @@ export type UpdateFixture = {
   finish: (state: DesktopAppUpdateState) => void;
   refuseNext: () => void;
   checks: number;
+  ready: string[];
 };
 
 declare const window: {
   porcelainDesktop: DesktopBridge;
   updateFixture: UpdateFixture;
 };
+
+export function liveAddressOf(page: string) {
+  return `${new URL(page).origin.replace(/^http/u, 'ws')}/api/live`;
+}
 
 export async function updateFeed(
   page: Page,
@@ -36,6 +41,7 @@ export async function updateFeed(
     let refused = false;
     window.updateFixture = {
       checks: 0,
+      ready: [],
       publish,
       answer: () => {
         checked?.();
@@ -97,6 +103,10 @@ export async function updateFeed(
       onFullscreen: () => () => undefined,
       onPowerState: () => () => undefined,
       onAction: () => () => undefined,
+      onOpen: () => () => undefined,
+      walkthroughReady: (route) => {
+        window.updateFixture.ready.push(route);
+      },
       setAppearance: () => undefined,
     };
   }, bridgeConfiguration);

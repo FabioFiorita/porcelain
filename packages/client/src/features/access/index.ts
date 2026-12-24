@@ -50,7 +50,11 @@ export {
   readServiceUpdate,
   serviceUpdateSnapshot,
 } from './queries/share.ts';
-export { readBrowserSession } from './queries/session.ts';
+export {
+  readBrowserAccess,
+  readBrowserSession,
+  type BrowserAccess,
+} from './queries/session.ts';
 export { disconnectBrowserSession } from './commands/session.ts';
 export { EnvironmentCommands } from './commands/environments.ts';
 export { EnvironmentMutations } from './store/environment-mutations.ts';
@@ -80,3 +84,4 @@ export {
 } from './rules/settings-updates.ts';
 
 export { setManagementPermission } from './commands/share.ts';
+export { setNotifications } from './commands/notifications.ts';

@@ -18,6 +18,7 @@ import type { Limits } from '../../config/limits.ts';
 import { lacksAccess, type GitHubAccessMemo } from './github-access-memo.ts';
 
 const PAGE = 'pageInfo { hasNextPage }';
+const NEWEST_PAGE = 'pageInfo { hasPreviousPage }';
 const SUMMARY_FIELDS = `number title url state isDraft author { login avatarUrl(size: 48) } headRefName baseRefName isCrossRepository updatedAt`;
 const ROLLUP_FIELDS = `commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }`;
 const CHECK_FIELDS = `commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) {
@@ -27,10 +28,11 @@ const detailQuery = `query PullRequestRead($owner: String!, $repo: String!, $num
   repository(owner: $owner, name: $repo) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed pullRequest(number: $number) {
     ${SUMMARY_FIELDS} ${CHECK_FIELDS} body createdAt baseRefName headRefOid headRepository { url } mergeable bodyHTML
     labels(first: 50) { nodes { name color } ${PAGE} }
-    comments(first: 50) { nodes { id author { login avatarUrl(size: 48) } createdAt body url } ${PAGE} }
-    reviews(first: 50) { nodes { id author { login avatarUrl(size: 48) } submittedAt createdAt body url state
+    comments(last: 50) { nodes { id author { login avatarUrl(size: 48) } createdAt body url } ${NEWEST_PAGE} }
+    reviews(last: 50) { nodes { id author { login avatarUrl(size: 48) } submittedAt createdAt body url state
       comments(first: 50) { nodes { id author { login avatarUrl(size: 48) } createdAt body url path line originalLine diffHunk } ${PAGE} }
-    } ${PAGE} }
+    } ${NEWEST_PAGE} }
+    reviewThreads(last: 100) { nodes { isResolved comments(first: 50) { nodes { id } } } }
   } }
 }`;
 const CHECKS_QUERY = `query PullRequestChecks($owner: String!, $repo: String!, $number: Int!) {
@@ -172,6 +174,7 @@ export const ghPullRequestReaderLayer = (
             ),
           );
           yield* access.rememberReadable(target, allowed);
+          if (!allowed) yield* access.forgetAccounts;
           return allowed;
         }),
         read: (input) =>

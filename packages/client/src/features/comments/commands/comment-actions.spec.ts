@@ -17,7 +17,7 @@ import {
   saveComment,
 } from './comment-actions.ts';
 import { commentCommands } from './comments.ts';
-import { keptReview } from '../store/review-writing.ts';
+import { keptReview, unconfirmedReview } from '../store/review-writing.ts';
 
 const create = clientFixtures();
 const scope = { projectId: 'project', worktreeId: '0'.repeat(32) };
@@ -28,6 +28,7 @@ const request = {
     baseRef: 'main',
     mergeBaseOid: 'b'.repeat(40),
   },
+  verdict: 'comment' as const,
   summary: '',
   bodies: { first: 'Please rename this.' },
 };
@@ -186,6 +187,8 @@ it('hands over an available preview and explains an unavailable one', async () =
         title: 'Change',
       },
       comparison: request.comparison,
+      readOid: request.comparison.headOid,
+      deciding: 'allowed' as const,
       inline: [],
       general: [],
     };
@@ -489,6 +492,8 @@ it('repeats that GitHub may have the review after the dialog was closed, until a
       title: 'Rename',
     },
     comparison: request.comparison,
+    readOid: request.comparison.headOid,
+    deciding: 'allowed' as const,
     inline: [
       {
         id: 'first',
@@ -534,6 +539,32 @@ it('repeats that GitHub may have the review after the dialog was closed, until a
     .toEqual({ pending: false, failure: undefined });
   await expect.poll(() => registry.get(kept)).toBeUndefined();
   reopened();
+});
+
+it('says when Porcelain did not answer in time, and remembers a post that may have landed', async () => {
+  const silent: Transport = () => Effect.runPromise(Effect.never);
+  const { connection, registry } = create(silent, undefined, 5);
+  const selection = { connection, scope };
+  const preview = commentReviewPreview(selection);
+  const post = commentReviewPost(selection);
+  const stops = [registry.mount(preview), registry.mount(post)];
+  registry.set(commentCommands(selection).preview, undefined);
+  await expect
+    .poll(() => registry.get(preview))
+    .toEqual({
+      pending: false,
+      unavailable: 'Porcelain did not answer in time. Try again.',
+    });
+  registry.set(commentCommands(selection).publish, request);
+  await expect
+    .poll(() => registry.get(post).failure)
+    .toMatchObject({ showPullRequest: true });
+  const unconfirmed = unconfirmedReview({
+    environmentId: 'environment',
+    worktreeId: scope.worktreeId,
+  });
+  expect(registry.get(unconfirmed)).toEqual(['first']);
+  for (const stop of stops) stop();
 });
 
 const nothingSent = {

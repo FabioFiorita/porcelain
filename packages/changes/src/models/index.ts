@@ -30,5 +30,3 @@ export type {
   WorktreeEntriesRequest,
   WorktreeEntry,
 } from './worktree-side.ts';
-
-export { worktreeSummarySchema } from './worktree-summary.ts';

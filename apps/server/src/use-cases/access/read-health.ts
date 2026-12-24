@@ -22,23 +22,18 @@ export class ReadHealthUseCase extends Context.Service<
       const laneKeysCapability = yield* LaneKeys;
 
       return {
-        execute: Effect.fn('ReadHealthUseCase.execute')(
-          function* (): Effect.fn.Return<
-            ReadHealthResponse,
-            MissingEnvironmentIdentityError
-          > {
-            return yield* lanesCapability.run(
-              laneKeysCapability.access(),
-              'read',
-              () =>
-                Effect.gen(function* () {
-                  const { environmentId } =
-                    yield* readEnvironmentCapability.execute();
-                  return { status: 'ok' as const, environmentId };
-                }),
-            );
-          },
-        ),
+        execute: Effect.fn('ReadHealthUseCase.execute')(function* () {
+          return yield* lanesCapability.run(
+            laneKeysCapability.access(),
+            'read',
+            () =>
+              Effect.gen(function* () {
+                const { environmentId } =
+                  yield* readEnvironmentCapability.execute();
+                return { status: 'ok' as const, environmentId };
+              }),
+          );
+        }),
       };
     }),
   );

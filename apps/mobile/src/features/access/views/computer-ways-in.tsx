@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { useAtom, useAtomRef, useAtomValue } from '@effect/atom-react';
-import { Cause, Option } from 'effect';
+import { useAtom, useAtomValue } from '@effect/atom-react';
+import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
   readRemoteAccess,
@@ -18,41 +18,30 @@ import {
   remoteRouteTitles,
   routeFailure,
   routeStatusLabel,
-  waysInRefusal,
   type HostnameFormInput,
   type RemoteAccess,
   type RemoteAccessChange,
   type RemoteRouteName,
 } from '@porcelain/client/access/rules';
 import type { RuntimeConnection } from '@porcelain/client/transport';
-import { remoteConnectionState } from '../../../shared/application/store';
-import { OWN_ADDRESS_ALIASES } from './own-address-aliases';
+import { AccessAnswer, ConnectedSection } from './connected-section';
 import { Badge } from '../../../components/ui/badge';
 import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
-import { GroupHeader } from '../../../components/ui/group-header';
 import { Input } from '../../../components/ui/input';
-import { Spinner } from '../../../components/ui/spinner';
 import { Switch } from '../../../components/ui/switch';
 import { Text } from '../../../components/ui/text';
 
 export function ComputerWaysIn({ environmentId }: { environmentId: string }) {
-  const connections = useAtomRef(remoteConnectionState);
-  const connection = connections.find(
-    (entry) => entry.remote.environmentId === environmentId,
-  )?.connection;
   return (
-    <Box>
-      <GroupHeader variant="section" label="Ways in" />
-      {connection ? (
-        <ConnectedWaysIn connection={connection} />
-      ) : (
-        <Text variant="caption" tone="muted">
-          Connect to this computer to see its ways in.
-        </Text>
-      )}
-    </Box>
+    <ConnectedSection
+      environmentId={environmentId}
+      label="Ways in"
+      offline="Connect to this computer to see its ways in."
+    >
+      {(connection) => <ConnectedWaysIn connection={connection} />}
+    </ConnectedSection>
   );
 }
 
@@ -61,22 +50,14 @@ function ConnectedWaysIn({
 }: {
   connection: EnvironmentConnection;
 }) {
-  const result = useAtomValue(readRemoteAccess(connection));
-  const answer = Option.getOrUndefined(AsyncResult.value(result));
-  if (answer === null)
-    return (
-      <Text variant="caption" tone="muted">
-        {waysInRefusal(connection.address, OWN_ADDRESS_ALIASES)}
-      </Text>
-    );
-  if (answer) return <WaysInEditor connection={connection} remote={answer} />;
-  if (AsyncResult.isFailure(result))
-    return (
-      <Text accessibilityRole="alert" variant="secondary" tone="destructive">
-        {connectionErrorMessage(Cause.squash(result.cause))}
-      </Text>
-    );
-  return <Spinner />;
+  return (
+    <AccessAnswer
+      connection={connection}
+      result={useAtomValue(readRemoteAccess(connection))}
+    >
+      {(remote) => <WaysInEditor connection={connection} remote={remote} />}
+    </AccessAnswer>
+  );
 }
 
 function WaysInEditor({

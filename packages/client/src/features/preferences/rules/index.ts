@@ -6,12 +6,8 @@ export {
 } from './settings-summary.ts';
 export {
   confirmedReviewGitSettings,
-  reviewGitPullStrategy,
-  reviewGitSettingsKeptMessage,
   shownReviewGitSettings,
   supportingFilesApart,
   reviewGitSettingsBlock,
   type ReviewGitSettingsView,
 } from './review-git-settings.ts';
-
-export { updatePorcelainOnComputer } from './computer-version.ts';

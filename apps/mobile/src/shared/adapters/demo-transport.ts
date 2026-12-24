@@ -19,8 +19,8 @@ import {
 } from '@porcelain/contracts/files';
 import {
   readChangesResponseSchema,
+  readChangeCountsResponseSchema,
   readGitStatusResponseSchema,
-  readWorktreeSummaryResponseSchema,
   readChangeDiffsResponseSchema,
   listReviewedFilesResponseSchema,
   setReviewedFilesResponseSchema,
@@ -210,9 +210,16 @@ export function createDemoTransport(): Transport {
       });
     if (path === '/api/review-git-settings' && method === 'GET')
       return json(readReviewGitSettingsResponseSchema, {
-        kind: 'unconfigured',
+        revision: 0,
+        settings: {
+          pullStrategy: 'merge',
+          collapseSpecs: true,
+          archiveDeleteWorktree: true,
+          archiveDeleteLocalBranch: true,
+          archiveDeleteRemoteBranch: false,
+        },
       });
-    if (path === '/api/remote-access')
+    if (path === '/api/remote-access' || path === '/api/access')
       return refused(403, 'The local demo has no network sharing settings.');
     if (path === '/api/inventory' || path === '/api/inventory/refresh')
       return json(readInventoryResponseSchema, demoInventory);
@@ -235,16 +242,18 @@ export function createDemoTransport(): Transport {
       }
       return json(listFilePreferencesResponseSchema, { preferences });
     }
-    if (path === `${worktree}/summary`)
-      return json(readWorktreeSummaryResponseSchema, {
-        environmentId: demoRemote.environmentId,
-        worktreeId: demoWorktreeId,
-        additions: 2,
-        deletions: 1,
-        binaryFiles: 0,
-      });
     if (path === `${worktree}/changes`)
       return json(readChangesResponseSchema, demoChanges);
+    if (path === '/api/change-counts')
+      return json(readChangeCountsResponseSchema, {
+        environmentId: demoRemote.environmentId,
+        counts: [
+          {
+            worktreeId: demoWorktreeId,
+            changedFiles: demoChanges.changes.length,
+          },
+        ],
+      });
     if (path === `${worktree}/git/status`)
       return json(readGitStatusResponseSchema, {
         ...demoChanges,
@@ -464,6 +473,7 @@ export function createDemoTransport(): Transport {
     if (path === '/api/walkthrough-settings' && method === 'GET')
       return json(walkthroughWriterSettingsSchema, {
         writer: demoWalkthrough.writer,
+        availability: 'ready',
         models: [
           {
             ...demoWalkthrough.writer,
@@ -506,7 +516,6 @@ export function createDemoTransport(): Transport {
               text: 'Simulated demo reply: trimming removes accidental spaces. When the result is blank, the greeting uses “friend”. In a connected project, your signed-in agent answers questions about the actual change.',
               answeredAt: demoTime,
               durationMs: 0,
-              costUsd: undefined,
             },
           },
         ];
@@ -557,55 +566,52 @@ export function createDemoTransport(): Transport {
     const drafts = () =>
       comments.filter((comment) => comment.publication.status === 'draft');
     if (path === `${commentsPath}/review` && method === 'GET')
-      return json(
-        reviewPreviewResponseSchema,
-        drafts().length === 0
-          ? { kind: 'unavailable', reason: 'no-comments' }
-          : {
-              kind: 'available',
-              pullRequest: {
-                ...demoPullRequestIdentity,
-                url: demoPullRequestUrl,
-                title: 'A warmer welcome for every visitor',
-              },
-              comparison: {
-                headOid: demoHead,
-                baseRef: 'main',
-                mergeBaseOid: demoBase,
-              },
-              inline: drafts().flatMap((comment) =>
-                comment.anchor.kind === 'lines'
-                  ? [
-                      {
-                        id: comment.id,
-                        path: comment.anchor.path,
-                        side:
-                          comment.anchor.side === 'additions'
-                            ? ('RIGHT' as const)
-                            : ('LEFT' as const),
-                        ...(comment.anchor.start === comment.anchor.end
-                          ? {}
-                          : { startLine: comment.anchor.start }),
-                        line: comment.anchor.end,
-                        body: comment.text,
-                      },
-                    ]
-                  : [],
-              ),
-              general: drafts().flatMap((comment) =>
-                comment.anchor.kind === 'lines'
-                  ? []
-                  : [
-                      {
-                        id: comment.id,
-                        location: anchorLabel(comment.anchor),
-                        reason: comment.anchor.kind,
-                        body: comment.text,
-                      },
-                    ],
-              ),
-            },
-      );
+      return json(reviewPreviewResponseSchema, {
+        kind: 'available',
+        pullRequest: {
+          ...demoPullRequestIdentity,
+          url: demoPullRequestUrl,
+          title: 'A warmer welcome for every visitor',
+        },
+        comparison: {
+          headOid: demoHead,
+          baseRef: 'main',
+          mergeBaseOid: demoBase,
+        },
+        readOid: demoHead,
+        deciding: 'allowed',
+        inline: drafts().flatMap((comment) =>
+          comment.anchor.kind === 'lines'
+            ? [
+                {
+                  id: comment.id,
+                  path: comment.anchor.path,
+                  side:
+                    comment.anchor.side === 'additions'
+                      ? ('RIGHT' as const)
+                      : ('LEFT' as const),
+                  ...(comment.anchor.start === comment.anchor.end
+                    ? {}
+                    : { startLine: comment.anchor.start }),
+                  line: comment.anchor.end,
+                  body: comment.text,
+                },
+              ]
+            : [],
+        ),
+        general: drafts().flatMap((comment) =>
+          comment.anchor.kind === 'lines'
+            ? []
+            : [
+                {
+                  id: comment.id,
+                  location: anchorLabel(comment.anchor),
+                  reason: comment.anchor.kind,
+                  body: comment.text,
+                },
+              ],
+        ),
+      });
     if (path === `${commentsPath}/review` && method === 'POST') {
       const { bodies } = Schema.decodeUnknownSync(publishReviewRequestSchema)(
         body,

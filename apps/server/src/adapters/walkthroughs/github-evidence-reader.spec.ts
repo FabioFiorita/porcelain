@@ -44,8 +44,9 @@ const githubReader = GitHubReader.of({
       headRefOid: 'b'.repeat(40),
       mergeable: 'MERGEABLE',
       labels: { nodes: [], pageInfo: { hasNextPage: false } },
-      comments: { nodes: [], pageInfo: { hasNextPage: false } },
-      reviews: { nodes: [], pageInfo: { hasNextPage: false } },
+      comments: { nodes: [], pageInfo: { hasPreviousPage: false } },
+      reviews: { nodes: [], pageInfo: { hasPreviousPage: false } },
+      reviewThreads: { nodes: [] },
     }),
 });
 const github = Layer.succeed(GitHubReader, githubReader);
@@ -258,8 +259,9 @@ it('reads matching images and checks but never fetches images at another commit 
       ],
     },
     labels: { nodes: [], pageInfo: { hasNextPage: false } },
-    comments: { nodes: [], pageInfo: { hasNextPage: false } },
-    reviews: { nodes: [], pageInfo: { hasNextPage: false } },
+    comments: { nodes: [], pageInfo: { hasPreviousPage: false } },
+    reviews: { nodes: [], pageInfo: { hasPreviousPage: false } },
+    reviewThreads: { nodes: [] },
   };
   const dependencies = Layer.mergeAll(
     Layer.succeed(FetchHttpClient.Fetch, fetchImage),

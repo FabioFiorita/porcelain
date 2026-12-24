@@ -5,7 +5,7 @@ import {
   setWaysInPermissionResponseSchema,
 } from '@porcelain/contracts/access';
 import { expect } from 'vite-plus/test';
-import { apiError, invalidRequest, unauthenticated } from '../kit/answers.ts';
+import { apiError, invalidRequest, revokedDevice } from '../kit/answers.ts';
 import { tunnelOn } from '../kit/reads.ts';
 import {
   issuePairing,
@@ -274,7 +274,7 @@ test('a revoked device loses the ways in at once, and a removed permission refus
 
   expect(lookedBefore.status).toBe(200);
   expect(afterRevoke.status).toBe(401);
-  expect(afterRevoke.body).toStrictEqual(unauthenticated);
+  expect(afterRevoke.body).toStrictEqual(revokedDevice);
   expect(afterRemoval.status).toBe(403);
   expect(afterRemoval.body).toStrictEqual(permissionRequired);
 });

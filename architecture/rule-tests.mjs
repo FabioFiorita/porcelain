@@ -5,6 +5,7 @@ import { RuleTester } from 'vite-plus/lint/plugins-dev';
 import { parseSync } from 'oxc-parser';
 import plugin from './oxlint-plugin.mjs';
 import ruleCases from './rule-cases.mjs';
+import config from '../vite.config.ts';
 import { captureOutput } from './capture-output.mjs';
 const root = new URL('../', import.meta.url);
 import { execFileSync, fork, spawn } from 'node:child_process';
@@ -380,11 +381,6 @@ const tester = new RuleTester({
 });
 const cases = [
   {
-    rule: 'web-no-module-mutable-binding',
-    valid: 'export const count = 0;',
-    invalid: 'export let count = 0;',
-  },
-  {
     rule: 'web-no-context',
     valid: 'export const count = 0;',
     invalid:
@@ -462,6 +458,13 @@ function checkRuleFixtures() {
   if (unfixtured.length > 0)
     throw new Error(
       `Every porcelain rule has a fixture its rule rejects in architecture/rule-cases.mjs; these have none: ${unfixtured.join(', ')}`,
+    );
+  const unset = Object.keys(plugin.rules).filter(
+    (rule) => config.lint.rules[`porcelain/${rule}`] !== 'error',
+  );
+  if (unset.length > 0)
+    throw new Error(
+      `Set every porcelain rule to "error" in vite.config.ts, because a rule left out checks nothing: ${unset.join(', ')}`,
     );
   return `PASS ${fixtured.size} rules, ${cases.length + ruleCases.length} fixtures (${Math.round(performance.now() - checked)} ms)\n`;
 }

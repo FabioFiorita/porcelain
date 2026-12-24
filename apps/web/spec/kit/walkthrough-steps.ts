@@ -54,7 +54,6 @@ export async function walkthroughStepsFixture(world: World): Promise<string> {
     world.server.manifestPath,
     {
       answer: 'Noted.',
-      costUsd: 0,
       failurePath: join(session.projectHome, 'steps-failure'),
       postsPath: join(session.projectHome, 'steps-posts'),
     },
@@ -65,7 +64,7 @@ export async function walkthroughStepsFixture(world: World): Promise<string> {
         title: 'Choose the empty search behavior',
         summary: 'An empty query currently returns every note.',
         attention: {
-          kind: 'product',
+          kind: 'behavior',
           note: 'Showing all notes makes browsing easy.',
           decision: {
             question: 'Should an empty search show every note?',

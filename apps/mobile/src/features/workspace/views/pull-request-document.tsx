@@ -1,11 +1,12 @@
-import { updatePorcelainOnComputer } from '@porcelain/client/preferences/rules';
-import { useAtom } from '@effect/atom-react';
+import { useAtom, useAtomValue } from '@effect/atom-react';
 import { pullRequestCommentDraft } from '@porcelain/client/projects';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import {
+  conversationCount,
   editPullRequestCommentDraft,
   githubUnavailable,
+  OLDER_CONVERSATION,
   pullRequestCommentBlock,
   pullRequestConversation,
   pullRequestPageProblem,
@@ -13,11 +14,13 @@ import {
   pullRequestState,
   pullRequestStateLabel,
   pullReviewState,
+  resolvedCommentsLabel,
   PULL_REQUEST_COMMENT_CHARACTERS,
   type PullRequestRead,
 } from '@porcelain/client/projects/rules';
 import { useComputerConnection } from '../../projects/index';
 import { useWritesBlocked } from '../../access';
+import { minuteClock } from '@porcelain/client/history';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { Badge } from '../../../components/ui/badge';
 import { Box } from '../../../components/ui/box';
@@ -27,6 +30,7 @@ import { PageHeader } from '../../../components/ui/document-header';
 import { ErrorState } from '../../../components/ui/error-state';
 import { Icon } from '../../../components/ui/icon';
 import { Indent } from '../../../components/ui/indent';
+import { Item } from '../../../components/ui/item';
 import { IconButton } from '../../../components/ui/icon-button';
 import { MarkdownText } from '../../../components/ui/markdown-text';
 import { MessageComposer } from '../../../components/ui/message-composer';
@@ -42,6 +46,7 @@ import {
 } from '../queries/pull-request';
 import { PullRequestReadState } from './pull-request-read';
 import { PullRequestChecks } from './pull-request-checks';
+import { PullRequestArtifacts } from './pull-request-artifacts';
 import { PullRequestMergeArea } from './pull-request-merge';
 
 type PullRequest = Extract<
@@ -80,6 +85,7 @@ function ConnectedPullRequest({ target }: { target: PullRequestRef }) {
         <PullRequestPage
           target={target}
           pull={pull}
+          reviewable={page.reviewable}
           problem={
             page.problem ? (
               <ReadProblem
@@ -99,14 +105,17 @@ function ConnectedPullRequest({ target }: { target: PullRequestRef }) {
 function PullRequestPage({
   target,
   pull,
+  reviewable,
   problem,
 }: {
   target: PullRequestRef;
   pull: PullRequest;
+  reviewable: boolean;
   problem: ReactNode;
 }) {
   const activity = useScreenActivity();
   const merge = usePullRequestMerge(target, pull, activity);
+  const now = useAtomValue(minuteClock);
   const link = usePreviewLink();
   return (
     <>
@@ -130,7 +139,11 @@ function PullRequestPage({
       >
         {link.error ? <ErrorState message={link.error} /> : null}
         <PullRequestHeader pull={merge.pull} />
-        <PullRequestMergeArea target={target} merge={merge} />
+        <PullRequestMergeArea
+          target={target}
+          merge={merge}
+          reviewable={reviewable}
+        />
         {merge.problem ? (
           <ReadProblem
             reason={checksProblem(merge.problem)}
@@ -146,6 +159,7 @@ function PullRequestPage({
             pendingReruns={merge.pendingReruns}
           />
         ) : null}
+        <PullRequestArtifacts target={target} headSha={merge.pull.headSha} />
         <Box gap={2}>
           <SectionHeading
             label="Description"
@@ -154,7 +168,7 @@ function PullRequestPage({
                 {[
                   pull.author ? `by ${pull.author}` : undefined,
                   pull.createdAt
-                    ? relativeTime(pull.createdAt, Date.now())
+                    ? relativeTime(pull.createdAt, now)
                     : undefined,
                 ]
                   .filter(Boolean)
@@ -182,6 +196,7 @@ function PullRequestPage({
 }
 
 function PullRequestHeader({ pull }: { pull: PullRequest }) {
+  const now = useAtomValue(minuteClock);
   const repository = pullRequestRepository(pull.url)?.split('/').at(-1);
   return (
     <Box gap={2}>
@@ -222,7 +237,7 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
           {pull.baseBranch} ← {pull.headBranch}
         </Text>
         <Text variant="caption" tone="muted">
-          updated {relativeTime(pull.updatedAt, Date.now())}
+          updated {relativeTime(pull.updatedAt, now)}
         </Text>
       </Box>
       {pull.labels.length > 0 ? (
@@ -294,12 +309,17 @@ function PullRequestConversation({
         label="Conversation"
         trailing={
           <Text variant="caption" tone="muted">
-            {pull.timeline.length}
+            {conversationCount(pull)}
           </Text>
         }
       />
+      {pull.olderConversation ? (
+        <Text variant="caption" tone="muted">
+          {OLDER_CONVERSATION}
+        </Text>
+      ) : null}
       {conversation.length > 0 ? (
-        conversation.map(({ item, comments }) => (
+        conversation.map(({ item, comments, resolved }) => (
           <TimelineEntry key={item.id} item={item} onLink={onLink}>
             {comments.length > 0 ? (
               <Indent kind="thread">
@@ -312,6 +332,9 @@ function PullRequestConversation({
                 ))}
               </Indent>
             ) : null}
+            {resolved.length > 0 ? (
+              <ResolvedComments comments={resolved} onLink={onLink} />
+            ) : null}
           </TimelineEntry>
         ))
       ) : (
@@ -321,13 +344,44 @@ function PullRequestConversation({
       )}
       {pull.truncated ? (
         <Text variant="caption" tone="muted">
-          Some labels or conversation items are not shown. Open on GitHub to see
-          everything.
+          Some labels, checks or review comments are not shown. Open on GitHub
+          to see everything.
         </Text>
       ) : null}
       {problem}
       <PullRequestComposer target={target} repository={pull.repository} />
     </Box>
+  );
+}
+
+function ResolvedComments({
+  comments,
+  onLink,
+}: {
+  comments: readonly TimelineItem[];
+  onLink: (url: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const label = resolvedCommentsLabel(comments.length);
+  return (
+    <>
+      <Item
+        size="compact"
+        title={label}
+        leading={
+          <Icon name={open ? 'down' : 'chevron'} tone="muted" size="small" />
+        }
+        accessibilityLabel={`${open ? 'Hide' : 'Show'} ${label}`}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <Indent kind="thread">
+          {comments.map((comment) => (
+            <TimelineEntry key={comment.id} item={comment} onLink={onLink} />
+          ))}
+        </Indent>
+      ) : null}
+    </>
   );
 }
 
@@ -340,6 +394,7 @@ function TimelineEntry({
   onLink: (url: string) => void;
   children?: ReactNode;
 }) {
+  const now = useAtomValue(minuteClock);
   const review = pullReviewState(item.reviewState);
   const line = item.line ?? item.originalLine;
   const file =
@@ -357,7 +412,7 @@ function TimelineEntry({
         ) : null}
         <Text variant="caption" tone="muted" className="flex-1">
           {!review && item.kind === 'comment' ? 'commented · ' : ''}
-          {relativeTime(item.time, Date.now())}
+          {relativeTime(item.time, now)}
         </Text>
         <IconButton
           icon="external"
@@ -404,10 +459,9 @@ function PullRequestComposer({
   );
   const body = draft?.body ?? '';
   const offline = useWritesBlocked(target.connection.environmentId);
-  const repositoryBlock = repository
-    ? pullRequestCommentBlock(draft, repository)
-    : updatePorcelainOnComputer('github-comment');
-  const writeBlock = offline ? 'The computer is offline.' : repositoryBlock;
+  const writeBlock = offline
+    ? 'The computer is offline.'
+    : pullRequestCommentBlock(draft, repository);
   const comment = useCommentOnPullRequest(target);
   return (
     <MessageComposer
@@ -423,7 +477,7 @@ function PullRequestComposer({
         )
       }
       onSend={() => {
-        if (draft?.repository && body.trim() && !writeBlock)
+        if (draft && body.trim() && !writeBlock)
           void comment.submit(draft.repository, body);
       }}
     />

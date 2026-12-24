@@ -23,6 +23,7 @@ import {
   type WalkthroughFailure,
   type WalkthroughJob,
   type WalkthroughRun,
+  type WalkthroughStanding,
 } from '@porcelain/walkthroughs/models';
 
 type MessageRow = {
@@ -189,7 +190,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           const runs = yield* sql<{
             id: string;
             pullRequestNumber: number | null;
-          }>`SELECT id, json_extract(payload, '$.run.pullRequestNumber') AS pull_request_number FROM walkthrough_runs WHERE worktree_id = ${worktreeId}`;
+          }>`SELECT id, json_extract(payload, '$.run.pullRequestNumber') AS pull_request_number FROM walkthrough_runs WHERE worktree_id = ${worktreeId} AND status <> 'running'`;
           const ids = runs
             .filter(
               (run) =>
@@ -398,6 +399,16 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           );
         return rows.length === 1;
       }),
+      markOpened: Effect.fn('WalkthroughStore.markOpened')(function* (
+        worktreeId: string,
+        runId: string,
+      ) {
+        const rows =
+          yield* sql`UPDATE walkthrough_runs SET opened = 1 WHERE worktree_id = ${worktreeId} AND status IN ('ready', 'failed') AND opened = 0 AND sequence <= (SELECT sequence FROM walkthrough_runs WHERE id = ${runId} AND worktree_id = ${worktreeId}) RETURNING id`.pipe(
+            Effect.orDie,
+          );
+        return rows.length > 0;
+      }),
       listDecisions: Effect.fn('WalkthroughStore.listDecisions')(function* (
         worktreeId: string,
         runId: string,
@@ -432,19 +443,53 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
           ) {
             const settings = yield* store.readSettings(input.projectId);
             const titles = yield* store.readTitles(input.projectId);
-            const walkthroughTitles = new Map<string, string>();
+            const walkthroughs = new Map<
+              string,
+              { title: string | undefined; standing: WalkthroughStanding }
+            >();
             for (const { id, branch } of input.worktrees) {
               if (branch === undefined) continue;
-              const [row] = yield* sql<{ title: string }>`
-                SELECT json_extract(payload, '$.run.state.content.title') AS title
+              const [latest] = yield* sql<{
+                id: string;
+                status: WalkthroughRun['state']['status'];
+                opened: number;
+              }>`
+                SELECT id, status, opened
+                FROM walkthrough_runs
+                WHERE worktree_id = ${id} AND (status <> 'ready' OR json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal})
+                  AND json_extract(payload, '$.run.branch') = ${branch}
+                ORDER BY sequence DESC LIMIT 1
+              `.pipe(Effect.orDie);
+              if (!latest) continue;
+              const [ready] = yield* sql<{ title: string; openCalls: number }>`
+                SELECT json_extract(payload, '$.run.state.content.title') AS title,
+                  (
+                    SELECT count(*) FROM json_each(payload, '$.run.state.content.stops') AS stop
+                    WHERE json_type(stop.value, '$.attention.decision') = 'object'
+                      AND NOT EXISTS (
+                        SELECT 1 FROM walkthrough_decisions
+                        WHERE run_id = walkthrough_runs.id AND step = stop.key + 1
+                      )
+                  ) AS open_calls
                 FROM walkthrough_runs
                 WHERE worktree_id = ${id} AND status = 'ready' AND json_extract(payload, '$.run.state.content.version') = ${walkthroughVersionSchema.literal}
                   AND json_extract(payload, '$.run.branch') = ${branch}
                 ORDER BY sequence DESC LIMIT 1
               `.pipe(Effect.orDie);
-              if (row) walkthroughTitles.set(id, row.title);
+              walkthroughs.set(id, {
+                title: ready?.title,
+                standing: {
+                  runId: latest.id,
+                  state:
+                    latest.status === 'ready' || latest.status === 'failed'
+                      ? latest.status
+                      : 'writing',
+                  opened: latest.opened === 1,
+                  openCalls: ready?.openCalls ?? 0,
+                },
+              });
             }
-            return { settings, titles, walkthroughTitles };
+            return { settings, titles, walkthroughs };
           },
         ),
       }),

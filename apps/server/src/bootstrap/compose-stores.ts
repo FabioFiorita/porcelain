@@ -7,7 +7,6 @@ import { Context, Effect, Layer } from 'effect';
 import {
   DeviceStore,
   DeviceSightingStore,
-  PairingAttemptStore,
   RouteStateStore,
   EnvironmentIdentityReader,
   EnvironmentLabelStore,
@@ -23,7 +22,6 @@ import {
 } from '@porcelain/projects/ports';
 import { DraftCommentStore, ReviewedFileStore } from '@porcelain/reviews/ports';
 import { inMemoryDeviceSightingStoreLayer } from '../adapters/access/in-memory-device-sighting-store.ts';
-import { inMemoryPairingAttemptStoreLayer } from '../adapters/access/in-memory-pairing-attempt-store.ts';
 import { inMemoryRouteStateStoreLayer } from '../adapters/access/in-memory-route-state-store.ts';
 import { inMemoryGitActionReceiptStoreLayer } from '../adapters/git-actions/in-memory-git-action-receipt-store.ts';
 import { type Limits } from '../config/limits.ts';
@@ -40,8 +38,6 @@ export const composeStores = Effect.fn('Server.composeStores')(function* (
       inMemoryGitActionReceiptStoreLayer(limits.gitActions.receipts),
     ),
   );
-  const sameOrigin = yield* Layer.build(inMemoryPairingAttemptStoreLayer);
-  const crossOrigin = yield* Layer.build(inMemoryPairingAttemptStoreLayer);
   return {
     walkthroughs: yield* WalkthroughStore,
     walkthroughInventory: yield* WalkthroughInventoryReader,
@@ -54,10 +50,6 @@ export const composeStores = Effect.fn('Server.composeStores')(function* (
     devices: yield* DeviceStore,
     deviceSightings: Context.get(memory, DeviceSightingStore),
     pairingGrants: yield* PairingGrantStore,
-    pairingAttempts: {
-      sameOrigin: Context.get(sameOrigin, PairingAttemptStore),
-      crossOrigin: Context.get(crossOrigin, PairingAttemptStore),
-    },
     remoteAccess: yield* RemoteAccessStore,
     routeStates: Context.get(memory, RouteStateStore),
     gitActions: Context.get(memory, GitActionReceiptStore),

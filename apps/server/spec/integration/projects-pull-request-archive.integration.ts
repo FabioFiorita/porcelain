@@ -120,7 +120,6 @@ async function withArchive<E>(
         Effect.gen(function* () {
           const context = yield* Layer.build(
             storageLayer(join(root, 'state'), {
-              worktreeIdLength: 32,
               busyTimeoutMs: 5000,
             }),
           );
@@ -192,6 +191,7 @@ async function withArchive<E>(
                 labels: [],
                 checks: [],
                 timeline: [],
+                olderConversation: false,
                 truncated: false,
               },
             },
@@ -249,6 +249,7 @@ async function withArchive<E>(
             projectChanged: () => Effect.void,
             worktreeChanged: () => Effect.void,
             filesChanged: () => Effect.void,
+            walkthroughReady: () => Effect.void,
             gitActionProgressed: () => Effect.void,
             gitActionChanged: () => Effect.void,
           };

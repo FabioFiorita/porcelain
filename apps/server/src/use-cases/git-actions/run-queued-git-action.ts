@@ -1,15 +1,13 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Cause, Context, Effect, Layer } from 'effect';
 import { FindProjectService } from '@porcelain/projects/services';
-import {
-  ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
-} from '@porcelain/changes/services';
+import { ReadChangeFingerprintsService } from '@porcelain/changes/services';
 import {
   type BeginGitActionInput,
   type GitActionOutcome,
   type GitActionReceipt,
 } from '@porcelain/git-actions/models';
-import { rewritesFiles } from '@porcelain/git-actions/rules';
+import { reachedRemote, rewritesFiles } from '@porcelain/git-actions/rules';
 import {
   ReadQueuedGitActionService,
   BeginGitActionService,
@@ -24,6 +22,7 @@ import { Logger } from '../../ports/logger.ts';
 import { RunGitActionUseCaseOptions } from '../../ports/run-git-action-use-case-options.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
+import { RemoteCheckSchedule } from '../../runtime/remote-check-schedule.ts';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 
 const DEADLINE_EXCEEDED: GitActionOutcome = {
@@ -43,7 +42,8 @@ export class RunQueuedGitActionUseCase extends Context.Service<
     Effect.gen(function* () {
       const readQueued = yield* ReadQueuedGitActionService;
       const access = yield* WorktreeAccess;
-      const readStatus = yield* ReadWorktreeStatusService;
+      const remoteChecks = yield* RemoteCheckSchedule;
+      const statusReader = yield* ChangeStatusReader;
       const readFingerprints = yield* ReadChangeFingerprintsService;
       const runAction = yield* RunGitActionService;
       const beginAction = yield* BeginGitActionService;
@@ -121,7 +121,7 @@ export class RunQueuedGitActionUseCase extends Context.Service<
               {
                 rewritesFiles: rewritesFiles(receipt.intent.action),
               },
-              () =>
+              (worktree) =>
                 Effect.uninterruptibleMask((restoreWrite) =>
                   Effect.gen(function* () {
                     const begun = yield* beginAction.execute({
@@ -137,7 +137,7 @@ export class RunQueuedGitActionUseCase extends Context.Service<
                         const status =
                           run.target.kind === 'unchecked'
                             ? undefined
-                            : yield* readStatus.execute({
+                            : yield* statusReader.readStatus({
                                 worktreeId: run.worktreeId,
                               });
                         const changes =
@@ -176,6 +176,10 @@ export class RunQueuedGitActionUseCase extends Context.Service<
                     yield* finishAction
                       .execute({ requestId, outcome })
                       .pipe(Effect.orDie);
+                    if (reachedRemote(receipt.intent.action, outcome))
+                      yield* remoteChecks.reachedByPerson(
+                        worktree.repositoryId,
+                      );
                   }).pipe(
                     Effect.catchCause((cause) => interrupt(input, cause)),
                   ),

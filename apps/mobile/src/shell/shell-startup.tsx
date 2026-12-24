@@ -8,14 +8,23 @@ import {
 } from '../shared/application/key-commands';
 import { useAppKeyCommands } from './app-key-commands';
 import { rememberPlace } from './last-place';
+import { lookOnReturn } from '../features/access';
 import { gitSuccessNotices } from '../features/git-actions';
+import {
+  openNotifiedWalkthrough,
+  pushRegistration,
+} from '../features/notifications';
 
 export function ShellStartup() {
+  const navigation = useNavigationContainerRef();
   useAtomMount(shellStartup);
   useAtomMount(keyCommandSync);
   useAtomMount(keyCommandRouting);
   useAtomMount(gitSuccessNotices);
-  useAtomMount(rememberPlace(useNavigationContainerRef()));
+  useAtomMount(lookOnReturn);
+  useAtomMount(rememberPlace(navigation));
+  useAtomMount(pushRegistration);
+  useAtomMount(openNotifiedWalkthrough(navigation));
   useAppKeyCommands();
   return (
     <Stack

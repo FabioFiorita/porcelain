@@ -90,18 +90,12 @@ test('Changes lists code first with supporting files by section, opens either al
     exact: true,
   });
   await expect(supportingFiles).toBeChecked();
-  await settings
-    .getByRole('button', {
-      name: 'Use these settings for this computer',
-      exact: true,
-    })
-    .click();
   await expect(supportingFiles).toBeEnabled();
   await supportingFiles.click();
   await expect(supportingFiles).not.toBeChecked();
   await expect
     .poll(() => server.reviewGitSettings())
-    .toMatchObject({ kind: 'configured', settings: { collapseSpecs: false } });
+    .toMatchObject({ settings: { collapseSpecs: false } });
   await closeSettings(page);
 
   await openChanges();

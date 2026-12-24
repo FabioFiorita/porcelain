@@ -4,6 +4,7 @@ import { Base64 } from 'effect/encoding';
 import { Atom, AsyncResult } from 'effect/reactivity';
 import { readBranchChanges, readChanges } from '@porcelain/client/changes';
 import {
+  answerActivity,
   readWalkthrough,
   readWalkthroughAsset,
   walkthroughActivity,
@@ -43,6 +44,17 @@ export function useWalkthroughActivity(workspace: Selection) {
     walkthroughActivity({
       environmentId: workspace.connection.environmentId,
       worktreeId: workspace.scope.worktreeId,
+      change: 'run',
+    }),
+  );
+}
+
+export function useAnswerActivity(workspace: Selection, messageId: string) {
+  return useAtomValue(
+    answerActivity({
+      environmentId: workspace.connection.environmentId,
+      worktreeId: workspace.scope.worktreeId,
+      messageId,
     }),
   );
 }

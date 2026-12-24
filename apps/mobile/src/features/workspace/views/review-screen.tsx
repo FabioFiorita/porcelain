@@ -246,6 +246,7 @@ function ReviewNavigation({
             snapshotRead={snapshotRead}
             onFile={onFile}
             onAll={onAll}
+            onBranch={() => onComparison({ kind: 'branch' })}
           />
         </Box>
       </ScrollView>
@@ -259,12 +260,14 @@ function ChangedFiles({
   snapshotRead,
   onFile,
   onAll,
+  onBranch,
 }: {
   workspace: Workspace;
   selected: string | undefined;
   snapshotRead: ReturnType<typeof useReviewSnapshot>;
   onFile: (path: string) => void;
   onAll: (files?: 'code') => void;
+  onBranch: () => void;
 }) {
   const snapshot = Option.getOrUndefined(
     AsyncResult.value(snapshotRead.result),
@@ -325,7 +328,14 @@ function ChangedFiles({
         </Card>
       ) : null}
       {files.length === 0 ? (
-        <Empty title="No changes" />
+        <Empty
+          {...(snapshot.kind === 'worktree'
+            ? {
+                title: 'No uncommitted changes',
+                action: { label: 'See the branch', onPress: onBranch },
+              }
+            : { title: 'No changes' })}
+        />
       ) : (
         <Card>
           <Item

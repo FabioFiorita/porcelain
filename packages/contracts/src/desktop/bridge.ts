@@ -14,6 +14,10 @@ export const desktopAppearanceSchema = Schema.Literals([
   'dark',
 ]);
 export const desktopPowerStateSchema = Schema.Literals(['suspend', 'resume']);
+export const desktopRouteSchema = Schema.String.check(
+  Schema.isPattern(/^\/(?!\/)/),
+  Schema.isMaxLength(2048),
+);
 export const desktopAppUpdateStateSchema = Schema.Union([
   Schema.Struct({ status: Schema.Literal('idle') }),
   Schema.Struct({ status: Schema.Literal('checking') }),
@@ -75,5 +79,7 @@ export type DesktopBridge = {
   onFullscreen: (receive: (fullscreen: boolean) => void) => () => void;
   onPowerState: (receive: (state: DesktopPowerState) => void) => () => void;
   onAction: (receive: (action: DesktopAction) => void) => () => void;
+  onOpen: (receive: (route: string) => void) => () => void;
+  walkthroughReady: (route: string) => void;
   setAppearance: (appearance: DesktopAppearance) => void;
 };

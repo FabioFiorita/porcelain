@@ -23,7 +23,7 @@ export class CheckLocalRequestUseCase extends Context.Service<
       return {
         execute: Effect.fn('CheckLocalRequestUseCase.execute')(function* (
           input: CheckLocalRequestInput,
-        ): Effect.fn.Return<CheckLocalRequestResult, never> {
+        ) {
           return yield* lanesCapability.unqueued(() =>
             Effect.gen(function* () {
               return yield* checkLocalRequestCapability.execute(input);

@@ -2,6 +2,7 @@ import type {
   CommentsResponse,
   PublishReviewRequest,
   ReviewPreviewResponse,
+  ReviewVerdict,
 } from '@porcelain/contracts/comments';
 
 export type DraftComment = CommentsResponse['comments'][number];
@@ -62,8 +63,6 @@ export function reviewUnavailableText(
   switch (reason) {
     case 'no-pull-request':
       return 'This branch has no open pull request. Push it and open one, or copy the comments for an agent.';
-    case 'no-comments':
-      return 'There are no open comments to post.';
     case 'not-github':
       return 'This project is not on GitHub.';
     case 'gh-not-installed':
@@ -219,16 +218,108 @@ export function withReviewBody(
   return { ...form, bodies: { ...form.bodies, [id]: text } };
 }
 
+const VERDICTS = [
+  {
+    verdict: 'comment',
+    label: 'Comment',
+    action: 'Post review',
+    posted: 'Review posted',
+  },
+  {
+    verdict: 'approve',
+    label: 'Approve',
+    action: 'Approve',
+    posted: 'Pull request approved',
+  },
+  {
+    verdict: 'request-changes',
+    label: 'Request changes',
+    action: 'Request changes',
+    posted: 'Changes requested',
+  },
+] as const satisfies readonly {
+  verdict: ReviewVerdict;
+  label: string;
+  action: string;
+  posted: string;
+}[];
+
+export type PostedReview = {
+  readonly url: string;
+  readonly title: string;
+  readonly detail: string | undefined;
+};
+
+export function reviewVerdicts(preview: ReviewPreview) {
+  const own = preview.deciding === 'own-pull-request';
+  return VERDICTS.filter(({ verdict }) => !own || verdict === 'comment').map(
+    (entry) => ({
+      ...entry,
+      disabled: entry.verdict !== 'comment' && preview.deciding !== 'allowed',
+    }),
+  );
+}
+
+export function postedReview(
+  preview: ReviewPreview,
+  verdict: ReviewVerdict,
+  url: string,
+): PostedReview {
+  return {
+    url,
+    title: VERDICTS.find((entry) => entry.verdict === verdict)!.posted,
+    detail: hasComments(preview)
+      ? 'The comments are marked as posted.'
+      : undefined,
+  };
+}
+
+function hasComments(preview: ReviewPreview): boolean {
+  return preview.inline.length + preview.general.length > 0;
+}
+
+function verdictLacksWords(
+  form: ReviewForm,
+  preview: ReviewPreview,
+  verdict: ReviewVerdict,
+): boolean {
+  if (verdict === 'approve' || hasComments(preview)) return false;
+  return verdict === 'comment' || form.summary.trim() === '';
+}
+
+export function reviewVerdictNote(
+  form: ReviewForm,
+  preview: ReviewPreview,
+  verdict: ReviewVerdict,
+): string {
+  const head = preview.comparison.headOid.slice(0, 7);
+  if (preview.deciding === 'other-commit')
+    return `This worktree is at ${preview.readOid.slice(0, 7)} and the pull request is at ${head}. Read ${head} here to approve it or request changes.`;
+  if (verdictLacksWords(form, preview, verdict))
+    return verdict === 'comment'
+      ? 'There are no draft comments to post.'
+      : 'Requesting changes needs a summary or a comment.';
+  if (verdict === 'approve') return `Approves commit ${head}.`;
+  if (verdict === 'request-changes')
+    return `Requests changes to commit ${head}.`;
+  return preview.deciding === 'own-pull-request'
+    ? 'This is your own pull request, so GitHub only takes comments.'
+    : 'Posts the comments without approving or requesting changes.';
+}
+
 export function reviewRequest(
   form: ReviewForm,
   preview: ReviewPreview,
+  verdict: ReviewVerdict,
 ): PublishReviewRequest | undefined {
   const bodies = publishableBodies(form.bodies);
-  if (bodies === undefined) return undefined;
+  if (bodies === undefined || verdictLacksWords(form, preview, verdict))
+    return undefined;
   const { owner, repo, number } = preview.pullRequest;
   return {
     pullRequest: { owner, repo, number },
     comparison: preview.comparison,
+    verdict,
     summary: form.summary,
     bodies,
   };

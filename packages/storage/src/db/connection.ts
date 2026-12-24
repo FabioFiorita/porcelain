@@ -7,11 +7,11 @@ import { newestCopy } from './copy-before-migrating.ts';
 import { reportsDamage } from './damaged-database.ts';
 import { DATABASE_FILE } from './database-files.ts';
 import { createEnvironmentIdentity } from './environment-identity.ts';
-import { nativeMigrations, upgradeLegacyDatabase } from './migrate.ts';
+import { nativeMigrations, prepareDatabase } from './migrate.ts';
 
 export function databaseLayer(
   dataDirectory: string,
-  options: { worktreeIdLength: number; busyTimeoutMs: number },
+  options: { busyTimeoutMs: number },
 ) {
   const dieNamingDamage = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     effect.pipe(
@@ -37,7 +37,7 @@ export function databaseLayer(
         return yield* Effect.die(new InvalidDataDirectoryError());
       yield* fs.makeDirectory(dataDirectory, { recursive: true, mode: 0o700 });
       const filename = path.join(dataDirectory, DATABASE_FILE);
-      yield* upgradeLegacyDatabase(filename, options);
+      yield* prepareDatabase(filename, options);
       return SqliteClient.layer({
         filename,
         busyTimeout: options.busyTimeoutMs,

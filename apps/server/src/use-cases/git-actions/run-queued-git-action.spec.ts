@@ -10,10 +10,7 @@ import {
   ReadChangeFingerprintsOptions,
 } from '@porcelain/changes/ports';
 import { admittedWrite } from '@porcelain/effects';
-import {
-  ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
-} from '@porcelain/changes/services';
+import { ReadChangeFingerprintsService } from '@porcelain/changes/services';
 import {
   GitActionReceiptStore,
   GitActionRunner,
@@ -50,6 +47,7 @@ import { describe } from 'vite-plus/test';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
+import { RemoteCheckSchedule } from '../../runtime/remote-check-schedule.ts';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { RunQueuedGitActionUseCase } from './run-queued-git-action.ts';
 
@@ -142,6 +140,7 @@ const fixture = Effect.fn(function* (progress?: string) {
     projectChanged: () => Effect.void,
     worktreeChanged: () => Effect.void,
     filesChanged: () => Effect.void,
+    walkthroughReady: () => Effect.void,
     gitActionProgressed: (receipt) =>
       Effect.gen(function* () {
         progressReadbacks.push(yield* receipts.read({ requestId }));
@@ -193,7 +192,6 @@ const fixture = Effect.fn(function* (progress?: string) {
     Layer.succeed(RecordGitActionProgressOptions, { progressLines: 10 }),
     Layer.succeed(GitActionRunner, runner),
     Layer.succeed(ChangeStatusReader, {
-      readSummary: () => Effect.die('Summary is not part of queued actions'),
       readStatus: unused,
       readBranchName: unused,
       readBranchDetails: unused,
@@ -208,6 +206,7 @@ const fixture = Effect.fn(function* (progress?: string) {
       maxDigestBytes: 1000,
     }),
     Layer.succeed(WorktreeAccess, access),
+    RemoteCheckSchedule.layer({ everyMs: 1000 }),
     Layer.succeed(Lanes, lanes),
     Layer.succeed(LaneKeys, keys),
     Layer.succeed(EventPublisher, events),
@@ -231,7 +230,6 @@ const fixture = Effect.fn(function* (progress?: string) {
     FinishGitActionService.layer,
     InterruptGitActionService.layer,
     ReadGitActionReceiptService.layer,
-    ReadWorktreeStatusService.layer,
     ReadChangeFingerprintsService.layer,
     FindProjectService.layer,
   ).pipe(Layer.provideMerge(ports));

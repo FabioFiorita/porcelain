@@ -7,7 +7,7 @@ import type { FileVersion, ReadFileVersionInput } from '../models/file.ts';
 import {
   FileReader,
   ReadTextFileOptions,
-  StoredTextReader,
+  StoredFileReader,
 } from '../ports/file.ts';
 
 export type ReadFileVersionFailure =
@@ -27,14 +27,14 @@ export class ReadFileVersionService extends Context.Service<
     ReadFileVersionService,
     Effect.gen(function* () {
       const fileReaderCapability = yield* FileReader;
-      const storedTextReaderCapability = yield* StoredTextReader;
+      const storedFileReaderCapability = yield* StoredFileReader;
       const { maxBytes } = yield* ReadTextFileOptions;
       return {
         execute: Effect.fn('ReadFileVersionService.execute')(function* (
           input: ReadFileVersionInput,
-        ): Effect.fn.Return<FileVersion, ReadFileVersionFailure, WorktreeRead> {
+        ) {
           const { worktreeId, path, objectId } = input;
-          const stored = yield* storedTextReaderCapability.readText({
+          const stored = yield* storedFileReaderCapability.readText({
             worktreeId,
             objectId,
             maxBytes,
@@ -52,7 +52,7 @@ export class ReadFileVersionService extends Context.Service<
           });
           if (
             current.kind !== 'text' ||
-            !storedTextReaderCapability.isObject(
+            !storedFileReaderCapability.isObject(
               current.text,
               current.byteLength,
               objectId,

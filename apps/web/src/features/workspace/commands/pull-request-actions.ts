@@ -56,12 +56,3 @@ export function useCommentOnPullRequest(
     },
   };
 }
-
-export async function copyLog(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    notify({ title: 'Copied the log lines', type: 'success' });
-  } catch {
-    notify({ title: 'Could not copy the log lines', type: 'error' });
-  }
-}

@@ -3,6 +3,7 @@ import type {
   EventPublisher,
   FilesChangedNotice,
   ProjectChangedNotice,
+  WalkthroughReadyNotice,
   WorktreeChangedNotice,
 } from '../../src/ports/event-publisher.ts';
 
@@ -22,6 +23,10 @@ export class RecordingEventPublisher implements EventPublisher {
     return Effect.sync(() => {
       this.worktrees.set(input.worktreeId, input.change);
     });
+  }
+
+  walkthroughReady(_input: WalkthroughReadyNotice): Effect.Effect<void> {
+    return Effect.void;
   }
 
   filesChanged(input: FilesChangedNotice): Effect.Effect<void> {

@@ -38,9 +38,14 @@ import {
   branchReviewRange,
   type ReviewRange,
 } from '@porcelain/client/changes/rules';
+import { ImageVersions } from '@/features/files/index';
+import { imageVersions } from '../rules/image-versions';
 import { CodeDocument } from './code-document';
 import { DocumentToolbar } from './document-toolbar';
-import { useSupportingFilesApart } from '@/features/preferences/index';
+import {
+  usePreferences,
+  useSupportingFilesApart,
+} from '@/features/preferences/index';
 import { ReadMoreFiles } from './read-more-files';
 import { ReservedCode } from './reserved-code';
 import { MarkAllReviewed, ReviewedControl } from './reviewed-control';
@@ -269,15 +274,19 @@ function BranchDiffs({
     ),
   );
   const reached = items.slice(0, shown);
+  const { preferences } = usePreferences();
+  const hideWhitespace = preferences.whitespace === 'hide';
   const diffs = useBranchDiffs(
     scope,
     connection,
     branch.diffRange,
     reached.map(commitPaths),
+    hideWhitespace,
   );
   const patchVersion = JSON.stringify([
     branch.diffRange,
     reached.map((file) => file.fingerprint),
+    hideWhitespace,
   ]);
   const [previous, setPrevious] = useState<{
     version: string;
@@ -446,6 +455,8 @@ function BranchDiffs({
         }}
         header={() => (
           <BranchHeader
+            scope={scope}
+            context={context}
             single={single}
             singleHeader={singleHeader}
             uncommitted={uncommitted}
@@ -470,6 +481,8 @@ function BranchDiffs({
 }
 
 function BranchHeader({
+  scope,
+  context,
   single,
   singleHeader,
   uncommitted,
@@ -479,6 +492,8 @@ function BranchHeader({
   onRetry,
   control,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   single: boolean;
   singleHeader: boolean;
   uncommitted: number;
@@ -513,7 +528,7 @@ function BranchHeader({
           {omitted.map((item) => (
             <li
               key={item.path}
-              className="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/25 px-3 py-2 text-xs"
+              className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-muted/25 px-3 py-2 text-xs"
             >
               {control(item)}
               {!single && (
@@ -531,6 +546,11 @@ function BranchHeader({
                   </span>
                 )}
               </span>
+              <ImageVersions
+                scope={scope}
+                connection={context.connection}
+                versions={imageVersions(item, patchOf(item))}
+              />
             </li>
           ))}
         </ul>

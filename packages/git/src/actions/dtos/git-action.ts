@@ -18,10 +18,7 @@ export type GitActionIntent =
   | {
       action: 'commit';
       message: string;
-      paths?: readonly string[] | undefined;
-      expectedFiles?:
-        | readonly { path: string; fingerprint: string }[]
-        | undefined;
+      paths: readonly string[];
     }
   | {
       action: 'amend';
@@ -58,7 +55,6 @@ export type GitActionExpectation = {
 export type GitActionPreview = {
   headOid: string | null;
   branch: string | null;
-  staged: boolean;
   trackedChanges: boolean;
   untrackedCount: number;
   inProgress?: 'merge' | null | undefined;

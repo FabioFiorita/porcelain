@@ -18,11 +18,10 @@ Create untracked `search.ts` and `search.spec.ts` in `REPO` before loading. Keep
 4. Delete a committed source file: it moves to a Deleted section after the others. Remove search.ts and its deletion so no code is left: the ordinary list returns, with no group and no Code changes row.
 5. Commit everything on a branch and open Changes → Branch: the same group follows the code, and Branch code changes opens the code alone. With more than 25 changed files, the code fills the first pages before any supporting file loads.
 6. On a worktree whose walkthrough has steps, each step and Other changed files keep their supporting files in a collapsed list.
-7. Settings → Changes & Git shows Supporting files on. On a fresh instance choose Use these settings for this computer first ([its settings](preferences.reviews-git.md)), then turn it off: the files return to their original order with no group, on every device of this computer and after a reload. Remove the setup files when finished.
+7. Settings → Changes & Git shows Supporting files on. Turn it off ([its settings](preferences.reviews-git.md)): the files return to their original order with no group, on every device of this computer and after a reload. Remove the setup files when finished.
 
 Automated coverage: `reviews-supporting-files.e2e.ts`, `supporting-files.spec.ts`.
 
 ## Gotchas
 
 - Grouping does not remove files from progress or coverage, or mark a decision. A file of an unknown kind counts as code, and so does package.json.
-- Old `entry=specs` links and saved tabs open Supporting files.

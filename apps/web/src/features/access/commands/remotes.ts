@@ -6,7 +6,11 @@ import {
   EnvironmentCommands,
   revalidateRemoteStatus,
 } from '@porcelain/client/access';
-import type { Remote } from '@porcelain/client/access/rules';
+import {
+  ACCESS_LEFT_BEHIND,
+  type Remote,
+} from '@porcelain/client/access/rules';
+import { notify } from '@/shared/views/notify';
 import { REQUEST_TIMEOUT_MS } from '@/config/limits';
 import { accessSession, environmentRuntime, pairingPlatform } from '../store';
 
@@ -30,7 +34,7 @@ const forgetRemote = Atom.family((remote: Remote) =>
   environmentRuntime.fn((_: void) =>
     Effect.gen(function* () {
       const commands = yield* EnvironmentCommands;
-      yield* commands.forget(remote.environmentId);
+      return yield* commands.forget(remote.environmentId);
     }),
   ),
 );
@@ -61,7 +65,14 @@ export function useForgetRemote(remote: Remote, onForgotten: () => void) {
     result,
     submit: async () => {
       const exit = await run(undefined);
-      if (Exit.isSuccess(exit)) onForgotten();
+      if (Exit.isFailure(exit)) return;
+      if (!exit.value.accessEnded)
+        notify({
+          title: ACCESS_LEFT_BEHIND.title,
+          description: ACCESS_LEFT_BEHIND.message,
+          type: 'warning',
+        });
+      onForgotten();
     },
   };
 }

@@ -85,6 +85,23 @@ export function navigatorUncommittedLabel(count: number) {
   return `${count} uncommitted`;
 }
 
+export function navigatorWalkthroughState(
+  entry: Pick<NavigatorEntry, 'walkthrough'>,
+) {
+  const { walkthrough } = entry;
+  if (!walkthrough) return undefined;
+  const { state, opened, openCalls } = walkthrough;
+  if (state === 'writing')
+    return { kind: state, text: 'Writing', label: 'Writing walkthrough' };
+  if (!opened)
+    return state === 'failed'
+      ? { kind: state, text: 'Failed', label: 'Walkthrough failed' }
+      : { kind: 'new' as const, text: 'New', label: 'New walkthrough' };
+  if (openCalls === 0) return undefined;
+  const text = `${openCalls} ${openCalls === 1 ? 'call' : 'calls'}`;
+  return { kind: 'calls' as const, text, label: `${text} to make` };
+}
+
 export function navigatorRowSummary(
   entry: Pick<NavigatorEntry, 'changes'>,
   options: { compact: boolean; age: string | undefined },

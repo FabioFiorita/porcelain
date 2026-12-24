@@ -53,7 +53,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [history.commit](history.commit.md) — Commit metadata, merge parents and every file's diff as one page.
 - [history.diff](history.diff.md) — Commit comparisons and unavailable patches.
 - [history.history](history.history.md) — Commit browsing, pagination and live updates.
-- [preferences.appearance](preferences.appearance.md) — Theme, long lines, document defaults and persistence.
+- [preferences.appearance](preferences.appearance.md) — Theme, long lines, document defaults, the Walkthrough notification and persistence.
 - [preferences.reviews-git](preferences.reviews-git.md) — Each computer's archive, spec and pull settings, and this app's commit model.
 - [projects.archive-pull-request](projects.archive-pull-request.md) — Archive a merged or closed review from its pull request.
 - [projects.rename-project](projects.rename-project.md) — Rename a project; remove it with a platform alert.
@@ -64,6 +64,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [reviews.all-changes](reviews.all-changes.md) — Every changed file of a comparison as one scrolling page.
 - [reviews.file](reviews.file.md) — Review diffs, source selection and feedback.
 - [reviews.pull-request](reviews.pull-request.md) — Pull request page: merge blockers, live checks with steps and logs, re-run, conversation and comment.
+- [reviews.pull-request-artifact](reviews.pull-request-artifact.md) — One GitHub artifact of a pull request: Markdown or a static HTML page.
 - [reviews.merge-pull-request](reviews.merge-pull-request.md) — Merge sheet: allowed methods, the same blockers, pinned head, archive offer.
 - [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Walkthrough a fresh agent wrote: its steps with their review progress, draft comments and merge.
 - [reviews.comment](reviews.comment.md) — Add, edit or delete one draft comment on a step, node, file or lines.

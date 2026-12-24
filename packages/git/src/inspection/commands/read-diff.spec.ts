@@ -144,12 +144,14 @@ describe('readDiff', () => {
     });
   });
 
-  it('reports a binary change without a patch', async () => {
+  it('names the two versions of a binary file instead of a patch', async () => {
     write('a.txt', Buffer.from([0, 1, 2, 0]));
     expect(
       await run(readDiff(session(), change('unstaged', 'a.txt'), gitLimits)),
     ).toEqual({
       kind: 'binary',
+      oldObjectId: objectId('HEAD:a.txt'),
+      newObjectId: git('hash-object', 'a.txt'),
     });
   });
 
@@ -496,6 +498,39 @@ describe('reading files the way their listing paired them', () => {
         ),
       ),
     ).toEqual(['a.txt', 'moved.txt']);
+  });
+
+  it('leaves out whitespace changes on request and says which files hold nothing else', async () => {
+    const spaced = 'spa"ced\té.txt';
+    write('b.txt', 'one\ntwo\n');
+    write(spaced, 'one two\n');
+    const base = commit('more files');
+    write('a.txt', '  one\n  TWO\nthree\n');
+    write('b.txt', '  one\n\ttwo\n');
+    write(spaced, 'one  two\n');
+    const files = ['a.txt', 'b.txt', spaced];
+    const unstaged = await run(
+      readDiffs(
+        session(),
+        files.map((path) => change('unstaged', path)),
+        gitLimits,
+        true,
+      ),
+    );
+    const tip = commit('indent');
+    const committed = await run(
+      readRangeDiffsEffect(checkout, base, tip, files, gitLimits, true),
+    );
+    const onlyWhitespace = { kind: 'omitted', reason: 'only-whitespace' };
+    expect(unstaged).toEqual([
+      {
+        kind: 'text',
+        patch: `${modifiedPatch('a.txt', objectId(`${base}:a.txt`), objectId('HEAD:a.txt'))}@@ -1,3 +1,3 @@\n   one\n-two\n+  TWO\n three\n`,
+      },
+      onlyWhitespace,
+      onlyWhitespace,
+    ]);
+    expect(files.map((path) => committed.get(path))).toEqual(unstaged);
   });
 });
 

@@ -20,9 +20,8 @@ export const sqliteReviewGitSettingsStoreLayer = Layer.effect(
     return ReviewGitSettingsStore.of({
       read: Effect.fn('ReviewGitSettingsStore.read')(function* () {
         const row = yield* read(undefined).pipe(Effect.orDie);
-        if (Option.isNone(row)) return { kind: 'unconfigured' as const };
+        if (Option.isNone(row)) return undefined;
         return {
-          kind: 'configured' as const,
           revision: row.value.revision,
           settings: yield* Schema.decodeEffect(settingsJson)(
             row.value.settings,

@@ -27,7 +27,7 @@ const sizes = {
 export type ItemProps = {
   title: string;
   titleContent?: ReactNode;
-  description?: string;
+  description?: string | undefined;
   titleNumberOfLines?: number;
   titleDecoration?: 'line-through' | undefined;
   descriptionNumberOfLines?: number;

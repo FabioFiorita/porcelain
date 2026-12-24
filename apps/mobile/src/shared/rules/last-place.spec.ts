@@ -14,6 +14,7 @@ const place = (
   pushed: boolean,
 ): LastPlace & { file: NonNullable<LastPlace['file']> } => ({
   tab,
+  restarted: false,
   file: { workspace, path: 'src/a b&c.ts', line: 350, pushed },
 });
 

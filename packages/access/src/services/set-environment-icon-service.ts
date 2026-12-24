@@ -23,7 +23,7 @@ export class SetEnvironmentIconService extends Context.Service<
       return {
         execute: Effect.fn('SetEnvironmentIconService.execute')(function* (
           input: Pick<ChosenEnvironmentLabel, 'icon'>,
-        ): Effect.fn.Return<EnvironmentLabel, never> {
+        ) {
           const chosen = { ...(yield* labels.read()), icon: input.icon };
           yield* labels.save(chosen);
           return environmentLabel(chosen, hostNames.hostName());

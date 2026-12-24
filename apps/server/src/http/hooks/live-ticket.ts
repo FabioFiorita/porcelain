@@ -1,3 +1,4 @@
+import { AUTHENTICATION_REQUIRED } from '@porcelain/contracts/shared';
 import { Effect } from 'effect';
 import type { RedeemLiveTicketUseCasePort } from '../../ports/redeem-live-ticket-use-case-port.ts';
 import { RequestContext } from '../request-context.ts';
@@ -35,7 +36,7 @@ export function authenticateLiveViewer(
       return yield* Effect.die(
         new RequestError({
           statusCode: 401,
-          message: 'Authentication required',
+          message: AUTHENTICATION_REQUIRED,
         }),
       );
     context.principal = { kind: 'device', deviceId: device.deviceId };

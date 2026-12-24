@@ -49,4 +49,10 @@ export {
   gitActions,
 } from './git-action-options.ts';
 
+export {
+  discardedItems,
+  discardedLabel,
+  sharedStashes,
+  type DiscardedItem,
+} from './discarded.ts';
 export { networkActionBlocker } from './network-availability.ts';

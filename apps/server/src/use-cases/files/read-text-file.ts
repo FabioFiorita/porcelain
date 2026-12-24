@@ -31,10 +31,7 @@ export class ReadTextFileUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadTextFileUseCase.execute')(function* (
           input: WorktreeParams & ReadTextFileQuery,
-        ): Effect.fn.Return<
-          ReadTextFileResponse,
-          WorktreeAccessFailure | ReadTextFileFailure
-        > {
+        ) {
           return yield* accessCapability.read(input.worktreeId, (worktree) =>
             readTextFileCapability.execute({
               ...input,

@@ -18,6 +18,7 @@ export function createNetworkServer(options: {
   files: WebRootReader;
   logger: Logger;
   observability: Context.Service.Shape<typeof Observability>;
+  deviceCookieName: string;
 }) {
   const { application, settings } = options;
   const boundary = HttpRouter.middleware((app) =>
@@ -31,6 +32,7 @@ export function createNetworkServer(options: {
       observability: options.observability,
       principal: undefined,
       bodyBytes: settings.limits.http.bodyBytes,
+      deviceCookieName: options.deviceCookieName,
     }),
   );
   const routes = Layer.mergeAll(

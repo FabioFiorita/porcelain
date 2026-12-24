@@ -26,10 +26,7 @@ export class ListWorktreePathsUseCase extends Context.Service<
       return {
         execute: Effect.fn('ListWorktreePathsUseCase.execute')(function* (
           input: WorktreeParams,
-        ): Effect.fn.Return<
-          ListWorktreePathsResponse,
-          WorktreeAccessFailure | DirectoryTooLargeError
-        > {
+        ) {
           return yield* accessCapability.read(input.worktreeId, (worktree) =>
             listWorktreePathsCapability.execute({
               ...input,

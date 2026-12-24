@@ -6,7 +6,7 @@ On the computer that runs Porcelain, Settings → Computers → This computer �
 
 - Workspace → `Toggle Sidebar` (phone width) → `Settings` (navigator footer) → `Computers` → `Open This computer: <name>`.
 - Keyboard: `Alt+Shift+S` on the workspace (focus outside a text field) opens Settings, then `Computers` → `Open This computer: <name>`.
-- Route: `/settings/devices` (host-authorized browser or desktop).
+- Route: `/settings/computers/this-computer` (host-authorized browser or desktop).
 - Controls: textbox "Device name" + `Create pairing link` (or `Enter` in the field); `Copy link`; `Revoke <device>`; `Cancel the link for <device>`.
 
 ## Driving it with browser
@@ -21,17 +21,17 @@ Required instance mode: `--desktop`.
 
 None on disk. The default server has two paired devices, both bound to "This computer" (loopback): "Development setup" (the server kit's own) and "Verification browser" (this browser).
 
-1. Navigate to `/settings/devices`
+1. Navigate to `/settings/computers/this-computer`
    Expect:
    - breadcrumb "This computer";
-   - the text "Turn on a way in under Computers → This computer → Ways in to pair a phone or another computer." (no "Device name" field yet);
+   - the text "Turn on a way in above to pair a device." (no "Device name" field yet);
    - list "Paired devices and links" with listitems "Development setup" and "Verification browser".
 2. Click button `Computers`, then button named `Open This computer: <name>`
    Expect: URL ends `/settings/computers/this-computer#ways-in`; switch "Local network" not checked.
 3. Click switch named `Local network`
    Expect: switch "Local network" checked and the text `http://192.168.1.20:<port>`. A badge "Starting" may show first; inspect the accessibility tree again after a second.
 4. Stay on This computer and scroll to Pair a device
-   Expect: textbox "Device name"; the text "The link opens through Local network. The device will work only through the way in it pairs over. To use it through another way in too, pair it again through that one."
+   Expect: textbox "Device name"; the text "Uses Local network. Pair again to add another way in."
    With multiple ways in enabled, Opens through shows the selected way-in name
    and its full address on a separate wrapping line. Open the chooser: every
    option discloses its full address, wrapping as needed. Check at 1440, 1080
@@ -60,10 +60,10 @@ None on disk. The default server has two paired devices, both bound to "This com
    another way in; enabling the original way in restores its caption.
 
 7. Click button `Revoke Development setup`
-   Expect: no listitem "Development setup".
-8. Navigate to `/settings/devices`
-   Expect: after the reload, still no listitem "Development setup"; listitem "My phone" still "Pending link".
-   Proof before continuing: read `GET /api/access` now: revoked Development setup is absent and My phone remains pending. `$C server pending-links` lists My phone; pairing/revoke POSTs answer 200. After step 9, read again and require My phone absent.
+   Expect: no listitem "Development setup", and no listitem "My phone": revoking a device cancels every pending link, because the server does not record who made each one.
+8. Navigate to `/settings/computers/this-computer`
+   Expect: after the reload, still no listitem "Development setup" or "My phone".
+   Proof before continuing: read `GET /api/access` now: revoked Development setup is absent and so is My phone. `$C server pending-links` lists nothing; pairing/revoke POSTs answer 200. Create a new My phone link for step 9.
 
 9. Click button `Cancel the link for My phone`
    Expect: no listitem "My phone"; the cancelled QR, link, Copy link and expiry disappear, and the Pair a device form can issue another link. Other pending links remain.

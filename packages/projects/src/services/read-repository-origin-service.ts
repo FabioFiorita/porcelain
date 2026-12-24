@@ -21,7 +21,7 @@ export class ReadRepositoryOriginService extends Context.Service<
       return {
         execute: Effect.fn('ReadRepositoryOriginService.execute')(function* (
           input: ReadRepositoryOriginInput,
-        ): Effect.fn.Return<ReadRepositoryOriginResult, never> {
+        ) {
           return {
             originUrl: yield* projectRepositoryReaderCapability.readOriginUrl({
               path: input.path,

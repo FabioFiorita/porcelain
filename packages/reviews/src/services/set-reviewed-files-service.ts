@@ -30,7 +30,7 @@ export class SetReviewedFilesService extends Context.Service<
       return {
         execute: Effect.fn('SetReviewedFilesService.execute')(function* (
           input: SetReviewedFilesInput,
-        ): Effect.fn.Return<SetReviewedFilesResult, ReviewedMarkConflictError> {
+        ) {
           const { worktreeId, scope, branch } = input;
           const key = { worktreeId, scope, branch };
           const { marked, conflicts } = selectReviewedFiles(

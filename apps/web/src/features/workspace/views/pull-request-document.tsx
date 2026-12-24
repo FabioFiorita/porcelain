@@ -13,12 +13,15 @@ import {
 import { ArchivePullRequest } from '@/features/projects/index';
 import type { PullRequestRead } from '@porcelain/client/projects/rules';
 import {
+  conversationCount,
   githubUnavailable,
+  OLDER_CONVERSATION,
   pullRequestBlockers,
   pullRequestConversation,
   pullRequestPageProblem,
   pullRequestRepository,
   pullReviewState,
+  resolvedCommentsLabel,
   type PullRequestRerunTarget,
 } from '@porcelain/client/projects/rules';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +35,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { MarkdownView } from '@/features/files/index';
+import { minuteClock } from '@porcelain/client/history';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -49,6 +53,7 @@ import {
   PullRequestChecks,
   sectionHeading,
 } from './pull-request-checks';
+import { githubProse, PullRequestArtifacts } from './pull-request-artifacts';
 import { PullRequestDecision } from './pull-request-decision';
 import { PullRequestComposer } from './pull-request-composer';
 import { readWalkthroughMergeReview } from '@porcelain/client/walkthroughs';
@@ -102,7 +107,7 @@ export function PullRequestDocument({
   checkout,
   onOpen,
 }: Props) {
-  const { pull, problem, reading, refresh } = usePullRequestPage(
+  const { pull, problem, reading, refresh, reviewable } = usePullRequestPage(
     context.connection,
     projectId,
     number,
@@ -164,21 +169,26 @@ export function PullRequestDocument({
           checkout={checkout}
           onOpen={onOpen}
         />
+        <PullRequestArtifacts
+          connection={context.connection}
+          projectId={projectId}
+          number={number}
+          pull={pull}
+        />
         <section aria-label="Description" className="mt-8 min-w-0">
           <div className={sectionHeading}>
             <h2>Description</h2>
             <div className="ml-auto flex min-w-0 items-center gap-1.5 font-normal">
               {pull.author && <TruncatedText text={`by ${pull.author}`} />}
               {pull.createdAt && (
-                <time dateTime={pull.createdAt}>{timeAgo(pull.createdAt)}</time>
+                <time dateTime={pull.createdAt}>
+                  <TimeAgo time={pull.createdAt} />
+                </time>
               )}
             </div>
           </div>
           {pull.description.trim() ? (
-            <MarkdownView
-              text={pull.description}
-              className="pt-3 text-(length:--text-prose) leading-6 wrap-anywhere text-foreground-2 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-base [&_h3]:leading-6 [&_h3]:text-foreground [&_code]:text-ui [&_code]:leading-5 [&_p]:leading-6 [&_p]:mt-1 [&_p]:mb-0 [&_ul]:mt-2 [&_ul]:mb-0 [&_ol]:mt-2 [&_ol]:mb-0 [&_li]:my-0 [&_h1]:mb-0 [&_h2]:mb-0 [&_h3]:mb-0 [&_h1]:tracking-pr-subheading [&_h2]:tracking-pr-subheading [&_h3]:tracking-pr-subheading [&_code]:rounded-sm [&_code]:px-1.25 [&_code]:py-px [&_code]:ring-1 [&_code]:ring-border [&_code]:ring-inset"
-            />
+            <MarkdownView text={pull.description} className={githubProse} />
           ) : (
             <p className="pt-3 text-ui text-muted-foreground">
               No description provided.
@@ -192,6 +202,7 @@ export function PullRequestDocument({
           checkout={checkout}
           onBack={onBack}
           onFile={onFile}
+          reviewable={reviewable}
           problem={
             problem && (
               <ReadProblem
@@ -366,7 +377,9 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
               </TooltipContent>
             </Tooltip>
           </MetaItem>
-          <MetaItem>updated {timeAgo(pull.updatedAt)}</MetaItem>
+          <MetaItem>
+            updated <TimeAgo time={pull.updatedAt} />
+          </MetaItem>
         </div>
       </div>
       {pull.labels.length > 0 && (
@@ -391,6 +404,7 @@ function PullRequestConversation({
   checkout,
   onBack,
   onFile,
+  reviewable,
   problem,
 }: {
   pull: PullRequest;
@@ -399,6 +413,7 @@ function PullRequestConversation({
   checkout: Props['checkout'];
   onBack: () => void;
   onFile: Props['onFile'];
+  reviewable: boolean;
   problem: ReactNode;
 }) {
   const conversation = pullRequestConversation(pull.timeline);
@@ -410,7 +425,9 @@ function PullRequestConversation({
     >
       <div className={sectionHeading}>
         <h2>Conversation</h2>
-        <span className="font-normal tabular-nums">{pull.timeline.length}</span>
+        <span className="font-normal tabular-nums">
+          {conversationCount(pull)}
+        </span>
         <a
           href={pull.url}
           target="_blank"
@@ -421,6 +438,11 @@ function PullRequestConversation({
           <ArrowUpRightIcon aria-hidden="true" className="size-3 shrink-0" />
         </a>
       </div>
+      {pull.olderConversation && (
+        <p className="pt-3 text-xs text-muted-foreground">
+          {OLDER_CONVERSATION}
+        </p>
+      )}
       {conversation.length > 0 ? (
         <ol
           aria-label="Timeline"
@@ -430,7 +452,7 @@ function PullRequestConversation({
               'before:absolute before:top-4 before:bottom-2.5 before:left-2.5 before:w-px before:bg-border',
           )}
         >
-          {conversation.map(({ item, comments }) => (
+          {conversation.map(({ item, comments, resolved }) => (
             <PullRequestTimelineItem key={item.id} item={item} onFile={onFile}>
               {comments.length > 0 && (
                 <ol
@@ -445,6 +467,25 @@ function PullRequestConversation({
                     />
                   ))}
                 </ol>
+              )}
+              {resolved.length > 0 && (
+                <details className="mt-2 text-ui">
+                  <summary className="w-fit cursor-default rounded-sm text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                    {resolvedCommentsLabel(resolved.length)}
+                  </summary>
+                  <ol
+                    aria-label={`Resolved comments on review by ${item.author ?? 'Unknown author'}`}
+                    className="mt-3 flex min-w-0 flex-col gap-3"
+                  >
+                    {resolved.map((comment) => (
+                      <PullRequestTimelineItem
+                        key={comment.id}
+                        item={comment}
+                        onFile={onFile}
+                      />
+                    ))}
+                  </ol>
+                </details>
               )}
             </PullRequestTimelineItem>
           ))}
@@ -462,14 +503,17 @@ function PullRequestConversation({
         repository={pull.repository}
         reviewAction={
           checkout && (
-            <PublishReviewButton owner={{ scope: checkout, context }} />
+            <PublishReviewButton
+              owner={{ scope: checkout, context }}
+              reviewable={reviewable}
+            />
           )
         }
       />
       {pull.truncated && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Some labels or conversation items are not shown. Open on GitHub to see
-          everything.
+          Some labels, checks or review comments are not shown. Open on GitHub
+          to see everything.
         </p>
       )}
       <p className="mt-4 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-4 text-muted-foreground @min-3xl/pr:ml-7.5">
@@ -533,7 +577,7 @@ function PullRequestTimelineItem({
           )}
           <span>
             {!review && item.kind === 'comment' ? 'commented ' : ''}
-            {timeAgo(item.time)}
+            <TimeAgo time={item.time} />
           </span>
           <Tooltip>
             <TooltipTrigger
@@ -666,9 +710,10 @@ function UnavailablePullRequest({
   return <StateNotice role="alert" message={description} action={button} />;
 }
 
-function timeAgo(time: string) {
+function TimeAgo({ time }: { time: string }) {
+  const now = useAtomValue(minuteClock);
   return Number.isFinite(Date.parse(time))
-    ? relativeTime(time, Date.now())
+    ? relativeTime(time, now)
     : 'unknown time';
 }
 

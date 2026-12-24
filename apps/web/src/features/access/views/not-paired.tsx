@@ -1,3 +1,4 @@
+import { UNUSED_ACCESS_LIMIT } from '../rules/unused-access';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { CheckIcon, CopyIcon, XIcon } from 'lucide-react';
@@ -25,9 +26,11 @@ function pairingAddress() {
 
 export function NotPaired({
   reason,
+  ended,
   pending = false,
 }: {
   reason?: string | undefined;
+  ended?: string | undefined;
   pending?: boolean;
 }) {
   const command = `porcelain pair "This browser" --address ${pairingAddress()}`;
@@ -52,6 +55,11 @@ export function NotPaired({
       <h2 className="text-4xl font-semibold leading-none tracking-tighter md:text-6xl">
         This browser is not paired
       </h2>
+      {ended && (
+        <p role="status" className="max-w-3xl text-base leading-relaxed">
+          {ended}
+        </p>
+      )}
       <ol aria-label="How pairing works" className="flex max-w-3xl flex-col">
         <PairingStep number={1} current={!pending} done={pending}>
           <h3 className="font-semibold">{firstStep}</h3>
@@ -110,7 +118,8 @@ export function NotPaired({
           <h3 className="font-semibold">Read what your agents changed</h3>
           {!pending && (
             <p className="mt-1 text-ui text-muted-foreground">
-              This browser stays paired until you revoke it.
+              This browser stays paired until you revoke it or go{' '}
+              {UNUSED_ACCESS_LIMIT} without opening Porcelain here.
             </p>
           )}
         </PairingStep>

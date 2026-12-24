@@ -73,9 +73,25 @@ export type PullRequestComparison = {
   readonly baseRef: string;
 };
 export type PullRequestDiff = {
+  readonly author?: string | undefined;
   readonly comparison: PullRequestComparison;
   readonly files: readonly PullRequestFile[];
 };
+
+export const reviewVerdictSchema = Schema.Literals([
+  'comment',
+  'approve',
+  'request-changes',
+]);
+export type ReviewVerdict = typeof reviewVerdictSchema.Type;
+export type ReviewDecision = Exclude<ReviewVerdict, 'comment'>;
+
+export const reviewDecidingSchema = Schema.Literals([
+  'allowed',
+  'own-pull-request',
+  'other-commit',
+]);
+export type ReviewDeciding = typeof reviewDecidingSchema.Type;
 
 const reviewSideSchema = Schema.Literals(['LEFT', 'RIGHT']);
 
@@ -115,6 +131,7 @@ export type PreparedReview = {
     readonly number: number;
   };
   readonly commitId: string;
+  readonly verdict: ReviewVerdict;
   readonly review: {
     readonly body: string;
     readonly comments: readonly Omit<InlineReviewComment, 'id'>[];

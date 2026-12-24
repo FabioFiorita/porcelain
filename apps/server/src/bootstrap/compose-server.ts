@@ -3,6 +3,8 @@ import { installedWalkthroughModelReaderLayer } from '@porcelain/agents/walkthro
 import { ghPullRequestReaderLayer } from '../adapters/reviews/gh-pull-request-reader.ts';
 import { makeGitHubAccessMemo } from '../adapters/reviews/github-access-memo.ts';
 import { IdSource } from '@porcelain/kernel/ports';
+import { PushSender } from '../ports/push-sender.ts';
+import { expoPushSenderLayer } from '../adapters/access/expo-push-sender.ts';
 import { DeviceConnectionStore } from '../ports/device-connection-store.ts';
 import { TunnelConnectionStore } from '../ports/tunnel-connection-store.ts';
 import { OwnerProbe } from '../ports/owner-probe.ts';
@@ -77,6 +79,7 @@ import { operationDeadline } from '../config/operation-deadline.ts';
 import { type Limits } from '../config/limits.ts';
 import { createOwnerServer } from '../http/owner-server.ts';
 import { composeComments } from './compose-comments.ts';
+import { deviceCookieName } from '../http/hooks/device-cookie.ts';
 import { createNetworkServer } from '../http/server.ts';
 import { makeIntervalJob, jobSequence } from '../runtime/interval-job.ts';
 import { type Job } from '../ports/job.ts';
@@ -157,7 +160,6 @@ function serverResources(
   ).pipe(
     Layer.provideMerge(
       storageLayer(input.settings.dataDirectory, {
-        worktreeIdLength: input.settings.limits.projects.worktreeIds.length,
         busyTimeoutMs: input.settings.limits.storage.busyTimeoutMs,
       }).pipe(Layer.provide(NodeServices.layer)),
     ),
@@ -279,6 +281,7 @@ function serverResources(
               Layer.provide(Layer.succeed(RouteStateStore, stores.routeStates)),
             ),
             processRuntimeStatusReaderLayer(input.runtimeStatus),
+            expoPushSenderLayer,
           ),
         );
         const access = yield* composeAccess(context, {
@@ -286,6 +289,7 @@ function serverResources(
           stores,
           shared,
           deviceConnections,
+          pushSender: Context.get(accessContext, PushSender),
           tunnelConnections,
           pairingReachReader: Context.get(accessContext, PairingReachReader),
           runtimeStatusReader: Context.get(accessContext, RuntimeStatusReader),
@@ -392,6 +396,7 @@ function serverResources(
           checkWorktree,
           commitDraftSource: Context.get(plannerContext, CommitDraftSource),
           commitModelReader: Context.get(plannerContext, CommitModelReader),
+          openWorktrees: worktreeWatches,
         });
         const walkthroughs = yield* composeWalkthroughs(
           context,
@@ -402,6 +407,7 @@ function serverResources(
           projects.readInventory,
           reviews.listProjectPullRequests,
           adapters.githubReader,
+          access.notifyWalkthroughReady,
         );
         yield* walkthroughs.workflow.recover();
         const comments = yield* composeComments(context, {
@@ -424,6 +430,13 @@ function serverResources(
             'scan-inventory',
             projects.scanInventory,
             { atStart: true, every: limits.jobs.scanInventory },
+            logger,
+            observability,
+          ),
+          yield* makeIntervalJob(
+            'check-open-remotes',
+            gitActions.checkOpenRemotes,
+            { every: limits.jobs.checkOpenRemotes },
             logger,
             observability,
           ),
@@ -452,13 +465,6 @@ function serverResources(
             'close-remote-routes',
             access.closeRemoteRoutes,
             { atStop: true },
-            logger,
-            observability,
-          ),
-          yield* makeIntervalJob(
-            'heartbeat',
-            { execute: liveConnections.heartbeat },
-            { every: limits.liveUpdates.heartbeat },
             logger,
             observability,
           ),
@@ -503,6 +509,9 @@ function serverResources(
           files: Context.get(filesystemContext, WebRootReader),
           logger,
           observability,
+          deviceCookieName: deviceCookieName(
+            yield* stores.environmentIdentity.environmentId(),
+          ),
         });
         return {
           jobs,
@@ -550,7 +559,6 @@ export const composeServerWithLiveConnector =
   (adapters: RemoteRouteAdapters) =>
   (settings: ServerSettings, host: ServerHost) =>
     Effect.gen(function* () {
-      const clock = yield* Clock.Clock;
       const ownerContext = yield* Layer.build(socketOwnerProbeLayer);
       return yield* startApplication(settings, {
         openServer: openServerWith(adapters, liveConnector, host),
@@ -559,7 +567,6 @@ export const composeServerWithLiveConnector =
           packageRoot: host.servicePackageRoot,
           version: host.version,
         },
-        clock,
       });
     });
 

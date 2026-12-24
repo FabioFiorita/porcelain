@@ -29,6 +29,7 @@ const pullSchema = Schema.fromJsonString(
       ref: Schema.String.check(Schema.isMinLength(1)),
     }),
     head: Schema.Struct({ sha: oid }),
+    user: Schema.NullOr(Schema.Struct({ login: Schema.String })),
   }),
 );
 const filesSchema = Schema.fromJsonString(
@@ -38,6 +39,38 @@ const filesSchema = Schema.fromJsonString(
       patch: Schema.optional(Schema.String),
     }),
   ),
+);
+
+const DECISION_QUERY = `query PullRequestDecision($owner: String!, $repo: String!, $number: Int!, $author: String!) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $number) {
+      reviews(last: 1, author: $author, states: [APPROVED, CHANGES_REQUESTED, DISMISSED]) {
+        nodes { state commit { oid } }
+      }
+    }
+  }
+}`;
+const decisionSchema = Schema.fromJsonString(
+  Schema.Struct({
+    data: Schema.Struct({
+      repository: Schema.Struct({
+        pullRequest: Schema.Struct({
+          reviews: Schema.Struct({
+            nodes: Schema.Array(
+              Schema.Struct({
+                state: Schema.Literals([
+                  'APPROVED',
+                  'CHANGES_REQUESTED',
+                  'DISMISSED',
+                ]),
+                commit: Schema.NullOr(Schema.Struct({ oid })),
+              }),
+            ),
+          }),
+        }),
+      }),
+    }),
+  }),
 );
 
 const unavailable = (error: {
@@ -57,11 +90,14 @@ export const ghPullRequestReviewerLayer = (
       const provide = yield* captureGitPlatform();
       const read = Effect.fn('PullRequestReviewer.read')(function* <T>(
         target: { account: string; owner: string; repo: string },
-        endpoint: string,
+        request: Pick<
+          Parameters<typeof readGitHubApi>[0],
+          'endpoint' | 'query' | 'variables'
+        >,
         schema: Schema.Codec<T, string>,
       ) {
         const json = yield* readGitHubApi(
-          { account: target.account, endpoint },
+          { account: target.account, ...request },
           limits,
         ).pipe(
           provide,
@@ -81,10 +117,12 @@ export const ghPullRequestReviewerLayer = (
           const mergeBase = (base: string, head: string) =>
             read(
               input,
-              `${root}/compare/${base}...${head}?per_page=1&page=2`,
+              {
+                endpoint: `${root}/compare/${base}...${head}?per_page=1&page=2`,
+              },
               compareSchema,
             ).pipe(Effect.map((result) => result.merge_base_commit.sha));
-          const before = yield* read(input, pull, pullSchema);
+          const before = yield* read(input, { endpoint: pull }, pullSchema);
           const mergeBaseOid = yield* mergeBase(
             before.base.sha,
             before.head.sha,
@@ -93,14 +131,16 @@ export const ghPullRequestReviewerLayer = (
           for (let page = 1; page <= MAX_FILE_PAGES; page += 1) {
             const batch = yield* read(
               input,
-              `${pull}/files?per_page=${FILES_PER_PAGE}&page=${page}`,
+              {
+                endpoint: `${pull}/files?per_page=${FILES_PER_PAGE}&page=${page}`,
+              },
               filesSchema,
             );
             for (const file of batch)
               files.push({ path: file.filename, patch: file.patch });
             if (batch.length < FILES_PER_PAGE) break;
           }
-          const after = yield* read(input, pull, pullSchema);
+          const after = yield* read(input, { endpoint: pull }, pullSchema);
           if (
             before.base.ref !== after.base.ref ||
             before.head.sha !== after.head.sha ||
@@ -113,12 +153,38 @@ export const ghPullRequestReviewerLayer = (
                 'The pull request changed while reading its files. Preview the review again.',
             });
           return {
+            author: before.user?.login,
             comparison: {
               headOid: before.head.sha,
               baseRef: before.base.ref,
               mergeBaseOid,
             },
             files,
+          };
+        }),
+        decision: Effect.fn('PullRequestReviewer.decision')(function* (input) {
+          const { data } = yield* read(
+            input,
+            {
+              endpoint: 'graphql',
+              query: DECISION_QUERY,
+              variables: {
+                owner: input.owner,
+                repo: input.repo,
+                number: input.number,
+                author: input.account,
+              },
+            },
+            decisionSchema,
+          );
+          const latest = data.repository.pullRequest.reviews.nodes.at(-1);
+          if (!latest?.commit || latest.state === 'DISMISSED') return undefined;
+          return {
+            verdict:
+              latest.state === 'APPROVED'
+                ? ('approve' as const)
+                : ('request-changes' as const),
+            commitId: latest.commit.oid,
           };
         }),
         post: (input) =>

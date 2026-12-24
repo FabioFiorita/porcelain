@@ -1,15 +1,13 @@
 import { PendingButton } from '@/shared/views/pending-button';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { useState } from 'react';
-import { useAtomSet } from '@effect/atom-react';
-import { useNavigate } from '@tanstack/react-router';
-import { Button } from '@/components/ui/button';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
   worktreeCleanupOptions,
   worktreeCleanupFields,
   worktreeCleanupDescription,
+  WORKTREE_CLEANUP_INTRODUCTION,
   worktreeCleanupFailureMessage,
 } from '@porcelain/client/projects/rules';
 import type { WorktreeCleanupPlan } from '@porcelain/client/projects';
@@ -23,8 +21,7 @@ import {
   confirmedReviewGitSettings,
   reviewGitSettingsBlock,
 } from '@porcelain/client/preferences/rules';
-import { settingsComputer, useReviewGitSettings } from '@/features/preferences';
-import { useLocalConnection } from '@/features/access';
+import { useReviewGitSettings } from '@/features/preferences';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
@@ -59,9 +56,6 @@ function DeleteWorktreeContent({
   context: ConnectionContext;
   worktreeId: string;
 }) {
-  const navigate = useNavigate();
-  const local = useLocalConnection();
-  const chooseComputer = useAtomSet(settingsComputer);
   const view = useReviewGitSettings(context.connection);
   const settings = confirmedReviewGitSettings(view);
   const block = reviewGitSettingsBlock(view);
@@ -70,8 +64,7 @@ function DeleteWorktreeContent({
       <AlertDialogHeader>
         <AlertDialogTitle>Delete {entry.name}?</AlertDialogTitle>
         <AlertDialogDescription>
-          Choose what to delete this time. Your saved settings won’t change.
-          Review history stays available.
+          {WORKTREE_CLEANUP_INTRODUCTION}
         </AlertDialogDescription>
       </AlertDialogHeader>
       {settings && (
@@ -93,24 +86,6 @@ function DeleteWorktreeContent({
       {!settings && (
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          {view.kind === 'unconfigured' && (
-            <Button
-              onClick={() => {
-                deleteWorktreeDialog.close();
-                chooseComputer(
-                  context.connection.environmentId === local?.environmentId
-                    ? 'this-computer'
-                    : context.connection.environmentId,
-                );
-                void navigate({
-                  to: '/settings/$section',
-                  params: { section: 'git' },
-                });
-              }}
-            >
-              Open Settings
-            </Button>
-          )}
         </AlertDialogFooter>
       )}
     </AlertDialogContent>

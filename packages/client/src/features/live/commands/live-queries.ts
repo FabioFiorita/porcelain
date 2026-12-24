@@ -16,6 +16,7 @@ import { AsyncResult, Atom, AtomRegistry, Reactivity } from 'effect/reactivity';
 import { Option } from 'effect';
 import { readInventory } from '../../projects/queries/inventory.ts';
 import { walkthroughActivity } from '../../walkthroughs/store/activity.ts';
+import { readyWalkthrough } from '../../walkthroughs/store/ready.ts';
 import { inventoryRuntime } from '../../projects/store/inventory.ts';
 import {
   LIVE_PATHS_PER_WORKTREE,
@@ -39,7 +40,7 @@ import {
   receiptRuntime,
 } from '../../git-actions/commands/refresh-receipt.ts';
 
-const LIST_ROW_SURFACE = 'git-status';
+const LIST_ROW_SURFACE = 'change-count';
 
 type Watched = {
   projectId: string;
@@ -121,13 +122,30 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
   ) {
     if (notice.type === 'git-action')
       return yield* refresh.refresh(notice.receipt);
+    if (notice.type === 'walkthrough-ready')
+      return registry.set(readyWalkthrough, {
+        runId: notice.runId,
+        environmentId: connection.environmentId,
+        projectId: notice.projectId,
+        worktreeId: notice.worktreeId,
+      });
     if (notice.type === 'walkthrough' && notice.activity !== undefined)
       return registry.set(
         walkthroughActivity({
           environmentId: connection.environmentId,
           worktreeId: notice.worktreeId,
+          change: notice.change,
         }),
         notice.activity,
+      );
+    if (notice.type === 'walkthrough' && notice.change === 'conversations')
+      registry.set(
+        walkthroughActivity({
+          environmentId: connection.environmentId,
+          worktreeId: notice.worktreeId,
+          change: 'conversations',
+        }),
+        undefined,
       );
     if (notice.type === 'inventory')
       yield* reactivity.invalidate([
@@ -152,7 +170,11 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
         queryKeys.filePreferences(connection.environmentId, notice.projectId),
       ]);
     yield* reactivity.invalidate(
-      noticeReadKeys(connection.environmentId, notice),
+      noticeReadKeys(
+        connection.environmentId,
+        notice,
+        HashMap.values(yield* reads.snapshot),
+      ),
     );
   });
   const recoverPending = () => {

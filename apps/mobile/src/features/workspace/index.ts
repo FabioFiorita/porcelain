@@ -2,6 +2,7 @@ export { ReviewPane } from './views/review-screen';
 export { ReviewFileScreen } from './views/review-file-screen';
 export { ChangesPageScreen } from './views/changes-page';
 export { ReviewScopes, useReviewScopes } from './views/review-scopes';
+export { PullRequestArtifactScreen } from './views/pull-request-artifact-screen';
 export {
   useFileReview,
   useReviewMarks,

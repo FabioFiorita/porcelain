@@ -37,15 +37,15 @@ export {
   type ListFileCommitsResponse,
 } from './commit-history.ts';
 export {
+  readChangeCountsResponseSchema,
+  type ReadChangeCountsQuery,
+  type ReadChangeCountsResponse,
+} from './change-counts.ts';
+export {
   readGitStatusResponseSchema,
   type ReadGitStatusResponse,
 } from './git-status.ts';
 export { ChangesApi } from './api.ts';
-
-export {
-  readWorktreeSummaryResponseSchema,
-  type ReadWorktreeSummaryResponse,
-} from './git-status.ts';
 
 export * from './reviewed-files.ts';
 export { ReviewedFilesApi } from './reviewed-api.ts';

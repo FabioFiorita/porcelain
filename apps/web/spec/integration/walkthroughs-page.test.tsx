@@ -891,8 +891,9 @@ test('Review draws the changed files in view, the rest as the developer scrolls,
     await expect
       .element(branch.getByText('Long 20 line 60', { exact: true }))
       .not.toBeInTheDocument();
-    await branch.getByText('Long 01 line 3', { exact: true }).hover();
-    await reviewLayout.pressGutterUtility();
+    await reviewLayout.commentOnLine(
+      branch.getByText('Long 01 line 3', { exact: true }),
+    );
     const composer = page.getByRole('textbox', {
       name: 'New comment',
       exact: true,
@@ -950,8 +951,7 @@ for (const scope of ['branch', 'uncommitted'])
         exact: true,
       });
       const line = section.getByText('Folded line two', { exact: true });
-      await line.hover();
-      await reviewLayout.pressGutterUtility();
+      await reviewLayout.commentOnLine(line);
       const composer = section.getByRole('textbox', {
         name: 'New comment',
         exact: true,

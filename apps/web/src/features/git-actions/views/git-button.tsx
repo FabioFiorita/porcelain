@@ -48,7 +48,7 @@ import {
 import { notify } from '@/shared/views/notify';
 import { useReviewGitSettings } from '@/features/preferences/index';
 import {
-  reviewGitPullStrategy,
+  confirmedReviewGitSettings,
   reviewGitSettingsBlock,
 } from '@porcelain/client/preferences/rules';
 import { useGitMenu, useNetworkMenu } from '../commands/git-menu';
@@ -72,6 +72,8 @@ import {
   type GitActionStatus,
   networkActionBlocker,
   gitActionReason,
+  discardedItems,
+  discardedLabel,
   primaryGitAction,
   shownBranch,
   statusFromChanges,
@@ -117,8 +119,8 @@ export function GitButton({
   );
   const refreshLook = useRefreshGitLook(scope, connection);
   const settings = useReviewGitSettings(connection);
-  const pullStrategy = reviewGitPullStrategy(settings);
-  const pullBlock = pullStrategy ? undefined : reviewGitSettingsBlock(settings);
+  const pullStrategy = confirmedReviewGitSettings(settings)?.pullStrategy;
+  const pullBlock = reviewGitSettingsBlock(settings);
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
   const [action, setAction] = useState<GitAction | null>(null);
@@ -196,6 +198,7 @@ export function GitButton({
     (primaryBlocked && pullBlock ? pullBlock : primaryTooltip(primary, status));
   const count = suggestedCount(primary, status);
   const branch = branchStatus(status);
+  const discarded = discardedItems(branch);
   const running = network.running;
   const result = network.result?.type === 'error' ? network.result : null;
   const progressShown = shown && (Boolean(running) || Boolean(result));
@@ -343,6 +346,7 @@ export function GitButton({
                 <DropdownMenuTrigger
                   render={
                     <Button
+                      onPointerEnter={() => setDetailsEnabled(true)}
                       ref={(element) => menuTrigger.attach(element)}
                       variant="outline"
                       size="icon"
@@ -447,16 +451,13 @@ export function GitButton({
                 className="mx-2 my-1"
               />
             )}
-            {!reading && (branch?.discarded?.length ?? 0) > 0 && (
+            {!reading && discarded.length > 0 && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Discarded</DropdownMenuLabel>
-                  {branch?.discarded?.map((item) => {
-                    const label =
-                      item.kind === 'rename'
-                        ? `Restore discarded rename of ${item.path}`
-                        : `Restore discarded hunk of ${item.path}`;
+                  {discarded.map((item) => {
+                    const label = `Restore discarded ${discardedLabel(item)}`;
                     return (
                       <Tooltip key={item.oid}>
                         <TooltipTrigger

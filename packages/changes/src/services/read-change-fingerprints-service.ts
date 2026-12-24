@@ -34,11 +34,7 @@ export class ReadChangeFingerprintsService extends Context.Service<
       return {
         execute: Effect.fn('ReadChangeFingerprintsService.execute')(function* (
           input: ReadChangeFingerprintsInput,
-        ): Effect.fn.Return<
-          ReadChangeFingerprintsResult,
-          GitIoFailure,
-          WorktreeRead
-        > {
+        ) {
           const { worktreeId } = input;
           const wanted =
             input.paths === undefined ? undefined : new Set(input.paths);

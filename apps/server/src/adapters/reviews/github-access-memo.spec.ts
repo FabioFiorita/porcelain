@@ -35,7 +35,7 @@ async function fakeGitHub(onCleanup: (fn: () => Promise<void> | void) => void) {
 import fs from 'node:fs';
 const args = process.argv.slice(2);
 const access = fs.readFileSync(${JSON.stringify(state)}, 'utf8');
-if (args[0] === 'auth' && args[1] === 'status') console.log('["work"]');
+if (args[0] === 'auth' && args[1] === 'status') { fs.appendFileSync(${JSON.stringify(calls)}, 'accounts\\n'); console.log('["work"]'); }
 else if (args[0] === 'auth') console.log('token-' + args.at(-1));
 else {
   fs.appendFileSync(${JSON.stringify(calls)}, args[3] + '\\n');
@@ -49,6 +49,10 @@ else {
   process.env.PATH = folder;
   return {
     revoke: () => writeFile(state, 'revoked'),
+    listings: async () =>
+      (await readFile(calls, 'utf8'))
+        .split('\n')
+        .filter((call) => call === 'accounts').length,
     probes: async () =>
       (await readFile(calls, 'utf8'))
         .split('\n')
@@ -130,3 +134,30 @@ it.each(refusals)(
     expect(await github.probes()).toBe(2);
   },
 );
+
+it('lists the signed-in accounts once, and again after no account could read a repository', async () => {
+  const github = await fakeGitHub(onTestFinished);
+  const access = await Effect.runPromise(makeGitHubAccessMemo);
+  const reader = ghPullRequestReaderLayer(gitLimits, access).pipe(
+    Layer.provide(NodeServices.layer),
+  );
+  const run = <A, E>(
+    effect: Effect.Effect<A, E, Layer.Success<typeof reader>>,
+  ) => Effect.runPromise(effect.pipe(Effect.provide(reader)));
+  const accounts = Effect.gen(function* () {
+    return yield* (yield* GitHubReader).accounts();
+  });
+
+  expect(await run(accounts)).toEqual(['work']);
+  expect(await run(accounts)).toEqual(['work']);
+  expect(await github.listings()).toBe(1);
+
+  await github.revoke();
+  await run(
+    Effect.gen(function* () {
+      return yield* (yield* GitHubReader).canRead(target);
+    }),
+  );
+  await run(accounts);
+  expect(await github.listings()).toBe(2);
+});

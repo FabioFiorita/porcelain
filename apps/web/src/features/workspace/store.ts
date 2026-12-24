@@ -9,8 +9,8 @@ import {
   useAtomValue,
   useAtomMount,
 } from '@effect/atom-react';
-import { Atom, AsyncResult } from 'effect/reactivity';
-import { Clock, Option, Schema, SchemaGetter, Stream } from 'effect';
+import { Atom } from 'effect/reactivity';
+import { Option, Schema, SchemaGetter } from 'effect';
 import { storageRuntime } from '@/shared/adapters/storage';
 import {
   readingAt,
@@ -314,24 +314,6 @@ export const firstDocumentTitleOwner = Atom.family(
       });
     }),
 );
-
-const stillClock = Atom.make(AsyncResult.success<number>(0));
-const tickingClock = Atom.make(
-  Stream.fromEffect(Clock.currentTimeMillis).pipe(
-    Stream.concat(
-      Stream.tick('1 second').pipe(
-        Stream.mapEffect(() => Clock.currentTimeMillis),
-      ),
-    ),
-  ),
-);
-
-export function useSecondsClock(ticking: boolean) {
-  const value = useAtomValue<AsyncResult.AsyncResult<number, unknown>>(
-    ticking ? tickingClock : stillClock,
-  );
-  return Option.getOrElse(AsyncResult.value(value), () => 0);
-}
 
 export const pullRequestCheckFocus = Atom.make<
   { projectId: string; number: number; name: string } | undefined

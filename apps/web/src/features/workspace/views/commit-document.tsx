@@ -16,7 +16,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Option } from 'effect';
 import { useAtomValue } from '@effect/atom-react';
-import { readHistoryWindow } from '@porcelain/client/history';
+import { readHistoryWindow, minuteClock } from '@porcelain/client/history';
 import { AsyncResult } from 'effect/reactivity';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
@@ -36,10 +36,15 @@ import type { LineCounts } from '../adapters/code-entries';
 import { ChangeCounts } from './change-counts';
 import { CodeDocument, CODE_GUTTERS } from './code-document';
 import { cn } from '@/shared/lib/utils';
+import { ImageVersions } from '@/features/files/index';
+import { imageVersions } from '../rules/image-versions';
 import { ReadMoreFiles } from './read-more-files';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import { counted, groupChangedFiles } from '@porcelain/client/changes/rules';
-import { useSupportingFilesApart } from '@/features/preferences/index';
+import {
+  usePreferences,
+  useSupportingFilesApart,
+} from '@/features/preferences/index';
 
 const pathKey = (file: CommitFile) => commitPaths(file).join('\0');
 
@@ -84,7 +89,15 @@ export function CommitDocument({
   );
   const reached = files.slice(0, shown);
   const wanted = reached.map((file) => commitPaths(file));
-  const diffs = useCommitDiffs(connection, scope, oid, parent, wanted);
+  const { preferences } = usePreferences();
+  const diffs = useCommitDiffs(
+    connection,
+    scope,
+    oid,
+    parent,
+    wanted,
+    preferences.whitespace === 'hide',
+  );
   const patchOf = (file: CommitFile) => diffs.patches.get(pathKey(file));
   const entries = reached.flatMap((file) => {
     const entry = commitEntry(oid, file, patchOf(file));
@@ -112,9 +125,14 @@ export function CommitDocument({
       },
     ]),
   );
-  for (const file of reached)
-    if (patchOf(file)?.kind === 'metadata-only')
+  for (const file of reached) {
+    const content = patchOf(file);
+    if (
+      content?.kind === 'metadata-only' ||
+      (content?.kind === 'omitted' && content.reason === 'only-whitespace')
+    )
       counts.set(commitPath(file), { additions: 0, deletions: 0 });
+  }
   const complete =
     more === 0 &&
     commit.files.every((file) => {
@@ -220,6 +238,8 @@ export function CommitDocument({
         header={() => (
           <>
             <CommitHeader
+              scope={scope}
+              context={context}
               commit={commit}
               files={files}
               branch={branch}
@@ -244,6 +264,8 @@ export function CommitDocument({
 }
 
 function CommitHeader({
+  scope,
+  context,
   commit,
   files,
   omitted,
@@ -254,6 +276,8 @@ function CommitHeader({
   counts,
   total,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   branch: string | undefined;
   counts: ReadonlyMap<string, LineCounts>;
   total: LineCounts | undefined;
@@ -264,6 +288,7 @@ function CommitHeader({
   failed: boolean;
   onRetry: () => void;
 }) {
+  const now = useAtomValue(minuteClock);
   return (
     <section className="mt-2 mb-4 w-full min-w-0">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-caption leading-5 text-muted-foreground">
@@ -271,7 +296,7 @@ function CommitHeader({
           text={commit.commit.author.name}
           className="font-medium text-foreground"
         />
-        <span>{relativeTime(commit.commit.author.timestamp, Date.now())}</span>
+        <span>{relativeTime(commit.commit.author.timestamp, now)}</span>
         {commit.comparison.kind === 'parent' ? (
           <span>
             parent{' '}
@@ -356,6 +381,8 @@ function CommitHeader({
       </section>
       {omitted.length > 0 && (
         <OmittedCommitChanges
+          scope={scope}
+          context={context}
           changes={omitted}
           patchOf={patchOf}
           failed={failed}
@@ -367,11 +394,15 @@ function CommitHeader({
 }
 
 function OmittedCommitChanges({
+  scope,
+  context,
   changes,
   patchOf,
   failed,
   onRetry,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   changes: readonly CommitFile[];
   patchOf: (file: CommitFile) => DiffContent | undefined;
   failed: boolean;
@@ -412,6 +443,11 @@ function OmittedCommitChanges({
                   {reason && <span className="pl-2">{reason}</span>}
                 </span>
               </div>
+              <ImageVersions
+                scope={scope}
+                connection={context.connection}
+                versions={imageVersions(change, content)}
+              />
               {submodule && content?.kind === 'text' && (
                 <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-2xs text-muted-foreground">
                   {content.patch

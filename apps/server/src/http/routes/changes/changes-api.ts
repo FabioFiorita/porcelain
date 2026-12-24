@@ -5,67 +5,19 @@ import {
   type ChangesPayload,
   type ReadChangesResponse,
 } from '@porcelain/contracts/changes';
-import type { Context } from 'effect';
 import { Effect, Layer } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
-import { type ListBranchBasesUseCase } from '../../../use-cases/changes/list-branch-bases.ts';
-import { type ListCommitsUseCase } from '../../../use-cases/changes/list-commits.ts';
-import { type ListFileCommitsUseCase } from '../../../use-cases/changes/list-file-commits.ts';
-import { type ReadBranchChangesUseCase } from '../../../use-cases/changes/read-branch-changes.ts';
-import { type ReadBranchDiffsUseCase } from '../../../use-cases/changes/read-branch-diffs.ts';
-import { type ReadChangeDiffsUseCase } from '../../../use-cases/changes/read-change-diffs.ts';
-import { type ReadChangesUseCase } from '../../../use-cases/changes/read-changes.ts';
-import { type ReadCommitDiffsUseCase } from '../../../use-cases/changes/read-commit-diffs.ts';
-import { type ReadCommitFilesUseCase } from '../../../use-cases/changes/read-commit-files.ts';
-import { type ReadWorktreeSummaryUseCase } from '../../../use-cases/changes/read-worktree-summary.ts';
-import { type ReadGitStatusUseCase } from '../../../use-cases/changes/read-git-status.ts';
-
-type ChangesUseCases = {
-  readWorktreeSummary: Pick<
-    Context.Service.Shape<typeof ReadWorktreeSummaryUseCase>,
-    'execute'
-  >;
-  listBranchBases: Pick<
-    Context.Service.Shape<typeof ListBranchBasesUseCase>,
-    'execute'
-  >;
-  listCommits: Pick<
-    Context.Service.Shape<typeof ListCommitsUseCase>,
-    'execute'
-  >;
-  listFileCommits: Pick<
-    Context.Service.Shape<typeof ListFileCommitsUseCase>,
-    'execute'
-  >;
-  readBranchChanges: Pick<
-    Context.Service.Shape<typeof ReadBranchChangesUseCase>,
-    'execute'
-  >;
-  readBranchDiffs: Pick<
-    Context.Service.Shape<typeof ReadBranchDiffsUseCase>,
-    'execute'
-  >;
-  readChangeDiffs: Pick<
-    Context.Service.Shape<typeof ReadChangeDiffsUseCase>,
-    'execute'
-  >;
-  readChanges: Pick<
-    Context.Service.Shape<typeof ReadChangesUseCase>,
-    'execute'
-  >;
-  readCommitDiffs: Pick<
-    Context.Service.Shape<typeof ReadCommitDiffsUseCase>,
-    'execute'
-  >;
-  readCommitFiles: Pick<
-    Context.Service.Shape<typeof ReadCommitFilesUseCase>,
-    'execute'
-  >;
-  readGitStatus: Pick<
-    Context.Service.Shape<typeof ReadGitStatusUseCase>,
-    'execute'
-  >;
-};
+import { ListBranchBasesUseCase } from '../../../use-cases/changes/list-branch-bases.ts';
+import { ListCommitsUseCase } from '../../../use-cases/changes/list-commits.ts';
+import { ListFileCommitsUseCase } from '../../../use-cases/changes/list-file-commits.ts';
+import { ReadBranchChangesUseCase } from '../../../use-cases/changes/read-branch-changes.ts';
+import { ReadBranchDiffsUseCase } from '../../../use-cases/changes/read-branch-diffs.ts';
+import { ReadChangeCountsUseCase } from '../../../use-cases/changes/read-change-counts.ts';
+import { ReadChangeDiffsUseCase } from '../../../use-cases/changes/read-change-diffs.ts';
+import { ReadChangesUseCase } from '../../../use-cases/changes/read-changes.ts';
+import { ReadCommitDiffsUseCase } from '../../../use-cases/changes/read-commit-diffs.ts';
+import { ReadCommitFilesUseCase } from '../../../use-cases/changes/read-commit-files.ts';
+import { ReadGitStatusUseCase } from '../../../use-cases/changes/read-git-status.ts';
 
 function compactChanges(answer: ReadChangesResponse): ChangesPayload {
   return {
@@ -90,46 +42,58 @@ function compactChanges(answer: ReadChangesResponse): ChangesPayload {
   };
 }
 
-export function changesRoutes(useCases: ChangesUseCases) {
-  const handlers = HttpApiBuilder.group(ChangesApi, 'changes', (handlers) =>
-    handlers
-      .handle('readWorktreeSummary', ({ params }) =>
-        useCases.readWorktreeSummary.execute(params),
-      )
+const handlers = HttpApiBuilder.group(
+  ChangesApi,
+  'changes',
+  Effect.fnUntraced(function* (handlers) {
+    const listBranchBases = yield* ListBranchBasesUseCase;
+    const listCommits = yield* ListCommitsUseCase;
+    const listFileCommits = yield* ListFileCommitsUseCase;
+    const readBranchChanges = yield* ReadBranchChangesUseCase;
+    const readBranchDiffs = yield* ReadBranchDiffsUseCase;
+    const readChangeCounts = yield* ReadChangeCountsUseCase;
+    const readChangeDiffs = yield* ReadChangeDiffsUseCase;
+    const readChanges = yield* ReadChangesUseCase;
+    const readCommitDiffs = yield* ReadCommitDiffsUseCase;
+    const readCommitFiles = yield* ReadCommitFilesUseCase;
+    const readGitStatus = yield* ReadGitStatusUseCase;
+    return handlers
       .handle('listBranchBases', ({ params }) =>
-        useCases.listBranchBases.execute(params),
+        listBranchBases.execute(params),
       )
       .handle('listCommits', ({ params, query }) =>
-        useCases.listCommits.execute({ ...params, ...query }),
+        listCommits.execute({ ...params, ...query }),
       )
       .handle('listFileCommits', ({ params, query }) =>
-        useCases.listFileCommits.execute({ ...params, ...query }),
+        listFileCommits.execute({ ...params, ...query }),
       )
       .handle('readBranchChanges', ({ params, query }) =>
-        useCases.readBranchChanges.execute({ ...params, ...query }),
+        readBranchChanges.execute({ ...params, ...query }),
       )
       .handle('readBranchDiffs', ({ params, payload }) =>
-        useCases.readBranchDiffs.execute({ ...params, ...payload }),
+        readBranchDiffs.execute({ ...params, ...payload }),
+      )
+      .handle('readChangeCounts', ({ query }) =>
+        readChangeCounts.execute(query),
       )
       .handle('readChangeDiffs', ({ params, payload }) =>
-        useCases.readChangeDiffs.execute({ ...params, ...payload }),
+        readChangeDiffs.execute({ ...params, ...payload }),
       )
       .handle('readChanges', ({ params }) =>
-        useCases.readChanges.execute(params).pipe(Effect.map(compactChanges)),
+        readChanges.execute(params).pipe(Effect.map(compactChanges)),
       )
       .handle('readCommitDiffs', ({ params, payload }) =>
-        useCases.readCommitDiffs.execute({ ...params, ...payload }),
+        readCommitDiffs.execute({ ...params, ...payload }),
       )
       .handle('readCommitFiles', ({ params, query }) =>
-        useCases.readCommitFiles.execute({ ...params, ...query }),
+        readCommitFiles.execute({ ...params, ...query }),
       )
-      .handle('readGitStatus', ({ params }) =>
-        useCases.readGitStatus.execute(params),
-      ),
-  );
-  return HttpApiBuilder.layer(ChangesApi).pipe(
-    Layer.provide(handlers),
-    Layer.provide(handlerAudit.layer),
-    Layer.provide(requestBody.layer),
-  );
-}
+      .handle('readGitStatus', ({ params }) => readGitStatus.execute(params));
+  }),
+);
+
+export const changesRoutes = HttpApiBuilder.layer(ChangesApi).pipe(
+  Layer.provide(handlers),
+  Layer.provide(handlerAudit.layer),
+  Layer.provide(requestBody.layer),
+);

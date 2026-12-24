@@ -69,7 +69,7 @@ export function pullRequestChecks(
     return rollup.tone === 'none'
       ? {
           tone: 'none',
-          label: `${total} checks listed · result incomplete`,
+          label: `${total} checks listed, result incomplete`,
           short: 'Checks incomplete',
         }
       : { tone: rollup.tone, label: rollup.label, short: rollup.label };
@@ -304,8 +304,6 @@ export function samePullRepository(
   repository: PullRepository,
 ) {
   return (
-    displayed !== undefined &&
-    repository !== undefined &&
     displayed.owner.toLowerCase() === repository.owner.toLowerCase() &&
     displayed.repo.toLowerCase() === repository.repo.toLowerCase()
   );
@@ -315,6 +313,7 @@ export type PullRequestPage = {
   readonly pull: LinkedPullRequest | undefined;
   readonly problem: GitHubUnavailableReason | 'failed' | undefined;
   readonly reading: boolean;
+  readonly reviewable: boolean;
 };
 
 export function pullRequestPageView(input: {
@@ -329,6 +328,10 @@ export function pullRequestPageView(input: {
     pull: read?.kind === 'available' ? read.pullRequest : input.previous,
     problem: input.failed ? 'failed' : refused,
     reading: input.waiting,
+    reviewable:
+      read?.kind === 'available' &&
+      read.pullRequest.state === 'open' &&
+      read.pullRequest.author?.toLowerCase() !== read.account.toLowerCase(),
   };
 }
 
@@ -356,7 +359,7 @@ export function editPullRequestCommentDraft(
 
 export function pullRequestCommentBlock(
   draft: PullRequestCommentDraft | undefined,
-  repository: NonNullable<PullRepository>,
+  repository: PullRepository,
 ): string | undefined {
   if (draft && !samePullRepository(draft.repository, repository))
     return 'This draft belongs to a different repository. Copy or clear it before commenting here.';
@@ -376,18 +379,34 @@ export function pullRequestConversation(
         item.reviewId === undefined ||
         !reviews.has(item.reviewId),
     )
-    .map((item) => ({
-      item,
-      comments:
+    .map((item) => {
+      const comments =
         item.kind === 'review'
           ? timeline.filter(
               (comment) =>
                 comment.kind === 'review-comment' &&
                 comment.reviewId === item.id,
             )
-          : [],
-    }));
+          : [];
+      return {
+        item,
+        comments: comments.filter((comment) => !comment.resolved),
+        resolved: comments.filter((comment) => comment.resolved),
+      };
+    });
 }
+
+export function resolvedCommentsLabel(count: number) {
+  return count === 1 ? '1 resolved comment' : `${count} resolved comments`;
+}
+
+export function conversationCount(
+  pull: Pick<LinkedPullRequest, 'timeline' | 'olderConversation'>,
+) {
+  return `${pull.timeline.length}${pull.olderConversation ? '+' : ''}`;
+}
+
+export const OLDER_CONVERSATION = 'Older comments and reviews are on GitHub.';
 
 export function pullRequestBaseRef(baseBranch: string) {
   return `refs/remotes/origin/${baseBranch}`;

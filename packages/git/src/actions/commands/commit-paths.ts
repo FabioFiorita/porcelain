@@ -10,6 +10,7 @@ import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
 import { processFailure } from '../parsers/parse-process-result.ts';
 import { readActionBranch } from './read-action-branch.ts';
 import { readActionCommand } from './read-action-command.ts';
+import { readGitPaths } from './read-git-paths.ts';
 import { readActionHead } from './read-action-head.ts';
 import { findConflictMarkers } from './find-conflict-markers.ts';
 import { copyIndex } from '../../shared/commands/copy-index.ts';
@@ -35,12 +36,7 @@ export const commitPaths = Effect.fn('Git.commitPaths')(function* (
       reason: 'UNSUPPORTED_CONFIGURATION',
       detail: `Porcelain commits at most ${process.limits.actions.maxCommitPaths.toLocaleString('en-US')} files at once, each inside the checkout and outside \`.git\`. Select fewer files and try again.`,
     });
-  const indexPath = (yield* readActionCommand(process, [
-    'rev-parse',
-    '--path-format=absolute',
-    '--git-path',
-    'index',
-  ])).trimEnd();
+  const [indexPath = ''] = yield* readGitPaths(process, ['index']);
   const lockPath = `${indexPath}.lock`;
   const fs = yield* FileSystem.FileSystem;
   let temporary: string | undefined;

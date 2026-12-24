@@ -73,6 +73,12 @@ export function holdNextPost(context: BrowserContext, ending: string) {
   );
 }
 
+export function holdChangeCounts(context: BrowserContext) {
+  return browserNetwork(context).hold(
+    (request) => pathOf(request) === '/api/change-counts',
+  );
+}
+
 export function failInventory(context: BrowserContext) {
   return browserNetwork(context).fail(
     (request) => pathOf(request) === '/api/inventory',

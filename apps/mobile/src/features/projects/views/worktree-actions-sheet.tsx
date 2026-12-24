@@ -11,6 +11,7 @@ import {
   worktreeBranchChoices,
   worktreeCleanupOptions,
   worktreeCleanupDescription,
+  WORKTREE_CLEANUP_INTRODUCTION,
   worktreeCleanupFailureMessage,
   worktreeCleanupFields,
   type NavigatorEntry,
@@ -149,10 +150,7 @@ function DeleteWorktreeContent({
     );
   return (
     <>
-      <Text>
-        Choose what to delete this time. Your saved settings won’t change.
-        Review history stays available.
-      </Text>
+      <Text>{WORKTREE_CLEANUP_INTRODUCTION}</Text>
       {options}
     </>
   );

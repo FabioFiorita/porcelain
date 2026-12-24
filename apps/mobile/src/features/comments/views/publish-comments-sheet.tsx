@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Keyboard } from 'react-native';
 import {
   anchorLabel,
@@ -7,16 +7,22 @@ import {
   inlineReviewLocation,
   openComments,
   postedComments,
+  postedReview,
   reviewForm,
+  reviewVerdicts,
+  type PostedReview,
 } from '@porcelain/client/comments/rules';
 import { reviewFormBinding } from '@porcelain/client/comments';
+import type { ReviewVerdict } from '@porcelain/contracts/comments';
 import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
 import { Empty } from '../../../components/ui/empty';
 import { ErrorState } from '../../../components/ui/error-state';
 import { Field } from '../../../components/ui/field';
+import { Icon } from '../../../components/ui/icon';
 import { Input } from '../../../components/ui/input';
+import { Item } from '../../../components/ui/item';
 import { Separator } from '../../../components/ui/separator';
 import { Sheet } from '../../../components/ui/sheet';
 import { Spinner } from '../../../components/ui/spinner';
@@ -32,6 +38,7 @@ import {
   useCopyComments,
   usePostReview,
   useReviewPreview,
+  useShareComments,
   type ReviewPreview,
 } from '../commands/comments';
 import { useComments } from '../queries/comments';
@@ -58,8 +65,8 @@ export function PublishCommentsSheet({
 
 function Publish({ workspace }: { workspace: Workspace }) {
   const [preview, setPreview] = useState<ReviewPreview>();
-  const [posted, setPosted] = useState<string>();
-  if (posted) return <Posted url={posted} />;
+  const [posted, setPosted] = useState<PostedReview>();
+  if (posted) return <Posted review={posted} />;
   if (preview)
     return (
       <ReviewStep
@@ -72,18 +79,18 @@ function Publish({ workspace }: { workspace: Workspace }) {
   return <Drafts workspace={workspace} onReview={setPreview} />;
 }
 
-function Posted({ url }: { url: string }) {
+function Posted({ review }: { review: PostedReview }) {
   const link = usePreviewLink();
   return (
     <>
       <Text weight="semibold" accessibilityRole="header">
-        Review posted
+        {review.title}
       </Text>
-      <Text tone="muted">The comments are marked as posted.</Text>
+      {review.detail ? <Text tone="muted">{review.detail}</Text> : null}
       <Button
         label="Open on GitHub"
         variant="tonal"
-        onPress={() => link.open(url)}
+        onPress={() => link.open(review.url)}
       />
       {link.error ? (
         <Text variant="caption" tone="destructive" accessibilityRole="alert">
@@ -124,6 +131,7 @@ function Drafts({
   const { view, failed, waiting, refresh } = useComments(workspace);
   const review = useReviewPreview(workspace);
   const copy = useCopyComments();
+  const share = useShareComments();
   const [editing, setEditing] = useState<string>();
   if (!view)
     return failed ? (
@@ -151,8 +159,7 @@ function Drafts({
       </Text>
       {open.length === 0 ? (
         <Text tone="muted">
-          No draft comments. Add one on a step, a diagram node, a file or its
-          lines.
+          No draft comments. Add one on a step, a file or its lines.
         </Text>
       ) : (
         open.map((comment) =>
@@ -180,45 +187,58 @@ function Drafts({
           {posted === 1 ? '1 comment posted' : `${posted} comments posted`}
         </Text>
       ) : null}
-      {open.length > 0 ? (
-        <Card>
-          <Way
-            title="Post as one pull request review"
-            detail={
-              review.unavailable ??
-              'One review, each comment on its file and line.'
-            }
-            action={
-              <Button
-                label="Preview review"
-                size="sm"
-                pending={review.pending}
-                onPress={() =>
-                  void review.read().then((next) => {
-                    if (next) onReview(next);
-                  })
-                }
-              />
-            }
-          />
-          <Separator />
-          <Way
-            title="Copy for an agent"
-            detail={
-              copy.failure ??
-              'Markdown with each file, line range and the head commit.'
-            }
-            action={
-              <Button
-                label="Copy Markdown"
-                size="sm"
-                variant="tonal"
-                onPress={() => copy.copy(view.markdown)}
-              />
-            }
-          />
-        </Card>
-      ) : null}
+      <Card>
+        <Way
+          title="Review on the pull request"
+          detail={
+            review.unavailable ??
+            (open.length === 0
+              ? 'Approve it or request changes.'
+              : 'One review, each comment on its file and line.')
+          }
+          action={
+            <Button
+              label={open.length === 0 ? 'Continue' : 'Preview review'}
+              size="sm"
+              pending={review.pending}
+              onPress={() =>
+                void review.read().then((next) => {
+                  if (next) onReview(next);
+                })
+              }
+            />
+          }
+        />
+        {open.length > 0 ? (
+          <>
+            <Separator />
+            <Way
+              title="Send to an agent"
+              detail={
+                copy.failure ??
+                share.failure ??
+                'Markdown with each file, line range and the head commit.'
+              }
+              action={
+                <Box className="flex-row flex-wrap" gap={2}>
+                  <Button
+                    label="Copy Markdown"
+                    size="sm"
+                    variant="tonal"
+                    onPress={() => copy.copy(view.markdown)}
+                  />
+                  <Button
+                    label="Share"
+                    size="sm"
+                    variant="tonal"
+                    onPress={() => share.share(view.markdown)}
+                  />
+                </Box>
+              }
+            />
+          </>
+        ) : null}
+      </Card>
     </>
   );
 }
@@ -255,15 +275,19 @@ function ReviewStep({
   workspace: Workspace;
   preview: ReviewPreview;
   onBack: () => void;
-  onPosted: (url: string) => void;
+  onPosted: (posted: PostedReview) => void;
 }) {
   const post = usePostReview(workspace);
   const link = usePreviewLink();
   const blocked = useWritesBlocked(workspace.connection.environmentId);
+  const [verdict, setVerdict] = useState<ReviewVerdict>('comment');
   const review = reviewFormBinding(
     useState(() => reviewForm(preview)),
     preview,
+    verdict,
   );
+  const verdicts = reviewVerdicts(preview);
+  const comments = preview.inline.length + preview.general.length;
   const release = useAskBeforeDiscarding(review.edited && !post.pending);
   useStayWhileSending(post.pending);
   return (
@@ -271,8 +295,36 @@ function ReviewStep({
       <Text weight="semibold" accessibilityRole="header">
         Review on #{preview.pullRequest.number} · {preview.pullRequest.title}
       </Text>
+      {comments > 0 ? (
+        <Text variant="secondary" tone="muted">
+          These drafts will be posted as one review if they are still open.
+        </Text>
+      ) : null}
+      {verdicts.length > 1 ? (
+        <Card>
+          {verdicts.map((entry, index) => (
+            <Fragment key={entry.verdict}>
+              {index > 0 ? <Separator /> : null}
+              <Item
+                size="compact"
+                title={entry.label}
+                selected={entry.verdict === verdict}
+                selectionTone="neutral"
+                trailing={
+                  entry.verdict === verdict ? (
+                    <Icon name="check" tone="brand" size="small" />
+                  ) : undefined
+                }
+                accessibilityLabel={`Review: ${entry.label}${entry.verdict === verdict ? ', selected' : ''}`}
+                disabled={entry.disabled || post.pending}
+                onPress={() => setVerdict(entry.verdict)}
+              />
+            </Fragment>
+          ))}
+        </Card>
+      ) : null}
       <Text variant="secondary" tone="muted">
-        These drafts will be posted as one review if they are still open.
+        {review.note}
       </Text>
       <Field label="Summary">
         <Input
@@ -335,7 +387,10 @@ function ReviewStep({
         </>
       ) : null}
       <Button
-        label="Post review"
+        label={
+          verdicts.find((entry) => entry.verdict === verdict)?.action ??
+          'Post review'
+        }
         pending={post.pending}
         disabled={!review.request || blocked}
         onPress={() => {
@@ -344,7 +399,7 @@ function ReviewStep({
           void post.run(review.request).then((answer) => {
             if (!answer) return;
             release();
-            onPosted(answer.url);
+            onPosted(postedReview(preview, verdict, answer.url));
           });
         }}
       />

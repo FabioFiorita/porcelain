@@ -1,7 +1,6 @@
 import { type WorktreeAccessFailure } from '../ports/worktree-access-failure.ts';
-import { type WorktreeChangedError } from '@porcelain/kernel/errors';
 import { type ListedWorktree } from '@porcelain/projects/models';
-import { type Cause, Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 import { CheckWorktreeUseCasePort } from '../ports/check-worktree-use-case-port.ts';
 import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts';
 import { type LaneOwners, Lanes } from './lanes.ts';
@@ -41,6 +40,10 @@ export class WorktreeAccess extends Context.Service<
       options: { rewritesFiles: boolean },
       operation: Change<A, E>,
     ) => Effect.Effect<A, E | WorktreeAccessFailure>;
+    readonly checkRemote: <A, E>(
+      worktreeId: string,
+      operation: Change<A, E>,
+    ) => Effect.Effect<A, E | WorktreeAccessFailure>;
     readonly exclusive: <A, E>(
       worktreeId: string,
       operation: Change<A, E>,
@@ -59,14 +62,6 @@ export class WorktreeAccess extends Context.Service<
       committed: (value: A) => Effect.Effect<void>,
       options?: { requireAvailableProject?: boolean },
     ) => Effect.Effect<A, E | F | WorktreeAccessFailure>;
-    readonly background: <E>(
-      worktree: ListedWorktree,
-      operation: () => Effect.Effect<void, E, WorktreeRead | WorktreeWrite>,
-      onFailure: (
-        cause: Cause.Cause<E | WorktreeChangedError>,
-      ) => Effect.Effect<void>,
-      options: { deadlineMs: number },
-    ) => Effect.Effect<void>;
   }
 >()('@porcelain/server/WorktreeAccess') {
   static readonly layer = Layer.effect(
@@ -165,6 +160,17 @@ export class WorktreeAccess extends Context.Service<
           { deadlineMs: Infinity },
         );
       }
+      function checkRemote<A, E>(
+        worktreeId: string,
+        operation: Change<A, E>,
+      ): Effect.Effect<A, E | WorktreeAccessFailure> {
+        return change(
+          worktreeId,
+          keys.remoteChecks,
+          (worktree) => withWriteLease(worktree.id, operation(worktree)),
+          { deadlineMs: Infinity },
+        );
+      }
       function exclusive<A, E>(
         worktreeId: string,
         operation: Change<A, E>,
@@ -215,33 +221,15 @@ export class WorktreeAccess extends Context.Service<
           );
         });
       }
-      function background<E>(
-        worktree: ListedWorktree,
-        operation: () => Effect.Effect<void, E, WorktreeRead | WorktreeWrite>,
-        onFailure: (
-          cause: Cause.Cause<E | WorktreeChangedError>,
-        ) => Effect.Effect<void>,
-        options: { deadlineMs: number },
-      ): Effect.Effect<void> {
-        return lanes.background(
-          keys.repository(worktree),
-          () =>
-            Effect.flatMap(consistency.execute({ worktree }), () =>
-              withWriteLease(worktree.id, operation()),
-            ),
-          onFailure,
-          options,
-        );
-      }
       return {
         read,
         write,
         editFiles,
         gitAction,
+        checkRemote,
         exclusive,
         reviews,
         transaction,
-        background,
       };
     }),
   );

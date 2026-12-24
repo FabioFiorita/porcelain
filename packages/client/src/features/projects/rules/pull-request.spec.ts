@@ -90,7 +90,7 @@ it.each([
     true,
     {
       tone: 'none',
-      label: '2+ checks listed · result incomplete',
+      label: '2+ checks listed, result incomplete',
       short: 'Checks incomplete',
     },
   ],
@@ -186,7 +186,7 @@ it.each([
     undefined,
     {
       tone: 'none',
-      label: '1+ checks listed · result incomplete',
+      label: '1+ checks listed, result incomplete',
       short: 'Checks incomplete',
     },
   ],
@@ -252,6 +252,16 @@ it('nests inline comments under their review while retaining orphan and older-se
     { id: 'issue', comments: [] },
     { id: 'review', comments: ['inline'] },
   ]);
+  expect(
+    pullRequestConversation([
+      item('review', 'review'),
+      { ...item('settled', 'review-comment', 'review'), resolved: true },
+      { ...item('open', 'review-comment', 'review'), resolved: false },
+    ]).map(({ comments, resolved }) => [
+      comments.map(({ id }) => id),
+      resolved.map(({ id }) => id),
+    ]),
+  ).toEqual([[['open'], ['settled']]]);
   expect(pullRequestConversation([])).toEqual([]);
 });
 

@@ -71,6 +71,17 @@ export const features = {
         'POST /api/worktrees/:worktreeId/changes/diffs',
       ],
     },
+    'changes.whitespace': {
+      tests: ['apps/web/spec/integration/changes-hide-whitespace.test.tsx'],
+      api: ['POST /api/worktrees/:worktreeId/changes/diffs'],
+    },
+    'changes.image-versions': {
+      tests: ['apps/web/spec/integration/changes-image-versions.test.tsx'],
+      api: [
+        'POST /api/worktrees/:worktreeId/changes/diffs',
+        'GET /api/worktrees/:worktreeId/asset',
+      ],
+    },
     'changes.hidden-lines': {
       tests: ['apps/web/spec/integration/changes-open-hidden-lines.test.tsx'],
       api: [
@@ -359,6 +370,7 @@ export const features = {
       tests: [
         'apps/desktop/spec/e2e/images.e2e.ts',
         'apps/web/spec/e2e/projects-pr-state.e2e.ts',
+        'apps/web/spec/e2e/projects-pr-artifacts.e2e.ts',
         'apps/web/spec/e2e/projects-open-remote.desktop.e2e.ts',
         'apps/web/spec/e2e/review-archive.e2e.ts',
       ],
@@ -368,6 +380,8 @@ export const features = {
         'POST /api/projects/:projectId/pull-requests/:number/merge',
         'GET /api/projects/:projectId/pull-requests/:number/status',
         'GET /api/projects/:projectId/pull-requests/:number/jobs/:jobId/log',
+        'GET /api/projects/:projectId/pull-requests/:number/artifacts',
+        'GET /api/projects/:projectId/pull-requests/:number/artifacts/:artifact',
         'POST /api/projects/:projectId/pull-requests/:number/rerun',
         'POST /api/projects/:projectId/pull-requests/:number/comments',
       ],
@@ -417,7 +431,7 @@ export const features = {
       ],
       api: [
         'GET /api/inventory',
-        'GET /api/worktrees/:worktreeId/git/status',
+        'GET /api/change-counts',
         'GET /api/projects/:projectId/pull-requests/:number/checks',
       ],
     },
@@ -756,7 +770,6 @@ export const features = {
       shell: 'desktop',
       tests: [
         'apps/web/spec/e2e/app-settings-scope.desktop.e2e.ts',
-        'apps/web/spec/e2e/app-settings-documents.e2e.ts',
         'apps/web/spec/e2e/app-settings-model.desktop.e2e.ts',
       ],
       api: ['GET /api/remote-access', 'PATCH /api/remote-access'],

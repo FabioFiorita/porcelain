@@ -12,11 +12,11 @@ type Recorded = {
 };
 
 const ATTENTION_LABELS: Record<StepAttention['kind'], string> = {
-  tradeoff: 'Tradeoff',
-  contract: 'Contract',
-  product: 'Product',
-  risk: 'Risk',
-  accessibility: 'Accessibility',
+  security: 'Security',
+  data: 'Data',
+  compatibility: 'Compatibility',
+  cost: 'Cost',
+  behavior: 'Behavior',
 };
 
 export const attentionLabel = ({ kind }: StepAttention) =>

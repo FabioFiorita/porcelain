@@ -28,6 +28,9 @@ export type GitWriteOptions = {
   maxBytes?: number;
   input?: string;
   indexFile?: string;
+  timeoutMs?: number;
+  sshCommand?: string;
+  config?: readonly string[];
   onProgress?: (line: string) => void;
 };
 
@@ -54,10 +57,8 @@ export const gitRead = Effect.fn('Git.read')(function* (
   const output = yield* runCommand(
     readCommand(checkout, args, limits, options),
   ).pipe(Effect.mapError((cause) => notStarted(checkout, args, cause)));
-  const completed =
-    output.stopped === undefined || output.stopped === 'lingering';
   if (
-    completed &&
+    finishedByItself(output) &&
     (output.exitCode === 0 ||
       (options.allowDifference &&
         output.exitCode === 1 &&
@@ -140,9 +141,15 @@ function writeCommand(
 ) {
   return {
     command: 'git',
-    args: gitArguments('write', checkout, args, limits, {}),
-    env: gitEnvironment('write', options.indexFile),
+    args: gitArguments('write', checkout, args, limits, options),
+    env: {
+      ...gitEnvironment('write', options.indexFile),
+      ...(options.sshCommand === undefined
+        ? {}
+        : { GIT_SSH_COMMAND: options.sshCommand }),
+    },
     stdin: options.input,
+    timeoutMs: options.timeoutMs,
     maxBytes: options.maxBytes ?? limits.outputBytes,
     processGroup: limits.processGroup,
     onStderr: progress?.read,
@@ -164,13 +171,17 @@ function notStarted(
   });
 }
 
+function finishedByItself(output: CommandOutput): boolean {
+  return output.stopped === undefined || output.stopped === 'lingering';
+}
+
 function processResult(output: CommandOutput): GitProcessResult {
   return {
     stdout: output.stdout,
     stderr: output.stderr,
     exitCode: output.exitCode ?? null,
     started: true,
-    interrupted: output.stopped !== undefined || !output.groupStopped,
+    interrupted: !finishedByItself(output) || !output.groupStopped,
     descendantsStopped: output.groupStopped,
     ...(output.stopped === 'output-limit' ? { failure: 'output-limit' } : {}),
   };

@@ -15,6 +15,7 @@ apps/marketing/.astro/
 /dist-porcelain/
 .tanstack/
 test-results/
+.vitest/
 __traces__/
 .mobile-device-host.json
 

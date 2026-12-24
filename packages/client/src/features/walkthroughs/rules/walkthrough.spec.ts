@@ -59,7 +59,7 @@ const excerpt = (path: string): WalkthroughStop['excerpts'][number] => ({
   patch: '',
 });
 
-const attention = { kind: 'product', note: 'It matters.' } as const;
+const attention = { kind: 'behavior', note: 'It matters.' } as const;
 
 const content = (
   over: Partial<WalkthroughContent> = {},
@@ -130,7 +130,6 @@ describe('walkthroughTabTitle', () => {
             content: content({ title: 'Add `notes` to the sample.' }),
             writtenAt: '2026-11-09T00:00:01.000Z',
             durationMs: 1,
-            costUsd: undefined,
           }),
         ),
       ),
@@ -175,7 +174,6 @@ describe('walkthroughPhase', () => {
             content: content(),
             writtenAt: '2026-11-09T00:00:01.000Z',
             durationMs: 1,
-            costUsd: undefined,
           }),
           true,
         ),
@@ -340,7 +338,6 @@ it.each([
     content: content({ stops: [stop()] }),
     writtenAt: 'today',
     durationMs: 1,
-    costUsd: undefined,
   });
   const phase = walkthroughPhase({
     walkthrough: ready,
@@ -406,7 +403,6 @@ describe('walkthrough page rules', () => {
       content: content(),
       writtenAt: '2026-11-09T00:00:01.000Z',
       durationMs: 1,
-      costUsd: undefined,
     });
     const codex = { provider: 'codex', model: 'gpt', effort: 'high' } as const;
     const failure = { kind: 'other', message: 'It stopped.' } as const;
@@ -635,7 +631,6 @@ describe('walkthrough update status', () => {
       content: content(),
       writtenAt: '2026-11-12T12:00:00Z',
       durationMs: 1,
-      costUsd: undefined,
     }),
     id: 'saved',
     createdAt: '2026-11-12T11:00:00Z',

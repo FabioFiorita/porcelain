@@ -10,7 +10,7 @@ selectors:
   - 'Writing the walkthrough'
   - 'Start'
   - 'Your call'
-  - 'Risk'
+  - 'Data'
   - 'See every changed file'
   - 'Ready to merge'
   - 'Update walkthrough'
@@ -40,7 +40,7 @@ api:
 
 # reviews.walkthrough-page
 
-The Walkthrough tab, the first of the four worktree tabs, lists the steps of the tour a fresh agent wrote about the change: title, one or two sentences, the Merge status with a button to the pull request, "N of M files reviewed" with its bar, then one row per step with its number or a tick, its file count and an amber "Your call" or the concern's name (such as "Risk"). Start, or "Continue with step N", opens the first step with files left. Below sit "N changed files outside these steps", See every changed file, draft comments, earlier questions, Merge, and one line on who wrote it with Update walkthrough and Writing log. Each step is [its own page](reviews.walkthrough-step.md). The wording follows the web map [reviews.walkthrough-page](../../web-verify/features/reviews.walkthrough-page.md).
+The Walkthrough tab, the first of the four worktree tabs, lists the steps of the tour a fresh agent wrote about the change: title, one or two sentences, the Merge status with a button to the pull request, "N of M files reviewed" with its bar, then one row per step with its number or a tick, its file count and an amber "Your call" or the concern's name (such as "Data"). Start, or "Continue with step N", opens the first step with files left. Below sit "N changed files outside these steps", See every changed file, draft comments, earlier questions, Merge, and one line on who wrote it with Update walkthrough and Writing log. Each step is [its own page](reviews.walkthrough-step.md). The wording follows the web map [reviews.walkthrough-page](../../web-verify/features/reviews.walkthrough-page.md).
 
 On tablets with at least 700 units of content width the list stays beside the step; narrower content opens the step as a page, like a phone. Without a current-branch run, every worktree opens on Changes, with Walkthrough one tap away.
 
@@ -71,6 +71,6 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Add notes"
 ## Gotchas
 
 - The stock fake never produces pictures and has no pull request; `$C walkthrough sample` replaces the writer with the scripted one, so run the hold and signed-out journeys first or restart the instance.
-- The fixture's fake GitHub does not list pull request #423 for the branch nor answer review previews, so Merge and "Post as one pull request review" are not drivable with it; the bundled demo answers previews with "no pull request".
+- The fixture's fake GitHub does not list pull request #423 for the branch nor answer review previews, so Merge and "Review on the pull request" are not drivable with it; the bundled demo answers previews with "no pull request".
 - The driver's helper input method draws no soft keyboard. To see the composer above a real keyboard, switch the emulator to its stock keyboard with `adb shell ime set`, focus the question field of a step, capture, then switch back.
 - With a PR behind the local captured head, the page is ready without PR pictures and says once: "Screenshots and checks are not shown: the pull request is at another commit. Push, then update."

@@ -1,69 +1,67 @@
 import { CommentsApi, OwnerCommentsApi } from '@porcelain/contracts/comments';
 import { HttpApiBuilder } from 'effect/http-api';
-import { Layer, type Context } from 'effect';
+import { Effect, Layer } from 'effect';
 import { handlerAudit } from '../../diagnostics.ts';
 import { requestBody } from '../../hooks/request-body.ts';
-import type { ListCommentsUseCase } from '../../../use-cases/comments/list-comments.ts';
-import type { ChangeCommentUseCase } from '../../../use-cases/comments/change-comment.ts';
-import type { PreviewCommentReviewUseCase } from '../../../use-cases/comments/preview-comment-review.ts';
-import type { PublishCommentReviewUseCase } from '../../../use-cases/comments/publish-comment-review.ts';
-import type { ReadOwnerCommentsUseCase } from '../../../use-cases/comments/read-owner-comments.ts';
+import { ListCommentsUseCase } from '../../../use-cases/comments/list-comments.ts';
+import { ChangeCommentUseCase } from '../../../use-cases/comments/change-comment.ts';
+import { PreviewCommentReviewUseCase } from '../../../use-cases/comments/preview-comment-review.ts';
+import { PublishCommentReviewUseCase } from '../../../use-cases/comments/publish-comment-review.ts';
+import { ReadOwnerCommentsUseCase } from '../../../use-cases/comments/read-owner-comments.ts';
 
-type UseCases = {
-  listComments: Context.Service.Shape<typeof ListCommentsUseCase>;
-  changeComment: Context.Service.Shape<typeof ChangeCommentUseCase>;
-  previewReview: Context.Service.Shape<typeof PreviewCommentReviewUseCase>;
-  publishReview: Context.Service.Shape<typeof PublishCommentReviewUseCase>;
-  readOwnerComments: Context.Service.Shape<typeof ReadOwnerCommentsUseCase>;
-};
-
-export function commentsRoutes(useCases: UseCases) {
-  const handlers = HttpApiBuilder.group(CommentsApi, 'comments', (handlers) =>
-    handlers
-      .handle('listComments', ({ params }) =>
-        useCases.listComments.execute(params),
-      )
+const handlers = HttpApiBuilder.group(
+  CommentsApi,
+  'comments',
+  Effect.fnUntraced(function* (handlers) {
+    const listComments = yield* ListCommentsUseCase;
+    const changeComment = yield* ChangeCommentUseCase;
+    const previewReview = yield* PreviewCommentReviewUseCase;
+    const publishReview = yield* PublishCommentReviewUseCase;
+    return handlers
+      .handle('listComments', ({ params }) => listComments.execute(params))
       .handle('addComment', ({ params, payload }) =>
-        useCases.changeComment.execute({ ...params, ...payload, kind: 'add' }),
+        changeComment.execute({ ...params, ...payload, kind: 'add' }),
       )
       .handle('editComment', ({ params, payload }) =>
-        useCases.changeComment.execute({
+        changeComment.execute({
           ...params,
           ...payload,
           kind: 'edit',
         }),
       )
       .handle('deleteComment', ({ params }) =>
-        useCases.changeComment.execute({
+        changeComment.execute({
           ...params,
           kind: 'delete',
         }),
       )
       .handle('previewCommentReview', ({ params }) =>
-        useCases.previewReview.execute(params),
+        previewReview.execute(params),
       )
       .handle('publishCommentReview', ({ params, payload }) =>
-        useCases.publishReview.execute({ ...params, ...payload }),
-      ),
-  );
-  return HttpApiBuilder.layer(CommentsApi).pipe(
-    Layer.provide(handlers),
-    Layer.provide(handlerAudit.layer),
-    Layer.provide(requestBody.layer),
-  );
-}
+        publishReview.execute({ ...params, ...payload }),
+      );
+  }),
+);
 
-export function ownerCommentsRoutes(useCases: UseCases) {
-  const handlers = HttpApiBuilder.group(
-    OwnerCommentsApi,
-    'ownerComments',
-    (handlers) =>
-      handlers.handle('readOwnerComments', ({ query }) =>
-        useCases.readOwnerComments.execute(query),
-      ),
-  );
-  return HttpApiBuilder.layer(OwnerCommentsApi).pipe(
-    Layer.provide(handlers),
-    Layer.provide(handlerAudit.layer),
-  );
-}
+export const commentsRoutes = HttpApiBuilder.layer(CommentsApi).pipe(
+  Layer.provide(handlers),
+  Layer.provide(handlerAudit.layer),
+  Layer.provide(requestBody.layer),
+);
+
+const ownerHandlers = HttpApiBuilder.group(
+  OwnerCommentsApi,
+  'ownerComments',
+  Effect.fnUntraced(function* (handlers) {
+    const readOwnerComments = yield* ReadOwnerCommentsUseCase;
+    return handlers.handle('readOwnerComments', ({ query }) =>
+      readOwnerComments.execute(query),
+    );
+  }),
+);
+
+export const ownerCommentsRoutes = HttpApiBuilder.layer(OwnerCommentsApi).pipe(
+  Layer.provide(ownerHandlers),
+  Layer.provide(handlerAudit.layer),
+);

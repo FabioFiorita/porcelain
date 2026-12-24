@@ -65,6 +65,7 @@ export const walkthroughFailureSchema = Schema.Struct({
     'signed_out',
     'agent_not_installed',
     'timed_out',
+    'unavailable',
     'unusable_output',
     'other',
   ]),
@@ -87,6 +88,7 @@ const walkthroughProgressSchema = Schema.Struct({
 export type WalkthroughProgress = typeof walkthroughProgressSchema.Type;
 export const walkthroughActivitySchema = Schema.Struct({
   runId: Schema.String,
+  messageId: Schema.optional(Schema.String),
   at: Schema.String,
   message: Schema.String,
 });
@@ -126,7 +128,6 @@ export const walkthroughRunSchema = Schema.Struct({
       content: walkthroughContentSchema,
       writtenAt: Schema.String,
       durationMs: Schema.Number,
-      costUsd: Schema.optional(Schema.Number),
     }),
     Schema.Struct({
       status: Schema.Literal('failed'),

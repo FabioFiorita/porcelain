@@ -15,6 +15,7 @@ export {
   checkLogExcerptSchema,
   checkLogUnavailableReasonSchema,
   pullRequestRerunTargetSchema,
+  pullRequestArtifactSchema,
 } from './pull-request.ts';
 export type {
   GitHubRepository,
@@ -23,6 +24,7 @@ export type {
   PullCheckDetail,
   CheckLogLine,
   PullRequestRerunTarget,
+  PullRequestArtifact,
 } from './pull-request.ts';
 export {
   commentSideSchema,
@@ -31,6 +33,8 @@ export {
   draftCommentViewSchema,
   inlineReviewCommentSchema,
   generalReviewCommentSchema,
+  reviewDecidingSchema,
+  reviewVerdictSchema,
 } from './draft-comment.ts';
 export type {
   DraftCommentView,

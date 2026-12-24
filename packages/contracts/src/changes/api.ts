@@ -42,27 +42,14 @@ import {
   listFileCommitsResponseSchema,
 } from './commit-history.ts';
 import {
-  readGitStatusResponseSchema,
-  readWorktreeSummaryResponseSchema,
-} from './git-status.ts';
+  readChangeCountsQuerySchema,
+  readChangeCountsResponseSchema,
+} from './change-counts.ts';
+import { readGitStatusResponseSchema } from './git-status.ts';
 
 export class ChangesApi extends porcelainApi.add(
   HttpApiGroup.make('changes')
     .add(
-      HttpApiEndpoint.get(
-        'readWorktreeSummary',
-        '/api/worktrees/:worktreeId/summary',
-        {
-          disableCodecs: true,
-          params: worktreeParamsSchema,
-          success: readWorktreeSummaryResponseSchema,
-          error: [
-            environmentUnavailable,
-            ...worktreeFailures,
-            ...gitReadFailures,
-          ],
-        },
-      ),
       HttpApiEndpoint.get(
         'listBranchBases',
         '/api/worktrees/:worktreeId/branch-bases',
@@ -124,6 +111,12 @@ export class ChangesApi extends porcelainApi.add(
           ],
         },
       ),
+      HttpApiEndpoint.get('readChangeCounts', '/api/change-counts', {
+        disableCodecs: true,
+        query: readChangeCountsQuerySchema.fields,
+        success: readChangeCountsResponseSchema,
+        error: environmentUnavailable,
+      }),
       HttpApiEndpoint.post(
         'readChangeDiffs',
         '/api/worktrees/:worktreeId/changes/diffs',

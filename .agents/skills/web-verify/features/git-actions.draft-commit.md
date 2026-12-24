@@ -71,7 +71,7 @@ Then Wait for button named `Mark README.md as reviewed`.
 4. Click button `Look again`
    Expect: "Files (2 of 2)" with "LATER.md changed" and "README.md modified".
 5. Click button `Generate with AI`, then wait for '/did not cover/'
-   Expect: alert "The generated groups did not cover the selected files. Generate again or write the message manually." and no separate Try again button (Generate with AI is the retry), beside the stale alert "The worktree changed since this draft was proposed. Generate it again before committing." (the message still holds the first draft).
+   Expect: alert "The generated draft did not cover the selected files. Generate again or write the message manually." and no separate Try again button (Generate with AI is the retry), beside the stale alert "The worktree changed since this draft was proposed. Generate it again before committing." (the message still holds the first draft).
 6. Click button `Edit`, then click checkbox named `LATER.md`
    Expect: checkbox "LATER.md" unchecked and its row reading "LATER.md Excluded"; "Files (1 of 2)".
 7. Click button `Generate with AI`

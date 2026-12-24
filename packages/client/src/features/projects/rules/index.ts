@@ -44,6 +44,7 @@ export {
   navigatorComputerSections,
   navigatorRowSubtitle,
   navigatorRowSummary,
+  navigatorWalkthroughState,
   navigatorUncommittedLabel,
 } from './navigator-rows.ts';
 
@@ -55,6 +56,7 @@ export {
   worktreeCleanupFields,
   worktreeBranchChoices,
   worktreeCleanupDescription,
+  WORKTREE_CLEANUP_INTRODUCTION,
   worktreeCleanupFailureMessage,
 } from './worktree-actions.ts';
 
@@ -85,3 +87,11 @@ export {
 export * from './pull-request.ts';
 export * from './pull-request-checks.ts';
 export * from './merge-readiness.ts';
+
+export {
+  artifactDetail,
+  artifactUrl,
+  limitedHtmlNote,
+  olderArtifactNote,
+  type PullRequestArtifact,
+} from './pull-request-artifacts.ts';

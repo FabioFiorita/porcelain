@@ -52,6 +52,7 @@ export type CommitPatchesRequest = {
   oid: string;
   parent: number | undefined;
   paths: readonly (readonly string[])[];
+  hideWhitespace?: boolean | undefined;
 };
 
 type CommitPatch = { paths: string[]; content: ChangeDiffContent };

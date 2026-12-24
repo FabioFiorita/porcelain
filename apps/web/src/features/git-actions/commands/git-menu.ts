@@ -7,6 +7,7 @@ import type {
 } from '@porcelain/contracts/changes';
 import type { AsyncResult } from 'effect/reactivity';
 import type {
+  DiscardedItem,
   GitScope,
   GitActionStatus,
   GitNotice,
@@ -22,7 +23,6 @@ import {
   type GitMenuControls,
   refreshGitLook,
   restoreDiscardedItem,
-  type DiscardedItem,
 } from '@porcelain/client/git-actions';
 import { useGitAction } from './run-action';
 import type {
@@ -79,7 +79,7 @@ export function useGitMenu(
     onLooked: (status: GitActionStatus) => void;
   },
 ) {
-  const restoreAction = useGitAction(scope, 'stash-apply', context);
+  const restoreAction = useGitAction(scope, 'stash-pop', context);
   const controls: GitMenuControls = {
     ...menu,
     details: {

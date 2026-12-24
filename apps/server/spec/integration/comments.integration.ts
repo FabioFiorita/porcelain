@@ -77,8 +77,8 @@ import { connect } from 'node:net';
 const args = process.argv.slice(2);
 const fixture = JSON.parse(fs.readFileSync(${JSON.stringify(statePath)}, 'utf8'));
 const endpoint = args.find(arg => arg.startsWith('repos/')) ?? '';
-const empty = { nodes: [], pageInfo: { hasNextPage: false } };
-const pr = { number: fixture.number, title: 'Comment fixture', url: 'https://github.com/fixture/project/pull/' + fixture.number, state: 'OPEN', isDraft: false, author: { login: 'fixture' }, headRefName: ${JSON.stringify(branch)}, baseRefName: 'main', updatedAt: '2026-11-10T00:00:00Z', headRefOid: fixture.head, body: '', bodyHTML: '', mergeable: 'MERGEABLE', commits: { nodes: [] }, labels: empty, comments: empty, reviews: empty };
+const empty = { nodes: [], pageInfo: { hasNextPage: false, hasPreviousPage: false } };
+const pr = { number: fixture.number, title: 'Comment fixture', url: 'https://github.com/fixture/project/pull/' + fixture.number, state: 'OPEN', isDraft: false, author: { login: 'fixture' }, headRefName: ${JSON.stringify(branch)}, baseRefName: 'main', updatedAt: '2026-11-10T00:00:00Z', headRefOid: fixture.head, body: '', bodyHTML: '', mergeable: 'MERGEABLE', commits: { nodes: [] }, labels: empty, comments: empty, reviews: empty, reviewThreads: empty };
 if (args[0] === 'auth' && args[1] === 'status') console.log(JSON.stringify(['fixture']));
 else if (args[0] === 'auth' && args[1] === 'token') console.log('fixture-token');
 else if (endpoint.endsWith('/reviews') && fixture.refusal) {
@@ -101,7 +101,7 @@ else if (endpoint.endsWith('/reviews') && fixture.refusal) {
   }
   console.log(JSON.stringify([{ filename: 'src/app.ts', patch: ${JSON.stringify(PATCH)} }]));
 }
-else if (endpoint.endsWith('/pulls/' + fixture.number)) console.log(JSON.stringify({ base: { sha: fixture.base,ref:fixture.baseRef }, head: { sha: fixture.head } }));
+else if (endpoint.endsWith('/pulls/' + fixture.number)) console.log(JSON.stringify({ base: { sha: fixture.base,ref:fixture.baseRef }, head: { sha: fixture.head }, user: { login: 'fixture' } }));
 else if (args.includes('graphql')) {
   if (fixture.gate && args.some(arg => arg.includes('open:'))) {
     await new Promise((resolve, reject) => {
@@ -135,9 +135,12 @@ else console.log('{}');
 
     const initial = await view('GET', root);
     expect(initial).toMatchObject({ branch, headOid, comments: [] });
-    expect(await preview()).toEqual({
-      kind: 'unavailable',
-      reason: 'no-comments',
+    expect(await preview()).toMatchObject({
+      kind: 'available',
+      deciding: 'own-pull-request',
+      readOid: headOid,
+      inline: [],
+      general: [],
     });
 
     const inline = await view('POST', root, {
@@ -249,6 +252,8 @@ else console.log('{}');
         title: 'Comment fixture',
       },
       comparison: { headOid, baseRef: 'main', mergeBaseOid: base },
+      readOid: headOid,
+      deciding: 'own-pull-request',
       inline: [
         {
           id: lineId,
@@ -281,6 +286,7 @@ else console.log('{}');
     const confirmation = {
       pullRequest: { owner: 'fixture', repo: 'project', number: 7 },
       comparison: planned.comparison,
+      verdict: 'comment',
       summary: 'Two notes.',
       bodies: {
         [lineId]: 'Keep the names and document why.',

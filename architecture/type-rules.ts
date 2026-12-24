@@ -50,7 +50,20 @@ const tableLanes: Readonly<
   Record<string, Readonly<Record<string, readonly string[]>>>
 > = {
   GitActionReceiptStore: { any: ['receipts', 'repository'] },
-  WalkthroughStore: { any: ['walkthroughs', 'repository'] },
+  WalkthroughStore: {
+    claim: ['walkthroughWriting'],
+    saveAssets: ['walkthroughWriting'],
+    save: ['walkthroughs', 'walkthroughWriting', 'walkthroughAnswers'],
+    readOldestAnswering: ['walkthroughAnswers'],
+    settleAnswer: ['walkthroughAnswers'],
+    failAnswering: ['walkthroughAnswers'],
+    any: [
+      'walkthroughs',
+      'walkthroughWriting',
+      'walkthroughAnswers',
+      'repository',
+    ],
+  },
   ReviewedFileStore: { any: repositoryTables },
   DraftCommentStore: { any: repositoryTables },
   FilePreferenceStore: { any: ['project'] },
@@ -68,7 +81,6 @@ const tableLanes: Readonly<
   ReviewGitSettingsStore: { any: ['access'] },
   RemoteAccessStore: { any: ['remoteAccess'] },
   DeviceSightingStore: { any: ['access'] },
-  PairingAttemptStore: { any: ['access'] },
   LiveTicketStore: { any: ['access'] },
   RouteStateStore: { any: ['remoteAccess'] },
   TunnelConnectionStore: { any: ['remoteAccess'] },
@@ -189,6 +201,7 @@ function worktreeAccess(project: Project, owner: Node): boolean {
 function worktreeAccessLane(method: Node): string {
   if (!isIdentifier(method)) return 'unknown';
   if (method.text === 'gitAction') return 'receipts';
+  if (method.text === 'checkRemote') return 'remoteChecks';
   return method.text === 'editFiles' ? 'checkoutFiles' : 'repository';
 }
 
@@ -211,7 +224,9 @@ function laneOf(
       return 'write';
     if (method.text === 'read' && second === callback) return 'read';
     if (
-      ['write', 'editFiles', 'exclusive'].includes(method.text) &&
+      ['write', 'editFiles', 'checkRemote', 'exclusive'].includes(
+        method.text,
+      ) &&
       second === callback
     )
       return 'write';
@@ -508,6 +523,7 @@ function resolvesWorktree(project: Project, declaration: Node): boolean {
         'write',
         'editFiles',
         'gitAction',
+        'checkRemote',
         'exclusive',
         'reviews',
         'transaction',
