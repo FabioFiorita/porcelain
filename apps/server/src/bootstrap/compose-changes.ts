@@ -111,21 +111,8 @@ export function composeChanges(
   ).pipe(Layer.provideMerge(services));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(operations);
-    return yield* Effect.gen(function* () {
-      const useCases = {
-        readBranchChanges: yield* ReadBranchChangesUseCase,
-        readBranchDiffs: yield* ReadBranchDiffsUseCase,
-        listBranchBases: yield* ListBranchBasesUseCase,
-        readChanges: yield* ReadChangesUseCase,
-        readChangeCounts: yield* ReadChangeCountsUseCase,
-        readChangeDiffs: yield* ReadChangeDiffsUseCase,
-        readGitStatus: yield* ReadGitStatusUseCase,
-        listCommits: yield* ListCommitsUseCase,
-        listFileCommits: yield* ListFileCommitsUseCase,
-        readCommitFiles: yield* ReadCommitFilesUseCase,
-        readCommitDiffs: yield* ReadCommitDiffsUseCase,
-      };
-      return { ...useCases, routes: changesRoutes(useCases) };
-    }).pipe(Effect.provideContext(runtime));
+    return {
+      routes: changesRoutes.pipe(Layer.provide(Layer.succeedContext(runtime))),
+    };
   });
 }
