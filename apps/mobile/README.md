@@ -39,7 +39,7 @@ Paste the following into App Review Notes in App Store Connect.
 
 ## One-time Expo setup
 
-Set the GitHub Actions secret `EXPO_TOKEN` to an Expo access token with permission to build, submit and publish updates for the project. Fingerprinting and OTA bundling run on GitHub. Expo hosts the updates and builds the signed binaries.
+Set the secret `EXPO_TOKEN` in the GitHub environment `production` to an Expo access token with permission to build, submit and publish updates for the project. Fingerprinting and OTA bundling run on GitHub. Expo hosts the updates and builds the signed binaries.
 
 Use an Expo account with access to the `fabiofiorita` project. The profile's committed `APP_VARIANT` selects the app identity; no product secrets or server address are required at build time.
 

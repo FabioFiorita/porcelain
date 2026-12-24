@@ -50,6 +50,7 @@ test('read root, deleted, binary and empty commit changes without inventing a pa
           patch: await session.git(
             'show',
             '--format=',
+            '--full-index',
             rootOid,
             '--',
             session.fixture.readme.path,

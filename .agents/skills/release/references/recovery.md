@@ -2,6 +2,7 @@
 
 ## When it fails
 
+- **No Mac runner** (a Mac job is cancelled after 15 minutes without running a step): `restart-mac.yml` restarts the release or promotion run up to eight times, about two hours. After that, re-run the failed jobs by hand. To stop the restarts, cancel the run while it is in progress. Do that before tagging another version, or the old one can publish after the new one.
 - **Before anything publishes** (the version or mac job): fix on `main` and qualify the corrected commit with the owner. Delete the tag (`git push origin :refs/tags/v<version>`) and tag the newly qualified SHA.
 - **GitHub release job:** inspect whether the release was created, then re-run the failed jobs for a transient failure. A re-run finishes uploading and publishing an interrupted draft, or keeps an already published release and its assets, then continues to npm.
 - **npm job:** the GitHub release and Mac update feed are already available. Re-run the failed jobs for a transient failure; the packed package is checked before publishing and the publish step skips a version npm already has.
@@ -30,12 +31,13 @@ Ask for this together with the release approval, and do it once the new version 
 5. Undo it all: `gh release edit v<bad> --draft=false --latest`, `npm dist-tag add @fabiofiorita/porcelain@<bad> latest`, `porcelain service update`, and `gh workflow run mobile-delivery.yml --ref v<bad>`.
 6. For each step you ran, replace "never tried" above with the version and date. Correct whatever went differently.
 
-The same release is also the first real run of the delivery script's store check. Google Play got Android build 7 (1.1.0) by hand and EAS recorded only a failed submission, so if that build still matches, expect the Android summary to say that the store already has it, or from 5 January that the build has expired. That submission failed because the Google Cloud project behind the EAS service account key had been deleted. If the key was not replaced, the Android job fails again after publishing its OTA update.
+The same release is also the first real run of the delivery script's store check. Google Play got Android build 7 (1.1.0) by hand and EAS recorded only a failed submission, so if that build still matches, expect the Android summary to say that the store already has it, or from 5 January that the build has expired. That submission failed because its EAS service account key belonged to a deleted Google Cloud project. The key was replaced the same day, but no submission has used the new one yet.
 
 ## What it relies on
 
-- Repository secrets: `EXPO_TOKEN` for mobile delivery, `CSC_LINK` and `CSC_KEY_PASSWORD` (the Developer ID certificate as a base64 `.p12`), `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`.
-- An npm trusted publisher on `@fabiofiorita/porcelain` for this repository and `release.yml`. npm needs no token.
+- The GitHub environment `production`, which admits only `main` and `v*` tags. The Mac, npm and mobile delivery jobs run in it, so a rehearsal runs only from `main`. It holds `EXPO_TOKEN` for mobile delivery, `CSC_LINK` and `CSC_KEY_PASSWORD` (the Developer ID certificate as a base64 `.p12`) and `APPLE_TEAM_ID`.
+- Repository secrets, which a workflow on any branch can read: `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD`, for notarization, and older copies of the four above. After the first release that runs in `production`, delete the copies of `CSC_LINK`, `CSC_KEY_PASSWORD` and `APPLE_TEAM_ID`. Keep the copy of `EXPO_TOKEN` until v1.7.1 is no longer the version you would take phones back to: delivering that tag runs its own workflow, which doesn't use the environment.
+- An npm trusted publisher on `@fabiofiorita/porcelain` for this repository and `release.yml`. npm needs no token. The current publisher predates the `production` environment. On the day of the next release, before pushing the tag, the owner adds one that names `production` on npmjs.com and deletes the old one, so that the publish proves the new one works. A new trusted publisher expires unless it publishes within two days. If the npm job is refused, correct the publisher and rerun the failed job.
 
 Installed services update through Settings → Update or `porcelain service update`. The Mac app updates itself from Settings → Update: it reads `latest-mac.yml` from the newest GitHub release, downloads the zip of the signed app it names, and restarts into it. Only release builds carry the update feed; a local build (`pnpm desktop:build`, `pnpm dev --desktop`) reports updates as unavailable. Apps from 0.65.1 and earlier have no updater: install the first self-updating version from its disk image once.
 
