@@ -90,15 +90,10 @@
   --text-card-title: 0.875rem;
   --text-card-title--line-height: 1.25rem;
   --text-card-title--letter-spacing: -0.01em;
-  --text-reading: 0.9375rem;
-  --text-reading--line-height: 1.375rem;
   --text-3xs: 0.625rem;
-  --radius-check: calc(var(--radius) * 0.4);
   --breakpoint-narrow: 45rem;
   --container-code-wide: 40rem;
   --container-reading: 48rem;
-  --tracking-title: -0.04em;
-  --tracking-lead: -0.005em;
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', 'Geist Fallback', sans-serif;
   --font-mono: 'Geist Mono Variable', 'Geist Mono Fallback', monospace;
@@ -282,10 +277,19 @@
   }
 }
 
+@keyframes spin-reduced {
+  50% {
+    opacity: 0.4;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .workspace-shell [data-slot='sidebar-container'],
-  .workspace-shell [data-slot='sidebar-gap'] {
-    transition: none;
+  :root {
+    --transition-duration-fast: 0ms;
+    --transition-duration-base: 0ms;
+    --transition-duration-slow: 0ms;
+    --transition-duration-slower: 0ms;
+    --animate-spin: spin-reduced 2s var(--ease-in-out) infinite;
   }
 }
 

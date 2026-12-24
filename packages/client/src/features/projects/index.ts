@@ -37,6 +37,7 @@ export { openProject } from './commands/open-project.ts';
 export { workspaceSelectionCleanupLayer } from './store/workspace-cleanup.ts';
 
 export {
+  readWorktreeEntries,
   readWorktreeNavigator,
   readWorktreeNavigatorWithSnapshots,
 } from './queries/worktree-navigator.ts';

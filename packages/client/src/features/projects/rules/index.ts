@@ -36,6 +36,7 @@ export {
   type NavigatorFilterSection,
   type NavigatorEntry,
 } from './worktree-navigator.ts';
+export { worktreeChoices } from './worktree-choices.ts';
 
 export {
   navigatorBranchParts,

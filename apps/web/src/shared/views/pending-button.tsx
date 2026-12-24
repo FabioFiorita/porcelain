@@ -70,6 +70,7 @@ export function PendingButton({
       aria-label={label}
       aria-busy={pending}
       disabled={disabled || pending}
+      focusableWhenDisabled={pending}
     >
       <PendingContent pending={pending}>{children}</PendingContent>
     </Button>
