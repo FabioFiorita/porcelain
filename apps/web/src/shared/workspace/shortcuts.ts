@@ -23,6 +23,7 @@ export const SHORTCUTS = {
   extendUp: 'Shift+P',
   toggleReviewed: 'R',
   comment: 'C',
+  saveComment: 'Mod+Enter',
   findInFile: 'Mod+F',
   duplicateFile: 'Mod+D',
   nextTab: 'Alt+ArrowRight',
@@ -71,6 +72,10 @@ export const SHORTCUT_GROUPS: {
       {
         keys: SHORTCUTS.comment,
         label: 'Comment on the selected lines or the current step',
+      },
+      {
+        keys: SHORTCUTS.saveComment,
+        label: 'Save the comment (to ask the agent, press Ask)',
       },
       { keys: SHORTCUTS.findInFile, label: 'Find in file' },
       { keys: SHORTCUTS.saveFile, label: 'Save file edits' },

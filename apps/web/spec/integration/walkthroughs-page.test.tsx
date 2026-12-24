@@ -139,6 +139,56 @@ test('a developer writes a walkthrough, watches it run and reads each step with 
     .toBe('ready');
 });
 
+test('a walkthrough that finishes while a comment is being written waits to be opened', async ({
+  repo,
+  codingTool,
+  render,
+  server,
+  reviewLayout,
+}) => {
+  await browserPage.viewport(1280, 896);
+  await branchWithTwoFiles(repo);
+  await codingTool.install();
+  await repo.write(SCENARIO, 'hold');
+  const { page } = await render.route('/');
+  await page
+    .getByRole('button', { name: 'Write walkthrough', exact: true })
+    .click();
+  await expect
+    .element(page.getByText('Writing the walkthrough', { exact: true }))
+    .toBeVisible();
+  await reviewLayout.commentOnLine(
+    page
+      .getByRole('region', { name: 'Every changed file: branch', exact: true })
+      .getByText('second line', { exact: true }),
+  );
+  const composer = page.getByRole('textbox', {
+    name: 'New comment',
+    exact: true,
+  });
+  await composer.fill('Half a thought');
+  await repo.remove(SCENARIO);
+  await expect
+    .poll(async () => (await server.walkthrough()).walkthrough?.state.status)
+    .toBe('ready');
+  await expect
+    .element(page.getByText('The walkthrough is ready.', { exact: true }))
+    .toBeVisible();
+  await expect.element(composer).toHaveValue('Half a thought');
+  await expect.element(composer).toHaveFocus();
+  await page
+    .getByRole('button', { name: 'Open walkthrough', exact: true })
+    .click();
+  await expect
+    .element(
+      page.getByRole('heading', {
+        name: 'Teach the sample to explain itself',
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+});
+
 test('local edits group by step, and files the walkthrough never read stand apart', async ({
   repo,
   codingTool,
