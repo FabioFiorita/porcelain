@@ -9,6 +9,7 @@ const placeSchema = Schema.Struct({
   run: Schema.String,
   section: Schema.Int,
   step: Schema.Int,
+  asked: Schema.optional(Schema.Int),
   seen: Schema.Array(Schema.Int),
   layout: Schema.Literals(['sections', 'points']),
 });
@@ -41,7 +42,9 @@ export function useSectionPlace(worktreeId: string, run: string) {
   return {
     place: at(saved),
     move: (
-      change: Partial<Pick<SectionPlace, 'section' | 'step' | 'layout'>>,
+      change: Partial<
+        Pick<SectionPlace, 'section' | 'step' | 'asked' | 'layout'>
+      >,
     ) =>
       set((current) => {
         const next = { ...at(current), ...change };

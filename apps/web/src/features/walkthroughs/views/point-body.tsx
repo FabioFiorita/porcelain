@@ -5,6 +5,7 @@ import {
   stepTurns,
   stopConversations,
   stopPaths,
+  type WalkthroughContent,
   type WalkthroughStop,
 } from '@porcelain/client/walkthroughs/rules';
 import { ChangeCounts, type DocumentProps } from '@/features/workspace/index';
@@ -34,8 +35,29 @@ const SIDES_BESIDE = 440;
 const filesText = (count: number) =>
   count === 1 ? '1 file' : `${count} files`;
 
+type Files = WalkthroughContent['files'];
+const lines = (file: NonNullable<Files>[string] | undefined) =>
+  file ? file.additions + file.deletions : 0;
+const largestFirst = (paths: readonly string[], files: Files) =>
+  [...paths].sort((a, b) => lines(files?.[b]) - lines(files?.[a]));
+
+function FileSize({ file }: { file: NonNullable<Files>[string] | undefined }) {
+  if (!file) return null;
+  return (
+    <span className="flex shrink-0 items-baseline gap-2">
+      {file.kind && (
+        <span className="text-caption text-muted-foreground">
+          {file.kind === 'new' ? 'New' : 'Deleted'}
+        </span>
+      )}
+      <ChangeCounts counts={file} />
+    </span>
+  );
+}
+
 export function FilesSheet({
   document,
+  files,
   label,
   title,
   paths,
@@ -43,6 +65,7 @@ export function FilesSheet({
   children,
 }: {
   document: DocumentProps;
+  files: Files;
   label: string;
   title: string;
   paths: readonly string[];
@@ -58,15 +81,17 @@ export function FilesSheet({
       </Button>
       <SheetContent className="data-[side=right]:w-[min(64rem,94vw)] data-[side=right]:sm:max-w-none">
         <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>{filesText(paths.length)}</SheetDescription>
+          <div className="flex flex-col gap-1.5 pr-8">
+            <SheetTitle>{title}</SheetTitle>
+            <SheetDescription>{filesText(paths.length)}</SheetDescription>
+          </div>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto border-t p-6">
           {children}
           <section aria-label="Files" className="flex flex-col gap-2">
             <h3 className="text-ui font-semibold">Open a file’s full diff</h3>
             <ul className="-mx-2 flex flex-col">
-              {paths.map((path) => (
+              {largestFirst(paths, files).map((path) => (
                 <li key={path}>
                   <button
                     type="button"
@@ -74,13 +99,17 @@ export function FilesSheet({
                       setOpen(false);
                       document.onOpen({ kind: 'branch-file', path });
                     }}
-                    className="flex w-full rounded-md px-2 py-1 text-left font-mono text-caption hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                    className="flex w-full items-baseline gap-2 rounded-md px-2 py-1 text-left text-ui hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   >
+                    <span className="max-w-3/5 shrink-0 wrap-anywhere">
+                      {path.slice(path.lastIndexOf('/') + 1)}
+                    </span>
                     <TruncatedText
-                      className="min-w-0"
+                      className="min-w-0 flex-1 text-caption text-muted-foreground"
                       cut="start"
-                      text={path}
+                      text={path.slice(0, Math.max(0, path.lastIndexOf('/')))}
                     />
+                    <FileSize file={files?.[path]} />
                   </button>
                 </li>
               ))}
@@ -170,6 +199,7 @@ export function PointBody({
         {paths.length > 0 && (
           <FilesSheet
             document={document}
+            files={content.files}
             label="Code in"
             title={title}
             paths={paths}

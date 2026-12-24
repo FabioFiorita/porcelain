@@ -74,10 +74,19 @@ export function Side({
   );
 }
 
-function CodeBox({ path, children }: { path: string; children: ReactNode }) {
+function CodeBox({
+  side,
+  path,
+  children,
+}: {
+  side?: 'Before' | 'Now';
+  path: string;
+  children: ReactNode;
+}) {
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border">
-      <div className="flex min-h-8 items-center border-b bg-muted/50 px-3 text-caption text-muted-foreground">
+      <div className="flex min-h-8 items-center gap-2 border-b bg-muted/50 px-3 text-caption text-muted-foreground">
+        {side && <span className="font-medium text-foreground">{side}</span>}
         <TruncatedText className="min-w-0 font-mono" cut="start" text={path} />
       </div>
       {children}
@@ -107,7 +116,7 @@ export function Code({
     <div
       className={cn('grid items-start gap-x-8 gap-y-3', wide && 'grid-cols-2')}
     >
-      <CodeBox path={excerpt.old.path}>
+      <CodeBox side="Before" path={excerpt.old.path}>
         <ExcerptCode
           {...rest}
           turns={[]}
@@ -115,7 +124,7 @@ export function Code({
           split={false}
         />
       </CodeBox>
-      <CodeBox path={excerpt.path}>
+      <CodeBox side="Now" path={excerpt.path}>
         <ExcerptCode {...rest} excerpt={excerpt} split={false} />
       </CodeBox>
     </div>

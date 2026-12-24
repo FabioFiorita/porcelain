@@ -114,6 +114,16 @@ export const walkthroughContentSchema = Schema.Struct({
   behind: Schema.optional(Schema.Array(filesSchema)),
   rest: Schema.optional(Schema.Array(filesSchema)),
   size: Schema.optional(walkthroughSizeSchema),
+  files: Schema.optional(
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        additions: Schema.Int,
+        deletions: Schema.Int,
+        kind: Schema.optional(Schema.Literals(['new', 'deleted'])),
+      }),
+    ),
+  ),
   facts: Schema.Array(walkthroughFactSchema),
   stops: Schema.Array(
     Schema.Struct({

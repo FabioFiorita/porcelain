@@ -120,7 +120,7 @@ function Enlarged({
           <Picture
             {...source}
             item={shown}
-            className="mx-auto max-h-[76vh] rounded-lg border"
+            className="mx-auto max-h-[76vh] rounded-lg border max-sm:h-[70vh] max-sm:w-auto max-sm:max-w-none"
             opened
           />
         )}

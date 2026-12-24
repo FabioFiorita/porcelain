@@ -1,20 +1,23 @@
 import { useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  ArrowDownIcon,
   ArrowUpIcon,
   CheckIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
 } from 'lucide-react';
 import {
   callState,
   plainText,
+  stopConversations,
   uncoveredPaths,
   type ReviewCode as ReviewCodeFiles,
   type WalkthroughContent,
   type WalkthroughStop,
 } from '@porcelain/client/walkthroughs/rules';
 import { Button } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
+import { useWalkthroughReading } from '@/features/workspace/index';
 import { cn } from '@/shared/lib/utils';
 import { useHotkeysEnabled } from '@/shared/hooks/use-hotkeys-enabled';
 import { TruncatedText } from '@/shared/views/truncated-text';
@@ -77,7 +80,8 @@ function useAsks({ document, run, content }: Source): readonly Ask[] {
         view?.decisions.find((entry) => entry.step === step),
       ) === 'open';
     if (open) return [{ step, kind: 'decision', text: decision.question }];
-    return stop.point?.kind === 'question'
+    return stop.point?.kind === 'question' &&
+      stopConversations(view, stop.title).length === 0
       ? [{ step, kind: 'question', text: stop.title }]
       : [];
   });
@@ -104,9 +108,9 @@ function sectionEntries(
       );
       const state = () => {
         if (own.some(({ step }) => asked(step, 'decision'))) return 'decision';
-        if (own.every(({ step }) => seen({ section, step }))) return 'seen';
-        return own.some(({ step }) => asked(step, 'question'))
-          ? 'question'
+        if (own.some(({ step }) => asked(step, 'question'))) return 'question';
+        return own.every(({ step }) => seen({ section, step }))
+          ? 'seen'
           : undefined;
       };
       return {
@@ -138,7 +142,7 @@ function sectionEntries(
     ...sections,
     quiet(0, {
       title: 'Behind the scenes',
-      summary: `${things(behind)} that nobody using it notices.`,
+      summary: `${behind} smaller ${behind === 1 ? 'change' : 'changes'}, a sentence each.`,
     }),
     quiet(1, {
       title: 'Tests and other files',
@@ -149,15 +153,18 @@ function sectionEntries(
   ];
 }
 
+function SeenIcon() {
+  return (
+    <CheckIcon
+      role="img"
+      aria-label="You have been through this"
+      className="mt-1 size-4 shrink-0 self-start text-muted-foreground"
+    />
+  );
+}
+
 function State({ entry }: { entry: Entry }) {
-  if (entry.state === 'seen')
-    return (
-      <CheckIcon
-        role="img"
-        aria-label="You have been through this"
-        className="size-4 shrink-0 self-center text-muted-foreground"
-      />
-    );
+  if (entry.state === 'seen') return <SeenIcon />;
   if (entry.state)
     return (
       <span className="shrink-0 text-ui font-medium text-warn">
@@ -172,17 +179,13 @@ function State({ entry }: { entry: Entry }) {
 }
 
 function countLabel({ stops, sections, size }: WalkthroughContent) {
-  const count = (kind: string) =>
-    stops.filter(({ point }) => point?.kind === kind).length;
-  const questions = count('question');
+  const changed = stops.filter(({ point }) => point?.kind === 'changed').length;
   return [
-    `${things(count('changed'))} in ${sections?.length} parts`,
-    size && `, ${size.files} files`,
-    questions > 0 &&
-      `, ${questions} ${questions === 1 ? 'question' : 'questions'} for you`,
+    `${things(changed)} in ${sections?.length} parts`,
+    size && `${size.files} files`,
   ]
     .filter(Boolean)
-    .join('');
+    .join(', ');
 }
 
 function Overview({
@@ -356,13 +359,15 @@ function PointTitle({ stop }: { stop: WalkthroughStop }) {
 function Points({
   steps,
   current,
-  wide,
+  seen,
+  asks,
   onSelect,
   ...source
 }: Source & {
   steps: readonly number[];
   current: number;
-  wide: boolean;
+  seen: readonly number[];
+  asks: readonly Ask[];
   onSelect: (step: number) => void;
 }) {
   return (
@@ -378,21 +383,28 @@ function Points({
                 aria-expanded={open}
                 onClick={() => onSelect(step)}
                 className={cn(
-                  'flex w-full items-start gap-3 py-2.5 text-left text-prose font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                  !open && 'text-muted-foreground hover:text-foreground',
+                  'group flex w-full items-start gap-3 py-2.5 text-left text-prose font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  !open && 'hover:bg-muted/50',
                 )}
               >
                 {steps.length > 1 && <StepNumber step={index + 1} />}
-                <PointTitle stop={stop} />
+                <span className="min-w-0 flex-1">
+                  <PointTitle stop={stop} />
+                </span>
+                {!open &&
+                  seen.includes(step) &&
+                  !asks.some((ask) => ask.step === step) && <SeenIcon />}
+                <ChevronDownIcon
+                  aria-hidden
+                  className={cn(
+                    'mt-1 size-4 shrink-0 text-muted-foreground',
+                    open && 'rotate-180',
+                  )}
+                />
               </button>
             </h3>
             {open && (
-              <div
-                className={cn(
-                  'pb-4',
-                  wide && steps.length > 1 && '@3xl/pane:pl-8',
-                )}
-              >
+              <div className={cn('pb-4', steps.length > 1 && 'pl-8')}>
                 <PointBody {...source} step={step} />
               </div>
             )}
@@ -403,11 +415,15 @@ function Points({
   );
 }
 
-function Behind({
+function NotedFiles({
   document,
+  files,
+  label,
   notes,
 }: {
   document: Source['document'];
+  files: WalkthroughContent['files'];
+  label: string;
   notes: NonNullable<WalkthroughContent['behind']>;
 }) {
   return (
@@ -423,7 +439,8 @@ function Behind({
           {paths.length > 0 && (
             <FilesSheet
               document={document}
-              label="Code in"
+              files={files}
+              label={label}
               title={plainText(note)}
               paths={paths}
             />
@@ -444,30 +461,28 @@ function Rest({
 }) {
   const { document, run, content } = source;
   const checks = checksText(pull);
+  const rest = (content.rest ?? []).filter(({ paths }) => paths.length > 0);
+  const noted = new Set(rest.flatMap(({ paths }) => paths));
+  const left = others.filter((path) => !noted.has(path));
   return (
     <div className="flex flex-col gap-5">
-      {content.rest && content.rest.length > 0 && (
-        <ul className="flex max-w-reading list-disc flex-col gap-2 pl-5 text-prose text-pretty">
-          {content.rest.map(({ note }) => (
-            <li key={note}>
-              <RichText text={note} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <NotedFiles
+        document={document}
+        files={content.files}
+        label="Show"
+        notes={[
+          ...rest,
+          ...(left.length > 0
+            ? [{ note: 'Files no change above explains.', paths: left }]
+            : []),
+        ]}
+      />
       <div className="flex flex-wrap items-center gap-2">
-        {others.length > 0 && (
-          <FilesSheet
-            document={document}
-            label="Show"
-            title="Tests and other files"
-            paths={others}
-          />
-        )}
         {checks && (
           <Button
             variant="ghost"
             size="sm"
+            className="-ml-2"
             onClick={() => pull?.openCheck(undefined)}
           >
             {checks}
@@ -530,7 +545,23 @@ export function SectionedChange({
 }) {
   const { document, run, content } = source;
   const pull = useWalkthroughPull(document, run);
-  const { place, move } = useSectionPlace(document.scope.worktreeId, run.id);
+  const { place: saved, move } = useSectionPlace(
+    document.scope.worktreeId,
+    run.id,
+  );
+  const { reading, goTo: setReading } = useWalkthroughReading(
+    document.scope.worktreeId,
+    run.id,
+    content.stops.length,
+  );
+  const place =
+    reading.step === (saved.asked ?? 1)
+      ? saved
+      : {
+          ...saved,
+          step: reading.step,
+          section: content.stops[reading.step - 1]?.point?.section ?? OVERVIEW,
+        };
   const { wide, measure } = useWide(LIST_BESIDE);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const hotkeys =
@@ -557,12 +588,15 @@ export function SectionedChange({
   const at = pages.findIndex(
     ({ section, step }) => section === place.section && step === place.step,
   );
-  const go = (page: Partial<Page>) => {
+  const beside = place.layout === 'sections' && wide;
+  const go = (page: Page) => {
     const sameSection = page.section === place.section;
-    flushSync(() => move(page));
+    const asked = page.step || 1;
+    setReading(asked);
+    flushSync(() => move({ ...page, asked }));
     const scroller = root?.closest('[data-review-scroll]');
     const target =
-      sameSection && place.layout === 'sections'
+      sameSection && beside
         ? root?.querySelector(`[data-point="${page.step}"]`)
         : undefined;
     if (!target) {
@@ -580,24 +614,37 @@ export function SectionedChange({
   const open = (section: number) => {
     if (section === OVERVIEW) return go({ section, step: 0 });
     const own = pages.filter((page) => page.section === section);
-    go(own.find((page) => !place.seen.includes(seenKey(page))) ?? own[0] ?? {});
+    const first =
+      own.find((page) => !place.seen.includes(seenKey(page))) ?? own[0];
+    if (first) go(first);
   };
   const turn = (delta: 1 | -1) => {
     const page = pages[at + delta];
     if (page) go(page);
     else if (delta === -1) go({ section: OVERVIEW, step: 0 });
   };
-  const showStep = (step: number) =>
-    go(pages.find((page) => page.step === step) ?? {});
+  const showStep = (step: number) => {
+    const page = pages.find((candidate) => candidate.step === step);
+    if (page) go(page);
+  };
   const entry = entries[place.section];
-  const beside = place.layout === 'sections';
-  const next = beside ? entries[place.section + 1]?.title : undefined;
   const following = pages[at + 1];
   const stop = content.stops[place.step - 1];
   const quiet = entry?.steps.length === 0;
+  const nextTitle = () => {
+    if (!following) return undefined;
+    return following.section === place.section
+      ? plainText(content.stops[following.step - 1]!.title)
+      : entries[following.section]?.title;
+  };
   const quietBody = (section: Entry) =>
     section.section === sections.length ? (
-      <Behind document={document} notes={content.behind ?? []} />
+      <NotedFiles
+        document={document}
+        files={content.files}
+        label="Code in"
+        notes={content.behind ?? []}
+      />
     ) : (
       <Rest {...source} pull={pull} others={others} />
     );
@@ -621,7 +668,7 @@ export function SectionedChange({
             onStep={showStep}
           />
         )}
-        {entry && (!beside || !wide) && (
+        {entry && !beside && (
           <div
             role="group"
             aria-label="Where you are"
@@ -636,29 +683,13 @@ export function SectionedChange({
               <ChevronLeftIcon aria-hidden />
               Overview
             </Button>
-            {!beside && (
-              <TruncatedText
-                className="min-w-0 flex-1 font-medium"
-                text={entry.title}
-              />
-            )}
-            {!beside && (
-              <span className="flex shrink-0 items-center gap-1 text-muted-foreground tabular-nums">
-                {at + 1} of {pages.length}
-                <StepButton
-                  label="Previous"
-                  shortcut="K"
-                  icon={<ArrowUpIcon />}
-                  disabled={at === 0}
-                  onClick={() => turn(-1)}
-                />
-                <StepButton
-                  label="Next"
-                  shortcut="J"
-                  icon={<ArrowDownIcon />}
-                  disabled={following === undefined}
-                  onClick={() => turn(1)}
-                />
+            <TruncatedText
+              className="min-w-0 flex-1 font-medium"
+              text={entry.title}
+            />
+            {entry.steps.length > 1 && (
+              <span className="shrink-0 text-muted-foreground tabular-nums">
+                {entry.steps.indexOf(place.step) + 1} of {entry.steps.length}
               </span>
             )}
           </div>
@@ -667,10 +698,10 @@ export function SectionedChange({
           <div
             className={cn(
               'grid gap-x-10',
-              beside && wide && 'grid-cols-[13rem_minmax(0,1fr)]',
+              beside && 'grid-cols-[13rem_minmax(0,1fr)]',
             )}
           >
-            {beside && wide && (
+            {beside && (
               <SectionList
                 entries={entries}
                 current={place.section}
@@ -693,30 +724,46 @@ export function SectionedChange({
                   {...source}
                   steps={entry.steps}
                   current={place.step}
-                  wide={wide}
+                  seen={place.seen}
+                  asks={asks}
                   onSelect={(step) => go({ section: entry.section, step })}
                 />
               )}
               {!quiet && !beside && (
                 <PointBody key={place.step} {...source} step={place.step} />
               )}
-              {beside && next && (
-                <Button
-                  className="self-end"
-                  onClick={() => open(place.section + 1)}
-                >
-                  Next: {next}
-                </Button>
-              )}
-              {!beside && following && (
-                <Button className="self-end" onClick={() => turn(1)}>
-                  Next
-                </Button>
-              )}
             </div>
           </div>
         )}
-        {!entry && (
+        {entry && (
+          <div
+            role="group"
+            aria-label="Move on"
+            className="sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 flex h-13 items-center justify-end gap-3 border-t bg-card px-4 text-ui @2xl/pane:-mx-8 @2xl/pane:px-8"
+          >
+            <TruncatedText
+              className="min-w-0 flex-1 text-right text-muted-foreground"
+              text={nextTitle() ?? 'That was the last part.'}
+            />
+            <StepButton
+              label="Previous"
+              shortcut="K"
+              disabled={false}
+              icon={<ArrowUpIcon />}
+              onClick={() => turn(-1)}
+            />
+            <Button
+              variant={following ? 'default' : 'outline'}
+              onClick={() =>
+                following ? turn(1) : go({ section: OVERVIEW, step: 0 })
+              }
+            >
+              {following ? 'Next' : 'Overview'}
+              {following && hotkeys && <Kbd>J</Kbd>}
+            </Button>
+          </div>
+        )}
+        {!entry && wide && (
           <div className="mt-auto flex justify-end pt-1">
             <CompareLayouts
               layout={place.layout}
