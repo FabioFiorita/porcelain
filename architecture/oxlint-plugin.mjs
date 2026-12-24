@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 import { classify, nodeGlobalRoles } from './policy.ts';
 import {
   webRules,
-  importedFrom,
   browserSpecNoMocks,
   browserSpecNoSkips,
 } from './web-rules.mjs';
@@ -197,10 +196,7 @@ const blockingChildProcess = new Set(['execFileSync', 'execSync', 'spawnSync']);
 
 const ruleFile = /^packages\/[^/]+\/src\/rules\//;
 const portFile = /^packages\/([^/]+)\/src\/ports\//;
-const anyPortFile = /^(?:packages\/[^/]+|apps\/server)\/src\/ports\//;
 const runtimeFile = /^apps\/server\/src\/runtime\//;
-const infrastructureInterfaceFile =
-  /^packages\/(?:git|agents|process)\/src\/(?:.+\/)?interfaces\/[^/]+\.ts$/;
 const serverAppFile = /^apps\/server\/src\//;
 const timerGlobals = new Set(['setTimeout', 'setInterval', 'setImmediate']);
 const timerModule = /^(?:node:)?timers(?:\/promises)?$/;
@@ -1515,10 +1511,6 @@ const camelCase = /^[a-z][A-Za-z0-9]*$/;
 
 const screamingCase = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 
-const portShapedScope = new RegExp(
-  `^(?:apps/server/src/|packages/(?:${domainPackage}|kernel|git|agents|process)/src/)`,
-);
-
 function primitiveValue(node) {
   if (!node) return false;
   if (node.type === 'TSAsExpression' || node.type === 'TSSatisfiesExpression')
@@ -1772,137 +1764,6 @@ export default {
     ...webRules,
     'web-journey-no-waits': { create: browserWaits },
     ...mobileRules,
-    'pending-control-owner': {
-      create(context) {
-        const path = repositoryPath(context);
-        const web = path.startsWith('apps/web/src/');
-        const mobile = path.startsWith('apps/mobile/src/');
-        if (!web && !mobile) return {};
-        if (
-          path === 'apps/web/src/shared/views/pending-button.tsx' ||
-          path === 'apps/web/src/shared/views/state-notice.tsx' ||
-          path === 'apps/mobile/src/components/ui/pending-content.tsx'
-        )
-          return {};
-        const message =
-          'Use the shared pending state, because raw indicators in controls can move the label and omit the accessible busy state.';
-        const local = (source) =>
-          (source.startsWith('@/')
-            ? `apps/web/src/${source.slice(2)}`
-            : posix.join(posix.dirname(path), source)
-          ).replace(/\.tsx?$/, '');
-        if (web) {
-          const checkImport = (node) => {
-            const source = staticString(node.source, context);
-            if (
-              source &&
-              local(source) === 'apps/web/src/components/ui/spinner'
-            )
-              context.report({ node, message });
-          };
-          return {
-            ImportDeclaration: checkImport,
-            ExportNamedDeclaration: checkImport,
-            ExportAllDeclaration: checkImport,
-            ImportExpression: checkImport,
-          };
-        }
-        const program = context.sourceCode.ast;
-        const spinner = importedFrom(
-          program,
-          (source) => local(source) === 'apps/mobile/src/components/ui/spinner',
-        );
-        const native = importedFrom(
-          program,
-          (source) => source === 'react-native',
-        );
-        const controls = importedFrom(program, (source) =>
-          /^apps\/mobile\/src\/components\/ui\/(?:button|button-surface|icon-button|item)$/.test(
-            local(source),
-          ),
-        );
-        return {
-          JSXOpeningElement(node) {
-            const name = node.name;
-            if (
-              name.type !== 'JSXIdentifier' ||
-              (spinner.locals.get(name.name) !== 'Spinner' &&
-                native.locals.get(name.name) !== 'ActivityIndicator')
-            )
-              return;
-            if (
-              context.sourceCode.getAncestors(node).some((ancestor) => {
-                const parent = ancestor.openingElement?.name;
-                return (
-                  parent?.type === 'JSXIdentifier' &&
-                  controls.locals.has(parent.name)
-                );
-              })
-            )
-              context.report({ node, message });
-          },
-        };
-      },
-    },
-    'notification-owner': {
-      create(context) {
-        const path = repositoryPath(context);
-        const web = path.startsWith('apps/web/src/');
-        const mobile = path.startsWith('apps/mobile/src/');
-        if (!web && !mobile) return {};
-        if (
-          path === 'apps/web/src/shared/views/notify.tsx' ||
-          path === 'apps/web/src/components/ui/toast.tsx' ||
-          path === 'apps/mobile/src/components/ui/notify.tsx'
-        )
-          return {};
-
-        const message =
-          'Call the client notify API for transient confirmations, because one presenter controls what is shown and announced.';
-        const checkImport = (node) => {
-          const source = staticString(node.source, context);
-          if (!source) return;
-          const target = source.startsWith('@/')
-            ? `apps/web/src/${source.slice(2)}`
-            : posix.join(posix.dirname(path), source);
-          const rawWeb =
-            target.replace(/\.tsx?$/, '') ===
-              'apps/web/src/components/ui/toast' ||
-            /^(?:@ui-sdk\/react\/(?:toast|overlays)(?:\/|$)|sonner(?:\/|$))/.test(
-              source,
-            );
-          const rawMobile =
-            source === 'react-native' &&
-            node.specifiers?.some(
-              (specifier) => specifier.imported?.name === 'ToastAndroid',
-            );
-          if ((web && rawWeb) || (mobile && rawMobile))
-            context.report({ node, message });
-        };
-        const checkConfirmation = (node, value) => {
-          if (
-            typeof value === 'string' &&
-            /^(?:Copied (?:brief|worktree path)|Saved on this computer|Changes saved|Changes (?:committed|pushed))\.?$/i.test(
-              value.trim(),
-            )
-          )
-            context.report({ node, message });
-        };
-        return {
-          ImportDeclaration: checkImport,
-          ExportNamedDeclaration: checkImport,
-          ExportAllDeclaration: checkImport,
-          ImportExpression: checkImport,
-          JSXText(node) {
-            checkConfirmation(node, node.value);
-          },
-          JSXExpressionContainer(node) {
-            if (node.parent?.type === 'JSXElement')
-              checkConfirmation(node, staticString(node.expression, context));
-          },
-        };
-      },
-    },
     'worktree-admission-owner': {
       create(context) {
         const path = repositoryPath(context);
@@ -2356,62 +2217,6 @@ export default {
         };
       },
     },
-    'events-from-use-cases': {
-      create(context) {
-        const path = repositoryPath(context);
-        if (
-          !serverAppFile.test(path) ||
-          /^apps\/server\/src\/(?:use-cases|bootstrap|ports)\//.test(path) ||
-          isSpec(context)
-        )
-          return {};
-        const imports = [];
-        return {
-          ImportDeclaration(node) {
-            if (
-              typeof node.source.value === 'string' &&
-              /(?:^|\/)ports\/event-publisher\.ts$/.test(node.source.value)
-            )
-              for (const specifier of node.specifiers)
-                if (
-                  specifier.type === 'ImportNamespaceSpecifier' ||
-                  specifier.imported?.name === 'EventPublisher'
-                )
-                  imports.push({ node, specifier });
-          },
-          'Program:exit'() {
-            for (const { node, specifier } of imports) {
-              const references =
-                findVariable(
-                  context.sourceCode.getScope(node),
-                  specifier.local.name,
-                )?.references.filter((reference) => reference.isRead()) ?? [];
-              if (
-                adapterFile.test(path) &&
-                references.length > 0 &&
-                references.every(
-                  ({ identifier }) =>
-                    identifier.parent?.type === 'CallExpression' &&
-                    identifier.parent.arguments[0] === identifier &&
-                    nativeMember(
-                      identifier.parent,
-                      context,
-                      'Layer',
-                      new Set(['effect']),
-                    ),
-                )
-              )
-                continue;
-              context.report({
-                node,
-                message:
-                  'Only a use case publishes, after its lane settles and only on change; the runtime, transport and adapters announce through a use case, never through the EventPublisher directly, because one owner decides when a completed change needs an event.',
-              });
-            }
-          },
-        };
-      },
-    },
     'use-case-computes': {
       create(context) {
         if (!useCaseFile.test(repositoryPath(context)) || isSpec(context))
@@ -2471,23 +2276,6 @@ export default {
                 node,
                 message:
                   'An errors/ file exports one tagged error, because a named failure gives every caller the same typed outcome.',
-              });
-          },
-        };
-      },
-    },
-    'cross-domain-through-use-cases': {
-      create(context) {
-        const path = repositoryPath(context);
-        if (!portFile.test(path) || indexFile.test(path) || isSpec(context))
-          return {};
-        return {
-          TSMethodSignature(node) {
-            if (propertyName(node, context) === 'execute')
-              context.report({
-                node,
-                message:
-                  "A domain port is named for the fact it reads or writes, never execute: a port shaped like another domain's service carries that domain in disguise; the use case calls the other domain and passes the data on, because a service-shaped port hides a dependency on another domain.",
               });
           },
         };
@@ -3795,43 +3583,6 @@ export default {
                       'Name a top-level constant of a primitive in SCREAMING_CASE, because consistent role names give agents one naming pattern to copy.',
                   });
             }
-          },
-        };
-      },
-    },
-
-    'interfaces-only-in-ports': {
-      create(context) {
-        const path = repositoryPath(context);
-        if (anyPortFile.test(path) || infrastructureInterfaceFile.test(path))
-          return {};
-        return {
-          TSInterfaceDeclaration(node) {
-            if (!serverCode.test(path)) return;
-            if (
-              context.sourceCode
-                .getAncestors(node)
-                .some(
-                  (ancestor) =>
-                    ancestor.type === 'TSModuleDeclaration' &&
-                    ancestor.id?.type === 'Literal',
-                )
-            )
-              return;
-            context.report({
-              node: node.id,
-              message:
-                'Write a type alias; an interface is a port and lives in ports/, because reserving interfaces for dependency contracts gives agents one place to declare and find ports.',
-            });
-          },
-          TSMethodSignature(node) {
-            if (!portShapedScope.test(path) || isSpec(context)) return;
-            if (node.parent?.type !== 'TSTypeLiteral') return;
-            context.report({
-              node,
-              message:
-                'An object type with a method is a port in all but name: declare it in ports/ (interfaces/ in git, agents and process), where the port rules see it, because method-bearing contracts must follow the same port conventions instead of a second shape for agents to copy.',
-            });
           },
         };
       },

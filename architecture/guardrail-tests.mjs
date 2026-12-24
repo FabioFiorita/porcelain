@@ -722,9 +722,9 @@ async function styleConfigFixture(entry) {
       strictEqual(checked.stdout, entry.stdout, output);
     if (entry.findings)
       deepStrictEqual(
-        [...checked.stdout.matchAll(/:\d+:\d+: error ([^:]+):/g)].map(
-          (match) => match[1],
-        ),
+        [...checked.stdout.matchAll(/:\d+:\d+: error ([^:]+):/g)]
+          .map((match) => match[1])
+          .toSorted((left, right) => left.localeCompare(right)),
         entry.findings,
         output,
       );

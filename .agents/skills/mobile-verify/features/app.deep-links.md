@@ -27,4 +27,4 @@ Open both warm and cold links. The old destination returns to the tabs on Walkth
 
 Old review records and routes have no compatibility reader.
 
-The root stack always keeps the tabs as its anchor, so a `<Redirect>` or `replace` into `/(tabs)` stacks a second copy that the iOS edge back swipe pops (lint `mobile-tabs-are-the-anchor`).
+The root stack always keeps the tabs as its anchor, so a `<Redirect>` or `replace` into `/(tabs)` stacks a second copy that the iOS edge back swipe pops. Leave a route file with `router.dismissTo(tabHref(...))`.

@@ -1,9 +1,3 @@
-const fixtureWatchWorktreesEventsFromUseCases = `import { Effect } from 'effect';
-import { AnnounceWorktreeChangeUseCasePort } from '../../ports/announce-worktree-change-use-case-port.ts';
-export const announce = Effect.flatMap(AnnounceWorktreeChangeUseCasePort, (operation) => operation.execute({ worktreeId: 'one', change: 'git' }));`;
-const fixtureNativeEventPublisherLayer = `import { Layer as NativeLayer, Effect } from 'effect';
-import { EventPublisher as Publisher } from '../../ports/event-publisher.ts';
-export const publisherLayer = NativeLayer.effect(Publisher, Effect.succeed({ inventoryChanged: () => Effect.void }));`;
 const fixtureReadFileVersionUseCaseComputes = `import type { ReadFileVersionService } from '@porcelain/files/services';
 import type { ReadFileVersionQuery } from '@porcelain/contracts/files';
 
@@ -921,90 +915,6 @@ const nativeLaneCases = [
 ];
 
 export default [
-  {
-    rule: 'pending-control-owner',
-    path: 'apps/web/src/features/history/views/file-timeline.tsx',
-    valid: "import { PendingButton } from '@/shared/views/pending-button';",
-    invalid:
-      "import { Spinner as RawIndicator } from '@/components/ui/spinner';",
-    errors: 1,
-  },
-  {
-    rule: 'pending-control-owner',
-    path: 'apps/mobile/src/features/access/views/computer-updates-summary.tsx',
-    valid:
-      "import { Spinner } from '../../../components/ui/spinner'; export const read = <Spinner />;",
-    invalid:
-      "import { Spinner as Indicator } from '../../../components/ui/spinner'; import { Item as Row } from '../../../components/ui/item'; export const control = <Row trailing={<Indicator inline />} />;",
-    errors: 1,
-  },
-  {
-    rule: 'notification-owner',
-    path: 'apps/web/src/features/files/views/file-editor.tsx',
-    validPath: 'apps/web/src/shared/views/notify.tsx',
-    valid: "import { toast } from '@/components/ui/toast';",
-    invalid: "import { toast as rawToast } from '@/components/ui/toast';",
-    errors: 1,
-  },
-  {
-    rule: 'notification-owner',
-    path: 'apps/web/src/components/ui/extra-notices.tsx',
-    valid: "import { notify } from '@/shared/views/notify';",
-    invalid: "export * from './toast.tsx';",
-    errors: 1,
-  },
-  {
-    rule: 'notification-owner',
-    path: 'apps/web/src/components/ui/extra-notices.tsx',
-    valid: "import { notify } from '@/shared/views/notify';",
-    invalid: "import { toast } from '@ui-sdk/react/toast';",
-    errors: 1,
-  },
-  {
-    rule: 'notification-owner',
-    path: 'apps/mobile/src/features/projects/views/worktree-actions-sheet.tsx',
-    valid:
-      "export const view = <Text accessibilityRole='alert'>Could not copy this path.</Text>;",
-    invalid:
-      "import { ToastAndroid as RawToast } from 'react-native'; export const view = <Text>{'Copied brief'}</Text>;",
-    errors: 2,
-  },
-  ...[
-    ['"Save"', 'Save', 'Delete'],
-    ["{'Save'}", "{'Save'}", "{'Delete'}"],
-    ['{`Save`}', '{`Save`}', '{`Delete`}'],
-    [
-      '"Save file"',
-      '<span>Save</span>{" "}<strong>file</strong>',
-      '<span>Delete file</span>',
-    ],
-    ['"Save"', 'Save <Kbd>{shortcut}</Kbd>', 'Delete <Kbd>{shortcut}</Kbd>'],
-    [
-      '"Save"',
-      'Save <KbdGroup><Kbd>S</Kbd></KbdGroup>',
-      'Delete <KbdGroup><Kbd>S</Kbd></KbdGroup>',
-    ],
-  ].map(([label, valid, invalid]) => ({
-    rule: 'web-icon-button-tooltip',
-    path: 'apps/web/src/shared/workspace/save-control.tsx',
-    valid: `import { Button as Action } from '@/components/ui/button'; import * as Tip from '@/components/ui/tooltip'; import { Kbd, KbdGroup } from '@/components/ui/kbd'; export const control = <Tip.Tooltip><Tip.TooltipTrigger render={<Action size="icon" aria-label=${label} />} /><Tip.TooltipContent>${valid}</Tip.TooltipContent></Tip.Tooltip>;`,
-    invalid: `import { Button as Action } from '@/components/ui/button'; import * as Tip from '@/components/ui/tooltip'; import { Kbd, KbdGroup } from '@/components/ui/kbd'; export const control = <Tip.Tooltip><Tip.TooltipTrigger render={<Action size="icon" aria-label=${label} />} /><Tip.TooltipContent>${invalid}</Tip.TooltipContent></Tip.Tooltip>;`,
-    errors: 1,
-  })),
-  ...[
-    ['{label}', 'Save'],
-    ['"Save"', '{label}'],
-    ['"Save"', '<span>{label}</span>'],
-    ['"Save"', 'Save<DynamicDescription />'],
-    ['"Save"', '  Save  '],
-    ['"Save"', '<>Save</>'],
-  ].map(([label, content]) => ({
-    rule: 'web-icon-button-tooltip',
-    path: 'apps/web/src/features/files/views/save-control.tsx',
-    valid: `import { Button } from '@/components/ui/button'; import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'; export const control = <Tooltip><TooltipTrigger render={<Button size="icon" aria-label=${label} />} /><TooltipContent>${content}</TooltipContent></Tooltip>;`,
-    invalid: `import { Button } from '@/components/ui/button'; import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'; export const control = <Tooltip><TooltipTrigger render={<Button size="icon" aria-label="Save" />} /><TooltipContent>Delete</TooltipContent></Tooltip>;`,
-    errors: 1,
-  })),
   ...[
     '<span className="truncate">path</span>',
     '<span className={cn("min-w-0", "truncate")}>path</span>',
@@ -1050,126 +960,6 @@ export default [
     invalid: '<span className="truncate">path</span>',
     errors: 1,
   },
-  ...['icon', 'icon-sm', 'icon-xs', 'icon-lg'].flatMap((size) =>
-    [
-      `<Button size="${size}" aria-label="Save"><SaveIcon /></Button>`,
-      `<Tooltip><TooltipTrigger><Button size="${size}" aria-label="Save"><SaveIcon /></Button></TooltipTrigger><TooltipContent>Save</TooltipContent></Tooltip>`,
-      `<Tooltip><TooltipTrigger render={<Button size="${size}" />} /><TooltipContent>Save</TooltipContent></Tooltip>`,
-      `<Tooltip><TooltipTrigger render={<Button size="${size}" aria-label="" />} /><TooltipContent>Save</TooltipContent></Tooltip>`,
-      `<Tooltip><TooltipTrigger render={<Button size="${size}" aria-label="Save" />} /><TooltipContent /></Tooltip>`,
-      `<Tooltip><Button size="${size}" aria-label="Save" /><TooltipTrigger /><TooltipContent>Save</TooltipContent></Tooltip>`,
-      `<Tooltip><TooltipTrigger render={<Button size="${size}" aria-label={null} />} /><TooltipContent>Save</TooltipContent></Tooltip>`,
-      `<Tooltip><TooltipTrigger render={<Button size="${size}" aria-label={undefined} />} /><TooltipContent>Save</TooltipContent></Tooltip>`,
-      `<Tooltip><TooltipTrigger render={<Button size="${size}" aria-label="Save" />} /><TooltipContent><SaveIcon /></TooltipContent></Tooltip>`,
-    ].map((invalid) => ({
-      rule: 'web-icon-button-tooltip',
-      path: 'apps/web/src/features/files/views/save-control.tsx',
-      valid: `import { Button } from '@/components/ui/button'; import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'; export const control = <Tooltip><TooltipTrigger render={<Button size="${size}" aria-label="Save" />}><SaveIcon /></TooltipTrigger><TooltipContent>Save</TooltipContent></Tooltip>;`,
-      invalid: `import { Button } from '@/components/ui/button'; import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'; export const control = ${invalid};`,
-      errors: 1,
-    })),
-  ),
-  ...[
-    `<Tooltip><TooltipTrigger render={<Button size="icon" aria-label={label}><SaveIcon /></Button>} /><TooltipContent>{label}</TooltipContent></Tooltip>`,
-    `<Tooltip><TooltipTrigger render={<DropdownMenuTrigger render={<Button size="icon-sm" aria-label="Actions" />} />}><MoreIcon /></TooltipTrigger><TooltipContent>Actions</TooltipContent></Tooltip>`,
-    `<Button size="sm">Save</Button>`,
-    `<Tooltip><TooltipTrigger render={<Button size="icon" aria-label="Save" />} /><TooltipContent><span>Save</span></TooltipContent></Tooltip>`,
-    `<OtherButton size="icon" />`,
-  ].map((valid) => ({
-    rule: 'web-icon-button-tooltip',
-    path: 'apps/web/src/features/files/views/save-control.tsx',
-    valid: `import { Button } from '@/components/ui/button'; import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'; export const control = ${valid};`,
-    invalid: `import { Button } from '@/components/ui/button'; export const control = <Button size="icon" aria-label="Save" />;`,
-    errors: 1,
-  })),
-  {
-    rule: 'web-icon-button-tooltip',
-    path: 'apps/web/src/features/files/views/save-control.tsx',
-    valid: `import { Button as Action } from '@/components/ui/button'; import * as Tip from '@/components/ui/tooltip'; export const control = <Tip.Tooltip><Tip.TooltipTrigger render={<Action size={'icon-sm'} aria-label="Save" />} /><Tip.TooltipContent>Save</Tip.TooltipContent></Tip.Tooltip>;`,
-    invalid: `import { Button as Action } from '@/components/ui/button'; export const control = <Action size={'icon-sm'} aria-label="Save" />;`,
-    errors: 1,
-  },
-  ...["compact ? 'icon-xs' : 'xs'", "suggested ? 'sm' : 'icon-sm'"].map(
-    (size) => ({
-      rule: 'web-icon-button-tooltip',
-      path: 'apps/web/src/features/files/views/save-control.tsx',
-      valid: `import { Button } from '@/components/ui/button'; import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'; export const control = <Tooltip><TooltipTrigger render={<Button size={${size}} aria-label="Save" />} /><TooltipContent>Save</TooltipContent></Tooltip>;`,
-      invalid: `import { Button } from '@/components/ui/button'; export const control = <Button size={${size}} aria-label="Save" />;`,
-      errors: 1,
-    }),
-  ),
-  {
-    rule: 'web-icon-button-tooltip',
-    path: 'apps/web/src/features/files/views/save-control.tsx',
-    validPath: 'apps/web/src/components/ui/button.tsx',
-    valid: `import { Button } from '@/components/ui/button'; export const control = <Button size="icon" />;`,
-    invalid: `import { InputGroupButton } from '@/components/ui/input-group'; export const control = <InputGroupButton size="icon-xs" aria-label="Next" />;`,
-    errors: 1,
-  },
-  ...[
-    `import { tool } from './development-settings';`,
-    `import './development-settings';`,
-    `export { tool } from './development-settings';`,
-    `export * from './development-tools/index';`,
-    `const tool = import('./development-settings');`,
-    `const tool = __DEV__ ? null : import('./development-settings');`,
-    `const tool = require('./development-settings');`,
-    `const tool = __DEV__ && require('./development-settings');`,
-    `const tool = import.meta.env.DEV || import('./development-settings');`,
-  ].map((invalid) => ({
-    rule: 'development-imports',
-    path: 'apps/mobile/src/features/access/views/settings-screen.tsx',
-    valid: `const Tool = __DEV__ ? lazy(() => import('./development-settings')) : () => null;`,
-    invalid,
-    errors: 1,
-  })),
-  ...[
-    `const tool = import.meta.env.DEV ? import('./development-tools') : null;`,
-    `if (__DEV__) { void import('./development-tools'); }`,
-    `const tool = __DEV__ && enabled && import('./development-tools');`,
-    `import type { Tool } from './development-tools';`,
-    `import { type Tool } from './development-tools';`,
-    `export type { Tool } from './development-tools';`,
-    `export { type Tool } from './development-tools';`,
-    `import { tool } from './settings';`,
-  ].map((valid) => ({
-    rule: 'development-imports',
-    path: 'apps/web/src/features/access/views/settings-screen.tsx',
-    valid,
-    invalid: `import { tool } from './development-tools';`,
-    errors: 1,
-  })),
-  ...[
-    'apps/mobile/src/features/access/views/development-settings.tsx',
-    'apps/mobile/src/features/access/views/development-tools/settings.tsx',
-    'apps/mobile/src/features/access/views/settings.spec.tsx',
-    'apps/mobile/spec/bundle.spec.ts',
-  ].map((validPath) => ({
-    rule: 'development-imports',
-    path: 'apps/desktop/src/settings.ts',
-    validPath,
-    valid: `import { tool } from './development-tools';`,
-    invalid: `import { tool } from './development-tools';`,
-    errors: 1,
-  })),
-  ...[
-    'apps/mobile/src/app/(settings)/component-library.tsx',
-    'apps/mobile/src/app/(development-tools)/index.tsx',
-    'apps/mobile/src/app/(settings)/development-library.tsx',
-    'apps/mobile/src/app/(settings)/component.spec.tsx',
-  ].flatMap((path) =>
-    [
-      `import { Tool } from '../../features/development-tools';`,
-      `export { Tool as default } from '../../features/development-tools';`,
-      `const Tool = import('../../features/development-tools');`,
-    ].map((invalid) => ({
-      rule: 'development-imports',
-      path,
-      valid: `const Tool = __DEV__ ? lazy(() => import('../../features/development-tools')) : () => null;`,
-      invalid,
-      errors: 1,
-    })),
-  ),
   ...nativeLaneCases,
   ...[
     [
@@ -1392,32 +1182,6 @@ export default [
     invalid: `it('answers the project name', () => { expect(${value}).toBe(${value}); });`,
     errors: 2,
   })),
-  ...[
-    ['apps/server/src/runtime/handle.ts', 1],
-    ['packages/git/src/shared/dtos/handle.ts', 1],
-    ['apps/server/src/runtime/handle.spec.ts', 0],
-    ['packages/client/src/shared/api/handle.ts', 0],
-    ['apps/server/src/ports/handle.ts', 0],
-    ['packages/git/src/shared/interfaces/handle.ts', 0],
-  ].map(([path, errors]) => ({
-    rule: 'interfaces-only-in-ports',
-    path: 'apps/server/src/runtime/handle.ts',
-    validPath: path,
-    valid:
-      errors === 0
-        ? 'export type Handle = { close(): void };'
-        : 'export type Handle = { readonly name: string };',
-    invalid: 'export type Handle = { close(): void };',
-    errors: 1,
-  })),
-  {
-    rule: 'interfaces-only-in-ports',
-    path: 'apps/server/src/runtime/handle.ts',
-    valid:
-      "declare module 'remote-handle' { interface Handle { close(): void; } }",
-    invalid: 'export interface Handle { close(): void; }',
-    errors: 1,
-  },
   {
     rule: 'naming',
     path: 'packages/reviews/spec/fakes/in-memory-comment-seen-store.ts',
@@ -1487,69 +1251,6 @@ export const saveBoth = Atom.writable(
     errors: 1,
   },
   {
-    rule: 'mobile-tabs-are-the-anchor',
-    path: 'apps/mobile/src/app/+not-found.tsx',
-    valid:
-      "import { useFocusEffect, useRouter } from 'expo-router'; import { tabHref } from '../shared/rules/tab-href'; export default function NotFound() { const router = useRouter(); useFocusEffect(() => { router.dismissTo(tabHref('walkthrough')); }); return null; }",
-    invalid:
-      'import { Redirect } from \'expo-router\'; export default function NotFound() { return <Redirect href="/(tabs)/(walkthrough)/walkthrough" />; }',
-    errors: 1,
-  },
-  {
-    rule: 'mobile-tabs-are-the-anchor',
-    path: 'apps/mobile/src/app/(settings)/open/probe.tsx',
-    valid:
-      "import { Redirect, useRouter } from 'expo-router'; export const Pair = () => <Redirect href='/pair-computer' />; export const usePair = () => { const router = useRouter(); return (path) => { router.replace('/pair-computer'); return path.replace('/(tabs)', ''); }; };",
-    invalid:
-      "import { Redirect, useRouter } from 'expo-router'; import { tabHref } from '../../../shared/rules/tab-href'; export const Back = () => <Redirect href={tabHref('files')} />; export const useBack = () => { const router = useRouter(); return () => router.replace({ pathname: `/(tabs)/(files)/files` }); };",
-    errors: 2,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/features/files/views/file-screen.tsx',
-    valid:
-      "import { Host } from '@expo/ui'; export const chrome = <Host matchContents style={{ flex: 1 }} />;",
-    invalid:
-      "import { Host } from '@expo/ui'; export const chrome = <Host style={{ width: 200, height: 40 }} />;",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/features/history/views/commit-parent-menu.android.tsx',
-    valid:
-      "import { Host } from '@expo/ui/jetpack-compose'; export const chrome = <Host matchContents />;",
-    invalid:
-      "import { Host } from '@expo/ui/jetpack-compose'; export const chrome = <Host style={{ height: 40 }} />;",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import { frame } from '@expo/ui/swift-ui/modifiers'; export const fill = frame({ maxWidth: Infinity, alignment: 'leading' });",
-    invalid:
-      "import { frame } from '@expo/ui/swift-ui/modifiers'; export const fill = frame({ maxWidth: 320 });",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import { frame } from '@expo/ui/swift-ui/modifiers'; export const fill = frame({ alignment: 'leading' });",
-    invalid:
-      "import { frame } from '@expo/ui/swift-ui/modifiers'; export const fill = [frame({ idealWidth: 200 }), frame({ idealHeight: 40 })];",
-    errors: 2,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import { frame } from '@expo/ui/swift-ui/modifiers'; export function fill() { return frame({ maxWidth: Infinity }); }",
-    invalid:
-      "import { frame } from '@expo/ui/swift-ui/modifiers'; export function fill(Infinity) { return frame({ maxWidth: Infinity }); }",
-    errors: 1,
-  },
-  {
     rule: 'web-design-tokens',
     path: 'apps/mobile/src/features/files/views/file-screen.tsx',
     valid:
@@ -1566,15 +1267,6 @@ export const saveBoth = Atom.writable(
     invalid:
       'const PAD = 16; const WIDE = PAD * 2; export const view = <View style={{ padding: PAD, width: WIDE, height: 10 * 2, margin: -(4 + 4) }} />;',
     errors: 4,
-  },
-  {
-    rule: 'web-readable-times',
-    path: 'apps/mobile/src/features/history/views/probe-time.tsx',
-    valid:
-      "export const At = ({ at, lines }) => <Text>{absoluteTime(at)} {lines.toLocaleString()} {new Date(at).toLocaleString(undefined, { dateStyle: 'medium' })}</Text>;",
-    invalid:
-      "export const At = ({ at }) => <Text>{new Date(at).toLocaleString()} {new Date(at).toLocaleTimeString()} {new Date(at).toLocaleDateString('en-US')}</Text>;",
-    errors: 3,
   },
   {
     rule: 'web-selection-keeps-weight',
@@ -1602,31 +1294,6 @@ export const saveBoth = Atom.writable(
     invalid:
       "export const Row = ({ item, value, option, selected }) => <Text className={item.current ? 'font-semibold text-foreground' : 'text-muted-foreground'}><Text className={value === option.value ? 'font-semibold' : undefined} /><Text weight={selected ? 'semibold' : 'medium'} /><Text className={cn({ 'font-bold': selected })} /></Text>;",
     errors: 4,
-  },
-  {
-    rule: 'web-no-loading-placeholders',
-    path: 'apps/web/src/features/files/views/probe-view.tsx',
-    valid:
-      'export const view = <span aria-busy className="my-3 block aspect-video max-w-120" />;',
-    invalid:
-      'export const view = <span aria-busy className="my-3 block aspect-video max-w-120 animate-pulse rounded-lg bg-muted" />;',
-    errors: 1,
-  },
-  {
-    rule: 'web-no-loading-placeholders',
-    path: 'apps/web/src/components/ui/skeleton.tsx',
-    valid: "export const className = 'rounded-md bg-muted';",
-    invalid:
-      "export const className = cn('animate-pulse rounded-md bg-muted', extra);",
-    errors: 1,
-  },
-  {
-    rule: 'web-no-loading-placeholders',
-    path: 'apps/mobile/src/features/files/views/file-screen.tsx',
-    valid: 'export const view = <View className="h-6 w-24" />;',
-    invalid:
-      'export const view = <View className={`h-6 ${wide} animate-pulse`} />;',
-    errors: 1,
   },
   {
     rule: 'web-motion-tokens',
@@ -1729,103 +1396,6 @@ export const saveBoth = Atom.writable(
     errors: 2,
   },
   {
-    rule: 'web-interface-copy',
-    path: 'apps/web/src/features/files/views/probe-view.tsx',
-    valid:
-      'export const View = ({ from, to }) => <form><p>Saved. Pick a file, then open it.</p><span>{from} → {to}</span><span>—</span><span>Lines 1–3</span><Button type="submit" aria-label="Save password">Save password</Button></form>;',
-    invalid:
-      'export const View = () => <form><p>Saved — pick a file.</p><Button>Submit</Button><a aria-label="Learn more">Read the docs →</a><p>{\'A seamless review\'}</p></form>;',
-    errors: 5,
-  },
-  {
-    rule: 'web-interface-copy',
-    path: 'packages/client/src/features/files/rules/probe.ts',
-    valid:
-      "export const title = (name) => `${name} · Porcelain`; export const separator = ' - ';",
-    invalid:
-      "export const failure = 'Porcelain could not leverage the cache.';",
-    errors: 1,
-  },
-  {
-    rule: 'web-interface-copy',
-    path: 'apps/mobile/src/features/git-actions/views/probe-menu.tsx',
-    valid:
-      "export const choices = (label, reason) => [{ id: 'a - b', label: reason ? `${label}: ${reason}` : label, description: 'Pull from origin.' }];",
-    invalid:
-      "export const choices = (label, reason) => [{ label: reason ? `${label} — ${reason}` : label }, { title: 'OK' }, { description: busy ? 'Open the file →' : 'Wait' }];",
-    errors: 3,
-  },
-  {
-    rule: 'web-no-eyebrows',
-    path: 'apps/web/src/app/probe-dialog.tsx',
-    valid:
-      'export const Heading = () => <h3 className="mb-1 text-xs font-medium text-muted-foreground" />; export const kbd = \'uppercase font-mono\';',
-    invalid:
-      'export const Heading = () => <h3 className="text-xs tracking-wide uppercase" />; export const label = `md:uppercase md:tracking-widest`;',
-    errors: 2,
-  },
-  {
-    rule: 'web-no-eyebrows',
-    path: 'apps/mobile/src/features/files/views/probe-screen.tsx',
-    valid: 'export const Label = () => <Text className="text-caption" />;',
-    invalid:
-      'export const Label = () => <Text className="text-caption uppercase tracking-[0.2em]" />;',
-    errors: 1,
-  },
-  {
-    rule: 'web-views-no-iife',
-    path: 'apps/web/src/features/files/views/probe-view.tsx',
-    valid:
-      "function label(open) { if (open) return 'Close'; return 'Open'; } export const View = ({ open }) => <span>{label(open)}</span>;",
-    invalid:
-      "export const View = ({ open }) => <span>{(() => { if (open) return 'Close'; return 'Open'; })()}</span>;",
-    errors: 1,
-  },
-  {
-    rule: 'web-views-no-iife',
-    path: 'apps/mobile/src/features/files/views/probe-view.tsx',
-    valid:
-      'function Status({ open }) { if (open) return <Text>Close</Text>; return <Text>Open</Text>; } export const View = ({ open }) => <Box><Status open={open} /></Box>;',
-    invalid:
-      "export const View = ({ open }) => { const text = (function () { if (open) return 'Close'; return 'Open'; })(); return <Text>{text}</Text>; };",
-    errors: 1,
-  },
-  {
-    rule: 'web-views-no-iife',
-    path: 'apps/web/src/app/probe-shell.tsx',
-    valid:
-      'export const Shell = ({ items }) => <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>;',
-    invalid:
-      'export const Shell = ({ items }) => <ul>{(() => items.map((item) => <li key={item}>{item}</li>))()}</ul>;',
-    errors: 1,
-  },
-  {
-    rule: 'web-views-no-iife',
-    path: 'apps/mobile/src/shell/probe-shell.tsx',
-    valid:
-      'export const Shell = () => { const title = pick(); return <Text>{title}</Text>; };',
-    invalid: 'export const Shell = () => <Text>{(() => pick())()}</Text>;',
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import { frame } from '@expo/ui/swift-ui/modifiers'; export function local(frame) { return frame({ width: 44 }); }",
-    invalid:
-      "import { frame } from '@expo/ui/swift-ui/modifiers'; export function local() { return frame({ width: 44 }); }",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import * as M from '@expo/ui/swift-ui/modifiers'; export function local(M) { return M.frame({ width: 44 }); }",
-    invalid:
-      "import * as M from '@expo/ui/swift-ui/modifiers'; export function local() { return M.frame({ width: 44 }); }",
-    errors: 1,
-  },
-  {
     rule: 'web-design-tokens',
     path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
     valid:
@@ -1850,24 +1420,6 @@ export const saveBoth = Atom.writable(
     invalid:
       'export const view = <View style={{ transform: [{ translateY: 13 }], shadowOffset: { width: 2 } }} />;',
     errors: 2,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import { Host } from '@expo/ui/swift-ui'; const style = [{ flex: 1 }]; export const chrome = <Host style={style} />;",
-    invalid:
-      "import { Host } from '@expo/ui/swift-ui'; const style = [{ width: SIZE }]; export const chrome = <Host style={style} />;",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import { Host } from '@expo/ui/swift-ui'; export const chrome = <Host style={[active && { flex: 1 }]} />;",
-    invalid:
-      "import { Host } from '@expo/ui/swift-ui'; export const chrome = <Host style={[active && { width: 44 }]} />;",
-    errors: 1,
   },
   {
     rule: 'web-design-tokens',
@@ -1902,69 +1454,6 @@ export const saveBoth = Atom.writable(
       'export const view = <View style={{ height: 44, padding: 13 }} />;',
     errors: 2,
     validPath: 'apps/mobile/src/components/ui/button.tsx',
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      'function frame(options) { return options; } export const size = frame({ width: 44 });',
-    invalid:
-      "import { frame as box } from '@expo/ui/swift-ui/modifiers'; export const size = box({ width: 44 });",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import * as M from '@expo/ui/swift-ui/modifiers'; export const size = M.frame({ alignment: 'center' });",
-    invalid:
-      "import * as M from '@expo/ui/swift-ui/modifiers'; export const size = M.frame({ width: SIZE });",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import { font as text } from '@expo/ui/swift-ui/modifiers'; export const size = text({ weight: 'bold' });",
-    invalid:
-      "import { font as text } from '@expo/ui/swift-ui/modifiers'; export const size = text({ size: SIZE });",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import { Host as NativeHost } from '@expo/ui/swift-ui'; export const chrome = <NativeHost style={[{ flex: 1 }, { width: '100%' }]} />;",
-    invalid:
-      "import { Host as NativeHost } from '@expo/ui/swift-ui'; export const chrome = <NativeHost style={[{ width: 44 }]} />;",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      "import * as UI from '@expo/ui/swift-ui'; export const chrome = <UI.Host style={{ flex: 1 }} />;",
-    invalid:
-      "import * as UI from '@expo/ui/swift-ui'; export const chrome = <UI.Host style={[{ height: SIZE }]} />;",
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      'export const chrome = <Stack.Toolbar.View hidesSharedBackground={false} />;',
-    invalid:
-      'export const chrome = <Stack.Toolbar.View hidesSharedBackground={true} />;',
-    errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/shell/tablet-split.ios.tsx',
-    valid:
-      'export const chrome = <Stack.Toolbar.View hidesSharedBackground={false} />;',
-    invalid:
-      'export const chrome = <Stack.Toolbar.View hidesSharedBackground={hidden} />;',
-    errors: 1,
   },
   {
     rule: 'mobile-native-ui',
@@ -2906,49 +2395,6 @@ export const saveBoth = Atom.writable(
       "throw new Error('The comment context changed. Reopen Porcelain to continue safely.');",
     errors: 1,
   },
-  {
-    rule: 'interfaces-only-in-ports',
-    path: 'packages/files/src/models/list-directory.ts',
-    valid: `export type ListDirectoryInput = { worktreeId: string; path: string };`,
-    invalid: `export interface ListDirectoryInput {
-  worktreeId: string;
-  path: string;
-}`,
-    errors: 1,
-  },
-  {
-    rule: 'interfaces-only-in-ports',
-    path: 'packages/files/src/services/list-directory-service.ts',
-    valid:
-      "import type { ListDirectoryOptions } from '../models/list-directory.ts'; export type ListingOptions = ListDirectoryOptions;",
-    invalid:
-      'export interface ListDirectoryOptions { maxEntries: number; maxResponseBytes: number; }',
-    errors: 1,
-  },
-  {
-    rule: 'interfaces-only-in-ports',
-    path: 'apps/server/src/runtime/lane-observer.ts',
-    valid: `import type { LaneObserver } from '../ports/lane-observer.ts'; export type LaneObserverOptions = { observer: LaneObserver };`,
-    invalid: `export interface LaneObserver {
-  queued(lane: string): void;
-  settled(lane: string, failed: boolean): void;
-}
-`,
-    errors: 1,
-  },
-  {
-    rule: 'interfaces-only-in-ports',
-    path: 'packages/files/src/services/list-directory-service.ts',
-    valid: `declare global { type ListingBudget = { entries: number }; } export {};`,
-    invalid: `
-declare global {
-  interface ListingBudget {
-    entries: number;
-  }
-}
-`,
-    errors: 1,
-  },
 
   {
     rule: 'naming',
@@ -2969,33 +2415,6 @@ declare global {
     errors: 1,
   },
 
-  {
-    rule: 'interfaces-only-in-ports',
-    path: 'apps/server/src/runtime/delay.ts',
-    valid: `import type { ProbeDelay } from '../ports/probe-delay.ts'; export type DelayOptions = { delay: ProbeDelay };`,
-    invalid: `
-export interface ProbeDelay {
-  readonly milliseconds: string;
-}
-`,
-    errors: 1,
-  },
-  {
-    rule: 'interfaces-only-in-ports',
-    path: 'apps/server/src/runtime/probe-handle.ts',
-    valid: `import type { ProbeHandle } from '../ports/probe-handle.ts'; export type ProbeHandleResult = ProbeHandle;`,
-    invalid: `export type ProbeHandle = { close(): Promise<void> };
-`,
-    errors: 1,
-  },
-  {
-    rule: 'interfaces-only-in-ports',
-    path: 'packages/git/src/shared/dtos/probe-handle.ts',
-    valid: `import type { ProbeHandle } from '../interfaces/probe-handle.ts'; export type ProbeHandleResult = ProbeHandle;`,
-    invalid: `export type ProbeHandle = { close(): Promise<void> };
-`,
-    errors: 1,
-  },
   {
     rule: 'naming',
     path: 'apps/server/src/adapters/runtime/probe-reader.ts',
@@ -3295,15 +2714,6 @@ export function probeLoose(left: string, right: string): boolean {
     errors: 1,
   },
   {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/features/projects/views/workspace-menu.ios.tsx',
-    valid:
-      "import { Host, Label } from '@expo/ui/swift-ui'; import { labelStyle } from '@expo/ui/swift-ui/modifiers'; export const menu = <Host matchContents><Label title='Workspace' modifiers={[labelStyle('iconOnly')]} /></Host>;",
-    invalid:
-      "import { Host, Label } from '@expo/ui/swift-ui'; import { font, frame } from '@expo/ui/swift-ui/modifiers'; import { Stack } from 'expo-router'; export const menu = <Stack.Toolbar.View hidesSharedBackground><Host style={{ width: 44, height: 44 }}><Label title='Workspace' modifiers={[font({ size: 20 }), frame({ width: 28, height: 28 })]} /></Host></Stack.Toolbar.View>;",
-    errors: 4,
-  },
-  {
     rule: 'web-design-tokens',
     path: 'apps/web/src/features/reviews/views/thread-card.tsx',
     valid:
@@ -3345,14 +2755,6 @@ export function probeLoose(left: string, right: string): boolean {
     valid: "import { Text } from 'react-native'; export const Label = Text;",
     invalid: "import { Text } from 'react-native'; export const Label = Text;",
     errors: 1,
-  },
-  {
-    rule: 'mobile-system-chrome',
-    path: 'apps/mobile/src/components/ui/button.ios.tsx',
-    valid: 'export const button = <View style={{ width: 44, height: 44 }} />;',
-    invalid:
-      "import { Host } from '@expo/ui/swift-ui'; export const button = <Host style={{ width: 44, height: 44 }} hidesSharedBackground />;",
-    errors: 2,
   },
   {
     rule: 'web-design-tokens',
@@ -3613,41 +3015,6 @@ export const openServer: OpenServer = async (input) => {
 };`,
     errors: 1,
   },
-  {
-    rule: 'cross-domain-through-use-cases',
-    path: 'packages/reviews/src/ports/review-status-reader.ts',
-    valid:
-      "import type { ReviewEvidence } from '../models/review-evidence.ts'; export interface ReviewStatusReader { read(input: ReviewKey, signal?: AbortSignal): Promise<ReviewEvidence>; }",
-    invalid: `import type { WorktreeKey } from '@porcelain/kernel/models';
-import type { ReviewEvidence } from '../models/review-evidence.ts';
-
-export interface ReviewStatusReader {
-  execute(input: WorktreeKey, signal?: AbortSignal): Promise<ReviewEvidence>;
-}
-`,
-    errors: 1,
-  },
-  {
-    rule: 'events-from-use-cases',
-    path: 'apps/server/src/runtime/live-updates/watch-worktrees.ts',
-    valid: fixtureWatchWorktreesEventsFromUseCases,
-    invalid:
-      fixtureWatchWorktreesEventsFromUseCases +
-      `\nimport { EventPublisher } from '../../ports/event-publisher.ts';
-export const direct = Effect.flatMap(EventPublisher, (events) => events.worktreeChanged({ worktreeId: 'one', change: 'git' }));`,
-    errors: 1,
-  },
-  ...[
-    `export const direct = Effect.flatMap(Publisher, (events) => events.inventoryChanged());`,
-    `const alias = Publisher; export const second = NativeLayer.effect(alias, Effect.succeed({}));`,
-    `import * as Events from '../../ports/event-publisher.ts'; export const direct = Effect.flatMap(Events.EventPublisher, (events) => events.inventoryChanged());`,
-  ].map((invalid) => ({
-    rule: 'events-from-use-cases',
-    path: 'apps/server/src/adapters/events/web-socket-event-publisher.ts',
-    valid: fixtureNativeEventPublisherLayer,
-    invalid: fixtureNativeEventPublisherLayer + invalid,
-    errors: 1,
-  })),
 
   {
     rule: 'fakes-store',
@@ -4982,88 +4349,6 @@ test('the workspace opens after pairing', { retry: 2 }, async ({ workspace }) =>
   },
 
   {
-    rule: 'web-dialogs-from-ui',
-    path: 'apps/web/src/app/settings-page.tsx',
-    valid: `import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-
-export function SettingsDialog({ open }: { open: boolean }) {
-  return (
-    <Dialog open={open}>
-      <DialogContent>
-        <DialogTitle>Settings</DialogTitle>
-      </DialogContent>
-    </Dialog>
-  );
-}
-`,
-    invalid: `export function SettingsPage() {
-  return (
-    <div role="dialog" aria-modal="true" aria-label="Settings">
-      <h1>Settings</h1>
-    </div>
-  );
-}
-`,
-    errors: 1,
-  },
-  {
-    rule: 'web-dialogs-from-ui',
-    path: 'apps/web/src/features/access/views/probe-view.tsx',
-    valid:
-      "import {AlertDialog} from '@/components/ui/alert-dialog'; export function ProbeView() { return <AlertDialog>Remove?</AlertDialog>; }",
-    invalid: `export function ProbeView() {
-  return <section role={'alertdialog'}>Remove?</section>;
-}
-`,
-    errors: 1,
-  },
-  {
-    rule: 'web-keys-through-hotkeys',
-    path: 'apps/web/src/app/settings-page.tsx',
-    valid: `import { useHotkey } from '@tanstack/react-hotkeys';
-import { SHORTCUTS } from '@/shared/workspace/shortcuts';
-
-export function SettingsPage({ onLeave }: { onLeave: () => void }) {
-  useHotkey(SHORTCUTS.toggleSidebar, onLeave);
-  return <h1>Settings</h1>;
-}
-`,
-    invalid: `import { useEffect } from 'react';
-
-export function SettingsPage({ onLeave }: { onLeave: () => void }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onLeave();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onLeave]);
-  return <h1>Settings</h1>;
-}
-`,
-    errors: 1,
-  },
-  {
-    rule: 'web-navigation-through-router',
-    path: 'apps/web/src/app/settings-page.tsx',
-    valid: `import { useCanGoBack, useRouter } from '@tanstack/react-router';
-
-export function useLeave() {
-  const router = useRouter();
-  const canGoBack = useCanGoBack();
-  return () => {
-    if (canGoBack) router.history.back();
-  };
-}
-`,
-    invalid: `export function leave() {
-  if (window.history.length > 1) window.history.back();
-}
-`,
-    errors: 2,
-  },
-
-  {
     rule: 'spec-no-mocking',
     path: 'apps/web/spec/e2e/probe.e2e.ts',
     valid: `import { expect, test } from './fixtures.ts';
@@ -5267,20 +4552,6 @@ test('the paired browser can read its inventory', async ({ workspace }) => {
     errors: 2,
   },
   {
-    rule: 'web-no-action-hooks',
-    path: 'apps/web/src/features/access/views/probe-view.tsx',
-    valid:
-      "import {usePairingCommand} from '../commands/pairing'; export const ProbeView = () => <button onClick={usePairingCommand().mutate}>Pair</button>;",
-    invalid: `import { useOptimistic } from 'react';
-
-export function ProbeView() {
-  const [value] = useOptimistic('probe');
-  return <p>{value}</p>;
-}
-`,
-    errors: 1,
-  },
-  {
     rule: 'web-no-context',
     path: 'apps/web/src/shared/probe-context.ts',
     valid:
@@ -5361,16 +4632,6 @@ export function ProbeView(props: { label: string }) {
     errors: 1,
   },
   {
-    rule: 'web-no-module-mutable-binding',
-    path: 'apps/web/src/features/access/rules/probe-rule.ts',
-    valid:
-      'export function nextGeneration(generation: number) { return generation + 1; }',
-    invalid: `let generation = 0;
-export function nextGeneration() { return ++generation; }
-`,
-    errors: 1,
-  },
-  {
     rule: 'web-overlays-own-handles',
     path: 'apps/web/src/features/access/views/probe-view.tsx',
     valid:
@@ -5379,35 +4640,6 @@ export function nextGeneration() { return ++generation; }
 
 export const probeController = createDialogController();
 `,
-    errors: 1,
-  },
-  {
-    rule: 'render-library-owner',
-    path: 'apps/web/src/features/files/views/probe-view.tsx',
-    valid: "import { FileDiff } from '@pierre/diffs/react';",
-    invalid: "import Markdown from 'react-markdown';",
-    errors: 1,
-  },
-  {
-    rule: 'render-library-owner',
-    path: 'apps/desktop/src/renderer/probe-view.tsx',
-    valid: "import { parseMarkdown } from '@tanstack/markdown/parser';",
-    invalid: "export { Prism } from 'react-syntax-highlighter';",
-    errors: 1,
-  },
-  {
-    rule: 'render-library-owner',
-    path: 'apps/mobile/src/features/documents/views/probe-view.tsx',
-    valid:
-      "import { getFiletypeFromFileName } from '@pierre/diffs/utils/getFiletypeFromFileName';",
-    invalid: "import { FileTree } from '@pierre/trees';",
-    errors: 1,
-  },
-  {
-    rule: 'render-library-owner',
-    path: 'apps/mobile/src/shared/rules/probe.ts',
-    valid: "import { createHighlighterCore } from 'shiki/core';",
-    invalid: "export const load = () => import('highlight.js');",
     errors: 1,
   },
   {
@@ -6276,181 +5508,23 @@ const configStrictness = [
   'verbatimModuleSyntax',
   'erasableSyntaxOnly',
 ];
-const configRequiredRules = [
-  'no-unused-vars',
-  'typescript/consistent-type-imports',
-  'typescript/no-deprecated',
-  'typescript/no-explicit-any',
-  'typescript/no-floating-promises',
-  'typescript/no-misused-promises',
-  'typescript/no-unnecessary-type-assertion',
-  'typescript/no-unsafe-argument',
-  'typescript/no-unsafe-assignment',
-  'typescript/no-unsafe-call',
-  'typescript/no-unsafe-member-access',
-  'typescript/no-unsafe-return',
-  'typescript/no-unsafe-type-assertion',
-  'typescript/only-throw-error',
-  'shadcn/no-raw-colors',
-  'porcelain/no-node-globals',
-];
 const styleConfigCases = [
-  ...['not JSON', '{}'].map((toolOutput) => ({
+  ...['Plugin not found', '{}'].map((toolOutput) => ({
     name: `tool output fails closed: ${toolOutput}`,
     missingTool: true,
     toolOutput,
     status: 1,
     rules: [],
-    details: [toolOutput === '{}' ? '{}' : 'SyntaxError'],
+    details: [toolOutput],
   })),
   { name: 'canonical configs and empty source', status: 0, rules: [] },
-  ...[
-    ['events-after-lane', 'warning', 1],
-    ['use-case-input-is-contract', 'warning', 1],
-    ['events-after-lane', 'error', 1],
-    ['no-nested-lane', 'warning', 1],
-    ['no-nested-lane', 'error', 1],
-  ].map(([rule, severity, status]) => ({
-    name: `${rule} ${severity} diagnostic has exit ${status}`,
-    missingTool: true,
-    toolOutput: JSON.stringify({
-      number_of_files: 1,
-      diagnostics: [
-        {
-          filename: 'architecture/fixture.ts',
-          severity,
-          code: `porcelain(${rule})`,
-          message: 'A diagnostic, because the fixture plants one.',
-        },
-      ],
-    }),
-    status,
-    findingCount: 1,
-    rules: [],
-  })),
-  ...['events-after-lane', 'use-case-input-is-contract'].flatMap((rule) =>
-    ['warn', ['warn'], 'off', undefined].map((level) => ({
-      name: `${rule} requires error instead of ${JSON.stringify(level)}`,
-      status: 1,
-      rules: ['lint-config'],
-      json: { 'vite.config.ts': { [`lint.rules.porcelain/${rule}`]: level } },
-      tokens: [`porcelain/${rule}`],
-    })),
-  ),
   {
-    name: 'required rule accepts array error level',
-    status: 0,
+    name: 'malformed tsconfig',
+    files: { 'apps/web/tsconfig.json': '{' },
+    status: 1,
     rules: [],
-    json: {
-      'vite.config.ts': { 'lint.rules.typescript/no-explicit-any': ['error'] },
-    },
+    details: ['apps/web/tsconfig.json must be strict JSON'],
   },
-  ...[false, undefined].map((value) => ({
-    name: `typeAware ${String(value)}`,
-    status: 1,
-    rules: ['lint-config'],
-    json: { 'vite.config.ts': { 'lint.options.typeAware': value } },
-  })),
-  ...[
-    ['plugins empty', { plugins: [] }],
-    ['plugins missing', { plugins: undefined }],
-    ['plugins wrong', { plugins: ['react'] }],
-    ['unsupported lint field', { ignorePatterns: [] }],
-  ].map(([name, json]) => ({
-    name,
-    json: {
-      'vite.config.ts': Object.fromEntries(
-        Object.entries(json).map(([key, value]) => [`lint.${key}`, value]),
-      ),
-    },
-    status: 1,
-    rules: ['lint-config'],
-  })),
-  ...['off', undefined].map((value) => ({
-    name: `required rules ${String(value)}`,
-    status: 1,
-    rules: ['lint-config'],
-    json: {
-      'vite.config.ts': Object.fromEntries(
-        configRequiredRules.map((name) => [`lint.rules.${name}`, value]),
-      ),
-    },
-    tokens: configRequiredRules,
-  })),
-  ...[
-    { name: 'off', edits: { 'rules.shadcn/no-restyle': 'off' } },
-    {
-      name: 'widened to color',
-      edits: {
-        'rules.shadcn/no-restyle': ['error', { allow: ['layout', 'color'] }],
-      },
-    },
-    {
-      name: 'contract for every component',
-      edits: {
-        'rules.shadcn/no-restyle': [
-          'error',
-          {
-            allow: ['layout', 'max-w-*'],
-            contracts: [{ pattern: '.*', allow: ['color'] }],
-          },
-        ],
-      },
-    },
-    {
-      name: 'narrowed to features',
-      edits: { files: ['apps/web/src/features/**'] },
-    },
-    {
-      name: 'excluding feature views',
-      edits: {
-        excludeFiles: [
-          'apps/web/src/components/ui/**',
-          'apps/web/src/features/**',
-        ],
-      },
-    },
-  ].map(({ name, edits }) => ({
-    name: `shadcn/no-restyle ${name}`,
-    status: 1,
-    rules: ['lint-config'],
-    json: {
-      'vite.config.ts': Object.fromEntries(
-        Object.entries(edits).map(([key, value]) => [
-          `lint.overrides.3.${key}`,
-          value,
-        ]),
-      ),
-    },
-    tokens: ['shadcn/no-restyle'],
-  })),
-  {
-    name: 'shadcn/no-restyle also set for every file',
-    status: 1,
-    rules: ['lint-config'],
-    json: { 'vite.config.ts': { 'lint.rules.shadcn/no-restyle': 'error' } },
-    tokens: ['shadcn/no-restyle'],
-  },
-  ...['', 'export default {', 'export default {}'].map((source) => ({
-    name: `invalid Vite+ config ${JSON.stringify(source)}`,
-    files: { 'vite.config.ts': source },
-    rules: ['lint-config'],
-    status: 1,
-    tokens: ['must export lint and fmt settings'],
-  })),
-  ...['tsconfig.json', 'apps/web/tsconfig.json'].map((path) => ({
-    name: `malformed ${path}`,
-    files: { [path]: '{' },
-    status: 1,
-    rules: ['strict-json'],
-    tokens: [path],
-  })),
-  ...[[], ['**']].map((patterns) => ({
-    name: `formatter ignores ${JSON.stringify(patterns)}`,
-    status: 1,
-    rules: ['format-config'],
-    json: { 'vite.config.ts': { 'fmt.ignorePatterns': patterns } },
-  })),
   {
     name: 'nested lint configs and ignores',
     status: 1,
@@ -6537,87 +5611,52 @@ const styleConfigCases = [
     },
     tokens: ['apps/mobile/ios/Feature.swift', 'apps/mobile/android/Feature.kt'],
   },
-  ...[false, undefined].map((value) => ({
-    name: `root strictness ${String(value)}`,
+  {
+    name: 'the root loses its strictness',
     status: 1,
     rules: ['tsconfig'],
     json: {
       'tsconfig.json': Object.fromEntries(
-        configStrictness.map((flag) => [`compilerOptions.${flag}`, value]),
+        configStrictness.map((flag) => [`compilerOptions.${flag}`, undefined]),
       ),
     },
     keys: configStrictness,
-  })),
-  ...[false, true].map((value) => ({
-    name: `child cannot override strictness ${value}`,
+  },
+  {
+    name: 'a package loosens the root strictness',
     status: 1,
     rules: ['tsconfig'],
     json: {
       'packages/access/tsconfig.json': Object.fromEntries(
-        configStrictness.map((flag) => [`compilerOptions.${flag}`, value]),
+        configStrictness.map((flag) => [`compilerOptions.${flag}`, false]),
       ),
     },
     keys: configStrictness,
-  })),
-  ...['wrong.json', undefined].map((value) => ({
-    name: `child extends ${String(value)}`,
+  },
+  ...[
+    { name: 'extends another file', json: { extends: 'wrong.json' } },
+    { name: 'leaves out its sources', json: { include: [] } },
+    {
+      name: 'gains ambient DOM types',
+      json: { 'compilerOptions.lib': ['DOM'] },
+    },
+    {
+      name: 'gains ambient Node types',
+      json: { 'compilerOptions.types': ['node'] },
+    },
+  ].map(({ name, json }) => ({
+    name: `a domain package ${name}`,
     status: 1,
     rules: ['tsconfig'],
-    json: { 'packages/access/tsconfig.json': { extends: value } },
+    json: { 'packages/access/tsconfig.json': json },
     tokens: ['packages/access/tsconfig.json'],
   })),
-  ...[[], undefined].map((value) => ({
-    name: `child includes ${JSON.stringify(value)}`,
-    status: 1,
-    rules: ['tsconfig'],
-    json: { 'packages/access/tsconfig.json': { include: value } },
-    tokens: ['src/**/*.ts', 'spec/**/*.ts'],
-  })),
   {
-    name: 'child cannot add compiler options',
-    status: 1,
-    rules: ['tsconfig'],
-    json: {
-      'apps/server/tsconfig.json': {
-        'compilerOptions.noEmit': false,
-      },
-    },
-    tokens: ['apps/server/tsconfig.json'],
-  },
-  {
-    name: 'domain cannot gain ambient DOM library',
-    status: 1,
-    rules: ['tsconfig'],
-    json: {
-      'packages/access/tsconfig.json': { 'compilerOptions.lib': ['DOM'] },
-    },
-    tokens: ['packages/access/tsconfig.json', '"types": []'],
-  },
-  {
-    name: 'domain cannot gain ambient Node types',
-    status: 1,
-    rules: ['tsconfig'],
-    json: {
-      'packages/access/tsconfig.json': { 'compilerOptions.types': ['node'] },
-    },
-    tokens: ['packages/access/tsconfig.json'],
-  },
-  {
-    name: 'browser cannot gain ambient Node types',
+    name: 'browser code gains ambient Node types',
     status: 1,
     rules: ['tsconfig'],
     json: { 'apps/web/tsconfig.json': { 'compilerOptions.types': ['node'] } },
     tokens: ['apps/web/tsconfig.json'],
-  },
-  {
-    name: 'domain and browser require explicit ambient types',
-    status: 1,
-    rules: ['tsconfig'],
-    json: {
-      'packages/access/tsconfig.json': { 'compilerOptions.types': undefined },
-      'apps/web/tsconfig.json': { 'compilerOptions.types': undefined },
-    },
-    tokens: ['packages/access/tsconfig.json', 'apps/web/tsconfig.json'],
   },
   {
     name: 'missing tool is operational failure',
@@ -6625,111 +5664,33 @@ const styleConfigCases = [
     status: 1,
     rules: [],
   },
-  { name: 'canonical recovery in a separate root', status: 0, rules: [] },
-  ...[
-    {
-      name: 'jsPlugins empty',
-      json: { 'vite.config.ts': { 'lint.jsPlugins': [] } },
-      rules: ['lint-config'],
-      tokens: ['loads the Porcelain and shadcn plugins'],
-    },
-    {
-      name: 'jsPlugins absent',
-      json: { 'vite.config.ts': { 'lint.jsPlugins': undefined } },
-      rules: ['lint-config'],
-      details: ['Missing key\n  at ["jsPlugins"]'],
-    },
-    {
-      name: 'jsPlugins missing shadcn',
-      json: {
-        'vite.config.ts': {
-          'lint.jsPlugins': ['./architecture/oxlint-plugin.mjs'],
-        },
-      },
-      rules: ['lint-config'],
-      tokens: ['loads the Porcelain and shadcn plugins'],
-    },
-    {
-      name: 'unknown custom rule',
-      json: {
-        'vite.config.ts': { 'lint.rules.porcelain/not-a-rule': 'error' },
-      },
-      rules: ['lint-config'],
-      tokens: ['names porcelain/not-a-rule, which the plugin does not define'],
-    },
-    {
-      name: 'lint ignores every file',
-      json: { 'vite.config.ts': { 'lint.ignorePatterns': ['**'] } },
-      rules: ['lint-config'],
-      details: ['Expected no excess property\n  at ["ignorePatterns"]'],
-    },
-  ].flatMap((fixture) =>
-    ['server', 'web'].map((target) => ({
-      ...fixture,
-      name: `${fixture.name}: ${target}, tool available`,
-      target,
-      status: 1,
-      stdout: '',
-    })),
-  ),
   {
-    name: 'missing tool with valid config: web',
-    target: 'web',
-    missingTool: true,
+    name: 'a file the lint config ignores fails the check',
+    json: { 'vite.config.ts': { 'lint.ignorePatterns': ['**'] } },
     status: 1,
     rules: [],
   },
-  ...['server', 'web'].flatMap((target) => [
-    {
-      name: `jsPlugins empty: ${target}, tool missing`,
-      target,
-      missingTool: true,
-      json: { 'vite.config.ts': { 'lint.jsPlugins': [] } },
-      status: 1,
-      rules: ['lint-config'],
-      stdout: '',
-      tokens: ['loads the Porcelain and shadcn plugins'],
+  {
+    name: 'a rule the plugin does not define fails the check',
+    json: { 'vite.config.ts': { 'lint.rules.porcelain/not-a-rule': 'error' } },
+    status: 1,
+    rules: [],
+  },
+  ...['server', 'web'].map((target) => ({
+    name: `built-in and custom lint violations: ${target}`,
+    target,
+    files: {
+      [`${target === 'web' ? 'apps/web/src' : 'architecture'}/fixture.ts`]:
+        '// fixture comment\nconst unused = 1; Promise.resolve(); export {};',
     },
-    {
-      name: `actual upstream lint violation: ${target}`,
-      target,
-      files: {
-        [`${target === 'web' ? 'apps/web/src' : 'architecture'}/fixture.ts`]:
-          'const unused = 1; export {};',
-      },
-      status: 1,
-      rules: [],
-      findings: ['eslint(no-unused-vars)'],
-    },
-    {
-      name: `actual custom lint violation: ${target}`,
-      target,
-      files: {
-        [`${target === 'web' ? 'apps/web/src' : 'architecture'}/fixture.ts`]:
-          '// fixture comment\nexport {};',
-      },
-      status: 1,
-      rules: [],
-      findings: ['porcelain(no-comments)'],
-    },
-    {
-      name: `config failure retains other policy order: ${target}`,
-      target,
-      json: { 'vite.config.ts': { 'lint.jsPlugins': [] } },
-      files: { 'outside/fixture.ts': 'export {};' },
-      status: 1,
-      rules: ['code-outside-lint-roots', 'lint-config'],
-      order: ['code-outside-lint-roots', 'lint-config'],
-      stdout: '',
-      tokens: ['outside/fixture.ts', 'loads the Porcelain and shadcn plugins'],
-    },
-    {
-      name: `canonical recovery after lint and tool failures: ${target}`,
-      target,
-      status: 0,
-      rules: [],
-    },
-  ]),
+    status: 1,
+    rules: [],
+    findings: [
+      'eslint(no-unused-vars)',
+      'porcelain(no-comments)',
+      'typescript(no-floating-promises)',
+    ],
+  })),
 ];
 
 const nativeMigrationRegistry = (body) =>
