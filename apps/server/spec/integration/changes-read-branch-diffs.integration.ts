@@ -29,6 +29,7 @@ test('branch diffs are the patches between the fork point and the tip, not the u
   const tip = await head(session);
   const renamed = await session.git(
     'diff',
+    '--full-index',
     '-M',
     fork,
     tip,
@@ -36,7 +37,14 @@ test('branch diffs are the patches between the fork point and the tip, not the u
     session.fixture.readme.path,
     'GUIDE.md',
   );
-  const added = await session.git('diff', fork, tip, '--', 'notes.md');
+  const added = await session.git(
+    'diff',
+    '--full-index',
+    fork,
+    tip,
+    '--',
+    'notes.md',
+  );
 
   const response = await session.send(
     diffs(session, {
@@ -75,6 +83,7 @@ test('branch diffs of a rename the listing reported apart are a deletion and an 
   const tip = await head(session);
   const deleted = await session.git(
     'diff',
+    '--full-index',
     '--no-renames',
     fork,
     tip,
@@ -83,6 +92,7 @@ test('branch diffs of a rename the listing reported apart are a deletion and an 
   );
   const added = await session.git(
     'diff',
+    '--full-index',
     '--no-renames',
     fork,
     tip,

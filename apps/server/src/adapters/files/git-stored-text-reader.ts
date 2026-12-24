@@ -1,28 +1,29 @@
-import type { FileReadInput, TextRead } from '@porcelain/files/models';
-import { HeadTextReader } from '@porcelain/files/ports';
-import { readBlobAtOid } from '@porcelain/git/inspection';
+import type { StoredTextInput, TextRead } from '@porcelain/files/models';
+import { StoredTextReader } from '@porcelain/files/ports';
+import { isGitObject, readBlob } from '@porcelain/git/inspection';
 import { Effect, Layer } from 'effect';
 import { readGitEffect } from '../../runtime/git-io.ts';
 import { captureGitPlatform } from '@porcelain/git/discovery';
 import type { OpenInspection } from '../changes/inspection-checkouts.ts';
 import { decodedText } from './filesystem-file-reader.ts';
 
-export const gitHeadTextReaderLayer = (open: OpenInspection) =>
+export const gitStoredTextReaderLayer = (open: OpenInspection) =>
   Layer.effect(
-    HeadTextReader,
+    StoredTextReader,
     Effect.gen(function* () {
       const provideGit = yield* captureGitPlatform();
       return {
-        readText: Effect.fn('GitHeadTextReader.readText')(
-          (input: FileReadInput) =>
+        isObject: isGitObject,
+        readText: Effect.fn('GitStoredTextReader.readText')(
+          ({ worktreeId, objectId, maxBytes }: StoredTextInput) =>
             readGitEffect(
-              input.worktreeId,
+              worktreeId,
               Effect.gen(function* () {
-                const { checkout, limits } = yield* open(input.worktreeId);
+                const { checkout, limits } = yield* open(worktreeId);
                 yield* checkout.verify();
-                const blob = yield* readBlobAtOid(
+                const blob = yield* readBlob(
                   checkout,
-                  { oid: 'HEAD', path: input.path, maxBytes: input.maxBytes },
+                  { oid: objectId, maxBytes },
                   limits,
                 );
                 if (blob.kind === 'too-large') return blob;
@@ -41,7 +42,7 @@ export const gitHeadTextReaderLayer = (open: OpenInspection) =>
                       kind: 'text',
                       text,
                       byteLength: blob.bytes.length,
-                      revision: 'HEAD',
+                      revision: objectId,
                     } satisfies TextRead);
               }).pipe(provideGit),
             ).pipe(Effect.orDie),

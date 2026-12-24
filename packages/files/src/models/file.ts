@@ -36,7 +36,24 @@ export type TextRead =
 export type ReadTextFileInput = {
   worktreeId: string;
   path: string;
-  at?: 'head' | 'worktree' | undefined;
+};
+
+export type StoredTextInput = {
+  worktreeId: string;
+  objectId: string;
+  maxBytes: number;
+};
+
+export type ReadFileVersionInput = {
+  worktreeId: string;
+  path: string;
+  objectId: string;
+};
+
+export type FileVersion = {
+  worktreeId: string;
+  objectId: string;
+  text: string;
 };
 
 export type ReadTextFileResult = {

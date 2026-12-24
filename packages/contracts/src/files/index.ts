@@ -16,6 +16,8 @@ export {
   type ReadPreviewFileQuery,
   type ReadFileAssetResponse,
   type ReadPreviewAssetsRequest,
+  type ReadFileVersionQuery,
+  type ReadFileVersionResponse,
   type ReadTextFileQuery,
   type ReadTextFileResponse,
   type SearchTextQuery,

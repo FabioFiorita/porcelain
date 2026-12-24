@@ -1,9 +1,5 @@
 import { fileFailure } from './file-failure.ts';
-import {
-  ReadTextFileOptions,
-  FileReader,
-  HeadTextReader,
-} from '../ports/file.ts';
+import { ReadTextFileOptions, FileReader } from '../ports/file.ts';
 import { type WorktreeRead } from '@porcelain/effects/worktree';
 import { sha256Hex, utf8ByteLength } from '@porcelain/kernel/rules';
 import { Effect, Context, Layer } from 'effect';
@@ -36,7 +32,6 @@ export class ReadTextFileService extends Context.Service<
     ReadTextFileService,
     Effect.gen(function* () {
       const fileReaderCapability = yield* FileReader;
-      const headTextReaderCapability = yield* HeadTextReader;
       const optionsCapability = yield* ReadTextFileOptions;
       return {
         execute: Effect.fn('ReadTextFileService.execute')(function* (
@@ -46,11 +41,7 @@ export class ReadTextFileService extends Context.Service<
           ReadTextFileFailure,
           WorktreeRead
         > {
-          const reader =
-            input.at === 'head'
-              ? headTextReaderCapability
-              : fileReaderCapability;
-          const read = yield* reader.readText({
+          const read = yield* fileReaderCapability.readText({
             worktreeId: input.worktreeId,
             path: input.path,
             maxBytes: optionsCapability.maxBytes,

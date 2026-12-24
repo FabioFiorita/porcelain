@@ -11,6 +11,7 @@ import {
   fileTooLarge,
   diskFull,
   readFailures,
+  contentChanged,
 } from './failures.ts';
 import { worktreeParamsSchema } from '../shared/worktree-params.ts';
 import { porcelainApi } from '../shared/http-api.ts';
@@ -28,6 +29,8 @@ import {
   readPreviewAssetsResponseSchema,
   readPreviewFileQuerySchema,
   PREVIEW_FILE_ROUTE,
+  readFileVersionQuerySchema,
+  readFileVersionResponseSchema,
   readTextFileQuerySchema,
   readTextFileResponseSchema,
   searchTextQuerySchema,
@@ -72,6 +75,22 @@ export class FilesApi extends porcelainApi.add(
         success: readTextFileResponseSchema,
         error: [...readFailures, unsupportedText, fileTooLarge],
       }),
+      HttpApiEndpoint.get(
+        'readFileVersion',
+        '/api/worktrees/:worktreeId/file-version',
+        {
+          disableCodecs: true,
+          params: worktreeParamsSchema,
+          query: readFileVersionQuerySchema.fields,
+          success: readFileVersionResponseSchema,
+          error: [
+            ...worktreeFailures,
+            contentChanged,
+            unsupportedText,
+            fileTooLarge,
+          ],
+        },
+      ),
       HttpApiEndpoint.get('readFileAsset', '/api/worktrees/:worktreeId/asset', {
         disableCodecs: true,
         params: worktreeParamsSchema,

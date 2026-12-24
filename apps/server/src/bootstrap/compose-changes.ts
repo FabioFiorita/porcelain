@@ -7,7 +7,6 @@ import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts
 import {
   ChangeStatusReader,
   BranchRangeReader,
-  ReadChangeLinesOptions,
 } from '@porcelain/changes/ports';
 import type { Context } from 'effect';
 import { Effect, Layer } from 'effect';
@@ -19,7 +18,6 @@ import {
   ReadBranchDiffsService,
   CheckDiffSelectionService,
   ConfirmDiffObservationService,
-  ReadChangeLinesService,
   ListCommitsService,
   ListFileCommitsService,
   ReadBranchDetailsService,
@@ -38,7 +36,6 @@ import { ReadBranchDiffsUseCase } from '../use-cases/changes/read-branch-diffs.t
 import { ListCommitsUseCase } from '../use-cases/changes/list-commits.ts';
 import { ListFileCommitsUseCase } from '../use-cases/changes/list-file-commits.ts';
 import { ReadChangeDiffsUseCase } from '../use-cases/changes/read-change-diffs.ts';
-import { ReadChangeLinesUseCase } from '../use-cases/changes/read-change-lines.ts';
 import { ReadChangesUseCase } from '../use-cases/changes/read-changes.ts';
 import { ReadCommitDiffsUseCase } from '../use-cases/changes/read-commit-diffs.ts';
 import { ReadCommitFilesUseCase } from '../use-cases/changes/read-commit-files.ts';
@@ -60,7 +57,6 @@ export function composeChanges(
 ) {
   const { lanes, laneKeys } = context;
   const { shared } = dependencies;
-  const limits = context.settings.limits.changes;
   const { checkWorktree } = dependencies;
   const {
     readEnvironment,
@@ -87,7 +83,6 @@ export function composeChanges(
     Layer.succeed(ReadEnvironmentService, readEnvironment),
     Layer.succeed(ReadChangeDiffsService, readChangeDiffs),
     Layer.succeed(ReadTextFileService, shared.readTextFileService),
-    Layer.succeed(ReadChangeLinesOptions, limits.changeLines),
     Layer.effect(
       GitStatusReads,
       makeSharedReads<
@@ -116,7 +111,6 @@ export function composeChanges(
     ListBranchBasesService.layer,
     CheckDiffSelectionService.layer,
     ConfirmDiffObservationService.layer,
-    ReadChangeLinesService.layer,
     ListFileCommitsService.layer,
   ).pipe(Layer.provideMerge(ports));
   const operations = Layer.mergeAll(
@@ -125,7 +119,6 @@ export function composeChanges(
     ListBranchBasesUseCase.layer,
     ReadChangesUseCase.layer,
     ReadChangeDiffsUseCase.layer,
-    ReadChangeLinesUseCase.layer,
     ReadGitStatusUseCase.layer,
     ReadWorktreeSummaryUseCase.layer,
     ListCommitsUseCase.layer,
@@ -142,7 +135,6 @@ export function composeChanges(
         listBranchBases: yield* ListBranchBasesUseCase,
         readChanges: yield* ReadChangesUseCase,
         readChangeDiffs: yield* ReadChangeDiffsUseCase,
-        readChangeLines: yield* ReadChangeLinesUseCase,
         readGitStatus: yield* ReadGitStatusUseCase,
         readWorktreeSummary: yield* ReadWorktreeSummaryUseCase,
         listCommits: yield* ListCommitsUseCase,

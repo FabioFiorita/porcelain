@@ -22,7 +22,11 @@ describe('parseDiff', () => {
     ).toEqual({
       'b.txt': { kind: 'text', patch: patchOf('b.txt', 'c.txt') },
       'c.txt': { kind: 'metadata-only', patch: patchOf('c.txt', 'link') },
-      link: { kind: 'text', patch: patchOf('link', 'logo.png') },
+      link: {
+        kind: 'text',
+        patch:
+          'diff --git a/link b/link\nold mode 120000\nnew mode 100644\nindex 8d14cbf..3f899ea\n--- a/link\n+++ b/link\n@@ -1 +1 @@\n-a.txt\n\\ No newline at end of file\n+now a file\n',
+      },
       'logo.png': { kind: 'binary' },
     });
   });
