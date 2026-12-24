@@ -7,7 +7,13 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { copyText } from '@/shared/workspace/copy';
 import { FileTreeIcon } from '@/features/files/index';
-import type { DocumentRef, OpenDocument } from '../rules/documents';
+import { useAtomSet } from '@effect/atom-react';
+import {
+  type DocumentRef,
+  entryKey,
+  type OpenDocument,
+} from '../rules/documents';
+import { pointedEntry } from '../store';
 import {
   basename,
   changeNote,
@@ -60,6 +66,7 @@ export function ChangeRow({
   commentCount?: number | undefined;
   onComment?: (composing: boolean) => void;
 }) {
+  const point = useAtomSet(pointedEntry);
   const earlier = oldPath ? earlierName(oldPath, path) : undefined;
   const place = folder ? `in ${folder}` : undefined;
   const label = `${basename(path)}${place ? ` ${place}` : ''}${scopes.length > 0 ? ` · ${scopes.join(' + ')}` : ''}${earlier ? `, ${earlier}` : ''}`;
@@ -133,6 +140,10 @@ export function ChangeRow({
                 : current && 'bg-accent text-foreground',
             )}
             onClick={(event) => onOpen(document, { toSide: event.altKey })}
+            onPointerEnter={() => point(entryKey(document))}
+            onPointerLeave={() => point(undefined)}
+            onFocus={() => point(entryKey(document))}
+            onBlur={() => point(undefined)}
           >
             <ChangeStatusIcon
               status={changeStatus}

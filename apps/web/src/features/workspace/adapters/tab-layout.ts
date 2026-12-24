@@ -32,6 +32,7 @@ import {
   tabLayoutState,
   useTabLayoutStore,
 } from '../store';
+import { weakFamily } from '@/shared/lib/weak-family';
 import type { SetWorkspaceSearch } from '@/shared/workspace/search';
 
 export type PaneIndex = 0 | 1;
@@ -107,13 +108,12 @@ export function useTabLayout({
     current(1) ?? (current(0) === undefined ? restored(1) : null),
   ];
   useAtomMount(
-    tabRoute({
+    tabRoutes(onSearch)({
       ready: ready && pending[0] === undefined && pending[1] === undefined,
       entry,
       side,
       fallback,
       actives,
-      onSearch,
     }),
   );
 
@@ -442,7 +442,7 @@ const tabFocus = Atom.family((_owner: string) =>
           ) ?? []),
         ].find((element) => element.dataset.entry === target.key);
         if (!tab?.isConnected) return;
-        tab.focus();
+        tab.focus({ focusVisible: false });
         if (tab.ownerDocument.activeElement === tab && destination === target) {
           destination = null;
           restoringQuickOpen = false;
@@ -492,22 +492,16 @@ const tabFocus = Atom.family((_owner: string) =>
   }),
 );
 
-const tabRoute = Atom.family(
-  ({
-    ready,
-    entry,
-    side,
-    fallback,
-    actives,
-    onSearch,
-  }: {
-    ready: boolean;
-    entry: string | undefined;
-    side: string | undefined;
-    fallback: string | null;
-    actives: readonly [string, string | null];
-    onSearch: SetWorkspaceSearch;
-  }) =>
+type TabRoute = {
+  ready: boolean;
+  entry: string | undefined;
+  side: string | undefined;
+  fallback: string | null;
+  actives: readonly [string, string | null];
+};
+
+const tabRoutes = weakFamily((onSearch: SetWorkspaceSearch) =>
+  Atom.family(({ ready, entry, side, fallback, actives }: TabRoute) =>
     Atom.make(() => {
       if (!ready) return;
       const [active, right] = actives;
@@ -525,6 +519,7 @@ const tabRoute = Atom.family(
       if (entry !== active || side !== activeSide)
         onSearch({ entry: active, side: activeSide }, { replace: true });
     }),
+  ),
 );
 
 const persistTabLayout = Atom.family(

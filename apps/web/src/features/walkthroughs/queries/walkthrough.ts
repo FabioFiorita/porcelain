@@ -17,6 +17,7 @@ import {
   type WorktreeOpening,
 } from '@porcelain/client/walkthroughs/rules';
 import { pageActivity } from '@/features/workspace/index';
+import { useSettledRead } from '@/shared/query/confirmed-read';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 
@@ -45,6 +46,13 @@ export function useWalkthrough(scope: ReviewScope, context: ConnectionContext) {
     phase: read ? walkthroughPhase(read) : undefined,
     refresh: useAtomRefresh(atom),
   };
+}
+
+export function useSettledWalkthrough(
+  scope: ReviewScope,
+  context: ConnectionContext,
+) {
+  return useSettledRead(focusedWalkthrough(worktreeSelection(scope, context)));
 }
 
 const notInView = Atom.make(undefined);

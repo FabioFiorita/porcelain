@@ -10,6 +10,12 @@
     ? chosen === 'dark'
     : matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.toggleAttribute(
+    'data-starts-in-workspace',
+    /^\/(remotes\/[^/]+\/)?[0-9a-f-]{32,36}\/[0-9a-f-]{32,36}$/.test(
+      location.pathname,
+    ),
+  );
   document
     .querySelector('meta[name="color-scheme"]')
     ?.setAttribute('content', dark ? 'dark' : 'light');

@@ -10,6 +10,7 @@ import {
   useChanges,
 } from '@/features/changes/index';
 import type { DocumentProps } from '@/features/workspace/index';
+import { TruncatedText } from '@/shared/views/truncated-text';
 import type { useWalkthroughWriter } from '../queries/writer';
 import { WalkthroughWriterRow } from './walkthrough-writer-notice';
 
@@ -43,20 +44,21 @@ export function WalkthroughStart({
       useBranchChanges(document.scope, connection, document.base).result,
     ),
   );
+  const baseKnown = Boolean(base) || !branches.result.waiting;
   const uncommitted = useChanges(document.scope, connection).changes.length;
   const summary = reviewScopeSummary({
     base: base ? refLabel(base) : 'the default branch',
-    commits: branch?.commits ?? 0,
-    files: branch?.files.length ?? 0,
+    commits: baseKnown ? (branch?.commits ?? 0) : 0,
+    files: baseKnown ? (branch?.files.length ?? 0) : 0,
     uncommitted,
   });
   const checking = status === undefined && !failed && !noWriters;
   return (
     <section
       aria-labelledby="walkthrough-start"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border bg-muted/50 px-4 py-2.5"
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border bg-muted/50 px-4 py-2.5"
     >
-      <header className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+      <header className="flex min-w-0 flex-[1_1_16rem] flex-wrap items-baseline gap-x-2.5 @xl/pane:flex-nowrap">
         <h1
           id="walkthrough-start"
           className="text-card-title font-semibold whitespace-nowrap"
@@ -64,9 +66,11 @@ export function WalkthroughStart({
           Changes to review
         </h1>
         {summary && (
-          <p className="text-caption text-muted-foreground tabular-nums">
-            {summary}
-          </p>
+          <TruncatedText
+            text={summary}
+            render={<p />}
+            className="min-w-0 text-caption text-muted-foreground tabular-nums"
+          />
         )}
       </header>
       <WalkthroughWriterRow

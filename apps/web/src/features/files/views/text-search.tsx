@@ -22,9 +22,12 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { PendingSpinner } from '@/shared/views/state-notice';
 import type { Connection } from '@/shared/workspace/connection';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
-import { textSearchDialog, textSearchOperations } from '../overlays';
 import { useTextSearch } from '../queries/text-search';
-import { useFileNavigationState, useTextSearchQuery } from '../store';
+import {
+  useFileNavigationState,
+  useSearchDialog,
+  useTextSearchQuery,
+} from '../store';
 
 type Props = {
   scope: FilesScope;
@@ -34,10 +37,12 @@ type Props = {
 };
 
 export function FilesTextSearch(props: Props) {
-  useHotkey(SHORTCUTS.findText, () => textSearchOperations.toggle());
+  const { open, onOpenChange, toggle } = useSearchDialog('text');
+  useHotkey(SHORTCUTS.findText, toggle);
   return (
     <CommandDialog
-      controller={textSearchDialog}
+      open={open}
+      onOpenChange={onOpenChange}
       title="Find text in all files"
       description="Find text in the files of this worktree and open one at the matching line."
       className="sm:max-w-2xl"
@@ -48,6 +53,7 @@ export function FilesTextSearch(props: Props) {
 }
 
 function TextSearch({ bindPopup, ...props }: Props) {
+  const { close } = useSearchDialog('text');
   const { query, settledQuery, setQuery } = useTextSearchQuery();
   const text = query.trim() === '' ? '' : settledQuery.trim();
   return (
@@ -56,7 +62,7 @@ function TextSearch({ bindPopup, ...props }: Props) {
       filter={false}
       query={query}
       onQueryChange={setQuery}
-      onEscape={() => textSearchOperations.close()}
+      onEscape={close}
     >
       <CommandInput
         aria-label="Find text in all files"
@@ -79,6 +85,7 @@ function FoundText({
   text,
   onOpen,
 }: Omit<Props, 'bindPopup'> & { text: string }) {
+  const { close } = useSearchDialog('text');
   const search = useTextSearch(connection, scope, text);
   const hidden = useHiddenPaths(connection, scope.projectId);
   const { showHidden } = useFileNavigationState(
@@ -124,7 +131,7 @@ function FoundText({
                     value={`${file.path}:${match.line}`}
                     aria-label={`${file.path}, line ${match.line}: ${match.text}`}
                     onSelect={() => {
-                      textSearchOperations.close();
+                      close();
                       onOpen(file.path, match.line);
                     }}
                   >

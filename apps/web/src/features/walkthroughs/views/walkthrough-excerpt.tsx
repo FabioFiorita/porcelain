@@ -57,6 +57,9 @@ type LineBox = CommentBox & {
   anchor: Extract<CommentAnchor, { kind: 'lines' }>;
 };
 
+const LINE_HEIGHT = 20;
+const CODE_PADDING = 16;
+
 type ExcerptFile = ReturnType<typeof processFile>;
 
 const textIn = (file: NonNullable<ExcerptFile>) => (lines: LineRange) =>
@@ -208,70 +211,79 @@ function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
       </p>
     );
   return (
-    <FileDiff<LineEntry>
-      fileDiff={file}
-      lineAnnotations={entries.map((entry) => ({
-        side: entry.side,
-        lineNumber: entry.line,
-        metadata: entry,
-      }))}
-      renderAnnotation={({ metadata: entry }) => (
-        <div className="flex flex-col gap-2 px-3 py-2 empty:hidden">
-          {entry.notes.map((note, index) => (
-            <LineNote key={index} note={note} />
-          ))}
-          {entry.turns.map((turn) => (
-            <div key={turn.message.id} className="max-w-reading font-sans">
-              <ConversationTurn
-                owner={owner}
-                turn={turn}
-                stepTitle={plainText(title)}
-              />
-            </div>
-          ))}
-          <CommentThread
-            owner={{ scope: document.scope, context: document.context }}
-            drafts={entry.drafts}
-            boxes={entry.boxes}
-            place={`walkthrough:${owner.run.id}:${excerpt.path}:${entry.side}:${entry.line}`}
-            ask={(anchor) => ({
-              waiting: asking.waiting,
-              failure: asking.failure,
-              send: (text, onAsked) => {
-                if (anchor.kind === 'lines')
-                  asking.ask(
-                    lineQuestion({
-                      path: anchor.path,
-                      side: anchor.side === 'deletions' ? 'old' : 'new',
-                      start: anchor.start,
-                      end: anchor.end,
-                      code: anchor.text,
-                      text,
-                    }),
-                    onAsked,
-                  );
-              },
-            })}
-            onArrived={arrived}
-            onClose={close}
-            onLeave={() => undefined}
-            className="max-w-reading"
-          />
-        </div>
-      )}
-      options={{
-        preferredHighlighter: PIERRE_HIGHLIGHTER,
-        theme: PIERRE_THEME,
-        themeType: dark ? 'dark' : 'light',
-        overflow: preferences.lineOverflow,
-        disableFileHeader: true,
-        hunkSeparators: 'simple',
-        unsafeCSS: `${PIERRE_SURFACE_CSS}${PIERRE_COMMENT_CSS}${PIERRE_TOKEN_WRAP_CSS}`,
-        diffStyle: 'unified',
-        enableGutterUtility: true,
-        onGutterUtilityClick: (range) => open(commentRange(range)),
+    <div
+      style={{
+        minHeight:
+          file.hunks.reduce((lines, hunk) => lines + hunk.unifiedLineCount, 0) *
+            LINE_HEIGHT +
+          CODE_PADDING,
       }}
-    />
+    >
+      <FileDiff<LineEntry>
+        fileDiff={file}
+        lineAnnotations={entries.map((entry) => ({
+          side: entry.side,
+          lineNumber: entry.line,
+          metadata: entry,
+        }))}
+        renderAnnotation={({ metadata: entry }) => (
+          <div className="flex flex-col gap-2 px-3 py-2 empty:hidden">
+            {entry.notes.map((note, index) => (
+              <LineNote key={index} note={note} />
+            ))}
+            {entry.turns.map((turn) => (
+              <div key={turn.message.id} className="max-w-reading font-sans">
+                <ConversationTurn
+                  owner={owner}
+                  turn={turn}
+                  stepTitle={plainText(title)}
+                />
+              </div>
+            ))}
+            <CommentThread
+              owner={{ scope: document.scope, context: document.context }}
+              drafts={entry.drafts}
+              boxes={entry.boxes}
+              place={`walkthrough:${owner.run.id}:${excerpt.path}:${entry.side}:${entry.line}`}
+              ask={(anchor) => ({
+                waiting: asking.waiting,
+                failure: asking.failure,
+                send: (text, onAsked) => {
+                  if (anchor.kind === 'lines')
+                    asking.ask(
+                      lineQuestion({
+                        path: anchor.path,
+                        side: anchor.side === 'deletions' ? 'old' : 'new',
+                        start: anchor.start,
+                        end: anchor.end,
+                        code: anchor.text,
+                        text,
+                      }),
+                      onAsked,
+                    );
+                },
+              })}
+              onArrived={arrived}
+              onClose={close}
+              onLeave={() => undefined}
+              className="max-w-reading"
+            />
+          </div>
+        )}
+        options={{
+          preferredHighlighter: PIERRE_HIGHLIGHTER,
+          theme: PIERRE_THEME,
+          themeType: dark ? 'dark' : 'light',
+          overflow: preferences.lineOverflow,
+          disableFileHeader: true,
+          hunkSeparators: 'simple',
+          unsafeCSS: `${PIERRE_SURFACE_CSS}${PIERRE_COMMENT_CSS}${PIERRE_TOKEN_WRAP_CSS}`,
+          diffStyle: 'unified',
+          enableGutterUtility: true,
+          onGutterUtilityClick: (range) => open(commentRange(range)),
+        }}
+      />
+    </div>
   );
 }
 

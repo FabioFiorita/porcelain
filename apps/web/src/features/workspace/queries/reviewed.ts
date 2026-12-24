@@ -1,6 +1,9 @@
 import { readReviewedFiles } from '@porcelain/client/changes';
 import { useAtomMount } from '@effect/atom-react';
-import { useConfirmedRead } from '@/shared/query/confirmed-read';
+import {
+  useConfirmedRead,
+  useSettledRead,
+} from '@/shared/query/confirmed-read';
 import {
   type ChangeList,
   mergeReviewChanges,
@@ -29,6 +32,19 @@ export function usePrefetchReviewed(
 ) {
   useAtomMount(
     readReviewedFiles({ scope, connection: context.connection, range }),
+  );
+}
+
+export function useSettledReviewed(
+  scope: ReviewScope,
+  context: ConnectionContext,
+) {
+  return useSettledRead(
+    readReviewedFiles({
+      scope,
+      connection: context.connection,
+      range: WORKTREE_RANGE,
+    }),
   );
 }
 

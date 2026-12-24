@@ -1,9 +1,24 @@
-import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { useAtomMount, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { worktreeNavigatorState } from '@porcelain/client/projects';
 import { storageRuntime } from '@/shared/adapters/storage';
 import type { WorktreeTarget } from './rules/worktree-target';
+import type { ConnectionContext } from '@/shared/workspace/connection';
+import { READ_AHEAD_INTENT_MS } from '@/config/limits';
+
+type PointedWorktree = {
+  projectId: string;
+  worktreeId: string;
+  context: ConnectionContext;
+};
+
+export const pointedWorktree = Atom.make<PointedWorktree | undefined>(
+  undefined,
+);
+export const worktreeAhead = pointedWorktree.pipe(
+  Atom.debounce(READ_AHEAD_INTENT_MS),
+);
 
 export const projectFolder = Atom.make<string | undefined>(undefined);
 
@@ -85,6 +100,35 @@ export const rememberExpandedProjects = Atom.make((get) => {
       get.set(expandedProjects, state.expanded);
   });
 }).pipe(Atom.keepAlive);
+
+const REMEMBERED_ROWS = 200;
+const secondLines = Atom.kvs({
+  runtime: storageRuntime,
+  key: 'porcelain.worktree-navigator.second-lines',
+  schema: Schema.Array(Schema.String),
+  defaultValue: () => [],
+}).pipe(Atom.keepAlive);
+const hadSecondLine = Atom.family((row: string) =>
+  Atom.make((get) => get(secondLines).includes(row)),
+);
+const rememberSecondLine = Atom.family((row: string) =>
+  Atom.family((shown: boolean) =>
+    Atom.make((get) => {
+      const rows = get.once(secondLines);
+      if (rows.includes(row) === shown) return;
+      const others = rows.filter((key) => key !== row);
+      get.set(
+        secondLines,
+        shown ? [row, ...others].slice(0, REMEMBERED_ROWS) : others,
+      );
+    }).pipe(Atom.setIdleTTL(0)),
+  ),
+);
+const nothingToRemember = Atom.make(undefined);
+export function useSecondLineHeld(row: string, shown: boolean, read: boolean) {
+  useAtomMount(read ? rememberSecondLine(row)(shown) : nothingToRemember);
+  return useAtomValue(hadSecondLine(row)) && !read && !shown;
+}
 
 const navigatorPosition = Schema.fromJsonString(
   Schema.Struct({ place: Schema.String, offset: Schema.Finite }),

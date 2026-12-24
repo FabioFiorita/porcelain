@@ -46,7 +46,7 @@ import {
 } from './branch-document';
 import { CommitDocument } from './commit-document';
 import { DocumentToolbar } from './document-toolbar';
-import { CODE_GUTTERS } from './code-document';
+import { CODE_GUTTERS } from '../rules/code-gutters';
 import { ChangeTable } from './change-table';
 
 import { FileDocument } from './file-document';
@@ -68,6 +68,7 @@ import { type ConnectionContext } from '@/shared/workspace/connection';
 import { counted, shownChangesText } from '@porcelain/client/changes/rules';
 
 export type DocumentProps = {
+  walkthroughTitle?: string | undefined;
   base: string | undefined;
   scope: ReviewScope;
   context: ConnectionContext;
@@ -90,6 +91,7 @@ export function DocumentView({
   active = false,
   hidden = false,
   base,
+  walkthroughTitle,
   toolbarTarget,
   review: Review,
   fileTarget,
@@ -104,6 +106,7 @@ export function DocumentView({
   hidden?: boolean;
   fileTarget?: DocumentFileTarget | undefined;
   base?: string | undefined;
+  walkthroughTitle?: string | undefined;
 } & (
   | {
       document: Exclude<DocumentRef, { kind: 'review' }>;
@@ -113,6 +116,7 @@ export function DocumentView({
 )) {
   const props = {
     base,
+    walkthroughTitle,
     scope,
     context,
     onOpen,

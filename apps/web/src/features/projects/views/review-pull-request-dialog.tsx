@@ -31,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { PendingPullRows, PendingShape } from '@/shared/views/pending-shapes';
 import { PendingButton } from '@/shared/views/pending-button';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import type { Connection } from '@/shared/workspace/connection';
@@ -144,76 +145,75 @@ function ReviewPullRequestContent({
           aria-label="Find a pull request"
           placeholder="Find a pull request"
         />
-        {picker.reading && (
-          <p
-            role="status"
-            className="py-6 text-center text-xs/relaxed text-muted-foreground"
-          >
-            Reading pull requests
-          </p>
-        )}
-        {picker.problem && (
-          <div
-            role="alert"
-            className="flex flex-col items-center justify-center gap-2 px-4 py-6 text-center text-xs/relaxed text-muted-foreground"
-          >
-            {picker.problem}
-            <Button
-              variant="link"
-              size="flush"
-              disabled={picker.waiting}
-              onClick={() => retry()}
-            >
-              Try again
-            </Button>
-          </div>
-        )}
-        {picker.empty && <CommandEmpty>{picker.empty}</CommandEmpty>}
-        <CommandList aria-label="Open pull requests">
-          {(state) => (
-            <CommandGroup>
-              {state.items.map((item) => {
-                const value = commandItemValue(item);
-                const pull = byNumber.get(value);
-                return (
-                  pull && (
-                    <CommandItem
-                      key={pull.number}
-                      value={value}
-                      label={`#${pull.number} ${pull.title}`}
-                      disabled={pending || pull.fork}
-                      onSelect={() => setChosen(pull.number)}
-                      data-checked={chosen === pull.number}
-                      className="cursor-pointer items-start"
-                    >
-                      <GitPullRequestIcon className="mt-0.5" />
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <TruncatedText
-                          text={`#${pull.number} ${pull.title}`}
-                          className="min-w-0"
-                        />
-                        <TruncatedText
-                          text={`${pull.headBranch} → ${pull.baseBranch}`}
-                          className="min-w-0 font-mono text-caption text-muted-foreground"
-                        />
-                      </span>
-                      {pull.fork && (
-                        <span className="text-muted-foreground">
-                          From a fork
-                        </span>
-                      )}
-                      {!pull.fork && pull.worktreeId && (
-                        <span className="text-muted-foreground">
-                          Checked out
-                        </span>
-                      )}
-                    </CommandItem>
-                  )
-                );
-              })}
-            </CommandGroup>
+        <div className="flex h-72 flex-col">
+          {picker.reading && (
+            <PendingShape label="Reading pull requests" className="flex-1">
+              <PendingPullRows count={6} />
+            </PendingShape>
           )}
-        </CommandList>
+          {picker.problem && (
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center gap-2 px-4 py-6 text-center text-xs/relaxed text-muted-foreground"
+            >
+              {picker.problem}
+              <Button
+                variant="link"
+                size="flush"
+                disabled={picker.waiting}
+                onClick={() => retry()}
+              >
+                Try again
+              </Button>
+            </div>
+          )}
+          {picker.empty && <CommandEmpty>{picker.empty}</CommandEmpty>}
+          <CommandList aria-label="Open pull requests">
+            {(state) => (
+              <CommandGroup>
+                {state.items.map((item) => {
+                  const value = commandItemValue(item);
+                  const pull = byNumber.get(value);
+                  return (
+                    pull && (
+                      <CommandItem
+                        key={pull.number}
+                        value={value}
+                        label={`#${pull.number} ${pull.title}`}
+                        disabled={pending || pull.fork}
+                        onSelect={() => setChosen(pull.number)}
+                        data-checked={chosen === pull.number}
+                        className="cursor-pointer items-start"
+                      >
+                        <GitPullRequestIcon className="mt-0.5" />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <TruncatedText
+                            text={`#${pull.number} ${pull.title}`}
+                            className="min-w-0"
+                          />
+                          <TruncatedText
+                            text={`${pull.headBranch} → ${pull.baseBranch}`}
+                            className="min-w-0 font-mono text-caption text-muted-foreground"
+                          />
+                        </span>
+                        {pull.fork && (
+                          <span className="text-muted-foreground">
+                            From a fork
+                          </span>
+                        )}
+                        {!pull.fork && pull.worktreeId && (
+                          <span className="text-muted-foreground">
+                            Checked out
+                          </span>
+                        )}
+                      </CommandItem>
+                    )
+                  );
+                })}
+              </CommandGroup>
+            )}
+          </CommandList>
+        </div>
       </Command>
       {picker.status && (
         <p role="status" className="text-xs/relaxed text-muted-foreground">

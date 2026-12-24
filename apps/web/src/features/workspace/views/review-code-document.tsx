@@ -17,22 +17,14 @@ import {
   changePath,
   selectionKey,
 } from '@porcelain/client/changes/rules';
-import {
-  diffEntry,
-  newFileEntry,
-  useChangeDiffs,
-  useChanges,
-} from '@/features/changes/index';
-import {
-  ImagePreview,
-  ImageVersions,
-  useTextContents,
-} from '@/features/files/index';
+import { diffEntry, newFileEntry, useChanges } from '@/features/changes/index';
+import { ImagePreview, ImageVersions } from '@/features/files/index';
 import { type ImageVersion, imageVersions } from '../rules/image-versions';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import type { CodeEntry } from '../adapters/code-entries';
 
 import { omittedReasonText } from '../rules/omitted-reasons';
+import { useChangeCode } from '../queries/change-code';
 import { usePrefetchReviewed, useReviewChangeItems } from '../queries/reviewed';
 import type { DocumentInteraction } from '../rules/documents';
 import { focusPatch, type LineSpan } from '@porcelain/client/changes/rules';
@@ -50,7 +42,7 @@ import {
   type CodeHeaderControls,
   type ListedComparison,
 } from './code-document';
-import { ReservedCode } from './reserved-code';
+import { PendingFiles } from './pending-files';
 import { fileReviewControl, ReviewedControl } from './reviewed-control';
 import {
   comparisonRead,
@@ -117,38 +109,13 @@ export function ReviewCodeDocument({
     useSupportingFilesApart(connection),
     worktreeChangedFile,
   );
-  const statusToken = items[0]?.statusToken ?? '';
-  const diffs = useChangeDiffs(
+  const { diffs, untracked } = useChangeCode({
     scope,
     connection,
-    statusToken,
-    items[0]?.read ?? 0,
-    items.flatMap((item) =>
-      item.comparisons.some(
-        (change) => change.scope === 'staged' || change.scope === 'unstaged',
-      )
-        ? [{ path: item.path, fingerprint: item.fingerprint }]
-        : [],
-    ),
-    items.flatMap((item) =>
-      item.comparisons.flatMap((change) => {
-        const selection = diffSelection(change);
-        return selection ? [selection] : [];
-      }),
-    ),
+    items,
     hideWhitespace,
-  );
-  const untracked = useTextContents(
-    connection,
-    scope,
-    interaction.hidden === true
-      ? []
-      : items.flatMap((item) =>
-          item.comparisons.flatMap((change) =>
-            change.scope === 'untracked' ? [change.path] : [],
-          ),
-        ),
-  );
+    hidden: interaction.hidden === true,
+  });
   const [settledLimit, setSettledLimit] = useState(windowLimit);
   const expanding =
     windowLimit !== undefined &&
@@ -246,7 +213,7 @@ export function ReviewCodeDocument({
     );
     return reasons.length > 0 ? [{ item, reasons, current, before }] : [];
   });
-  const entries = items.flatMap((item): CodeEntry[] =>
+  const readEntries = items.flatMap((item): CodeEntry[] =>
     item.comparisons.flatMap((change): CodeEntry[] => {
       const writes = comparisonWrites(
         item.comparisons.map(readOf),
@@ -289,7 +256,7 @@ export function ReviewCodeDocument({
         : [];
     }),
   );
-  const rendered = new Map(entries.map((entry) => [entry.id, entry.path]));
+  const rendered = new Map(readEntries.map((entry) => [entry.id, entry.path]));
   const omittedPaths = new Set(unrenderable.map(({ item }) => item.path));
   const listed = items.flatMap((item) =>
     item.comparisons.flatMap((change): ListedComparison[] => {
@@ -316,7 +283,20 @@ export function ReviewCodeDocument({
         : [];
     }),
   );
-  const renderedPaths = new Set(entries.map((entry) => entry.path));
+  const waiting = listed.filter((entry) => entry.state === 'pending');
+  const firstWaiting = listed.findIndex((entry) => entry.state === 'pending');
+  const ahead = new Set(
+    listed
+      .slice(0, firstWaiting < 0 ? listed.length : firstWaiting)
+      .map((entry) => entry.id),
+  );
+  const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set());
+  const entries = fullHeight
+    ? readEntries.filter((entry) => ahead.has(entry.id) || placed.has(entry.id))
+    : readEntries;
+  if (fullHeight && entries.some((entry) => !placed.has(entry.id)))
+    setPlaced(new Set([...placed, ...entries.map((entry) => entry.id)]));
+  const renderedPaths = new Set(readEntries.map((entry) => entry.path));
   const paneFile =
     interaction.toolbarTarget !== undefined &&
     /^(file|change|branch):/.test(interaction.entry);
@@ -364,7 +344,12 @@ export function ReviewCodeDocument({
     entries.length === 0 &&
     (diffs.pending || untracked.pending)
   )
-    return <ReservedCode count={items.length} />;
+    return (
+      <>
+        {toolbar?.(null)}
+        <PendingFiles paths={items.map((item) => item.path)} />
+      </>
+    );
   return (
     <CodeDocument
       comments
@@ -388,6 +373,8 @@ export function ReviewCodeDocument({
       interaction={interaction}
       entries={entries}
       listed={listed}
+      waiting={waiting.map((entry) => entry.path)}
+      reading={diffs.pending || untracked.pending}
       paths={items.map((item) => item.path)}
       column={column}
       folded={folded}

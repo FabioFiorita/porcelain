@@ -1,9 +1,6 @@
-import { Component, type ReactNode, Suspense } from 'react';
-import {
-  StateFailure,
-  StateNotice,
-  StateSpinner,
-} from '@/shared/views/state-notice';
+import { Component, type ReactNode } from 'react';
+import { Loading } from './loading';
+import { StateFailure, StateNotice } from '@/shared/views/state-notice';
 import { readFailureMessage } from '@porcelain/client/changes/rules';
 import { documentSubject, parseEntry } from '../rules/documents';
 import { useRetryReview } from '../commands/read-retry';
@@ -40,18 +37,20 @@ export function ReviewBoundary({
   children,
   connection,
   scope,
-  quiet = false,
+  pending,
+  ready = false,
   documentKey,
 }: {
   children: ReactNode;
   connection: Connection;
   scope: ReviewScope;
-  quiet?: boolean;
+  pending: ReactNode;
+  ready?: boolean;
   documentKey?: string | undefined;
 }) {
   const reset = useRetryReview(connection, scope);
   return (
-    <Suspense fallback={quiet ? null : <StateSpinner label="Loading review" />}>
+    <Loading id={documentKey ?? 'review'} pending={pending} ready={ready}>
       <ReviewErrorBoundary
         key={documentKey}
         subject={documentSubject(parseEntry(documentKey))}
@@ -59,6 +58,6 @@ export function ReviewBoundary({
       >
         {children}
       </ReviewErrorBoundary>
-    </Suspense>
+    </Loading>
   );
 }
