@@ -4,7 +4,9 @@ import {
   AndroidImportance,
   getNotificationChannelAsync,
   setNotificationChannelAsync,
+  type NotificationPermissionsStatus,
 } from 'expo-notifications';
+import type { PushPermission } from '../rules/push-permission';
 
 export const pushNotificationsSupported =
   Constants.expoConfig?.android?.googleServicesFile !== undefined;
@@ -17,8 +19,12 @@ export async function prepareToAsk() {
   });
 }
 
-export async function neverAsked() {
+export async function pushPermission({
+  granted,
+}: NotificationPermissionsStatus): Promise<PushPermission> {
   const madeWhenFirstTurnedOn =
     await getNotificationChannelAsync(WALKTHROUGHS_CHANNEL);
-  return madeWhenFirstTurnedOn === null;
+  if (madeWhenFirstTurnedOn === null) return 'not-asked';
+  const blocked = madeWhenFirstTurnedOn.importance === AndroidImportance.NONE;
+  return granted && !blocked ? 'allowed' : 'refused';
 }

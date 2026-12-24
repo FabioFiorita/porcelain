@@ -22,7 +22,7 @@ if [[ "$PLATFORM" == android ]]; then
   eas env:pull --environment production --non-interactive
   export GOOGLE_SERVICES_JSON="$PWD/.eas/.env/GOOGLE_SERVICES_JSON"
   if [[ ! -s "$GOOGLE_SERVICES_JSON" ]]; then
-    echo "The production environment on EAS has no GOOGLE_SERVICES_JSON file, so $label was not delivered." >> "$summary"
+    echo "EAS gave no GOOGLE_SERVICES_JSON file for the production environment, so $label was not delivered. The variable must exist there and be sensitive, not secret." >> "$summary"
     exit 1
   fi
 fi
