@@ -64,7 +64,7 @@ const tableLanes: Readonly<
       'repository',
     ],
   },
-  ReviewedFileStore: { any: repositoryTables },
+  ReviewedFileStore: { any: ['reviewedMarks'] },
   DraftCommentStore: { any: repositoryTables },
   FilePreferenceStore: { any: ['project'] },
   InventoryStore: { any: ['inventory'] },
@@ -202,6 +202,8 @@ function worktreeAccessLane(method: Node): string {
   if (!isIdentifier(method)) return 'unknown';
   if (method.text === 'gitAction') return 'receipts';
   if (method.text === 'checkRemote') return 'remoteChecks';
+  if (['reviewedMarks', 'changeReviewedMarks'].includes(method.text))
+    return 'reviewedMarks';
   return method.text === 'editFiles' ? 'checkoutFiles' : 'repository';
 }
 
@@ -218,11 +220,12 @@ function laneOf(
   const [first, second, third] = call.arguments;
   if (worktreeAccess(project, owner)) {
     if (
-      method.text === 'transaction' &&
+      ['transaction', 'changeReviewedMarks'].includes(method.text) &&
       (second === callback || third === callback)
     )
       return 'write';
-    if (method.text === 'read' && second === callback) return 'read';
+    if (['read', 'reviewedMarks'].includes(method.text) && second === callback)
+      return 'read';
     if (
       ['write', 'editFiles', 'checkRemote', 'exclusive'].includes(
         method.text,
@@ -526,6 +529,8 @@ function resolvesWorktree(project: Project, declaration: Node): boolean {
         'checkRemote',
         'exclusive',
         'reviews',
+        'reviewedMarks',
+        'changeReviewedMarks',
         'transaction',
         'background',
       ].includes(name.text) &&

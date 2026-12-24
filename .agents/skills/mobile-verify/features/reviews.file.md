@@ -19,9 +19,9 @@ api:
   - POST /api/worktrees/:worktreeId/changes/diffs
   - POST /api/worktrees/:worktreeId/branch-changes/diffs
   - GET /api/worktrees/:worktreeId/text
-  - PUT /api/worktrees/:worktreeId/reviewed
-  - DELETE /api/worktrees/:worktreeId/reviewed
   - GET /api/worktrees/:worktreeId/comments
+  - PUT /api/worktrees/:worktreeId/reviewed-bulk
+  - DELETE /api/worktrees/:worktreeId/reviewed-bulk
 ---
 
 # reviews.file

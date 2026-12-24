@@ -32,6 +32,7 @@ export type BranchRangeLookup =
 export type BranchRangeRequest = {
   worktreeId: string;
   base: string | undefined;
+  paths?: readonly string[] | undefined;
 };
 
 type BranchFile = BranchRangeFile & {

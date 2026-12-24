@@ -448,6 +448,8 @@ const laneCallbackIndexes = {
     ['read', [1]],
     ['write', [1]],
     ['reviews', [2]],
+    ['reviewedMarks', [1]],
+    ['changeReviewedMarks', [1, 2]],
     ['transaction', [1, 2]],
     ['background', [1]],
   ]),

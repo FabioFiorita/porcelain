@@ -106,11 +106,17 @@ test('reconnecting to a partial listing keeps the project and isolates the previ
   const before = await inventory(session);
   await session.read({
     method: 'PUT',
-    path: worktreePath(session, '/reviewed'),
+    path: worktreePath(session, '/reviewed-bulk'),
     body: {
-      path: session.fixture.readme.path,
-      reviewed: true,
-      fingerprint: await fingerprintOf(session, session.fixture.readme.path),
+      files: [
+        {
+          path: session.fixture.readme.path,
+          fingerprint: await fingerprintOf(
+            session,
+            session.fixture.readme.path,
+          ),
+        },
+      ],
     },
   });
   const originalMarks = await session.read({

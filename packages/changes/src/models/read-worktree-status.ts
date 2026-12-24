@@ -1,1 +1,4 @@
-export type ReadWorktreeStatusInput = { worktreeId: string };
+export type ReadWorktreeStatusInput = {
+  worktreeId: string;
+  paths?: readonly string[];
+};

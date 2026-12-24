@@ -104,8 +104,8 @@ test('reviewed marks can be set and removed without changing another demo sessio
   const changes = await readDemoChanges(send);
   const fingerprint = changes.changes[0]?.fingerprint;
   const response = await send(
-    `${worktree}/reviewed`,
-    request('PUT', { path: 'src/welcome.ts', reviewed: true, fingerprint }),
+    `${worktree}/reviewed-bulk`,
+    request('PUT', { files: [{ path: 'src/welcome.ts', fingerprint }] }),
   );
   expect(response.status).toBe(200);
   const marked = Schema.decodeUnknownSync(listReviewedFilesResponseSchema)(
@@ -114,18 +114,17 @@ test('reviewed marks can be set and removed without changing another demo sessio
   expect(marked.marks.map((mark) => mark.path)).toEqual(['src/welcome.ts']);
   const unmarked = Schema.decodeUnknownSync(listReviewedFilesResponseSchema)(
     await (
-      await send(`${worktree}/reviewed?path=src%2Fwelcome.ts`, {
-        method: 'DELETE',
-      })
+      await send(
+        `${worktree}/reviewed-bulk`,
+        request('DELETE', { paths: ['src/welcome.ts'] }),
+      )
     ).json(),
   );
   expect(unmarked.marks).toEqual([]);
   await send(
-    `${worktree}/reviewed`,
+    `${worktree}/reviewed-bulk`,
     request('PUT', {
-      path: 'src/welcome.ts',
-      reviewed: true,
-      fingerprint,
+      files: [{ path: 'src/welcome.ts', fingerprint }],
       scope: 'branch',
       base: 'refs/heads/main',
     }),
@@ -207,7 +206,7 @@ test('the sample file timeline opens a diff for that file', async () => {
   expect(patches[0]).not.toContain('name.trim()');
 });
 
-test('branch marks survive a read and single or bulk removal uses the head branch', async () => {
+test('branch marks survive a read and removal uses the head branch', async () => {
   const send = createDemoTransport();
   const changes = await readDemoChanges(send);
   const fingerprint = changes.changes[0]?.fingerprint;
@@ -217,23 +216,6 @@ test('branch marks survive a read and single or bulk removal uses the head branc
     Schema.decodeUnknownSync(listReviewedFilesResponseSchema)(
       await (await send(`${worktree}/reviewed?${branchQuery}`)).json(),
     );
-  await send(
-    `${worktree}/reviewed`,
-    request('PUT', {
-      scope: 'branch',
-      base: 'refs/heads/main',
-      path: 'src/welcome.ts',
-      reviewed: true,
-      fingerprint,
-    }),
-  );
-  expect((await read()).marks.map((mark) => mark.path)).toEqual([
-    'src/welcome.ts',
-  ]);
-  await send(`${worktree}/reviewed?${branchQuery}&path=src%2Fwelcome.ts`, {
-    method: 'DELETE',
-  });
-  expect((await read()).marks).toEqual([]);
   await send(
     `${worktree}/reviewed-bulk`,
     request('PUT', {

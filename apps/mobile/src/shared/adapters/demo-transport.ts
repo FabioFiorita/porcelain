@@ -364,26 +364,21 @@ export function createDemoTransport(): Transport {
         marks: [...marks.values()],
       });
       if (method === 'PUT') {
-        const values = path.endsWith('-bulk')
-          ? Schema.decodeUnknownSync(
-              Schema.Struct({ files: Schema.Array(markInput) }),
-            )(body).files
-          : [Schema.decodeUnknownSync(markInput)(body)];
+        const values = Schema.decodeUnknownSync(
+          Schema.Struct({ files: Schema.Array(markInput) }),
+        )(body).files;
         for (const value of values)
           marks.set(value.path, { ...value, reviewedAt: demoTime });
-        if (path.endsWith('-bulk'))
-          return json(setReviewedFilesResponseSchema, {
-            ...reviewed(),
-            marked: values.map((value) => value.path),
-            conflicts: [],
-          });
+        return json(setReviewedFilesResponseSchema, {
+          ...reviewed(),
+          marked: values.map((value) => value.path),
+          conflicts: [],
+        });
       }
       if (method === 'DELETE') {
-        const paths = path.endsWith('-bulk')
-          ? Schema.decodeUnknownSync(
-              Schema.Struct({ paths: Schema.Array(Schema.String) }),
-            )(body).paths
-          : [url.searchParams.get('path') ?? ''];
+        const { paths } = Schema.decodeUnknownSync(
+          Schema.Struct({ paths: Schema.Array(Schema.String) }),
+        )(body);
         for (const path of paths) marks.delete(path);
       }
       return json(listReviewedFilesResponseSchema, reviewed());

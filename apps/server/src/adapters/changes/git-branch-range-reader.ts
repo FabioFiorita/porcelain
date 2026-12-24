@@ -34,7 +34,10 @@ export const gitBranchRangeReaderLayer = (
         const range = yield* history.readBranchRange(
           historyCheckout,
           gitVersion,
-          input.base === undefined ? {} : { base: input.base },
+          {
+            ...(input.base === undefined ? {} : { base: input.base }),
+            ...(input.paths === undefined ? {} : { paths: input.paths }),
+          },
           limits,
         );
         switch (range.kind) {

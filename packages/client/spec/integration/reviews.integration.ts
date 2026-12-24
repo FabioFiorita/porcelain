@@ -4,7 +4,7 @@ import {
   readChangeDiffs,
   readChanges,
   readReviewedFiles,
-  reviewedCommands,
+  reviewedCommand,
 } from '@porcelain/client/changes';
 import { connection } from '../kit/connection.ts';
 test('read changes and the exact Git patch, and refuse a stale diff snapshot', async ({
@@ -71,26 +71,29 @@ test('mark and unmark the actual changed file through the shared reviewed owner'
   const file = changes.changes[0];
   if (!file?.fingerprint)
     throw new Error('Expected the changed file fingerprint');
-  const commands = reviewedCommands({
+  const command = reviewedCommand({
     scope,
     connection: connected,
     range: { kind: 'worktree' },
   });
   await nativeRead(readReviewedFiles({ scope, connection: connected }));
-  expect(
-    (
-      await execute(commands.set, {
-        path: file.path,
-        fingerprint: file.fingerprint,
-      })
-    ).marks.map((mark) => mark.path),
-  ).toEqual([session.fixture.readme.path]);
+  const entries = [
+    {
+      path: file.path,
+      fingerprint: file.fingerprint,
+      reviewStatus: 'unreviewed' as const,
+    },
+  ];
+  expect(await execute(command, { kind: 'mark', entries })).toMatchObject({
+    report: { marked: [session.fixture.readme.path] },
+    refusal: undefined,
+  });
   expect(
     (
       await nativeRead(readReviewedFiles({ scope, connection: connected }))
     ).marks.map((mark) => mark.path),
   ).toEqual([session.fixture.readme.path]);
-  expect((await execute(commands.remove, file.path)).marks).toEqual([]);
+  await execute(command, { kind: 'unmark', paths: [file.path] });
   expect(
     (await nativeRead(readReviewedFiles({ scope, connection: connected })))
       .marks,

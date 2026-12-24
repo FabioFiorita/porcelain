@@ -2,7 +2,6 @@ import { Effect, Context, Layer } from 'effect';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { type WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 import {
-  type RemoveReviewedFileQuery,
   type RemoveReviewedFilesRequest,
   type RemoveReviewedFilesResponse,
 } from '@porcelain/contracts/changes';
@@ -14,8 +13,7 @@ export class RemoveReviewedFilesUseCase extends Context.Service<
   RemoveReviewedFilesUseCase,
   {
     readonly execute: (
-      input: WorktreeParams &
-        (RemoveReviewedFileQuery | RemoveReviewedFilesRequest),
+      input: WorktreeParams & RemoveReviewedFilesRequest,
     ) => Effect.Effect<RemoveReviewedFilesResponse, WorktreeAccessFailure>;
   }
 >()('@porcelain/server/RemoveReviewedFilesUseCase') {
@@ -28,11 +26,10 @@ export class RemoveReviewedFilesUseCase extends Context.Service<
 
       return {
         execute: Effect.fn('RemoveReviewedFilesUseCase.execute')(function* (
-          input: WorktreeParams &
-            (RemoveReviewedFileQuery | RemoveReviewedFilesRequest),
+          input: WorktreeParams & RemoveReviewedFilesRequest,
         ) {
           return yield* accessCapability
-            .transaction(
+            .changeReviewedMarks(
               input.worktreeId,
               () => Effect.void,
               () =>
@@ -40,7 +37,7 @@ export class RemoveReviewedFilesUseCase extends Context.Service<
                   worktreeId: input.worktreeId,
                   scope: input.scope,
                   branch: input.scope === 'branch' ? input.branch : undefined,
-                  paths: 'paths' in input ? input.paths : [input.path],
+                  paths: input.paths,
                 }),
               (value) =>
                 Effect.gen(function* () {
