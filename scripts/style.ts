@@ -420,9 +420,9 @@ export function checkStyle(
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     );
     if (result.error) throw result.error;
-    const parsed = Schema.decodeUnknownResult(diagnosticsSchema)(
-      JSON.parse(result.stdout || '{}'),
-    );
+    const parsed = Schema.decodeUnknownResult(
+      Schema.fromJsonString(diagnosticsSchema),
+    )(result.stdout);
     if (!Result.isSuccess(parsed)) {
       process.stderr.write(result.stdout + result.stderr);
       return 1;

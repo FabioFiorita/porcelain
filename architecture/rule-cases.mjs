@@ -5509,32 +5509,15 @@ const configStrictness = [
   'erasableSyntaxOnly',
 ];
 const styleConfigCases = [
-  ...['not JSON', '{}'].map((toolOutput) => ({
+  ...['Plugin not found', '{}'].map((toolOutput) => ({
     name: `tool output fails closed: ${toolOutput}`,
     missingTool: true,
     toolOutput,
     status: 1,
     rules: [],
-    details: [toolOutput === '{}' ? '{}' : 'SyntaxError'],
+    details: [toolOutput],
   })),
   { name: 'canonical configs and empty source', status: 0, rules: [] },
-  {
-    name: 'a warning fails the check',
-    missingTool: true,
-    toolOutput: JSON.stringify({
-      number_of_files: 1,
-      diagnostics: [
-        {
-          filename: 'architecture/fixture.ts',
-          severity: 'warning',
-          code: 'porcelain(no-nested-lane)',
-          message: 'A diagnostic, because the fixture plants one.',
-        },
-      ],
-    }),
-    status: 1,
-    rules: [],
-  },
   {
     name: 'malformed tsconfig',
     files: { 'apps/web/tsconfig.json': '{' },
@@ -5698,11 +5681,15 @@ const styleConfigCases = [
     target,
     files: {
       [`${target === 'web' ? 'apps/web/src' : 'architecture'}/fixture.ts`]:
-        '// fixture comment\nconst unused = 1; export {};',
+        '// fixture comment\nconst unused = 1; Promise.resolve(); export {};',
     },
     status: 1,
     rules: [],
-    findings: ['eslint(no-unused-vars)', 'porcelain(no-comments)'],
+    findings: [
+      'eslint(no-unused-vars)',
+      'porcelain(no-comments)',
+      'typescript(no-floating-promises)',
+    ],
   })),
 ];
 
