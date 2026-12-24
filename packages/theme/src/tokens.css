@@ -10,12 +10,10 @@
   --color-graph-5: var(--graph-5);
   --color-graph-6: var(--graph-6);
 
-  --color-skeleton: var(--skeleton);
   --color-frame: var(--frame);
   --color-foreground-2: var(--foreground-2);
   --color-title-dim: var(--title-dim);
   --color-border-strong: var(--border-strong);
-  --color-sidebar-row: var(--sidebar-row);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
@@ -23,25 +21,21 @@
   --color-warn-soft: var(--warn-soft);
   --color-warn-border: var(--warn-border);
   --color-add-bg: var(--add-bg);
-  --color-add-strong: var(--add-strong);
   --color-add-fg: var(--add-fg);
   --color-del-bg: var(--del-bg);
-  --color-del-strong: var(--del-strong);
   --color-del-fg: var(--del-fg);
   --shadow-paper: var(--shadow-paper);
   --shadow-row: var(--shadow-row);
-  --shadow-pop: var(--shadow-pop);
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-ring: var(--ring);
   --color-input: var(--input);
+  --color-control: var(--control);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
@@ -86,7 +80,6 @@
 @layer theme {
   :root {
     --radius: 0.625rem;
-    --skeleton: var(--border-strong);
 
     @variant light {
       --graph-1: #5075cf;
@@ -122,12 +115,11 @@
       --border: #e8e8eb;
       --border-strong: #cfcfd6;
       --input: var(--border-strong);
+      --control: #82828b;
       --ring: #2b5fd9;
       --sidebar: #f6f6f7;
       --sidebar-row: #ffffff;
       --sidebar-foreground: var(--foreground);
-      --sidebar-primary: var(--primary);
-      --sidebar-primary-foreground: var(--primary-foreground);
       --sidebar-accent: var(--accent);
       --sidebar-accent-foreground: var(--foreground);
       --sidebar-border: var(--border);
@@ -151,9 +143,6 @@
         0 12px 32px -20px rgba(24, 24, 27, 0.18);
       --shadow-row:
         0 0 0 1px rgba(24, 24, 27, 0.07), 0 1px 2px rgba(24, 24, 27, 0.05);
-      --shadow-pop:
-        0 1px 2px rgba(24, 24, 27, 0.06),
-        0 16px 36px -14px rgba(24, 24, 27, 0.22);
     }
 
     @variant dark {
@@ -190,12 +179,11 @@
       --border: #27272a;
       --border-strong: #3e3e44;
       --input: var(--border-strong);
+      --control: #74747e;
       --ring: #7ea4ff;
       --sidebar: #0a0a0b;
       --sidebar-row: #1e1e20;
       --sidebar-foreground: var(--foreground);
-      --sidebar-primary: var(--primary);
-      --sidebar-primary-foreground: var(--primary-foreground);
       --sidebar-accent: var(--accent);
       --sidebar-accent-foreground: var(--foreground);
       --sidebar-border: var(--border);
@@ -218,9 +206,6 @@
         0 0 0 1px rgba(255, 255, 255, 0.06),
         0 12px 32px -18px rgba(0, 0, 0, 0.7);
       --shadow-row: 0 0 0 1px rgba(255, 255, 255, 0.07);
-      --shadow-pop:
-        0 0 0 1px rgba(255, 255, 255, 0.04),
-        0 16px 40px -12px rgba(0, 0, 0, 0.75);
     }
   }
 }

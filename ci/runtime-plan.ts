@@ -13,7 +13,7 @@ const browserIntegrationSpec =
   /^apps\/web\/spec\/integration\/[^/]+\.test\.tsx$/;
 const kernelTestKit = 'packages/kernel/spec/kit/';
 const migrations = 'packages/storage/drizzle/';
-const webBuild = /^apps\/web\/(?:vite\.config\.ts|dev-pair\.ts)$/;
+const webBuild = /^apps\/web\/(?:vite\.config|bundle-budget|dev-pair)\.ts$/;
 const sandboxHarness = (path: string) =>
   path.startsWith(kernelTestKit) ||
   path.startsWith(migrations) ||
