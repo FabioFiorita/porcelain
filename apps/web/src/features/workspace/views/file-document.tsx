@@ -408,6 +408,7 @@ function ReadableFileDocument({
         active={active}
         writeBlock={writeBlock}
         changed={changed}
+        diskFingerprint={contentFingerprint}
         onDone={() => setEditing(false)}
         onDiscard={() => {
           reset(text, contentFingerprint ?? '');

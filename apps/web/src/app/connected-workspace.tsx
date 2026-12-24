@@ -62,7 +62,7 @@ import type {
   SetWorkspaceSearch,
   WorkspaceSearch,
 } from '@/shared/workspace/search';
-import { SHORTCUTS } from '@/shared/workspace/shortcuts';
+import { MODAL_CONTENT, SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { desktopShell } from '@/shared/shell';
 import { cn } from '@/shared/lib/utils';
 import type { ConnectionContext } from '@/shared/workspace/connection';
@@ -78,9 +78,6 @@ type Review = {
   search: WorkspaceSearch;
   inventory: Inventory;
 };
-
-const modalContent =
-  '[data-slot=dialog-content], [data-slot=alert-dialog-content]';
 
 const workspaceMessages = {
   'not-found': 'Page not found',
@@ -274,7 +271,7 @@ export function ConnectedWorkspace({
   };
 
   useHotkey(SHORTCUTS.toggleNavigator, ({ target }) => {
-    if (target instanceof Element && target.closest(modalContent)) return;
+    if (target instanceof Element && target.closest(MODAL_CONTENT)) return;
     if (document.activeElement?.closest('[data-slot=sidebar]') && !isMobile)
       navigationTrigger.element?.focus();
     toggleSidebar();
