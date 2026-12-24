@@ -1,6 +1,9 @@
 import type { RemoteConnection } from '@porcelain/client/access';
+import { unsentStorage } from '@porcelain/client/unsent';
+import { useAtomInitialValues } from '@effect/atom-react';
 import type { ReactNode } from 'react';
 import {
+  browserUnsentStorage,
   useLocalConnection,
   useLocalConnectionNotice,
   useRestoreEnvironments,
@@ -17,6 +20,7 @@ function RemoteLive({ remote }: { remote: RemoteConnection }) {
 }
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  useAtomInitialValues([[unsentStorage, browserUnsentStorage]]);
   useRestoreEnvironments();
   const connection = useLocalConnection();
   const remotes = useRemoteConnections();

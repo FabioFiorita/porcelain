@@ -7,11 +7,13 @@ selectors:
   - 'Leave a comment'
   - 'Save'
   - 'Delete comment'
+  - 'Discard'
   - 'Drafts stay on this computer until you publish them.'
   - 'This comment link is invalid.'
   - 'This comment is no longer a draft.'
   - 'Another worktree is selected now.'
 tests:
+  - apps/mobile/spec/screens/unfinished-comment.spec.tsx
   - apps/mobile/src/features/comments/rules/comment-target.spec.ts
   - packages/client/src/features/comments/rules/comments.spec.ts
 api:
@@ -30,7 +32,7 @@ One draft comment in a native sheet: a new one on a Walkthrough step, a file or 
 - [Walkthrough](reviews.walkthrough-page.md) → a step → Comment.
 - A draft under a step → Edit comment.
 - The pull request and file screens push the same sheet for file and line anchors (`/comment?workspace=<key>&anchor=<JSON>`; a `lines` anchor carries `path`, `side`, `start`, `end` and the `text` snapshot the contract requires). A comment on lines shows that text above the box with its line numbers, removed lines tinted; past about five rows it scrolls inside its own frame.
-- Close (iOS sheet X, Android Back) returns without saving.
+- Close (iOS sheet X, Android Back) returns without saving. Text typed so far is kept on the phone: the file shows it at its line as `Line n · Unfinished: …`, or above the diff as `Original line n · Unfinished: …` once the line changed, the Changes list counts it above the files, and Publish review lists it under Unfinished.
 
 ## Driving it with agent-device
 
@@ -43,7 +45,7 @@ Preconditions: [reviews.walkthrough-page](reviews.walkthrough-page.md) after `$C
 
 ## Gotchas
 
-- With typed text that is not saved (a new comment, or an edit that differs from the saved draft), swipe-down, Close and Back ask Discard your draft? with Keep editing and Discard. Saving, deleting or an unchanged field closes without asking.
+- Unsaved text, a new comment or an edit, survives swipe-down, Close, Back and closing the app. Discard, shown only while there is some, is what throws it away. Tap the note, or comment on the same lines again, to go on.
 
 - The anchor title for steps is the plain step title, the same text the web uses, so drafts match across clients.
 - A malformed link shows "This comment link is invalid." rather than opening an empty composer.

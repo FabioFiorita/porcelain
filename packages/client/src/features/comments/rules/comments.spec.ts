@@ -4,13 +4,16 @@ import {
   commentFailureText,
   commentSpread,
   inlineReviewLocation,
+  keepReview,
   quotedAnswer,
-  reviewForm,
   reviewFormFrom,
   reviewRequest,
   reviewVerdicts,
   type DraftComment,
 } from './comments.ts';
+
+const reviewForm = (preview: Parameters<typeof reviewFormFrom>[0]) =>
+  reviewFormFrom(preview, { summary: '', bodies: {} });
 
 const comment = (anchor: DraftComment['anchor']): DraftComment => ({
   id: JSON.stringify(anchor),
@@ -150,13 +153,10 @@ describe('review preview', () => {
   });
 
   it('restores what was typed when the review is previewed again', () => {
-    const kept = {
-      preview,
-      form: {
-        summary: 'Two notes',
-        bodies: { one: 'First, typed', two: 'Second, typed', three: 'Third' },
-      },
-    };
+    const kept = keepReview(preview, {
+      summary: 'Two notes',
+      bodies: { one: 'First, typed', two: 'Second, typed', three: 'Third' },
+    });
     const [one, two, ...rest] = [...preview.inline];
     const again = {
       ...preview,
@@ -167,11 +167,6 @@ describe('review preview', () => {
       summary: 'Two notes',
       bodies: { one: 'First, typed', two: 'Second, changed in the list' },
     });
-    const elsewhere = {
-      ...preview,
-      pullRequest: { ...preview.pullRequest, number: 5 },
-    };
-    expect(reviewFormFrom(elsewhere, kept)).toEqual(reviewForm(elsewhere));
   });
 
   it('refuses to post while any previewed comment is emptied', () => {

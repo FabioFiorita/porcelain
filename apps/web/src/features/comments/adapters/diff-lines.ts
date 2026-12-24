@@ -35,6 +35,12 @@ export function isInHunk(diff: FileDiffMetadata, range: LineRange): boolean {
   });
 }
 
+export function hasLines(diff: FileDiffMetadata, range: LineRange): boolean {
+  for (let line = range.start; line <= range.end; line += 1)
+    if (diffLine(diff, range.side, line) === undefined) return false;
+  return true;
+}
+
 export function diffLineText(diff: FileDiffMetadata, range: LineRange): string {
   const lines: string[] = [];
   for (let line = range.start; line <= range.end; line += 1)

@@ -69,19 +69,29 @@ import {
   commentRange,
   diffLineText,
   fileLineText,
+  hasLines,
   isInHunk,
   useComments,
-  useKeepCommentText,
+  useKeepOpenEdits,
+  useUnfinishedPlaces,
+  type CommentBox,
   type LineRange,
 } from '@/features/comments/index';
-import type { DraftComment } from '@porcelain/client/comments/rules';
+import {
+  newCommentId,
+  type CommentAnchor,
+  type DraftComment,
+  type UnfinishedPlace,
+} from '@porcelain/client/comments/rules';
 
 type CommentNote = {
   side: LineRange['side'];
   line: number;
   drafts: DraftComment[];
-  composing?: LineRange;
+  boxes: string[];
 };
+type LinesAnchor = Extract<CommentAnchor, { kind: 'lines' }>;
+type PlacedBox = CommentBox & { entry: string; anchor: LinesAnchor };
 
 type Props = {
   onReview?: (entry: CodeEntry) => void;
@@ -159,11 +169,15 @@ function CommentedSurface(
     onToggleReviewed: (entry: CodeEntry) => void;
   },
 ) {
-  const { view } = useComments({ scope: props.scope, context: props.context });
+  const owner = { scope: props.scope, context: props.context };
+  const { view } = useComments(owner);
+  const unfinished = useUnfinishedPlaces(owner);
   const drafts = (view?.comments ?? []).filter(
     (comment) => comment.publication.status === 'draft',
   );
-  return <CodeSurface {...props} commentDrafts={drafts} />;
+  return (
+    <CodeSurface {...props} commentDrafts={drafts} unfinished={unfinished} />
+  );
 }
 function CodeSurface({
   entries,
@@ -193,27 +207,21 @@ function CodeSurface({
   onToggleReviewed,
   writeBlock,
   commentDrafts,
+  unfinished = [],
 }: Props & {
   writeBlock: string | undefined;
   onToggleReviewed: (entry: CodeEntry) => void;
   commentDrafts?: readonly DraftComment[];
+  unfinished?: readonly UnfinishedPlace[];
 }) {
-  const [composer, setComposer] = useState<(LineRange & { id: string }) | null>(
-    null,
-  );
-  const writing = useId();
+  const [composer, setComposer] = useState<
+    (LineRange & { id: string; arriving: boolean }) | null
+  >(null);
+  const place = useId();
   const [surfaceKey] = useState(() => ({}));
-  const { clearNewComment } = useKeepCommentText(writing);
-  const openComposer = (next: LineRange & { id: string }) => {
-    if (
-      composer?.id !== next.id ||
-      composer.side !== next.side ||
-      composer.start !== next.start ||
-      composer.end !== next.end
-    )
-      clearNewComment();
-    setComposer(next);
-  };
+  useKeepOpenEdits(place);
+  const openComposer = (next: LineRange & { id: string }) =>
+    setComposer({ ...next, arriving: true });
   const { dark } = useTheme();
   const openHiddenLines = useOpenHiddenLines(gitContext.connection, scope);
   const { preferences, setPreference } = usePreferences();
@@ -380,12 +388,69 @@ function CodeSurface({
     if (awaited !== undefined) awaitJump(undefined);
   };
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const linesOf = (entry: CodeEntry, lines: LineRange) => {
+    if (entry.kind === 'file') {
+      const shown =
+        lines.side === 'additions' &&
+        lines.end <= entry.contents.split('\n').length;
+      return shown ? fileLineText(entry.contents, lines) : undefined;
+    }
+    const diff = shownDiff(entry, surfaceKey);
+    return hasLines(diff, lines) ? diffLineText(diff, lines) : undefined;
+  };
+  const surface = commentSurface(compactThreads, range);
+  const boxes = new Map<string, PlacedBox>();
+  const composedIn = composer && byId.get(composer.id);
+  if (composer && composedIn) {
+    const { side, start, end } = composer;
+    const hidden =
+      composedIn.kind === 'diff' && !isInHunk(composedIn.fileDiff, composer);
+    const anchor = {
+      kind: 'lines' as const,
+      surface: hidden ? ('file' as const) : surface,
+      path: composedIn.path,
+      side,
+      start,
+      end,
+      text: linesOf(composedIn, composer) ?? '',
+    };
+    const id = newCommentId(anchor);
+    const kept = unfinished.find((comment) => comment.id === id);
+    boxes.set(id, {
+      id,
+      anchor,
+      entry: composer.id,
+      arriving: composer.arriving,
+      changed:
+        kept?.anchor.kind === 'lines' && kept.anchor.text !== anchor.text,
+    });
+  }
+  for (const { id, anchor, commentId } of unfinished) {
+    if (commentId !== undefined || anchor.kind !== 'lines' || boxes.has(id))
+      continue;
+    const onPath = entries.filter((entry) => entry.path === anchor.path);
+    const same = onPath.find((entry) => linesOf(entry, anchor) === anchor.text);
+    const changed =
+      anchor.surface === surface
+        ? onPath.find((entry) => linesOf(entry, anchor) !== undefined)
+        : undefined;
+    const entry = same ?? changed;
+    if (entry) boxes.set(id, { id, anchor, entry: entry.id, changed: !same });
+  }
+  const closeBox = (id: string) => {
+    const box = boxes.get(id);
+    if (!box) return;
+    focusHeader(box.entry);
+    if (box.arriving === undefined) return;
+    setComposer(null);
+    setSelection(null);
+  };
   const notesFor = (entry: CodeEntry): CommentNote[] => {
     if (commentDrafts === undefined) return [];
     const notes = new Map<string, CommentNote>();
     const note = (side: LineRange['side'], line: number) => {
       const key = `${side}:${line}`;
-      const found = notes.get(key) ?? { side, line, drafts: [] };
+      const found = notes.get(key) ?? { side, line, drafts: [], boxes: [] };
       notes.set(key, found);
       return found;
     };
@@ -395,12 +460,9 @@ function CodeSurface({
       if (entry.kind === 'file' && anchor.side !== 'additions') continue;
       note(anchor.side, anchor.end).drafts.push(draft);
     }
-    if (composer?.id === entry.id)
-      note(composer.side, composer.end).composing = {
-        side: composer.side,
-        start: composer.start,
-        end: composer.end,
-      };
+    for (const box of boxes.values())
+      if (box.entry === entry.id)
+        note(box.anchor.side, box.anchor.end).boxes.push(box.id);
     return [...notes.values()];
   };
   const items: CodeViewItem<CommentNote>[] = entries.map((entry) => {
@@ -843,42 +905,21 @@ function CodeSurface({
           }}
           renderAnnotation={(...[annotation]) => {
             const note = annotation.metadata;
-            const entry = entries.find(
-              (candidate) => candidate.id === composer?.id,
-            );
-            const composing = note.composing;
-            const diffSurface =
-              range?.kind === 'branch' ? 'branch-file' : 'change';
-            const onHiddenLine =
-              composing &&
-              entry?.kind === 'diff' &&
-              !isInHunk(entry.fileDiff, composing);
-            const surface: 'file' | 'branch-file' | 'change' =
-              compactThreads || onHiddenLine ? 'file' : diffSurface;
-            const anchor =
-              composing && entry
-                ? {
-                    kind: 'lines' as const,
-                    surface,
-                    path: entry.path,
-                    ...composing,
-                    text:
-                      entry.kind === 'diff'
-                        ? diffLineText(shownDiff(entry, surfaceKey), composing)
-                        : fileLineText(entry.contents, composing),
-                  }
-                : undefined;
             return (
               <CommentThread
                 owner={{ scope, context: gitContext }}
                 drafts={note.drafts}
-                anchor={anchor}
-                composing={composing !== undefined}
-                writing={writing}
-                onClose={() => {
-                  if (composer) focusHeader(composer.id);
-                  setComposer(null);
-                  setSelection(null);
+                boxes={note.boxes.flatMap((id) => boxes.get(id) ?? [])}
+                place={place}
+                onArrived={() =>
+                  setComposer(
+                    (current) => current && { ...current, arriving: false },
+                  )
+                }
+                onClose={closeBox}
+                onLeave={(id) => {
+                  const box = boxes.get(id);
+                  if (box) focusHeader(box.entry);
                 }}
                 className="mx-3 my-2 max-w-[min(100%,48rem)]"
               />
@@ -973,6 +1014,13 @@ function CodeSurface({
       )}
     </div>
   );
+}
+
+function commentSurface(compactThreads: boolean, range?: ReviewRange) {
+  if (compactThreads) return 'file' as const;
+  return range?.kind === 'branch'
+    ? ('branch-file' as const)
+    : ('change' as const);
 }
 
 const ICON_STATUSES = new Set(['added', 'deleted', 'modified', 'renamed']);

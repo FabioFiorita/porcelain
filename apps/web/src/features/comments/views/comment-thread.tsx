@@ -1,15 +1,12 @@
-import {
-  useCommentEdit,
-  useCommentList,
-  useNewComment,
-  type CommentWriting,
-} from '../store';
+import { useCommentEdit, useCommentList, useUnfinishedComment } from '../store';
 import { notify } from '@/shared/views/notify';
 import { useId } from 'react';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
-import type {
-  CommentAnchor,
-  DraftComment,
+import {
+  anchorLabel,
+  type CommentAnchor,
+  type DraftComment,
+  type UnfinishedComment,
 } from '@porcelain/client/comments/rules';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -35,49 +32,58 @@ export type AskAgent = {
   send: (text: string, onAsked: () => void) => void;
 };
 
+function focusAtEnd(textarea: HTMLTextAreaElement | null) {
+  textarea?.focus();
+  textarea?.setSelectionRange(textarea.value.length, textarea.value.length);
+}
+
 function CommentComposer({
   owner,
   draft,
-  writing,
+  text,
+  original = '',
+  arriving,
   onText,
-  onFocused,
+  onArrived,
   label,
   submitLabel = 'Comment',
   ask,
-  onAsked,
-  onSaved,
-  onClose,
+  onSent,
+  onDiscard,
+  onLeave,
 }: {
   owner: CommentOwner;
   draft: CommentDraft;
-  writing: CommentWriting;
+  text: string;
+  original?: string;
+  arriving: boolean;
   onText: (text: string) => void;
-  onFocused: () => void;
+  onArrived: () => void;
   label: string;
   submitLabel?: string;
   ask?: AskAgent | undefined;
-  onAsked?: () => void;
-  onSaved?: () => void;
-  onClose: () => void;
+  onSent: (text: string, how: 'saved' | 'asked') => void;
+  onDiscard: () => void;
+  onLeave?: (() => void) | undefined;
 }) {
-  const { text } = writing;
+  const trimmed = text.trim();
   const {
     waiting,
     failure,
     submit: save,
-  } = useSaveComment(owner, draft, onSaved ?? onClose);
+  } = useSaveComment(owner, draft, () => onSent(trimmed, 'saved'));
   const writeBlock = useWorkspaceWriteBlock(owner.context);
-  const trimmed = text.trim();
   const problem = failure ?? ask?.failure;
   const idle = Boolean(trimmed) && !waiting && !ask?.waiting && !writeBlock;
+  const unsent = trimmed !== '' && trimmed !== original;
   const submit = () => {
     if (idle) void save(trimmed);
   };
   return (
     <div className="flex flex-col gap-2 font-sans" data-comment-composer="">
       <Textarea
-        autoFocus={writing.focus}
-        onFocus={writing.focus ? onFocused : undefined}
+        ref={arriving ? focusAtEnd : undefined}
+        onFocus={arriving ? onArrived : undefined}
         value={text}
         maxLength={MAX_LENGTH}
         rows={2}
@@ -88,9 +94,15 @@ function CommentComposer({
         className="min-h-14"
         onChange={(event) => onText(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            onClose();
+          if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+            if (!unsent) {
+              event.preventDefault();
+              onDiscard();
+            } else if (onLeave) {
+              event.preventDefault();
+              event.currentTarget.blur();
+              onLeave();
+            }
           }
           if (
             event.key === 'Enter' &&
@@ -108,8 +120,8 @@ function CommentComposer({
             {problem}
           </p>
         )}
-        <Button size="sm" variant="ghost" onClick={onClose}>
-          Cancel
+        <Button size="sm" variant="ghost" onClick={onDiscard}>
+          {unsent ? 'Discard' : 'Cancel'}
         </Button>
         {ask && (
           <Button
@@ -117,7 +129,7 @@ function CommentComposer({
             variant="outline"
             disabled={!idle}
             aria-description={writeBlock}
-            onClick={() => ask.send(trimmed, onAsked ?? onClose)}
+            onClick={() => ask.send(trimmed, () => onSent(trimmed, 'asked'))}
           >
             Ask
           </Button>
@@ -205,24 +217,39 @@ function JumpButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+function CommentPlace({
+  anchor,
+  location,
+}: {
+  anchor: CommentAnchor;
+  location: string;
+}) {
+  return (
+    <TruncatedText
+      className={cn(
+        'min-w-0 text-caption text-foreground-2',
+        (anchor.kind === 'lines' || anchor.kind === 'file') && 'font-mono',
+      )}
+      text={location}
+    />
+  );
+}
+
 export function DraftCard({
   owner,
   comment,
   location,
-  writing,
+  place,
   onLeave,
 }: {
   owner: CommentOwner;
   comment: DraftComment;
   location?: string;
-  writing?: string | undefined;
+  place?: string | undefined;
   onLeave?: (() => void) | undefined;
 }) {
   const own = useId();
-  const { edit, start, write, focused, stop } = useCommentEdit(
-    writing ?? own,
-    comment.id,
-  );
+  const edit = useCommentEdit(owner, comment, place ?? own);
   const { failure, waiting, remove } = useRemoveComment(owner, comment.id);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const published = comment.publication.status === 'published';
@@ -234,18 +261,24 @@ export function DraftCard({
       owner.jump(anchor, surface);
     }
   };
-  if (edit)
+  if (edit.editing)
     return (
-      <CommentComposer
-        owner={owner}
-        writing={edit}
-        onText={write}
-        onFocused={focused}
-        label="Edit comment"
-        submitLabel="Save"
-        draft={{ commentId: comment.id }}
-        onClose={stop}
-      />
+      <div className="flex flex-col gap-1.5">
+        {location && <CommentPlace anchor={anchor} location={location} />}
+        <CommentComposer
+          owner={owner}
+          draft={{ commentId: comment.id }}
+          text={edit.text}
+          original={comment.text}
+          arriving={edit.arriving}
+          onText={edit.write}
+          onArrived={edit.arrived}
+          label="Edit comment"
+          submitLabel="Save"
+          onSent={edit.saved}
+          onDiscard={edit.discard}
+        />
+      </div>
     );
   return (
     <article
@@ -254,17 +287,7 @@ export function DraftCard({
       className="flex flex-col gap-1 rounded-md border bg-card px-3 py-2 font-sans"
     >
       <header className="flex min-h-6 items-center gap-2 text-caption text-muted-foreground">
-        {location && (
-          <TruncatedText
-            className={cn(
-              'min-w-0 text-foreground-2',
-              (comment.anchor.kind === 'lines' ||
-                comment.anchor.kind === 'file') &&
-                'font-mono',
-            )}
-            text={location}
-          />
-        )}
+        {location && <CommentPlace anchor={anchor} location={location} />}
         {published && comment.publication.status === 'published' ? (
           <a
             href={comment.publication.url}
@@ -286,7 +309,7 @@ export function DraftCard({
               label="Edit comment"
               icon={PencilIcon}
               disabled={Boolean(writeBlock)}
-              onClick={() => start(comment.text)}
+              onClick={edit.start}
             />
             <IconAction
               label="Delete comment"
@@ -318,78 +341,118 @@ export function DraftCard({
   );
 }
 
+export function UnfinishedCard({
+  owner,
+  comment,
+}: {
+  owner: CommentOwner;
+  comment: UnfinishedComment;
+}) {
+  const { anchor } = comment;
+  return (
+    <section
+      aria-label={`Unfinished comment on ${anchorLabel(anchor)}`}
+      className="flex flex-col gap-1.5"
+    >
+      <CommentPlace anchor={anchor} location={anchorLabel(anchor)} />
+      {anchor.kind === 'lines' && anchor.text.trim() !== '' && (
+        <pre className="max-h-24 overflow-auto rounded-md border bg-muted/50 px-3 py-2 font-mono text-caption">
+          {anchor.text}
+        </pre>
+      )}
+      <NewComment owner={owner} box={{ id: comment.id, anchor }} />
+    </section>
+  );
+}
+
+export type CommentBox = {
+  id: string;
+  anchor: CommentAnchor;
+  arriving?: boolean | undefined;
+  changed?: boolean | undefined;
+};
+
 function NewComment({
   owner,
-  anchor,
-  writing,
+  box,
   ask,
+  onArrived,
   onClose,
-  onSaved,
+  onLeave,
 }: {
-  ask: AskAgent | undefined;
   owner: CommentOwner;
-  anchor: CommentAnchor;
-  writing: string | undefined;
-  onClose: () => void;
-  onSaved: () => void;
+  box: CommentBox;
+  ask?: ((anchor: CommentAnchor) => AskAgent) | undefined;
+  onArrived?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
+  onLeave?: (() => void) | undefined;
 }) {
-  const own = useId();
-  const { text, focus, write, focused, clear } = useNewComment(writing ?? own);
-  const close = () => {
-    clear();
-    onClose();
-  };
+  const [, showComments] = useCommentList(owner.scope.worktreeId);
+  const { anchor, text, write, drop, dropSent } = useUnfinishedComment(
+    owner,
+    box,
+  );
   return (
-    <CommentComposer
-      owner={owner}
-      writing={{ text, focus }}
-      onText={write}
-      onFocused={focused}
-      label="New comment"
-      draft={{ anchor }}
-      ask={ask}
-      onAsked={close}
-      onClose={close}
-      onSaved={() => {
-        clear();
-        onSaved();
-      }}
-    />
+    <>
+      {box.changed && (
+        <p className="font-sans text-caption text-warn">
+          These lines changed since you started this comment.
+        </p>
+      )}
+      <CommentComposer
+        owner={owner}
+        draft={{ anchor }}
+        text={text}
+        arriving={box.arriving ?? false}
+        onText={write}
+        onArrived={() => onArrived?.()}
+        label="New comment"
+        ask={ask?.(anchor)}
+        onSent={(sent, how) => {
+          dropSent(sent);
+          onClose?.();
+          if (how === 'saved')
+            notify({
+              title: 'Saved as draft',
+              type: 'success',
+              actionProps: {
+                children: 'View comment',
+                onClick: () => showComments(true),
+              },
+            });
+        }}
+        onDiscard={() => {
+          drop();
+          onClose?.();
+        }}
+        onLeave={onLeave}
+      />
+    </>
   );
 }
 
 export function CommentThread({
   owner,
   drafts,
-  anchor,
-  composing,
-  writing,
+  boxes,
+  place,
   ask,
+  onArrived,
   onClose,
+  onLeave,
   className,
 }: {
-  ask?: AskAgent | undefined;
   owner: CommentOwner;
   drafts: readonly DraftComment[];
-  anchor: CommentAnchor | undefined;
-  composing: boolean;
-  writing?: string | undefined;
-  onClose: () => void;
+  boxes: readonly CommentBox[];
+  place?: string | undefined;
+  ask?: ((anchor: CommentAnchor) => AskAgent) | undefined;
+  onArrived?: (() => void) | undefined;
+  onClose: (id: string) => void;
+  onLeave?: ((id: string) => void) | undefined;
   className?: string;
 }) {
-  const [, showComments] = useCommentList(owner.scope.worktreeId);
-  const saved = () => {
-    onClose();
-    notify({
-      title: 'Saved as draft',
-      type: 'success',
-      actionProps: {
-        children: 'View comment',
-        onClick: () => showComments(true),
-      },
-    });
-  };
-  if (drafts.length === 0 && !composing) return null;
+  if (drafts.length === 0 && boxes.length === 0) return null;
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       {drafts.map((comment) => (
@@ -397,19 +460,20 @@ export function CommentThread({
           key={comment.id}
           owner={owner}
           comment={comment}
-          writing={writing}
+          place={place}
         />
       ))}
-      {composing && anchor && (
+      {boxes.map((box) => (
         <NewComment
+          key={box.id}
           owner={owner}
-          anchor={anchor}
-          writing={writing}
+          box={box}
           ask={ask}
-          onClose={onClose}
-          onSaved={saved}
+          onArrived={onArrived}
+          onClose={() => onClose(box.id)}
+          onLeave={onLeave && (() => onLeave(box.id))}
         />
-      )}
+      ))}
     </div>
   );
 }

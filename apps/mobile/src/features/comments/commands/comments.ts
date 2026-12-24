@@ -1,4 +1,5 @@
-import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { useState } from 'react';
+import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Exit } from 'effect';
 import {
   commentCommands,
@@ -6,24 +7,66 @@ import {
   commentReviewPost,
   commentReviewPreview,
   commentSaving,
+  keptReview,
+  keptReviewForm,
   previewCommentReview,
   removeComment,
+  reviewFormBinding,
   saveComment,
+  unfinishedBinding,
+  unfinishedComment,
   type CommentDraft,
 } from '@porcelain/client/comments';
+import {
+  commentEditId,
+  newCommentId,
+  type CommentAnchor,
+  type DraftComment,
+} from '@porcelain/client/comments/rules';
 import type {
   PublishReviewRequest,
   ReviewPreviewResponse,
+  ReviewVerdict,
 } from '@porcelain/contracts/comments';
 import { useCopyText } from '../../../shared/application/copy';
 import { useShareText } from '../../../shared/application/share';
 import { useWriteAllowed } from '../../access';
-import { ownerSelection, type CommentOwner } from '../queries/comments';
+import {
+  ownerSelection,
+  unfinishedKey,
+  type CommentOwner,
+} from '../queries/comments';
 
 export type ReviewPreview = Extract<
   ReviewPreviewResponse,
   { kind: 'available' }
 >;
+
+export function useUnfinishedComment(
+  owner: CommentOwner,
+  { id, anchor }: { id?: string | undefined; anchor: CommentAnchor },
+  comment: DraftComment | undefined,
+) {
+  const own = comment ? commentEditId(comment.id) : newCommentId(anchor);
+  return unfinishedBinding(
+    useAtom(unfinishedComment({ ...unfinishedKey(owner), id: id ?? own })),
+    { anchor, commentId: comment?.id },
+    comment?.text,
+  );
+}
+
+export function useReviewForm(owner: CommentOwner, preview: ReviewPreview) {
+  const kept = useAtom(
+    keptReview({ ...unfinishedKey(owner), pullRequest: preview.pullRequest }),
+  );
+  const [verdict, setVerdict] = useState<ReviewVerdict>('comment');
+  return {
+    verdict,
+    setVerdict,
+    discard: () => kept[1](undefined),
+    ...reviewFormBinding(keptReviewForm(kept, preview), preview, verdict),
+  };
+}
 
 export function useSaveComment(owner: CommentOwner, draft: CommentDraft) {
   const target = { ...ownerSelection(owner), ...draft };

@@ -14,10 +14,11 @@ The document layout and each diff's collapsed state are saved per worktree in th
 
 Preconditions: [surface baseline](README.md).
 
-`reviews-reload-layout.e2e.ts` reloads tabs, a pin and a collapsed diff, reloads a split with the right pane focused, and returns to a worktree with its document and focused pane.
+`reviews-reload-layout.e2e.ts` reloads tabs, a pin and a collapsed diff, reloads a split with the right pane focused, and returns to a worktree with its document and focused pane. `reviews-unfinished-comment.e2e.ts` does the same with a half-written comment, and changes its line before it is saved.
 
 ## Gotchas
 
 - Reload the exact path/query when testing an explicit document address. An address with no document uses the saved selection for that worktree. Inactive Close buttons remain accessible while transparent.
 - Focus is saved per worktree or immutable review revision in the existing layout record. Reloading a split restores logical pane ownership without forcing DOM focus into an editor or composer. Old saved records default to the left pane.
+- Typed text that was not saved, for a line, a file, a step, a saved draft being edited, the review and a pull request comment, persists locally per computer until it is saved, sent or discarded. Escape keeps it, Discard throws it away. Text whose line is no longer shown is under Unfinished in the Comments dialog.
 - Tabs/pins/folds persist locally. Reset via Unpin, close file tabs and Expand README.md.

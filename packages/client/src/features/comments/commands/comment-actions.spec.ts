@@ -511,11 +511,13 @@ it('repeats that GitHub may have the review after the dialog was closed, until a
   const kept = keptReview({
     environmentId: 'environment',
     worktreeId: scope.worktreeId,
+    pullRequest: request.pullRequest,
   });
-  registry.set(kept, {
-    preview,
-    form: { summary: 'Two notes', bodies: { first: 'Rename this' } },
-  });
+  const words = {
+    summary: 'Two notes',
+    bodies: { first: { from: 'Please rename this.', text: 'Rename this' } },
+  };
+  registry.set(kept, words);
   const uncertain = {
     message:
       'GitHub may have received this review. Check the pull request before posting again.',
@@ -531,13 +533,15 @@ it('repeats that GitHub may have the review after the dialog was closed, until a
   registry.set(commands.preview, undefined);
   await readClientAtom(registry, commands.preview);
   expect(registry.get(post)).toEqual({ pending: false, failure: uncertain });
-  expect(registry.get(kept)?.form.summary).toBe('Two notes');
+  expect(registry.get(kept)).toEqual(words);
   lost = false;
   registry.set(commands.publish, request);
   await expect
     .poll(() => registry.get(post))
     .toEqual({ pending: false, failure: undefined });
-  await expect.poll(() => registry.get(kept)).toBeUndefined();
+  await expect
+    .poll(() => registry.get(kept))
+    .toEqual({ summary: '', bodies: {} });
   reopened();
 });
 

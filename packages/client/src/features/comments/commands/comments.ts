@@ -143,7 +143,10 @@ const publishReview = Atom.family((selection: WorktreeSelection) => {
           ]),
         ),
       );
-      get.set(keptReview(key), undefined);
+      get.set(
+        keptReview({ ...key, pullRequest: payload.pullRequest }),
+        undefined,
+      );
       get.set(unconfirmedReview(key), []);
       return answer;
     }),

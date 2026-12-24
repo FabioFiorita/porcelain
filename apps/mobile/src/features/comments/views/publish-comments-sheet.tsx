@@ -8,12 +8,10 @@ import {
   openComments,
   postedComments,
   postedReview,
-  reviewForm,
   reviewVerdicts,
+  unfinishedElsewhere,
   type PostedReview,
 } from '@porcelain/client/comments/rules';
-import { reviewFormBinding } from '@porcelain/client/comments';
-import type { ReviewVerdict } from '@porcelain/contracts/comments';
 import { Box } from '../../../components/ui/box';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
@@ -27,21 +25,19 @@ import { Separator } from '../../../components/ui/separator';
 import { Sheet } from '../../../components/ui/sheet';
 import { Spinner } from '../../../components/ui/spinner';
 import { Text } from '../../../components/ui/text';
-import {
-  useAskBeforeDiscarding,
-  useStayWhileSending,
-} from '../../../components/ui/leave-guard';
+import { useStayWhileSending } from '../../../components/ui/leave-guard';
 import { usePreviewLink } from '../../../shared/adapters/preview-link';
 import { useWritesBlocked } from '../../access';
 import { WorkspaceGate, type Workspace } from '../../projects/index';
 import {
   useCopyComments,
   usePostReview,
+  useReviewForm,
   useReviewPreview,
   useShareComments,
   type ReviewPreview,
 } from '../commands/comments';
-import { useComments } from '../queries/comments';
+import { useComments, useUnfinishedComments } from '../queries/comments';
 import { CommentForm } from './comment-sheet';
 import { DraftComments } from './draft-comments';
 
@@ -132,7 +128,10 @@ function Drafts({
   const review = useReviewPreview(workspace);
   const copy = useCopyComments();
   const share = useShareComments();
-  const [editing, setEditing] = useState<string>();
+  const unfinished = useUnfinishedComments(workspace);
+  const [editing, setEditing] = useState<ReadonlySet<string>>(
+    () => new Set(unfinished.flatMap(({ commentId }) => commentId ?? [])),
+  );
   if (!view)
     return failed ? (
       <ErrorState
@@ -144,6 +143,7 @@ function Drafts({
     );
   const open = openComments(view);
   const posted = postedComments(view).length;
+  const elsewhere = unfinishedElsewhere(unfinished, view);
   return (
     <>
       <Text variant="secondary" tone="muted">
@@ -157,19 +157,42 @@ function Drafts({
         </Text>
         . Nothing is posted until you publish.
       </Text>
+      {elsewhere.length > 0 ? (
+        <Text variant="caption" tone="muted" accessibilityRole="header">
+          Unfinished · {elsewhere.length}
+        </Text>
+      ) : null}
+      {elsewhere.map(({ id, anchor }) => (
+        <Box key={id} gap={2}>
+          <Text variant="caption" tone="muted">
+            {anchorLabel(anchor)}
+          </Text>
+          <CommentForm
+            workspace={workspace}
+            anchor={anchor}
+            id={id}
+            onClose={() => undefined}
+          />
+        </Box>
+      ))}
       {open.length === 0 ? (
         <Text tone="muted">
           No draft comments. Add one on a step, a file or its lines.
         </Text>
       ) : (
         open.map((comment) =>
-          editing === comment.id ? (
+          editing.has(comment.id) ? (
             <CommentForm
               key={comment.id}
               workspace={workspace}
               anchor={comment.anchor}
               comment={comment}
-              onClose={() => setEditing(undefined)}
+              onClose={() =>
+                setEditing(
+                  (current) =>
+                    new Set([...current].filter((id) => id !== comment.id)),
+                )
+              }
             />
           ) : (
             <DraftComments
@@ -177,7 +200,9 @@ function Drafts({
               workspace={workspace}
               drafts={[comment]}
               locations={(draft) => anchorLabel(draft.anchor)}
-              onEdit={(draft) => setEditing(draft.id)}
+              onEdit={(draft) =>
+                setEditing((current) => new Set([...current, draft.id]))
+              }
             />
           ),
         )
@@ -280,15 +305,10 @@ function ReviewStep({
   const post = usePostReview(workspace);
   const link = usePreviewLink();
   const blocked = useWritesBlocked(workspace.connection.environmentId);
-  const [verdict, setVerdict] = useState<ReviewVerdict>('comment');
-  const review = reviewFormBinding(
-    useState(() => reviewForm(preview)),
-    preview,
-    verdict,
-  );
+  const review = useReviewForm(workspace, preview);
+  const { verdict, setVerdict } = review;
   const verdicts = reviewVerdicts(preview);
   const comments = preview.inline.length + preview.general.length;
-  const release = useAskBeforeDiscarding(review.edited && !post.pending);
   useStayWhileSending(post.pending);
   return (
     <>
@@ -397,12 +417,18 @@ function ReviewStep({
           if (!review.request) return;
           Keyboard.dismiss();
           void post.run(review.request).then((answer) => {
-            if (!answer) return;
-            release();
-            onPosted(postedReview(preview, verdict, answer.url));
+            if (answer) onPosted(postedReview(preview, verdict, answer.url));
           });
         }}
       />
+      {review.edited ? (
+        <Button
+          label="Discard my changes"
+          variant="plain"
+          disabled={post.pending}
+          onPress={review.discard}
+        />
+      ) : null}
       <Button label="Back" variant="plain" onPress={onBack} />
     </>
   );

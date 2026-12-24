@@ -8,6 +8,7 @@ import {
   postedComments,
   postedReview,
   reviewVerdicts,
+  unfinishedElsewhere,
   type PostedReview,
 } from '@porcelain/client/comments/rules';
 import { Button } from '@/components/ui/button';
@@ -33,7 +34,8 @@ import {
   type ReviewPreview,
 } from '../commands/comments';
 import { useComments, type CommentOwner } from '../queries/comments';
-import { DraftCard } from './comment-thread';
+import { useUnfinishedComments } from '../store';
+import { DraftCard, UnfinishedCard } from './comment-thread';
 
 const COMMAND = 'porcelain comments';
 
@@ -356,6 +358,7 @@ function ListStep({
   const { view, failed, refresh } = useComments(owner);
   const open = openComments(view);
   const posted = postedComments(view);
+  const unfinished = unfinishedElsewhere(useUnfinishedComments(owner), view);
   return (
     <>
       <DialogHeader>
@@ -380,7 +383,24 @@ function ListStep({
             </Button>
           </p>
         )}
-        {view && open.length === 0 && (
+        {unfinished.length > 0 && (
+          <section
+            aria-label="Unfinished comments"
+            className="flex flex-col gap-4 pb-3"
+          >
+            <h3 className="text-caption font-medium text-muted-foreground">
+              Unfinished ({unfinished.length})
+            </h3>
+            {unfinished.map((comment) => (
+              <UnfinishedCard
+                key={comment.id}
+                owner={owner}
+                comment={comment}
+              />
+            ))}
+          </section>
+        )}
+        {view && open.length === 0 && unfinished.length === 0 && (
           <p className="text-ui text-muted-foreground">
             No draft comments. Add one from any diff line, file or step.
           </p>

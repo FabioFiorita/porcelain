@@ -5,11 +5,18 @@ import {
   CommentThread,
   commentRange,
   diffLineText,
+  hasLines,
   useComments,
+  useUnfinishedPlaces,
+  type CommentBox,
   type LineRange,
 } from '@/features/comments/index';
 import { basename } from '@porcelain/client/changes/rules';
-import type { DraftComment } from '@porcelain/client/comments/rules';
+import {
+  newCommentId,
+  type CommentAnchor,
+  type DraftComment,
+} from '@porcelain/client/comments/rules';
 import {
   excerptLines,
   lineQuestion,
@@ -43,6 +50,10 @@ type LineEntry = {
   notes: Excerpt['notes'][number][];
   drafts: DraftComment[];
   turns: LineTurn[];
+  boxes: LineBox[];
+};
+type LineBox = CommentBox & {
+  anchor: Extract<CommentAnchor, { kind: 'lines' }>;
 };
 
 const diffSide = (side: Excerpt['side']): Side =>
@@ -52,7 +63,7 @@ function useLineEntries(
   owner: ConversationScope,
   excerpt: Excerpt,
   turns: readonly LineTurn[],
-  composing: LineRange | undefined,
+  boxes: readonly LineBox[],
 ) {
   const { view } = useComments(owner);
   const entries = new Map<string, LineEntry>();
@@ -64,6 +75,7 @@ function useLineEntries(
       notes: [],
       drafts: [],
       turns: [],
+      boxes: [],
     };
     entries.set(key, entry);
     return entry;
@@ -81,8 +93,57 @@ function useLineEntries(
     )
       at(anchor.side, anchor.end).drafts.push(draft);
   }
-  if (composing) at(composing.side, composing.end);
+  for (const box of boxes) at(box.anchor.side, box.anchor.end).boxes.push(box);
   return [...entries.values()];
+}
+
+function useLineBoxes(
+  owner: ConversationScope,
+  path: string,
+  file: ReturnType<typeof processFile>,
+) {
+  const [composing, setComposing] = useState<LineRange>();
+  const [arriving, setArriving] = useState(false);
+  const boxes = new Map<string, LineBox>();
+  const unfinished = useUnfinishedPlaces(owner);
+  if (file && composing) {
+    const anchor = {
+      kind: 'lines' as const,
+      path,
+      ...composing,
+      text: diffLineText(file, composing),
+    };
+    const id = newCommentId(anchor);
+    const kept = unfinished.find((comment) => comment.id === id)?.anchor;
+    boxes.set(id, {
+      id,
+      anchor,
+      arriving,
+      changed: kept?.kind === 'lines' && kept.text !== anchor.text,
+    });
+  }
+  for (const { id, anchor, commentId } of unfinished)
+    if (
+      file &&
+      commentId === undefined &&
+      anchor.kind === 'lines' &&
+      anchor.path === path &&
+      hasLines(file, anchor) &&
+      diffLineText(file, anchor) === anchor.text &&
+      !boxes.has(id)
+    )
+      boxes.set(id, { id, anchor });
+  return {
+    boxes: [...boxes.values()],
+    open: (range: LineRange | undefined) => {
+      setComposing(range);
+      setArriving(true);
+    },
+    arrived: () => setArriving(false),
+    close: (id: string) => {
+      if (boxes.get(id)?.arriving !== undefined) setComposing(undefined);
+    },
+  };
 }
 
 function LineNote({ note }: { note: Excerpt['notes'][number] }) {
@@ -104,10 +165,14 @@ function LineNote({ note }: { note: Excerpt['notes'][number] }) {
 function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
   const { dark } = useTheme();
   const { preferences } = usePreferences();
-  const [composing, setComposing] = useState<LineRange>();
   const asking = useAsk(owner, title);
-  const entries = useLineEntries(owner, excerpt, turns, composing);
   const file = processFile(excerpt.patch);
+  const { boxes, open, arrived, close } = useLineBoxes(
+    owner,
+    excerpt.path,
+    file,
+  );
+  const entries = useLineEntries(owner, excerpt, turns, boxes);
   if (!file)
     return (
       <p className="px-3 py-2 text-ui text-muted-foreground">
@@ -122,63 +187,50 @@ function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
         lineNumber: entry.line,
         metadata: entry,
       }))}
-      renderAnnotation={({ metadata: entry }) => {
-        const range =
-          composing?.side === entry.side && composing.end === entry.line
-            ? composing
-            : undefined;
-        const code = range && diffLineText(file, range);
-        return (
-          <div className="flex flex-col gap-2 px-3 py-2 empty:hidden">
-            {entry.notes.map((note, index) => (
-              <LineNote key={index} note={note} />
-            ))}
-            {entry.turns.map((turn) => (
-              <div key={turn.message.id} className="max-w-reading font-sans">
-                <ConversationTurn
-                  owner={owner}
-                  turn={turn}
-                  stepTitle={plainText(title)}
-                />
-              </div>
-            ))}
-            <CommentThread
-              owner={{ scope: document.scope, context: document.context }}
-              drafts={entry.drafts}
-              anchor={
-                range && {
-                  kind: 'lines',
-                  path: excerpt.path,
-                  ...range,
-                  text: code ?? '',
-                }
-              }
-              composing={range !== undefined}
-              writing={`walkthrough:${owner.run.id}:${excerpt.path}:${entry.side}:${entry.line}`}
-              ask={{
-                waiting: asking.waiting,
-                failure: asking.failure,
-                send: (text, onAsked) => {
-                  if (range)
-                    asking.ask(
-                      lineQuestion({
-                        path: excerpt.path,
-                        side: range.side === 'deletions' ? 'old' : 'new',
-                        start: range.start,
-                        end: range.end,
-                        code: code ?? '',
-                        text,
-                      }),
-                      onAsked,
-                    );
-                },
-              }}
-              onClose={() => setComposing(undefined)}
-              className="max-w-reading"
-            />
-          </div>
-        );
-      }}
+      renderAnnotation={({ metadata: entry }) => (
+        <div className="flex flex-col gap-2 px-3 py-2 empty:hidden">
+          {entry.notes.map((note, index) => (
+            <LineNote key={index} note={note} />
+          ))}
+          {entry.turns.map((turn) => (
+            <div key={turn.message.id} className="max-w-reading font-sans">
+              <ConversationTurn
+                owner={owner}
+                turn={turn}
+                stepTitle={plainText(title)}
+              />
+            </div>
+          ))}
+          <CommentThread
+            owner={{ scope: document.scope, context: document.context }}
+            drafts={entry.drafts}
+            boxes={entry.boxes}
+            place={`walkthrough:${owner.run.id}:${excerpt.path}:${entry.side}:${entry.line}`}
+            ask={(anchor) => ({
+              waiting: asking.waiting,
+              failure: asking.failure,
+              send: (text, onAsked) => {
+                if (anchor.kind === 'lines')
+                  asking.ask(
+                    lineQuestion({
+                      path: anchor.path,
+                      side: anchor.side === 'deletions' ? 'old' : 'new',
+                      start: anchor.start,
+                      end: anchor.end,
+                      code: anchor.text,
+                      text,
+                    }),
+                    onAsked,
+                  );
+              },
+            })}
+            onArrived={arrived}
+            onClose={close}
+            onLeave={() => undefined}
+            className="max-w-reading"
+          />
+        </div>
+      )}
       options={{
         preferredHighlighter: PIERRE_HIGHLIGHTER,
         theme: PIERRE_THEME,
@@ -189,7 +241,7 @@ function ExcerptCode({ document, owner, excerpt, title, turns }: ExcerptProps) {
         unsafeCSS: `${PIERRE_SURFACE_CSS}${PIERRE_COMMENT_CSS}${PIERRE_TOKEN_WRAP_CSS}`,
         diffStyle: 'unified',
         enableGutterUtility: true,
-        onGutterUtilityClick: (range) => setComposing(commentRange(range)),
+        onGutterUtilityClick: (range) => open(commentRange(range)),
       }}
     />
   );
