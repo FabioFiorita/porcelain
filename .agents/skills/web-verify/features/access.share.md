@@ -24,7 +24,7 @@ None on disk. The default server has two paired devices, both bound to "This com
 1. Navigate to `/settings/devices`
    Expect:
    - breadcrumb "This computer";
-   - the text "Turn on a way in under Computers → This computer → Ways in to pair a phone or another computer." (no "Device name" field yet);
+   - the text "Turn on a way in above to pair a device." (no "Device name" field yet);
    - list "Paired devices and links" with listitems "Development setup" and "Verification browser".
 2. Click button `Computers`, then button named `Open This computer: <name>`
    Expect: URL ends `/settings/computers/this-computer#ways-in`; switch "Local network" not checked.
