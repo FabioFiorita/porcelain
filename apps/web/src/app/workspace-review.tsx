@@ -15,6 +15,7 @@ import {
   useWalkthroughTabTitle,
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
+import { searching } from '@/features/files/index';
 import { SettledWorktree, WorktreeReads } from './worktree-reads';
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { useDeferredValue, useState } from 'react';
@@ -32,10 +33,14 @@ const reviewOwner = ({ context, worktree }: Props) =>
 export function WorkspaceReview(next: Props) {
   const owner = reviewOwner(next);
   const [atOnce, setAtOnce] = useState<string | undefined>(owner);
-  if (atOnce !== undefined && atOnce !== owner) setAtOnce(undefined);
   const overdue = useAtomValue(waitedLong(owner));
+  const searchOpen = useAtomValue(searching);
   const previous = useDeferredValue(next);
-  const leaving = atOnce !== owner && reviewOwner(previous) !== owner;
+  const behind = reviewOwner(previous) !== owner;
+  const hurried = atOnce === owner || (behind && searchOpen);
+  if (atOnce !== (hurried ? owner : undefined))
+    setAtOnce(hurried ? owner : undefined);
+  const leaving = behind && !hurried;
   const props = leaving ? previous : next;
   const pending = (
     <WorkspaceFramePending
@@ -63,7 +68,7 @@ export function WorkspaceReview(next: Props) {
           documentKey={reviewOwner(props)}
           ready
         >
-          {!overdue && !leaving && atOnce !== owner && (
+          {!overdue && !leaving && !hurried && (
             <SettledWorktree
               projectId={props.projectId}
               worktreeId={props.worktree.id}

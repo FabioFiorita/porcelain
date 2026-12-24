@@ -99,6 +99,36 @@ test('a commit dialog left open cannot commit once another worktree was chosen',
     .toBe(newest);
 });
 
+test('a file search opened just before the worktree changes stays open for the next one', async ({
+  repo,
+  render,
+  server,
+}) => {
+  await browserPage.viewport(1280, 896);
+  await repo.worktree('elsewhere');
+  await expect
+    .poll(async () => (await server.project()).worktrees.length)
+    .toBe(2);
+  const project = await server.project();
+  const left = project.worktrees.find((entry) => entry.main);
+  const other = project.worktrees.find((entry) => !entry.main);
+  if (!left || !other) throw new Error('The fixture lacks a worktree');
+  const route = await render.route(`/${project.id}/${left.id}`);
+  const search = route.page.getByRole('combobox', {
+    name: 'Find a file by name',
+    exact: true,
+  });
+  await userEvent.keyboard('{Control>}p{/Control}');
+  await expect.element(search).toHaveFocus();
+  await route.navigate(`/${project.id}/${other.id}`);
+  await expect
+    .element(route.page.getByRole('option', { name: /^Worktree main, / }))
+    .toBeVisible();
+  await expect.element(search).toHaveFocus();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(search).not.toBeInTheDocument();
+});
+
 test('letters typed on after leaving a text box are not shortcuts, and are again after a pause', async ({
   repo,
   render,

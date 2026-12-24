@@ -46,6 +46,25 @@ export const readFileDraft = Atom.family(
     ),
 );
 
+type SearchDialog = 'files' | 'text';
+const openSearch = Atom.make<SearchDialog | undefined>(undefined);
+export const searching = Atom.make((get) => get(openSearch) !== undefined);
+export function useSearchDialog(dialog: SearchDialog) {
+  const open = useAtomValue(openSearch) === dialog;
+  const setOpen = useAtomSet(openSearch);
+  const onOpenChange = (next: boolean) =>
+    setOpen((current) => {
+      if (next) return dialog;
+      return current === dialog ? undefined : current;
+    });
+  return {
+    open,
+    onOpenChange,
+    toggle: () => onOpenChange(!open),
+    close: () => onOpenChange(false),
+  };
+}
+
 const quickOpenQuery = Atom.make('').pipe(Atom.keepAlive);
 export function useQuickOpenQuery() {
   return {

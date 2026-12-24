@@ -62,6 +62,7 @@ import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import {
   useFileTreeControls,
   useFileNavigationState,
+  useSearchDialog,
   type PierreFileTreeInput,
 } from '../store';
 import { PierreFileTree } from '../adapters/pierre-file-tree';
@@ -89,7 +90,6 @@ import {
   entryTreeActions,
   type TreeAction,
 } from '@porcelain/client/files/rules';
-import { textSearchOperations } from '../overlays';
 import { FileTreeMenu } from './file-tree-menu';
 import { PinnedFiles } from './pinned-files';
 import { FileSectionHeader } from './file-section-header';
@@ -156,6 +156,7 @@ function ScopedFileNavigation({
     requested,
     pinnedExpanded,
   } = navigation.state;
+  const textSearch = useSearchDialog('text');
   const searching = fileQuery.trim() !== '';
   const indexed = useWorktreePaths(connection, scope, searching);
   const setShowHidden = (value: boolean) =>
@@ -419,7 +420,7 @@ function ScopedFileNavigation({
                 size="icon-sm"
                 variant="ghost"
                 aria-label="Find text in all files"
-                onClick={() => textSearchOperations.toggle()}
+                onClick={textSearch.toggle}
               />
             }
           >

@@ -21,7 +21,6 @@ import {
 } from '@porcelain/client/files/rules';
 import { useWorktreePaths } from '../queries/paths';
 import { useDirectories } from '../queries/directory';
-import { quickOpenDialog, quickOpenOperations } from '../overlays';
 import { useQuickOpenActions } from '../commands/quick-open';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
@@ -31,7 +30,7 @@ import {
   useWorktreeChoices,
 } from '@/features/projects/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { useFileNavigationState } from '../store';
+import { useFileNavigationState, useSearchDialog } from '../store';
 
 type WorktreeChoices = readonly (Omit<
   ReturnType<typeof useWorktreeChoices>[number],
@@ -49,10 +48,12 @@ type Props = {
 };
 
 export function FilesQuickOpen(props: Props) {
-  useHotkey(SHORTCUTS.findFile, () => quickOpenOperations.toggle());
+  const { open, onOpenChange, toggle } = useSearchDialog('files');
+  useHotkey(SHORTCUTS.findFile, toggle);
   return (
     <CommandDialog
-      controller={quickOpenDialog}
+      open={open}
+      onOpenChange={onOpenChange}
       title="Find a file"
       description="Find a file by name or relative path, or another worktree by its branch, title or project."
     >
@@ -62,9 +63,10 @@ export function FilesQuickOpen(props: Props) {
 }
 
 function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
+  const { close } = useSearchDialog('files');
   const { query, setQuery, select, leave } = useQuickOpenActions(
     onOpen,
-    quickOpenOperations,
+    close,
   );
   const preferences = useFilePreferencesRead(connection, scope.projectId);
   const visibility = Option.getOrUndefined(
@@ -94,7 +96,7 @@ function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
       filter={false}
       query={query}
       onQueryChange={setQuery}
-      onEscape={() => quickOpenOperations.close()}
+      onEscape={close}
     >
       <CommandInput
         aria-label="Find a file by name"

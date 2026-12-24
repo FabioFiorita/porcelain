@@ -4,13 +4,13 @@ import { useQuickOpenQuery } from '../store';
 
 export function useQuickOpenActions(
   onOpen: (path: string, line?: number) => void,
-  overlay: { toggle: () => void; close: () => void },
+  close: () => void,
 ) {
   const { query: typed, setQuery } = useQuickOpenQuery();
   const [chosenFrom, setChosenFrom] = useState<string>();
   const query = chosenFrom ?? typed;
   const leave = () => {
-    overlay.close();
+    close();
     setChosenFrom(query);
     setQuery('');
   };
@@ -21,7 +21,6 @@ export function useQuickOpenActions(
       setQuery(next);
     },
     leave,
-    toggle: overlay.toggle,
     select: (path: string) => {
       leave();
       onOpen(path, quickOpenLine(query));
