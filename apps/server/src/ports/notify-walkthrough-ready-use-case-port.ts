@@ -2,7 +2,7 @@ import { Context, type Effect } from 'effect';
 
 export interface NotifyWalkthroughReadyUseCasePort {
   readonly execute: (input: {
-    run: { projectId: string; worktreeId: string };
+    run: { id: string; projectId: string; worktreeId: string };
   }) => Effect.Effect<void>;
 }
 export const NotifyWalkthroughReadyUseCasePort = Context.Service<

@@ -20,6 +20,7 @@ test('the verification fake answers the displayed ready walkthrough after a late
   await session.git('add', 'notes.md');
   await session.git('commit', '-m', 'Add sample notes');
   const path = `/api/worktrees/${session.worktreeId}/walkthrough`;
+  const elsewhere = await session.live();
   const accepted = await read(session, {
     method: 'POST',
     path,
@@ -34,6 +35,14 @@ test('the verification fake answers the displayed ready walkthrough after a late
     .toBe('ready');
   const runId = text(accepted.id);
   expect((await current()).walkthrough?.id).toBe(runId);
+  expect(
+    await elsewhere.next((notice) => notice.type === 'walkthrough-ready'),
+  ).toStrictEqual({
+    type: 'walkthrough-ready',
+    runId,
+    projectId: session.projectId,
+    worktreeId: session.worktreeId,
+  });
   expect((await current()).attempt).toBeUndefined();
   const progress = (await current()).walkthrough?.progress;
   expect(progress?.map((entry) => entry.stage)).toEqual([

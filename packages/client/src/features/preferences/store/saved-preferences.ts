@@ -35,66 +35,68 @@ function savedField<S extends Schema.ConstraintDecoder<unknown>>(
     () => fallback,
   );
 }
-export const preferencesSchema = Schema.Unknown.pipe(
-  Schema.decodeTo(
-    fields,
-    SchemaTransformation.transform({
-      decode: (value) => {
-        const saved = Option.getOrElse(
-          Schema.decodeUnknownOption(
-            Schema.Record(Schema.String, Schema.Unknown),
-          )(value),
-          (): Record<string, unknown> => ({}),
-        );
-        const { fields: field } = fields;
-        const fallback = defaultPreferences;
-        return {
-          commitModel: savedField(
-            field.commitModel,
-            saved.commitModel,
-            fallback.commitModel,
-          ),
-          appearance: savedField(
-            field.appearance,
-            saved.appearance,
-            fallback.appearance,
-          ),
-          diffStyle: savedField(
-            field.diffStyle,
-            saved.diffStyle,
-            fallback.diffStyle,
-          ),
-          lineOverflow: savedField(
-            field.lineOverflow,
-            saved.lineOverflow,
-            fallback.lineOverflow,
-          ),
-          whitespace: savedField(
-            field.whitespace,
-            saved.whitespace,
-            fallback.whitespace,
-          ),
-          documentsDefault: savedField(
-            field.documentsDefault,
-            saved.documentsDefault,
-            fallback.documentsDefault,
-          ),
-          projectOrder: savedField(
-            field.projectOrder,
-            saved.projectOrder,
-            fallback.projectOrder,
-          ),
-          notifyWalkthroughReady: savedField(
-            field.notifyWalkthroughReady,
-            saved.notifyWalkthroughReady,
-            fallback.notifyWalkthroughReady,
-          ),
-        };
-      },
-      encode: (preferences) => preferences,
-    }),
-  ),
-);
+export function preferencesSchemaWith(fallback: Preferences) {
+  return Schema.Unknown.pipe(
+    Schema.decodeTo(
+      fields,
+      SchemaTransformation.transform({
+        decode: (value) => {
+          const saved = Option.getOrElse(
+            Schema.decodeUnknownOption(
+              Schema.Record(Schema.String, Schema.Unknown),
+            )(value),
+            (): Record<string, unknown> => ({}),
+          );
+          const { fields: field } = fields;
+          return {
+            commitModel: savedField(
+              field.commitModel,
+              saved.commitModel,
+              fallback.commitModel,
+            ),
+            appearance: savedField(
+              field.appearance,
+              saved.appearance,
+              fallback.appearance,
+            ),
+            diffStyle: savedField(
+              field.diffStyle,
+              saved.diffStyle,
+              fallback.diffStyle,
+            ),
+            lineOverflow: savedField(
+              field.lineOverflow,
+              saved.lineOverflow,
+              fallback.lineOverflow,
+            ),
+            whitespace: savedField(
+              field.whitespace,
+              saved.whitespace,
+              fallback.whitespace,
+            ),
+            documentsDefault: savedField(
+              field.documentsDefault,
+              saved.documentsDefault,
+              fallback.documentsDefault,
+            ),
+            projectOrder: savedField(
+              field.projectOrder,
+              saved.projectOrder,
+              fallback.projectOrder,
+            ),
+            notifyWalkthroughReady: savedField(
+              field.notifyWalkthroughReady,
+              saved.notifyWalkthroughReady,
+              fallback.notifyWalkthroughReady,
+            ),
+          };
+        },
+        encode: (preferences) => preferences,
+      }),
+    ),
+  );
+}
+export const preferencesSchema = preferencesSchemaWith(defaultPreferences);
 export function readPreferences(
   value: string | null,
   unsaved: Preferences = defaultPreferences,

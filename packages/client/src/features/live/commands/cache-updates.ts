@@ -15,6 +15,7 @@ function noticeReadSurfaces(notice: LiveNotice) {
   if (
     notice.type === 'ready' ||
     notice.type === 'subscribed' ||
+    notice.type === 'walkthrough-ready' ||
     notice.type === 'git-action'
   )
     return undefined;

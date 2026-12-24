@@ -53,6 +53,12 @@ export const liveNoticeSchema = Schema.Union([
     activity: Schema.optional(walkthroughActivitySchema),
   }),
   Schema.Struct({
+    type: Schema.Literal('walkthrough-ready'),
+    runId: Schema.String,
+    projectId: Schema.String.check(Schema.isUUID()),
+    worktreeId: worktreeIdSchema,
+  }),
+  Schema.Struct({
     type: Schema.Literal('git-action'),
     projectId: Schema.String.check(Schema.isUUID()),
     worktreeId: worktreeIdSchema,

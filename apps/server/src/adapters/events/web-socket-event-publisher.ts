@@ -52,6 +52,15 @@ export const webSocketEventPublisherLayer = Layer.effect(
               },
         ),
       ),
+      walkthroughReady: Effect.fn('EventPublisher.walkthroughReady')(
+        ({ runId, projectId, worktreeId }) =>
+          connectionsCapability.toEveryone({
+            type: 'walkthrough-ready',
+            runId,
+            projectId,
+            worktreeId,
+          }),
+      ),
       filesChanged: Effect.fn('EventPublisher.filesChanged')((input) =>
         connectionsCapability.toWorktree(input.worktreeId, (projectId) => ({
           type: 'worktree',

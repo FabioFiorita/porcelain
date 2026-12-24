@@ -22,9 +22,11 @@ import { expect, it, onTestFinished } from 'vite-plus/test';
 import { cachedDeviceStoreLayer } from '../../adapters/access/cached-device-store.ts';
 import { expoPushSenderLayer } from '../../adapters/access/expo-push-sender.ts';
 import { inMemoryDeviceSightingStoreLayer } from '../../adapters/access/in-memory-device-sighting-store.ts';
+import { EventPublisher } from '../../ports/event-publisher.ts';
 import { LaneOptions } from '../../ports/lane-options.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
+import { RecordingEventPublisher } from '../../../spec/fakes/recording-event-publisher.ts';
 import { NotifyWalkthroughReadyUseCase } from './notify-walkthrough-ready.ts';
 import { SetNotificationsUseCase } from './set-notifications.ts';
 
@@ -101,6 +103,9 @@ async function computer(devices: readonly StoredDevice[]) {
     ).pipe(
       Layer.provideMerge(access),
       Layer.provide(expoPushSenderLayer),
+      Layer.provide(
+        Layer.succeed(EventPublisher, new RecordingEventPublisher()),
+      ),
       Layer.provide(FetchHttpClient.layer),
       Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetch)),
       Layer.provide(Lanes.layer),
@@ -148,7 +153,7 @@ async function computer(devices: readonly StoredDevice[]) {
     requests.length = 0;
     await session.runPromise(
       NotifyWalkthroughReadyUseCase.use((notify) =>
-        notify.execute({ run: { projectId, worktreeId } }),
+        notify.execute({ run: { id: 'run', projectId, worktreeId } }),
       ),
     );
     return [...requests];
