@@ -5,6 +5,8 @@ import {
   gitSurfaces,
   queryKeys,
 } from '../../../shared/api/query-keys.ts';
+import type { ActiveRead } from '../../../shared/api/read-subscriptions.ts';
+import { changesRead } from '../rules/changed-paths.ts';
 import { noticeSurfaces, receiptSurfaces } from '../rules/live-surfaces.ts';
 
 const BRANCH_SURFACES = ['branch', 'branch-bases', 'history'];
@@ -27,13 +29,46 @@ function noticeReadSurfaces(notice: LiveNotice) {
   return { scope: notice, surfaces };
 }
 
-export function noticeReadKeys(environmentId: string, notice: LiveNotice) {
+const PATH_SURFACES: ReadonlySet<string> = new Set([
+  'text',
+  'asset',
+  'directory',
+]);
+
+export function noticeReadKeys(
+  environmentId: string,
+  notice: LiveNotice,
+  reads: Iterable<ActiveRead> = [],
+) {
   const read = noticeReadSurfaces(notice);
-  return read
-    ? [...read.surfaces].map((surface) =>
-        queryKeys.reviewSurface(environmentId, read.scope, [surface]),
+  if (!read) return [];
+  const { scope, surfaces } = read;
+  const paths = notice.type === 'worktree' ? notice.paths : undefined;
+  if (!paths)
+    return [...surfaces].map((surface) =>
+      queryKeys.reviewSurface(environmentId, scope, [surface]),
+    );
+  return [
+    ...[...surfaces]
+      .filter((surface) => !PATH_SURFACES.has(surface))
+      .map((surface) =>
+        queryKeys.reviewSurface(environmentId, scope, [surface]),
+      ),
+    ...[...reads]
+      .filter(
+        (entry) =>
+          entry.worktreeId === scope.worktreeId &&
+          surfaces.has(entry.surface) &&
+          PATH_SURFACES.has(entry.surface) &&
+          changesRead(entry, paths),
       )
-    : [];
+      .map((entry) =>
+        queryKeys.reviewSurface(environmentId, scope, [
+          entry.surface,
+          ...entry.paths,
+        ]),
+      ),
+  ];
 }
 
 function receiptReadSurfaces(

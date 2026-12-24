@@ -2,6 +2,7 @@ import { Effect, type Scope } from 'effect';
 import type {
   FileWatch,
   FileWatchRequest,
+  FollowedPathsCoverage,
   RepositoryChange,
   RepositoryWatchRequest,
   WatchedProject,
@@ -14,13 +15,14 @@ import type {
 type Listeners<T> = Map<string, T>;
 
 export class InMemoryWorktreeWatcher implements WorktreeWatcher {
-  private readonly worktrees: ReadonlyMap<string, WatchedWorktree>;
+  private readonly worktrees: Map<string, WatchedWorktree>;
   private readonly projects: ReadonlyMap<string, WatchedProject>;
   private readonly files: Listeners<(paths: readonly string[]) => void> =
     new Map();
   private readonly repositories: Listeners<(change: RepositoryChange) => void> =
     new Map();
   private readonly paths = new Map<string, readonly string[]>();
+  private readonly coverage = new Map<string, FollowedPathsCoverage>();
   private readonly onFilesOpened: (
     changed: (paths: readonly string[]) => void,
   ) => Effect.Effect<void>;
@@ -66,6 +68,7 @@ export class InMemoryWorktreeWatcher implements WorktreeWatcher {
           follow: (paths: readonly string[]) =>
             Effect.sync(() => {
               this.paths.set(worktree.worktreeId, [...paths]);
+              return this.coverage.get(worktree.worktreeId) ?? 'unchanged';
             }),
           refreshIgnoreRules: () =>
             Effect.sync(
@@ -94,6 +97,14 @@ export class InMemoryWorktreeWatcher implements WorktreeWatcher {
           this.repositories.delete(project.projectId);
         }),
     );
+  }
+
+  answerFollows(worktreeId: string, coverage: FollowedPathsCoverage): void {
+    this.coverage.set(worktreeId, coverage);
+  }
+
+  unlist(worktreeId: string): void {
+    this.worktrees.delete(worktreeId);
   }
 
   changeFiles(worktreeId: string, paths: readonly string[]): void {

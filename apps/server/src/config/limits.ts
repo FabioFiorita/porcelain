@@ -352,7 +352,7 @@ export const LIMITS: Limits = {
     maxWatchedWorktrees: 64,
     eventBuffer: 256,
     burst: Duration.millis(150),
-    linger: Duration.seconds(5),
+    linger: Duration.minutes(10),
     ping: Duration.seconds(30),
     messageBytes: 64 * KIBIBYTE,
   },
