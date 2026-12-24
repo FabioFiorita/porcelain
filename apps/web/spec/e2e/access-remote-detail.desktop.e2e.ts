@@ -156,7 +156,9 @@ test('a computer detail uses its identity, reloads directly, and Back and the br
   await page.goBack();
   await expect(row.getByRole('button', { name: /^Open / })).toBeFocused();
   await app.follow(detail);
-  await expect(page.getByText('Online', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Online', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   const reconnect = await app.holdRemoteInventory(link);
   reconnect.arm();
   try {
@@ -197,7 +199,9 @@ test('Computers and outage links open the exact computer, saved offline details 
     .fill(link);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await openComputer(page, name);
-  await expect(page.getByText('Online', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Online', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   await closeSettings(page);
   await expect(page).toHaveURL(workspace);
   await page
@@ -239,7 +243,9 @@ test('Computers and outage links open the exact computer, saved offline details 
       .click();
     await openComputer(page, name);
     await expect(page).toHaveURL(new RegExp(`${detail}$`));
-    await expect(page.getByText('Offline', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Offline', { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
     await expect(page.getByText(/^Saved details\./)).toBeVisible();
     await page.getByRole('button', { name: 'Details', exact: true }).click();
     await expect(
@@ -255,7 +261,9 @@ test('Computers and outage links open the exact computer, saved offline details 
     ).not.toBeAttached();
     await app.reload();
     await expect(page).toHaveURL(new RegExp(`${detail}$`));
-    await expect(page.getByText('Offline', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Offline', { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
     await expect(
       page.getByText(/Other devices keep their access/),
     ).toBeVisible();
@@ -291,7 +299,9 @@ test('forgetting from detail protects an unsavable remote draft and succeeds aft
     .fill(await app.remoteLink());
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await openComputer(page, inventory.environment.name);
-  await expect(page.getByText('Online', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Online', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   const worktree = project.worktrees.find((item) => item.main);
   const workspace = `/remotes/${inventory.environmentId}/${project.id}/${worktree?.id ?? ''}`;
   await app.follow(workspace);
@@ -553,7 +563,9 @@ test('a dropped computer keeps the focused editor and refreshes the workspace on
     .fill(link);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await openComputer(page, inventory.environment.name);
-  await expect(page.getByText('Online', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Online', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   const worktree = project.worktrees.find((item) => item.main);
   if (!worktree) throw new Error('The remote has no main worktree');
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -658,7 +670,9 @@ test('a rename confirmed after the computer drops keeps the real file in the tre
     .fill(link);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await openComputer(page, inventory.environment.name);
-  await expect(page.getByText('Online', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Online', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   const worktree = project.worktrees.find((item) => item.main);
   if (!worktree) throw new Error('The remote has no main worktree');
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -712,7 +726,9 @@ test('a Git action that Git allows says the computer is offline when the compute
     .fill(link);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await openComputer(page, inventory.environment.name);
-  await expect(page.getByText('Online', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Online', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   const worktree = project.worktrees.find((item) => item.main);
   if (!worktree) throw new Error('The remote has no main worktree');
   await page.setViewportSize({ width: 1440, height: 900 });
