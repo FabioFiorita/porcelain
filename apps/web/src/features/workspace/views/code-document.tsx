@@ -196,6 +196,7 @@ function CodeSurface({
     null,
   );
   const writing = useId();
+  const [surfaceKey] = useState(() => ({}));
   const { clearNewComment } = useKeepCommentText(writing);
   const openComposer = (next: LineRange & { id: string }) => {
     if (
@@ -375,7 +376,7 @@ function CodeSurface({
         JSON.stringify([entry.version, collapsed.has(entry.id), notes]),
       ),
     };
-    const target = codeTarget(entry);
+    const target = codeTarget(entry, surfaceKey);
     return target.type === 'diff'
       ? {
           ...shared,
@@ -811,7 +812,7 @@ function CodeSurface({
                     ...composing,
                     text:
                       entry.kind === 'diff'
-                        ? diffLineText(shownDiff(entry), composing)
+                        ? diffLineText(shownDiff(entry, surfaceKey), composing)
                         : fileLineText(entry.contents, composing),
                   }
                 : undefined;
