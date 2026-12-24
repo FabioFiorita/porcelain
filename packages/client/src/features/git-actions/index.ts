@@ -4,6 +4,7 @@ export {
   generateCommitDraft,
   readCommitDraftCommand,
 } from './commands/git-actions.ts';
+export { keptMessage } from './store/kept-message.ts';
 export { operationKey, isTerminal } from './store/operations.ts';
 export {
   runGitAction,

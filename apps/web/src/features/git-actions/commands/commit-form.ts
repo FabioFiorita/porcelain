@@ -21,6 +21,7 @@ import {
   type DraftedFiles,
   type Drafts,
   draftIsStale,
+  type GitNotice,
   type Group,
 } from '@porcelain/client/git-actions/rules';
 import { gitActionBlocker } from '@porcelain/client/git-actions/rules';
@@ -30,6 +31,7 @@ import { walkthroughWriter } from '@porcelain/client/projects';
 import { useCommitModels } from '../queries/git-actions';
 import { useGitAction } from './run-action';
 import { useCommitDraft } from './commit-draft';
+import { useKeptMessage } from './kept-message';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
 type CommitModelChoice = { value: string; set: (value: string) => void };
@@ -42,17 +44,20 @@ function useCommitFormState(
     onBusy,
     onDone,
     onLookAgain,
-    initialMessage = '',
     lastCommitMessage = '',
   }: CommitFormProps,
   context: ConnectionContext,
   files: { path: string; paths: string[]; kind: string }[],
   commitModel: CommitModelChoice,
 ) {
+  const head = status.headOid ?? null;
+  const [keptCommit, keepCommit] = useKeptMessage(scope, 'commit', context);
+  const [keptAmend, keepAmend] = useKeptMessage(scope, 'amend', context);
   const form = useForm({
     defaultValues: commitFormDefaults(
       action,
-      initialMessage,
+      { commit: keptCommit, amend: keptAmend },
+      head,
       lastCommitMessage,
     ),
   });
@@ -117,6 +122,7 @@ function useCommitFormState(
   };
   const commitAction: 'amend' | 'commit' =
     mode === 'amend' ? 'amend' : 'commit';
+  const keep = commitAction === 'amend' ? keepAmend : keepCommit;
   const git = useGitAction(scope, commitAction, context);
   const generator = useCommitDraft(scope, context, controllers);
   const models = useCommitModels(context, scope.projectId);
@@ -190,7 +196,10 @@ function useCommitFormState(
     scope,
     status,
     onBusy,
-    onDone,
+    onDone: (notice: GitNotice) => {
+      keep(undefined);
+      onDone(notice);
+    },
     onLookAgain: onLookAgain
       ? Effect.tryPromise({
           try: onLookAgain,
@@ -199,6 +208,7 @@ function useCommitFormState(
         })
       : undefined,
     createId,
+    keepMessage: (text: string) => keep({ text, head }),
     mode,
     commitAction,
     git,
@@ -290,6 +300,7 @@ export function useCommitForm(
     setCurrentMessage: (value: string) => {
       if (commitAction === 'amend') setAmendMessage(value);
       else setMessage(value);
+      controls.keepMessage(value);
     },
     setMode: (value: unknown) => {
       if (value !== 'single' && value !== 'amend' && value !== 'groups') return;

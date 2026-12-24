@@ -1,6 +1,6 @@
 # git-actions.stash
 
-Stashing sets the changes aside and popping the stash brings them back and drops it. The dialog closes when Git is done and a notice names the stash. Popping over a file changed since is refused with a plain explanation, and the stash is kept. If a file changes while the Pop dialog is open, submitting is refused with one line naming it ("<file> changed after this was read. Look again before trying.") and Look again is the only action. A stash dialog opened again starts fresh, without the previous run's outcome.
+Stashing sets the changes aside and popping the stash brings them back and drops it. The dialog closes when Git is done and a notice names the stash. Popping over a file changed since is refused with a plain explanation, and the stash is kept. If a file changes while the Pop dialog is open, submitting is refused with one line naming it ("<file> changed after this was read. Look again before trying.") and Look again is the only action. A stash dialog opened again starts fresh, without the previous run's outcome, but with the message typed in it if nothing was stashed yet.
 
 ## How to get to it (user POV)
 

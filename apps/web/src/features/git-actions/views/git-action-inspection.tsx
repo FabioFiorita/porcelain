@@ -26,6 +26,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { shortOid } from '@porcelain/client/history/rules';
 import { useActionForm } from '../commands/action-form';
+import { useKeptMessage } from '../commands/kept-message';
 import {
   actionFormInput,
   type FormAction,
@@ -152,11 +153,6 @@ function CommitActionForm({
             action={action}
             status={status}
             liveBranch={details.branch ?? status.branch}
-            initialMessage={
-              action === 'amend' && head
-                ? [head.subject, head.body].filter(Boolean).join('\n\n')
-                : ''
-            }
             lastCommitMessage={
               head ? [head.subject, head.body].filter(Boolean).join('\n\n') : ''
             }
@@ -265,7 +261,8 @@ function ActionForm({
   current?: GitActionStatus;
 }) {
   const branch = status.branch;
-  const [message, setMessage] = useState('Porcelain review');
+  const [kept, keep] = useKeptMessage(scope, 'stash-create', context);
+  const [message, setMessage] = useState(kept?.text ?? 'Porcelain review');
   const [stashOid, setStash] = useState(
     (sharedStashes(branch?.stashes)[0] ?? branch?.stashes?.[0])?.oid ?? '',
   );
@@ -275,7 +272,10 @@ function ActionForm({
     expectedStatus,
     branch,
     onBusy,
-    onDone,
+    onDone: (notice) => {
+      if (action === 'stash-create') keep(undefined);
+      onDone(notice);
+    },
     onLookAgain,
   });
   const { busy, uncertain, outcome, error } = git;
@@ -307,7 +307,11 @@ function ActionForm({
             <Textarea
               id="git-message"
               value={message}
-              onChange={(event) => setMessage(event.target.value)}
+              onChange={(event) => {
+                const text = event.target.value;
+                setMessage(text);
+                keep({ text, head: expectedStatus.headOid ?? null });
+              }}
               required
               maxLength={git.messageLimit}
             />
