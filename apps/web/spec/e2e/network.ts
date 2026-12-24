@@ -73,9 +73,9 @@ export function holdNextPost(context: BrowserContext, ending: string) {
   );
 }
 
-export function holdWorktreeStatus(context: BrowserContext) {
-  return browserNetwork(context).hold((request) =>
-    pathOf(request).endsWith('/git/status'),
+export function holdChangeCounts(context: BrowserContext) {
+  return browserNetwork(context).hold(
+    (request) => pathOf(request) === '/api/change-counts',
   );
 }
 

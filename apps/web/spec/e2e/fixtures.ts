@@ -31,7 +31,7 @@ import {
   holdNextPost,
   holdPairingRestore,
   holdRemoteInventory,
-  holdWorktreeStatus,
+  holdChangeCounts,
   liveRouter,
 } from './network.ts';
 
@@ -303,7 +303,7 @@ async function appOf(page: Page, world: World, live: LiveFixture) {
       }),
     remoteStatusFailure: (link: string) =>
       waitForRemoteStatusFailure(page, new URL(link).origin),
-    holdWorktreeStatus: () => holdWorktreeStatus(page.context()),
+    holdChangeCounts: () => holdChangeCounts(page.context()),
     holdRemoteInventory: (link: string) =>
       holdRemoteInventory(page.context(), new URL(link).origin),
     failRemoteStatus: (link: string) =>

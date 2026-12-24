@@ -37,6 +37,11 @@ export {
   type ListFileCommitsResponse,
 } from './commit-history.ts';
 export {
+  readChangeCountsResponseSchema,
+  type ReadChangeCountsQuery,
+  type ReadChangeCountsResponse,
+} from './change-counts.ts';
+export {
   readGitStatusResponseSchema,
   type ReadGitStatusResponse,
 } from './git-status.ts';

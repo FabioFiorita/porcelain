@@ -41,6 +41,10 @@ import {
   listFileCommitsQuerySchema,
   listFileCommitsResponseSchema,
 } from './commit-history.ts';
+import {
+  readChangeCountsQuerySchema,
+  readChangeCountsResponseSchema,
+} from './change-counts.ts';
 import { readGitStatusResponseSchema } from './git-status.ts';
 
 export class ChangesApi extends porcelainApi.add(
@@ -107,6 +111,12 @@ export class ChangesApi extends porcelainApi.add(
           ],
         },
       ),
+      HttpApiEndpoint.get('readChangeCounts', '/api/change-counts', {
+        disableCodecs: true,
+        query: readChangeCountsQuerySchema.fields,
+        success: readChangeCountsResponseSchema,
+        error: environmentUnavailable,
+      }),
       HttpApiEndpoint.post(
         'readChangeDiffs',
         '/api/worktrees/:worktreeId/changes/diffs',
