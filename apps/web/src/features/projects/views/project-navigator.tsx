@@ -81,6 +81,7 @@ import { DeleteWorktreeDialog } from './delete-worktree';
 import { ProjectActions, type ProjectOrderActions } from './project-actions';
 import { NavigatorHeader } from './navigator-header';
 import { NavigatorProjectHeader } from './navigator-project-header';
+import { Gliding } from '@/shared/views/gliding';
 import { NavigatorWorktreeRow } from './navigator-worktree-row';
 import { OpenProjectMenu } from './open-project-menu';
 import { rememberExpandedProjects, worktreeNavigatorViewport } from '../store';
@@ -546,27 +547,36 @@ export function ProjectNavigator({
                       {sections.map(
                         (section) =>
                           section.rows.length > 0 && (
-                            <SidebarMenu
+                            <Gliding
                               key={section.label ?? key}
-                              aria-label={section.label}
+                              order={section.rows
+                                .map((entry) => entry.key)
+                                .join()}
                             >
-                              {section.label && (
-                                <li
-                                  aria-hidden="true"
-                                  className="flex h-6 items-end px-2 pb-0.5 text-2xs font-medium text-muted-foreground"
+                              {(bind) => (
+                                <SidebarMenu
+                                  ref={bind}
+                                  aria-label={section.label}
                                 >
-                                  <TruncatedText text={section.label} />
-                                </li>
+                                  {section.label && (
+                                    <li
+                                      aria-hidden="true"
+                                      className="flex h-6 items-end px-2 pb-0.5 text-2xs font-medium text-muted-foreground"
+                                    >
+                                      <TruncatedText text={section.label} />
+                                    </li>
+                                  )}
+                                  {section.rows.map((entry) =>
+                                    row(entry, {
+                                      showEnvironment: grouped,
+                                      project: compact
+                                        ? { actions, identity }
+                                        : undefined,
+                                    }),
+                                  )}
+                                </SidebarMenu>
                               )}
-                              {section.rows.map((entry) =>
-                                row(entry, {
-                                  showEnvironment: grouped,
-                                  project: compact
-                                    ? { actions, identity }
-                                    : undefined,
-                                }),
-                              )}
-                            </SidebarMenu>
+                            </Gliding>
                           ),
                       )}
                       {(more > 0 || less) && (

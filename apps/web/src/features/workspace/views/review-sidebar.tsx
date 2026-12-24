@@ -1,5 +1,6 @@
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
+import { leaveOnPress } from '@/shared/lib/motion';
 import { useAtomValue } from '@effect/atom-react';
 import { ALL_CHANGES, surfaceEntry, surfaceTitles } from '../rules/documents';
 import { readyEntry } from '../store';
@@ -110,13 +111,14 @@ function SidePanel({
   const content = children(actionsTarget);
   return (
     <aside
+      ref={layout === 'docked' ? leaveOnPress : undefined}
       aria-label="Review sidebar"
       data-testid="review-sidebar"
       className={cn(
         'flex h-full min-h-0 flex-col overflow-hidden rounded-paper bg-card shadow-paper',
         layout === 'docked' &&
           !still &&
-          'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-1 duration-base ease-out',
+          'motion-safe:animate-in motion-safe:fade-in-40 motion-safe:slide-in-from-right-2 duration-base ease-out',
       )}
     >
       {layout === 'docked' ? (

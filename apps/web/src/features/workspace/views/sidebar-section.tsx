@@ -1,6 +1,6 @@
 import { TruncatedText } from '@/shared/views/truncated-text';
 import type { ReactNode } from 'react';
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
+import { Fold, FoldIcon } from '@/shared/views/fold';
 import { counted } from '@porcelain/client/changes/rules';
 import { reviewSidebarActions } from '@porcelain/client/changes/rules';
 import { SidebarActionMenu } from './sidebar-action-menu';
@@ -76,7 +76,6 @@ export function SidebarGroup({
   action?: ReactNode;
   children: ReactNode;
 }) {
-  const Icon = expanded ? ChevronDownIcon : ChevronRightIcon;
   const row = (control: ReactNode) => (
     <div className="flex min-w-0 items-center">
       <button
@@ -90,7 +89,7 @@ export function SidebarGroup({
           className="min-w-0 flex-1"
           text={`${name} (${counted(count, 'file')})`}
         />
-        <Icon className="size-3.5 shrink-0" />
+        <FoldIcon open={expanded} className="size-3.5" />
       </button>
       {control}
     </div>
@@ -108,7 +107,7 @@ export function SidebarGroup({
           {row}
         </SidebarActionMenu>
       )}
-      {expanded && children}
+      <Fold open={expanded}>{children}</Fold>
     </section>
   );
 }

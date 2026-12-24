@@ -21,6 +21,7 @@ import {
 } from '@/features/workspace/index';
 import { useHotkeysEnabled } from '@/shared/hooks/use-hotkeys-enabled';
 import { cn } from '@/shared/lib/utils';
+import { arriveOnPress } from '@/shared/lib/motion';
 import { BarAction } from '@/shared/workspace/bar-action';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { useGuideReview, type FileReview } from '../queries/review';
@@ -132,9 +133,9 @@ export function WalkthroughGuide({
       save(target);
       setListOpen(false);
     });
-    root
-      ?.querySelector<HTMLElement>('#walkthrough-step')
-      ?.focus({ preventScroll: true });
+    const title = root?.querySelector<HTMLElement>('#walkthrough-step');
+    title?.focus({ preventScroll: true });
+    arriveOnPress(title?.closest('article'));
   };
   const comment = () => {
     const box = root?.querySelector<HTMLTextAreaElement>(
@@ -178,7 +179,10 @@ export function WalkthroughGuide({
           Step {step} of {total}
           <ChevronDownIcon
             aria-hidden
-            className={cn(listOpen && 'rotate-180')}
+            className={cn(
+              'transition-transform duration-base',
+              listOpen && 'rotate-180',
+            )}
           />
         </Button>
         <p className="hidden text-caption text-muted-foreground tabular-nums @4xl:block">

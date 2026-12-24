@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
+import { Fold, FoldIcon } from '@/shared/views/fold';
 import {
   counted,
   type SupportingSection,
@@ -18,7 +18,6 @@ export function SupportingSections<File>({
   const [choices, setChoices] = useState<Readonly<Record<string, boolean>>>({});
   return sections.map(({ name, files }) => {
     const expanded = choices[name] ?? files.length <= OPEN_SECTION_FILES;
-    const Icon = expanded ? ChevronDownIcon : ChevronRightIcon;
     return (
       <section key={name} aria-label={name}>
         <button
@@ -29,12 +28,14 @@ export function SupportingSections<File>({
             setChoices((current) => ({ ...current, [name]: !expanded }))
           }
         >
-          <Icon className="size-3 shrink-0" />
+          <FoldIcon open={expanded} className="size-3" />
           <span className="min-w-0 flex-1 text-muted-foreground">
             {`${name} (${counted(files.length, 'file')})`}
           </span>
         </button>
-        {expanded && <div className="pl-3">{files.map(row)}</div>}
+        <Fold open={expanded} className="pl-3">
+          {files.map(row)}
+        </Fold>
       </section>
     );
   });

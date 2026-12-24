@@ -1,13 +1,7 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  FileCodeIcon,
-  GitBranchIcon,
-  MessageSquareIcon,
-} from 'lucide-react';
+import { FileCodeIcon, GitBranchIcon, MessageSquareIcon } from 'lucide-react';
 import {
   commentCountsByPath,
   commentsAt,
@@ -36,6 +30,7 @@ import {
 import { useBranchChanges, useChanges } from '@/features/changes/index';
 import { FileTreeIcon } from '@/features/files/index';
 import { cn } from '@/shared/lib/utils';
+import { Fold, FoldIcon } from '@/shared/views/fold';
 import {
   ChangeCounts,
   StepReviewMenu,
@@ -298,7 +293,6 @@ function StepList<File>({
         const commented = comments(stop, entry.paths);
         const count = files.length + entry.elsewhere.length;
         const expanded = overrides[step] ?? (files.length > 0 && count <= 8);
-        const Icon = expanded ? ChevronDownIcon : ChevronRightIcon;
         const active =
           activeEntry === entryKey(REVIEW) && reading.step === step;
         return (
@@ -323,7 +317,7 @@ function StepList<File>({
                   setOverrides((current) => ({ ...current, [step]: !expanded }))
                 }
               >
-                <Icon className="size-3" />
+                <FoldIcon open={expanded} className="size-3" />
               </button>
               <div className="min-w-0 flex-1">
                 <SidebarDocumentRow
@@ -368,25 +362,23 @@ function StepList<File>({
                 </SidebarDocumentRow>
               </div>
             </StepReviewMenu>
-            {expanded && (
-              <div className="pl-3">
-                <CodeFirstRows
-                  files={files}
-                  describe={describe}
-                  row={row}
-                  context={review.context}
+            <Fold open={expanded} className="pl-3">
+              <CodeFirstRows
+                files={files}
+                describe={describe}
+                row={row}
+                context={review.context}
+              />
+              {entry.elsewhere.map((path) => (
+                <ElsewhereRow
+                  key={path}
+                  path={path}
+                  folder={folders.get(path)}
+                  where={elsewhere}
+                  onOpen={onOpen}
                 />
-                {entry.elsewhere.map((path) => (
-                  <ElsewhereRow
-                    key={path}
-                    path={path}
-                    folder={folders.get(path)}
-                    where={elsewhere}
-                    onOpen={onOpen}
-                  />
-                ))}
-              </div>
-            )}
+              ))}
+            </Fold>
           </div>
         );
       })}
