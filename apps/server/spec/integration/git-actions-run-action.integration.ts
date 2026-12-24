@@ -595,18 +595,26 @@ test('a remote branch this branch was never pushed to is left where it is, and t
     state: 'rejected',
     reason: 'GIT_REJECTED',
     message:
-      '`origin/production` already exists, and this branch was never pushed to it. If it is the right one, run `git push -u origin production` in a terminal. If not, rename this branch.',
+      '`origin/production` already exists, and nothing here shows that this branch was pushed to it. If it is the right one, run `git push -u origin production` in a terminal. If not, rename this branch.',
   };
   onRemote(session, 'production', 'branch', 'production', 'main');
   expect(await pushAsShown(session)).toMatchObject(refused);
-  await session.git('remote', 'update');
+  const checkout = (await session.git('rev-parse', '--show-toplevel')).trim();
+  execFileSync(
+    'git',
+    ['-C', checkout, 'push', 'origin', 'origin/main:refs/heads/production'],
+    { env: { ...process.env, GIT_COMMITTER_DATE: '2020-01-01T00:00:00Z' } },
+  );
+  expect(
+    await session.git('reflog', 'show', 'refs/remotes/origin/production'),
+  ).toContain('update by push');
   await session.git('branch', '--unset-upstream');
   expect(await pushAsShown(session)).toMatchObject(refused);
   expect(tipOf(session, 'production', 'production')).toBe(made.main);
   expect(await linkOf(session, 'production')).toBe('');
 });
 
-test('a clone that fetches only main links a pushed branch and pushes it again', async ({
+test('a clone that fetches only main keeps following main and pushes its branch again', async ({
   session,
 }) => {
   await using _ = await branchFromRemoteMain(session, 'narrow');
@@ -616,9 +624,7 @@ test('a clone that fetches only main links a pushed branch and pushes it again',
     '+refs/heads/main:refs/remotes/origin/main',
   );
   expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
-  expect((await session.git('config', 'branch.narrow.merge')).trim()).toBe(
-    'refs/heads/narrow',
-  );
+  expect(await linkOf(session, 'narrow')).toBe('origin/main');
   await commitNote(session, 'Second on narrow');
   expect(await pushAsShown(session)).toMatchObject({ state: 'succeeded' });
   expect(tipOf(session, 'narrow', 'narrow')).toBe(

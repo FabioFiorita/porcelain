@@ -7,8 +7,17 @@ import { shortBranchName } from '../../shared/parsers/refs.ts';
 import { processFailure } from '../parsers/parse-process-result.ts';
 import { ambiguousRewrite } from './inspect-action-remote.ts';
 import { linkPushedBranch } from './link-pushed-branch.ts';
-import { pushedFromHere } from './pushed-from-here.ts';
+import { pushedFromHere, remoteHoldsOwnCommit } from './pushed-from-here.ts';
 import { readActionCommand } from './read-action-command.ts';
+
+const ALREADY_EXISTS = '[rejected] (stale info)';
+
+const readRefusal = ({ stdout }: { stdout: Buffer }, refspec: string) =>
+  stdout
+    .toString('utf8')
+    .split('\n')
+    .map((line) => line.split('\t'))
+    .find(([flag, ref]) => flag === '!' && ref === refspec)?.[2];
 
 export const pushBranch = Effect.fn('Git.pushBranch')(function* (
   process: GitProcessRunner,
@@ -43,19 +52,36 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
     !intent.allowCreate ||
     (branch !== null &&
       (yield* pushedFromHere(process, branch, remote, intent.destinationRef)));
-  const createOnly = !ours && !remote.acceptedByGit;
-  const command = yield* process.execute([
-    '-c',
-    'push.autoSetupRemote=false',
-    'push',
-    '--progress',
-    '--porcelain',
-    '--no-follow-tags',
-    '--recurse-submodules=no',
-    ...(createOnly ? [`--force-with-lease=${intent.destinationRef}:`] : []),
-    remote.name,
-    `${sourceOid}:${intent.destinationRef}`,
-  ]);
+  const refspec = `${sourceOid}:${intent.destinationRef}`;
+  const push = (createOnly: boolean) =>
+    process.execute([
+      '-c',
+      'push.autoSetupRemote=false',
+      'push',
+      '--progress',
+      '--porcelain',
+      '--no-follow-tags',
+      '--recurse-submodules=no',
+      ...(createOnly ? [`--force-with-lease=${intent.destinationRef}:`] : []),
+      remote.name,
+      refspec,
+    ]);
+  let createOnly = !ours && !remote.acceptedByGit;
+  let command = yield* push(createOnly);
+  if (
+    createOnly &&
+    branch !== null &&
+    readRefusal(command, refspec) === ALREADY_EXISTS &&
+    (yield* remoteHoldsOwnCommit(
+      process,
+      branch,
+      remote,
+      intent.destinationRef,
+    ))
+  ) {
+    createOnly = false;
+    command = yield* push(createOnly);
+  }
   const link = (refused: boolean) =>
     intent.allowCreate && branch
       ? linkPushedBranch(
@@ -69,19 +95,14 @@ export const pushBranch = Effect.fn('Git.pushBranch')(function* (
   const failure = processFailure(command);
   const records = command.stdout.toString('utf8').split('\n');
   if (failure) {
-    const refusal = records
-      .map((line) => line.split('\t'))
-      .find(
-        ([flag, ref]) =>
-          flag === '!' && ref === `${sourceOid}:${intent.destinationRef}`,
-      )?.[2];
+    const refusal = readRefusal(command, refspec);
     const copy = remote.trackingRef.slice('refs/remotes/'.length);
     const name = shortBranchName(intent.destinationRef);
-    if (createOnly && refusal === '[rejected] (stale info)')
+    if (createOnly && refusal === ALREADY_EXISTS)
       return {
         state: 'rejected',
         reason: 'GIT_REJECTED',
-        message: `\`${copy}\` already exists, and this branch was never pushed to it. If it is the right one, run \`git push -u ${remote.name} ${name}\` in a terminal. If not, rename this branch.`,
+        message: `\`${copy}\` already exists, and nothing here shows that this branch was pushed to it. If it is the right one, run \`git push -u ${remote.name} ${name}\` in a terminal. If not, rename this branch.`,
         refreshRequired: true,
       };
     const behind =
