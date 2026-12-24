@@ -49,6 +49,16 @@ Production uses the existing Porcelain App Store Connect app (`6796720233`, bund
 
 Android builds allow HTTP connections to user-paired servers, including the local-network addresses advertised by Porcelain. This native setting requires a new binary; an OTA update cannot enable it in an older build.
 
+## Notifications on iPhone and iPad
+
+When a Walkthrough is ready, the Porcelain server on the developer's computer posts a generic message to Expo's push service, which passes it to Apple. Expo needs an Apple push key for this, set up once before the first release that has the feature: in `apps/mobile`, run `eas credentials --platform ios`, choose the production profile, then **Push Notifications: Manage your Apple Push Notifications Key**, and set up a new key while signed in to Apple. Without the key the app works and no notification arrives.
+
+The feature also adds the Push Notifications capability, so the store provisioning profile has to be renewed. EAS does that during the build with the App Store Connect key it holds for submissions. If the GitHub build stops on the provisioning profile instead, run `eas build --platform ios --profile production` once from a terminal and sign in to Apple.
+
+Android is left out, because it would need Firebase. `expo-notifications` is excluded from Android autolinking in `package.json`.
+
+## Commands
+
 From a local terminal signed into the personal Expo account, run these commands in `apps/mobile` as needed:
 
 ```sh

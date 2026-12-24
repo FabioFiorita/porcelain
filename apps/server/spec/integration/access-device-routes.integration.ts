@@ -114,3 +114,27 @@ test('a device ends its own access whichever way in it uses to say so', async ({
   expect(after.status).toBe(401);
   expect(after.body).toStrictEqual(revokedDevice);
 });
+
+test('a device turns its notifications on and off, and no listing shows its token', async ({
+  session,
+}) => {
+  const { credential: bearer } = await pairDevice(session, 'Notified phone');
+  const set = (token: string | null) =>
+    session.send({
+      method: 'PUT',
+      path: '/api/session/notifications',
+      auth: { bearer },
+      body: { token },
+    });
+
+  const on = await set('ExponentPushToken[fixture]');
+  const listing = await session.send({ method: 'GET', path: '/api/access' });
+  const off = await set(null);
+  const malformed = await set('https://push.example.com/fixture');
+
+  expect(on.status).toBe(204);
+  expect(JSON.stringify(listing.body)).toContain('Notified phone');
+  expect(JSON.stringify(listing.body)).not.toContain('PushToken');
+  expect(off.status).toBe(204);
+  expect(malformed.status).toBe(400);
+});

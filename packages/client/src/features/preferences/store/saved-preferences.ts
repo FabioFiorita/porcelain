@@ -17,6 +17,7 @@ const fields = Schema.Struct({
   documentsDefault: Schema.Literals(['rendered', 'source']),
   reviewGitSettingsImportCandidate: reviewGitSettingsSchema,
   projectOrder: Schema.Array(Schema.String),
+  notifyWalkthroughReady: Schema.Boolean,
 });
 export type Preferences = typeof fields.Type;
 export type PreferenceChange = Partial<
@@ -31,6 +32,7 @@ export const defaultPreferences: Preferences = {
   documentsDefault: 'rendered',
   reviewGitSettingsImportCandidate: defaultReviewGitSettings,
   projectOrder: [],
+  notifyWalkthroughReady: false,
 };
 function legacyReviewGitSettings(
   saved: Record<string, unknown>,
@@ -133,6 +135,11 @@ export const preferencesSchema = Schema.Unknown.pipe(
             fields.fields.projectOrder,
             saved.projectOrder,
             defaultPreferences.projectOrder,
+          ),
+          notifyWalkthroughReady: savedField(
+            fields.fields.notifyWalkthroughReady,
+            saved.notifyWalkthroughReady,
+            defaultPreferences.notifyWalkthroughReady,
           ),
         };
       },

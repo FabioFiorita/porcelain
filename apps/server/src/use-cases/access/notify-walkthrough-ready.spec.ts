@@ -182,7 +182,9 @@ it('stops notifying a phone that is revoked, turned off, unused for too long or 
   for (const id of ['kept', 'revoked', 'off', 'unused', 'uninstalled'])
     await register(id);
   await session.runPromise(
-    RevokeDeviceService.use((revoke) => revoke.execute({ id: 'revoked' })),
+    RevokeDeviceService.use((revoke) =>
+      revoke.execute({ id: 'revoked', links: 'kept' }),
+    ),
   );
   await register('off', null);
   unregistered.add(tokenOf('uninstalled'));
@@ -195,7 +197,9 @@ it('stops notifying a phone that is revoked, turned off, unused for too long or 
     DeviceStore.use((devices) => devices.list()),
   );
   expect(
-    stored.filter(({ pushToken }) => pushToken !== undefined).map(({ id }) => id),
+    stored
+      .filter(({ pushToken }) => pushToken !== undefined)
+      .map(({ id }) => id),
   ).toEqual(expect.arrayContaining(['kept', 'unused']));
   expect(stored.find(({ id }) => id === 'revoked')?.pushToken).toBeUndefined();
 });

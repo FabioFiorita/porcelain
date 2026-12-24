@@ -154,6 +154,11 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
     Layer.provideMerge(services),
     Layer.provide(events),
     Layer.provide(
+      Layer.succeed(NotifyWalkthroughReadyUseCasePort, {
+        execute: () => Effect.die('No Walkthrough became ready.'),
+      }),
+    ),
+    Layer.provide(
       Layer.mergeAll(
         LaneKeys.layer,
         Lanes.layer.pipe(

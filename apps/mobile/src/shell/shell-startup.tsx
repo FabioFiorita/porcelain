@@ -9,6 +9,10 @@ import {
 import { useAppKeyCommands } from './app-key-commands';
 import { rememberPlace } from './last-place';
 import { gitSuccessNotices } from '../features/git-actions';
+import {
+  openNotifiedWalkthrough,
+  pushRegistration,
+} from '../features/notifications';
 
 export function ShellStartup() {
   useAtomMount(shellStartup);
@@ -16,6 +20,8 @@ export function ShellStartup() {
   useAtomMount(keyCommandRouting);
   useAtomMount(gitSuccessNotices);
   useAtomMount(rememberPlace(useNavigationContainerRef()));
+  useAtomMount(pushRegistration);
+  useAtomMount(openNotifiedWalkthrough);
   useAppKeyCommands();
   return (
     <Stack

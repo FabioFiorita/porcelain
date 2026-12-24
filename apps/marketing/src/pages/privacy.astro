@@ -55,7 +55,7 @@ const answers = [
   {
     question: 'What else talks to the internet?',
     answer:
-      'The Mac app asks GitHub whether a new version is out, and updating the server asks npm the same question. Those requests carry a version number, not your code. Mobile update checks go to Expo over HTTPS. They can include a previous launch error, so the mobile app is not network-silent even when you use the local demo.',
+      'The Mac app asks GitHub whether a new version is out, and updating the server asks npm the same question. Those requests carry a version number, not your code. Mobile update checks go to Expo over HTTPS. They can include a previous launch error, so the mobile app is not network-silent even when you use the local demo. Notifications on iPhone and iPad are off until you turn them on. Then your computer sends Expo the address of your device, the words “A Walkthrough is ready” and internal ids that open it, and Expo passes them on through Apple. No project, branch or file name is sent. Turning them off, forgetting the computer or revoking the device removes that address from your computer.',
   },
   {
     question: 'What about working remotely?',
@@ -151,7 +151,7 @@ const answers = [
         </p>
         <div>
           <p class="text-2xl font-semibold tracking-[-0.035em] lg:text-3xl">Bytes of your code stored in a Porcelain cloud backend.</p>
-          <p class="mt-3 text-muted-foreground">There is no Porcelain cloud repository or account service. Your own computer holds the code. Mobile updates use Expo, which processes installation identifiers and diagnostics as described below.</p>
+          <p class="mt-3 text-muted-foreground">There is no Porcelain cloud repository or account service. Your own computer holds the code. Mobile updates use Expo, which processes installation identifiers and diagnostics as described below. Notifications, if you turn them on, also go through Expo and Apple.</p>
           <p class="mt-5 font-mono text-sm text-muted-foreground/80">Your repository and the update service take different paths.</p>
         </div>
       </div>
