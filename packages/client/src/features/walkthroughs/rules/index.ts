@@ -9,7 +9,6 @@ export {
   reviewCodeSections,
   uncoveredPaths,
   reviewCodeCount,
-  reviewCodeIn,
   OLDER_VERSION_TEXT,
   plainText,
   richParts,
@@ -29,7 +28,6 @@ export {
   DECIDING,
   NEEDS_A_COMMIT,
   walkthroughCalls,
-  type CallState,
   type StepAttention,
   type StepDecision,
 } from './decisions.ts';

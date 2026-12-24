@@ -1,6 +1,5 @@
 import {
   ReviewWorkspace,
-  ReviewIndex,
   ReviewBoundary,
   AlreadyRead,
   WorkspaceFramePending,
@@ -13,7 +12,6 @@ import {
 } from '@/features/workspace/index';
 import {
   ReviewDocument,
-  WalkthroughIndex,
   useWalkthroughTabTitle,
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
@@ -23,10 +21,7 @@ import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { useState } from 'react';
 import { HeldPage } from '@/shared/views/held-page';
 
-type Props = Omit<
-  ReviewWorkspaceProps,
-  'review' | 'changesNavigation' | 'firstDocument'
->;
+type Props = Omit<ReviewWorkspaceProps, 'review' | 'firstDocument'>;
 
 const reviewOwner = ({ context, worktree }: Props) =>
   `${context.connection.environmentId}:${worktree.id}`;
@@ -100,7 +95,6 @@ function WorkspaceReviewContent(props: Props) {
     <ReviewWorkspace
       {...props}
       review={ReviewDocument}
-      changesNavigation={firstDocument.guided ? WalkthroughIndex : ReviewIndex}
       firstDocument={firstDocument}
     />
   );
