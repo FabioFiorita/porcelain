@@ -252,6 +252,16 @@ it('nests inline comments under their review while retaining orphan and older-se
     { id: 'issue', comments: [] },
     { id: 'review', comments: ['inline'] },
   ]);
+  expect(
+    pullRequestConversation([
+      item('review', 'review'),
+      { ...item('settled', 'review-comment', 'review'), resolved: true },
+      { ...item('open', 'review-comment', 'review'), resolved: false },
+    ]).map(({ comments, resolved }) => [
+      comments.map(({ id }) => id),
+      resolved.map(({ id }) => id),
+    ]),
+  ).toEqual([[['open'], ['settled']]]);
   expect(pullRequestConversation([])).toEqual([]);
 });
 

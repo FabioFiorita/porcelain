@@ -89,7 +89,8 @@ export async function archiveFixture(
     headRepository: { url: remote },
     mergeable: 'UNKNOWN',
     labels: { nodes: [], pageInfo: { hasNextPage: false } },
-    comments: { nodes: [], pageInfo: { hasNextPage: false } },
+    comments: { nodes: [], pageInfo: { hasPreviousPage: false } },
+    reviewThreads: { nodes: [] },
     reviews: {
       nodes: options.codeComment
         ? [
@@ -121,7 +122,7 @@ export async function archiveFixture(
             },
           ]
         : [],
-      pageInfo: { hasNextPage: false },
+      pageInfo: { hasPreviousPage: false },
     },
   };
   const manifestPath = join(home, 'manifest.json');

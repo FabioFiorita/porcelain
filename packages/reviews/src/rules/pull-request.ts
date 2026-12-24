@@ -65,6 +65,11 @@ export function mapPullRequestChecks(raw: GitHubPullRequest) {
 
 export function mapPullRequest(raw: GitHubPullRequest): PullRequest {
   const checkData = mapPullRequestChecks(raw);
+  const resolved = new Set(
+    raw.reviewThreads.nodes
+      .filter((thread) => thread.isResolved)
+      .flatMap((thread) => thread.comments.nodes.map(({ id }) => id)),
+  );
   const timeline: PullRequest['timeline'][number][] = raw.comments.nodes.map(
     (comment) => ({
       id: comment.id,
@@ -104,6 +109,7 @@ export function mapPullRequest(raw: GitHubPullRequest): PullRequest {
         id: comment.id,
         kind: 'review-comment',
         reviewId: review.id,
+        resolved: resolved.has(comment.id),
         diffHunk: comment.diffHunk,
         author: comment.author?.login ?? undefined,
         authorAvatarUrl: comment.author?.avatarUrl ?? undefined,
@@ -132,10 +138,11 @@ export function mapPullRequest(raw: GitHubPullRequest): PullRequest {
     labels: raw.labels.nodes,
     ...checkData,
     timeline,
+    olderConversation:
+      raw.comments.pageInfo.hasPreviousPage ||
+      raw.reviews.pageInfo.hasPreviousPage,
     truncated:
       raw.labels.pageInfo.hasNextPage ||
-      raw.comments.pageInfo.hasNextPage ||
-      raw.reviews.pageInfo.hasNextPage ||
       raw.reviews.nodes.some(
         (review) => review.comments.pageInfo.hasNextPage,
       ) ||

@@ -77,8 +77,8 @@ import { connect } from 'node:net';
 const args = process.argv.slice(2);
 const fixture = JSON.parse(fs.readFileSync(${JSON.stringify(statePath)}, 'utf8'));
 const endpoint = args.find(arg => arg.startsWith('repos/')) ?? '';
-const empty = { nodes: [], pageInfo: { hasNextPage: false } };
-const pr = { number: fixture.number, title: 'Comment fixture', url: 'https://github.com/fixture/project/pull/' + fixture.number, state: 'OPEN', isDraft: false, author: { login: 'fixture' }, headRefName: ${JSON.stringify(branch)}, baseRefName: 'main', updatedAt: '2026-11-10T00:00:00Z', headRefOid: fixture.head, body: '', bodyHTML: '', mergeable: 'MERGEABLE', commits: { nodes: [] }, labels: empty, comments: empty, reviews: empty };
+const empty = { nodes: [], pageInfo: { hasNextPage: false, hasPreviousPage: false } };
+const pr = { number: fixture.number, title: 'Comment fixture', url: 'https://github.com/fixture/project/pull/' + fixture.number, state: 'OPEN', isDraft: false, author: { login: 'fixture' }, headRefName: ${JSON.stringify(branch)}, baseRefName: 'main', updatedAt: '2026-11-10T00:00:00Z', headRefOid: fixture.head, body: '', bodyHTML: '', mergeable: 'MERGEABLE', commits: { nodes: [] }, labels: empty, comments: empty, reviews: empty, reviewThreads: empty };
 if (args[0] === 'auth' && args[1] === 'status') console.log(JSON.stringify(['fixture']));
 else if (args[0] === 'auth' && args[1] === 'token') console.log('fixture-token');
 else if (endpoint.endsWith('/reviews') && fixture.refusal) {

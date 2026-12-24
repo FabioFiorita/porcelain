@@ -64,8 +64,9 @@ process.exit(result.status ?? 1);
     body: '',
     commits: { nodes: [] },
     labels: { nodes: [], pageInfo: { hasNextPage: false } },
-    comments: { nodes: [], pageInfo: { hasNextPage: false } },
-    reviews: { nodes: [], pageInfo: { hasNextPage: false } },
+    comments: { nodes: [], pageInfo: { hasPreviousPage: false } },
+    reviews: { nodes: [], pageInfo: { hasPreviousPage: false } },
+    reviewThreads: { nodes: [] },
   });
   await writeFile(
     join(bin, 'gh'),

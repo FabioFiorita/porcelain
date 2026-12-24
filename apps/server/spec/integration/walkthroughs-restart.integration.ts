@@ -157,8 +157,9 @@ async function automaticFixture(
               headRefOid: git('rev-parse', 'HEAD').toString().trim(),
               mergeable: 'MERGEABLE',
               labels: { nodes: [], pageInfo: { hasNextPage: false } },
-              comments: { nodes: [], pageInfo: { hasNextPage: false } },
-              reviews: { nodes: [], pageInfo: { hasNextPage: false } },
+              comments: { nodes: [], pageInfo: { hasPreviousPage: false } },
+              reviews: { nodes: [], pageInfo: { hasPreviousPage: false } },
+              reviewThreads: { nodes: [] },
             }),
           checks: () => Effect.die('No check read is needed'),
           list: () => {
