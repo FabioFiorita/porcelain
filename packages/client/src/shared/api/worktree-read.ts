@@ -25,31 +25,37 @@ export function worktreeRead<A, E, R>(
   paths: readonly string[] = [],
   refresh?: WorktreeReadOptions['refresh'],
 ) {
-  const request = runtime.atom((get) =>
+  const watching = runtime
+    .atom((get) =>
+      Effect.gen(function* () {
+        const subscriptions = yield* ReadSubscriptions;
+        yield* subscriptions.retain({
+          ...scope,
+          paths,
+          surface: String(surface[0]),
+          settled: AtomRegistry.getResult(get.registry, atom, {
+            suspendOnWaiting: true,
+          }).pipe(Effect.ignore, Effect.asVoid),
+        });
+      }),
+    )
+    .pipe(Atom.setIdleTTL(0));
+  const request = runtime.atom(
     Effect.gen(function* () {
-      const subscriptions = yield* ReadSubscriptions;
-      yield* subscriptions.retain({
-        ...scope,
-        paths,
-        surface: String(surface[0]),
-        settled: AtomRegistry.getResult(get.registry, atom, {
-          suspendOnWaiting: true,
-        }).pipe(Effect.ignore, Effect.asVoid),
-      });
       const result = yield* read;
       yield* currentAnswerEffect(connection);
       return result;
     }),
   );
   const atom: Atom.Atom<AsyncResult.AsyncResult<A, E | ConnectionError>> =
-    refresh === 'after-settling'
-      ? refreshAfterSettling(
-          connection,
-          scope,
-          surface,
-          request.pipe(Atom.setIdleTTL(0)),
-        )
-      : reactiveRead(connection, scope, surface, request);
+    refreshAfterSettling(
+      connection,
+      scope,
+      surface,
+      request.pipe(Atom.setIdleTTL(0)),
+      watching,
+      refresh,
+    );
   return atom;
 }
 
@@ -58,31 +64,48 @@ function refreshAfterSettling<A, E>(
   scope: WorktreeScope,
   surface: readonly unknown[],
   read: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
+  watching: Atom.Atom<unknown>,
+  refresh: WorktreeReadOptions['refresh'],
 ) {
-  const invalidation = reactiveRead(
+  const environment = queryKeys.environment(connection.environmentId);
+  const reconnected = reactiveRead(
     connection,
-    scope,
-    surface,
+    [environment],
     Atom.make(() => Symbol()),
   );
+  const outdated = reactiveRead(
+    connection,
+    queryKeys.worktreeNotices(connection, scope, surface),
+    Atom.make(() => Symbol()),
+  );
+  const everyRead = refresh === 'after-settling';
   return Atom.transform(read, (get) => {
+    get.mount(watching);
     let pending = false;
     const dispatcher = get.registry.schedulerAsync.makeDispatcher();
-    const refresh = () => {
-      if (!pending || get.once(read).waiting) return;
+    const readAgain = () => {
+      if (!pending) return;
+      const result = get.once(read);
+      if (result.waiting && (everyRead || AsyncResult.isInitial(result)))
+        return;
       pending = false;
       get.refresh(read);
     };
     get.addFinalizer(() => {
       pending = false;
     });
-    get.subscribe(invalidation, () => {
+    get.subscribe(outdated, () => {
       pending = true;
-      refresh();
+      readAgain();
+    });
+    get.subscribe(reconnected, () => {
+      pending = everyRead;
+      if (everyRead) readAgain();
+      else get.refresh(read);
     });
     get.subscribe(read, (result) => {
-      get.setSelf(result);
-      if (pending && !result.waiting) dispatcher.scheduleTask(refresh, 0);
+      get.setSelf(pending && !everyRead ? AsyncResult.waiting(result) : result);
+      if (pending && !result.waiting) dispatcher.scheduleTask(readAgain, 0);
     });
     return get.once(read);
   });
@@ -134,8 +157,7 @@ export function worktreePull<A, E, R>(
     void
   > = reactiveRead(
     connection,
-    scope,
-    surface,
+    queryKeys.worktreeReads(connection, scope, surface),
     runtime.pull((get) =>
       Stream.unwrap(
         Effect.gen(function* () {
@@ -158,16 +180,10 @@ export function worktreePull<A, E, R>(
 
 function reactiveRead<A extends Atom.Atom<unknown>>(
   connection: RuntimeConnection,
-  scope: WorktreeScope,
-  surface: readonly unknown[],
+  keys: readonly (readonly unknown[])[],
   read: A,
 ): A {
-  return read.pipe(
-    connection.atoms.withReactivity(
-      queryKeys.worktreeReads(connection, scope, surface),
-    ),
-    Atom.setIdleTTL(0),
-  );
+  return read.pipe(connection.atoms.withReactivity(keys), Atom.setIdleTTL(0));
 }
 
 export function worktreeResource<A, E, R>(

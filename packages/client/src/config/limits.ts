@@ -21,6 +21,7 @@ export const REMOTE_STATUS_TIMEOUT_MS = 5_000;
 export const COMMIT_MODELS_STALE_MS = 60_000;
 export const WALKTHROUGH_WRITER_IDLE_MS = 60_000;
 export const CHANGE_COUNT_GATHER_MS = 10;
+export const PULL_REQUEST_REREADS = 1;
 export const READ_RETAIN_IDLE_MS = 5 * 60_000;
 export const COMMENT_SHOWN_WAIT_MS = 1_000;
 

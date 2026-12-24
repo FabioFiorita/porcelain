@@ -1,10 +1,13 @@
 import { liveSessionState } from '../store.ts';
 import { readClientAtom } from '../../../../spec/kit/client-fixture.ts';
+import { passingTime } from '../../../../spec/kit/atom-clock.ts';
 import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 
 import { AtomRegistry, Reactivity } from 'effect/reactivity';
 import { readFilePreferences, readInventory } from '@porcelain/client/projects';
 import { readDirectory, readTextFile } from '@porcelain/client/files';
+import { readChanges } from '../../changes/queries/changes.ts';
+import { readProjectPullRequests } from '../../projects/queries/pull-requests.ts';
 import { readChangeCount } from '../../changes/queries/change-count.ts';
 import {
   answerActivity,
@@ -24,6 +27,7 @@ import { OperationStore, operationKey } from '@porcelain/client/git-actions';
 import type { RunGitActionRequest } from '@porcelain/contracts/git-actions';
 import type { LiveSubscription, LiveUpdatePort } from '../ports/live-update.ts';
 import { liveQueries } from './live-queries.ts';
+import { CHANGE_COUNT_GATHER_MS } from '../../../config/limits.ts';
 
 const environmentId = '44444444-4444-4444-8444-444444444444';
 const projectId = '11111111-1111-4111-8111-111111111111';
@@ -602,7 +606,9 @@ it('a project preference notice refreshes its preferences while leaving inventor
     subject
       .live()
       ?.onNotice({ type: 'project', projectId, change: 'preferences' });
-    expect((await read()).preferences[0]?.hidden).toBe(true);
+    await expect
+      .poll(async () => (await read()).preferences[0]?.hidden)
+      .toBe(true);
     expect(preferences).toBe(2);
     expect(inventories).toBe(1);
   } finally {
@@ -676,7 +682,7 @@ it('native file reads catch up when ready, refresh from notices and release thei
     subject
       .live()
       ?.onNotice({ type: 'worktree', projectId, worktreeId, change: 'files' });
-    expect(await read()).toMatchObject({ text: 'After' });
+    await expect.poll(read).toMatchObject({ text: 'After' });
     expect(reads).toBe(3);
     contents = 'Later';
     subject.live()?.onNotice({ type: 'subscribed', revision: 0 });
@@ -767,6 +773,157 @@ it('finishes slow directory and text reads amid live edits, then catches up once
   } finally {
     release.resolve();
     for (const dispose of stop) dispose();
+    await subject.cleanup();
+  }
+});
+
+it('a Git change in many worktrees keeps a first answer on its way and leaves room beside the lists', async () => {
+  const projects = [1, 2, 3].map(
+    (n) => `${n}1111111-1111-4111-8111-111111111111`,
+  );
+  const scope = { projectId, worktreeId: '0123456789abcdef0123456789abcdef' };
+  const asked = Promise.withResolvers<AbortSignal>();
+  const answer = Promise.withResolvers<void>();
+  const lists = Promise.withResolvers<void>();
+  let changeReads = 0;
+  let listReads = 0;
+  const subject = await setup(async (path, init) => {
+    if (path.endsWith('/changes')) {
+      changeReads += 1;
+      if (init?.signal) asked.resolve(init.signal);
+      await answer.promise;
+      return Response.json({
+        environmentId,
+        worktreeId: scope.worktreeId,
+        statusToken: `${changeReads}`.repeat(64),
+        headOid: null,
+        inProgress: null,
+        mergeHeadOid: null,
+        branch: null,
+        changes: [],
+      });
+    }
+    if (path.endsWith('/pull-requests')) {
+      listReads += 1;
+      if (listReads > projects.length) await lists.promise;
+      return Response.json({ kind: 'unavailable', reason: 'offline' });
+    }
+    return Response.json({
+      environmentId,
+      environment: { name: 'Live', custom: false },
+      projects: [],
+    });
+  });
+  const pulls = projects.map((id) =>
+    readProjectPullRequests({ connection: subject.connection, projectId: id }),
+  );
+  const changes = readChanges({ connection: subject.connection, scope });
+  const stop = pulls.map((list) => subject.registry.mount(list));
+  try {
+    for (const list of pulls) await readClientAtom(subject.registry, list);
+    stop.push(subject.registry.mount(changes));
+    const first = await asked.promise;
+    for (const id of projects)
+      for (const worktree of ['a', 'b'])
+        subject.live()?.onNotice({
+          type: 'worktree',
+          projectId: id,
+          worktreeId: worktree.repeat(32),
+          change: 'git',
+        });
+    subject.live()?.onNotice({ type: 'worktree', ...scope, change: 'git' });
+    await expect.poll(() => listReads).toBe(projects.length + 1);
+    expect(first.aborted).toBe(false);
+    const settled = Effect.runPromise(
+      AtomRegistry.getResult(subject.registry, changes, {
+        suspendOnWaiting: true,
+      }),
+    );
+    answer.resolve();
+    await expect(settled).resolves.toMatchObject({
+      statusToken: '2'.repeat(64),
+    });
+    await expect
+      .poll(() => subject.registry.get(changes))
+      .toMatchObject({
+        waiting: false,
+        value: { statusToken: '2'.repeat(64) },
+      });
+    expect(listReads).toBe(projects.length + 1);
+    lists.resolve();
+    await expect.poll(() => listReads).toBe(projects.length * 2);
+  } finally {
+    answer.resolve();
+    lists.resolve();
+    for (const dispose of stop) dispose();
+    await subject.cleanup();
+  }
+});
+
+it('starts a first read again when the connection comes back', async () => {
+  const scope = { projectId, worktreeId: '0123456789abcdef0123456789abcdef' };
+  const signals: (AbortSignal | null | undefined)[] = [];
+  const answer = Promise.withResolvers<Response>();
+  const subject = await setup((path, init) => {
+    if (!path.endsWith('/changes'))
+      return Promise.resolve(Response.json({}, { status: 503 }));
+    signals.push(init?.signal);
+    return answer.promise;
+  });
+  const stop = subject.registry.mount(
+    readChanges({ connection: subject.connection, scope }),
+  );
+  try {
+    await expect.poll(() => signals.length).toBe(1);
+    subject.live()?.onReady({ catchUp: true });
+    await expect.poll(() => signals.length).toBe(2);
+    expect(signals.map((signal) => signal?.aborted)).toEqual([true, false]);
+  } finally {
+    answer.resolve(Response.json({}, { status: 503 }));
+    stop();
+    await subject.cleanup();
+  }
+});
+
+it('leaves one change count waiting after many edits, not one for each', async () => {
+  const scope = { projectId, worktreeId: '0123456789abcdef0123456789abcdef' };
+  const held = Promise.withResolvers<void>();
+  let asked = 0;
+  const subject = await setup(async (path) => {
+    if (!path.startsWith('/api/change-counts'))
+      return Response.json({}, { status: 503 });
+    asked += 1;
+    const changedFiles = asked;
+    if (asked > 1) await held.promise;
+    return Response.json({
+      environmentId,
+      counts: [{ worktreeId: scope.worktreeId, changedFiles }],
+    });
+  });
+  const count = readChangeCount({ connection: subject.connection, scope });
+  const stop = subject.registry.mount(count);
+  try {
+    await expect
+      .poll(() => subject.registry.get(count))
+      .toMatchObject({ waiting: false, value: 1 });
+    await passingTime(async (advance) => {
+      for (let edit = 0; edit < 6; edit += 1) {
+        subject.live()?.onNotice({
+          type: 'worktree',
+          ...scope,
+          change: 'files',
+        });
+        await advance(3 * CHANGE_COUNT_GATHER_MS);
+      }
+    });
+    held.resolve();
+    await expect
+      .poll(() => subject.registry.get(count))
+      .toMatchObject({ waiting: false, value: 3 });
+    expect(asked).toBe(3);
+  } finally {
+    held.resolve();
+    stop();
     await subject.cleanup();
   }
 });

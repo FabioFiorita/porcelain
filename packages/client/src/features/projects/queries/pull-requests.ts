@@ -1,9 +1,10 @@
-import { Effect, Option } from 'effect';
+import { Effect, Option, Semaphore } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 import type {
   ReadCheckLogResponse,
   PullRequestStatus,
 } from '@porcelain/contracts/projects';
+import { PULL_REQUEST_REREADS } from '../../../config/limits.ts';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
 import { requestApi, type PorcelainApi } from '../../../shared/api/client.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
@@ -18,17 +19,30 @@ import {
   type PullRequestPage,
 } from '../rules/pull-request.ts';
 
+const rereads = Atom.family((_: RuntimeConnection) =>
+  Semaphore.makeUnsafe(PULL_REQUEST_REREADS),
+);
 type ProjectInput = { connection: RuntimeConnection; projectId: string };
 type PullInput = ProjectInput & { number: number };
 function query<A, E>(
   input: ProjectInput,
   request: (api: PorcelainApi) => Effect.Effect<A, E>,
   accepts: (answer: A) => boolean = () => true,
+  inSidebar = false,
 ) {
   return clientRuntime(input.connection)
-    .atom(
+    .atom((get) =>
       Effect.gen(function* () {
-        const answer = yield* requestApi(input.connection, request);
+        const read = requestApi(input.connection, request);
+        const answered = Option.isSome(
+          Option.flatMap(
+            get.self<AsyncResult.AsyncResult<A, E>>(),
+            AsyncResult.value,
+          ),
+        );
+        const answer = yield* inSidebar && answered
+          ? rereads(input.connection).withPermit(read)
+          : read;
         yield* currentAnswerEffect(input.connection, accepts(answer));
         return answer;
       }),
@@ -101,13 +115,18 @@ export const readProjectPullChecks = Atom.family((input: PullInput) =>
         params: { projectId: input.projectId, number: input.number },
       }),
     (answer) => answer.kind !== 'available' || answer.number === input.number,
+    true,
   ).pipe(retainRead),
 );
 export const readProjectPullRequests = Atom.family((input: ProjectInput) =>
-  query(input, (api) =>
-    api.pullRequests.listProjectPullRequests({
-      params: { projectId: input.projectId },
-    }),
+  query(
+    input,
+    (api) =>
+      api.pullRequests.listProjectPullRequests({
+        params: { projectId: input.projectId },
+      }),
+    undefined,
+    true,
   ),
 );
 export const readProjectGitHubAccount = Atom.family((input: ProjectInput) =>

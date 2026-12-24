@@ -19,3 +19,14 @@ export function createAtomClock() {
     },
   };
 }
+
+export async function passingTime(
+  work: (advance: (milliseconds: number) => Promise<unknown>) => Promise<void>,
+) {
+  vi.useFakeTimers();
+  try {
+    await work((milliseconds) => vi.advanceTimersByTimeAsync(milliseconds));
+  } finally {
+    vi.useRealTimers();
+  }
+}

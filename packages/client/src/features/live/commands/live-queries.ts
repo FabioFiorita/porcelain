@@ -117,6 +117,20 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
   const run = yield* FiberMap.runtime(jobs)();
   const services =
     yield* Effect.context<Effect.Services<ReturnType<typeof readGitReceipt>>>();
+  const outdated: (readonly unknown[])[] = [];
+  const invalidate = (keys: readonly (readonly unknown[])[]) => {
+    outdated.push(...keys);
+    run(
+      'invalidate',
+      Effect.gen(function* () {
+        while (outdated.length > 0) {
+          yield* Effect.yieldNow;
+          yield* reactivity.invalidate(outdated.splice(0));
+        }
+      }),
+      { onlyIfMissing: true },
+    );
+  };
   const applyNotice = Effect.fn('Live.applyNotice')(function* (
     notice: LiveNotice,
   ) {
@@ -148,12 +162,12 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
         undefined,
       );
     if (notice.type === 'inventory')
-      yield* reactivity.invalidate([
+      invalidate([
         queryKeys.inventory(connection.environmentId),
         queryKeys.reviewGitSettings(connection.environmentId),
       ]);
     if (notice.type === 'worktree') {
-      yield* reactivity.invalidate([
+      invalidate([
         queryKeys.worktreeInventory(connection.environmentId),
         ...(notice.change === 'git'
           ? [
@@ -166,10 +180,10 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
       ]);
     }
     if (notice.type === 'project' && notice.change === 'preferences')
-      yield* reactivity.invalidate([
+      invalidate([
         queryKeys.filePreferences(connection.environmentId, notice.projectId),
       ]);
-    yield* reactivity.invalidate(
+    invalidate(
       noticeReadKeys(
         connection.environmentId,
         notice,
