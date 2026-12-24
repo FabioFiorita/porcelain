@@ -409,8 +409,23 @@ export function pullRequestConversation(
     });
 }
 
-export function resolvedCommentsLabel(count: number) {
-  return count === 1 ? '1 resolved comment' : `${count} resolved comments`;
+export function resolvedCommentsLabel(
+  comments: LinkedPullRequest['timeline'],
+): string {
+  const count =
+    comments.length === 1
+      ? '1 resolved comment'
+      : `${comments.length} resolved comments`;
+  const paths = [...new Set(comments.flatMap(({ path }) => path ?? []))];
+  const file = paths[0]?.split('/').at(-1);
+  if (file === undefined) return count;
+  const others = paths.length - 1;
+  if (others > 0)
+    return `${count} on ${file} and ${others} other ${others === 1 ? 'file' : 'files'}`;
+  const lines = [...new Set(comments.map(({ line }) => line))];
+  return lines.length === 1 && lines[0] !== undefined
+    ? `${count} on ${file}, line ${lines[0]}`
+    : `${count} on ${file}`;
 }
 
 export function conversationCount(

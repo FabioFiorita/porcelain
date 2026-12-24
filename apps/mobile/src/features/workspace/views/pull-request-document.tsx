@@ -374,7 +374,7 @@ function ResolvedComments({
   onLink: (url: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const label = resolvedCommentsLabel(comments.length);
+  const label = resolvedCommentsLabel(comments);
   return (
     <>
       <Item

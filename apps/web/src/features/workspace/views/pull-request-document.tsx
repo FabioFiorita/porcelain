@@ -471,7 +471,7 @@ function PullRequestConversation({
               {resolved.length > 0 && (
                 <details className="mt-2 text-ui">
                   <summary className="w-fit cursor-default rounded-sm text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-                    {resolvedCommentsLabel(resolved.length)}
+                    {resolvedCommentsLabel(resolved)}
                   </summary>
                   <ol
                     aria-label={`Resolved comments on review by ${item.author ?? 'Unknown author'}`}
