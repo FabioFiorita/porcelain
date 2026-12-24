@@ -139,17 +139,17 @@ test('closed tabs come back in place, and Close others comes back in one step', 
   await page
     .getByRole('menuitem', { name: 'Close others', exact: true })
     .click();
-  await expect(tabs).toHaveText(['Review', 'second.txt']);
+  await expect(tabs).toHaveText(['Walkthrough', 'second.txt']);
   await tab('second.txt').click({ button: 'right' });
   await page.getByRole('menuitem', { name: /^Reopen closed tab/ }).click();
-  await expect(tabs).toHaveText(['Review', ...paths]);
+  await expect(tabs).toHaveText(['Walkthrough', ...paths]);
   await expect(tab('third.txt')).toBeFocused();
 
   await tab('second.txt').click();
   await page.keyboard.press('Alt+w');
-  await expect(tabs).toHaveText(['Review', 'first.txt', 'third.txt']);
+  await expect(tabs).toHaveText(['Walkthrough', 'first.txt', 'third.txt']);
   await page.keyboard.press('Alt+Shift+t');
-  await expect(tabs).toHaveText(['Review', ...paths]);
+  await expect(tabs).toHaveText(['Walkthrough', ...paths]);
   await expect(tab('second.txt')).toHaveAttribute('aria-selected', 'true');
   await tab('second.txt').click({ button: 'right' });
   await expect(
