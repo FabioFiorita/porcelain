@@ -6,6 +6,7 @@ import {
   Deferred,
   Effect,
   Exit,
+  Fiber,
   ManagedRuntime,
   Option,
   Schema,
@@ -40,6 +41,7 @@ import {
   type DesktopAction,
   type DesktopPowerState,
 } from '@porcelain/contracts/desktop';
+import { readLoginShellPath } from './adapters/login-shell-path.ts';
 import { openWindowState } from './adapters/window-state.ts';
 import {
   CredentialStorageError,
@@ -51,7 +53,6 @@ import { recordPageCrash } from './rules/page-crash.ts';
 import { pageMenu } from './rules/page-menu.ts';
 import { restoreWindowBounds } from './rules/window-bounds.ts';
 import { registerDesktopScheme, serveDesktop } from './app-protocol.ts';
-import fixPath from 'fix-path';
 import { desktopSettings } from './settings.ts';
 import { startLocalServer } from './server-host.ts';
 import { DesktopError } from './errors/desktop-error.ts';
@@ -236,16 +237,17 @@ const recoverPage = Effect.fn('recoverPage')(function* (
 });
 
 const openWindow = Effect.fn('openWindow')(function* () {
-  const local = server;
-  if (local === undefined || quitting) return;
+  if (quitting || savedWindow === undefined) return;
   if (window !== undefined) {
     if (window.isMinimized()) window.restore();
     window.show();
     window.focus();
     return;
   }
+  const saved = yield* savedWindow.read();
+  if (window !== undefined) return;
   const restored = restoreWindowBounds(
-    yield* savedWindow.read(),
+    saved,
     screen.getAllDisplays().map((display) => display.workArea),
     {
       width: settings.limits.desktop.minWidth,
@@ -268,7 +270,6 @@ const openWindow = Effect.fn('openWindow')(function* () {
       additionalArguments: [
         `--porcelain-version=${app.getVersion()}`,
         ...(settings.updateFeed ? ['--porcelain-update-feed'] : []),
-        `--porcelain-live=${liveAddress(local.address, HttpApiClient.urlBuilder(LiveUpdatesApi).live.liveUpdates({ query: {} }))}`,
       ],
       sandbox: true,
       contextIsolation: true,
@@ -328,9 +329,11 @@ const openWindow = Effect.fn('openWindow')(function* () {
     actionsReady = false;
     runtime.runFork(recoverPage(view, reason));
   });
-  view.once('ready-to-show', () => {
-    if (!quitting && !view.isDestroyed()) view.show();
-  });
+  if (server === undefined) view.show();
+  else
+    view.once('ready-to-show', () => {
+      if (!quitting && !view.isDestroyed()) view.show();
+    });
   view.webContents.session.setPermissionRequestHandler(
     (_contents, _permission, callback) => callback(false),
   );
@@ -370,8 +373,12 @@ const openWindow = Effect.fn('openWindow')(function* () {
         event.preventDefault();
     }
   });
-  yield* Effect.tryPromise(() => view.loadURL(desktopAddress));
+  if (server !== undefined) yield* loadPage(view);
 });
+
+const loadPage = Effect.fn('loadPage')((view: BrowserWindow) =>
+  Effect.tryPromise(() => view.loadURL(desktopAddress)),
+);
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
@@ -537,6 +544,7 @@ function tellOpenPage(action: DesktopAction): boolean {
 }
 
 const start = Effect.fn('start')(function* () {
+  const shellPath = yield* Effect.forkChild(readLoginShellPath());
   yield* Effect.tryPromise(() => app.whenReady());
   ipcMain.handle('porcelain:pick-project-folder', (event) =>
     runtime.runPromise(
@@ -583,7 +591,6 @@ const start = Effect.fn('start')(function* () {
     if (trusted(event))
       event.sender.send('porcelain:app-update-state', appUpdate.read());
   });
-  fixPath();
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
@@ -697,22 +704,24 @@ const start = Effect.fn('start')(function* () {
       },
     ]),
   );
+  yield* openWindow();
+  process.env.PATH = yield* Fiber.join(shellPath);
   server = yield* startLocalServer(settings);
   yield* server.watch(() => {
     if (!quitting)
       failure(new Error('The Porcelain server stopped unexpectedly'));
   });
   stopServing = serveDesktop(server, settings.development);
+  const live = liveAddress(
+    server.address,
+    HttpApiClient.urlBuilder(LiveUpdatesApi).live.liveUpdates({ query: {} }),
+  );
+  ipcMain.on('porcelain:live-address', (event) => {
+    event.returnValue = trusted(event) ? live : '';
+  });
   session.defaultSession.webRequest.onBeforeSendHeaders(
     {
-      urls: [
-        liveAddress(
-          server.address,
-          HttpApiClient.urlBuilder(LiveUpdatesApi).live.liveUpdates({
-            query: {},
-          }),
-        ),
-      ],
+      urls: [live],
     },
     (details, callback) => {
       const requestHeaders =
@@ -760,7 +769,8 @@ const start = Effect.fn('start')(function* () {
     }
   });
   nativeTheme.on('updated', updateWindowBackground);
-  yield* openWindow();
+  if (window === undefined) yield* openWindow();
+  else yield* loadPage(window);
   started = true;
   if (actionsReady && pendingAction !== undefined) {
     window?.webContents.send('porcelain:action', pendingAction);

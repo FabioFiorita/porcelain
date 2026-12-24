@@ -17,8 +17,7 @@
     "@porcelain/server": "workspace:*",
     "effect": "4.1.2",
     "electron": "45.2.3",
-    "electron-updater": "6.8.12",
-    "fix-path": "5.0.0"
+    "electron-updater": "6.8.12"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
