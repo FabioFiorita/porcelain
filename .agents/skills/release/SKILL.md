@@ -23,7 +23,7 @@ Use `gh run view <run-id> --repo "$repo"` to confirm workflow and `main checks` 
 3. Promote this repository's main into release. Identical trees can reuse successful main CI. Otherwise full suites run. Both require Mac desktop tests. A Mac job cancelled before runner pickup restarts itself up to eight times. During qualification merge only required fixes to main. After two failed fixes restore the previous behavior and redesign after tagging. Once `release checks` passes on the approved head use `gh pr merge "$promotion" --merge --match-head-commit <head>`.
 4. Run `gh pr view "$promotion" --json state,baseRefName,headRefName,headRefOid,mergeCommit`. Confirm merged main into release and passing release checks on that head. Set `candidate` to headRefOid and `merge` to the merge SHA. Check the root version and `git diff --exit-code "$candidate" "$merge"`.
 5. In an isolated checkout at that candidate, drive changed journeys since the previous release with the relevant verification skills. Cover affected mobile platforms and device classes, both orientations for shared tablet changes. Record SHA, CI link, journeys and gaps.
-6. For build or release workflow changes run `gh workflow run release.yml --ref main` while main equals the candidate. Verify rehearsal headSha and successful mac job. If main moved, qualify the new candidate with the owner.
+6. For build or release workflow changes run `gh workflow run release.yml --ref main` while main equals the candidate. Verify rehearsal headSha and successful mac job, and read on the run's page whether [npm lets the job publish](references/recovery.md#what-it-relies-on). If main moved, qualify the new candidate with the owner.
 
 ## Publish and confirm
 
