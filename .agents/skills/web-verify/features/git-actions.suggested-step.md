@@ -46,6 +46,16 @@ On the disposable fixture only, commit its sample changes and clone it to a bare
 
 The shared strategy rule is covered by `packages/client/src/features/preferences/rules/review-git-settings.spec.ts`; the complete remote journey requires the independent live readbacks above.
 
+### New commits on the remote
+
+While a worktree is open on any device, the server looks at its branch on the remote within ten seconds and then at most every five minutes. It fetches only when the remote moved, and only the remote branch changes: never HEAD, the checked-out branch or a file.
+
+1. With the bare remote above and the worktree open, push a commit from the independent clone and reload after the last check is five minutes old (or open the worktree for the first time after the push). Without pressing Fetch, the primary button becomes Pull and the menu says the branch is behind. `git rev-parse HEAD` and `git status` answer as before.
+2. Set `core.sshCommand` to a script named `ssh` that prints `Permission denied (publickey).` and fails, and the remote to an SSH address. The script runs once with `BatchMode=yes`; nothing appears on screen and it does not run again until a Fetch, Pull or Push by hand succeeds.
+3. Settings → Changes & Git → Look for new commits off: nothing contacts the remote until Fetch is pressed.
+
+Automated coverage: `check-remote.spec.ts`, `check-open-remotes.spec.ts`.
+
 ## Gotchas
 
 - The modal Apply stash button shares the page trigger name, but hides the page. Scope the dialog if needed.

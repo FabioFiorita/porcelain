@@ -50,6 +50,7 @@ import { describe } from 'vite-plus/test';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
+import { RemoteCheckSchedule } from '../../runtime/remote-check-schedule.ts';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { RunQueuedGitActionUseCase } from './run-queued-git-action.ts';
 
@@ -207,6 +208,7 @@ const fixture = Effect.fn(function* (progress?: string) {
       maxDigestBytes: 1000,
     }),
     Layer.succeed(WorktreeAccess, access),
+    RemoteCheckSchedule.layer({ everyMs: 1000 }),
     Layer.succeed(Lanes, lanes),
     Layer.succeed(LaneKeys, keys),
     Layer.succeed(EventPublisher, events),

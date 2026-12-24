@@ -11,3 +11,5 @@ export { BeginGitActionService } from './begin-git-action-service.ts';
 export { ReadQueuedGitActionService } from './read-queued-git-action-service.ts';
 
 export { DeleteWorktreeService } from './delete-worktree-service.ts';
+export { CheckRemoteService } from './check-remote-service.ts';
+export { RecordRemoteMoveService } from './record-remote-move-service.ts';

@@ -242,7 +242,7 @@ function ReviewGitSettingsForm({
           <AlertTitle>Choose settings for {computer.phrase}</AlertTitle>
           <AlertDescription>
             <p>
-              Supporting files, Pull strategy and the archive deletions are
+              Supporting files, the Git settings and the archive deletions are
               shared by every device connected to {computer.phrase}. They show
               this device’s preferences or the defaults, and you can change them
               once you use them for {computer.phrase}.
@@ -315,6 +315,13 @@ function ReviewGitSettingsForm({
               { value: 'rebase', label: 'Rebase' },
             ]}
             onChange={(pullStrategy) => change({ pullStrategy })}
+          />
+          <SwitchItem
+            label="Look for new commits"
+            description="While a worktree is open, fetch its branch every five minutes. Never pulls, and never asks for a password."
+            checked={settings && settings.checkRemote !== false}
+            disabled={!editable}
+            onChange={(checkRemote) => change({ checkRemote })}
           />
         </SettingsGroup>
       </SettingsSection>

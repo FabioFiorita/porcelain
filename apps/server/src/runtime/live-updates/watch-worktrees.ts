@@ -22,6 +22,7 @@ import type {
 import { InventoryScan } from '../../ports/inventory-scan.ts';
 import { LiveRevision } from '../../ports/live-revision.ts';
 import { Logger } from '../../ports/logger.ts';
+import type { OpenWorktrees } from '../../ports/open-worktrees.ts';
 import {
   WorktreeWatcher,
   type FileWatch,
@@ -112,7 +113,7 @@ function touches(change: RepositoryChange, worktree: WatchedWorktree) {
 
 export class WatchWorktrees extends Context.Service<
   WatchWorktrees,
-  WatchOpener & { readonly close: () => Effect.Effect<void> }
+  WatchOpener & OpenWorktrees & { readonly close: () => Effect.Effect<void> }
 >()('@porcelain/server/WatchWorktrees') {
   static readonly layer = (options: WatchWorktreesOptions) =>
     Layer.effect(
@@ -611,6 +612,14 @@ export class WatchWorktrees extends Context.Service<
                 opened.kind === 'opened' ? opened.demand.close() : Effect.void,
             );
           }),
+          list: () =>
+            update((state) =>
+              Effect.sync(() =>
+                [...state.worktrees.values()].flatMap((entry) =>
+                  entry.demands.size > 0 ? [entry.worktree.worktreeId] : [],
+                ),
+              ),
+            ),
           close: () => close,
         };
       }),
