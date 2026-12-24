@@ -24,6 +24,8 @@ const detailSchema = Schema.Struct({
   repository: Schema.String,
   projectHome: Schema.String,
   desktop: Schema.Boolean,
+  production: Schema.Boolean,
+  realTiming: Schema.Boolean,
   manifest: Schema.String,
   remote: Schema.optional(remoteSchema),
 });
@@ -41,6 +43,13 @@ export const registry = new Registry({
   stopWithinMs: 20_000,
 });
 export type WebInstance = Instance<typeof detailSchema.Type>;
+export function webMode({
+  desktop,
+  production,
+}: Pick<WebInstance['detail'], 'desktop' | 'production'>): string {
+  if (production) return desktop ? 'desktop production' : 'production';
+  return desktop ? 'desktop' : 'test';
+}
 function webConnection(instance: WebInstance) {
   const { detail } = instance;
   const cli = join(root, '.agents/skills/web-verify/scripts/cli');
@@ -74,7 +83,8 @@ function webConnection(instance: WebInstance) {
     statusCommand: command('status'),
     logsCommand: command('logs'),
     stopCommand: command('stop'),
-    webMode: detail.desktop ? 'desktop' : 'test',
+    webMode: webMode(detail),
+    realTiming: detail.realTiming,
     initialRoute: `/${detail.projectId}/${detail.worktreeId}`,
     remote: {
       startCommand: shellCommand([

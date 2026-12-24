@@ -28,7 +28,10 @@ const remoteReadyMs = 90 * 1000;
 const remotePollMs = 200;
 const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instance <id>]
   start [--browser-fixture] [--desktop] [--coding-tool] [--walkthrough-sample]
-                          start a disposable server and Vite+; print the card and optional one-time browser fixture URL
+        [--real-timing] [--production]
+                          start a disposable server and Vite+; print the card and optional one-time browser fixture URL;
+                          to measure speed, --real-timing scans as rarely as the real app and
+                          --production also builds the web app and serves it from the server
   doctor                  check startup dependencies; list optional browser drivers
   features                print each web route with its feature maps, tests and API endpoints
   status                  inspect captured ownership, build staleness and connection metadata
@@ -176,6 +179,8 @@ async function command(args: readonly string[]): Promise<string> {
       desktop: { type: 'boolean', default: false },
       'coding-tool': { type: 'boolean', default: false },
       'walkthrough-sample': { type: 'boolean', default: false },
+      'real-timing': { type: 'boolean', default: false },
+      production: { type: 'boolean', default: false },
       board: { type: 'string', multiple: true },
       route: { type: 'string' },
       width: { type: 'string' },
@@ -199,6 +204,8 @@ async function command(args: readonly string[]): Promise<string> {
       desktop: values.desktop,
       codingTool: values['coding-tool'],
       walkthroughSample: values['walkthrough-sample'],
+      realTiming: values['real-timing'],
+      production: values.production,
     });
     if (!values['browser-fixture']) return card;
     try {

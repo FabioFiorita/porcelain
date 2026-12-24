@@ -39,9 +39,10 @@ $C sweep "/$projectId/$worktreeId?entry=review" /settings/general --instance <id
 
 ## Measure performance
 
-When speed could change, [profile](references/profiling.md) both commits in separate worktrees with identical settings and the same journey file outside the repo. Include commits, comparison table and hottest functions. Compare only Vite development profiles.
+When speed could change, [profile](references/profiling.md) both commits in separate worktrees with identical settings and the same journey file outside the repo. Include commits, comparison table and hottest functions. Measure an instance started with `--production`, or with `--real-timing` for readable function names, and compare only profiles from the same kind.
 
 ```sh
+$C start --production
 $C profile --route "/$projectId/$worktreeId" --cpu 4 --instance <id>
 $C profile --route "/$projectId/$worktreeId" --journey "$journey" --cpu 4 --instance <id>
 $C profile-compare <before NNN-profile.json> <after NNN-profile.json>

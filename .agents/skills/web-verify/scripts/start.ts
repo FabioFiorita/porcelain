@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { readServerHealth } from '../../verify-core/health.ts';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import {
   appendFileSync,
   closeSync,
@@ -12,12 +12,13 @@ import {
 import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
 import {
   IsolatedServer,
   Recorder,
 } from '@porcelain/server/kit/isolated-server';
 import { prepareRemote } from '@porcelain/server/kit/remote-computer';
-import { buildIsolatedServer } from '@porcelain/server/kit/sandbox';
+import { BUILT_WEB, buildIsolatedServer } from '@porcelain/server/kit/sandbox';
 import {
   worktreePort,
   memoryProblem,
@@ -37,6 +38,7 @@ import { verificationEnvironment } from '../../verify-core/environment.ts';
 
 export const vp = join(root, 'apps/web/node_modules/.bin/vp');
 const readyTimeoutMs = 60 * 1000;
+const productionBuildTimeoutMs = 5 * 60 * 1000;
 const remotePollMs = 200;
 export const remoteRequest = 'remote-request';
 export const remoteFailed = 'remote-failed';
@@ -44,6 +46,8 @@ const startOptions = Schema.Struct({
   desktop: Schema.Boolean,
   codingTool: Schema.Boolean,
   walkthroughSample: Schema.Boolean,
+  realTiming: Schema.Boolean,
+  production: Schema.Boolean,
 });
 
 async function reachable(url: string, deadline: number): Promise<void> {
@@ -57,6 +61,61 @@ async function reachable(url: string, deadline: number): Promise<void> {
       throw new Error(`Vite did not answer ${url} in time`);
     await sleep(200);
   }
+}
+async function buildWeb(outDir: string, desktop: boolean) {
+  await promisify(execFile)(
+    vp,
+    [
+      'build',
+      '--mode',
+      desktop ? 'desktop' : 'production',
+      '--outDir',
+      outDir,
+      '--emptyOutDir',
+    ],
+    {
+      cwd: join(root, 'apps/web'),
+      env: verificationEnvironment(process.env),
+      timeout: productionBuildTimeoutMs,
+    },
+  );
+}
+async function serveVite(
+  server: IsolatedServer,
+  evidence: string,
+  desktop: boolean,
+  life: Pick<Life, 'stop'>,
+): Promise<string> {
+  const port = await worktreePort(root);
+  const origin = `http://127.0.0.1:${port}`;
+  const log = openSync(join(evidence, 'vite.log'), 'a', 0o600);
+  const web = spawn(
+    vp,
+    [
+      'dev',
+      '--mode',
+      desktop ? 'desktop' : 'test',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      String(port),
+      '--strictPort',
+    ],
+    {
+      cwd: join(root, 'apps/web'),
+      env: {
+        ...verificationEnvironment(process.env),
+        PORCELAIN_API_TARGET: server.address,
+        PORCELAIN_OWNER_SOCKET: server.socketPath,
+      },
+      stdio: ['ignore', log, log],
+    },
+  );
+  closeSync(log);
+  web.once('error', () => life.stop('Vite failed to start'));
+  web.once('exit', () => life.stop('Vite exited'));
+  await reachable(`${origin}/src/main.tsx`, Date.now() + readyTimeoutMs);
+  return origin;
 }
 function serveRemote(
   folder: string,
@@ -114,12 +173,15 @@ function serveRemote(
 }
 export function serve(folder: string): Promise<void> {
   return registry.serve(folder, async (life) => {
-    const { desktop, codingTool, walkthroughSample } = Schema.decodeUnknownSync(
-      startOptions,
-    )(life.options);
+    const { desktop, codingTool, walkthroughSample, production, ...timing } =
+      Schema.decodeUnknownSync(startOptions)(life.options);
+    if (production || timing.realTiming)
+      process.env.PORCELAIN_DEV_TIMING = 'production';
+    const realTiming = process.env.PORCELAIN_DEV_TIMING === 'production';
     const evidence = registry.evidenceFolder(life.id);
     const build = join(folder, 'build');
     await buildIsolatedServer(build);
+    if (production) await buildWeb(join(build, BUILT_WEB), desktop);
     const server = await IsolatedServer.start(
       root,
       build,
@@ -138,35 +200,9 @@ export function serve(folder: string): Promise<void> {
     recorder.phase = 'follow-up';
     const owner = server.session(recorder, { projectId: '', worktreeId: '' });
     if (codingTool) await owner.installCodingTool();
-    const port = await worktreePort(root);
-    const origin = `http://127.0.0.1:${port}`;
-    const log = openSync(join(evidence, 'vite.log'), 'a', 0o600);
-    const web = spawn(
-      vp,
-      [
-        'dev',
-        '--mode',
-        desktop ? 'desktop' : 'test',
-        '--host',
-        '127.0.0.1',
-        '--port',
-        String(port),
-        '--strictPort',
-      ],
-      {
-        cwd: join(root, 'apps/web'),
-        env: {
-          ...verificationEnvironment(process.env),
-          PORCELAIN_API_TARGET: server.address,
-          PORCELAIN_OWNER_SOCKET: server.socketPath,
-        },
-        stdio: ['ignore', log, log],
-      },
-    );
-    closeSync(log);
-    web.once('error', () => life.stop('Vite failed to start'));
-    web.once('exit', () => life.stop('Vite exited'));
-    await reachable(`${origin}/src/main.tsx`, Date.now() + readyTimeoutMs);
+    const origin = production
+      ? server.address
+      : await serveVite(server, evidence, desktop, life);
     serveRemote(folder, life.id, build, life);
     const { environmentId } = await readServerHealth(server.address);
     const ids = await server.sampleIds();
@@ -179,6 +215,8 @@ export function serve(folder: string): Promise<void> {
     await life.evidence().json('start', {
       web: origin,
       mode: desktop ? 'desktop' : 'web',
+      build: production ? 'production' : 'development',
+      realTiming,
       gitActionDeadlineMs: server.fixture.gitActionDeadlineMs,
       codingTool: codingTool ? server.fixture.codingTool.command : null,
     });
@@ -194,6 +232,8 @@ export function serve(folder: string): Promise<void> {
       repository: server.repository,
       projectHome: server.projectHome,
       desktop,
+      production,
+      realTiming,
       manifest: server.manifestPath,
     };
   });
@@ -206,7 +246,10 @@ export async function start(options: typeof startOptions.Encoded) {
       ? undefined
       : 'Vite+ is missing: run pnpm install --frozen-lockfile',
   ]);
-  const instance = await registry.launch(options, readyTimeoutMs * 2);
+  const instance = await registry.launch(
+    options,
+    readyTimeoutMs * 2 + (options.production ? productionBuildTimeoutMs : 0),
+  );
   if (instance.connectionPath === undefined)
     throw new Error('The web launcher published no connection metadata');
   const card = connectionCard(

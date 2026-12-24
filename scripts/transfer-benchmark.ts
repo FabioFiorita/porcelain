@@ -13,15 +13,16 @@ const usage = `Usage: node scripts/transfer-benchmark.ts <command>
       of 300 new files on top of transfer-base, and 2,500 uncommitted changes.
   run <connection.json> [--rounds 9] [--out <file>]
       Time the changes list, the first History page and a ready walkthrough over
-      HTTP on a web-verify instance started with --coding-tool, asking for the
-      same wire format as the app, then print and save bytes and median
-      milliseconds per route.
+      HTTP on a web-verify instance started with --coding-tool --real-timing,
+      asking for the same wire format as the app, then print and save bytes and
+      median milliseconds per route.
   compare <before.json> <after.json>
       Print both runs side by side. Run both on one machine, one after the other.`;
 
 const connectionSchema = Schema.Struct({
   serverUrl: Schema.String,
   requiredOrigin: Schema.Struct({ http: Schema.String }),
+  realTiming: Schema.Boolean,
   credentialFiles: Schema.Struct({ fixture: Schema.String }),
   fixtures: Schema.Struct({
     worktreeId: Schema.String,
@@ -128,6 +129,10 @@ function median(values: readonly number[]) {
 }
 
 async function run(path: string, rounds: number, out: string | undefined) {
+  if (!connection(path).realTiming)
+    throw new Error(
+      'Start the instance with --real-timing: the default one looks for new worktrees four times a second, which slows every route.',
+    );
   const api = client(path);
   await readyWalkthrough(api);
   const samples = new Map(

@@ -371,7 +371,7 @@ try {
     allowedHosts: Schema.decodeUnknownSync(Schema.Array(listenHostSchema))(
       JSON.parse(process.env.PORCELAIN_DEV_ALLOWED_HOSTS ?? '[]'),
     ),
-    webRoot: web,
+    webRoot: process.env.PORCELAIN_DEV_WEB ?? web,
   });
   const productionTiming = process.env.PORCELAIN_DEV_TIMING === 'production';
   const gitActions =
