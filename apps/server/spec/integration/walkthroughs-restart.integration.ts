@@ -167,6 +167,8 @@ async function automaticFixture(
             return Effect.succeed({
               open: [pull],
               recent: [],
+              openCount: 1,
+              everyOpen: true,
               truncated: false,
             });
           },

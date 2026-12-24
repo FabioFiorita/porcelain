@@ -185,7 +185,10 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
       }),
       deleteClosedPullRequestRuns: Effect.fn(
         'WalkthroughStore.deleteClosedPullRequestRuns',
-      )(function* (worktreeId: string, openPullRequests: readonly number[]) {
+      )(function* (
+        worktreeId: string,
+        isClosed: (pullRequest: number) => boolean,
+      ) {
         return yield* Effect.gen(function* () {
           const runs = yield* sql<{
             id: string;
@@ -195,7 +198,7 @@ export const sqliteWalkthroughStoreLayer = Layer.effectContext(
             .filter(
               (run) =>
                 run.pullRequestNumber !== null &&
-                !openPullRequests.includes(run.pullRequestNumber),
+                isClosed(run.pullRequestNumber),
             )
             .map((run) => run.id);
           if (ids.length === 0) return false;

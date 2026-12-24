@@ -6,10 +6,12 @@ import type {
 export function defaultCheckoutPulls(
   pulls: readonly ListedPullRequest[],
   defaultCheckout: DefaultCheckout | undefined,
+  everyOpen: boolean,
 ): {
   titles: readonly { branch: string; title: string }[];
-  open: readonly number[];
+  isClosed: (number: number) => boolean;
 } {
+  const listed = new Map(pulls.map((pull) => [pull.number, pull.open]));
   return {
     titles: pulls
       .filter(
@@ -19,6 +21,9 @@ export function defaultCheckoutPulls(
           pull.branch !== defaultCheckout.branch,
       )
       .map(({ branch, title }) => ({ branch, title })),
-    open: pulls.filter((pull) => pull.open).map((pull) => pull.number),
+    isClosed: (number) => {
+      const open = listed.get(number);
+      return open === undefined ? everyOpen : !open;
+    },
   };
 }

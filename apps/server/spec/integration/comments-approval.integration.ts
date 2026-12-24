@@ -49,7 +49,7 @@ else if (endpoint.endsWith('/reviews')) {
 else if (endpoint.includes('/files?')) say([]);
 else if (endpoint.endsWith('/pulls/7')) say({ base: { sha: 'b'.repeat(40), ref: 'main' }, head: { sha: pr.headRefOid }, user: pr.author });
 else if (args.some(arg => arg.includes('query PullRequestDecision'))) say({ data: { repository: { pullRequest: { reviews: { nodes: sent().map(review => ({ state: 'APPROVED', commit: { oid: review.commit_id } })) } } } } });
-else if (args.includes('graphql')) say({ data: { repository: { open: { nodes: [pr], pageInfo: { hasNextPage: false, endCursor: null } }, recent: empty } } });
+else if (args.includes('graphql')) say({ data: { repository: { open: { totalCount: 1, nodes: [pr], pageInfo: { hasNextPage: false } }, recent: empty } } });
 else say({});
 `,
     { mode: 0o755 },

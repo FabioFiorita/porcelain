@@ -34,7 +34,7 @@ export interface WalkthroughStore {
   ): Effect.Effect<readonly { branch: string; title: string }[]>;
   deleteClosedPullRequestRuns(
     worktreeId: string,
-    openPullRequests: readonly number[],
+    isClosed: (pullRequest: number) => boolean,
   ): Effect.Effect<boolean>;
   accept(
     job: WalkthroughJob,

@@ -11,6 +11,7 @@ import {
   withPullRequestStatus,
   worktreePullRequest,
 } from '../../projects/rules/pull-request.ts';
+import { pullRequestToLookUp } from '../../projects/rules/pull-request-picker.ts';
 import { walkthroughPullRequest } from '../rules/walkthrough.ts';
 
 type PullSelection = {
@@ -49,14 +50,17 @@ export const readWalkthroughPull = Atom.family(
         { pullRequestNumber },
         worktreePullRequest(listed, { branch, main }),
       );
-      if (!pull) return undefined;
-      const target = { connection, projectId, number: pull.number };
+      const number =
+        pull?.number ??
+        (pulls && pullRequestToLookUp(pulls, pullRequestNumber));
+      if (number === undefined) return undefined;
+      const target = { connection, projectId, number };
       const read = Option.getOrUndefined(
         AsyncResult.value(get(readProjectPullRequest(target))),
       );
       if (read?.kind !== 'available')
         return {
-          number: pull.number,
+          number,
           detail: undefined,
           status: undefined,
           statusUnread: false,
@@ -71,7 +75,7 @@ export const readWalkthroughPull = Atom.family(
       const status =
         statusRead?.kind === 'available' ? statusRead.status : undefined;
       return {
-        number: pull.number,
+        number,
         detail: withPullRequestStatus(read.pullRequest, status),
         status,
         statusUnread:
