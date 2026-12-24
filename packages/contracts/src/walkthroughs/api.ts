@@ -71,6 +71,7 @@ export const readWalkthroughResponseSchema = Schema.Struct({
   walkthrough: nullableAsUndefined(walkthroughRunSchema),
   attempt: Schema.optional(walkthroughRunSchema),
   freshness: walkthroughFreshnessSchema,
+  olderVersion: Schema.optional(Schema.Boolean),
 });
 const walkthroughWriterSettingsQuerySchema = Schema.Struct({
   projectId: Schema.optional(Schema.String),

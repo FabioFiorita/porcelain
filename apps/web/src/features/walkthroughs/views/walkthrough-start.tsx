@@ -1,6 +1,7 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
+import { OLDER_VERSION_TEXT } from '@porcelain/client/walkthroughs/rules';
 import { reviewScopeSummary } from '@porcelain/client/changes/rules';
 import { refLabel } from '@porcelain/client/history/rules';
 import {
@@ -16,11 +17,13 @@ export function WalkthroughStart({
   document,
   writer,
   waiting,
+  olderVersion,
   onWrite,
 }: {
   document: DocumentProps;
   writer: ReturnType<typeof useWalkthroughWriter>;
   waiting: boolean;
+  olderVersion: boolean;
   onWrite: () => void;
 }) {
   const { connection } = document.context;
@@ -77,6 +80,11 @@ export function WalkthroughStart({
           onClick: onWrite,
         }}
       />
+      {olderVersion && (
+        <p className="basis-full text-ui text-muted-foreground">
+          {OLDER_VERSION_TEXT}
+        </p>
+      )}
     </section>
   );
 }

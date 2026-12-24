@@ -245,7 +245,7 @@ export function WalkthroughGuide({
         <div
           key={step}
           ref={startAtTop}
-          className="flex min-w-0 flex-col gap-8"
+          className="flex min-w-0 flex-col gap-8 **:data-comment-composer:scroll-mb-18"
         >
           {stepView(step)}
           {(next || files.left > 0) && (

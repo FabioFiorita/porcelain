@@ -24,6 +24,27 @@ export function WalkthroughFailureLine({
   );
 }
 
+function WrittenLine({ run }: Pick<WalkthroughStatusInput, 'run'>) {
+  const at = run.state.status === 'ready' ? run.state.writtenAt : run.createdAt;
+  return (
+    <p className="-mt-2 text-caption text-muted-foreground">
+      {run.state.status === 'ready' ? 'Last written' : 'Started'}{' '}
+      <time dateTime={at}>{absoluteTime(at)}</time>
+    </p>
+  );
+}
+
+function savedText(
+  freshness: NonNullable<WalkthroughStatusInput['freshness']>,
+  active: boolean,
+  unopened: boolean,
+) {
+  if (active) return 'Showing the saved walkthrough while the update runs.';
+  if (unopened)
+    return 'Showing the saved walkthrough until you open the new one.';
+  return walkthroughFreshnessText(freshness);
+}
+
 export function WalkthroughStatus({
   run,
   activity,
@@ -34,11 +55,14 @@ export function WalkthroughStatus({
   onUpdate,
   writeBlock,
   controls,
+  unopened = false,
 }: WalkthroughStatusInput & {
+  unopened?: boolean;
   writeBlock?: string | undefined;
   controls?: ((action: WriterAction) => ReactNode) | undefined;
 }) {
   const progress = walkthroughProgress(run, requesting, first, activity);
+  const shown = freshness && savedText(freshness, progress.active, unopened);
   return (
     <section
       aria-label="Walkthrough status"
@@ -55,6 +79,7 @@ export function WalkthroughStatus({
           </p>
         )}
         {!progress.active &&
+          !unopened &&
           onUpdate &&
           controls?.({
             label: failure ? 'Try again' : 'Update walkthrough',
@@ -63,20 +88,14 @@ export function WalkthroughStatus({
             onClick: onUpdate,
           })}
       </div>
-      {progress.activity && (
+      {progress.activity ? (
         <TruncatedText
           text={progress.activity}
           className="-mt-2 text-caption text-muted-foreground"
           render={<p />}
         />
-      )}
-      {run.state.status === 'ready' && (
-        <p className="text-caption text-muted-foreground">
-          Last written{' '}
-          <time dateTime={run.state.writtenAt}>
-            {absoluteTime(run.state.writtenAt)}
-          </time>
-        </p>
+      ) : (
+        <WrittenLine run={run} />
       )}
       <div
         role="progressbar"
@@ -126,14 +145,7 @@ export function WalkthroughStatus({
         })}
       </ol>
       {requesting && <p>Sending the request and capturing the current work.</p>}
-      {freshness &&
-        (progress.active || walkthroughFreshnessText(freshness)) && (
-          <p className="text-foreground-2">
-            {progress.active
-              ? 'Showing the saved walkthrough while the update runs.'
-              : walkthroughFreshnessText(freshness)}
-          </p>
-        )}
+      {shown && <p className="text-foreground-2">{shown}</p>}
       {progress.entries.length > 0 && (
         <details>
           <summary className="cursor-pointer text-muted-foreground">

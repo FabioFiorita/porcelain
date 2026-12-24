@@ -92,11 +92,13 @@ function Written({
   const changes = useChanges(props.scope, props.context.connection);
   const review = fileReview(props, code.branch, changes);
   const behind = freshness === 'changed';
+  const unopened =
+    progressRun.state.status === 'ready' && progressRun.id !== run.id;
   const updating =
     requesting ||
     updateFailure !== undefined ||
     progressRun.state.status !== 'ready' ||
-    progressRun.id !== run.id;
+    unopened;
   const controls = (action: WriterAction) => (
     <WalkthroughWriterRow
       document={props}
@@ -125,6 +127,7 @@ function Written({
           onUpdate={onUpdate}
           writeBlock={writeBlock}
           controls={controls}
+          unopened={unopened}
         />
       );
     if (behind)
@@ -285,6 +288,12 @@ function useReviewCode(
   };
 }
 
+function keepWritingInView() {
+  document.activeElement
+    ?.closest('[data-comment-composer]')
+    ?.scrollIntoView({ block: 'nearest' });
+}
+
 export function ReviewDocument(props: DocumentProps) {
   const writer = useWalkthroughWriter(props);
   const writeBlock =
@@ -375,6 +384,7 @@ export function ReviewDocument(props: DocumentProps) {
             document={props}
             writer={writer}
             waiting={write.pending}
+            olderVersion={phase.olderVersion === true}
             onWrite={write.start}
           />,
         );
@@ -430,7 +440,10 @@ export function ReviewDocument(props: DocumentProps) {
         {body()}
       </div>
       {open && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t bg-card px-4 py-2">
+        <div
+          ref={keepWritingInView}
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t bg-card px-4 py-2"
+        >
           <p role="status" className="text-ui">
             The walkthrough is ready.
           </p>
