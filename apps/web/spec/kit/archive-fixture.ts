@@ -167,7 +167,7 @@ else if (${options.commentRepository !== undefined} && endpoint === repo + '/iss
   console.error('gh: unexpected EOF');
   process.exitCode = 1;
 }
-else console.log(JSON.stringify({data:{repository:args.some(arg=>arg.includes('PullRequestList'))?{open:{nodes:[],pageInfo:{hasNextPage:false}},recent:{nodes:[pullRequest],pageInfo:{hasNextPage:false}}}:{pullRequest}}}));
+else console.log(JSON.stringify({data:{repository:args.some(arg=>arg.includes('PullRequestList'))?{open:{totalCount:0,nodes:[],pageInfo:{hasNextPage:false}},recent:{nodes:[pullRequest],pageInfo:{hasNextPage:false}}}:{pullRequest}}}));
 `;
   const githubPath = join(text(manifest.bin), 'gh');
   const setGitHubFailure = (

@@ -322,6 +322,7 @@ function WriterForm({
                 <SelectTrigger
                   id="walkthrough-mode"
                   aria-label="Walkthrough mode"
+                  aria-describedby="walkthrough-mode-note"
                   className="w-full"
                 >
                   <SelectValue>
@@ -336,6 +337,12 @@ function WriterForm({
                   </SelectItem>
                 </SelectContent>
               </Select>
+              <p
+                id="walkthrough-mode-note"
+                className="text-ui text-muted-foreground"
+              >
+                Each automatic walkthrough uses your Claude or Codex plan.
+              </p>
             </div>
           )}
         </form.Field>

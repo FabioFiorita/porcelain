@@ -86,6 +86,7 @@ export {
 
 export * from './pull-request.ts';
 export * from './pull-request-checks.ts';
+export { typedPullRequestNumber } from './pull-request-picker.ts';
 export * from './merge-readiness.ts';
 
 export {

@@ -814,7 +814,10 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
     );
     expect(
       await runtime.runPromise(
-        store.deleteClosedPullRequestRuns('default', [1101]),
+        store.deleteClosedPullRequestRuns(
+          'default',
+          (number) => number !== 1101,
+        ),
       ),
     ).toBe(true);
     const remaining = async (id: string) =>
@@ -828,7 +831,10 @@ it('deletes a checkout walkthrough whose pull request is no longer open with its
     expect(await remaining('writing')).toBe('writing');
     expect(
       await runtime.runPromise(
-        store.deleteClosedPullRequestRuns('default', [1101]),
+        store.deleteClosedPullRequestRuns(
+          'default',
+          (number) => number !== 1101,
+        ),
       ),
     ).toBe(false);
   } finally {
@@ -865,6 +871,16 @@ it('treats a walkthrough saved in an older shape as not written, and keeps it st
       .run(payload);
     expect(await runtime.runPromise(store.read('worktree'))).toBeUndefined();
     expect(await runtime.runPromise(store.readJob('older'))).toBeUndefined();
+    expect(
+      await runtime.runPromise(
+        store.findOlderVersion('worktree', { branch: older.branch }),
+      ),
+    ).toBe(true);
+    expect(
+      await runtime.runPromise(
+        store.findOlderVersion('worktree', { branch: 'another' }),
+      ),
+    ).toBe(false);
     expect(
       (await runtime.runPromise(store.accept(job('rewritten', 'head')))).id,
     ).toBe('rewritten');

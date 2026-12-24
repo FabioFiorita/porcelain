@@ -7,6 +7,13 @@ import type {
   GitHubPullSummary,
   GitHubRepository,
 } from '../models/pull-request.ts';
+export type GitHubPullList = {
+  readonly open: readonly GitHubPullSummary[];
+  readonly openCount: number;
+  readonly everyOpen: boolean;
+  readonly recent: readonly GitHubPullSummary[];
+  readonly truncated: boolean;
+};
 export type GitHubFreshness = { readonly fresh?: true };
 export interface GitHubReader {
   accounts(
@@ -27,14 +34,12 @@ export interface GitHubReader {
     GitHubPullChecks,
     GitHubReadError | GitHubPullRequestNotFoundError
   >;
-  list(input: GitHubRepository & { account: string }): Effect.Effect<
-    {
-      open: readonly GitHubPullSummary[];
-      recent: readonly GitHubPullSummary[];
-      truncated: boolean;
+  list(
+    input: GitHubRepository & {
+      account: string;
+      branches: readonly string[];
     },
-    GitHubReadError
-  >;
+  ): Effect.Effect<GitHubPullList, GitHubReadError>;
 }
 export const GitHubReader = Context.Service<
   '@porcelain/reviews/GitHubReader',

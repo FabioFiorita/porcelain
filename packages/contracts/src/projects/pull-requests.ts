@@ -32,6 +32,7 @@ export const listPullRequestsResponseSchema = Schema.Union([
     kind: Schema.Literal('available'),
     account: Schema.String,
     pullRequests: Schema.Array(pullRequestSummarySchema),
+    openCount: Schema.optionalKey(Schema.Int),
     truncated: Schema.Boolean,
     recentlyClosedSince: Schema.String,
   }),

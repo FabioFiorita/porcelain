@@ -110,7 +110,7 @@ else if (args.includes('graphql')) {
       socket.once('error', reject);
     });
   }
-  console.log(JSON.stringify({ data: { repository: { pullRequest: pr, open: { nodes: [pr], pageInfo: { hasNextPage: false, endCursor: null } }, recent: empty } } }));
+  console.log(JSON.stringify({ data: { repository: { pullRequest: pr, open: { totalCount: 1, nodes: [pr], pageInfo: { hasNextPage: false } }, recent: empty } } }));
 }
 else console.log('{}');
 `,

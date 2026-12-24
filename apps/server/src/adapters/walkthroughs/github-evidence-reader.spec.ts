@@ -26,7 +26,14 @@ const githubReader = GitHubReader.of({
   accounts: () => Effect.succeed(['fixture']),
   canRead: () => Effect.succeed(true),
   checks: () => Effect.die('Unexpected checks read'),
-  list: () => Effect.succeed({ open: [], recent: [], truncated: false }),
+  list: () =>
+    Effect.succeed({
+      open: [],
+      openCount: 0,
+      everyOpen: true,
+      recent: [],
+      truncated: false,
+    }),
   read: () =>
     Effect.succeed({
       number: 702,
@@ -282,7 +289,14 @@ it('reads matching images and checks but never fetches images at another commit 
         outage
           ? Effect.fail(new GitHubReadError({ reason: 'invalid-response' }))
           : Effect.succeed({ ...pr, headRefOid: head }),
-      list: () => Effect.succeed({ open: [], recent: [], truncated: false }),
+      list: () =>
+        Effect.succeed({
+          open: [],
+          openCount: 0,
+          everyOpen: true,
+          recent: [],
+          truncated: false,
+        }),
       checks: () => Effect.die('Unused'),
     }),
   );
