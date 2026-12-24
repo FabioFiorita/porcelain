@@ -5,7 +5,7 @@ import { diffSelection } from '@porcelain/client/changes/rules';
 import { commitPaths } from '@porcelain/client/history/rules';
 import { Box } from '../../../components/ui/box';
 import { usePreferences } from '../../preferences/index';
-import { useIsFocused } from 'expo-router';
+import { useShownUnderSheets } from '../../../shared/application/screen-shown';
 import { View } from 'react-native';
 import {
   useAtom,
@@ -98,11 +98,11 @@ export function ReviewFilePane(props: Omit<ReviewFileContentProps, 'place'>) {
 }
 
 function ReviewFileContent(props: ReviewFileContentProps) {
-  const focused = useIsFocused();
-  return focused ? <FocusedReviewFileContent {...props} /> : null;
+  const shown = useShownUnderSheets();
+  return shown ? <ShownReviewFileContent {...props} /> : null;
 }
 
-function FocusedReviewFileContent({
+function ShownReviewFileContent({
   workspace,
   path,
   comparison,
