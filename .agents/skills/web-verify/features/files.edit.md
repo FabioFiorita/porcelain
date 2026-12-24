@@ -29,3 +29,4 @@ Check disk after pause, shortcut, Done and tab-close saves; each POST answers 20
 
 - Autosave waits three seconds after the last edit; each edit restarts it. Mod+S with editor focus or Done saves immediately.
 - Per-worktree tabs survive reload and can duplicate names/splits: close leftovers or reset the instance before the recipe.
+- A text file over 1 MiB shows its first 512 KB as source, with a line above the code that says its size. That view has no Edit and takes no comments. A search result past the cut lands on the last line shown.

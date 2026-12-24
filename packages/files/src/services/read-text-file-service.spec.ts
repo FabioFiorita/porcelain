@@ -24,7 +24,10 @@ function serviceWith(texts: Record<string, TextRead>, maxBytes = 1024 * 1024) {
     ReadTextFileService.pipe(
       Effect.provide(ReadTextFileService.layer),
       Effect.provideService(FileReader, new InMemoryFileReader({ texts })),
-      Effect.provideService(ReadTextFileOptions, { maxBytes }),
+      Effect.provideService(ReadTextFileOptions, {
+        maxBytes,
+        startBytes: maxBytes / 2,
+      }),
     ),
   );
 }

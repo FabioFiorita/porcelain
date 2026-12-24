@@ -36,6 +36,7 @@ export type TextRead =
 export type ReadTextFileInput = {
   worktreeId: string;
   path: string;
+  part?: 'start' | undefined;
 };
 
 export type StoredFileInput = {
@@ -62,10 +63,10 @@ export type ReadTextFileResult = {
   encoding: 'utf-8';
   byteLength: number;
   text: string;
-  contentFingerprint: string;
+  contentFingerprint?: string;
 };
 
-export type ReadTextFileOptions = { maxBytes: number };
+export type ReadTextFileOptions = { maxBytes: number; startBytes: number };
 
 export type FileWriteInput = {
   worktreeId: string;

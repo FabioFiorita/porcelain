@@ -25,22 +25,28 @@ import {
   withGuardedWorktree,
 } from './read-guarded-worktree.ts';
 
-const textDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+const strictUtf8 = { fatal: true, ignoreBOM: true };
+const textDecoder = new TextDecoder('utf-8', strictUtf8);
+
+type BytesRead =
+  | Exclude<FileRead, { kind: 'file' }>
+  | (Extract<FileRead, { kind: 'file' }> & { size: number });
 
 export const filesystemFileReaderLayer = (worktrees: ListedWorktrees) =>
   Layer.sync(FileReader, () => {
-    const read = Effect.fn('FilesystemFileReader.read')(
-      (input: FileReadInput) =>
+    const readBytes = Effect.fn('FilesystemFileReader.readBytes')(
+      (input: FileReadInput, part: 'whole' | 'start') =>
         readGuardedWorktree(worktrees, input, (target) =>
           Effect.gen(function* (): Effect.fn.Return<
-            FileRead,
+            BytesRead,
             GuardedPathFailure,
             Scope.Scope
           > {
             const { before, handle, opened } = yield* openCheckedFile(target);
-            if (opened.size > BigInt(input.maxBytes))
+            const size = Number(opened.size);
+            if (part === 'whole' && size > input.maxBytes)
               return { kind: 'too-large' };
-            const buffer = Buffer.alloc(Number(opened.size) + 1);
+            const buffer = Buffer.alloc(Math.min(size, input.maxBytes) + 1);
             let length = 0;
             while (length < buffer.length) {
               const { bytesRead } = yield* syscall(() =>
@@ -49,19 +55,22 @@ export const filesystemFileReaderLayer = (worktrees: ListedWorktrees) =>
               if (bytesRead === 0) break;
               length += bytesRead;
             }
-            if (length > input.maxBytes) return { kind: 'too-large' };
+            if (part === 'whole' && length > input.maxBytes)
+              return { kind: 'too-large' };
             const settled = yield* syscall(() => handle.stat({ bigint: true }));
             if (!unchanged(opened, settled))
               return { kind: 'failed', failure: 'changed' };
             yield* verifyPath(before, target);
             return {
               kind: 'file',
-              bytes: buffer.subarray(0, length),
+              bytes: buffer.subarray(0, Math.min(length, input.maxBytes)),
               revision: fileIdentity(settled),
+              size,
             };
           }),
         ),
     );
+    const read = (input: FileReadInput) => readBytes(input, 'whole');
     const readText = Effect.fn('FilesystemFileReader.readText')(function* (
       input: FileReadInput,
     ): Effect.fn.Return<TextRead, never, WorktreeRead> {
@@ -77,13 +86,43 @@ export const filesystemFileReaderLayer = (worktrees: ListedWorktrees) =>
             revision: found.revision,
           };
     });
-    return { read, readText };
+    const readTextStart = Effect.fn('FilesystemFileReader.readTextStart')(
+      function* (
+        input: FileReadInput,
+      ): Effect.fn.Return<TextRead, never, WorktreeRead> {
+        const found = yield* readBytes(input, 'start');
+        if (found.kind !== 'file') return found;
+        const text = decodedStart(found.bytes, found.size);
+        return text === undefined
+          ? { kind: 'failed', failure: 'unsupported-text' }
+          : {
+              kind: 'text',
+              text,
+              byteLength: found.size,
+              revision: found.revision,
+            };
+      },
+    );
+    return { read, readText, readTextStart };
   });
 
 export function decodedText(bytes: Uint8Array): string | undefined {
   if (bytes.includes(0)) return undefined;
   try {
     return textDecoder.decode(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
+function decodedStart(bytes: Uint8Array, size: number): string | undefined {
+  if (bytes.length >= size) return decodedText(bytes);
+  if (bytes.includes(0)) return undefined;
+  try {
+    const text = new TextDecoder('utf-8', strictUtf8).decode(bytes, {
+      stream: true,
+    });
+    return text.slice(0, text.lastIndexOf('\n') + 1) || text;
   } catch {
     return undefined;
   }

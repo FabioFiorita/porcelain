@@ -10,36 +10,49 @@ import {
   UnsupportedTextError,
 } from '@porcelain/files/errors';
 
-function unreadableFileReason(error: unknown) {
+function unreadableFile(error: unknown) {
   if (error instanceof UnsupportedTextError)
-    return 'This file is binary or uses an unsupported text encoding.';
+    return {
+      kind: 'unreadable' as const,
+      reason: 'This file is binary or uses an unsupported text encoding.',
+    };
   if (error instanceof FileTooLargeError)
-    return 'This file is too large to display as text.';
+    return {
+      kind: 'too-large' as const,
+      reason: 'This file is too large to display as text.',
+    };
   return null;
 }
 
+const textRead = (
+  { connection, scope, path }: WorktreeSelection & { path: string },
+  part?: 'start',
+) =>
+  clientWorktreeRead(
+    { connection, scope },
+    ['text', path, ...(part ? [part] : [])],
+    (api) =>
+      api.files
+        .readTextFile({
+          params: { worktreeId: scope.worktreeId },
+          query: { path, ...(part ? { part } : {}) },
+        })
+        .pipe(
+          Effect.catch((error) => {
+            const unreadable = unreadableFile(error);
+            return unreadable ? Effect.succeed(unreadable) : Effect.fail(error);
+          }),
+        ),
+    (answer) =>
+      'reason' in answer ||
+      (answer.worktreeId === scope.worktreeId && answer.path === path),
+    { paths: [path], refresh: 'after-settling' },
+  ).pipe(retainRead);
+
 export const readTextFile = Atom.family(
-  ({ connection, scope, path }: WorktreeSelection & { path: string }) =>
-    clientWorktreeRead(
-      { connection, scope },
-      ['text', path],
-      (api) =>
-        api.files
-          .readTextFile({
-            params: { worktreeId: scope.worktreeId },
-            query: { path },
-          })
-          .pipe(
-            Effect.catch((error) => {
-              const reason = unreadableFileReason(error);
-              return reason
-                ? Effect.succeed({ kind: 'unreadable' as const, reason })
-                : Effect.fail(error);
-            }),
-          ),
-      (answer) =>
-        'reason' in answer ||
-        (answer.worktreeId === scope.worktreeId && answer.path === path),
-      { paths: [path], refresh: 'after-settling' },
-    ).pipe(retainRead),
+  (file: WorktreeSelection & { path: string }) => textRead(file),
+);
+
+export const readTextFileStart = Atom.family(
+  (file: WorktreeSelection & { path: string }) => textRead(file, 'start'),
 );

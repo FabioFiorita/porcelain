@@ -42,9 +42,14 @@ import {
   useDiskChangeNotice,
   useFileDraft,
   useFileDraftState,
+  useTextStart,
 } from '@/features/files/index';
 import { symlinkDestination } from '@porcelain/client/links/rules';
-import { isImagePath, playableKind } from '@porcelain/client/files/rules';
+import {
+  fileStartNote,
+  isImagePath,
+  playableKind,
+} from '@porcelain/client/files/rules';
 import type { FileDraftState } from '@porcelain/client/files';
 import { fileEntry } from '../adapters/code-entries';
 import type { DocumentInteraction, OpenDocument } from '../rules/documents';
@@ -174,17 +179,20 @@ function TextFileDocument(props: FileDocumentProps) {
   return read ? <OpenedTextFile {...props} read={read} /> : <FilePending />;
 }
 
-function OpenedTextFile({
-  read,
-  ...props
-}: FileDocumentProps & {
+type OpenedFileProps = FileDocumentProps & {
   read: NonNullable<ReturnType<typeof useFileDraft>>;
-}) {
+};
+
+function OpenedTextFile({ read, ...props }: OpenedFileProps) {
   const { file, draft, reset, edit } = read;
   const state = useFileDraftState(draft);
   const unreadable = 'kind' in file;
   if (unreadable && state.owner === null && state.text === state.savedText)
-    return <NotShownFile {...props} message={file.reason} />;
+    return file.kind === 'too-large' ? (
+      <LargeFileStart {...props} read={read} />
+    ) : (
+      <NotShownFile {...props} message={file.reason} />
+    );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {unreadable && (
@@ -211,6 +219,28 @@ function OpenedTextFile({
   );
 }
 
+function LargeFileStart({
+  read: { draft, reset, edit },
+  ...props
+}: OpenedFileProps) {
+  const start = useTextStart(props.context.connection, props.scope, props.path);
+  const state = useFileDraftState(draft);
+  if (start === undefined) return <FilePending />;
+  if ('kind' in start)
+    return <NotShownFile {...props} message={start.reason} />;
+  return (
+    <ReadableFileDocument
+      {...props}
+      text={start.text}
+      startNote={fileStartNote(start)}
+      draft={draft}
+      draftState={state}
+      reset={reset}
+      edit={edit}
+    />
+  );
+}
+
 type ReadableFileKind = 'markdown' | 'html' | 'code';
 type FileDisplayMode = 'rendered' | 'source';
 
@@ -220,6 +250,7 @@ function ReadableFileDocument({
   interaction,
   path,
   text,
+  startNote,
   contentFingerprint,
   draft,
   draftState,
@@ -228,6 +259,7 @@ function ReadableFileDocument({
   onOpen,
 }: FileDocumentProps & {
   text: string;
+  startNote?: string;
   contentFingerprint?: string | undefined;
   draft: FileDraftHandle;
   draftState: FileDraftState;
@@ -240,7 +272,7 @@ function ReadableFileDocument({
   const changes = Option.getOrUndefined(
     AsyncResult.value(useReviewOverview(scope, connection)),
   );
-  const kind = fileKind(path);
+  const kind = startNote === undefined ? fileKind(path) : 'code';
   const change = changes?.changes.find((entry) => entry.path === path);
   const comparisons = change?.comparisons ?? [];
   const comparison =
@@ -522,8 +554,16 @@ function ReadableFileDocument({
             {leading}
             {commands}
           </FileHeading>
+          {startNote !== undefined && (
+            <p
+              role="status"
+              className="border-b px-4 py-2 text-xs text-muted-foreground"
+            >
+              {startNote}
+            </p>
+          )}
           <CodeDocument
-            comments
+            comments={startNote === undefined}
             disableFileHeader
             compactThreads
             fileDiff={diff}

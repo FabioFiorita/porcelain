@@ -2,6 +2,7 @@ const KIBIBYTE = 1024;
 const MEBIBYTE = 1024 * KIBIBYTE;
 
 export const TEXT_BYTES = MEBIBYTE;
+export const TEXT_START_BYTES = 512 * KIBIBYTE;
 export const COMMIT_MESSAGE_BYTES = 16 * KIBIBYTE;
 export const COMMIT_GROUPS = 20;
 export const CHANGED_PATHS = 2000;
