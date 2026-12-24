@@ -9,7 +9,6 @@ on:
 
 env:
   RELEASE_LANE: ${{ github.event_name == 'push' || github.base_ref == 'release' }}
-  DIFF_BASE: ${{ github.event.pull_request.base.sha }}
 
 permissions:
   contents: read
@@ -26,6 +25,7 @@ jobs:
       contents: read
       actions: read
     outputs:
+      base: ${{ steps.base.outputs.sha }}
       reused-run: ${{ steps.reuse.outputs.run }}
       server: ${{ steps.affected.outputs.server }}
       web-integration: ${{ steps.affected.outputs.web-integration }}
@@ -43,6 +43,13 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      # The event's base.sha can be many commits behind the merge commit under test, and every change on main since then would count as this pull request's.
+      - name: Find the commit this pull request is merged onto
+        id: base
+        if: github.event_name == 'pull_request'
+        run: |
+          sha=$(git rev-parse --verify HEAD^1)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Reuse full CI from main
         id: reuse
         if: github.base_ref == 'release'
@@ -84,6 +91,8 @@ jobs:
       - name: Select checks for this lane
         id: affected
         if: steps.reuse.outputs.run == ''
+        env:
+          DIFF_BASE: ${{ steps.base.outputs.sha }}
         run: |
           node ci/runtime-plan.ts >> "$GITHUB_OUTPUT"
 
@@ -92,6 +101,8 @@ jobs:
     if: needs.affected.outputs.reused-run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DIFF_BASE: ${{ needs.affected.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -111,6 +122,8 @@ jobs:
     if: needs.affected.outputs.reused-run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DIFF_BASE: ${{ needs.affected.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -250,9 +263,9 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bwrap --ro-bind / / --dev /dev --proc /proc --unshare-pid --unshare-ipc --unshare-net --new-session --die-with-parent -- true
       - uses: ./.github/actions/install-chromium
-      - if: env.RELEASE_LANE == 'true'
+      - if: strategy.job-total > 1
         run: pnpm --filter @porcelain/web test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-      - if: env.RELEASE_LANE != 'true'
+      - if: strategy.job-total == 1
         env:
           SPECS: ${{ needs.affected.outputs.e2e }}
         run: |
@@ -376,7 +389,7 @@ jobs:
       - name: Require every selected check to succeed
         run: |
           if [[ "$PROMOTION" == true ]] && ! jq -e -n --argjson needs "$NEEDS" '$needs["desktop-e2e-mac"].result == "success"' > /dev/null; then
-            echo 'The Mac desktop suite must pass before a release. Rerun desktop-e2e-mac if no Mac runner picked it up.' >&2
+            echo 'The Mac desktop suite must pass before a release. If no Mac runner picked it up, restart-mac.yml restarts it.' >&2
             exit 1
           fi
           if [[ -n "$REUSED_RUN" && "$PLANNING_RESULT" == success ]]; then

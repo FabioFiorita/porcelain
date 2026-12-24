@@ -26,6 +26,10 @@ export type GitLimits = {
     filterAttributesBytes: number;
     trackedPathsBytes: number;
     maxTrackedPaths: number;
+    textSearchBytes: number;
+    maxSearchLines: number;
+    maxSearchLinesPerFile: number;
+    searchLineLength: number;
     headCommitBytes: number;
     branchTrackingBytes: number;
     discardedRefsBytes: number;

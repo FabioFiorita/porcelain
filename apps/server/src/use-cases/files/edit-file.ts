@@ -69,7 +69,7 @@ export class EditFileUseCase extends Context.Service<
               : input.kind === 'copy'
                 ? [input.destination]
                 : [input.path];
-          return yield* accessCapability.write(
+          return yield* accessCapability.editFiles(
             worktreeId,
             (worktree) =>
               editFileCapability.execute({

@@ -169,6 +169,13 @@ export const features = {
       ],
       api: ['GET /api/worktrees/:worktreeId/text'],
     },
+    'files.text-search': {
+      tests: ['apps/web/spec/integration/files-text-search.test.tsx'],
+      api: [
+        'GET /api/worktrees/:worktreeId/search',
+        'GET /api/worktrees/:worktreeId/text',
+      ],
+    },
     'files.timeline': {
       tests: [
         'apps/web/spec/integration/files-timeline.test.tsx',
@@ -504,15 +511,11 @@ export const features = {
   },
   '/$projectId/$worktreeId': {
     'access.restore-outage': {
-      tests: ['apps/web/spec/e2e/access-restore-outage.e2e.ts'],
-      api: ['GET /api/inventory'],
-    },
-    'app.board-comparison': {
       tests: [
-        '.agents/skills/web-verify/scripts/board-diff.spec.ts',
-        '.agents/skills/spec/integration/board-diff.integration.ts',
+        'apps/web/spec/e2e/access-restore-outage.e2e.ts',
+        'packages/client/src/features/access/queries/local-connection.spec.ts',
       ],
-      api: [],
+      api: ['GET /api/inventory', 'GET /api/environment'],
     },
     'files.edit-conflict': {
       tests: ['apps/web/spec/integration/files-edit-conflict.test.tsx'],
@@ -558,7 +561,10 @@ export const features = {
       tests: ['apps/web/spec/integration/files-image-preview.test.tsx'],
       api: [
         'GET /api/worktrees/:worktreeId/asset',
+        'GET /api/worktrees/:worktreeId/directory',
+        'GET /api/worktrees/:worktreeId/preview-file',
         'GET /api/worktrees/:worktreeId/text',
+        'POST /api/worktrees/:worktreeId/preview-assets',
       ],
     },
     'files.markdown-preview': {

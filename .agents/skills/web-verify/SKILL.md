@@ -1,11 +1,11 @@
 ---
 name: web-verify
-description: Drive disposable Porcelain web journeys, compare designs, measure performance and correct feature maps.
+description: Drive disposable Porcelain web journeys, measure performance and correct feature maps.
 ---
 
 # Web verification
 
-From the checkout root set `C=.agents/skills/web-verify/scripts/cli`. Run `$C` for help.
+From the checkout root set `C=.agents/skills/web-verify/scripts/cli`. Run `$C --help` for the commands.
 
 ## Connect
 
@@ -35,10 +35,7 @@ For shared shell, responsive or theme changes and broad audits, start fresh and 
 
 ```sh
 $C sweep "/$projectId/$worktreeId?entry=review" /settings/general --instance <id>
-$C board-diff --board sidebar --route "/$projectId/$worktreeId" --instance <id>
 ```
-
-For approved designs follow [board comparison](features/app.board-comparison.md). Set `PORCELAIN_BOARD_DIRECTORY` or pass `--board-directory <folder>`. Extend [role maps](scripts/board-maps.json) for new screens. Include the element table, fix new mismatches, list unrelated differences separately and inspect icons and unmapped details visually.
 
 ## Measure performance
 

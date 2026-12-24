@@ -4,7 +4,7 @@ The Open project dialog browses the server's folders, starting in its project ho
 
 ## How to get to it (user POV)
 
-- Sidebar (phone width: `Toggle Sidebar` first, or `ControlOrMeta+b`) → `Open project` (plus button in the navigator header) → dialog "Open project" → region "Browse for a folder": click a folder to enter it, `Up` to go to the parent, a breadcrumb button (navigation "Folder path") to jump to an ancestor → `Open repository`.
+- Sidebar (phone width: `Toggle Sidebar` first, or `ControlOrMeta+b`) → `Open project` (plus button in the navigator header) → dialog "Open project" → region "Browse for a folder": click a folder to enter it, or type in `Folder name or full path`: a name narrows the list and Enter opens the first match, a pasted full path goes straight there, and a typed one goes on Enter. `Up` goes to the parent, a breadcrumb button (navigation "Folder path") to jump to an ancestor → `Open repository`.
 - Desktop shell with remote computers added: `Open project` is a menu → `This computer` (see `projects.open-remote`). The desktop app with its bridge opens the native folder picker instead of this dialog.
 
 ## Driving it with browser
@@ -32,15 +32,15 @@ git -C "$REPO/../browsed" -c user.name=Verify -c user.email=verify@example.inval
 2. Click button `Open project`
    Expect: dialog "Open project", text "Browse for a repository on the Porcelain server."; folder buttons "plain", "browsed", "repository"; the project home is no repository, so text "Pick a folder that is a Git repository." and a disabled `Open repository` button.
 3. Click button `plain`
-   Expect: text "No subfolders."; text "Pick a folder that is a Git repository."; button "Open plain" disabled; button "Up" present.
+   Expect: text "No subfolders."; text "Pick a folder that is a Git repository."; button "Open repository" disabled; button "Up" present.
 
 ### A repository opens as a project
 
 4. Click button `Up`
    Expect: back in the project home (folder buttons "plain", "browsed" again).
 5. Click button `browsed`
-   Expect: text "Every worktree appears in the sidebar."; button "Open browsed" enabled.
-6. Click button `Open browsed`
+   Expect: text "Every worktree appears in the sidebar."; button "Open repository" enabled.
+6. Click button `Open repository`
    Expect: dialog "Open project" is gone; URL `/<new projectId>/<worktreeId>`; title "Review — browsed"; at phone width the sidebar sheet (dialog "Sidebar") has closed on the new review, as it does after selecting a worktree. Click `Toggle Sidebar`: "browsed" is marked "Current" and "repository" is also listed. Press Escape.
 7. Inspect HTTP traffic
    Expect: `GET /api/projects/folders` (no query), `GET /api/projects/folders?path=…plain`, and one `POST /api/projects` with status 200; no POST while "plain" was shown.

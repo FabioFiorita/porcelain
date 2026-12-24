@@ -37,6 +37,7 @@ export { openProject } from './commands/open-project.ts';
 export { workspaceSelectionCleanupLayer } from './store/workspace-cleanup.ts';
 
 export {
+  readWorktreeEntries,
   readWorktreeNavigator,
   readWorktreeNavigatorWithSnapshots,
 } from './queries/worktree-navigator.ts';
@@ -64,6 +65,7 @@ export {
 } from './commands/projects.ts';
 
 export {
+  pullRequestPage,
   readProjectPullRequest,
   readProjectPullRequests,
   readProjectGitHubAccount,
@@ -75,6 +77,7 @@ export {
   watchProjectPullStatus,
   watchPullStatusView,
 } from './queries/pull-request-status.ts';
+export { pullRequestCommentDraft } from './store/pull-request-comment-draft.ts';
 export type { PageActivity } from './ports/page-activity.ts';
 export { setProjectGitHubAccount } from './commands/github-account.ts';
 export {

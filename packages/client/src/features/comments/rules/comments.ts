@@ -169,6 +169,37 @@ export function reviewForm(preview: ReviewPreview): ReviewForm {
   return { summary: '', bodies: reviewBodies(preview) };
 }
 
+export type KeptReview = {
+  readonly preview: ReviewPreview;
+  readonly form: ReviewForm;
+};
+
+export function reviewFormFrom(
+  preview: ReviewPreview,
+  kept: KeptReview | undefined,
+): ReviewForm {
+  const fresh = reviewForm(preview);
+  if (!kept || !samePullRequest(kept.preview, preview)) return fresh;
+  const before = reviewBodies(kept.preview);
+  return {
+    summary: kept.form.summary,
+    bodies: Object.fromEntries(
+      Object.entries(fresh.bodies).map(([id, text]) => [
+        id,
+        before[id] === text ? (kept.form.bodies[id] ?? text) : text,
+      ]),
+    ),
+  };
+}
+
+function samePullRequest(one: ReviewPreview, other: ReviewPreview): boolean {
+  return (
+    one.pullRequest.number === other.pullRequest.number &&
+    one.pullRequest.owner === other.pullRequest.owner &&
+    one.pullRequest.repo === other.pullRequest.repo
+  );
+}
+
 export function reviewFormEdited(
   form: ReviewForm,
   preview: ReviewPreview,

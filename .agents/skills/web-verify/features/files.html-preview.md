@@ -67,14 +67,22 @@ Automated navigation and interaction coverage: `files-html-preview.e2e.ts`.
 2. Turn off Scripts and follow the link.
    Expect: the source heading keeps its original text. The second page opens inside Preview and Back returns to the source.
 3. Repeat on an HTTP LAN address. In the automated browser fixture, remove `crypto.randomUUID` to exercise that browser capability.
-4. In Linux Porcelain Dev, repeat the link and Back steps. The Scripts control is absent and the page's own script stays inactive.
+4. In Linux Porcelain Dev, repeat the link and Back steps. The Scripts control is absent, the page's own script stays inactive and a line says that scripts are off in the Mac app. A page without a script shows no such line.
 
 Automated link coverage: `files-html-preview-links.e2e.ts`.
+
+### 5. A rewrite keeps the reader's place
+
+1. Open a page several screens tall in Preview, scroll to the middle and rewrite the file on disk with a different heading.
+   Expect: the old page stays until the new one is painted, no spinner or blank frame shows, and the new page sits at the same scroll position. Form input and script state start again.
+2. Open another tab and return. Expect: the same position.
+
+Automated coverage: `files-html-preview.e2e.ts`.
 
 ## Gotchas
 
 - While assets are read the panel shows nothing for 400 ms, then one small spinner labelled "Preparing the preview".
-- A trusted outer frame embeds the document in a second `srcdoc` frame. Both are sandboxed (`allow-scripts` only, no same origin). The outer document's `frame-src 'none'` blocks the inner frame's network navigation, and its inherited image and media policies allow inline URLs and the specific preview-file endpoint for the worktree. That endpoint validates the file ticket on every request. Preview scripts cannot access or weaken the outer policy. External URLs and references that leave the repository are reported as missing.
+- A trusted outer frame embeds the document in a second `srcdoc` frame. Both are sandboxed (`allow-scripts` only, no same origin). The outer document's `frame-src 'none'` blocks the inner frame's network navigation, and its inherited image and media policies allow inline URLs and the specific preview-file endpoint for the worktree. That endpoint validates the file ticket on every request. Preview scripts cannot access or weaken the outer policy. The page reports two things to Porcelain, a clicked link and a scroll position; it receives its starting position through the frame's name and no messages. External URLs and references that leave the repository are reported as missing.
 - The display default is a per-browser preference: if an earlier feature in this instance set Documents open as to Source in Settings, the page opens on "Source"; click "Preview".
 - The desktop app keeps HTML media inline because its custom protocol refuses requests from an opaque iframe origin.
 

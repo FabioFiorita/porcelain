@@ -7,30 +7,45 @@ import type { WorktreeTarget } from './rules/worktree-target';
 
 export const projectFolder = Atom.make<string | undefined>(undefined);
 
-const lastWorktree = Atom.kvs({
+const RECENT_WORKTREES = 5;
+const recentWorktrees = Atom.kvs({
   runtime: storageRuntime,
-  key: 'porcelain.last-worktree',
-  schema: Schema.NullOr(
+  key: 'porcelain.recent-worktrees',
+  schema: Schema.Array(
     Schema.Struct({
       remote: Schema.NullOr(Schema.String),
       projectId: Schema.String,
       worktreeId: Schema.String,
     }),
   ),
-  defaultValue: () => null,
+  defaultValue: () => [],
 }).pipe(Atom.keepAlive);
-export function useLastWorktree() {
-  return useAtomValue(lastWorktree);
+export function useRecentWorktrees() {
+  return useAtomValue(recentWorktrees);
 }
 export const rememberWorktree = Atom.family((target: WorktreeTarget) =>
-  Atom.make((get) => get.set(lastWorktree, target)),
+  Atom.make((get) =>
+    get.set(
+      recentWorktrees,
+      [
+        target,
+        ...get
+          .once(recentWorktrees)
+          .filter(({ worktreeId }) => worktreeId !== target.worktreeId),
+      ].slice(0, RECENT_WORKTREES),
+    ),
+  ).pipe(Atom.setIdleTTL(0)),
 );
 export const forgetMissingWorktree = Atom.family(
-  (worktreeId: string | undefined) =>
+  (missing: string | undefined) =>
     Atom.make((get) => {
-      if (get.once(lastWorktree)?.worktreeId === worktreeId)
-        get.set(lastWorktree, null);
-    }),
+      const recent = get.once(recentWorktrees);
+      if (recent.some(({ worktreeId }) => worktreeId === missing))
+        get.set(
+          recentWorktrees,
+          recent.filter(({ worktreeId }) => worktreeId !== missing),
+        );
+    }).pipe(Atom.setIdleTTL(0)),
 );
 
 const navigatorOpen = Atom.kvs({

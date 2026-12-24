@@ -6,9 +6,7 @@ import {
   inlineReviewLocation,
   openComments,
   postedComments,
-  reviewForm,
 } from '@porcelain/client/comments/rules';
-import { reviewFormBinding } from '@porcelain/client/comments';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -26,6 +24,7 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
 import {
   usePostReview,
+  useReviewForm,
   useReviewPreview,
   type ReviewPreview,
 } from '../commands/comments';
@@ -120,10 +119,7 @@ function ReviewStep({
 }) {
   const { failure, waiting, post } = usePostReview(owner, onPosted);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
-  const review = reviewFormBinding(
-    useState(() => reviewForm(preview)),
-    preview,
-  );
+  const review = useReviewForm(owner, preview);
   return (
     <>
       <DialogHeader>

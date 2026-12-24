@@ -1,5 +1,7 @@
 import { updatePorcelainOnComputer } from '@porcelain/client/preferences/rules';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import { useAtom } from '@effect/atom-react';
+import { pullRequestCommentDraft } from '@porcelain/client/projects';
 import {
   editPullRequestCommentDraft,
   PULL_REQUEST_COMMENT_CHARACTERS,
@@ -29,7 +31,13 @@ export function PullRequestComposer({
 }) {
   const inputId = useId();
   const errorId = useId();
-  const [draft, setDraft] = useState<PullRequestCommentDraft>();
+  const [draft, setDraft] = useAtom(
+    pullRequestCommentDraft({
+      environmentId: context.connection.environmentId,
+      projectId,
+      number,
+    }),
+  );
   const body = draft?.body ?? '';
   const writeBlock =
     useWorkspaceWriteBlock(context) ??
@@ -40,7 +48,6 @@ export function PullRequestComposer({
     context.connection,
     projectId,
     number,
-    () => setDraft(undefined),
   );
   const empty = body.trim() === '';
   const send = () => {

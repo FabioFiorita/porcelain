@@ -14,7 +14,12 @@ import {
   type CommentAnchor,
 } from '../rules/comments.ts';
 import { commentSelection } from '../queries/comments.ts';
-import { commentCommands, postReviewFailure } from './comments.ts';
+import { unconfirmedReview } from '../store/review-writing.ts';
+import {
+  commentCommands,
+  postReviewFailure,
+  REVIEW_MAY_HAVE_POSTED,
+} from './comments.ts';
 
 type CommentTarget = WorktreeSelection & { readonly commentId: string };
 
@@ -47,6 +52,11 @@ export type CommentReviewPost = {
 
 const selectionOf = ({ connection, scope }: WorktreeSelection) =>
   commentSelection(connection, scope);
+
+const reviewKey = ({ connection, scope }: WorktreeSelection) => ({
+  environmentId: connection.environmentId,
+  worktreeId: scope.worktreeId,
+});
 
 const draftKey = (target: CommentDraftTarget): CommentDraftTarget => {
   const selection = selectionOf(target);
@@ -148,9 +158,13 @@ export const commentReviewPreview = Atom.family(
 export const commentReviewPost = Atom.family((selection: WorktreeSelection) =>
   commandView(
     commentCommands(selectionOf(selection)).publish,
-    (result): CommentReviewPost => ({
+    (result, get): CommentReviewPost => ({
       pending: result.waiting,
-      failure: settledFailure(result, postReviewFailure),
+      failure:
+        settledFailure(result, postReviewFailure) ??
+        (!result.waiting && get(unconfirmedReview(reviewKey(selection))).length
+          ? { message: REVIEW_MAY_HAVE_POSTED, showPullRequest: true }
+          : undefined),
     }),
   ),
 );

@@ -12,7 +12,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 import { Fragment, useState, type ReactNode } from 'react';
-import { useAtomSet } from '@effect/atom-react';
+import { useAtomMount, useAtomSet } from '@effect/atom-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -39,6 +39,7 @@ import {
   ReviewsGitSettings,
 } from '@/features/preferences/index';
 import { useInventory } from '@/features/projects/index';
+import { desktopActions } from '@/shared/adapters/desktop';
 import { useDocumentTitle } from '@/shared/hooks/use-document-title';
 import { cn } from '@/shared/lib/utils';
 import { plainClick } from '@/shared/views/settings-section';
@@ -73,14 +74,6 @@ export function settingsTarget(
   if (!settingsSections.some((item) => item.id === section)) return undefined;
   if (environmentId !== undefined && section !== 'computers') return undefined;
   return { section, environmentId };
-}
-
-function togglesNavigator(event: {
-  key: string;
-  ctrlKey: boolean;
-  metaKey: boolean;
-}) {
-  return event.key.toLowerCase() === 'b' && (event.ctrlKey || event.metaKey);
 }
 
 function settingsPlace(pathname: string) {
@@ -347,6 +340,15 @@ export function SettingsDialog({
         () => void navigate({ to: '/', replace: true }),
       );
   };
+  useAtomMount(
+    desktopActions((action) => {
+      if (
+        action === 'close-tab' &&
+        !document.querySelector('[data-slot=alert-dialog-content]')
+      )
+        leave();
+    }),
+  );
   return (
     <Dialog
       open
@@ -371,9 +373,6 @@ export function SettingsDialog({
         ref={attachPopup}
         initialFocus="content"
         finalFocus="none"
-        onKeyDown={(event) => {
-          if (togglesNavigator(event)) event.stopPropagation();
-        }}
         aria-label="Settings"
         className="flex h-[min(48rem,calc(100svh-2rem))] w-[min(64rem,calc(100vw-2rem))] max-w-none flex-col overflow-clip sm:max-w-none"
       >

@@ -4,7 +4,11 @@ import {
   readClientAtom,
 } from '../../../../spec/kit/client-fixture.ts';
 import { commentCommands } from '../../comments/commands/comments.ts';
-import { readProjectPullRequest } from '../queries/pull-requests.ts';
+import {
+  pullRequestPage,
+  readProjectPullRequest,
+} from '../queries/pull-requests.ts';
+import { pullRequestCommentDraft } from '../store/pull-request-comment-draft.ts';
 import { commentOnPullRequest } from './pull-requests.ts';
 
 const create = clientFixtures();
@@ -190,4 +194,63 @@ it('preserves the validation error returned by the comment endpoint', async () =
   await expect(readClientAtom(registry, command)).rejects.toThrow(
     'Invalid request',
   );
+});
+
+it('keeps showing the pull request while GitHub cannot be read again', async () => {
+  let answer = () => pullRequestResponse('comment', true);
+  const { connection, registry } = create(() => Promise.resolve(answer()));
+  const input = { connection, projectId: 'project', number: 7 };
+  const page = pullRequestPage(input);
+  const stop = registry.mount(page);
+  const again = (next: () => Response) => {
+    answer = next;
+    registry.refresh(readProjectPullRequest(input));
+  };
+  try {
+    await expect
+      .poll(() => registry.get(page))
+      .toMatchObject({ pull: { number: 7 }, problem: undefined });
+    again(() => Response.json({ kind: 'unavailable', reason: 'offline' }));
+    await expect
+      .poll(() => registry.get(page))
+      .toMatchObject({ pull: { number: 7 }, problem: 'offline' });
+    again(() => Response.json({ message: 'Broken' }, { status: 500 }));
+    await expect
+      .poll(() => registry.get(page))
+      .toMatchObject({ pull: { number: 7 }, problem: 'failed' });
+    again(() => pullRequestResponse('comment', false));
+    await expect
+      .poll(() => registry.get(page))
+      .toMatchObject({ pull: { timeline: [] }, problem: undefined });
+  } finally {
+    stop();
+  }
+});
+
+it('keeps a refused comment draft and clears it only once posted', async () => {
+  let refuse = true;
+  const { connection, registry } = create(() =>
+    Promise.resolve(
+      refuse
+        ? Response.json(
+            { statusCode: 409, error: 'Conflict', message: 'Refused' },
+            { status: 409 },
+          )
+        : Response.json({ url }),
+    ),
+  );
+  const input = { connection, projectId: 'project', number: 7 };
+  const draft = pullRequestCommentDraft({
+    environmentId: 'environment',
+    projectId: 'project',
+    number: 7,
+  });
+  const command = commentOnPullRequest(input);
+  registry.set(draft, { repository: payload.repository, body });
+  registry.set(command, payload);
+  await expect(readClientAtom(registry, command)).rejects.toThrow('Refused');
+  expect(registry.get(draft)?.body).toBe(body);
+  refuse = false;
+  registry.set(command, payload);
+  await expect.poll(() => registry.get(draft)).toBeUndefined();
 });

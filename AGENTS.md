@@ -11,28 +11,30 @@ Type checks, lint, the architecture check, `pnpm agent-text:check` and the tests
 - On mobile the platform draws the bars, and Porcelain's own style, taken from the web, draws the rest.
 - Each job has one library. Ask the owner before adding another.
 
-## Ways to hurt yourself
+## A machine in use
 
-1. **Killing by pattern.** Stop only processes you started, by the PID you captured. Your agent's command line contains the worktree path, and other worktrees run on the same machine.
-2. **Touching the installed app.** Never build, install or launch the installed Porcelain app or service, and never point a test at its data. Development uses disposable instances and `pnpm dev --desktop` (Porcelain Dev, with its own profile).
-3. **Running whole suites locally.** Run `pnpm check:local` and the affected tests, integration ones included. A pull request runs only selected suites; most of the rest run on `main` after the merge, so fix `main` forward if it turns red. Full local runs have exhausted these machines.
-4. **Leaking secrets.** Pairing links with their fragment, codes, bearer values and credentials stay out of output, screenshots and PR bodies. Never drive the person's own browser profile.
+The owner's own Porcelain and other agents' worktrees run on the computer you are working on.
 
-## Hit every surface
+- **Processes:** record the PID of everything you start, stop it by that PID, and stop nothing else. A search by name or path also finds other worktrees, and your own agent, whose command line contains this worktree's path.
+- **The installed Porcelain:** leave the app and its service alone. Never build, install or launch them, and never point a test at their data. Develop in disposable instances or with `pnpm dev --desktop`, which opens Porcelain Dev on a profile of its own.
+- **Test runs:** never run a whole app's or package's tests here, because full runs have exhausted these machines. Run `pnpm check:local` and the affected tests, integration ones included. A pull request that changes the server, the web app or a package runs every web journey, so leave those to it. Most integration suites run only on `main` after the merge, so run the affected ones by name first and fix `main` forward if it turns red.
+- **Secrets:** pairing links with their fragment, codes, bearer values and credentials stay out of output, screenshots and PR bodies. Never drive the person's own browser profile.
 
-Before calling a change done, check each of these and say which applied:
+## Everywhere the change is used
 
-- **Entry points:** sidebar, context menu, keyboard shortcut, settings.
-- **Clients:** web, desktop (the web plus the Electron bridge) and mobile (native, its own navigation, phone and tablet).
-- **Contract:** anything crossing the wire is a schema in `packages/contracts`.
-- **The way back:** a way in needs a way out and a way to see it.
-- **Connections:** local, local network and remote environments behave differently.
+A change is done when it works for each developer who meets it, not only on the screen you built it on. Answer all five questions before calling it done, and say which ones applied:
 
-Drive the change with each affected surface's verification skill before opening the PR.
+1. **Which apps show it?** The browser, the Mac app (the same web app plus the Electron bridge), and the phone and tablet, which are native and have their own navigation.
+2. **How do people get to it?** The sidebar, a context menu, a keyboard shortcut, Settings.
+3. **Can they see it, and get back out?** Whatever can be opened, added, hidden or turned on must show that it is, and offer a way to close it, remove it, bring it back or turn it off.
+4. **Where is the server?** The change can behave differently on the same machine, across the local network and in a remote environment.
+5. **Does it cross the wire?** Then it is a schema in `packages/contracts`.
+
+Before opening the PR, drive the change with the verification skill of everything it affects: web, desktop, mobile or server.
 
 ## Tests
 
-Keep a test only when it guards authentication, trust boundaries, lost data, stuck work, the wire contract, migrations, real Git, a measured performance budget, or a regression people would hit that types and lint miss. Many narrow fixes need no new test.
+A test earns its place when it guards against broken authentication, a crossed trust boundary, lost data, stuck work, wrong behavior against real Git, or a broken migration, wire contract or measured performance budget. Beyond those, keep one only for a regression developers would run into and that types and lint miss. Many narrow fixes need no new test.
 
 ## Pull requests
 

@@ -22,6 +22,7 @@ import {
   FILE_AUTOSAVE_WAIT_MS,
   FILE_DISK_CHANGE_NOTICE_MS,
 } from '../../config/limits.ts';
+import { ConnectionError } from '../../shared/api/connection-error.ts';
 import { FileDraftWriter } from './ports/file-draft-writer.ts';
 
 type DraftSeed = { readonly text: string; readonly fingerprint: string };
@@ -44,6 +45,9 @@ export const FileDraftTiming = Context.Reference<{
     diskNotice: Duration.millis(FILE_DISK_CHANGE_NOTICE_MS),
   }),
 });
+
+const mayHaveArrived = (error: unknown) =>
+  error instanceof ConnectionError && error.sent !== false;
 
 class FileDraft extends Context.Service<
   FileDraft,
@@ -70,6 +74,7 @@ class FileDraft extends Context.Service<
       fingerprint: string,
     ) => Effect.Effect<void>;
     readonly save: () => Effect.Effect<boolean>;
+    readonly saveOver: (diskFingerprint: string) => Effect.Effect<boolean>;
     readonly dispose: () => Effect.Effect<void>;
   }
 >()('@porcelain/client/FileDraft') {
@@ -90,6 +95,7 @@ class FileDraft extends Context.Service<
         });
         const disposed = AtomRef.make(false);
         const lastWritten = AtomRef.make<string | null>(null);
+        const unanswered = AtomRef.make<string | null>(null);
         const pending = yield* SynchronizedRef.make<
           Fiber.Fiber<boolean> | undefined
         >(undefined);
@@ -109,6 +115,9 @@ class FileDraft extends Context.Service<
           writer.isBlockedError
             ? writer.isBlockedError(state.value.error)
             : state.value.error instanceof ContentChangedError;
+        const settled = () =>
+          state.value.text === state.value.savedText &&
+          unanswered.value === null;
         const cancelAutosave = Effect.gen(function* () {
           const fiber = yield* Ref.getAndSet(autosave, undefined);
           if (fiber) yield* Fiber.interrupt(fiber);
@@ -142,27 +151,32 @@ class FileDraft extends Context.Service<
               if (
                 disposed.value ||
                 blocked() ||
-                (state.value.text !== state.value.savedText &&
-                  writer.canWrite?.() === false)
+                (!settled() && writer.canWrite?.() === false)
               )
                 return Effect.succeed([
                   Effect.succeed(false),
                   undefined,
                 ] as const);
-              if (state.value.text === state.value.savedText)
+              if (settled())
                 return Effect.succeed([
                   Effect.succeed(true),
                   undefined,
                 ] as const);
               update({ saving: true, error: null });
               const writing = Effect.gen(function* () {
-                while (state.value.text !== state.value.savedText) {
+                while (!settled()) {
                   if (writer.canWrite?.() === false) return false;
-                  const text = state.value.text;
-                  const fingerprint = yield* writer.write(
-                    text,
-                    state.value.fingerprint,
-                  );
+                  const text = unanswered.value ?? state.value.text;
+                  const fingerprint = yield* writer
+                    .write(text, state.value.fingerprint)
+                    .pipe(
+                      Effect.tapError((error) =>
+                        Effect.sync(() =>
+                          unanswered.set(mayHaveArrived(error) ? text : null),
+                        ),
+                      ),
+                    );
+                  unanswered.set(null);
                   lastWritten.set(fingerprint);
                   update({ savedText: text, fingerprint });
                 }
@@ -307,6 +321,7 @@ class FileDraft extends Context.Service<
               Effect.gen(function* () {
                 if (disposed.value || state.value.saving) return;
                 yield* cancelAutosave;
+                unanswered.set(null);
                 update({ text, savedText: text, fingerprint, error: null });
               }),
             );
@@ -322,7 +337,7 @@ class FileDraft extends Context.Service<
                   disposed.value ||
                   !fingerprint ||
                   current.saving ||
-                  current.text !== current.savedText ||
+                  !settled() ||
                   current.fingerprint === fingerprint
                 )
                   return;
@@ -331,6 +346,14 @@ class FileDraft extends Context.Service<
             );
           }),
           save,
+          saveOver: Effect.fn('FileDraft.saveOver')(function* (
+            diskFingerprint: string,
+          ) {
+            if (disposed.value || state.value.saving) return false;
+            unanswered.set(null);
+            update({ fingerprint: diskFingerprint, error: null });
+            return yield* save();
+          }),
           dispose: () =>
             Effect.suspend(() => {
               disposed.set(true);

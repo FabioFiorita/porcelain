@@ -48,4 +48,4 @@ export type BranchBases = {
 
 export type BranchDiffs =
   | { kind: 'missing' }
-  | { kind: 'read'; sections: Map<string, GitDiffResult> | null };
+  | { kind: 'read'; sections: Map<string, GitDiffResult> };

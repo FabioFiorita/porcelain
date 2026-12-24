@@ -21,6 +21,7 @@ export function notify({
     description,
     type,
     ...(timeout === undefined ? {} : { duration: timeout }),
+    ...(type === 'error' ? { id: title, duration: Infinity } : {}),
     ...(actionProps === undefined
       ? {}
       : {

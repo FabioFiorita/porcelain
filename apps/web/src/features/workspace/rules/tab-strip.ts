@@ -104,6 +104,77 @@ export function closeUnpinnedInPane(pane: Pane): Pane {
   };
 }
 
+export type ClosedTabs = {
+  readonly pane: 0 | 1;
+  readonly tabs: readonly {
+    readonly key: string;
+    readonly index: number;
+    readonly pinned: boolean;
+    readonly active: boolean;
+  }[];
+};
+
+const REOPENABLE_CLOSES = 10;
+
+export function rememberClosed(
+  closed: readonly ClosedTabs[],
+  pane: 0 | 1,
+  before: Pane,
+  after: Pane,
+  active: string | null,
+): readonly ClosedTabs[] {
+  const tabs = before.tabs.flatMap((key, index) =>
+    permanentTab(key) || after.tabs.includes(key)
+      ? []
+      : [
+          {
+            key,
+            index,
+            pinned: before.pinned.includes(key),
+            active: key === active,
+          },
+        ],
+  );
+  return tabs.length === 0
+    ? closed
+    : [...closed, { pane, tabs }].slice(-REOPENABLE_CLOSES);
+}
+
+export function changeClosed(
+  closed: readonly ClosedTabs[],
+  change: (key: string) => string | null,
+): readonly ClosedTabs[] {
+  return closed.flatMap((entry) => {
+    const tabs = entry.tabs.flatMap((tab) => {
+      const key = change(tab.key);
+      return key === null ? [] : [{ ...tab, key }];
+    });
+    return tabs.length === 0 ? [] : [{ ...entry, tabs }];
+  });
+}
+
+export function lastClosed(
+  closed: readonly ClosedTabs[],
+  panes: readonly Pane[],
+): { entry: ClosedTabs; rest: readonly ClosedTabs[] } | null {
+  const open = new Set(panes.flatMap((pane) => pane.tabs));
+  const missing = changeClosed(closed, (key) => (open.has(key) ? null : key));
+  const entry = missing.at(-1);
+  return entry ? { entry, rest: missing.slice(0, -1) } : null;
+}
+
+export function reopenInPane(pane: Pane, { tabs }: ClosedTabs): Pane {
+  const next = [...pane.tabs];
+  for (const { key, index } of tabs) next.splice(index, 0, key);
+  return {
+    tabs: next,
+    pinned: [
+      ...pane.pinned,
+      ...tabs.flatMap(({ key, pinned }) => (pinned ? [key] : [])),
+    ],
+  };
+}
+
 export function togglePinInPane(pane: Pane, key: string): Pane {
   if (permanentTab(key)) return pane;
   return pane.pinned.includes(key)

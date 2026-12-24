@@ -1,4 +1,5 @@
 import { externalLink } from '@porcelain/client/links/rules';
+import { HELP_LINKS } from '@porcelain/client/preferences/rules';
 import { NodeServices } from '@effect/platform-node';
 import {
   Cause,
@@ -487,6 +488,12 @@ const dispatch = Effect.fn('dispatch')(
   Effect.catch((error) => Effect.sync(() => failure(error))),
 );
 
+function tellOpenPage(action: DesktopAction): boolean {
+  if (!window || !actionsReady || window.webContents.isCrashed()) return false;
+  window.webContents.send('porcelain:action', action);
+  return true;
+}
+
 const start = Effect.fn('start')(function* () {
   yield* Effect.tryPromise(() => app.whenReady());
   ipcMain.handle('porcelain:pick-project-folder', (event) =>
@@ -571,8 +578,29 @@ const start = Effect.fn('start')(function* () {
               runtime.runFork(dispatch('open-project'));
             },
           },
+          {
+            id: 'reopen-tab',
+            label: 'Reopen Closed Tab',
+            accelerator: 'Shift+CommandOrControl+T',
+            click: () => {
+              tellOpenPage('reopen-tab');
+            },
+          },
           { type: 'separator' },
-          { role: 'close' },
+          {
+            id: 'close-tab',
+            label: 'Close Tab',
+            accelerator: 'CommandOrControl+W',
+            click: () => {
+              if (!tellOpenPage('close-tab')) window?.close();
+            },
+          },
+          {
+            id: 'close-window',
+            label: 'Close Window',
+            accelerator: 'Shift+CommandOrControl+W',
+            click: () => window?.close(),
+          },
         ],
       },
       { role: 'editMenu' },
@@ -588,7 +616,43 @@ const start = Effect.fn('start')(function* () {
             ],
           }
         : { role: 'viewMenu' },
+      {
+        label: 'Go',
+        submenu: [
+          {
+            id: 'go-back',
+            label: 'Back',
+            accelerator: 'CommandOrControl+[',
+            click: () => window?.webContents.navigationHistory.goBack(),
+          },
+          {
+            id: 'go-forward',
+            label: 'Forward',
+            accelerator: 'CommandOrControl+]',
+            click: () => window?.webContents.navigationHistory.goForward(),
+          },
+        ],
+      },
       { role: 'windowMenu' },
+      {
+        role: 'help',
+        submenu: [
+          {
+            id: 'open-guide',
+            label: 'Porcelain Guide',
+            click: () => {
+              openExternal(HELP_LINKS.guide);
+            },
+          },
+          {
+            id: 'report-problem',
+            label: 'Report a Problem',
+            click: () => {
+              openExternal(HELP_LINKS.report);
+            },
+          },
+        ],
+      },
     ]),
   );
   server = yield* startLocalServer(settings);
