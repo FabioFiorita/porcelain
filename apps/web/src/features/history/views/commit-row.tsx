@@ -1,3 +1,5 @@
+import { useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { Columns2Icon, CopyIcon, GitMergeIcon } from 'lucide-react';
@@ -76,7 +78,8 @@ export function CommitRow({
       {layout === 'stacked' && headBadge}
     </span>
   );
-  const age = relativeTime(commit.author.timestamp, Date.now());
+  const now = useAtomValue(minuteClock);
+  const age = relativeTime(commit.author.timestamp, now);
   return (
     <ContextMenu
       onOpenChange={(open) => {

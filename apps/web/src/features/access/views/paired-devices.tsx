@@ -1,3 +1,5 @@
+import { useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { UNUSED_ACCESS_LIMIT } from '../rules/unused-access';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -55,6 +57,7 @@ export function PairedDevices({
   access: PairedAccess;
   disabled?: boolean;
 }) {
+  const now = useAtomValue(minuteClock);
   const answer = access;
   return (
     <div className="flex flex-col gap-2">
@@ -83,7 +86,7 @@ export function PairedDevices({
                 </Badge>
               </ItemTitle>
               <ItemDescription>
-                Last seen {relativeTime(device.lastSeenAt, Date.now())} ·{' '}
+                Last seen {relativeTime(device.lastSeenAt, now)} ·{' '}
                 {devicePlatformName(device.platform)}
               </ItemDescription>
               {device.lapsed && (

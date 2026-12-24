@@ -1,4 +1,5 @@
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { minuteClock, secondClock } from '@porcelain/client/history';
 import { checkLog, readCheckLogAgain } from '@porcelain/client/projects';
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
@@ -61,7 +62,6 @@ import { cn } from '@/shared/lib/utils';
 import type { Connection } from '@/shared/workspace/connection';
 import { copyText } from '@/shared/workspace/copy';
 import { rerunChecksDialog } from '../overlays';
-import { useSecondsClock } from '../store';
 
 const stateIcons: Record<
   StepState,
@@ -133,7 +133,9 @@ export function PullRequestChecks({
 }) {
   const groups = groupChecks(status.checks);
   const counts = checkCounts(status.checks);
-  const now = useSecondsClock(counts.running > 0 || pendingReruns.size > 0);
+  const now = useAtomValue(
+    counts.running > 0 || pendingReruns.size > 0 ? secondClock : minuteClock,
+  );
   const request = (item: RerunRequest, confirm: boolean) => {
     if (!confirm) {
       onRerun(item.target, item.keys);

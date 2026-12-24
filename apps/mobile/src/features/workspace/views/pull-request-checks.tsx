@@ -1,4 +1,5 @@
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { minuteClock, secondClock } from '@porcelain/client/history';
 import { checkLog, readCheckLogAgain } from '@porcelain/client/projects';
 import { useState } from 'react';
 import { Alert } from 'react-native';
@@ -57,7 +58,9 @@ export function PullRequestChecks({
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const rerun = useRerunChecks(target);
   const counts = checkCounts(status.checks);
-  const now = Date.now();
+  const now = useAtomValue(
+    counts.running > 0 || pendingReruns.size > 0 ? secondClock : minuteClock,
+  );
   const toggle = (key: string) =>
     setOpen((current) => toggledKey(current, key));
   const request = (item: RerunRequest, confirm: boolean) => {

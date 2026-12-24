@@ -1,3 +1,5 @@
+import { useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Option, Schema } from 'effect';
 import { ScrollView } from 'react-native';
@@ -126,6 +128,7 @@ function Artifact({
     artifact.kind === 'html' && content.kind === 'available'
       ? content.body
       : undefined;
+  const now = useAtomValue(minuteClock);
   const older = olderArtifactNote(artifact, pull.headSha);
   const note = html === undefined ? undefined : limitedHtmlNote(html);
   const about = (
@@ -133,7 +136,7 @@ function Artifact({
       <Text variant="caption" tone="muted">
         {artifactDetail(
           artifact,
-          artifact.updatedAt && relativeTime(artifact.updatedAt, Date.now()),
+          artifact.updatedAt && relativeTime(artifact.updatedAt, now),
         )}
       </Text>
       {older ? (

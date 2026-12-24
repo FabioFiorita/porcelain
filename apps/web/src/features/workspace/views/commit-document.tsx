@@ -16,7 +16,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Option } from 'effect';
 import { useAtomValue } from '@effect/atom-react';
-import { readHistoryWindow } from '@porcelain/client/history';
+import { readHistoryWindow, minuteClock } from '@porcelain/client/history';
 import { AsyncResult } from 'effect/reactivity';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
@@ -288,6 +288,7 @@ function CommitHeader({
   failed: boolean;
   onRetry: () => void;
 }) {
+  const now = useAtomValue(minuteClock);
   return (
     <section className="mt-2 mb-4 w-full min-w-0">
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-caption leading-5 text-muted-foreground">
@@ -296,7 +297,7 @@ function CommitHeader({
           className="font-medium text-foreground"
         />
         <span aria-hidden="true">·</span>
-        <span>{relativeTime(commit.commit.author.timestamp, Date.now())}</span>
+        <span>{relativeTime(commit.commit.author.timestamp, now)}</span>
         {commit.comparison.kind === 'parent' ? (
           <span>
             <span aria-hidden="true">· </span>parent{' '}

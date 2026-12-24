@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
 import { useAtom, useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
@@ -71,6 +72,7 @@ function DeviceList({
   remote: Remote;
   access: PairedAccess;
 }) {
+  const now = useAtomValue(minuteClock);
   const saved = new Set(
     connectionRoutes(remote).flatMap(({ deviceId }) => deviceId ?? []),
   );
@@ -83,7 +85,7 @@ function DeviceList({
       .map(({ device, own }) => ({
         id: device.id,
         label: device.label,
-        description: `${deviceRouteTitles[device.route]} · Last seen ${relativeTime(device.lastSeenAt, Date.now())}`,
+        description: `${deviceRouteTitles[device.route]} · Last seen ${relativeTime(device.lastSeenAt, now)}`,
         badge: deviceBadge(device, own),
         action: own ? undefined : ('Revoke' as const),
         question: `Revoke ${device.label}?`,
