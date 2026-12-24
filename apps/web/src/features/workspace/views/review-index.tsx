@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { useState } from 'react';
 import { notify } from '@/shared/views/notify';
 import { DiscardButton } from '@/features/git-actions/index';
+import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { type ChangeScope } from '@/shared/workspace/search';
@@ -142,6 +143,7 @@ export function ReviewIndex({
           changes={changes}
           grouping={grouping?.uncommitted}
           base={base}
+          onBranch={() => onChangeScope('branch')}
         />
       )}
     </div>
@@ -158,8 +160,10 @@ function LayersView({
   changes,
   grouping: Grouping,
   base,
+  onBranch,
 }: WorkspaceChangesProps & {
   base: string | undefined;
+  onBranch: () => void;
   grouping: UncommittedFileGrouping | undefined;
   list: ChangeList;
   changes: readonly ReviewChangeItem[];
@@ -192,6 +196,15 @@ function LayersView({
     nonce: number;
   } | null>(null);
   const navigation = () => {
+    if (paths.length === 0)
+      return (
+        <div className="flex flex-wrap items-center gap-2 px-2 py-1 text-caption text-muted-foreground">
+          <span>No uncommitted changes</span>
+          <Button variant="ghost" size="xs" onClick={onBranch}>
+            See the branch
+          </Button>
+        </div>
+      );
     if (Grouping)
       return (
         <Grouping
@@ -297,11 +310,6 @@ function LayersView({
             </p>
           )}
           {navigation()}
-          {!Grouping && paths.length === 0 && (
-            <p className="px-2 py-1 text-caption text-muted-foreground">
-              No changes
-            </p>
-          )}
           {!Grouping && code.length > 0 && (
             <SidebarGroup
               name="Changed files"

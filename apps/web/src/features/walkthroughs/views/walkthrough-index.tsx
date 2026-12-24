@@ -518,12 +518,6 @@ function UncommittedSteps({
   const describe = (path: string) =>
     worktreeChangedFile(changeByPath.get(path) ?? { path, comparisons: [] });
   const grouped = groupChangedFiles(paths, apart, describe);
-  if (paths.length === 0)
-    return (
-      <p className="p-3 text-sm text-muted-foreground">
-        {ready ? 'Nothing uncommitted.' : 'No changes'}
-      </p>
-    );
   const allChanges = (
     <SidebarDocumentRow
       plain

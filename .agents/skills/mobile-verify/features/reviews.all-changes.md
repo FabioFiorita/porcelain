@@ -13,6 +13,8 @@ selectors:
   - 'Large diff'
   - 'Open file'
   - 'No changes'
+  - 'No uncommitted changes'
+  - 'See the branch'
   - 'Review unavailable'
   - 'line-selection'
   - 'review-publish-comments'
@@ -39,6 +41,7 @@ Every changed file of the selected comparison reads as one scrolling page, each 
 
 - Changes tab → All changes, the first row of the Changed files list. It opens the comparison the Changes menu shows (Uncommitted or Branch · base). Native Back returns to Changes.
 - Code changes, the row below it, opens the same page without supporting files (tests, docs, data and config, assets and deleted files). The row shows only when the list has both kinds.
+- With nothing uncommitted, Changes shows No uncommitted changes with See the branch, which switches the comparison to Branch.
 
 ## Driving it with agent-device
 

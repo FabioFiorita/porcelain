@@ -19,6 +19,7 @@ import { WorkspaceGate, type Workspace } from '../../projects/index';
 import { useRemoveComment, useSaveComment } from '../commands/comments';
 import { useComments } from '../queries/comments';
 import { commentTargetSchema } from '../rules/comment-target';
+import { CommentedLines } from './commented-lines';
 
 const MAX_LENGTH = 8000;
 
@@ -130,6 +131,7 @@ export function CommentForm({
   };
   return (
     <Box gap={3}>
+      {anchor.kind === 'lines' ? <CommentedLines anchor={anchor} /> : null}
       <Input
         multiline
         autoFocus
