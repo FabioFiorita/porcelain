@@ -52,7 +52,7 @@ Preconditions: [surface baseline](README.md).
 10. Rows show relative ages; opening a commit retains its full local timestamp. Include a future timestamp and old commits, and return to the same list position. Create a branch and tag with the same name on the same commit: badges and accessibility distinguish `Branch <name>` from `Tag <name>`. Remote refs say `Remote branch <name>`; the checked-out commit retains its distinct `HEAD` badge. Merge rows announce Merge commit. Check long names at phone width and on tablets in landscape and portrait.
 11. Search: on a phone the top bar's search field "Search commits" (on a tablet beside the commit, the field above the branch; a hardware keyboard's search shortcut focuses either) filters the loaded commits by subject, author or id start. The list loses its graph line and the uncommitted row; no matches shows one line, and "Search older commits" reads further pages until a match. Cancel or clear the field to get the full list back.
 
-Automated coverage: `history.spec.tsx` (search by subject and id, no matches, clearing), `workspace-selection.spec.ts`, `status.spec.ts` (empty repository and distinct changed files), `presentation.spec.ts` (upstream counts, no upstream, detached/missing branch, full names and visible refs), `commit-age.spec.ts` (fixed-instant age units, future/invalid timestamps and year rollover).
+Automated coverage: `history.spec.tsx` (search by subject and id, no matches, clearing), `workspace-selection.spec.ts`, `status.spec.ts` (empty repository and distinct changed files), `presentation.spec.ts` (upstream counts, no upstream, detached/missing branch, full names and visible refs), `relative-time.spec.ts` (age units from minutes to years, and timestamps in the future).
 
 ## Gotchas
 
