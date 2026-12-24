@@ -3,9 +3,11 @@ import { expectationHolds } from '@porcelain/kernel/rules';
 import type {
   ReviewedFile,
   ReviewedFileConflict,
+  ReviewedFileLimits,
   ReviewedFileMark,
   ReviewedFileSelection,
   ReviewedMark,
+  ReviewedScope,
 } from '../models/reviewed-mark.ts';
 
 export function selectReviewedFiles(
@@ -25,6 +27,15 @@ export function selectReviewedFiles(
     else marked.push({ path, fingerprint });
   }
   return { marked, conflicts };
+}
+
+export function marksLimit(
+  limits: ReviewedFileLimits,
+  scope: ReviewedScope | undefined,
+): number {
+  return scope === 'branch'
+    ? (limits.marksPerBranch ?? limits.marksPerWorktree)
+    : limits.marksPerWorktree;
 }
 
 export function evictedPaths(

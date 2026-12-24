@@ -25,7 +25,7 @@ export type DocumentRef =
   | { kind: 'graph' }
   | { kind: 'timeline'; path: string };
 
-export const REVIEW: DocumentRef = { kind: 'review' };
+const REVIEW: DocumentRef = { kind: 'review' };
 export const ALL_CHANGES: DocumentRef = { kind: 'all-changes' };
 export const CODE_CHANGES: DocumentRef = { kind: 'code' };
 export const SUPPORTING_FILES: DocumentRef = { kind: 'supporting' };
@@ -89,6 +89,18 @@ export function entryKey(ref: DocumentRef): string {
     case 'timeline':
       return `timeline:${ref.path}`;
   }
+}
+
+const BRANCH_KINDS: readonly DocumentRef['kind'][] = [
+  'review',
+  'branch',
+  'branch-code',
+  'branch-file',
+];
+
+export function comparesBranch(entry: string | undefined): boolean {
+  const ref = parseEntry(entry);
+  return ref === null || BRANCH_KINDS.includes(ref.kind);
 }
 
 export function parseEntry(entry: string | undefined): DocumentRef | null {
@@ -215,6 +227,8 @@ export type DocumentInteraction = {
 };
 
 type Surface = 'changes' | 'files' | 'history';
+
+export const surfaceEntry = (surface: Surface) => `surface:${surface}`;
 
 export const surfaceTitles: Record<Surface, string> = {
   changes: 'Changes',

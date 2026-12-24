@@ -1,6 +1,7 @@
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
 import { BranchState } from './branch-state';
+import { CodePending, FilePending } from './document-pending';
 import { HistoryIcon } from 'lucide-react';
 import { BarAction } from '@/shared/workspace/bar-action';
 import { diffUnavailableReason } from '@porcelain/client/changes/rules';
@@ -48,7 +49,7 @@ import {
   useSupportingFilesApart,
 } from '@/features/preferences/index';
 import { ReadMoreFiles } from './read-more-files';
-import { ReservedCode } from './reserved-code';
+import { PendingFiles } from './pending-files';
 import { MarkAllReviewed, ReviewedControl } from './reviewed-control';
 import { StateNotice } from '@/shared/views/state-notice';
 import { diffFilesShown } from '../store';
@@ -123,7 +124,18 @@ function BranchCode({
   fullHeight?: boolean | undefined;
 }) {
   return (
-    <BranchState scope={scope} context={context} base={base}>
+    <BranchState
+      scope={scope}
+      context={context}
+      base={base}
+      pending={
+        path ? (
+          <FilePending path={path} label="Comparing the branch" />
+        ) : (
+          <CodePending label="Comparing the branch" />
+        )
+      }
+    >
       {(branch) => (
         <BranchMarkedCode
           scope={scope}
@@ -352,9 +364,7 @@ function BranchDiffs({
   const omitted = reached.filter(
     (item) =>
       !rendered.has(item.path) &&
-      (interaction.quiet !== true ||
-        diffs.failed ||
-        patchOf(item) !== undefined),
+      (!diffs.pending || patchOf(item) !== undefined),
   );
   const visibleCount =
     diffs.pending && previous.comparison === comparisonKey
@@ -371,7 +381,23 @@ function BranchDiffs({
     entries.length === 0 &&
     diffs.pending
   )
-    return <ReservedCode count={reached.length} />;
+    return (
+      <>
+        {heading && (
+          <DocumentToolbar
+            inline
+            title={heading.title}
+            titleLabel={heading.titleLabel}
+            embedded={heading.embedded}
+            leading={heading.leading}
+            subtitle={counted(items.length, 'file')}
+          >
+            {heading.after}
+          </DocumentToolbar>
+        )}
+        <PendingFiles paths={reached.map((file) => file.path)} />
+      </>
+    );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -398,6 +424,12 @@ function BranchDiffs({
           ) : undefined
         }
         entries={entries}
+        reading={diffs.pending}
+        waiting={
+          diffs.pending
+            ? reached.flatMap((file) => (patchOf(file) ? [] : [file.path]))
+            : undefined
+        }
         toolbar={(collapseControl) => {
           if (single && first && singleHeader) return null;
           if (single && first)

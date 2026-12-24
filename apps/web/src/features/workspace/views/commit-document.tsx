@@ -35,7 +35,8 @@ import type { DocumentInteraction, OpenDocument } from '../rules/documents';
 import type { DiffContent, ReviewScope } from '@porcelain/client/changes/rules';
 import type { LineCounts } from '../adapters/code-entries';
 import { ChangeCounts } from './change-counts';
-import { CodeDocument, CODE_GUTTERS } from './code-document';
+import { CodeDocument } from './code-document';
+import { CODE_GUTTERS } from '../rules/code-gutters';
 import { cn } from '@/shared/lib/utils';
 import { ImageVersions } from '@/features/files/index';
 import { imageVersions } from '../rules/image-versions';
@@ -248,6 +249,7 @@ export function CommitDocument({
               total={total}
               omitted={omitted}
               patchOf={patchOf}
+              reading={diffs.pending}
               failed={diffs.failed}
               onRetry={diffs.retry}
             />
@@ -271,6 +273,7 @@ function CommitHeader({
   files,
   omitted,
   patchOf,
+  reading,
   failed,
   onRetry,
   branch,
@@ -286,6 +289,7 @@ function CommitHeader({
   files: readonly CommitFile[];
   omitted: readonly CommitFile[];
   patchOf: (file: CommitFile) => DiffContent | undefined;
+  reading: boolean;
   failed: boolean;
   onRetry: () => void;
 }) {
@@ -340,7 +344,7 @@ function CommitHeader({
               <ChangeCounts counts={total} />
             </span>
           )}
-          {!total && commit.files.length > 0 && (
+          {!total && !reading && commit.files.length > 0 && (
             <span className="ml-2 font-normal text-muted-foreground">
               {failed ? 'Line counts unavailable' : 'Line counts incomplete'}
             </span>

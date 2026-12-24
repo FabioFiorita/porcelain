@@ -5,11 +5,7 @@ import { branchErrorMessage } from '@porcelain/client/changes/rules';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import { useBranchChanges } from '@/features/changes/index';
 import type { ConnectionContext } from '@/shared/workspace/connection';
-import {
-  StateFailure,
-  StateNotice,
-  StateSpinner,
-} from '@/shared/views/state-notice';
+import { StateFailure, StateNotice } from '@/shared/views/state-notice';
 
 type Branch = AsyncResult.AsyncResult.Success<
   ReturnType<typeof useBranchChanges>['result']
@@ -19,16 +15,15 @@ export function BranchState({
   scope,
   context,
   base,
-  quiet = false,
+  pending,
   children,
 }: {
   scope: ReviewScope;
   context: ConnectionContext;
   base: string | undefined;
-  quiet?: boolean;
+  pending: ReactNode;
   children: (branch: Branch) => ReactNode;
 }) {
-  const pending = quiet ? null : <StateSpinner label="Comparing the branch" />;
   const changes = useBranchChanges(scope, context.connection, base);
   if (AsyncResult.isFailure(changes.result))
     return (

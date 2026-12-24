@@ -13,7 +13,8 @@ import {
   reviewUnavailableText,
   type CommentAnchor,
 } from '../rules/comments.ts';
-import { commentSelection } from '../queries/comments.ts';
+import { commentSelection, readComments } from '../queries/comments.ts';
+import { COMMENT_SHOWN_WAIT_MS } from '../../../config/limits.ts';
 import { unconfirmedReview } from '../store/review-writing.ts';
 import {
   commentCommands,
@@ -38,11 +39,13 @@ export type CommentSaving = {
 
 export type CommentRemoval = {
   readonly pending: boolean;
+  readonly gone: boolean;
   readonly failure: string | undefined;
 };
 
 export type CommentReviewPreview = {
   readonly pending: boolean;
+  readonly ready: boolean;
   readonly unavailable: string | undefined;
 };
 
@@ -65,7 +68,7 @@ const draftKey = (target: CommentDraftTarget): CommentDraftTarget => {
 
 const saveDraft = Atom.family((target: CommentDraftTarget) =>
   clientRuntime(target.connection).fn(
-    Effect.fn('Comments.save')(function* (text: string) {
+    Effect.fn('Comments.save')(function* (text: string, get: Atom.FnContext) {
       const worktreeId = target.scope.worktreeId;
       const view = yield* requestApi(target.connection, (api) =>
         'commentId' in target
@@ -83,6 +86,9 @@ const saveDraft = Atom.family((target: CommentDraftTarget) =>
           'comments',
         ]),
       ]);
+      yield* get
+        .result(readComments(selectionOf(target)), { suspendOnWaiting: true })
+        .pipe(Effect.timeout(COMMENT_SHOWN_WAIT_MS), Effect.ignore);
       return view;
     }),
   ),
@@ -125,6 +131,7 @@ export const commentRemoval = Atom.family((target: CommentTarget) =>
     removeComment({ ...selectionOf(target), commentId: target.commentId }),
     (result): CommentRemoval => ({
       pending: result.waiting,
+      gone: result.waiting || AsyncResult.isSuccess(result),
       failure: settledFailure(result, (error) =>
         commentFailureText(error, 'The comment was not deleted.'),
       ),
@@ -140,6 +147,7 @@ export const commentReviewPreview = Atom.family(
         const answer = AsyncResult.isSuccess(result) ? result.value : undefined;
         return {
           pending: result.waiting,
+          ready: !result.waiting && answer?.kind === 'available',
           unavailable:
             answer?.kind === 'unavailable'
               ? reviewUnavailableText(answer.reason)
@@ -161,6 +169,25 @@ export const commentReviewPost = Atom.family((selection: WorktreeSelection) =>
         (!result.waiting && get(unconfirmedReview(reviewKey(selection))).length
           ? { message: REVIEW_MAY_HAVE_POSTED, showPullRequest: true }
           : undefined),
+    }),
+  ),
+);
+
+export const readReviewAhead = Atom.family((selection: WorktreeSelection) =>
+  Atom.make((get) => {
+    get.set(commentCommands(selectionOf(selection)).preview, undefined);
+  }).pipe(Atom.setIdleTTL(0)),
+);
+
+export const continueToReview = Atom.family((selection: WorktreeSelection) =>
+  Atom.fn(
+    Effect.fnUntraced(function* (_: void, get: Atom.FnContext) {
+      const preview = commentCommands(selectionOf(selection)).preview;
+      const ahead = get(commentReviewPreview(selection));
+      const answer = yield* ahead.pending || ahead.ready
+        ? get.result(preview, { suspendOnWaiting: true })
+        : get.setResult(preview, undefined);
+      return answer.kind === 'available' ? answer : undefined;
     }),
   ),
 );

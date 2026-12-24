@@ -6,6 +6,9 @@ import {
 export const WEB_PLATFORM_NAME_MAX_LENGTH = 120;
 export const PAIRING_PENDING_MS = 0;
 export const PENDING_DELAY_MS = 400;
+export const PENDING_SHAPE_DELAY_MS = 80;
+export const LONG_WAIT_MS = 300;
+export const READ_AHEAD_INTENT_MS = 80;
 export const PENDING_GRACE_MS = 500;
 export const HISTORY_ROW_HEIGHT = 44;
 export const HISTORY_GRAPH_ROW_HEIGHT = 30;
@@ -43,3 +46,4 @@ export const REQUEST_TIMEOUT_MS = 15_000;
 export const MOBILE_BREAKPOINT_PX = 768;
 export const CONTENT_VERSION_HASH_OFFSET = 0x811c9dc5;
 export const CONTENT_VERSION_HASH_PRIME = 0x01000193;
+export const TYPING_PAUSE_MS = 1_000;

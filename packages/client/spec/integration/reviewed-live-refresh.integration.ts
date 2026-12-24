@@ -64,8 +64,10 @@ test('mounted worktree marks catch up after external writes and reconnect while 
     expect((await readClientAtom(registry, marks)).marks).toEqual([]);
     await read(session, {
       method: 'PUT',
-      path: worktreePath(session, '/reviewed'),
-      body: { path: file.path, fingerprint: file.fingerprint, reviewed: true },
+      path: worktreePath(session, '/reviewed-bulk'),
+      body: {
+        files: [{ path: file.path, fingerprint: file.fingerprint }],
+      },
     });
     callbacks.onNotice({ type: 'worktree', ...scope, change: 'reviewed' });
     await expect
@@ -75,10 +77,8 @@ test('mounted worktree marks catch up after external writes and reconnect while 
       .toEqual([file.path]);
     await read(session, {
       method: 'DELETE',
-      path: worktreePath(
-        session,
-        `/reviewed?path=${encodeURIComponent(file.path)}`,
-      ),
+      path: worktreePath(session, '/reviewed-bulk'),
+      body: { paths: [file.path] },
     });
     callbacks.onReconnect();
     callbacks.onReady({ catchUp: true });

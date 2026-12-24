@@ -244,6 +244,54 @@ export const reviewLayout = {
   focus(locator: Locator) {
     locator.element().focus();
   },
+  whileLeaving({ click, press = [] }: { click: Locator; press?: string[] }) {
+    const tried = Promise.withResolvers<string[]>();
+    const reached: string[] = [];
+    const heard = ({ key }: KeyboardEvent) => void reached.push(key);
+    const type = (from: Element, keys: string) => {
+      const parts = keys.split('+');
+      from.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: parts.at(-1) ?? '',
+          ctrlKey: parts.includes('Control'),
+          metaKey: parts.includes('Meta'),
+          altKey: parts.includes('Alt'),
+          shiftKey: parts.includes('Shift'),
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }),
+      );
+    };
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('[data-held]')) return;
+      observer.disconnect();
+      document.addEventListener('keydown', heard);
+      for (const from of [document.body, document.activeElement])
+        if (from) for (const keys of press) type(from, keys);
+      document.removeEventListener('keydown', heard);
+      const target = click.query();
+      if (!(target instanceof HTMLElement))
+        return tried.reject(new Error('The page being left lost its control'));
+      target.click();
+      tried.resolve(reached);
+    });
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['data-held'],
+      subtree: true,
+    });
+    return tried.promise;
+  },
+  shortcutKeys() {
+    const heard: string[] = [];
+    const listen = ({ key }: KeyboardEvent) => void heard.push(key);
+    document.addEventListener('keydown', listen);
+    return {
+      read: () => heard,
+      stop: () => document.removeEventListener('keydown', listen),
+    };
+  },
   tabInsideStrip(locator: Locator) {
     const tab = locator.element();
     const viewport = tab.closest('[role="tablist"]')?.parentElement;

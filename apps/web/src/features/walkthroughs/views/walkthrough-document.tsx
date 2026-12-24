@@ -1,5 +1,6 @@
+import { useAtomValue } from '@effect/atom-react';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
-import { useState, type ReactNode } from 'react';
+import { useDeferredValue, useState, type ReactNode } from 'react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import {
@@ -20,13 +21,15 @@ import {
 import {
   CODE_GUTTERS,
   NoChanges,
+  ReviewPending,
+  waitedLong,
   type ComparedBranch,
   type DocumentProps,
 } from '@/features/workspace/index';
 import { useBranchChanges, useChanges } from '@/features/changes/index';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
-import { StateFailure, StateSpinner } from '@/shared/views/state-notice';
+import { StateFailure } from '@/shared/views/state-notice';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import { useStartWalkthrough } from '../commands/start-walkthrough';
 import {
@@ -257,6 +260,7 @@ type Code = {
   sections: ReturnType<typeof reviewCodeSections>;
   branch: ComparedBranch | undefined;
   settled: boolean;
+  reading: boolean;
 };
 
 const hasCode = (code: ReviewCodeFiles, branch: ComparedBranch | undefined) =>
@@ -271,10 +275,14 @@ function useReviewCode(
     useChanges(props.scope, props.context.connection),
     hidden,
   );
-  const result = useHeldWhileHidden(
-    useBranchChanges(props.scope, props.context.connection, props.base).result,
-    hidden,
+  const result = useDeferredValue(
+    useHeldWhileHidden(
+      useBranchChanges(props.scope, props.context.connection, props.base)
+        .result,
+      hidden,
+    ),
   );
+  const overdue = useAtomValue(waitedLong(`branch:${props.scope.worktreeId}`));
   const branch = Option.getOrUndefined(AsyncResult.value(result));
   const sections = reviewCodeSections({
     content,
@@ -285,6 +293,7 @@ function useReviewCode(
     sections,
     branch,
     settled: branch !== undefined,
+    reading: AsyncResult.isInitial(result) && !overdue,
   };
 }
 
@@ -336,6 +345,7 @@ export function ReviewDocument(props: DocumentProps) {
       entry="review:all"
       code={code.sections.outside}
       branch={code.branch}
+      reading={code.reading}
       eager
       label="Every changed file"
     />
@@ -353,7 +363,10 @@ export function ReviewDocument(props: DocumentProps) {
         </Column>
       </div>
     ) : (
-      <StateSpinner label="Loading walkthrough" />
+      <ReviewPending
+        label="Loading walkthrough"
+        title={props.walkthroughTitle}
+      />
     );
   const body = () => {
     const overCode = (header: ReactNode) => (

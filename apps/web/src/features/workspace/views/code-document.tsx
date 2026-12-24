@@ -19,6 +19,7 @@ import {
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
+import { arrivingCode } from '@/shared/lib/pending-shape';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { notify } from '@/shared/views/notify';
 import { DiscardButton } from '@/features/git-actions/index';
@@ -38,6 +39,9 @@ import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { usePreferences, useTheme } from '@/features/preferences/index';
 import { fileChangeBars } from '../adapters/file-changes';
 import { revealFileMatch } from '../adapters/reveal-file-match';
+import { CODE_GUTTERS } from '../rules/code-gutters';
+import { PendingFiles } from './pending-files';
+import { Spinner } from '@/components/ui/spinner';
 import type { FileFindMatch } from '../rules/find-in-text';
 
 import {
@@ -98,6 +102,8 @@ type Props = {
   onReview?: (entry: CodeEntry) => void;
   entries: readonly CodeEntry[];
   listed?: readonly ListedComparison[];
+  waiting?: readonly string[] | undefined;
+  reading?: boolean;
   paths?: readonly string[];
   scope: ReviewScope;
   context: ConnectionContext;
@@ -183,6 +189,8 @@ function CommentedSurface(
 function CodeSurface({
   entries,
   listed: givenListed,
+  waiting = [],
+  reading = false,
   paths,
   scope,
   context: gitContext,
@@ -616,7 +624,11 @@ function CodeSurface({
   const whitespaceControl =
     expandable && column && !folded ? (
       <Button size="sm" variant="ghost" onClick={toggleWhitespace}>
-        <PilcrowIcon aria-hidden="true" data-icon="inline-start" />
+        {reading && waiting.length === 0 ? (
+          <Spinner aria-hidden="true" data-icon="inline-start" />
+        ) : (
+          <PilcrowIcon aria-hidden="true" data-icon="inline-start" />
+        )}
         {whitespaceLabel}
       </Button>
     ) : null;
@@ -796,7 +808,7 @@ function CodeSurface({
           )}
       {!folded &&
         entries.length === 0 &&
-        (header || headerActions || footer) && (
+        (header || headerActions || footer || waiting.length > 0) && (
           <div
             className={cn(
               'min-h-0 flex-1 overflow-auto',
@@ -804,14 +816,15 @@ function CodeSurface({
             )}
             data-testid="empty-code-document"
           >
-            {headerLeading && (
+            {headerLeading && waiting.length === 0 && (
               <div className="flex items-center gap-1 px-3.5 py-2">
                 {headerLeading}
               </div>
             )}
             {renderHeader?.()}
+            <PendingFiles paths={waiting} column={column} />
             {footer?.()}
-            {!paneFile && headerActions && (
+            {!paneFile && headerActions && waiting.length === 0 && (
               <div className="flex justify-end px-3.5 py-2">
                 <ButtonGroup>{headerActions}</ButtonGroup>
               </div>
@@ -828,6 +841,7 @@ function CodeSurface({
       )}
       {!folded && entries.length > 0 && (
         <CodeView
+          containerRef={arrivingCode}
           ref={(handle) => {
             if (!handle) return;
             const instance = handle.getInstance();
@@ -1039,6 +1053,9 @@ function CodeSurface({
           }}
         />
       )}
+      {!folded && fullHeight && entries.length > 0 && (
+        <PendingFiles paths={waiting} column={column} />
+      )}
     </div>
   );
 }
@@ -1089,8 +1106,6 @@ function isTextField(target: EventTarget) {
     target instanceof Element && target.closest('input, textarea') !== null
   );
 }
-
-export const CODE_GUTTERS = 'px-4 @2xl/pane:px-6';
 
 function CodeShortcuts({
   next,

@@ -7,7 +7,6 @@ import {
   completionRefusal,
   inChunks,
   markAllPlan,
-  reviewToggle,
 } from './reviewed.ts';
 
 const entry = (
@@ -59,34 +58,29 @@ describe('bulkMarkPlan', () => {
 });
 
 describe('bulkMarkReport', () => {
-  it('reports the files the server marked and turns each refused file into a failure', () => {
-    const report = bulkMarkReport(
-      {
-        marked: [],
-        skipped: [{ path: 'done.ts', reason: 'already-reviewed' }],
-        failed: [],
-      },
-      {
-        worktreeId: 'w'.repeat(32),
-        marks: [],
-        marked: ['a.ts'],
-        conflicts: [
-          { path: 'gone.ts', reason: 'missing' },
-          { path: 'moved.ts', reason: 'stale' },
-        ],
-      },
-    );
-    expect(report).toEqual({
+  it('reports the files the server marked and names each file it refused', () => {
+    const plan = bulkMarkPlan([
+      entry('a.ts', 'seen-a', 'unreviewed'),
+      entry('src/gone.ts', 'seen-gone', 'unreviewed'),
+      entry('src/moved.ts', 'seen-moved', 'unreviewed'),
+      entry('done.ts', 'seen-done', 'reviewed'),
+    ]);
+    expect(
+      bulkMarkReport(plan, [
+        { path: 'src/gone.ts', reason: 'missing' },
+        { path: 'src/moved.ts', reason: 'stale' },
+      ]),
+    ).toEqual({
       marked: ['a.ts'],
       skipped: [{ path: 'done.ts', reason: 'already-reviewed' }],
       failed: [
         {
-          path: 'gone.ts',
-          error: new Error('That file is no longer in the change list.'),
+          path: 'src/gone.ts',
+          message: 'gone.ts is no longer in the change list.',
         },
         {
-          path: 'moved.ts',
-          error: new Error('The file changed since it was shown.'),
+          path: 'src/moved.ts',
+          message: 'moved.ts changed since it was shown.',
         },
       ],
     });
@@ -131,18 +125,29 @@ describe('completion availability', () => {
       completionRefusal({
         marked: [],
         skipped: [],
-        failed: [{ path: 'a.ts', error: new Error('stale') }],
+        failed: [{ path: 'a.ts', message: 'a.ts changed since it was shown.' }],
+      }),
+    ).toEqual({
+      title: 'Could not mark reviewed',
+      description: 'a.ts changed since it was shown.',
+      type: 'error',
+    });
+    expect(
+      completionRefusal({
+        marked: [],
+        skipped: [],
+        failed: ['a.ts', 'b.ts'].map((path) => ({ path, message: 'stale' })),
       }),
     ).toEqual({
       title: 'Some files changed before they were marked',
-      description: 'No files marked. 1 failed.',
+      description: 'No files marked. 2 failed.',
       type: 'error',
     });
     expect(
       completionRefusal({
         marked: ['a.ts'],
         skipped: [{ path: 'large.txt', reason: 'not-fingerprintable' }],
-        failed: [{ path: 'b.ts', error: new Error('stale') }],
+        failed: [{ path: 'b.ts', message: 'stale' }],
       }),
     ).toEqual({
       title: 'Some files cannot be marked reviewed',
@@ -251,16 +256,6 @@ it('applies pending path edits in admission order, including an unmark followed 
       ],
     ).marks,
   ).toEqual([{ path: 'file.md', fingerprint: 'new', reviewedAt: 'new-time' }]);
-});
-
-describe('reviewToggle', () => {
-  it('does nothing while a mark is pending or when the file state is unknown', () => {
-    expect([
-      reviewToggle({ path: 'a.ts', fingerprint: 'seen' }, true),
-      reviewToggle({ path: 'a.ts', fingerprint: null }, false),
-      reviewToggle(undefined, false),
-    ]).toEqual([null, null, null]);
-  });
 });
 
 describe('inChunks', () => {

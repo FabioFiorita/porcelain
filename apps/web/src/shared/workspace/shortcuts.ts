@@ -33,6 +33,24 @@ export const SHORTCUTS = {
   openToSide: 'Alt+\\',
 } as const;
 
+export const MOVING_SHORTCUTS = [
+  SHORTCUTS.findFile,
+  SHORTCUTS.findText,
+  SHORTCUTS.surfaceFiles,
+  SHORTCUTS.surfaceChanges,
+  SHORTCUTS.surfaceHistory,
+  SHORTCUTS.toggleSidebar,
+  SHORTCUTS.nextTab,
+  SHORTCUTS.previousTab,
+];
+
+export const APP_SHORTCUTS = [
+  SHORTCUTS.toggleNavigator,
+  SHORTCUTS.cycleAppearance,
+  SHORTCUTS.openSettings,
+  SHORTCUTS.openShortcuts,
+];
+
 export const SHORTCUT_GROUPS: {
   title: string;
   items: { keys: string; label: string }[];

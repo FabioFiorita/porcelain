@@ -118,7 +118,6 @@ import {
   PullRequestMergeRefusedError,
   PullRequestReviewFailedError,
   ReviewChangedError,
-  ReviewedMarkConflictError,
 } from '@porcelain/reviews/errors';
 import { ApplicationClosedError } from '../runtime/errors/application-closed-error.ts';
 
@@ -226,7 +225,6 @@ const rules: readonly StatusRule[] = [
     errors: [
       EntryExistsError,
 
-      ReviewedMarkConflictError,
       DraftCommentPublishedError,
       ReviewChangedError,
       PullRequestMergeRefusedError,

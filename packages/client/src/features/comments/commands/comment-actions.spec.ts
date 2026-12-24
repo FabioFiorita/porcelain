@@ -12,7 +12,9 @@ import {
   commentReviewPost,
   commentReviewPreview,
   commentSaving,
+  continueToReview,
   previewCommentReview,
+  readReviewAhead,
   removeComment,
   saveComment,
 } from './comment-actions.ts';
@@ -39,7 +41,7 @@ const empty = {
   markdown: '',
 };
 
-it('marks only the comment being deleted as pending, and explains why it stayed', async () => {
+it('hides only the comment being deleted, and brings it back with the reason when it stayed', async () => {
   const answer = Effect.runSync(Deferred.make<Response>());
   const { connection, registry } = create((target, init) =>
     init?.method === 'DELETE' && target.endsWith('/first')
@@ -53,10 +55,11 @@ it('marks only the comment being deleted as pending, and explains why it stayed'
   try {
     registry.set(removeComment(first), undefined);
     await expect
-      .poll(() => registry.get(commentRemoval(first)).pending)
+      .poll(() => registry.get(commentRemoval(first)).gone)
       .toBe(true);
     expect(registry.get(commentRemoval(second))).toEqual({
       pending: false,
+      gone: false,
       failure: undefined,
     });
     Effect.runSync(
@@ -76,6 +79,7 @@ it('marks only the comment being deleted as pending, and explains why it stayed'
       .poll(() => registry.get(commentRemoval(first)))
       .toEqual({
         pending: false,
+        gone: false,
         failure: 'This comment was already deleted.',
       });
     expect(registry.get(commentRemoval(second)).failure).toBeUndefined();
@@ -174,6 +178,7 @@ it('hands over an available preview and explains an unavailable one', async () =
     await expect(readClientAtom(registry, preview)).resolves.toBeUndefined();
     expect(registry.get(commentReviewPreview(selection))).toEqual({
       pending: false,
+      ready: false,
       unavailable:
         'This branch has no open pull request. Push it and open one, or copy the comments for an agent.',
     });
@@ -202,6 +207,67 @@ it('hands over an available preview and explains an unavailable one', async () =
     );
   } finally {
     stop();
+  }
+});
+
+it('continues with the review read ahead, and reads a fresh one each time the step opens', async () => {
+  const heads = ['a'.repeat(40), 'c'.repeat(40)];
+  const first = Effect.runSync(Deferred.make<Response>());
+  const available = (headOid: string | undefined) =>
+    Response.json({
+      kind: 'available',
+      pullRequest: {
+        ...request.pullRequest,
+        url: 'https://github.com/o/r/pull/7',
+        title: 'Change',
+      },
+      comparison: { ...request.comparison, headOid },
+      readOid: request.comparison.headOid,
+      deciding: 'allowed',
+      inline: [],
+      general: [],
+    });
+  let reads = 0;
+  const { connection, registry } = create(() => {
+    reads += 1;
+    return reads === 1
+      ? Effect.runPromise(Deferred.await(first))
+      : Promise.resolve(available(heads[reads - 1]));
+  });
+  const selection = { connection, scope };
+  const next = continueToReview(selection);
+  const open = () => {
+    const stops = [
+      registry.mount(commentReviewPreview(selection)),
+      registry.mount(readReviewAhead(selection)),
+      registry.mount(next),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  };
+  const close = open();
+  await expect.poll(() => reads).toBe(1);
+  registry.set(next, undefined);
+  expect(registry.get(next).waiting).toBe(true);
+  Effect.runSync(Deferred.succeed(first, available(heads[0])));
+  await expect(readClientAtom(registry, next)).resolves.toMatchObject({
+    comparison: { headOid: heads[0] },
+  });
+  expect(reads).toBe(1);
+  close();
+  await expect
+    .poll(() => registry.getNodes().has(readReviewAhead(selection)))
+    .toBe(false);
+  const closeAgain = open();
+  try {
+    registry.set(next, undefined);
+    await expect(readClientAtom(registry, next)).resolves.toMatchObject({
+      comparison: { headOid: heads[1] },
+    });
+    expect(reads).toBe(2);
+  } finally {
+    closeAgain();
   }
 });
 
@@ -557,6 +623,7 @@ it('says when Porcelain did not answer in time, and remembers a post that may ha
     .poll(() => registry.get(preview))
     .toEqual({
       pending: false,
+      ready: false,
       unavailable: 'Porcelain did not answer in time. Try again.',
     });
   registry.set(commentCommands(selection).publish, request);

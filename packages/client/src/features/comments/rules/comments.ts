@@ -57,6 +57,8 @@ export function anchorLabel(anchor: CommentAnchor): string {
   }
 }
 
+export const READING_PULL_REQUEST = 'Reading the pull request from GitHub…';
+
 export function reviewUnavailableText(
   reason: Extract<ReviewPreviewResponse, { kind: 'unavailable' }>['reason'],
 ): string {

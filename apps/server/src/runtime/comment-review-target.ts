@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import type { ReviewPreviewResponse } from '@porcelain/contracts/comments';
 import type { DraftCommentView } from '@porcelain/reviews/models';
-import type { ListProjectPullRequestsUseCasePort } from '../ports/list-project-pull-requests-use-case-port.ts';
+import type { PullRequestReviewer } from '@porcelain/reviews/ports';
 import type { ResolveProjectGitHubUseCasePort } from '../ports/resolve-project-github-use-case-port.ts';
 
 type Unavailable = Extract<ReviewPreviewResponse, { kind: 'unavailable' }>;
@@ -10,7 +10,7 @@ export const commentReviewTarget = Effect.fn('Comments.reviewTarget')(
   function* (
     capabilities: {
       readonly resolve: ResolveProjectGitHubUseCasePort;
-      readonly pulls: ListProjectPullRequestsUseCasePort;
+      readonly reviewer: PullRequestReviewer;
     },
     input: {
       readonly projectId: string;
@@ -30,16 +30,16 @@ export const commentReviewTarget = Effect.fn('Comments.reviewTarget')(
     });
     if (selection.unavailable) return unavailable(selection.unavailable.reason);
     if (!repository || !selection.choice) return unavailable('not-github');
-    const listed = yield* capabilities.pulls.execute({
-      projectId: input.projectId,
-    });
-    if (listed.kind !== 'available') return unavailable(listed.reason);
-    const pull = listed.pullRequests.find(
-      (candidate) =>
-        candidate.state === 'open' &&
-        candidate.crossRepository !== true &&
-        candidate.headBranch === input.branch,
-    );
+    if (!input.branch) return unavailable('no-pull-request');
+    const read = yield* capabilities.reviewer
+      .openOfBranch({
+        ...repository,
+        account: selection.choice.account,
+        branch: input.branch,
+      })
+      .pipe(Effect.result);
+    if (read._tag === 'Failure') return unavailable(read.failure.reason);
+    const pull = read.success;
     if (!pull) return unavailable('no-pull-request');
     return {
       open,

@@ -28,7 +28,7 @@ export class ListReviewedFilesUseCase extends Context.Service<
         ) {
           const { worktreeId, scope } = input;
           const branch = scope === 'branch' ? input.branch : undefined;
-          return yield* accessCapability.reviews(worktreeId, 'read', () =>
+          return yield* accessCapability.reviewedMarks(worktreeId, () =>
             Effect.gen(function* () {
               return yield* listReviewedFilesCapability.execute({
                 worktreeId,

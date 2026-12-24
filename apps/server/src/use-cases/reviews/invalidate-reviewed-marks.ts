@@ -26,7 +26,7 @@ export class InvalidateReviewedMarksUseCase extends Context.Service<
           input: InvalidateReviewedMarksInput,
         ) {
           return yield* accessCapability
-            .transaction(
+            .changeReviewedMarks(
               input.worktreeId,
               () => Effect.void,
               () => invalidateReviewedMarksCapability.execute(input),

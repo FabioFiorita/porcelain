@@ -55,7 +55,6 @@ export const features = {
         'GET /api/worktrees/:worktreeId/branch-bases',
         'GET /api/worktrees/:worktreeId/branch-changes',
         'GET /api/worktrees/:worktreeId/reviewed',
-        'PUT /api/worktrees/:worktreeId/reviewed',
         'PUT /api/worktrees/:worktreeId/reviewed-bulk',
       ],
     },
@@ -123,13 +122,11 @@ export const features = {
         'apps/web/spec/integration/changes-branch-marks.test.tsx',
       ],
       api: [
-        'DELETE /api/worktrees/:worktreeId/reviewed',
         'DELETE /api/worktrees/:worktreeId/reviewed-bulk',
         'GET /api/worktrees/:worktreeId/branch-bases',
         'GET /api/worktrees/:worktreeId/branch-changes',
         'GET /api/worktrees/:worktreeId/reviewed',
         'POST /api/worktrees/:worktreeId/branch-changes/diffs',
-        'PUT /api/worktrees/:worktreeId/reviewed',
         'PUT /api/worktrees/:worktreeId/reviewed-bulk',
       ],
     },
@@ -450,27 +447,23 @@ export const features = {
     'reviews.mark-all': {
       tests: ['apps/web/spec/integration/reviews-mark-all.test.tsx'],
       api: [
-        'DELETE /api/worktrees/:worktreeId/reviewed',
         'DELETE /api/worktrees/:worktreeId/reviewed-bulk',
         'GET /api/worktrees/:worktreeId/reviewed',
-        'PUT /api/worktrees/:worktreeId/reviewed',
         'PUT /api/worktrees/:worktreeId/reviewed-bulk',
       ],
     },
     'reviews.by-keyboard': {
       tests: ['apps/web/spec/integration/reviews-by-keyboard.test.tsx'],
       api: [
-        'PUT /api/worktrees/:worktreeId/reviewed',
+        'PUT /api/worktrees/:worktreeId/reviewed-bulk',
         'POST /api/worktrees/:worktreeId/comments',
       ],
     },
     'reviews.mark-file': {
       tests: ['apps/web/spec/integration/reviews-mark-file.test.tsx'],
       api: [
-        'DELETE /api/worktrees/:worktreeId/reviewed',
         'DELETE /api/worktrees/:worktreeId/reviewed-bulk',
         'GET /api/worktrees/:worktreeId/reviewed',
-        'PUT /api/worktrees/:worktreeId/reviewed',
         'PUT /api/worktrees/:worktreeId/reviewed-bulk',
       ],
     },
@@ -613,11 +606,9 @@ export const features = {
     'reviews.changed-file-menu': {
       tests: ['apps/web/spec/integration/reviews-changed-file-menu.test.tsx'],
       api: [
-        'DELETE /api/worktrees/:worktreeId/reviewed',
         'DELETE /api/worktrees/:worktreeId/reviewed-bulk',
         'GET /api/worktrees/:worktreeId/file-commits',
         'GET /api/worktrees/:worktreeId/reviewed',
-        'PUT /api/worktrees/:worktreeId/reviewed',
         'PUT /api/worktrees/:worktreeId/reviewed-bulk',
       ],
     },
@@ -689,7 +680,6 @@ export const features = {
         'apps/web/spec/e2e/access-remote-detail.desktop.e2e.ts',
       ],
       api: [
-        'DELETE /api/worktrees/:worktreeId/reviewed',
         'DELETE /api/worktrees/:worktreeId/reviewed-bulk',
         'GET /api/environment',
         'GET /api/inventory',
@@ -699,7 +689,6 @@ export const features = {
         'GET /api/worktrees/:worktreeId/text',
         'POST /api/live/tickets',
         'POST /api/pair',
-        'PUT /api/worktrees/:worktreeId/reviewed',
         'PUT /api/worktrees/:worktreeId/reviewed-bulk',
       ],
     },

@@ -415,7 +415,6 @@ function serverResources(
           shared,
           checkWorktree,
           resolveProjectGitHub: reviews.resolveProjectGitHub,
-          listProjectPullRequests: reviews.listProjectPullRequests,
           readInventory: projects.readInventory,
         });
         const jobs: readonly Job[] = [

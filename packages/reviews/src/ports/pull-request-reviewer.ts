@@ -17,6 +17,16 @@ type PullRequestTarget = GitHubRepository & {
 };
 
 export interface PullRequestReviewer {
+  openOfBranch(
+    input: GitHubRepository & {
+      readonly account: string;
+      readonly branch: string;
+    },
+  ): Effect.Effect<
+    | { readonly number: number; readonly title: string; readonly url: string }
+    | undefined,
+    GitHubReadError
+  >;
   diff(
     input: PullRequestTarget,
   ): Effect.Effect<PullRequestDiff, GitHubReadError | ReviewChangedError>;

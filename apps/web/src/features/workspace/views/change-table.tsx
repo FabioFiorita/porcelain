@@ -5,7 +5,7 @@ import {
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   counted,
   type ReviewChangeItem,
@@ -38,7 +38,6 @@ export function ChangeTable({
   actionsOpen: boolean;
   onActionsOpenChange: (open: boolean) => void;
 }) {
-  const [latest, setLatest] = useState<string>();
   const reviewed = items.filter(
     (item) => item.reviewStatus === 'reviewed',
   ).length;
@@ -87,8 +86,6 @@ export function ChangeTable({
                   path={item.path}
                   fingerprint={item.fingerprint}
                   status={item.reviewStatus}
-                  latest={latest === item.path}
-                  onStart={() => setLatest(item.path)}
                 />
                 <TruncatedText
                   text={item.path}

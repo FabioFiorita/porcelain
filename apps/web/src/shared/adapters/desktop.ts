@@ -1,3 +1,4 @@
+import { weakFamily } from '@/shared/lib/weak-family';
 import { Atom } from 'effect/reactivity';
 import { Context, Effect, Layer, Option, Queue, Stream } from 'effect';
 import { ConnectionError } from '@porcelain/client/transport';
@@ -180,14 +181,14 @@ export function notifyWalkthroughReady(route: string): void {
   if (desktopShell) window.porcelainDesktop?.walkthroughReady(route);
 }
 
-export const desktopOpens = Atom.family((receive: (route: string) => void) =>
+export const desktopOpens = weakFamily((receive: (route: string) => void) =>
   Atom.make((get) => {
     if (desktopShell && window.porcelainDesktop)
       get.addFinalizer(window.porcelainDesktop.onOpen(receive));
   }),
 );
 
-export const desktopActions = Atom.family(
+export const desktopActions = weakFamily(
   (receive: (action: DesktopAction) => void) =>
     Atom.make((get) => {
       get.addFinalizer(onDesktopAction(receive));

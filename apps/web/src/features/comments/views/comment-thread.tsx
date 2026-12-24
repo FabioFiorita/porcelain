@@ -16,6 +16,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
+import { arriveOnPress } from '@/shared/lib/motion';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { useRemoveComment, useSaveComment } from '../commands/comments';
@@ -80,7 +81,11 @@ function CommentComposer({
     if (idle) void save(trimmed);
   };
   return (
-    <div className="flex flex-col gap-2 font-sans" data-comment-composer="">
+    <div
+      ref={arriveOnPress}
+      className="flex flex-col gap-2 font-sans"
+      data-comment-composer=""
+    >
       <Textarea
         ref={arriving ? focusAtEnd : undefined}
         onFocus={arriving ? onArrived : undefined}
@@ -250,7 +255,7 @@ export function DraftCard({
 }) {
   const own = useId();
   const edit = useCommentEdit(owner, comment, place ?? own);
-  const { failure, waiting, remove } = useRemoveComment(owner, comment.id);
+  const { failure, gone, remove } = useRemoveComment(owner, comment.id);
   const writeBlock = useWorkspaceWriteBlock(owner.context);
   const published = comment.publication.status === 'published';
   const anchor = comment.anchor;
@@ -261,6 +266,7 @@ export function DraftCard({
       owner.jump(anchor, surface);
     }
   };
+  if (gone) return null;
   if (edit.editing)
     return (
       <div className="flex flex-col gap-1.5">
@@ -282,6 +288,7 @@ export function DraftCard({
     );
   return (
     <article
+      ref={arriveOnPress}
       aria-label={location ? `Comment on ${location}` : 'Comment'}
       data-draft-comment={comment.id}
       className="flex flex-col gap-1 rounded-md border bg-card px-3 py-2 font-sans"
@@ -314,7 +321,7 @@ export function DraftCard({
             <IconAction
               label="Delete comment"
               icon={Trash2Icon}
-              disabled={Boolean(writeBlock) || waiting}
+              disabled={Boolean(writeBlock)}
               onClick={() => remove()}
             />
           </span>

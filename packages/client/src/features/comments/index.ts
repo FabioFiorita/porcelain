@@ -10,6 +10,8 @@ export {
   commentReviewPreview,
   commentSaving,
   previewCommentReview,
+  readReviewAhead,
+  continueToReview,
   removeComment,
   saveComment,
   type CommentDraft,

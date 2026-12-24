@@ -5,8 +5,9 @@ import {
 } from '@porcelain/client/projects';
 import { pullRequestCheckout } from '@porcelain/client/projects/rules';
 import type { ChangesScope } from '@porcelain/client/changes/rules';
-import { useReviewOverview } from '@/features/changes/index';
+import { useBranchChanges, useReviewOverview } from '@/features/changes/index';
 import { useInventory } from '@/features/projects/index';
+import { useState } from 'react';
 import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -48,4 +49,21 @@ export function usePullRequestBase(
       branch: branch ?? undefined,
     }),
   );
+}
+
+export function useComparedPullRequestBase(
+  scope: ChangesScope,
+  connection: Connection,
+  comparing: boolean,
+) {
+  const base = usePullRequestBase(scope, connection);
+  const [learntLater] = useState(base === undefined);
+  const { result } = useBranchChanges(
+    comparing && learntLater && base !== undefined ? scope : undefined,
+    connection,
+    base,
+  );
+  return comparing && learntLater && AsyncResult.isInitial(result)
+    ? undefined
+    : base;
 }
