@@ -1,11 +1,12 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
-import { createServer, type Server } from 'node:http';
+import { createServer, request, type Server } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { beforeEach, afterEach, it, expect } from 'vite-plus/test';
 import { developmentPairing } from './development-pairing.ts';
+import { ownTailscaleDevice } from './own-tailscale-device.ts';
 
 async function close(server: Server) {
   server.closeAllConnections();
@@ -76,7 +77,10 @@ async function startHelper() {
     ownerSocket: socket,
     serverAddress: 'http://localhost:4300',
     label: 'Development mobile',
+    ownDevice: async (address: string) =>
+      own.address !== undefined && address.endsWith(own.address),
   };
+  const own: { address: string | undefined } = { address: undefined };
   const link = developmentPairing({ ...input, response: 'link' });
   const redirect = developmentPairing({ ...input, response: 'redirect' });
   const server = createServer((incoming, out) => {
@@ -96,6 +100,7 @@ async function startHelper() {
     port: address.port,
     requests,
     response,
+    own,
     stop: async () => {
       await close(server);
       await close(owner);
@@ -160,7 +165,39 @@ it('Other Metro paths continue without issuing a grant', async () => {
   expect(helper.requests).toEqual([]);
 });
 
-it('A request from the local network cannot issue a grant', async () => {
+const account = (user: number, tags?: string[]) => ({
+  User: user,
+  Tags: tags,
+});
+
+it.each([
+  ['the same account', account(7), account(7), true],
+  ['another account', account(8), account(7), false],
+  ['a tagged device', account(7, ['tag:ci']), account(7), false],
+  ['a tagged computer', account(7), account(7, ['tag:ci']), false],
+])('A Tailscale device of %s', async (_name, caller, self, own) => {
+  const ask = async (...args: string[]) =>
+    JSON.stringify(
+      args[0] === 'whois'
+        ? { Node: args.at(-1) === '100.64.0.9' ? caller : self }
+        : {
+            Self: {
+              UserID: self.User,
+              Tags: self.Tags,
+              TailscaleIPs: ['100.64.0.1'],
+            },
+          },
+    );
+  expect(await ownTailscaleDevice('::ffff:100.64.0.9', ask)).toBe(own);
+  expect(await ownTailscaleDevice('100.64.0.1', ask)).toBe(true);
+});
+
+it('A device is not own when Tailscale does not know it or is missing', async () => {
+  const ask = () => Promise.reject(new Error('peer not found'));
+  expect(await ownTailscaleDevice('192.168.0.9', ask)).toBe(false);
+});
+
+it('Another computer can issue a grant only as an own device', async () => {
   const address = Object.values(networkInterfaces())
     .flat()
     .find((value) => value?.family === 'IPv4' && !value.internal)?.address;
@@ -172,6 +209,52 @@ it('A request from the local network cannot issue a grant', async () => {
   );
   expect(answer.status).toBe(403);
   expect(helper.requests).toEqual([]);
+
+  helper.own.address = address;
+  const allowed = await fetch(
+    `http://${address}:${helper.port}/__porcelain/dev/pair`,
+    { method: 'POST' },
+  );
+  expect(allowed.status).toBe(200);
+  expect(helper.requests).toHaveLength(1);
+});
+
+it('A page that points its own name at this computer cannot issue a grant', async () => {
+  const status = await new Promise<number | undefined>((resolve, reject) => {
+    request(helper.url, { method: 'POST', headers: { host: 'page.example' } })
+      .on('response', (answer) => {
+        answer.resume();
+        resolve(answer.statusCode);
+      })
+      .on('error', reject)
+      .end();
+  });
+  expect(status).toBe(403);
+  expect(helper.requests).toEqual([]);
+});
+
+it('A caller is judged by its connection, and unknown devices are refused by default', async () => {
+  const server = createServer((incoming, out) => {
+    Object.defineProperty(incoming.socket, 'remoteAddress', {
+      value: '192.0.2.1',
+    });
+    developmentPairing({
+      ownerSocket: '/missing',
+      serverAddress: '',
+      label: '',
+      response: 'link',
+    })(incoming, out, () => {});
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const bound = server.address();
+  if (bound === null || typeof bound === 'string') throw new Error('No port');
+  const answer = await fetch(
+    `http://127.0.0.1:${bound.port}/__porcelain/dev/pair`,
+    { method: 'POST', headers: { 'x-forwarded-for': '127.0.0.1' } },
+  );
+  await close(server);
+  expect(answer.status).toBe(403);
 });
 
 it('An owner failure is visible and a retry issues a new link', async () => {
