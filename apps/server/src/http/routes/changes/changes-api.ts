@@ -10,6 +10,7 @@ import { HttpApiBuilder } from 'effect/http-api';
 import { ListBranchBasesUseCase } from '../../../use-cases/changes/list-branch-bases.ts';
 import { ListCommitsUseCase } from '../../../use-cases/changes/list-commits.ts';
 import { ListFileCommitsUseCase } from '../../../use-cases/changes/list-file-commits.ts';
+import { OrganizeBranchDiffUseCase } from '../../../use-cases/changes/organize-branch-diff.ts';
 import { ReadBranchChangesUseCase } from '../../../use-cases/changes/read-branch-changes.ts';
 import { ReadBranchDiffsUseCase } from '../../../use-cases/changes/read-branch-diffs.ts';
 import { ReadChangeCountsUseCase } from '../../../use-cases/changes/read-change-counts.ts';
@@ -49,6 +50,7 @@ const handlers = HttpApiBuilder.group(
     const listBranchBases = yield* ListBranchBasesUseCase;
     const listCommits = yield* ListCommitsUseCase;
     const listFileCommits = yield* ListFileCommitsUseCase;
+    const organizeBranchDiff = yield* OrganizeBranchDiffUseCase;
     const readBranchChanges = yield* ReadBranchChangesUseCase;
     const readBranchDiffs = yield* ReadBranchDiffsUseCase;
     const readChangeCounts = yield* ReadChangeCountsUseCase;
@@ -66,6 +68,9 @@ const handlers = HttpApiBuilder.group(
       )
       .handle('listFileCommits', ({ params, query }) =>
         listFileCommits.execute({ ...params, ...query }),
+      )
+      .handle('organizeBranchDiff', ({ params, payload }) =>
+        organizeBranchDiff.execute({ ...params, ...payload }),
       )
       .handle('readBranchChanges', ({ params, query }) =>
         readBranchChanges.execute({ ...params, ...query }),

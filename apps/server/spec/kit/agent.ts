@@ -7,6 +7,15 @@ export async function agentActs(
   action: AgentAction,
 ): Promise<unknown> {
   if (action.kind === 'seed') return seedStressSample(session, action.variant);
+  if (action.kind === 'add-overview')
+    return (
+      await session.read({
+        method: 'PUT',
+        path: `/worktree-walkthrough?path=${encodeURIComponent(session.repository)}`,
+        target: 'owner',
+        body: action.overview,
+      })
+    ).body;
   const inventory = Schema.decodeUnknownSync(readInventoryResponseSchema)(
     (await session.read({ method: 'GET', path: '/api/inventory' })).body,
   );

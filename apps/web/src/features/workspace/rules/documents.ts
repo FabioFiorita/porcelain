@@ -22,6 +22,8 @@ export type DocumentRef =
   | { kind: 'branch' }
   | { kind: 'branch-code' }
   | { kind: 'branch-file'; path: string }
+  | { kind: 'organized' }
+  | { kind: 'merge-review'; step?: string }
   | { kind: 'graph' }
   | { kind: 'timeline'; path: string };
 
@@ -31,6 +33,8 @@ export const CODE_CHANGES: DocumentRef = { kind: 'code' };
 export const SUPPORTING_FILES: DocumentRef = { kind: 'supporting' };
 export const BRANCH: DocumentRef = { kind: 'branch' };
 export const BRANCH_CODE: DocumentRef = { kind: 'branch-code' };
+export const ORGANIZED: DocumentRef = { kind: 'organized' };
+export const MERGE_REVIEW: DocumentRef = { kind: 'merge-review' };
 const GRAPH: DocumentRef = { kind: 'graph' };
 
 export function pullRequestDocument(input: {
@@ -84,6 +88,12 @@ export function entryKey(ref: DocumentRef): string {
       return 'branch-code';
     case 'branch-file':
       return `branch:${ref.path}`;
+    case 'organized':
+      return 'organized';
+    case 'merge-review':
+      return ref.step === undefined
+        ? 'merge-review'
+        : `merge-review:${ref.step}`;
     case 'graph':
       return 'graph';
     case 'timeline':
@@ -96,6 +106,8 @@ const BRANCH_KINDS: readonly DocumentRef['kind'][] = [
   'branch',
   'branch-code',
   'branch-file',
+  'organized',
+  'merge-review',
 ];
 
 export function comparesBranch(entry: string | undefined): boolean {
@@ -111,6 +123,8 @@ export function parseEntry(entry: string | undefined): DocumentRef | null {
   if (entry === 'supporting') return SUPPORTING_FILES;
   if (entry === 'branch') return BRANCH;
   if (entry === 'branch-code') return BRANCH_CODE;
+  if (entry === 'organized') return ORGANIZED;
+  if (entry === 'merge-review') return MERGE_REVIEW;
   if (entry === 'graph') return GRAPH;
 
   const separator = entry.indexOf(':');
@@ -126,6 +140,9 @@ export function parseEntry(entry: string | undefined): DocumentRef | null {
       return { kind, path: value };
     case 'branch':
       return { kind: 'branch-file', path: value };
+    case 'merge-review': {
+      return /^[a-z0-9-]+$/.test(value) ? { kind, step: value } : null;
+    }
     case 'commit':
       return /^[0-9a-f]{4,64}$/.test(value) ? { kind, oid: value } : null;
     case 'pull-request': {
@@ -176,6 +193,8 @@ export function documentSubject(ref: DocumentRef | null): string {
     case 'branch':
     case 'branch-code':
     case 'branch-file':
+    case 'organized':
+    case 'merge-review':
       return 'These changes';
   }
 }
@@ -185,12 +204,18 @@ export function canonicalEntry(entry: string | undefined) {
   return ref ? entryKey(ref) : undefined;
 }
 
+const inMergeReview = (key: string) => key.startsWith('merge-review');
+
 export function withDocument(
   open: readonly string[],
   key: string,
   after?: string | null,
 ): string[] {
   if (open.includes(key)) return [...open];
+  if (inMergeReview(key)) {
+    const shown = open.findIndex(inMergeReview);
+    if (shown !== -1) return open.with(shown, key);
+  }
   const index =
     after === null || after === undefined ? -1 : open.indexOf(after);
   const next = [...open];
@@ -250,6 +275,10 @@ function documentTitle(ref: DocumentRef): string {
       return 'All branch changes';
     case 'branch-code':
       return 'Branch code changes';
+    case 'organized':
+      return 'Organized diff';
+    case 'merge-review':
+      return 'Merge review';
     case 'graph':
       return 'Commit graph';
     case 'commit':

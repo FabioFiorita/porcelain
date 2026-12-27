@@ -32,11 +32,7 @@ import { cn } from '@/shared/lib/utils';
 import { StateFailure } from '@/shared/views/state-notice';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
 import { useStartWalkthrough } from '../commands/start-walkthrough';
-import {
-  useWalkthrough,
-  useWalkthroughActivity,
-  useWalkthroughInView,
-} from '../queries/walkthrough';
+import { useWalkthrough, useWalkthroughActivity } from '../queries/walkthrough';
 import { fileReview } from '../queries/review';
 import { useSteadyPhase } from '../queries/steady-phase';
 import { useWalkthroughWriter } from '../queries/writer';
@@ -303,7 +299,7 @@ function keepWritingInView() {
     ?.scrollIntoView({ block: 'nearest' });
 }
 
-export function ReviewDocument(props: DocumentProps) {
+export function WalkthroughSteps(props: DocumentProps) {
   const writer = useWalkthroughWriter(props);
   const writeBlock =
     useWorkspaceWriteBlock(props.context) ?? writer.status?.block;
@@ -314,11 +310,6 @@ export function ReviewDocument(props: DocumentProps) {
     refresh,
   } = useWalkthrough(props.scope, props.context);
   const activity = useWalkthroughActivity(props.scope, props.context);
-  useWalkthroughInView(
-    props.scope,
-    props.context,
-    props.interaction.hidden === true,
-  );
   const write = useStartWalkthrough(
     props.scope,
     props.context,
@@ -444,7 +435,7 @@ export function ReviewDocument(props: DocumentProps) {
     }
   };
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <div
         ref={setPage}
         data-review-scroll=""

@@ -26,6 +26,7 @@ export { readCheckoutStatus, readBranchDetails } from './inspection-git.ts';
 export { readBranchTracking } from './commands/read-branch-tracking.ts';
 export { readHeadBranch } from './commands/read-head-branch.ts';
 export { readSubmoduleHeads } from './commands/read-submodule-heads.ts';
+export { readFilesAtCommit } from './commands/read-files-at-commit.ts';
 export { readBlob } from './commands/read-blob.ts';
 export { isGitObject } from './parsers/git-object-id.ts';
 

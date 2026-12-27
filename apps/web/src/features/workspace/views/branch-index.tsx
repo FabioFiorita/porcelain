@@ -1,23 +1,28 @@
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { BranchState } from './branch-state';
 import type { AsyncResult } from 'effect/reactivity';
-import { FileCodeIcon, GitBranchIcon } from 'lucide-react';
+import { FileCodeIcon, GitBranchIcon, GitMergeIcon } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { refLabel } from '@porcelain/client/history/rules';
 import type { useBranchChanges } from '@/features/changes/index';
 import { notify } from '@/shared/views/notify';
 import { useToggleReviewed } from '../commands/reviewed';
+import { useMergeReview } from '../queries/merge-review';
 import { useReviewedMarks } from '../queries/reviewed';
+import { BranchFilter } from './branch-filter';
+import { OrganizeDiffRow } from './organize-diff-row';
 import { useDiffFocus } from '../store';
 import { counted } from '@porcelain/client/changes/rules';
 import {
   BRANCH,
   BRANCH_CODE,
+  MERGE_REVIEW,
   entryKey,
   openCommentLines,
   type OpenDocument,
 } from '../rules/documents';
 import {
+  matchesFilter,
   mergeBranchChanges,
   type ReviewScope,
 } from '@porcelain/client/changes/rules';
@@ -41,6 +46,8 @@ import { useSupportingFilesApart } from '@/features/preferences/index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import { useState } from 'react';
 import type { BranchChangeItem } from '@porcelain/client/changes/rules';
+
+const FILTER_FROM_FILES = 20;
 
 export function BranchIndex({
   scope,
@@ -105,6 +112,8 @@ function BranchFileList({
   const apart = useSupportingFilesApart(context.connection);
   const [supporting, setSupporting] = useState(false);
   const range = branchReviewRange(branch);
+  const [filter, setFilter] = useState('');
+  const mergeReview = useMergeReview(scope, context);
   const marks = useReviewedMarks(scope, context, range);
   const comments = useFileComments({
     scope,
@@ -121,7 +130,12 @@ function BranchFileList({
   );
   if (branch.base === null || branch.base === undefined) return null;
   const items = mergeBranchChanges(branch.files, marks);
-  const { code, sections } = groupChangedFiles(items, apart, branchChangedFile);
+  const matching = items.filter(({ path }) => matchesFilter(path, filter));
+  const { code, sections } = groupChangedFiles(
+    matching,
+    apart,
+    branchChangedFile,
+  );
   const folders = sameNameFolders(items.map((item) => item.path));
   const head =
     branch.head.branch === null || branch.head.branch === undefined
@@ -171,6 +185,29 @@ function BranchFileList({
             total={items.length}
             label={`${commits} on ${head} since ${refLabel(branch.base.ref)}`}
           />
+          {!mergeReview.review && items.length > 1 && (
+            <OrganizeDiffRow
+              scope={scope}
+              context={context}
+              base={branch.base.ref}
+              items={items}
+              activeEntry={activeEntry}
+              onOpen={onOpen}
+            />
+          )}
+          {mergeReview.review && (
+            <SidebarDocumentRow
+              label="Merge review"
+              active={activeEntry?.startsWith('merge-review') === true}
+              onOpen={() => onOpen(MERGE_REVIEW)}
+            >
+              <GitMergeIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <TruncatedText className="min-w-0 flex-1" text="Merge review" />
+              <span className="ml-auto text-2xs text-muted-foreground tabular-nums">
+                {`${items.filter(({ reviewStatus }) => reviewStatus !== 'reviewed').length} left`}
+              </span>
+            </SidebarDocumentRow>
+          )}
           <SidebarDocumentRow
             label={allLabel}
             active={activeEntry === entryKey(BRANCH)}
@@ -203,11 +240,23 @@ function BranchFileList({
               No changes since {refLabel(branch.base.ref)}
             </p>
           )}
+          {items.length >= FILTER_FROM_FILES && (
+            <BranchFilter
+              value={filter}
+              onChange={setFilter}
+              matches={matching.length}
+            />
+          )}
+          {items.length > 0 && matching.length === 0 && (
+            <p className="px-2 py-1 text-caption text-muted-foreground">
+              No changed file matches this filter
+            </p>
+          )}
           {code.map(row)}
           {sections.length > 0 && (
             <SidebarGroup
               name="Supporting files"
-              count={items.length - code.length}
+              count={matching.length - code.length}
               expanded={supporting}
               onExpanded={setSupporting}
               onAll={setSupporting}

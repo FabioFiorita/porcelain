@@ -9,7 +9,10 @@ import {
   useBranchChanges,
   useChanges,
 } from '@/features/changes/index';
-import type { DocumentProps } from '@/features/workspace/index';
+import {
+  CopyAgentPrompt,
+  type DocumentProps,
+} from '@/features/workspace/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import type { useWalkthroughWriter } from '../queries/writer';
 import { WalkthroughWriterRow } from './walkthrough-writer-notice';
@@ -73,17 +76,20 @@ export function WalkthroughStart({
           />
         )}
       </header>
-      <WalkthroughWriterRow
-        document={document}
-        writer={writer}
-        action={{
-          label: 'Write walkthrough',
-          variant: 'default',
-          disabled: Boolean(writeBlock) || checking || waiting,
-          description: writeBlock,
-          onClick: onWrite,
-        }}
-      />
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
+        <CopyAgentPrompt files={branch?.files.length ?? 0} quiet />
+        <WalkthroughWriterRow
+          document={document}
+          writer={writer}
+          action={{
+            label: 'Write walkthrough',
+            variant: 'default',
+            disabled: Boolean(writeBlock) || checking || waiting,
+            description: writeBlock,
+            onClick: onWrite,
+          }}
+        />
+      </div>
       {olderVersion && (
         <p className="basis-full text-ui text-muted-foreground">
           {OLDER_VERSION_TEXT}

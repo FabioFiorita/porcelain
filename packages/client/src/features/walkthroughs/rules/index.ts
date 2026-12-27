@@ -1,4 +1,7 @@
 export type {
+  ClaimPlace,
+  OverviewClaims,
+  ReviewClaim,
   WalkthroughContent,
   WalkthroughExcerpt,
   WalkthroughStop,
@@ -69,6 +72,7 @@ export {
 } from './conversations.ts';
 export { stepMarkdown } from './step-markdown.ts';
 export { worktreeOpening, type WorktreeOpening } from './opening.ts';
+export { agentPrompt } from './agent-prompt.ts';
 export {
   failureCopy,
   readyUpdate,

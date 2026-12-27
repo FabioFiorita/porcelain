@@ -6,6 +6,7 @@ export {
   readCommitDiffs,
   readDiffBatches,
 } from './queries/diffs.ts';
+export { organizeBranchDiff } from './commands/organize-branch-diff.ts';
 export {
   readCurrentChanges,
   refreshGitLook,

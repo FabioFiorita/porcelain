@@ -15,7 +15,7 @@ import { cn } from '@/shared/lib/utils';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { useBranchFileSizes } from './cited-files';
 import { ReviewCode } from './walkthrough-code';
-import { RichText } from './rich-text';
+import { RichText } from '@/shared/views/rich-text';
 import type { FileReview } from '../queries/review';
 
 export function StepFiles({

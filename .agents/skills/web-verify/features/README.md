@@ -30,6 +30,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 
 ## Features
 
+- [reviews.overview](reviews.overview.md) — The pull request, the agent's page and the ways to review in one place.
 - [reviews.workspace-shell](reviews.workspace-shell.md) — Navigator pixel width, document menu and compact comparison controls.
 
 - [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Walkthrough tab, its steps and their code.
@@ -63,6 +64,8 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [changes.hidden-lines](changes.hidden-lines.md) — Opening the unmodified lines of a diff.
 - [changes.live-update](changes.live-update.md) — External writes, additions and removals.
 - [changes.many-diffs](changes.many-diffs.md) — Large change lists and complete diff loading.
+- [changes.merge-review](changes.merge-review.md) — A large branch reviewed claim by claim until no file is left.
+- [changes.organized-diff](changes.organized-diff.md) — The branch diff in the order worth reading.
 - [changes.review-branch](changes.review-branch.md) — Uncommitted and branch comparisons.
 - [changes.whitespace](changes.whitespace.md) — Hiding changes to spaces and tabs.
 - [files.create](files.create.md) — Create files and folders, cancel and validate names.

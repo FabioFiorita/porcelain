@@ -44,6 +44,8 @@ import {
   BranchFileDocument,
   type DocumentHeading,
 } from './branch-document';
+import { OrganizedDocument } from './organized-document';
+import { MergeReviewDocument } from './merge-review-document';
 import { CommitDocument } from './commit-document';
 import { DocumentToolbar } from './document-toolbar';
 import { CODE_GUTTERS } from '../rules/code-gutters';
@@ -152,6 +154,10 @@ export function DocumentView({
       return <BranchDocument {...props} codeOnly />;
     case 'branch-file':
       return <BranchFileDocument {...props} path={document.path} />;
+    case 'organized':
+      return <OrganizedDocument {...props} />;
+    case 'merge-review':
+      return <MergeReviewDocument {...props} step={document.step} />;
     case 'timeline':
       return <TimelineDocument {...props} path={document.path} />;
     case 'graph':

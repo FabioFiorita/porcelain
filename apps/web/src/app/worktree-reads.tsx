@@ -9,6 +9,7 @@ import { useComments } from '@/features/comments/index';
 import { useReviewGitSettings } from '@/features/preferences/index';
 import { worktreeAhead } from '@/features/projects/index';
 import {
+  useSettledOverview,
   useSettledWalkthrough,
   useWorktreeFirstDocument,
 } from '@/features/walkthroughs/index';
@@ -39,6 +40,7 @@ export function WorktreeReads({
   usePrefetchReviewed(scope, context);
   useReviewGitSettings(connection);
   useWorktreeFirstDocument(scope, context);
+  useSettledOverview(scope, context);
   useComments({ scope, context });
   useBranchChanges(branch ? scope : undefined, connection, base ?? pullBase);
   useBranchBases(scope, connection, branch);
@@ -50,9 +52,10 @@ export function useSettledWorktree(
   context: ConnectionContext,
 ) {
   const walkthrough = useSettledWalkthrough(scope, context);
+  const overview = useSettledOverview(scope, context);
   const changes = useSettledChanges(scope, context.connection);
   const reviewed = useSettledReviewed(scope, context);
-  return walkthrough && changes && reviewed;
+  return walkthrough && overview && changes && reviewed;
 }
 
 export function WorktreeAhead() {

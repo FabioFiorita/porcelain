@@ -18,6 +18,15 @@ export type ServiceSettings = {
   port: number;
 };
 
+export type WalkthroughAction =
+  | { readonly kind: 'guide' }
+  | { readonly kind: 'remove' }
+  | {
+      readonly kind: 'add';
+      readonly page: Option.Option<string>;
+      readonly claims: Option.Option<string>;
+    };
+
 export type ShareAction =
   | { kind: 'show' }
   | { kind: 'check' }

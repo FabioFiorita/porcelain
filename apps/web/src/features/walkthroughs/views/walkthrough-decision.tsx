@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { useDecideCall } from '../commands/conversations';
 import type { ConversationScope } from '../queries/conversations';
-import { RichText } from './rich-text';
+import { RichText } from '@/shared/views/rich-text';
 
 type Target = { owner: ConversationScope; step: number };
 

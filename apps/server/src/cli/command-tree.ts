@@ -12,6 +12,7 @@ import {
   dataDirectoryFor,
   serverSettingsFor,
   type ShareAction,
+  type WalkthroughAction,
 } from './settings.ts';
 
 export class CliExit extends Context.Service<CliExit, Ref.Ref<number>>()(
@@ -314,6 +315,45 @@ const comments = Command.make(
   ),
 );
 
+const walkthroughHandler = Effect.fn('Cli.walkthroughCommand')(function* (
+  action: WalkthroughAction,
+) {
+  const operations = yield* CliOperations;
+  yield* operations.walkthrough({
+    dataDirectory: yield* dataDirectoryFor(yield* directory),
+    action,
+  });
+});
+const walkthrough = Command.make('walkthrough').pipe(
+  Command.withDescription(
+    'Add a page and claims about your work to the Walkthrough of this worktree',
+  ),
+  Command.withSubcommands([
+    Command.make('guide', {}, () => walkthroughHandler({ kind: 'guide' })).pipe(
+      Command.withDescription('Print how to write the page and the claims'),
+    ),
+    Command.make(
+      'add',
+      {
+        page: Argument.String('page').pipe(
+          Argument.withDescription('The HTML file to show'),
+          Argument.optional,
+        ),
+        claims: Flag.String('claims').pipe(
+          Flag.withDescription('The JSON file that explains each changed file'),
+          Flag.optional,
+        ),
+      },
+      (input) => walkthroughHandler({ kind: 'add', ...input }),
+    ).pipe(
+      Command.withDescription('Show a page, claims or both in the Walkthrough'),
+    ),
+    Command.make('remove', {}, () =>
+      walkthroughHandler({ kind: 'remove' }),
+    ).pipe(Command.withDescription('Take the page and the claims back')),
+  ]),
+);
+
 const open = Command.make(
   'open',
   {
@@ -416,6 +456,7 @@ export const porcelainCommand = rootConfiguration.pipe(
     devices,
     revoke,
     comments,
+    walkthrough,
     open,
     trustCommand('trust', true),
     trustCommand('untrust', false),

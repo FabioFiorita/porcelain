@@ -1,4 +1,5 @@
 import {
+  OverviewStore,
   WalkthroughStore,
   WalkthroughInventoryReader,
 } from '@porcelain/walkthroughs/ports';
@@ -40,6 +41,7 @@ export const composeStores = Effect.fn('Server.composeStores')(function* (
   );
   return {
     walkthroughs: yield* WalkthroughStore,
+    overviews: yield* OverviewStore,
     walkthroughInventory: yield* WalkthroughInventoryReader,
     inventory: yield* InventoryStore,
     worktreePresence: yield* WorktreePresenceStore,

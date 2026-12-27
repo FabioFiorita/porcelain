@@ -7,7 +7,7 @@ import {
 import type { ReactNode } from 'react';
 import type { DocumentProps } from '@/features/workspace/index';
 import { useWalkthroughPull } from '../queries/pull';
-import { RichText } from './rich-text';
+import { RichText } from '@/shared/views/rich-text';
 import { WalkthroughStanding } from './walkthrough-standing';
 
 export function WalkthroughAbout({ content }: { content: WalkthroughContent }) {

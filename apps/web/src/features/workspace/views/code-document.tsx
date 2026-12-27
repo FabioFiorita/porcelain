@@ -340,7 +340,9 @@ function CodeSurface({
           folds.folds,
           entry.id,
           entries.length > 1 &&
-            (entry.review?.reviewed === true || entry.section !== undefined),
+            (entry.review?.reviewed === true ||
+              entry.section !== undefined ||
+              entry.group?.folded === true),
         ),
       )
       .map((entry) => entry.id),
@@ -529,12 +531,11 @@ function CodeSurface({
         };
   });
   const sectionStarts = new Map<string, string>();
-  for (const entry of entries)
-    if (
-      entry.section !== undefined &&
-      ![...sectionStarts.values()].includes(entry.section)
-    )
-      sectionStarts.set(entry.id, entry.section);
+  for (const entry of entries) {
+    const section = entry.group?.label ?? entry.section;
+    if (section !== undefined && ![...sectionStarts.values()].includes(section))
+      sectionStarts.set(entry.id, section);
+  }
   const firstReviewEntryByPath = new Map<string, string>();
   for (const entry of entries) {
     if (entry.review && !firstReviewEntryByPath.has(entry.review.path))
@@ -1026,9 +1027,10 @@ function CodeSurface({
                 )}
               >
                 {sectionStarts.has(item.id) && (
-                  <span className="mr-2 border-r pr-2 font-sans text-xs font-medium">
-                    {sectionStarts.get(item.id)}
-                  </span>
+                  <TruncatedText
+                    className="mr-2 hidden max-w-64 border-r pr-2 font-sans text-xs font-medium @code-wide/code:block"
+                    text={sectionStarts.get(item.id) ?? ''}
+                  />
                 )}
                 {foldable && (
                   <FoldButton
