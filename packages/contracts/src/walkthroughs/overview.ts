@@ -66,9 +66,14 @@ const addOverviewResponseSchema = Schema.Struct({
   unexplained: Schema.Array(Schema.String),
   warnings: Schema.Array(Schema.String),
 });
+const readOverviewResponseSchema = Schema.Struct({
+  ...walkthroughOverviewSchema.fields,
+  command: Schema.String,
+});
 const removeOverviewQuerySchema = Schema.Struct({
   part: Schema.optional(Schema.Literals(['page', 'claims'])),
 });
+export type ReadOverviewResponse = typeof readOverviewResponseSchema.Type;
 export type RemoveOverviewQuery = typeof removeOverviewQuerySchema.Type;
 export type WalkthroughPageParams = typeof pageParamsSchema.Type;
 export type WalkthroughPage = typeof walkthroughPageSchema.Type;
@@ -88,7 +93,7 @@ export class WalkthroughOverviewApi extends porcelainApi.add(
         {
           disableCodecs: true,
           params: worktreeParamsSchema,
-          success: walkthroughOverviewSchema,
+          success: readOverviewResponseSchema,
           error: readFailures,
         },
       ),

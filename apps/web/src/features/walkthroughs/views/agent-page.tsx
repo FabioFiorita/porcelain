@@ -44,7 +44,7 @@ export function AgentPage({
             <span className="text-graph-4">, before the latest commits</span>
           )}
         </p>
-        <CopyAgentPrompt files={files} quiet />
+        <CopyAgentPrompt scope={scope} context={context} files={files} quiet />
         <PendingButton
           pending={waiting}
           size="sm"

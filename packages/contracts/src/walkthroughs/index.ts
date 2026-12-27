@@ -47,6 +47,7 @@ export {
   WalkthroughOverviewApi,
   walkthroughPageSchema,
   type AddOverviewRequest,
+  type ReadOverviewResponse,
   type RemoveOverviewQuery,
   type AddOverviewResponse,
   type WalkthroughPage,

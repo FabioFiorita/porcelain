@@ -63,7 +63,12 @@ export function StepsSummary({
             <Button size="sm" variant="outline" onClick={open}>
               Read step by step
             </Button>
-            <CopyAgentPrompt files={files} quiet />
+            <CopyAgentPrompt
+              scope={scope}
+              context={context}
+              files={files}
+              quiet
+            />
           </div>
         </section>
       );
