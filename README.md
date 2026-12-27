@@ -25,6 +25,7 @@ Porcelain does not run your coding agent. It sits beside the one you already use
 - **Reading is reviewing.** The button that ends a step marks its files as reviewed. A changed file that no step covers is listed at the end.
 - **Your decisions, in place.** When only you can settle something, the step asks, beside the code it is about. The agent has read your conversations with the builder too, so it can tell you where the work departs from what you asked for.
 - **Pictures where they belong.** Screenshots from the pull request sit on the step they show. The agent never edits code and never makes evidence up: no proof, nothing shown.
+- **A very large change, down to zero.** Your coding agent can add its own page and a list of claims with `porcelain walkthrough add`. Git puts the numbers and the code beside each claim, the read-only agent checks it, and passing a claim marks its files reviewed.
 - **Ask, then publish.** Ask about a step or a line and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent when there is no pull request.
 - **The plain diff, too.** The Changes panel lists every committed and uncommitted file with its diff, and shows which ones you reviewed.
 - **Made for big repositories.** Pin the files you read, hide the ones you never open, and browse History as a commit graph with a timeline for each file, with commit, pull and push in the same place.

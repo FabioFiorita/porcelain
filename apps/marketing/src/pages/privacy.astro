@@ -21,7 +21,7 @@ const answers = [
   {
     question: 'Who writes the walkthrough?',
     answer:
-      'An agent running on your computer, through the Claude Code or Codex CLI you already installed and signed in to. Porcelain starts it read-only, in the worktree, when you press Write walkthrough, when a pull request is ready for review on a project where you turned that on, or when you ask it something on the page. It reads the change, any file in the repository it needs, the pull request’s text, screenshots and check results, the titles of other open pull requests that already contain the change, and your coding conversations, described next. Like any session you run yourself, the CLI sends what it reads to Anthropic or OpenAI under your account and their terms. Porcelain sends it to nobody else, and there is no API key to set up.',
+      'An agent running on your computer, through the Claude Code or Codex CLI you already installed and signed in to. Porcelain starts it read-only, in the worktree, when you press Write walkthrough, when a pull request is ready for review on a project where you turned that on, when you ask it something on the page, when you press Organize the diff, or when your coding agent adds claims for it to check. It reads the change, any file in the repository it needs, the pull request’s text, screenshots and check results, the titles of other open pull requests that already contain the change, and your coding conversations, described next. Like any session you run yourself, the CLI sends what it reads to Anthropic or OpenAI under your account and their terms. Porcelain sends it to nobody else, and there is no API key to set up.',
   },
   {
     question: 'It reads my conversations with my coding agent?',
@@ -36,7 +36,7 @@ const answers = [
   {
     question: 'And the walkthroughs and comments?',
     answer:
-      'Same computer, in Porcelain’s own folder, ~/.porcelain unless you choose another, along with the pull request screenshots each walkthrough places. Removing that local data does not remove anything already sent to your AI provider or posted to GitHub. Publishing a comment to your pull request happens only when you press Post.',
+      'Same computer, in Porcelain’s own folder, ~/.porcelain unless you choose another, along with the pull request screenshots each walkthrough places and any page or claims your coding agent added. Removing that local data does not remove anything already sent to your AI provider or posted to GitHub. Publishing a comment to your pull request happens only when you press Post.',
   },
   {
     question: 'Does it talk to GitHub?',
