@@ -1,3 +1,5 @@
+import { useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { Columns2Icon, CopyIcon, GitMergeIcon } from 'lucide-react';
@@ -76,7 +78,8 @@ export function CommitRow({
       {layout === 'stacked' && headBadge}
     </span>
   );
-  const age = relativeTime(commit.author.timestamp, Date.now());
+  const now = useAtomValue(minuteClock);
+  const age = relativeTime(commit.author.timestamp, now);
   return (
     <ContextMenu
       onOpenChange={(open) => {
@@ -109,13 +112,12 @@ export function CommitRow({
               {subject}
               <span
                 style={{ left: inset }}
-                className="absolute inset-x-2 mt-0.5 flex min-w-0 items-baseline gap-1.5 text-caption leading-4 text-muted-foreground"
+                className="absolute inset-x-2 mt-0.5 flex min-w-0 items-baseline gap-2.5 text-caption leading-4 text-muted-foreground"
               >
                 <code className="shrink-0 font-mono text-2xs text-foreground-2">
                   {shortOid(commit.oid)}
                 </code>
                 <TruncatedText text={commit.author.name} />
-                <span aria-hidden="true">·</span>
                 <span className="shrink-0 tabular-nums">{age}</span>
               </span>
               <span aria-hidden="true" className="mt-0.5 block h-4" />

@@ -308,50 +308,6 @@ it('keeps the refresh response when an overlapping live inventory read finishes 
   ).toEqual(refreshed);
 });
 
-it('falls back from an older server refresh 404 to GET and publishes its inventory', async () => {
-  const initial: ReadInventoryResponse = {
-    environmentId,
-    environment: { name: 'Computer', custom: false },
-    projects: [],
-  };
-  const refreshed: ReadInventoryResponse = {
-    ...initial,
-    projects: [
-      {
-        id: '00000000-0000-4000-8000-000000000001',
-        name: 'Recovered',
-        available: true,
-        worktrees: [],
-      },
-    ],
-  };
-  const requests: string[] = [];
-  let current = initial;
-  const fixture = create((path, init) => {
-    requests.push(`${init?.method ?? 'GET'} ${path}`);
-    if (path === '/api/inventory/refresh')
-      return Promise.resolve(new Response(null, { status: 404 }));
-    return Promise.resolve(Response.json(current));
-  });
-  await seed(fixture, initial);
-  requests.length = 0;
-  current = refreshed;
-  await retry(fixture);
-  expect(requests).toEqual([
-    'POST /api/inventory/refresh',
-    'GET /api/inventory',
-  ]);
-  expect(
-    await Effect.runPromise(
-      AtomRegistry.getResult(
-        fixture.registry,
-        readInventory(fixture.connection),
-        { suspendOnWaiting: true },
-      ),
-    ),
-  ).toEqual(refreshed);
-});
-
 it('does not fall back to GET when refresh fails with a non-404 request error', async ({
   onTestFinished,
 }) => {

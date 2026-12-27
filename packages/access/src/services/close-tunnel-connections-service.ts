@@ -19,7 +19,7 @@ export class CloseTunnelConnectionsService extends Context.Service<
 
       return {
         execute: Effect.fn('CloseTunnelConnectionsService.execute')(
-          function* (): Effect.fn.Return<void, never> {
+          function* () {
             tunnelConnections.retain({
               hostnames: answeredTunnelHosts(
                 yield* remoteAccess.read(),

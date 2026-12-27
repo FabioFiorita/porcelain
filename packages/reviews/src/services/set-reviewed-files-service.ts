@@ -1,6 +1,5 @@
 import { SetReviewedFilesOptions } from '../ports/set-reviewed-files-options.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
-import { ReviewedMarkConflictError } from '../errors/reviewed-mark-conflict-error.ts';
 import {
   type SetReviewedFilesInput,
   type SetReviewedFilesResult,
@@ -8,6 +7,7 @@ import {
 import { ReviewedFileStore } from '../ports/reviewed-file-store.ts';
 import {
   evictedPaths,
+  marksLimit,
   reviewedMarks,
   selectReviewedFiles,
 } from '../rules/reviewed-marks.ts';
@@ -17,7 +17,7 @@ export class SetReviewedFilesService extends Context.Service<
   {
     readonly execute: (
       input: SetReviewedFilesInput,
-    ) => Effect.Effect<SetReviewedFilesResult, ReviewedMarkConflictError>;
+    ) => Effect.Effect<SetReviewedFilesResult>;
   }
 >()('@porcelain/reviews/SetReviewedFilesService') {
   static readonly layer = Layer.effect(
@@ -30,22 +30,17 @@ export class SetReviewedFilesService extends Context.Service<
       return {
         execute: Effect.fn('SetReviewedFilesService.execute')(function* (
           input: SetReviewedFilesInput,
-        ): Effect.fn.Return<SetReviewedFilesResult, ReviewedMarkConflictError> {
+        ) {
           const { worktreeId, scope, branch } = input;
           const key = { worktreeId, scope, branch };
           const { marked, conflicts } = selectReviewedFiles(
             input.files,
             input.changes,
           );
-          if (input.onConflict === 'refuse' && conflicts.length > 0)
-            return yield* Effect.fail(new ReviewedMarkConflictError());
           const evicted = evictedPaths(
             yield* reviewedFilesCapability.list(key),
             marked,
-            scope === 'branch'
-              ? (optionsCapability.marksPerBranch ??
-                  optionsCapability.marksPerWorktree)
-              : optionsCapability.marksPerWorktree,
+            marksLimit(optionsCapability, scope),
             new Set(input.changes.map((change) => change.path)),
           );
           yield* reviewedFilesCapability.remove({ ...key, paths: evicted });

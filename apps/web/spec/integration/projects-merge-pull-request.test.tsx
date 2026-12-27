@@ -24,6 +24,7 @@ test('Merge opens its confirmation on an HTTP LAN address, where crypto.randomUU
     labels: [],
     checks: [],
     timeline: [],
+    olderConversation: false,
     truncated: false,
   });
   await page.getByRole('button', { name: 'Merge', exact: true }).click();

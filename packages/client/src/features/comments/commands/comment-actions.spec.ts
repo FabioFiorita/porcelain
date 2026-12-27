@@ -12,11 +12,14 @@ import {
   commentReviewPost,
   commentReviewPreview,
   commentSaving,
+  continueToReview,
   previewCommentReview,
+  readReviewAhead,
   removeComment,
   saveComment,
 } from './comment-actions.ts';
 import { commentCommands } from './comments.ts';
+import { keptReview, unconfirmedReview } from '../store/review-writing.ts';
 
 const create = clientFixtures();
 const scope = { projectId: 'project', worktreeId: '0'.repeat(32) };
@@ -27,6 +30,7 @@ const request = {
     baseRef: 'main',
     mergeBaseOid: 'b'.repeat(40),
   },
+  verdict: 'comment' as const,
   summary: '',
   bodies: { first: 'Please rename this.' },
 };
@@ -37,7 +41,7 @@ const empty = {
   markdown: '',
 };
 
-it('marks only the comment being deleted as pending, and explains why it stayed', async () => {
+it('hides only the comment being deleted, and brings it back with the reason when it stayed', async () => {
   const answer = Effect.runSync(Deferred.make<Response>());
   const { connection, registry } = create((target, init) =>
     init?.method === 'DELETE' && target.endsWith('/first')
@@ -51,10 +55,11 @@ it('marks only the comment being deleted as pending, and explains why it stayed'
   try {
     registry.set(removeComment(first), undefined);
     await expect
-      .poll(() => registry.get(commentRemoval(first)).pending)
+      .poll(() => registry.get(commentRemoval(first)).gone)
       .toBe(true);
     expect(registry.get(commentRemoval(second))).toEqual({
       pending: false,
+      gone: false,
       failure: undefined,
     });
     Effect.runSync(
@@ -74,6 +79,7 @@ it('marks only the comment being deleted as pending, and explains why it stayed'
       .poll(() => registry.get(commentRemoval(first)))
       .toEqual({
         pending: false,
+        gone: false,
         failure: 'This comment was already deleted.',
       });
     expect(registry.get(commentRemoval(second)).failure).toBeUndefined();
@@ -172,6 +178,7 @@ it('hands over an available preview and explains an unavailable one', async () =
     await expect(readClientAtom(registry, preview)).resolves.toBeUndefined();
     expect(registry.get(commentReviewPreview(selection))).toEqual({
       pending: false,
+      ready: false,
       unavailable:
         'This branch has no open pull request. Push it and open one, or copy the comments for an agent.',
     });
@@ -185,6 +192,8 @@ it('hands over an available preview and explains an unavailable one', async () =
         title: 'Change',
       },
       comparison: request.comparison,
+      readOid: request.comparison.headOid,
+      deciding: 'allowed' as const,
       inline: [],
       general: [],
     };
@@ -198,6 +207,67 @@ it('hands over an available preview and explains an unavailable one', async () =
     );
   } finally {
     stop();
+  }
+});
+
+it('continues with the review read ahead, and reads a fresh one each time the step opens', async () => {
+  const heads = ['a'.repeat(40), 'c'.repeat(40)];
+  const first = Effect.runSync(Deferred.make<Response>());
+  const available = (headOid: string | undefined) =>
+    Response.json({
+      kind: 'available',
+      pullRequest: {
+        ...request.pullRequest,
+        url: 'https://github.com/o/r/pull/7',
+        title: 'Change',
+      },
+      comparison: { ...request.comparison, headOid },
+      readOid: request.comparison.headOid,
+      deciding: 'allowed',
+      inline: [],
+      general: [],
+    });
+  let reads = 0;
+  const { connection, registry } = create(() => {
+    reads += 1;
+    return reads === 1
+      ? Effect.runPromise(Deferred.await(first))
+      : Promise.resolve(available(heads[reads - 1]));
+  });
+  const selection = { connection, scope };
+  const next = continueToReview(selection);
+  const open = () => {
+    const stops = [
+      registry.mount(commentReviewPreview(selection)),
+      registry.mount(readReviewAhead(selection)),
+      registry.mount(next),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  };
+  const close = open();
+  await expect.poll(() => reads).toBe(1);
+  registry.set(next, undefined);
+  expect(registry.get(next).waiting).toBe(true);
+  Effect.runSync(Deferred.succeed(first, available(heads[0])));
+  await expect(readClientAtom(registry, next)).resolves.toMatchObject({
+    comparison: { headOid: heads[0] },
+  });
+  expect(reads).toBe(1);
+  close();
+  await expect
+    .poll(() => registry.getNodes().has(readReviewAhead(selection)))
+    .toBe(false);
+  const closeAgain = open();
+  try {
+    registry.set(next, undefined);
+    await expect(readClientAtom(registry, next)).resolves.toMatchObject({
+      comparison: { headOid: heads[1] },
+    });
+    expect(reads).toBe(2);
+  } finally {
+    closeAgain();
   }
 });
 
@@ -328,7 +398,7 @@ it.each([
     statusCode: 502,
     error: 'Bad Gateway',
     message:
-      'GitHub did not take this review. Check your sign-in and that the pull request is still open, then try again.',
+      'GitHub refused: Validation Failed: line must be part of the diff.',
     showPullRequest: true,
   },
   {
@@ -472,6 +542,102 @@ it('sends the next post over Tailscale after LAN refused one', async () => {
   expect(posts).toEqual([lan, tailscale]);
 });
 
+it('repeats that GitHub may have the review after the dialog was closed, until a post succeeds', async () => {
+  let lost = true;
+  const { connection, registry } = create((_target, init) => {
+    if (init?.method !== 'POST') return Promise.resolve(Response.json(preview));
+    return lost
+      ? Promise.reject(new Error('Reply lost'))
+      : Promise.resolve(Response.json({ url: 'https://x.test', view: empty }));
+  });
+  const preview = {
+    kind: 'available' as const,
+    pullRequest: {
+      ...request.pullRequest,
+      url: 'https://github.com/o/r/pull/7',
+      title: 'Rename',
+    },
+    comparison: request.comparison,
+    readOid: request.comparison.headOid,
+    deciding: 'allowed' as const,
+    inline: [
+      {
+        id: 'first',
+        path: 'a.ts',
+        side: 'RIGHT' as const,
+        line: 1,
+        body: 'Please rename this.',
+      },
+    ],
+    general: [],
+  };
+  const selection = { connection, scope };
+  const post = commentReviewPost(selection);
+  const commands = commentCommands(selection);
+  const kept = keptReview({
+    environmentId: 'environment',
+    worktreeId: scope.worktreeId,
+    pullRequest: request.pullRequest,
+  });
+  const words = {
+    summary: 'Two notes',
+    bodies: { first: { from: 'Please rename this.', text: 'Rename this' } },
+  };
+  registry.set(kept, words);
+  const uncertain = {
+    message:
+      'GitHub may have received this review. Check the pull request before posting again.',
+    showPullRequest: true,
+  };
+  const close = registry.mount(post);
+  registry.set(commands.publish, request);
+  await expect
+    .poll(() => registry.get(post))
+    .toEqual({ pending: false, failure: uncertain });
+  close();
+  const reopened = registry.mount(post);
+  registry.set(commands.preview, undefined);
+  await readClientAtom(registry, commands.preview);
+  expect(registry.get(post)).toEqual({ pending: false, failure: uncertain });
+  expect(registry.get(kept)).toEqual(words);
+  lost = false;
+  registry.set(commands.publish, request);
+  await expect
+    .poll(() => registry.get(post))
+    .toEqual({ pending: false, failure: undefined });
+  await expect
+    .poll(() => registry.get(kept))
+    .toEqual({ summary: '', bodies: {} });
+  reopened();
+});
+
+it('says when Porcelain did not answer in time, and remembers a post that may have landed', async () => {
+  const silent: Transport = () => Effect.runPromise(Effect.never);
+  const { connection, registry } = create(silent, undefined, 5);
+  const selection = { connection, scope };
+  const preview = commentReviewPreview(selection);
+  const post = commentReviewPost(selection);
+  const stops = [registry.mount(preview), registry.mount(post)];
+  registry.set(commentCommands(selection).preview, undefined);
+  await expect
+    .poll(() => registry.get(preview))
+    .toEqual({
+      pending: false,
+      ready: false,
+      unavailable: 'Porcelain did not answer in time. Try again.',
+    });
+  registry.set(commentCommands(selection).publish, request);
+  await expect
+    .poll(() => registry.get(post).failure)
+    .toMatchObject({ showPullRequest: true });
+  const unconfirmed = unconfirmedReview({
+    environmentId: 'environment',
+    worktreeId: scope.worktreeId,
+  });
+  expect(registry.get(unconfirmed)).toEqual(['first']);
+  for (const stop of stops) stop();
+});
+
 const nothingSent = {
   message:
     'Porcelain did not send this review to GitHub because none of this computer’s saved connections could be reached and authorized. Try again.',
@@ -515,9 +681,18 @@ it('tells the developer GitHub may have the review when a saved connection drops
   expect(posts).toEqual([lan]);
 });
 
-it('forgets a failed post once the review step closes, while the dialog that sends it stays open', async () => {
+it('forgets a refused post once the review step closes, while the dialog that sends it stays open', async () => {
   const { connection, registry } = create(() =>
-    Promise.resolve(new Response('Internal Server Error', { status: 500 })),
+    Promise.resolve(
+      Response.json(
+        {
+          statusCode: 413,
+          error: 'Payload Too Large',
+          message: 'Request body is too large',
+        },
+        { status: 413 },
+      ),
+    ),
   );
   const selection = { connection, scope };
   const publish = commentCommands(selection).publish;

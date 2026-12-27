@@ -1,10 +1,10 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { ReadEnvironmentService } from '@porcelain/access/services';
 import {
   CheckDiffSelectionService,
   ConfirmDiffObservationService,
   ReadChangeDiffsService,
   ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
 } from '@porcelain/changes/services';
 import {
   RepositoryUnavailableError,
@@ -75,8 +75,8 @@ function readWhileGitFails(rewrite: boolean) {
     access,
     CheckDiffSelectionService.layer,
     ConfirmDiffObservationService.layer,
-    Layer.succeed(ReadWorktreeStatusService, {
-      execute: () =>
+    Layer.succeed(ChangeStatusReader, {
+      readStatus: () =>
         Effect.succeed({
           statusToken: 'status',
           headOid: undefined,
@@ -86,6 +86,8 @@ function readWhileGitFails(rewrite: boolean) {
           changes: [comparison],
           omittedChanges: 0,
         }),
+      readBranchName: () => Effect.die('not read'),
+      readBranchDetails: () => Effect.die('not read'),
     }),
     Layer.succeed(ReadChangeFingerprintsService, {
       execute: () =>

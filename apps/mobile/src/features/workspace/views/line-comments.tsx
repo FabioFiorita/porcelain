@@ -2,6 +2,7 @@ import { useAtom } from '@effect/atom-react';
 import { useRouter } from 'expo-router';
 import {
   anchorPath,
+  commentIdAt,
   commentsAt,
   type CommentAnchor,
 } from '@porcelain/client/comments/rules';
@@ -9,6 +10,7 @@ import {
   editCommentParams,
   newCommentParams,
   useComments,
+  useUnfinishedComments,
 } from '../../comments/index';
 import type { ReviewRange } from '../../../components/ui/code-range';
 import { FloatingBar } from '../../../components/ui/floating-bar';
@@ -19,14 +21,18 @@ import type { TopBarAction } from '../../../components/ui/top-bar-items';
 import type { RenderLine } from '../../../shared/rules/render-model';
 import type { Workspace } from '../../projects/index';
 import {
+  attachedDrafts,
   lineCommentAnchor,
   noteComment,
   selectionLabel,
   withDraftNotes,
+  withUnfinished,
 } from '../rules/line-comments';
 import { lineSelection } from '../store';
 
-type CommentTarget = { anchor: CommentAnchor } | { commentId: string };
+type CommentTarget =
+  | { anchor: CommentAnchor; id?: string }
+  | { commentId: string };
 
 function useOpenComment(workspace: Workspace) {
   const router = useRouter();
@@ -35,7 +41,7 @@ function useOpenComment(workspace: Workspace) {
       pathname: '/comment',
       params:
         'anchor' in target
-          ? newCommentParams(workspace.key, target.anchor)
+          ? newCommentParams(workspace.key, target.anchor, target.id)
           : editCommentParams(workspace.key, target.commentId),
     });
 }
@@ -57,17 +63,26 @@ export function useLineComments({
   path,
   section = path,
   lines,
+  attachedOnly = false,
 }: {
   workspace: Workspace;
   page: string;
   path: string;
   section?: string | undefined;
   lines: readonly RenderLine[];
+  attachedOnly?: boolean;
 }): LineComments {
   const view = useDraftComments(workspace);
   const open = useOpenComment(workspace);
   const [selected, setSelected] = useAtom(lineSelection(page));
-  const drafts = commentsAt(view, (anchor) => anchorPath(anchor) === path);
+  const unfinished = useUnfinishedComments(workspace).filter(
+    ({ anchor }) => anchorPath(anchor) === path,
+  );
+  const onFile = withUnfinished(
+    commentsAt(view, (anchor) => anchorPath(anchor) === path),
+    unfinished,
+  );
+  const drafts = attachedOnly ? attachedDrafts(lines, onFile) : onFile;
   return {
     selection: selected?.section === section ? selected.range : undefined,
     onSelect: (range) =>
@@ -78,8 +93,10 @@ export function useLineComments({
       }),
     decorate: (shown) => withDraftNotes(shown, drafts),
     onExpand: (id) => {
-      const commentId = noteComment(id);
-      if (commentId) open({ commentId });
+      const noted = noteComment(id);
+      if (!noted) return;
+      const kept = unfinished.find((comment) => comment.id === noted);
+      open(kept ? { anchor: kept.anchor, id: kept.id } : { commentId: noted });
     },
   };
 }
@@ -107,6 +124,7 @@ export function LineSelectionBar({
 }) {
   const open = useOpenComment(workspace);
   const [selected, setSelected] = useAtom(lineSelection(page));
+  const unfinished = useUnfinishedComments(workspace);
   if (!selected) return null;
   const { comment } = selected;
   return (
@@ -133,7 +151,10 @@ export function LineSelectionBar({
           accessibilityLabel={`Comment on ${selectionLabel(selected.range).toLowerCase()}`}
           onPress={() => {
             setSelected(undefined);
-            open({ anchor: comment.anchor });
+            open({
+              anchor: comment.anchor,
+              id: commentIdAt(comment.anchor, unfinished),
+            });
           }}
         />
       ) : null}

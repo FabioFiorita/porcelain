@@ -21,7 +21,6 @@ import {
   ReadBranchChangesService,
   ReadChangeDiffsService,
   ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
 } from '@porcelain/changes/services';
 import {
   WorktreeCatalogStore,
@@ -33,7 +32,6 @@ import {
   CheckWorktreeService,
   ConfirmWorktreeService,
   ListKnownWorktreesService,
-  ListRegisteredProjectsService,
 } from '@porcelain/projects/services';
 import { InvalidateReviewedMarksService } from '@porcelain/reviews/services';
 import { gitBranchRangeReaderLayer } from '../adapters/changes/git-branch-range-reader.ts';
@@ -43,7 +41,6 @@ import { gitWorktreeSideReaderLayer } from '../adapters/changes/git-worktree-sid
 import { inspectionCheckouts } from '../adapters/changes/inspection-checkouts.ts';
 import { ReadTextFileService } from '@porcelain/files/services';
 import { filesystemFileReaderLayer } from '../adapters/files/filesystem-file-reader.ts';
-import { gitHeadTextReaderLayer } from '../adapters/files/git-head-text-reader.ts';
 import { gitWorktreeAccessReaderLayer } from '../adapters/projects/git-worktree-access-reader.ts';
 import { ListedWorktreeAccessReader } from '@porcelain/projects/ports';
 import { type ServerSettings } from '../config/server-settings.ts';
@@ -76,7 +73,6 @@ export function composeShared(dependencies: SharedDependencies) {
     const openInspection = inspectionCheckouts(worktreeAccess, limits.git);
     const ports = Layer.mergeAll(
       filesystemFileReaderLayer(worktreeAccess),
-      gitHeadTextReaderLayer(openInspection),
       Layer.succeed(ReadTextFileOptions, limits.files.readTextFile),
       gitChangeStatusReaderLayer(openInspection),
       gitWorktreeSideReaderLayer(openInspection, limits.changes.worktreeReads),
@@ -112,14 +108,12 @@ export function composeShared(dependencies: SharedDependencies) {
       .pipe(Layer.provideMerge(ports));
     const services = Layer.mergeAll(
       ReadTextFileService.layer,
-      ReadWorktreeStatusService.layer,
       ReadChangeFingerprintsService.layer,
       ReadChangeDiffsService.layer,
       CheckWorktreeService.layer,
       ConfirmWorktreeService.layer,
       CheckRefreshedWorktreeService.layer,
       ReadBranchChangesService.layer,
-      ListRegisteredProjectsService.layer,
       ListKnownWorktreesService.layer,
       InvalidateReviewedMarksService.layer,
     ).pipe(Layer.provideMerge(native));
@@ -139,12 +133,10 @@ export function composeShared(dependencies: SharedDependencies) {
         readEnvironmentLabel: yield* ReadEnvironmentLabelService,
         hostNames: yield* HostNameReader,
         readTextFileService: yield* ReadTextFileService,
-        readWorktreeStatus: yield* ReadWorktreeStatusService,
         readChangeFingerprints: yield* ReadChangeFingerprintsService,
         branchRangeReader: yield* BranchRangeReader,
         readBranchChanges: yield* ReadBranchChangesService,
         readChangeDiffs: yield* ReadChangeDiffsService,
-        listRegisteredProjects: yield* ListRegisteredProjectsService,
         listKnownWorktrees: yield* ListKnownWorktreesService,
         invalidateReviewedMarks: yield* InvalidateReviewedMarksService,
       };

@@ -25,7 +25,7 @@ export class CollectAbsentWorktreesService extends Context.Service<
       return {
         execute: Effect.fn('CollectAbsentWorktreesService.execute')(function* (
           input: WorktreeKeys,
-        ): Effect.fn.Return<CollectAbsentWorktreesResult, never> {
+        ) {
           const named = new Set(input.worktreeIds);
           const collected = expired(
             (yield* worktreePresenceCapability.list()).filter((row) =>

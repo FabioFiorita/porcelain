@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Option, Path, type Clock } from 'effect';
+import { Effect, FileSystem, Option, Path } from 'effect';
 import type { Limits } from '../config/limits.ts';
 import { acquireDirectoryLock } from './directory-lock.ts';
 import { DataDirectoryInsecureError } from './errors/data-directory-insecure-error.ts';
@@ -37,21 +37,13 @@ export const prepareDataDirectory = Effect.fn('prepareDataDirectory')(
 );
 
 export const acquireDataDirectoryLock = Effect.fn('acquireDataDirectoryLock')(
-  function* (
-    directory: string,
-    limits: Limits['locks'],
-    clock: Clock.Clock,
-    held: () => Error,
-  ) {
+  function* (directory: string, limits: Limits['locks'], held: () => Error) {
     const path = yield* Path.Path;
     return yield* acquireDirectoryLock({
       path: path.join(directory, 'server.lock'),
       waitMs: limits.startupWaitMs,
       pollMs: limits.pollMs,
-      staleTakeovers: limits.staleTakeovers,
-      clock,
       held,
-      inheritWitness: true,
     });
   },
 );

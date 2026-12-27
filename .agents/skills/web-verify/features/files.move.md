@@ -24,24 +24,11 @@ printf 'Notes that clash\n' > "$REPO/clash.md"
 
 For the move, press on the source row, moves onto the target row and releases there, as a mouse would.
 
-1. Navigate to `/`
-   Expect: title "Review — repository".
-2. Click button `Side panel`
-   Expect: dialog "Worktree review".
-3. Click tab `Files`
-   Expect: the tree in region "All files" with treeitems "archive" (a collapsed folder), "clash.md", "move-me.md" and "README.md".
-4. Drag treeitem named `move-me.md` onto treeitem named `archive`
-   Expect: treeitem "move-me.md" is gone from the root, dialog "Worktree review" stays open, and no text "This change is no longer present." appears.
-   Disk: `ls "$REPO/archive"` prints `clash.md` and `move-me.md`; `test -e "$REPO/move-me.md" || echo moved` prints `moved`.
-5. Drag treeitem named `clash.md` onto treeitem named `archive`
-   Expect: alert "An entry already exists at that path" under the tree, and treeitem "clash.md" still at the root.
-   Disk: `cat "$REPO/clash.md"` prints `Notes that clash`, and `cat "$REPO/archive/clash.md"` prints `Already in the folder`.
+`files-move.test.tsx` moves `move-me.md` into the folder, refuses `clash.md`, and moves two open files whose tabs follow, reading the server for the first two.
 
 ### Observable proof
 
 Disk shows moved file only in archive; refused clash preserves both texts. File POSTs answer 200 and 409 respectively.
-
-Automated coverage: `files-move.test.tsx`.
 
 ## Gotchas
 

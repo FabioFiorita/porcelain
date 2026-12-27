@@ -60,9 +60,9 @@ export const ANDROID_EMULATOR_HOST = '10.0.2.2';
 const LOOPBACK_IPV4 = /^127(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}$/;
 const LOOPBACK_MAPPED_IPV6 = /^::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}$/;
 
-function reachesOwnAddress(
+export function reachesOwnAddress(
   address: string,
-  ownAliases: readonly string[],
+  ownAliases: readonly string[] = [],
 ): boolean {
   const hostname = new URL(address).hostname
     .replace(/^\[|\]$/g, '')

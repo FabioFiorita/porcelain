@@ -8,8 +8,14 @@ export { ComputerScreen } from './views/computer-screen';
 export {
   ComputerConnectionNotice,
   ReadingConnection,
+  ReadingFailure,
 } from './views/reading-connection';
 export { useWriteAllowed, useWritesBlocked } from './queries/environments';
+export {
+  lookOnReturn,
+  restartingApp,
+  useAppUpdateReady,
+} from './commands/app-update';
 export { useReadEnvironments } from './commands/pairing';
 export { useEnvironments, useEnvironmentStorageStatus } from './store';
 

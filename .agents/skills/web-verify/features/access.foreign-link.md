@@ -10,18 +10,13 @@ A pairing link whose installation id is not this server's is refused after the w
 
 Preconditions: [surface baseline](README.md).
 
-1. Navigate to `/pair#c=not-for-this-server&e=00000000-0000-4000-8000-000000000000`
-   Expect: heading "This browser is not paired" and an inline alert in the pairing route reading "This link was made for a different Porcelain installation."; URL `/pair` with no `#c=` fragment (the loader strips it before checking).
-2. Inspect HTTP traffic
-   Expect: `GET /api/health` answered 200 and NO `POST /api/pair` after it. `$C server devices` lists only "Development setup" and the "Verification browser" you paired with the card’s link.
-3. Navigate to `/`
-   Expect: the workspace again (region "Review content", title "Review — repository"): the refused link did not touch this browser's existing session.
+`access-foreign-link.e2e.ts` opens a link made for another installation and checks the refusal and that no device was paired. By hand, open `/pair#c=not-for-this-server&e=00000000-0000-4000-8000-000000000000`.
+
+Not in the test: in a browser that was already paired, `/` still opens the workspace after the refusal.
 
 ### Observable proof
 
 Record health plus refusal with zero pairing POSTs and no new `$C server devices` entry.
-
-Automated coverage: `access-foreign-link.e2e.ts`.
 
 ## Gotchas
 

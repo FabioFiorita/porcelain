@@ -6,6 +6,7 @@ import type {
   StoredDraftComment,
 } from '../models/draft-comment.ts';
 import { DraftCommentStore } from '../ports/draft-comment-store.ts';
+import { anchorInFile } from '../rules/draft-comments.ts';
 
 export class SaveDraftCommentService extends Context.Service<
   SaveDraftCommentService,
@@ -15,6 +16,7 @@ export class SaveDraftCommentService extends Context.Service<
         readonly headOid: string;
         readonly anchor: DraftCommentAnchor;
         readonly text: string;
+        readonly fileText: string | undefined;
       },
     ) => Effect.Effect<StoredDraftComment>;
   }
@@ -36,7 +38,7 @@ export class SaveDraftCommentService extends Context.Service<
               worktreeId: input.worktreeId,
               branch: input.branch,
               headOid: input.headOid,
-              anchor: input.anchor,
+              anchor: anchorInFile(input.anchor, input.fileText),
               text: input.text,
               createdAt: now,
               updatedAt: now,

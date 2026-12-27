@@ -4,7 +4,7 @@ import {
   saveReviewGitSettingsResponseSchema,
 } from '@porcelain/contracts/access';
 import { expect } from 'vite-plus/test';
-import { apiError, invalidRequest, unauthenticated } from '../kit/answers.ts';
+import { apiError, invalidRequest, revokedDevice } from '../kit/answers.ts';
 import { inventoryNotice, watching } from '../kit/reads.ts';
 import { pairDevice, read } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
@@ -12,24 +12,18 @@ import type { HttpRequest, Session } from '../kit/session.ts';
 
 const SETTINGS_PATH = '/api/review-git-settings';
 const APP = 'http://app.example';
-const imported = {
+const defaults = {
   pullStrategy: 'merge',
-  collapseSpecs: false,
+  collapseSpecs: true,
   archiveDeleteWorktree: true,
   archiveDeleteLocalBranch: true,
-  archiveDeleteRemoteBranch: true,
+  archiveDeleteRemoteBranch: false,
 };
 const trustRequired = apiError(
   403,
   'Forbidden',
   'An owner must trust this device on the computer that runs Porcelain before it can change Changes & Git settings',
 );
-const notConfigured = apiError(
-  409,
-  'Conflict',
-  'Choose Changes & Git settings for this computer before changing one of them',
-);
-
 const current: HttpRequest = { method: 'GET', path: SETTINGS_PATH };
 function save(
   body: unknown,
@@ -53,23 +47,16 @@ async function trustedDevice(session: Session, label: string) {
   return device;
 }
 
-test('a computer starts unconfigured, refuses a single change, and the first import configures it for live viewers', async ({
+test('a computer starts with the defaults, and the first change reaches live viewers', async ({
   session,
 }) => {
   const before = await session.send(current);
-  const early = await session.send(
-    save({ kind: 'change', change: { collapseSpecs: true } }),
-  );
   const connection = await watching(session);
 
-  const response = await session.send(
-    save({ kind: 'initialize', settings: imported }),
-  );
+  const response = await session.send(save({ collapseSpecs: false }));
 
   expect(before.status).toBe(200);
-  expect(before.body).toStrictEqual({ kind: 'unconfigured' });
-  expect(early.status).toBe(409);
-  expect(early.body).toStrictEqual(notConfigured);
+  expect(before.body).toStrictEqual({ revision: 0, settings: defaults });
   expect(response.status).toBe(200);
   expect(response.body).toEqual(
     expect.schemaMatching(
@@ -79,9 +66,8 @@ test('a computer starts unconfigured, refuses a single change, and the first imp
     ),
   );
   expect(response.body).toStrictEqual({
-    kind: 'configured',
     revision: 1,
-    settings: imported,
+    settings: { ...defaults, collapseSpecs: false },
   });
   expect(await read(session, current)).toStrictEqual(response.body);
   expect(await connection.next(inventoryNotice)).toStrictEqual({
@@ -89,41 +75,17 @@ test('a computer starts unconfigured, refuses a single change, and the first imp
   });
 });
 
-test('a later import keeps the settings the computer already has', async ({
-  session,
-}) => {
-  const configured = await read(
-    session,
-    save({ kind: 'initialize', settings: imported }),
-  );
-
-  const later = await session.send(
-    save({
-      kind: 'initialize',
-      settings: { ...imported, pullStrategy: 'rebase', collapseSpecs: true },
-    }),
-  );
-
-  expect(later.status).toBe(200);
-  expect(later.body).toStrictEqual(configured);
-  expect(await read(session, current)).toStrictEqual(configured);
-});
-
 test('two devices changing different settings both keep their change', async ({
   session,
 }) => {
   const phone = await trustedDevice(session, 'Phone');
-  await read(session, save({ kind: 'initialize', settings: imported }));
-  const base = await read(session, save({ kind: 'change', change: imported }));
+  const starting = Schema.decodeUnknownSync(
+    readReviewGitSettingsResponseSchema,
+  )(await read(session, current));
 
-  const fromHere = await session.send(
-    save({ kind: 'change', change: { pullStrategy: 'rebase' } }),
-  );
+  const fromHere = await session.send(save({ pullStrategy: 'rebase' }));
   const fromAway = await session.send(
-    save(
-      { kind: 'change', change: { archiveDeleteRemoteBranch: false } },
-      fromPhone(phone.credential),
-    ),
+    save({ archiveDeleteRemoteBranch: true }, fromPhone(phone.credential)),
   );
   const seenByPhone = await session.send({
     ...current,
@@ -134,12 +96,11 @@ test('two devices changing different settings both keep their change', async ({
     200, 200, 200,
   ]);
   const merged = {
-    kind: 'configured',
-    revision: Number(base.revision) + 2,
+    revision: starting.revision + 2,
     settings: {
-      ...imported,
+      ...starting.settings,
       pullStrategy: 'rebase',
-      archiveDeleteRemoteBranch: false,
+      archiveDeleteRemoteBranch: true,
     },
   };
   expect(fromAway.body).toStrictEqual(merged);
@@ -157,35 +118,29 @@ test('an untrusted device reads the settings but cannot change them, from anothe
   session,
 }) => {
   const phone = await pairDevice(session, 'Untrusted phone');
-  const configured = await read(
-    session,
-    save({ kind: 'initialize', settings: imported }),
-  );
+  const starting = await read(session, current);
 
   const reading = await session.send({
     ...current,
     ...fromPhone(phone.credential),
   });
   const changing = await session.send(
-    save(
-      { kind: 'change', change: { collapseSpecs: true } },
-      fromPhone(phone.credential),
-    ),
+    save({ archiveDeleteRemoteBranch: true }, fromPhone(phone.credential)),
   );
   const relayed = await session.send(
     save(
-      { kind: 'change', change: { collapseSpecs: true } },
+      { archiveDeleteRemoteBranch: true },
       { headers: { 'x-forwarded-for': '203.0.113.9' } },
     ),
   );
 
   expect(reading.status).toBe(200);
-  expect(reading.body).toStrictEqual(configured);
+  expect(reading.body).toStrictEqual(starting);
   expect(changing.status).toBe(403);
   expect(changing.body).toStrictEqual(trustRequired);
   expect(relayed.status).toBe(403);
   expect(relayed.body).toStrictEqual(trustRequired);
-  expect(await read(session, current)).toStrictEqual(configured);
+  expect(await read(session, current)).toStrictEqual(starting);
 });
 
 test('a revoked device can neither read nor change the settings', async ({
@@ -205,45 +160,25 @@ test('a revoked device can neither read nor change the settings', async ({
     ...fromPhone(phone.credential),
   });
   const changing = await session.send(
-    save(
-      { kind: 'initialize', settings: imported },
-      fromPhone(phone.credential),
-    ),
+    save({ archiveDeleteRemoteBranch: true }, fromPhone(phone.credential)),
   );
 
   expect([reading.status, changing.status]).toStrictEqual([401, 401]);
-  expect(changing.body).toStrictEqual(unauthenticated);
+  expect(changing.body).toStrictEqual(revokedDevice);
   expect(await read(session, current)).toStrictEqual(before);
 });
 
 test.for([
-  { name: 'an empty change', body: { kind: 'change', change: {} } },
-  {
-    name: 'an unknown setting',
-    body: { kind: 'change', change: { theme: 'dark' } },
-  },
-  {
-    name: 'an unknown pull strategy',
-    body: { kind: 'change', change: { pullStrategy: 'squash' } },
-  },
+  { name: 'an empty change', body: {} },
+  { name: 'an unknown setting', body: { theme: 'dark' } },
+  { name: 'an unknown pull strategy', body: { pullStrategy: 'squash' } },
   {
     name: 'a setting that is not a boolean',
-    body: { kind: 'change', change: { collapseSpecs: 'yes' } },
+    body: { archiveDeleteWorktree: 'yes' },
   },
   {
-    name: 'an import missing a setting',
-    body: {
-      kind: 'initialize',
-      settings: { ...imported, archiveDeleteWorktree: undefined },
-    },
-  },
-  {
-    name: 'an unknown kind',
-    body: { kind: 'replace', settings: imported },
-  },
-  {
-    name: 'an extra field',
-    body: { kind: 'initialize', settings: imported, expectedRevision: 0 },
+    name: 'a known setting beside an unknown one',
+    body: { collapseSpecs: false, theme: 'dark' },
   },
 ])('$name is refused and saves nothing', async ({ body }, { session }) => {
   const before = await read(session, current);

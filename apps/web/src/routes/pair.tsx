@@ -1,4 +1,5 @@
 import {
+  accessEnding,
   pairingDestination,
   clearPairingDestination,
 } from '@/features/access/index';
@@ -27,7 +28,7 @@ export const Route = createFileRoute('/pair')({
     if (!fragment) {
       if (await restoreSession(context.registry))
         redirect({ href: destination, replace: true, throw: true });
-      return undefined;
+      return { ended: await accessEnding() };
     }
     window.history.replaceState(
       window.history.state,
@@ -66,6 +67,7 @@ function PairRoute() {
       <NotPaired
         pending={pending}
         reason={pending ? undefined : data?.reason}
+        ended={pending ? undefined : data?.ended}
       />
     </DisconnectedPage>
   );

@@ -1,6 +1,7 @@
 import { PendingSpinner } from '@/shared/views/state-notice';
 import { AsyncResult } from 'effect/reactivity';
 import { Option } from 'effect';
+import { FolderGitIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -20,30 +21,41 @@ import {
 } from '@porcelain/client/files/rules';
 import { useWorktreePaths } from '../queries/paths';
 import { useDirectories } from '../queries/directory';
-import { quickOpenDialog, quickOpenOperations } from '../overlays';
 import { useQuickOpenActions } from '../commands/quick-open';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { type Connection } from '@/shared/workspace/connection';
-import { useFilePreferencesRead } from '@/features/projects/index';
+import {
+  useFilePreferencesRead,
+  useWorktreeChoices,
+} from '@/features/projects/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { useFileNavigationState } from '../store';
+import { useFileNavigationState, useSearchDialog } from '../store';
+
+type WorktreeChoices = readonly (Omit<
+  ReturnType<typeof useWorktreeChoices>[number],
+  'open'
+> & { open: () => void })[];
+
+const FILES_BEFORE_WORKTREES = 5;
 
 type Props = {
   scope: FilesScope;
   connection: Connection;
   openFiles: readonly string[];
-  onOpen: (path: string) => void;
+  onOpen: (path: string, line?: number) => void;
   bindPopup: (element: HTMLElement | null) => void;
 };
 
 export function FilesQuickOpen(props: Props) {
-  useHotkey(SHORTCUTS.findFile, () => quickOpenOperations.toggle());
+  const { open, onOpenChange, toggle } = useSearchDialog('files');
+  useHotkey(SHORTCUTS.findFile, toggle);
   return (
     <CommandDialog
-      controller={quickOpenDialog}
+      open={open}
+      onOpenChange={onOpenChange}
       title="Find a file"
-      description="Find a file by name, or enter a relative path to open it."
+      description="Find a file by name or relative path, or another worktree by its branch, title or project."
     >
       <QuickOpen {...props} />
     </CommandDialog>
@@ -51,10 +63,8 @@ export function FilesQuickOpen(props: Props) {
 }
 
 function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
-  const { query, setQuery, select } = useQuickOpenActions(
-    onOpen,
-    quickOpenOperations,
-  );
+  const { close } = useSearchDialog('files');
+  const { query, setQuery, select, leave } = useQuickOpenActions(onOpen, close);
   const preferences = useFilePreferencesRead(connection, scope.projectId);
   const visibility = Option.getOrUndefined(
     AsyncResult.value(preferences.result),
@@ -68,17 +78,26 @@ function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
     `${connection.environmentId}:${scope.projectId}:${scope.worktreeId}`,
   );
   const showHidden = navigation.state.showHidden;
+  const worktrees = useWorktreeChoices(query, scope.worktreeId).map(
+    (choice) => ({
+      ...choice,
+      open: () => {
+        leave();
+        choice.open();
+      },
+    }),
+  );
   return (
     <Command
       ref={bindPopup}
       filter={false}
       query={query}
       onQueryChange={setQuery}
-      onEscape={() => quickOpenOperations.close()}
+      onEscape={close}
     >
       <CommandInput
         aria-label="Find a file by name"
-        placeholder="Find a file by name"
+        placeholder="Find a file or worktree"
         onFocus={(event) => event.currentTarget.select()}
       />
       {visibility === undefined && (
@@ -106,6 +125,7 @@ function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
         <QuickOpenSuggestions
           scope={scope}
           connection={connection}
+          worktrees={worktrees}
           openFiles={visibleFileTreePaths(openFiles, hidden, showHidden)}
           preferences={visibility.preferences.filter(
             (preference) =>
@@ -118,6 +138,7 @@ function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
         <QuickOpenSearch
           scope={scope}
           connection={connection}
+          worktrees={worktrees}
           query={query}
           hidden={hidden}
           showHidden={showHidden}
@@ -131,12 +152,14 @@ function QuickOpen({ scope, connection, openFiles, onOpen, bindPopup }: Props) {
 function QuickOpenSuggestions({
   scope,
   connection,
+  worktrees,
   openFiles,
   preferences,
   onSelect,
 }: {
   scope: FilesScope;
   connection: Connection;
+  worktrees: WorktreeChoices;
   openFiles: readonly string[];
   preferences: Parameters<typeof pinnedParentDirectories>[0];
   onSelect: (path: string) => void;
@@ -155,11 +178,12 @@ function QuickOpenSuggestions({
   return (
     <>
       <CommandList>
+        <QuickOpenWorktrees worktrees={worktrees} />
         {suggestions.map((path) => (
           <QuickOpenItem key={path} path={path} onSelect={onSelect} />
         ))}
       </CommandList>
-      {suggestions.length === 0 && (
+      {suggestions.length === 0 && worktrees.length === 0 && (
         <div className="p-3 text-xs text-muted-foreground">
           Type a file name or relative path.
         </div>
@@ -186,6 +210,7 @@ function QuickOpenSuggestions({
 function QuickOpenSearch({
   scope,
   connection,
+  worktrees,
   query,
   hidden,
   showHidden,
@@ -193,6 +218,7 @@ function QuickOpenSearch({
 }: {
   scope: FilesScope;
   connection: Connection;
+  worktrees: WorktreeChoices;
   query: string;
   hidden: ReadonlySet<string>;
   showHidden: boolean;
@@ -237,6 +263,7 @@ function QuickOpenSearch({
       {!AsyncResult.isInitial(names.result) &&
         !AsyncResult.isFailure(names.result) &&
         matches.length === 0 &&
+        worktrees.length === 0 &&
         directPath === null && (
           <div className="p-3 text-xs text-muted-foreground">
             No file matches that name.
@@ -248,12 +275,41 @@ function QuickOpenSearch({
             Open path {directPath}
           </CommandItem>
         )}
-        {matches.map((path) => (
+        {matches.slice(0, FILES_BEFORE_WORKTREES).map((path) => (
+          <QuickOpenItem key={path} path={path} onSelect={onSelect} />
+        ))}
+        {!AsyncResult.isInitial(names.result) && (
+          <QuickOpenWorktrees worktrees={worktrees} />
+        )}
+        {matches.slice(FILES_BEFORE_WORKTREES).map((path) => (
           <QuickOpenItem key={path} path={path} onSelect={onSelect} />
         ))}
       </CommandList>
     </>
   );
+}
+
+function QuickOpenWorktrees({ worktrees }: { worktrees: WorktreeChoices }) {
+  return worktrees.map(({ key, title, place, open }) => (
+    <TruncatedText
+      key={key}
+      text={`${title} · ${place}`}
+      className="min-w-0"
+      renderTrigger={(label, clip) => (
+        <CommandItem
+          value={key}
+          aria-label={`Worktree ${title}, ${place}`}
+          onSelect={open}
+        >
+          <FolderGitIcon className="text-muted-foreground" />
+          {label}
+          {clip(place, 'shrink-[100] text-muted-foreground')}
+        </CommandItem>
+      )}
+    >
+      {title}
+    </TruncatedText>
+  ));
 }
 
 function QuickOpenItem({

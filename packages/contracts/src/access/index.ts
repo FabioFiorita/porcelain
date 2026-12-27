@@ -36,7 +36,6 @@ export {
   revokeAccessResponseSchema,
   setDeviceTrustResponseSchema,
   setWaysInPermissionResponseSchema,
-  type ClearBrowserSessionResponse,
   type IssuePairingRequest,
   type IssuePairingInput,
   type IssuePairingResponse,
@@ -54,6 +53,11 @@ export {
   type SetWaysInPermissionInput,
   type SetWaysInPermissionResponse,
 } from './pairing.ts';
+export {
+  type SetNotificationsInput,
+  type SetNotificationsResponse,
+  WALKTHROUGHS_CHANNEL,
+} from './notifications.ts';
 export {
   type Principal,
   type ReadSessionRequest,
@@ -78,7 +82,6 @@ export {
   type SetRemoteAccessResponse,
 } from './remote-access.ts';
 export {
-  reviewGitSettingsSchema,
   readReviewGitSettingsResponseSchema,
   saveReviewGitSettingsResponseSchema,
   type ReadReviewGitSettingsResponse,

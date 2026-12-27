@@ -19,13 +19,12 @@ const conversations = (decisions: readonly object[]) =>
 
 const kept = {
   step: 1,
-  call: 0,
   option: 'Keep it local',
   decidedBy: { kind: 'owner' },
   decidedAt: '2026-11-25T10:00:00.000Z',
 };
 
-it('records a decision on its call and explains a refusal on that call only', async () => {
+it('records a decision on its step and explains a refusal on that step only', async () => {
   let decisions: readonly object[] = [];
   const refused = Promise.withResolvers<Response>();
   let refuse = false;
@@ -33,13 +32,13 @@ it('records a decision on its call and explains a refusal on that call only', as
     const path = new URL(target, 'http://porcelain.test').pathname;
     if (init?.method === 'PUT') {
       if (refuse) return refused.promise;
-      if (path === `${route}/calls/1/0/decision`) decisions = [kept];
+      if (path === `${route}/steps/1/decision`) decisions = [kept];
       return conversations(decisions);
     }
     return conversations(decisions);
   });
-  const first = { connection, scope, runId: 'run', step: 1, call: 0 };
-  const second = { ...first, call: 1 };
+  const first = { connection, scope, runId: 'run', step: 1 };
+  const second = { ...first, step: 2 };
   const stopFirst = registry.mount(walkthroughCallDecision(first));
   const stopSecond = registry.mount(walkthroughCallDecision(second));
   try {
@@ -93,7 +92,7 @@ it('says the decisions could not be read and keeps the call undecidable', async 
   const { connection, registry } = create(() =>
     Promise.resolve(new Response('', { status: 500 })),
   );
-  const target = { connection, scope, runId: 'run', step: 1, call: 0 };
+  const target = { connection, scope, runId: 'run', step: 1 };
   const stop = registry.mount(walkthroughCallDecision(target));
   try {
     await expect

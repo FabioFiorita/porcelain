@@ -8,6 +8,7 @@ import { Screen } from '../../../components/ui/screen';
 import { Text } from '../../../components/ui/text';
 import { useConnectedEnvironment } from '../queries/environments';
 import { useEnvironments } from '../store';
+import { ComputerDevices } from './computer-devices';
 import { ComputerIdentity } from './computer-identity';
 import { ComputerWaysIn } from './computer-ways-in';
 
@@ -37,15 +38,7 @@ export function ComputerScreen({
           <ComputerIdentity connection={connection} environment={environment} />
         ) : null}
         <ComputerWaysIn environmentId={remote.environmentId} />
-        <Box>
-          <GroupHeader variant="section" label="Devices" />
-          <Card>
-            <Item
-              title="Paired devices"
-              description="Manage devices from Computers on a computer with sharing access."
-            />
-          </Card>
-        </Box>
+        <ComputerDevices remote={remote} />
         <Box>
           <GroupHeader variant="section" label="Pair a device" />
           <Card>

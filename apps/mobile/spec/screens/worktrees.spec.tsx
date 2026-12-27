@@ -47,7 +47,7 @@ describe('Worktrees on a phone', () => {
       .element(page.getByRole('group', { name: 'Computers' }))
       .toBeVisible();
     await page
-      .getByRole('menuitemcheckbox', { name: 'Hello Garden · Demo computer' })
+      .getByRole('menuitemcheckbox', { name: 'Hello Garden, Demo computer' })
       .click();
     await expect.element(page.getByText('No matching worktrees')).toBeVisible();
     await page.getByRole('menuitem', { name: 'Clear filters' }).click();

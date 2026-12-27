@@ -18,9 +18,7 @@ export class UpdateProjectAvailabilityService extends Context.Service<
 
       return {
         execute: Effect.fn('UpdateProjectAvailabilityService.execute')(
-          function* (
-            input: UpdateProjectAvailabilityInput,
-          ): Effect.fn.Return<void, ProjectNotFoundError> {
+          function* (input: UpdateProjectAvailabilityInput) {
             const { projectId, available } = input.worktrees;
             const project = yield* inventoryCapability.find({ projectId });
             if (!project) return yield* Effect.fail(new ProjectNotFoundError());

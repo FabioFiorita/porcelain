@@ -25,10 +25,10 @@ export class ListReviewedFilesUseCase extends Context.Service<
       return {
         execute: Effect.fn('ListReviewedFilesUseCase.execute')(function* (
           input: WorktreeParams & ListReviewedFilesQuery,
-        ): Effect.fn.Return<ListReviewedFilesResponse, WorktreeAccessFailure> {
+        ) {
           const { worktreeId, scope } = input;
           const branch = scope === 'branch' ? input.branch : undefined;
-          return yield* accessCapability.reviews(worktreeId, 'read', () =>
+          return yield* accessCapability.reviewedMarks(worktreeId, () =>
             Effect.gen(function* () {
               return yield* listReviewedFilesCapability.execute({
                 worktreeId,

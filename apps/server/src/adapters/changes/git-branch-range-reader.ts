@@ -34,7 +34,10 @@ export const gitBranchRangeReaderLayer = (
         const range = yield* history.readBranchRange(
           historyCheckout,
           gitVersion,
-          input.base === undefined ? {} : { base: input.base },
+          {
+            ...(input.base === undefined ? {} : { base: input.base }),
+            ...(input.paths === undefined ? {} : { paths: input.paths }),
+          },
           limits,
         );
         switch (range.kind) {
@@ -75,14 +78,13 @@ export const gitBranchRangeReaderLayer = (
             baseOid: input.baseOid,
             headOid: input.headOid,
             paths: input.paths,
+            hideWhitespace: input.hideWhitespace === true,
           },
           limits,
         );
         if (read.kind === 'missing') return read;
-        if (read.sections === null)
-          return { kind: 'over-limit' } satisfies BranchPatches;
         return {
-          kind: 'within-limit',
+          kind: 'found',
           patches: [...read.sections].map(([key, content]) => ({
             paths: key.split('\0'),
             content,

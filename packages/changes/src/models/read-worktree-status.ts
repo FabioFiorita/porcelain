@@ -1,5 +1,4 @@
-import type { ChangeStatusObservation } from './change-status.ts';
-
-export type ReadWorktreeStatusInput = { worktreeId: string };
-
-export type ReadWorktreeStatusResult = ChangeStatusObservation;
+export type ReadWorktreeStatusInput = {
+  worktreeId: string;
+  paths?: readonly string[];
+};

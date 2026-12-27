@@ -61,7 +61,7 @@ test('the owner names this computer and picks its icon in Settings, tab titles a
   await closeSettings(settings.page());
   await expect
     .poll(() => app.title())
-    .toBe(`Review — ${project} · Workstation`);
+    .toBe(`Walkthrough — ${project} · Workstation`);
   await pairedPage
     .getByRole('button', { name: 'Toggle Sidebar', exact: true })
     .click();
@@ -101,7 +101,7 @@ test('the owner names this computer and picks its icon in Settings, tab titles a
     .toEqual({ name: host, custom: false });
   await expect.poll(() => app.title()).toBe('Settings — Porcelain');
   await closeSettings(settings.page());
-  await expect.poll(() => app.title()).toBe(`Review — ${project}`);
+  await expect.poll(() => app.title()).toBe(`Walkthrough — ${project}`);
   await pairedPage
     .getByRole('button', { name: 'Toggle Sidebar', exact: true })
     .click();

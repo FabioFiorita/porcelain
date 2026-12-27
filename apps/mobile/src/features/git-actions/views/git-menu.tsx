@@ -27,8 +27,11 @@ export function GitMenu({
             icon: 'branch',
             choices: [
               ...(['fetch', 'pull'] as const).map((action) => {
-                const { blocker: reason, pending } = menu.actions[action];
-                const label = action === 'fetch' ? 'Fetch' : 'Pull';
+                const {
+                  label,
+                  blocker: reason,
+                  pending,
+                } = menu.actions[action];
                 return {
                   label: reason ? `${label}: ${reason}` : label,
                   disabled: Boolean(reason) || blocked || pending,

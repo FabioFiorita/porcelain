@@ -32,7 +32,7 @@ type OperationEvent = {
   failed?: boolean;
 };
 
-type LaneOwners = string | readonly [string, ...string[]];
+export type LaneOwners = string | readonly [string, ...string[]];
 type LaneCompletionOptions<A, E> = {
   deadlineMs?: number;
   completed?: ((exit: Exit.Exit<A, E>) => Effect.Effect<void>) | undefined;

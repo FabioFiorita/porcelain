@@ -1,6 +1,6 @@
 import type { ChangeComparison } from '@porcelain/kernel/models';
 
-export type BranchStatus = {
+type BranchStatus = {
   name: string | undefined;
   upstream: string | undefined;
   ahead: number;
@@ -37,6 +37,9 @@ export type BranchDetails = {
   remoteName: string | undefined;
   sourceRef: string | undefined;
   upstreamOid: string | undefined;
+  pushTarget:
+    | { remoteName: string; destinationRef: string; ahead: number | undefined }
+    | undefined;
   stashes: Stash[];
   discarded: DiscardedChange[];
   headCommit: HeadCommit | undefined;

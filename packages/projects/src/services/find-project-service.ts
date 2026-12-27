@@ -21,7 +21,7 @@ export class FindProjectService extends Context.Service<
       return {
         execute: Effect.fn('FindProjectService.execute')(function* (
           input: FindProjectInput,
-        ): Effect.fn.Return<FindProjectResult, never> {
+        ) {
           const project = yield* inventoryCapability.find({
             projectId: input.projectId,
           });

@@ -35,10 +35,7 @@ export class EditFileUseCase extends Context.Service<
       const eventsCapability = yield* EventPublisher;
       const loggerCapability = yield* Logger;
       const operationAnnounce = Effect.fn('EditFileUseCase.announce')(
-        function* (
-          worktreeId: string,
-          paths: string[],
-        ): Effect.fn.Return<void> {
+        function* (worktreeId: string, paths: string[]) {
           const invalidated = invalidateReviewedMarksCapability.execute({
             worktreeId,
             paths,
@@ -58,10 +55,7 @@ export class EditFileUseCase extends Context.Service<
       return {
         execute: Effect.fn('EditFileUseCase.execute')(function* (
           input: WorktreeParams & EditFileRequest,
-        ): Effect.fn.Return<
-          EditFileResponse,
-          EditFileFailure | WorktreeAccessFailure
-        > {
+        ) {
           const { worktreeId } = input;
           const paths =
             input.kind === 'move'
@@ -69,7 +63,7 @@ export class EditFileUseCase extends Context.Service<
               : input.kind === 'copy'
                 ? [input.destination]
                 : [input.path];
-          return yield* accessCapability.write(
+          return yield* accessCapability.editFiles(
             worktreeId,
             (worktree) =>
               editFileCapability.execute({

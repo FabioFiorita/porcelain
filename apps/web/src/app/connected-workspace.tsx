@@ -23,6 +23,7 @@ import type { Sheet } from '@/components/ui/sheet';
 import { StateNotice, StateSpinner } from '@/shared/views/state-notice';
 import { Sidebar, SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Kbd } from '@/components/ui/kbd';
 import {
   Tooltip,
@@ -45,6 +46,7 @@ import {
 } from '@/features/projects/index';
 import { type Inventory } from '@porcelain/client/projects/rules';
 import { WorkspaceReview } from './workspace-review';
+import { WorktreeAhead } from './worktree-reads';
 import {
   entryKey,
   firstDocumentTitle,
@@ -62,7 +64,7 @@ import type {
   SetWorkspaceSearch,
   WorkspaceSearch,
 } from '@/shared/workspace/search';
-import { SHORTCUTS } from '@/shared/workspace/shortcuts';
+import { MODAL_CONTENT, SHORTCUTS } from '@/shared/workspace/shortcuts';
 import { desktopShell } from '@/shared/shell';
 import { cn } from '@/shared/lib/utils';
 import type { ConnectionContext } from '@/shared/workspace/connection';
@@ -121,7 +123,8 @@ export function ConnectedWorkspace({
   };
   const [restoreNavigatorFocus, setRestoreNavigatorFocus] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
-  const { setOpenMobile, isMobile, open, openMobile } = useSidebar();
+  const { setOpenMobile, isMobile, open, openMobile, toggleSidebar } =
+    useSidebar();
   const mobileNavigatorEvents: Pick<
     ComponentProps<typeof Sheet>,
     'onOpenChange' | 'onOpenChangeComplete'
@@ -269,6 +272,12 @@ export function ConnectedWorkspace({
     });
   };
 
+  useHotkey(SHORTCUTS.toggleNavigator, ({ target }) => {
+    if (target instanceof Element && target.closest(MODAL_CONTENT)) return;
+    if (document.activeElement?.closest('[data-slot=sidebar]') && !isMobile)
+      navigationTrigger.element?.focus();
+    toggleSidebar();
+  });
   useHotkey(SHORTCUTS.openSettings, () => openSettings(), {
     ignoreInputs: true,
   });
@@ -296,7 +305,6 @@ export function ConnectedWorkspace({
       >
         {review ? (
           <WorkspaceReview
-            key={`${shownOn ?? ''}:${review.selection.worktree.id}`}
             navigationTrigger={navigationTrigger}
             worktree={review.selection.worktree}
             projectId={review.selection.projectId}
@@ -338,6 +346,7 @@ export function ConnectedWorkspace({
         )}
       </ProjectWorkspace>
 
+      <WorktreeAhead />
       <ShortcutsDialog open={shortcuts} onOpenChange={setShortcuts} />
     </>
   );
@@ -412,9 +421,20 @@ function EmptyWorkspaceContent({
     );
   if (firstRun)
     return (
-      <Button size="sm" onClick={onOpenProject}>
-        Open project
-      </Button>
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>
+            Porcelain helps you understand what your coding agent changed.
+          </EmptyTitle>
+        </EmptyHeader>
+        <p className="max-w-sm text-xs/relaxed text-muted-foreground">
+          Open a project and pick a worktree. Then read its changes, or ask for
+          a Walkthrough that explains them one step at a time.
+        </p>
+        <Button size="sm" onClick={onOpenProject}>
+          Open project
+        </Button>
+      </Empty>
     );
   return notice;
 }

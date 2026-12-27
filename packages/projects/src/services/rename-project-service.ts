@@ -22,7 +22,7 @@ export class RenameProjectService extends Context.Service<
       return {
         execute: Effect.fn('RenameProjectService.execute')(function* (
           input: RenameProjectInput,
-        ): Effect.fn.Return<RenameProjectResult, ProjectNotFoundError> {
+        ) {
           const project = yield* inventoryCapability.find({
             projectId: input.projectId,
           });

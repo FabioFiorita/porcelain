@@ -30,10 +30,7 @@ export class ReadCommitFilesUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadCommitFilesUseCase.execute')(function* (
           input: ReadCommitFilesParams & ReadCommitFilesQuery,
-        ): Effect.fn.Return<
-          ReadCommitFilesResponse,
-          WorktreeAccessFailure | GitIoFailure | CommitNotFoundError
-        > {
+        ) {
           return yield* Effect.suspend(() => {
             const { worktreeId, oid, parent } = input;
             return accessCapability.read(worktreeId, () =>

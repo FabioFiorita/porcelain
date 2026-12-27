@@ -6,6 +6,7 @@ export {
   readCommitDiffs,
   readDiffBatches,
 } from './queries/diffs.ts';
+export { organizeBranchDiff } from './commands/organize-branch-diff.ts';
 export {
   readCurrentChanges,
   refreshGitLook,
@@ -15,7 +16,4 @@ export {
 export { readChangeDiffWindow } from './queries/recovery.ts';
 
 export { readReviewedFiles } from './queries/reviewed.ts';
-export {
-  reviewedCommandFailure,
-  reviewedCommands,
-} from './commands/reviewed.ts';
+export { reviewedCommand, type ReviewedOutcome } from './commands/reviewed.ts';

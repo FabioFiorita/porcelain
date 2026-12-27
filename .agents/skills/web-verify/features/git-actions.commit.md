@@ -16,11 +16,12 @@ Preconditions: fresh README.md is modified/unstaged; no fixture commit is needed
 
 1. Open `/` → Git controls → Commit. Expect Commit changes over the stock dimmed backdrop, branch main, Single commit selected, Amend last present (Use groups is hidden without a coding CLI), README.md (1 of 1), empty Message with focus in it, and disabled Commit selected files. A closed mobile sidebar must not suppress this backdrop; Escape returns to the original workspace control.
    Click Edit to choose files with the stock checkbox. Excluded files must remain uncommitted; the checkbox row and Space toggle the same selection.
-2. Fill Message with `Browser commit`: submit enables. Click Commit selected files and wait for succeeded. Independently read `git -C "$REPO" log -1 --format=%s` → Browser commit and `git -C "$REPO" status --porcelain` → empty.
-3. Escape closes the dialog; Changes no longer lists README. Repeat with another disk change through Git actions → /^Commit…/ and submit with ControlOrMeta+Enter in the form.
-4. Record action POST/202 and terminal receipt. After both entries, compare the final subject/clean tree independently.
+2. Type a message and click Commit selected files. The dialog closes by itself, a notice says Committed with the subject, and Changes no longer lists README. Repeat with another disk change through Git actions → /^Commit…/.
+3. The action POST answers 202, then its receipt turns terminal. Compare the final subject and the clean tree independently.
 
-Automated coverage: `git-actions-commit-draft.test.tsx`.
+`git-actions-commit-draft.test.tsx` covers the typed message, the focus in Message, the submit button, Mod+Enter, and typed commit, amend and stash messages that wait for the dialog to open again. `git-actions-draft-commit.test.tsx` leaves an excluded file uncommitted.
+
+A typed message waits in the dialog, per worktree and on this device, through Escape, a reload or a change of worktree, until the commit works or it is cleared. An amend message waits only while the last commit is the one it was typed for. A generated message waits only once it is edited, because an unedited draft belongs to the files it was generated from. Messages in Use groups and the choice of files are not kept.
 
 ## Gotchas
 

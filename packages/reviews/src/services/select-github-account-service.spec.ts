@@ -30,7 +30,14 @@ function subject(
           : Effect.fail(new GitHubReadError({ reason }));
       }),
     read: () => Effect.succeed(githubPullRequest()),
-    list: () => Effect.succeed({ open: [], recent: [], truncated: false }),
+    list: () =>
+      Effect.succeed({
+        open: [],
+        openCount: 0,
+        everyOpen: true,
+        recent: [],
+        truncated: false,
+      }),
   };
   const layer = Layer.mergeAll(
     SelectGitHubAccountService.layer,

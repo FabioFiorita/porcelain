@@ -26,6 +26,7 @@
     "./walkthroughs/rules": "./src/features/walkthroughs/rules/index.ts",
     "./comments": "./src/features/comments/index.ts",
     "./comments/rules": "./src/features/comments/rules/index.ts",
+    "./unsent": "./src/features/unsent/index.ts",
     "./development/rules": "./src/features/development/rules/index.ts"
   },
   "scripts": {

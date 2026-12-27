@@ -6,6 +6,7 @@ export function usePreviewLink() {
   return {
     error,
     open: (url: string) => {
+      setError('');
       void openURL(url).catch(() => setError('This link could not be opened.'));
     },
   };

@@ -11,7 +11,7 @@ import { repositoryRoot } from '../../verify-core/registry.ts';
 import { BrowserSession, journeySteps } from './agent-browser.ts';
 import { firstLine } from './attempts.ts';
 import { savePairedState } from './browser.ts';
-import { registry, type WebInstance } from './instance.ts';
+import { registry, webMode, type WebInstance } from './instance.ts';
 import {
   type Conditions,
   conditionKeys,
@@ -279,7 +279,7 @@ function profileIndex(record: {
       : `journey ${conditions.journey} (${conditions.journeyHash}) from ${conditions.route}`;
   return `# Profile
 
-Commit ${record.build.commit ?? 'unknown'}${record.build.dirty ? ' with uncommitted changes' : ''}. Action: ${action}. CPU ${conditions.cpu}× slower, network ${conditions.network}, ${conditions.width} × ${conditions.height}, ${conditions.webMode} web mode (Vite development build: compare only with another profile, never with production numbers).
+Commit ${record.build.commit ?? 'unknown'}${record.build.dirty ? ' with uncommitted changes' : ''}. Action: ${action}. CPU ${conditions.cpu}× slower, network ${conditions.network}, ${conditions.width} × ${conditions.height}, ${conditions.webMode} web mode (${conditions.webMode.endsWith('production') ? 'the built app, as people run it' : 'Vite development build: never compare with production numbers'}).
 
 ## Problems
 
@@ -319,6 +319,10 @@ export async function profile(
   args: readonly string[],
 ): Promise<string> {
   const options = profileOptions(args);
+  if (!instance.detail.realTiming)
+    throw new Refusal(
+      'This instance looks for new worktrees four times a second, where the real app does so every 30 s, so its numbers would mislead. Start one with --production for the built app, or with --real-timing for the development build and its readable function names.',
+    );
   const path = resolved(instance, options.entry);
   if (typeof path !== 'string') throw new Usage(path.skipped);
   const journey =
@@ -344,7 +348,7 @@ export async function profile(
     network: options.network,
     width: options.width,
     height: heights[options.width] ?? 900,
-    webMode: instance.detail.desktop ? 'desktop' : 'test',
+    webMode: webMode(instance.detail),
   };
   const redactor = registry.redactor(instance);
   const recorder = redactor.recorder();

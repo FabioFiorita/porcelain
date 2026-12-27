@@ -1,4 +1,4 @@
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
+import { FoldIcon } from '@/shared/views/fold';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -29,7 +29,7 @@ export function FoldButton({
           />
         }
       >
-        {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
+        <FoldIcon open={expanded} />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>

@@ -7,7 +7,7 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { formatForDisplay } from '@tanstack/react-hotkeys';
 import { Kbd } from '@/components/ui/kbd';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
-import { useState, type DragEvent } from 'react';
+import { useState, type DragEvent, type KeyboardEvent } from 'react';
 
 import { useElement } from '@/shared/hooks/use-element';
 import { useAtomValue, useAtomSet, useAtomMount } from '@effect/atom-react';
@@ -42,7 +42,7 @@ import {
 import { usePreferences } from '@/features/preferences/index';
 import type { RemoteConnection } from '@porcelain/client/access';
 import type { WorktreeTarget } from '../rules/worktree-target';
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import { Collapsible } from '@/components/ui/collapsible';
 import {
   Tooltip,
   TooltipTrigger,
@@ -81,9 +81,11 @@ import { DeleteWorktreeDialog } from './delete-worktree';
 import { ProjectActions, type ProjectOrderActions } from './project-actions';
 import { NavigatorHeader } from './navigator-header';
 import { NavigatorProjectHeader } from './navigator-project-header';
+import { FoldContent } from '@/shared/views/fold';
+import { Gliding } from '@/shared/views/gliding';
 import { NavigatorWorktreeRow } from './navigator-worktree-row';
 import { OpenProjectMenu } from './open-project-menu';
-import { worktreeNavigatorViewport } from '../store';
+import { rememberExpandedProjects, worktreeNavigatorViewport } from '../store';
 
 type Props = {
   remotes: readonly RemoteConnection[] | undefined;
@@ -111,10 +113,12 @@ export function ProjectNavigator({
   onOpenShortcuts,
 }: Props) {
   const { connection } = useConnectedContext();
+  useAtomValue(rememberExpandedProjects);
   const attachViewport = useAtomValue(
     worktreeNavigatorViewport(connection.environmentId),
   );
   const settingsButton = useElement<HTMLButtonElement>();
+  const search = useElement<HTMLInputElement>();
   const firstEntry = useElement<HTMLElement>();
   const lastEntry = useElement<HTMLElement>();
   const connections = [
@@ -240,6 +244,19 @@ export function ProjectNavigator({
       setDrag(undefined);
     },
   });
+  const moveBetweenRows = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const rows = [
+      ...event.currentTarget.querySelectorAll<HTMLElement>(
+        '[data-navigator-row]:not(:disabled)',
+      ),
+    ];
+    const at = rows.findIndex((row) => row === event.target);
+    if (at === -1) return;
+    event.preventDefault();
+    if (event.key === 'ArrowDown') rows[at + 1]?.focus();
+    else (rows[at - 1] ?? search.element)?.focus();
+  };
   const visibleEntries = ordered
     .flatMap(({ sections }) => sections.flatMap(({ rows }) => rows))
     .filter(
@@ -315,6 +332,7 @@ export function ProjectNavigator({
         </NavigatorHeader>
         <div className="navigator-filters flex h-8 shrink-0 items-center gap-0.5 px-2">
           <SearchField
+            ref={(element) => search.attach(element)}
             autoFocus={isMobile}
             data-autofocus={isMobile ? '' : undefined}
             label="Search worktrees"
@@ -391,7 +409,6 @@ export function ProjectNavigator({
                       >
                         {option.icon && <EnvironmentGlyph icon={option.icon} />}
                         <TruncatedText
-                          propagateEscape
                           text={option.label}
                           className="min-w-0 flex-1"
                         />
@@ -418,6 +435,7 @@ export function ProjectNavigator({
         </div>
         <SidebarContent
           ref={loadingWithoutSavedRows ? undefined : attachViewport}
+          onKeyDown={moveBetweenRows}
         >
           {ordered.map(
             (
@@ -485,7 +503,7 @@ export function ProjectNavigator({
                         drag={dragSource(key, heading.project.name)}
                       />
                     )}
-                    <CollapsibleContent>
+                    <FoldContent open={heading.expanded}>
                       {missing.map((source) => (
                         <div
                           key={source.key}
@@ -530,27 +548,36 @@ export function ProjectNavigator({
                       {sections.map(
                         (section) =>
                           section.rows.length > 0 && (
-                            <SidebarMenu
+                            <Gliding
                               key={section.label ?? key}
-                              aria-label={section.label}
+                              order={section.rows
+                                .map((entry) => entry.key)
+                                .join()}
                             >
-                              {section.label && (
-                                <li
-                                  aria-hidden="true"
-                                  className="flex h-6 items-end px-2 pb-0.5 text-2xs font-medium text-muted-foreground"
+                              {(bind) => (
+                                <SidebarMenu
+                                  ref={bind}
+                                  aria-label={section.label}
                                 >
-                                  <TruncatedText text={section.label} />
-                                </li>
+                                  {section.label && (
+                                    <li
+                                      aria-hidden="true"
+                                      className="flex h-6 items-end px-2 pb-0.5 text-2xs font-medium text-muted-foreground"
+                                    >
+                                      <TruncatedText text={section.label} />
+                                    </li>
+                                  )}
+                                  {section.rows.map((entry) =>
+                                    row(entry, {
+                                      showEnvironment: grouped,
+                                      project: compact
+                                        ? { actions, identity }
+                                        : undefined,
+                                    }),
+                                  )}
+                                </SidebarMenu>
                               )}
-                              {section.rows.map((entry) =>
-                                row(entry, {
-                                  showEnvironment: grouped,
-                                  project: compact
-                                    ? { actions, identity }
-                                    : undefined,
-                                }),
-                              )}
-                            </SidebarMenu>
+                            </Gliding>
                           ),
                       )}
                       {(more > 0 || less) && (
@@ -560,6 +587,7 @@ export function ProjectNavigator({
                               variant="ghost"
                               size="xs"
                               className="w-full cursor-pointer justify-start"
+                              data-navigator-row=""
                               onClick={() => setShowingAll(key, more > 0)}
                             >
                               <span className="pl-1 text-2xs text-muted-foreground">
@@ -576,7 +604,7 @@ export function ProjectNavigator({
                             No matching worktrees
                           </p>
                         )}
-                    </CollapsibleContent>
+                    </FoldContent>
                   </Collapsible>
                 </div>
               );

@@ -4,7 +4,7 @@ async function waitReview(page: Page) {
   await expect(
     page
       .getByRole('tablist', { name: 'Open documents', exact: true })
-      .getByRole('tab', { name: 'Review', exact: true }),
+      .getByRole('tab', { name: 'Walkthrough', exact: true }),
   ).toHaveAttribute('aria-selected', 'true');
   await expect(
     page.getByRole('code').filter({ hasText: 'A change to review.' }),
@@ -135,7 +135,7 @@ for (const target of ['entry', 'side']) {
   });
 }
 
-test('restoring an empty saved layout brings back the permanent Review tab', async ({
+test('restoring an empty saved layout brings back the permanent Walkthrough tab', async ({
   pairedPage,
   app,
 }) => {
@@ -145,7 +145,7 @@ test('restoring an empty saved layout brings back the permanent Review tab', asy
   await expect(
     pairedPage
       .getByRole('tablist', { name: 'Open documents', exact: true })
-      .getByRole('tab', { name: 'Review', exact: true }),
+      .getByRole('tab', { name: 'Walkthrough', exact: true }),
   ).toBeVisible();
   await expect(
     pairedPage.getByRole('button', { name: 'Close Review', exact: true }),
@@ -163,7 +163,7 @@ test('an empty worktree opens Review without another navigation', async ({
   await expect(
     page
       .getByRole('tablist', { name: 'Open documents', exact: true })
-      .getByRole('tab', { name: 'Review', exact: true }),
+      .getByRole('tab', { name: 'Walkthrough', exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText('No changes to review.', { exact: true }),

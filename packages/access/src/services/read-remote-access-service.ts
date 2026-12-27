@@ -23,24 +23,22 @@ export class ReadRemoteAccessService extends Context.Service<
       const networkAddresses = yield* NetworkAddressReader;
 
       return {
-        execute: Effect.fn('ReadRemoteAccessService.execute')(
-          function* (): Effect.fn.Return<WaysInSnapshot, never> {
-            const here = localNetwork(
-              networkAddresses.list(),
-              yield* networkAddresses.defaultRoutes(),
-            );
-            const settings = yield* remoteAccess.read();
-            return {
-              remote: remoteAccessView(
-                settings,
-                routeStates.read(),
-                runtimeStatusReader.current().address,
-                here,
-              ),
-              fingerprint: waysInFingerprint(settings, here),
-            };
-          },
-        ),
+        execute: Effect.fn('ReadRemoteAccessService.execute')(function* () {
+          const here = localNetwork(
+            networkAddresses.list(),
+            yield* networkAddresses.defaultRoutes(),
+          );
+          const settings = yield* remoteAccess.read();
+          return {
+            remote: remoteAccessView(
+              settings,
+              routeStates.read(),
+              runtimeStatusReader.current().address,
+              here,
+            ),
+            fingerprint: waysInFingerprint(settings, here),
+          };
+        }),
       };
     }),
   );

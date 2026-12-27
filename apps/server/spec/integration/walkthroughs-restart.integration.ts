@@ -70,7 +70,7 @@ async function automaticFixture(
     await writeFile(
       join(bin, 'claude'),
       `#!${process.execPath}\n` +
-        `if(process.env.CLAUDE_CONFIG_DIR!==${JSON.stringify(claudeHome)}){console.error('The fixture CLI received a foreign configuration directory');process.exit(1)}if(process.argv[2]==='auth'){console.log(JSON.stringify({loggedIn:true}));process.exit(0)}require('fs').writeFileSync(${JSON.stringify(join(root, 'writer-started'))},String(process.pid));require('fs').appendFileSync(${JSON.stringify(join(root, 'writer-calls'))},'called'+String.fromCharCode(10));${writer === 'hold' ? 'setInterval(()=>{},1000);' : "console.error('Fixture writer failed');process.exit(1);"}`,
+        `if(process.env.CLAUDE_CONFIG_DIR!==${JSON.stringify(claudeHome)}){console.error('The fixture CLI received a foreign configuration directory');process.exit(1)}if(process.argv[2]==='auth'){console.log(JSON.stringify({loggedIn:true}));process.exit(0)}if(process.argv.includes('--input-format'))process.exit(1);require('fs').writeFileSync(${JSON.stringify(join(root, 'writer-started'))},String(process.pid));require('fs').appendFileSync(${JSON.stringify(join(root, 'writer-calls'))},'called'+String.fromCharCode(10));${writer === 'hold' ? 'setInterval(()=>{},1000);' : "console.error('Fixture writer failed');process.exit(1);"}`,
       { mode: 0o700 },
     );
   const fixturePath = `${bin}:${process.env.PATH ?? '/usr/bin:/bin'}`;
@@ -81,7 +81,7 @@ async function automaticFixture(
   const deviceId = randomUUID();
   const secret = randomBytes(32).toString('base64url');
   const database = ManagedRuntime.make(
-    storageLayer(state, { worktreeIdLength: 32, busyTimeoutMs: 5000 }).pipe(
+    storageLayer(state, { busyTimeoutMs: 5000 }).pipe(
       Layer.provide(NodeServices.layer),
     ),
   );
@@ -90,7 +90,7 @@ async function automaticFixture(
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         const now = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
-        yield* sql`INSERT INTO devices (id, label, platform, secret_hash, created_at, last_seen_at, route, route_inferred, trusted, can_manage_sharing, can_edit_ways_in) VALUES (${deviceId}, 'Fixture', 'test', ${createHash('sha256').update(secret).digest('hex')}, ${now}, ${now}, 'loopback', 0, 0, 0, 0)`.pipe(
+        yield* sql`INSERT INTO devices (id, label, platform, secret_hash, created_at, last_seen_at, route, trusted, can_manage_sharing, can_edit_ways_in) VALUES (${deviceId}, 'Fixture', 'test', ${createHash('sha256').update(secret).digest('hex')}, ${now}, ${now}, 'loopback', 0, 0, 0)`.pipe(
           Effect.orDie,
         );
       }),
@@ -157,8 +157,9 @@ async function automaticFixture(
               headRefOid: git('rev-parse', 'HEAD').toString().trim(),
               mergeable: 'MERGEABLE',
               labels: { nodes: [], pageInfo: { hasNextPage: false } },
-              comments: { nodes: [], pageInfo: { hasNextPage: false } },
-              reviews: { nodes: [], pageInfo: { hasNextPage: false } },
+              comments: { nodes: [], pageInfo: { hasPreviousPage: false } },
+              reviews: { nodes: [], pageInfo: { hasPreviousPage: false } },
+              reviewThreads: { nodes: [] },
             }),
           checks: () => Effect.die('No check read is needed'),
           list: () => {
@@ -166,6 +167,8 @@ async function automaticFixture(
             return Effect.succeed({
               open: [pull],
               recent: [],
+              openCount: 1,
+              everyOpen: true,
               truncated: false,
             });
           },
@@ -379,9 +382,7 @@ test('keeps a failed automatic PR handled across repeated startup polls and late
   await fixture.restart();
   await fixture.waitForWriter();
   await expect
-    .poll(async () => (await fixture.read()).walkthrough?.state.status, {
-      timeout: 10000,
-    })
+    .poll(async () => (await fixture.read()).walkthrough?.state.status)
     .toBe('failed');
   const before = await fixture.read();
   await fixture.restart();

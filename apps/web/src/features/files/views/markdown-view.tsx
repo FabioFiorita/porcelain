@@ -85,9 +85,9 @@ function CodeBlock({
     <figure className="group/code my-4 min-w-0 overflow-hidden rounded-lg border bg-card">
       <figcaption className="flex h-8 items-center justify-between gap-2 border-b bg-muted/50 pr-1 pl-3 font-mono text-2xs text-muted-foreground">
         <span className="whitespace-nowrap">
-          {PLAIN_LANGUAGES.has(language) ? '' : language}
+          {PLAIN_LANGUAGES.has(language) ? '' : language}{' '}
           {language === 'mermaid' && (
-            <span className="font-sans"> · diagram shown as source</span>
+            <span className="ml-1 font-sans">Diagram shown as source</span>
           )}
         </span>
         <CopyCode text={contents} />
@@ -146,27 +146,27 @@ const ALERTS: Record<
   'alert-note': {
     label: 'Note',
     icon: InfoIcon,
-    tone: 'border-graph-1 [--alert:var(--graph-1)]',
+    tone: '[--alert:var(--graph-1)]',
   },
   'alert-tip': {
     label: 'Tip',
     icon: LightbulbIcon,
-    tone: 'border-graph-2 [--alert:var(--graph-2)]',
+    tone: '[--alert:var(--graph-2)]',
   },
   'alert-important': {
     label: 'Important',
     icon: MessageSquareWarningIcon,
-    tone: 'border-graph-3 [--alert:var(--graph-3)]',
+    tone: '[--alert:var(--graph-3)]',
   },
   'alert-warning': {
     label: 'Warning',
     icon: TriangleAlertIcon,
-    tone: 'border-graph-4 [--alert:var(--graph-4)]',
+    tone: '[--alert:var(--graph-4)]',
   },
   'alert-caution': {
     label: 'Caution',
     icon: OctagonAlertIcon,
-    tone: 'border-del-fg [--alert:var(--del-fg)]',
+    tone: '[--alert:var(--del-fg)]',
   },
 };
 
@@ -180,7 +180,7 @@ function Alert({ role, children }: { role: string; children: ReactNode[] }) {
       role="note"
       aria-label={alert.label}
       className={cn(
-        'my-4 border-l-3 py-0.5 pl-4 [&>div>:first-child]:mt-0 [&>div>:last-child]:mb-0',
+        'my-4 rounded-lg border border-(--alert)/25 bg-(--alert)/6 px-4 py-2.5 [&>div>:first-child]:mt-0 [&>div>:last-child]:mb-0',
         alert.tone,
       )}
     >
@@ -201,7 +201,7 @@ function Unavailable({ alt, reason }: { alt: string; reason: string }) {
       className="inline-flex max-w-full items-center gap-1 rounded-xs border border-dashed px-2 py-0.5 align-middle text-caption text-muted-foreground"
     >
       <span className="wrap-anywhere">
-        {alt ? `${alt} · ${reason}` : reason}
+        {alt ? `${alt} (${reason})` : reason}
       </span>
     </span>
   );
@@ -240,6 +240,9 @@ function useSource(
     : { kind: 'ready', url: assetUrl(answer) };
 }
 
+const PICTURE =
+  /\/user-attachments\/assets\/|\.(?:png|jpe?g|gif|webp|avif)(?:[?#]|$)/i;
+
 function MarkdownImage({
   element,
   file,
@@ -249,6 +252,7 @@ function MarkdownImage({
 }) {
   const source = useSource(file, element.source);
   const [failed, setFailed] = useState<string>();
+  const [loaded, setLoaded] = useState<string>();
   const alt = typeof element.props.alt === 'string' ? element.props.alt : '';
   if (source.kind === 'failed')
     return <Unavailable alt={alt} reason={source.reason} />;
@@ -261,6 +265,10 @@ function MarkdownImage({
       />
     );
   if (failed === source.url) return <Unavailable alt={alt} reason="failed" />;
+  const reserved =
+    loaded !== source.url &&
+    element.props.width === undefined &&
+    PICTURE.test(source.url);
   return (
     <img
       {...element.props}
@@ -269,8 +277,12 @@ function MarkdownImage({
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
+      onLoad={() => setLoaded(source.url)}
       onError={() => setFailed(source.url)}
-      className="inline h-auto max-w-full align-middle"
+      className={cn(
+        'inline h-auto max-w-full align-middle',
+        reserved && 'aspect-video w-full rounded-lg bg-muted/50',
+      )}
     />
   );
 }
@@ -446,7 +458,7 @@ const SHARED: Record<string, string> = {
   code: 'rounded-sm bg-muted px-1 py-px font-mono text-[0.875em]',
   kbd: 'rounded-xs border border-b-2 bg-muted px-1.5 py-px font-mono text-[0.8em] text-foreground',
   blockquote:
-    'my-4 border-l-3 pl-4 text-muted-foreground [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&>p]:my-2',
+    'my-4 border-l border-control pl-4 text-muted-foreground [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&>p]:my-2',
   hr: 'my-6 border-t',
   details: 'my-4 rounded-lg border px-3 py-2 open:pb-3',
   summary: 'cursor-pointer font-medium select-none',

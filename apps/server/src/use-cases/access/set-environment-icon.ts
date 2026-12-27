@@ -35,10 +35,7 @@ export class SetEnvironmentIconUseCase extends Context.Service<
       return {
         execute: Effect.fn('SetEnvironmentIconUseCase.execute')(function* (
           input: SetEnvironmentIconInput,
-        ): Effect.fn.Return<
-          SetEnvironmentIconResponse,
-          SharingManagementRequiredError
-        > {
+        ) {
           return yield* lanesCapability.transaction(
             laneKeysCapability.access(),
             () => authorizeSharing.execute(input),

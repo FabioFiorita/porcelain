@@ -9,7 +9,6 @@ import { Effect, Layer } from 'effect';
 import { admittedRead } from '@porcelain/effects/worktree';
 import {
   readCheckoutStatus,
-  readWorktreeSummary,
   readBranchDetails,
   readHeadBranch,
 } from '@porcelain/git/inspection';
@@ -30,41 +29,39 @@ export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
         GitIoFailure
       >();
       return {
-        readSummary: Effect.fn('GitChangeStatusReader.readSummary')(
-          (input: ReadWorktreeStatusInput) =>
-            readGitEffect(
-              input.worktreeId,
-              Effect.gen(function* () {
-                const { checkout, limits } = yield* open(input.worktreeId);
-                return yield* readWorktreeSummary(checkout, limits);
-              }).pipe(provideGit),
-            ),
-        ),
         readStatus: Effect.fn('GitChangeStatusReader.readStatus')(
           (input: ReadWorktreeStatusInput) =>
             admittedRead(
               input.worktreeId,
-              statusReads.run(input.worktreeId, () =>
-                settleGitFailures(
-                  Effect.gen(function* () {
-                    const { checkout, limits } = yield* open(input.worktreeId);
-                    const status = yield* readCheckoutStatus(checkout, limits);
-                    return {
-                      statusToken: status.statusToken,
-                      headOid: status.headOid ?? undefined,
-                      inProgress: status.inProgress ?? undefined,
-                      mergeHeadOid: status.mergeHeadOid ?? undefined,
-                      branch: status.branch && {
-                        name: status.branch.name ?? undefined,
-                        upstream: status.branch.upstream ?? undefined,
-                        ahead: status.branch.ahead,
-                        behind: status.branch.behind,
-                      },
-                      changes: status.changes.map(fromGitChange),
-                      omittedChanges: status.omittedChanges,
-                    };
-                  }).pipe(provideGit),
-                ),
+              statusReads.run(
+                JSON.stringify([input.worktreeId, input.paths ?? []]),
+                () =>
+                  settleGitFailures(
+                    Effect.gen(function* () {
+                      const { checkout, limits } = yield* open(
+                        input.worktreeId,
+                      );
+                      const status = yield* readCheckoutStatus(
+                        checkout,
+                        limits,
+                        input.paths,
+                      );
+                      return {
+                        statusToken: status.statusToken,
+                        headOid: status.headOid ?? undefined,
+                        inProgress: status.inProgress ?? undefined,
+                        mergeHeadOid: status.mergeHeadOid ?? undefined,
+                        branch: status.branch && {
+                          name: status.branch.name ?? undefined,
+                          upstream: status.branch.upstream ?? undefined,
+                          ahead: status.branch.ahead,
+                          behind: status.branch.behind,
+                        },
+                        changes: status.changes.map(fromGitChange),
+                        omittedChanges: status.omittedChanges,
+                      };
+                    }).pipe(provideGit),
+                  ),
               ),
             ),
         ),
@@ -94,6 +91,12 @@ export const gitChangeStatusReaderLayer = (open: OpenInspection) =>
                   remoteName: details.remoteName ?? undefined,
                   sourceRef: details.sourceRef ?? undefined,
                   upstreamOid: details.upstreamOid ?? undefined,
+                  pushTarget: details.pushTarget
+                    ? {
+                        ...details.pushTarget,
+                        ahead: details.pushTarget.ahead ?? undefined,
+                      }
+                    : undefined,
                   stashes: details.stashes,
                   discarded: details.discarded,
                   headCommit: details.headCommit ?? undefined,

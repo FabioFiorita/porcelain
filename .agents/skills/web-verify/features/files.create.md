@@ -14,14 +14,12 @@ Preconditions: [surface baseline](README.md).
 
 Preconditions: phone width. Remove prior `phone-created.md`/`phone-folder` fixture entries before repeating.
 
-1. Open `/` → Review → Files. Expect Worktree review, selected Files, Search files, Create file or folder and Collapse all, with README.md in All files.
-2. Focus Search files, then Shift+Tab three times (the Files panel, Collapse all, Create file or folder in the header): Create file or folder has focus. Enter opens New file (focused) and New folder. Escape closes the menu/restores trigger focus; Enter reopens, Enter selects New file.
-3. Expect focused Rename untitled with selected default name. Type `phone-created.md` immediately, then Enter. Sheet closes; heading/title names phone-created.md. Independently check `wc -c < "$REPO/phone-created.md"` is 0.
-4. Reopen Review: Files retains selection and the new row. Search files → Shift+Tab three times → Enter → ArrowDown focuses New folder; Enter opens focused Rename new-folder. Type `phone-folder`, Enter: sheet stays and All files contains the folder. `test -d "$REPO/phone-folder"` succeeds.
-5. Drive both New file/New folder from a folder row context menu: entries are created inside that folder. A nested file heading uses its full relative path; the browser title uses its basename. Cancel an inline name with Escape: no entry remains. Check invalid/duplicate names using Gotchas.
-6. Inspect 2xx file-creation POSTs, reload `/` and reopen Files: created entries persist on disk/tree.
+`files-create.test.tsx` creates a file and a folder from the header with the keyboard at phone width, and refuses a name that exists. `files-context-menu.test.tsx` creates entries from a folder's menu with a typed name, the default name, a blur, an empty name and Escape, also while the folder is still being read, and holds a create that will be refused.
 
-Automated coverage: `files-create.test.tsx`, `files-context-menu.test.tsx`.
+Not in the tests:
+
+- The new file opens: its heading shows the full relative path and the browser title only the basename. It is empty on disk (`wc -c`).
+- After a reload, created entries are still in the tree.
 
 When creating a name that already exists in a lazily loaded folder, hold the file POST before sending it. Submitting the name must not open the existing file or close the Files sheet while the request is pending. Release it: the duplicate-path error appears and the existing content is unchanged. Pierre model rename/move selection is not a user open action.
 

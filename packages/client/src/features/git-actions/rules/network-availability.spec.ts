@@ -45,7 +45,9 @@ it('preserves upstream and worktree blockers with default pull settings', () => 
       },
       undefined,
     ),
-  ).toBe('No upstream branch to pull from.');
+  ).toBe(
+    'This branch is not linked to a remote branch yet. A push usually links it.',
+  );
   expect(
     networkActionBlocker(
       'fetch',
@@ -59,5 +61,5 @@ it('preserves upstream and worktree blockers with default pull settings', () => 
       { ...status, changes: [{ scope: 'untracked', path: 'local.txt' }] },
       undefined,
     ),
-  ).toBe('Commit or stash local changes before pulling.');
+  ).toBeNull();
 });

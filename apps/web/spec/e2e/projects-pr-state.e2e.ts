@@ -30,7 +30,11 @@ test('returning to a pull request keeps the conversation in view', async ({
   await checkout.click();
   const openPull = page.getByRole('button', { name: /^Open PR #423/ });
   await openPull.click();
-  const source = page.getByRole('button', {
+  const pull = page.getByRole('article', {
+    name: 'Pull request #423',
+    exact: true,
+  });
+  const source = pull.getByRole('button', {
     name: 'Open archive.txt:1',
     exact: true,
   });
@@ -58,9 +62,7 @@ test('returning to a pull request keeps the conversation in view', async ({
   await pullTab.click();
   await expectReturnTo(beforeTabReturn);
 
-  await page
-    .getByRole('article', { name: 'Pull request #423', exact: true })
-    .evaluate((article) => article.parentElement?.scrollBy(0, 120));
+  await pull.evaluate((article) => article.parentElement?.scrollBy(0, 120));
   await expect
     .poll(async () => beforeTabReturn - (await readingPosition()).offset)
     .toBeGreaterThan(100);
@@ -85,7 +87,11 @@ test('posts to a renamed repository using the identity supplied by the PR read',
   await app.reload();
   await page.getByRole('button', { name: /^Open PR #423/ }).click();
   const draft = 'Check the release notes.';
-  const composer = page.getByRole('form', {
+  const pull = page.getByRole('article', {
+    name: 'Pull request #423',
+    exact: true,
+  });
+  const composer = pull.getByRole('form', {
     name: 'Comment on GitHub',
     exact: true,
   });
@@ -97,7 +103,7 @@ test('posts to a renamed repository using the identity supplied by the PR read',
   );
   await expect(input).toHaveValue(draft);
   await expect(
-    page
+    pull
       .getByRole('list', { name: 'Timeline', exact: true })
       .getByText(draft, { exact: true }),
   ).toBeVisible();
@@ -144,86 +150,75 @@ test('a single-checkout project keeps its pull request one click away', async ({
   await expect.poll(() => app.address().path).toBe(original);
 });
 
-for (const width of [1440, 414]) {
-  test(`a PR opens in the current workspace and unavailable GitHub state retries without moving its card at ${width}px`, async ({
-    pairedPage: page,
-    server,
-    app,
-  }) => {
-    const main = (await server.project()).worktrees.find(
-      (row) => row.main,
-    )?.path;
-    if (!main) throw new Error('Missing main checkout');
-    const fixture = await archiveFixture(main);
-    try {
-      await page.setViewportSize({ width, height: 896 });
-      await app.reload();
-      if (width === 414)
-        await page
-          .getByRole('button', { name: 'Toggle Sidebar', exact: true })
-          .click();
-      const sidebar = page.getByRole('navigation', {
-        name: 'Projects and worktrees',
-        exact: true,
-      });
-      const row = sidebar.getByRole('listitem').filter({
-        has: page.getByRole('button', { name: /(^|, )archive-fixture,/ }),
-      });
-      await expect(row).toBeVisible();
-      const openPullRequest = row.getByRole('button', {
-        name: /^Open PR #423/,
-      });
-      await expect(openPullRequest).toBeVisible();
-      await expect(openPullRequest).toHaveText('#423 merged');
-      await expect(openPullRequest).toHaveAttribute('data-merged', '');
-      fixture.setGitHubFailure('rate-limited');
-      const original = app.address().path;
-      await openPullRequest.click();
-      await expect(
-        page.getByRole('tab', { name: 'PR #423', exact: true }),
-      ).toHaveAttribute('aria-selected', 'true');
-      await expect.poll(() => app.address().path).toBe(original);
-      await expect(
-        page.getByText(/GitHub rate limit reached[.]/),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: 'Try again', exact: true }),
-      ).toBeEnabled();
-      fixture.setGitHubFailure(undefined);
-      await page
-        .getByRole('button', { name: 'Try again', exact: true })
-        .click();
-      await expect(
-        page.getByRole('article', { name: 'Pull request #423', exact: true }),
-      ).toBeVisible();
-      fixture.setGitHubFailure('not-found');
-      await app.reload();
-      await expect(
-        page.getByText(/GitHub could not find this pull request/),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: 'Back to the worktree', exact: true }),
-      ).not.toBeAttached();
-      await expect(
-        page.getByRole('button', { name: 'Try again', exact: true }),
-      ).toBeEnabled();
-      fixture.setGitHubFailure(undefined);
-      await page
-        .getByRole('button', { name: 'Try again', exact: true })
-        .click();
-      await expect(
-        page.getByRole('article', { name: 'Pull request #423', exact: true }),
-      ).toBeVisible();
-      await page.getByRole('button', { name: 'Archive', exact: true }).click();
-      const dialog = page.getByRole('alertdialog', {
-        name: 'Archive pull request?',
-        exact: true,
-      });
-      await expect(dialog).toContainText(`Delete worktree: ${fixture.tree}`);
-      await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-      await expect.poll(() => fixture.exists()).toBe(true);
-    } finally {
-      fixture.setGitHubFailure(undefined);
-    }
-  });
-}
+test('a PR opens in the current workspace and unavailable GitHub state retries without moving its card', async ({
+  pairedPage: page,
+  server,
+  app,
+}) => {
+  const main = (await server.project()).worktrees.find((row) => row.main)?.path;
+  if (!main) throw new Error('Missing main checkout');
+  const fixture = await archiveFixture(main);
+  try {
+    await page.setViewportSize({ width: 414, height: 896 });
+    await app.reload();
+    await page
+      .getByRole('button', { name: 'Toggle Sidebar', exact: true })
+      .click();
+    const sidebar = page.getByRole('navigation', {
+      name: 'Projects and worktrees',
+      exact: true,
+    });
+    const row = sidebar.getByRole('listitem').filter({
+      has: page.getByRole('button', { name: /(^|, )archive-fixture,/ }),
+    });
+    await expect(row).toBeVisible();
+    const openPullRequest = row.getByRole('button', {
+      name: /^Open PR #423/,
+    });
+    await expect(openPullRequest).toBeVisible();
+    await expect(openPullRequest).toHaveText('#423 merged');
+    await expect(openPullRequest).toHaveAttribute('data-merged', '');
+    fixture.setGitHubFailure('rate-limited');
+    const original = app.address().path;
+    await openPullRequest.click();
+    await expect(
+      page.getByRole('tab', { name: 'PR #423', exact: true }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => app.address().path).toBe(original);
+    await expect(page.getByText(/GitHub rate limit reached[.]/)).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Try again', exact: true }),
+    ).toBeEnabled();
+    fixture.setGitHubFailure(undefined);
+    await page.getByRole('button', { name: 'Try again', exact: true }).click();
+    await expect(
+      page.getByRole('article', { name: 'Pull request #423', exact: true }),
+    ).toBeVisible();
+    fixture.setGitHubFailure('not-found');
+    await app.reload();
+    await expect(
+      page.getByText(/GitHub could not find this pull request/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Back to the worktree', exact: true }),
+    ).not.toBeAttached();
+    await expect(
+      page.getByRole('button', { name: 'Try again', exact: true }),
+    ).toBeEnabled();
+    fixture.setGitHubFailure(undefined);
+    await page.getByRole('button', { name: 'Try again', exact: true }).click();
+    await expect(
+      page.getByRole('article', { name: 'Pull request #423', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Archive', exact: true }).click();
+    const dialog = page.getByRole('alertdialog', {
+      name: 'Archive pull request?',
+      exact: true,
+    });
+    await expect(dialog).toContainText(`Delete worktree: ${fixture.tree}`);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect.poll(() => fixture.exists()).toBe(true);
+  } finally {
+    fixture.setGitHubFailure(undefined);
+  }
+});

@@ -100,7 +100,7 @@ test('the Open project button opens the chosen Git repository through the native
 
   await app.answerPicker({ canceled: false, filePaths: [desktop.repository] });
   await page.waitForURL((url) => url.pathname !== '/');
-  const review = page.getByRole('tab', { name: 'Review', exact: true });
+  const review = page.getByRole('tab', { name: 'Walkthrough', exact: true });
   await expect(review).toBeVisible();
   const project = page
     .getByRole('navigation', { name: 'Projects and worktrees', exact: true })

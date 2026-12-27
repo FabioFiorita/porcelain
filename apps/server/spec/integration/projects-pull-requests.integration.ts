@@ -31,7 +31,7 @@ test('reads GitHub PRs by project and number with per-project accounts, bounded 
     readable: ['personal', 'work'],
     holdAccounts: false,
     missingPull: '',
-    paginated: false,
+    busy: false,
     title: 'Fixture PR',
   };
   const save = () => writeFile(statePath, JSON.stringify(state));
@@ -60,8 +60,9 @@ else if (args.includes('repos/FabioFiorita/porcelain')) {
   else { console.error('HTTP 404 ' + process.env.GH_TOKEN); process.exitCode = 1; }
 } else {
  if (fixture.missingPull === 'null' && args.some(arg => /PullRequest(?:Read|Checks)/.test(arg))) { console.log(JSON.stringify({ data: { repository: { pullRequest: null } } })); process.exit(0); }
- const pageInfo = { hasNextPage: false };
  const detailQuery = args.find(arg => arg.includes('PullRequestRead')) ?? '';
+ const pageInfo = { hasNextPage: false, hasPreviousPage: detailQuery.includes('comments(last: 50)') };
+ const reviewThreads = detailQuery.includes('isResolved') ? { nodes: [{ isResolved: true, comments: { nodes: [{ id: 'inline' }] } }] } : undefined;
  const listQuery = args.find(arg => arg.includes('PullRequestList'));
  if (listQuery) fs.writeFileSync(${JSON.stringify(listQueryPath)}, listQuery);
  const checksQuery = args.find(arg => arg.includes('PullRequestChecks'));
@@ -70,10 +71,12 @@ else if (args.includes('repos/FabioFiorita/porcelain')) {
  const diffHunk = detailQuery.includes('diffHunk') ? '@@ -1 +1 @@\\n-old\\n+new' : undefined;
  const pr = { number: 423, title: fixture.title, url: 'https://github.com/FabioFiorita/porcelain/pull/423', state: fixture.state, isDraft: false,
  author: { login: 'author', avatarUrl }, createdAt: detailQuery.includes('body createdAt baseRefName') ? '2026-10-18T10:00:00Z' : undefined, headRefName: fixture.headBranch, updatedAt: '2026-10-19T12:00:00Z', commits: { nodes: fixture.checkState ? [{ commit: { statusCheckRollup: {state: fixture.checkState, contexts:{nodes:[],pageInfo} } } }] : [] }, body: fixture.description, bodyHTML: detailQuery.includes('bodyHTML') ? fixture.descriptionHTML : undefined, baseRefName: 'main', headRefOid: 'a'.repeat(40), mergeable: 'UNKNOWN', labels: { nodes: [], pageInfo },
- comments: { nodes: [{ id: 'comment', author: null, createdAt: '2026-10-19T11:00:00Z', body: 'A comment', url: 'https://github.com/comment' }], pageInfo }, reviews: { nodes: [{ id: 'review', author: { login: 'reviewer', avatarUrl }, submittedAt: '2026-10-19T12:00:00Z', body: 'A review', url: 'https://github.com/review', state: 'COMMENTED', comments: { nodes: [{ id: 'inline', author: { login: 'reviewer', avatarUrl }, createdAt: '2026-10-19T10:00:00Z', body: 'Inline comment', url: 'https://github.com/inline', path: 'README.md', line: 1, originalLine: 1, diffHunk }], pageInfo } }], pageInfo } };
+ comments: { nodes: [{ id: 'comment', author: null, createdAt: '2026-10-19T11:00:00Z', body: 'A comment', url: 'https://github.com/comment' }], pageInfo }, reviews: { nodes: [{ id: 'review', author: { login: 'reviewer', avatarUrl }, submittedAt: '2026-10-19T12:00:00Z', body: 'A review', url: 'https://github.com/review', state: 'COMMENTED', comments: { nodes: [{ id: 'inline', author: { login: 'reviewer', avatarUrl }, createdAt: '2026-10-19T10:00:00Z', body: 'Inline comment', url: 'https://github.com/inline', path: 'README.md', line: 1, originalLine: 1, diffHunk }], pageInfo } }], pageInfo }, reviewThreads };
  if (listQuery && !listQuery.includes('contexts')) for (const node of pr.commits.nodes) delete node.commit.statusCheckRollup.contexts;
- if (fixture.paginated && listQuery) { const next = args.includes('cursor=older-page'); console.log(JSON.stringify({ data: { repository: { open: { nodes: next ? [{ ...pr, number: 43, headRefName: 'older-topic' }] : [pr], pageInfo: { hasNextPage: !next, endCursor: next ? null : 'older-page' } }, recent: { nodes: [], pageInfo } } } })); process.exit(0); }
- console.log(JSON.stringify({ data: { repository: args.some(arg => arg.includes('PullRequestList')) ? { open: { nodes: fixture.state === 'OPEN' ? [pr] : [], pageInfo }, recent: { nodes: fixture.state === 'OPEN' ? [] : [pr], pageInfo } } : { pullRequest: pr } } }));
+ const branchesQuery = args.find(arg => arg.includes('PullRequestsOfBranches'));
+ if (branchesQuery) { console.log(JSON.stringify({ data: { repository: { branch0: { nodes: args.includes('branch0=' + fixture.headBranch) ? [{ ...pr, number: 44, isCrossRepository: true }, { ...pr, number: 43, isCrossRepository: false }] : [] } } } })); process.exit(0); }
+ if (fixture.busy && listQuery) { console.log(JSON.stringify({ data: { repository: { open: { totalCount: 2200, nodes: [{ ...pr, headRefName: 'someone-else' }], pageInfo: { hasNextPage: true } }, recent: { nodes: [], pageInfo } } } })); process.exit(0); }
+ console.log(JSON.stringify({ data: { repository: args.some(arg => arg.includes('PullRequestList')) ? { open: { totalCount: 1, nodes: fixture.state === 'OPEN' ? [pr] : [], pageInfo }, recent: { nodes: fixture.state === 'OPEN' ? [] : [pr], pageInfo } } : { pullRequest: pr } } }));
 }
 `,
     { mode: 0o755 },
@@ -123,11 +126,14 @@ else if (args.includes('repos/FabioFiorita/porcelain')) {
           {
             body: 'Inline comment',
             reviewId: 'review',
+            resolved: true,
             diffHunk: '@@ -1 +1 @@\n-old\n+new',
           },
           { body: 'A comment' },
           { body: 'A review' },
         ],
+        olderConversation: true,
+        truncated: false,
       },
     });
     expect(await request(`${project}/pull-requests`)).toMatchObject({
@@ -143,14 +149,17 @@ else if (args.includes('repos/FabioFiorita/porcelain')) {
       checks: 'failed',
     });
     expect(await readFile(checksQueryPath, 'utf8')).not.toContain('bodyHTML');
-    state.paginated = true;
+    state.busy = true;
     await save();
     expect(await request(`${project}/pull-requests`)).toMatchObject({
       kind: 'available',
-      pullRequests: [{ number: 423 }, { number: 43 }],
-      truncated: false,
+      pullRequests: [
+        { number: 423, headBranch: 'someone-else' },
+        { number: 43, headBranch: state.headBranch },
+      ],
+      openCount: 2200,
     });
-    state.paginated = false;
+    state.busy = false;
     state.readable = ['personal'];
     await save();
     expect(await request(`${project}/github-account`)).toMatchObject({

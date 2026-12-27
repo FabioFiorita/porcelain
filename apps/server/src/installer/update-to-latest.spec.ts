@@ -146,7 +146,7 @@ const update = Effect.fn('Test.updateToLatest')(function* (
       processGroup: { lingerMs: 10, cleanupMs: 10, pollMs: 1 },
     },
     latestVersionTimeoutMs: 1000,
-    locks: { startupWaitMs: 0, pollMs: 1, staleTakeovers: 1 },
+    locks: { startupWaitMs: 0, pollMs: 1 },
     runner: fakeCommand,
     nodeExecutable: serviceNode,
   }).pipe(Effect.provide(NodeServices.layer));

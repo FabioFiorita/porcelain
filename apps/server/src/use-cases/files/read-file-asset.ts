@@ -31,10 +31,7 @@ export class ReadFileAssetUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadFileAssetUseCase.execute')(function* (
           input: WorktreeParams & ReadFileAssetQuery,
-        ): Effect.fn.Return<
-          ReadFileAssetResponse,
-          WorktreeAccessFailure | ReadFileAssetFailure
-        > {
+        ) {
           return yield* accessCapability.read(input.worktreeId, (worktree) =>
             readFileAssetCapability.execute({
               ...input,

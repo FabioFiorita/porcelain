@@ -42,7 +42,9 @@ association's `/open/*` component and the Android `/open` path prefix already
 cover `/open/pair`, so the association files are unchanged. `_redirects` rewrites
 `/open/pair` to the static `/open/pair/` page, which validates the fragment in the
 browser and offers, only when pressed, the first address's own `/pair#c=…&e=…`
-page. Clients still decode the older `<address>/pair#…` links.
+page. A link whose every address is on the computer itself, such as
+`http://127.0.0.1:3000`, is printed as `<address>/pair#…` instead, because no
+phone can use it. Clients decode both forms.
 
 Installed apps are already associated with `/open/pair`, so the Camera opens the
 app as soon as a server prints these links. Until the app's router handles

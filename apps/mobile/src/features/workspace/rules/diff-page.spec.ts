@@ -13,7 +13,6 @@ import {
   headingRow,
   openingFile,
   stuckHeading,
-  sourceBody,
 } from './diff-page';
 
 const patch = '@@ -1,2 +1,3 @@\n keep\n-old\n+new\n+more\n';
@@ -43,20 +42,6 @@ describe('a page of diffs', () => {
     ],
   ])('shows %o as a compact row titled %s', (content, title) => {
     expect(diffBody(content)).toEqual({ kind: 'notice', title });
-  });
-
-  it('reads an untracked file as added lines numbered from one', () => {
-    const body = sourceBody('first\r\nsecond\n');
-    expect(body).toEqual({
-      kind: 'lines',
-      added: 2,
-      removed: 0,
-      lines: [
-        { id: '1', text: 'first', newLine: 1, kind: 'added' },
-        { id: '2', text: 'second', newLine: 2, kind: 'added' },
-      ],
-    });
-    expect(sourceBody('')).toEqual({ kind: 'notice', title: 'Empty file' });
   });
 
   it('puts each file heading before its body so headings can stick', () => {

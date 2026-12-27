@@ -1,13 +1,13 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Cause, Context, Effect, Layer } from 'effect';
 import { FindProjectService } from '@porcelain/projects/services';
-import {
-  ReadChangeFingerprintsService,
-  ReadWorktreeStatusService,
-} from '@porcelain/changes/services';
+import { ReadChangeFingerprintsService } from '@porcelain/changes/services';
 import {
   type BeginGitActionInput,
+  type GitActionOutcome,
   type GitActionReceipt,
 } from '@porcelain/git-actions/models';
+import { reachedRemote, rewritesFiles } from '@porcelain/git-actions/rules';
 import {
   ReadQueuedGitActionService,
   BeginGitActionService,
@@ -22,7 +22,14 @@ import { Logger } from '../../ports/logger.ts';
 import { RunGitActionUseCaseOptions } from '../../ports/run-git-action-use-case-options.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
 import { Lanes } from '../../runtime/lanes.ts';
+import { RemoteCheckSchedule } from '../../runtime/remote-check-schedule.ts';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
+
+const DEADLINE_EXCEEDED: GitActionOutcome = {
+  state: 'interrupted',
+  reason: 'DEADLINE_EXCEEDED',
+  refreshRequired: true,
+};
 
 export class RunQueuedGitActionUseCase extends Context.Service<
   RunQueuedGitActionUseCase,
@@ -35,7 +42,8 @@ export class RunQueuedGitActionUseCase extends Context.Service<
     Effect.gen(function* () {
       const readQueued = yield* ReadQueuedGitActionService;
       const access = yield* WorktreeAccess;
-      const readStatus = yield* ReadWorktreeStatusService;
+      const remoteChecks = yield* RemoteCheckSchedule;
+      const statusReader = yield* ChangeStatusReader;
       const readFingerprints = yield* ReadChangeFingerprintsService;
       const runAction = yield* RunGitActionService;
       const beginAction = yield* BeginGitActionService;
@@ -108,8 +116,12 @@ export class RunQueuedGitActionUseCase extends Context.Service<
         const { requestId, acceptedAt } = input;
         yield* Effect.uninterruptibleMask((restore) =>
           restore(
-            access
-              .write(receipt.worktreeId, () =>
+            access.gitAction(
+              receipt.worktreeId,
+              {
+                rewritesFiles: rewritesFiles(receipt.intent.action),
+              },
+              (worktree) =>
                 Effect.uninterruptibleMask((restoreWrite) =>
                   Effect.gen(function* () {
                     const begun = yield* beginAction.execute({
@@ -120,12 +132,12 @@ export class RunQueuedGitActionUseCase extends Context.Service<
                       return;
                     }
                     const { run } = begun;
-                    const ran = yield* restoreWrite(
+                    const outcome = yield* restoreWrite(
                       Effect.gen(function* () {
                         const status =
                           run.target.kind === 'unchecked'
                             ? undefined
-                            : yield* readStatus.execute({
+                            : yield* statusReader.readStatus({
                                 worktreeId: run.worktreeId,
                               });
                         const changes =
@@ -137,7 +149,7 @@ export class RunQueuedGitActionUseCase extends Context.Service<
                                 comparisons: status.changes,
                                 paths: run.target.paths,
                               })).changes;
-                        return yield* runAction.execute({
+                        const ran = yield* runAction.execute({
                           run,
                           changes,
                           omittedChanges: status?.omittedChanges ?? 0,
@@ -153,17 +165,26 @@ export class RunQueuedGitActionUseCase extends Context.Service<
                                 );
                             }),
                         });
-                      }),
+                        return ran.outcome;
+                      }).pipe(
+                        Effect.timeoutOrElse({
+                          duration: options.deadlineMs,
+                          orElse: () => Effect.succeed(DEADLINE_EXCEEDED),
+                        }),
+                      ),
                     );
                     yield* finishAction
-                      .execute({ requestId, outcome: ran.outcome })
+                      .execute({ requestId, outcome })
                       .pipe(Effect.orDie);
+                    if (reachedRemote(receipt.intent.action, outcome))
+                      yield* remoteChecks.reachedByPerson(
+                        worktree.repositoryId,
+                      );
                   }).pipe(
                     Effect.catchCause((cause) => interrupt(input, cause)),
                   ),
                 ),
-              )
-              .pipe(Effect.timeout(options.deadlineMs)),
+            ),
           ).pipe(Effect.catchCause((cause) => interruptAdmitted(input, cause))),
         );
       });

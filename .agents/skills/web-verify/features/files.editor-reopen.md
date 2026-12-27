@@ -13,39 +13,15 @@ Preconditions: [surface baseline](README.md).
 
 ### Setup
 
- the sample `README.md` is modified, so the tree menu offers "Open file".
+the sample `README.md` is modified, so the tree menu offers "Open file".
 
-### 1. Closing the editor saves its draft; reopening starts a fresh editor
+`files-editor-reopen.test.tsx` closes the tab with a draft and edits the file again, opens the file to the side, starts Edit in one pane and checks that the other pane's Edit is disabled, and gives Mod+S to the editor in use when two are open.
 
-1. Navigate to `/`, then click button `Side panel`, then click tab `Files`
-   Expect: treeitem "README.md".
-2. Right-click treeitem `README.md`, then click menuitem `Open file`
-   Expect: tab "README.md" selected; button "Edit".
-3. Click button `Edit`, then replace the contents of textbox named `README.md` with 'Closed editor marker'
-   Expect: status "Unsaved changes" (replacing the field contents replaces the editor's whole text).
-4. Click button `Close README.md`
-   Expect: tab "README.md" gone; tab "Review" selected. Disk: `cat "$REPO/README.md"` prints `Closed editor marker`.
-5. Without a full page load (a page load would drop the in-memory draft this step checks): Click button `Side panel`, click tab `Files`, Right-click treeitem `README.md`, click menuitem `Open file`, then click button `Edit`
-   Expect: before the click, the Reader's paragraph "Closed editor marker" and the button "Edit" (not "Resume edit"); after it, textbox "README.md" and status "Saves as you pause" (a fresh session whose starting text is the saved draft; the aria snapshot does not print the editor's text).
-6. Fill textbox `README.md` with 'Reopened editor marker', then click button `Done`
-   Expect: button "Edit" back. Disk: `cat "$REPO/README.md"` prints `Reopened editor marker`.
-
-### 2. An editor keeps its draft ownership while the file opens in the other pane
-
-Use fresh baseline state for each scenario.
-
-1. Navigate to `/`, click button `Side panel`, click tab `Files`, Right-click treeitem `README.md`, click menuitem `Open file`
-   Expect: tab "README.md" selected; button "Edit".
-2. Right-click tab `/README.md/`, then click menuitem `/Open to the side/`
-   Expect: region "Left pane" and region "Right pane", each with a tab "README.md" and an enabled button "Edit" (two matches).
-3. Click button `Edit` within region named `Left pane`
-   Expect: region "Left pane" shows button "Done" and textbox "README.md"; the page now holds exactly one button "Edit", [disabled], in region "Right pane" (title "Editing in another pane").
+Not in the test: without a page load, the reopened file offers "Edit", not "Resume edit". In split view the other pane's disabled "Edit" has the title "Editing in another pane".
 
 ### Observable proof
 
 Read disk after both saves/reopen; verify Saves as you pause on retained text. In split mode only the other pane’s Edit is disabled.
-
-Automated coverage: `files-editor-reopen.test.tsx`.
 
 ## Gotchas
 

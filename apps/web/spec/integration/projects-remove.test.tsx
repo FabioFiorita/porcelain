@@ -31,7 +31,7 @@ test('cancelling the removal of a project keeps it in the navigator and on the s
     await expect
       .element(confirm)
       .toMatchTextContent(
-        'Removes this project and its reviews and comments from Porcelain; files and Git history stay on disk.',
+        'Removes this project and deletes its Walkthroughs and comments from Porcelain; files and Git history stay on disk.',
       );
     await expect.element(confirm).toMatchTextContent(worktree.path);
     await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();

@@ -1,8 +1,7 @@
 import { Clock, Effect, Ref } from 'effect';
 import { githubRepositoryKey } from '@porcelain/reviews/rules';
 
-const ACCOUNTS_TTL_MS = 60_000;
-const ACCESS_TTL_MS = 10 * 60_000;
+const REMEMBERED_MS = 10 * 60_000;
 
 type GitHubTarget = {
   readonly account: string;
@@ -53,7 +52,7 @@ export const makeGitHubAccessMemo = Effect.gen(function* () {
     accounts: Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis;
       const cached = yield* Ref.get(known);
-      return cached && now - cached.at < ACCOUNTS_TTL_MS
+      return cached && now - cached.at < REMEMBERED_MS
         ? cached.accounts
         : undefined;
     }),
@@ -70,7 +69,7 @@ export const makeGitHubAccessMemo = Effect.gen(function* () {
       Effect.gen(function* () {
         const now = yield* Clock.currentTimeMillis;
         const at = (yield* Ref.get(seen)).get(targetKey(target));
-        return at !== undefined && now - at < ACCESS_TTL_MS;
+        return at !== undefined && now - at < REMEMBERED_MS;
       }),
     rememberReadable: (target, allowed) =>
       Effect.gen(function* () {

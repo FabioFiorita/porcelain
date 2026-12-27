@@ -16,6 +16,7 @@ export const liveDiagnosticSchema = Schema.Struct({
     'Connection setup timeout',
     'Connection setup failed',
     'Access refused',
+    'Unreadable live update',
     'Connection route changed',
     'Suspended',
     'Resumed',

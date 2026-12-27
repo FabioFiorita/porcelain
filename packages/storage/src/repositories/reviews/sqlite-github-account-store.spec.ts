@@ -14,7 +14,7 @@ it('persists project choices across reopen, clears overrides, isolates projects 
   onTestFinished(() => rm(folder, { recursive: true, force: true }));
   const open = () =>
     ManagedRuntime.make(
-      storageLayer(folder, { worktreeIdLength: 32, busyTimeoutMs: 5000 }).pipe(
+      storageLayer(folder, { busyTimeoutMs: 5000 }).pipe(
         Layer.provide(NodeServices.layer),
       ),
     );

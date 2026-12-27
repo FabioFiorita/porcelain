@@ -1,6 +1,10 @@
-import { Effect } from 'effect';
+import { Effect, Layer } from 'effect';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { openHttpApplication } from '@porcelain/server/kit/http';
+import { GenerateCommitDraftUseCase } from '../../../use-cases/git-actions/generate-commit-draft.ts';
+import { ListCommitModelsUseCase } from '../../../use-cases/git-actions/list-commit-models.ts';
+import { ReadGitActionReceiptUseCase } from '../../../use-cases/git-actions/read-git-action-receipt.ts';
+import { RunGitActionUseCase } from '../../../use-cases/git-actions/run-git-action.ts';
 import { gitActionsRoutes } from './git-actions-api.ts';
 
 const worktreeId = '0123456789abcdef0123456789abcdef';
@@ -44,23 +48,21 @@ async function serverFor(
     | 'interrupted',
   captured: unknown[] = [],
 ) {
-  const routes = gitActionsRoutes({
-    runGitAction: {
-      execute: (input) => {
-        captured.push(input);
-        return Effect.succeed({ ...receipt, state });
-      },
-    },
-    listCommitModels: {
-      execute: () => Effect.succeed([{ id: 'codex:one', label: 'One' }]),
-    },
-    generateCommitDraft: {
-      execute: () => Effect.die(new Error('unexpected draft')),
-    },
-    readGitActionReceipt: {
-      execute: () => Effect.succeed({ ...receipt, state }),
-    },
-  });
+  const routes = gitActionsRoutes.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        Layer.mock(RunGitActionUseCase, {
+          execute: (input) => {
+            captured.push(input);
+            return Effect.succeed({ ...receipt, state });
+          },
+        }),
+        Layer.mock(ListCommitModelsUseCase, {}),
+        Layer.mock(GenerateCommitDraftUseCase, {}),
+        Layer.mock(ReadGitActionReceiptUseCase, {}),
+      ),
+    ),
+  );
   const server = await openHttpApplication(routes, { kind: 'owner' });
   opened.push(server);
   return server;

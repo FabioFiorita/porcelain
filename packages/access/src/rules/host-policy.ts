@@ -54,6 +54,13 @@ export function isNonLoopbackHttpAddress(address: string): boolean {
   return hostname === undefined || !isLoopbackHostname(hostname);
 }
 
+export function onlyThisComputer(addresses: readonly string[]): boolean {
+  return addresses.every((address) => {
+    const hostname = canonicalHostname(URL.parse(address)?.hostname ?? '');
+    return hostname !== undefined && isLoopbackHostname(hostname);
+  });
+}
+
 export function hostnameAllowed(hostname: string, policy: HostPolicy): boolean {
   if (isLoopbackHostname(hostname)) return true;
   if (canonicalList(policy.allowedHosts).includes(hostname)) return true;

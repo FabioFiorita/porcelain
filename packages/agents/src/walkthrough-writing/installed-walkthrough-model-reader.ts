@@ -4,6 +4,10 @@ import { Effect, Layer, FileSystem, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { WalkthroughModelReader } from '@porcelain/walkthroughs/ports';
 import type { AgentLimits } from '../commit-planning/dtos/agent-limits.ts';
+import {
+  fallbackClaudeModels,
+  readClaudeModels,
+} from '../shared/commands/claude-models.ts';
 import { installedModels } from '../shared/commands/installed-models.ts';
 export const installedWalkthroughModelReaderLayer = (
   limits: AgentLimits,
@@ -16,6 +20,28 @@ export const installedWalkthroughModelReaderLayer = (
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const lists = new Map<string, ReturnType<typeof readClaudeModels>>();
+      const listClaude = (command: string, env: NodeJS.ProcessEnv) =>
+        Effect.gen(function* () {
+          const real = yield* fs.realPath(command);
+          const key = [command, real, env.CLAUDE_CONFIG_DIR].join('\n');
+          const list =
+            lists.get(key) ??
+            (yield* Effect.cachedWithTTL(
+              readClaudeModels(command, env, limits),
+              '10 minutes',
+            ));
+          lists.set(key, list);
+          return yield* list.pipe(
+            Effect.tapError(() => Effect.sync(() => lists.delete(key))),
+          );
+        }).pipe(
+          Effect.orElseSucceed(() => fallbackClaudeModels),
+          Effect.provideService(
+            ChildProcessSpawner.ChildProcessSpawner,
+            spawner,
+          ),
+        );
       return {
         read: Effect.fn('WalkthroughModelReader.read')(function* (
           profileId?: string,
@@ -27,12 +53,24 @@ export const installedWalkthroughModelReaderLayer = (
             [
               ...(profileId === undefined
                 ? [
-                    installedModels('claude', limits, true),
+                    installedModels(
+                      'claude',
+                      limits,
+                      true,
+                      undefined,
+                      listClaude,
+                    ),
                     installedModels('codex', limits, true),
                   ]
                 : []),
               ...named.map((profile) =>
-                installedModels(profile.provider, limits, true, profile).pipe(
+                installedModels(
+                  profile.provider,
+                  limits,
+                  true,
+                  profile,
+                  listClaude,
+                ).pipe(
                   Effect.map((models) =>
                     models.map((model) => ({
                       ...model,

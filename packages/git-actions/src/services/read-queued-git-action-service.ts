@@ -18,7 +18,7 @@ export class ReadQueuedGitActionService extends Context.Service<
       return {
         execute: Effect.fn('ReadQueuedGitActionService.execute')(function* (
           input: BeginGitActionInput,
-        ): Effect.fn.Return<ReadQueuedGitActionResult> {
+        ) {
           const receipt = yield* receipts.read(input);
           if (
             !receipt ||

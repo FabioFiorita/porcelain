@@ -1,3 +1,5 @@
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { compactRelativeTime } from '@porcelain/client/history/rules';
 import { Fragment, type ReactNode, type Ref } from 'react';
 import {
@@ -8,12 +10,14 @@ import {
   navigatorRowSubtitle,
   navigatorRowSummary,
   navigatorRowTitle,
+  navigatorWalkthroughState,
   type NavigatorEntry,
 } from '@porcelain/client/projects/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { SidebarMenuItem } from '@/components/ui/sidebar';
 import { cn } from '@/shared/lib/utils';
+import { pointedWorktree, useSecondLineHeld } from '../store';
 import { NavigatorRowMenu } from './navigator-row-menu';
 
 type Props = {
@@ -34,6 +38,13 @@ export const actionsReveal =
   'transition-opacity pointer-fine:opacity-0 group-hover/heading:opacity-100! group-focus-within/heading:opacity-100! has-aria-expanded:opacity-100!';
 export const summaryReveal =
   'not-pointer-fine:mr-6 pointer-fine:group-hover/heading:invisible pointer-fine:group-focus-within/heading:invisible pointer-fine:group-has-[[aria-haspopup=menu][aria-expanded=true]]/heading:invisible';
+
+const walkthroughText = {
+  writing: 'text-muted-foreground',
+  new: 'text-brand',
+  calls: 'text-warn',
+  failed: 'text-del-fg',
+};
 
 export function NavigatorWorktreeRow({
   entry,
@@ -58,6 +69,7 @@ export function NavigatorWorktreeRow({
   const failedLabel = failed
     ? `Checks failed${review ? ` on #${review.number}` : ''}`
     : undefined;
+  const walkthrough = navigatorWalkthroughState(entry);
   const { prefix, slug, end } = project
     ? { prefix: '', slug: entry.projectName, end: '' }
     : navigatorBranchParts(entry.name);
@@ -71,36 +83,42 @@ export function NavigatorWorktreeRow({
       ? navigatorCardChangesLabel(entry.changes)
       : undefined,
     unavailable ? 'Unavailable' : undefined,
+    walkthrough?.label,
     failedLabel,
   ]
     .filter(Boolean)
     .join(' · ');
-  const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${active ? ', Current' : ''}`;
+  const label = `${navigatorEntryLabel(entry)}${failedLabel ? `, ${failedLabel.toLowerCase()}` : ''}${walkthrough ? `, ${walkthrough.label}` : ''}${active ? ', Current' : ''}`;
+  const now = useAtomValue(minuteClock);
+  const point = useAtomSet(pointedWorktree);
+  const pointHere = () => {
+    const { projectId, worktreeId } = entry;
+    if (!active && entry.available && worktreeId)
+      point({ projectId, worktreeId, context });
+  };
+  const pointAway = () => point(undefined);
   const summary = navigatorRowSummary(entry, {
     compact: project !== undefined,
     age:
-      entry.headCommittedAt &&
-      compactRelativeTime(entry.headCommittedAt, Date.now()),
+      entry.headCommittedAt && compactRelativeTime(entry.headCommittedAt, now),
   });
   const line = (piece: (part: (typeof subtitle)[number]) => ReactNode) => (
     <span
       className={cn(
-        '-mt-1 flex h-5 min-w-0 items-center gap-1 pr-2 pb-1 leading-4',
+        '-mt-1 flex h-5 min-w-0 items-center gap-2.5 pr-2 pb-1 leading-4',
         quiet,
         project ? 'pl-2' : 'pl-3',
       )}
     >
-      {subtitle.map((part, index) => (
-        <Fragment key={part.kind}>
-          {index > 0 && (
-            <span aria-hidden="true" className="shrink-0">
-              ·
-            </span>
-          )}
-          {piece(part)}
-        </Fragment>
+      {subtitle.map((part) => (
+        <Fragment key={part.kind}>{piece(part)}</Fragment>
       ))}
     </span>
+  );
+  const secondLineHeld = useSecondLineHeld(
+    entry.key,
+    subtitle.length > 0,
+    entry.changes.state !== 'loading' && entry.pullRequest.state !== 'loading',
   );
   const linked = subtitle.some((part) => part.kind === 'pull-request');
   const firstLine = project ? 'h-8 pl-2' : 'h-7 pl-3';
@@ -112,7 +130,7 @@ export function NavigatorWorktreeRow({
         context={context}
       >
         <div
-          data-navigator-card=""
+          data-navigator-card={entry.key}
           className={cn(
             'grid min-w-0 rounded-md',
             active ? 'bg-selection' : 'hover:bg-accent',
@@ -127,9 +145,14 @@ export function NavigatorWorktreeRow({
                 ref={attach}
                 disabled={!entry.available}
                 data-sidebar="menu-button"
+                data-navigator-row=""
                 aria-label={label}
                 aria-current={active ? 'page' : undefined}
                 onClick={onOpen}
+                onPointerEnter={pointHere}
+                onPointerLeave={pointAway}
+                onFocus={pointHere}
+                onBlur={pointAway}
                 className="col-start-1 row-start-1 flex min-w-0 cursor-pointer flex-col rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default disabled:opacity-50"
               >
                 <span
@@ -161,6 +184,17 @@ export function NavigatorWorktreeRow({
                       project ? 'end' : { keep: end },
                     )}
                   </span>
+                  {walkthrough && (
+                    <span
+                      className={cn(
+                        'shrink-0 text-2xs leading-5 font-medium',
+                        walkthroughText[walkthrough.kind],
+                        project && summaryReveal,
+                      )}
+                    >
+                      {walkthrough.text}
+                    </span>
+                  )}
                   {summary && (
                     <span
                       className={cn(
@@ -173,6 +207,7 @@ export function NavigatorWorktreeRow({
                     </span>
                   )}
                 </span>
+                {secondLineHeld && line(() => null)}
                 {subtitle.length > 0 &&
                   line((part) =>
                     part.kind === 'title' ? (
@@ -204,7 +239,7 @@ export function NavigatorWorktreeRow({
                   <button
                     type="button"
                     className={cn(
-                      'pointer-events-auto visible inline-flex h-4 shrink-0 cursor-pointer items-center rounded-md text-2xs whitespace-nowrap tabular-nums underline-offset-2 outline-none select-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+                      'pointer-events-auto visible inline-flex h-4 shrink-0 cursor-pointer items-center rounded-md text-2xs whitespace-nowrap tabular-nums underline-offset-2 select-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                       pullRequestText(part),
                     )}
                     aria-label={`Open PR #${part.number} · ${entry.projectName} · ${entry.environmentName} · ${navigatorChecksLabel(review?.checks)}${part.merged ? ' · Merged' : ''}`}

@@ -116,6 +116,21 @@ describe('EditFileService', () => {
     });
   });
 
+  it('answers a repeated save whose first answer was lost', async () => {
+    const { service } = withDisk({ 'notes.md': text('new\n', 'r8') }, {});
+    await expect(
+      Effect.runPromise(
+        withWriteLease(
+          worktreeId,
+          service.execute({ worktreeId, command: writeNew }),
+        ),
+      ),
+    ).resolves.toEqual({
+      path: 'notes.md',
+      contentFingerprint: newFingerprint,
+    });
+  });
+
   it('refuses a write based on content that has since changed', async () => {
     const { writer, service } = withDisk(
       { 'notes.md': text('edited elsewhere\n', 'r8') },

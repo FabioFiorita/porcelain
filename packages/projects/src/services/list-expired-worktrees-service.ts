@@ -20,26 +20,24 @@ export class ListExpiredWorktreesService extends Context.Service<
       const optionsCapability = yield* CollectAbsentWorktreesOptions;
 
       return {
-        execute: Effect.fn('ListExpiredWorktreesService.execute')(
-          function* (): Effect.fn.Return<RecordedWorktreesResult, never> {
-            const rows = yield* worktreePresenceCapability.list();
-            const expiredIds = new Set(
-              expired(
-                rows,
-                DateTime.formatIso(
-                  DateTime.makeUnsafe(yield* clockCapability.currentTimeMillis),
-                ),
-                optionsCapability.graceMs,
+        execute: Effect.fn('ListExpiredWorktreesService.execute')(function* () {
+          const rows = yield* worktreePresenceCapability.list();
+          const expiredIds = new Set(
+            expired(
+              rows,
+              DateTime.formatIso(
+                DateTime.makeUnsafe(yield* clockCapability.currentTimeMillis),
               ),
-            );
-            return {
-              worktrees: recordedWorktrees(
-                rows.filter((row) => expiredIds.has(row.worktreeId)),
-                (yield* inventoryCapability.read()).projects,
-              ),
-            };
-          },
-        ),
+              optionsCapability.graceMs,
+            ),
+          );
+          return {
+            worktrees: recordedWorktrees(
+              rows.filter((row) => expiredIds.has(row.worktreeId)),
+              (yield* inventoryCapability.read()).projects,
+            ),
+          };
+        }),
       };
     }),
   );

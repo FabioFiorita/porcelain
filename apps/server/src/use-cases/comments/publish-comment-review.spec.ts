@@ -1,3 +1,4 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { channel } from 'node:diagnostics_channel';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -8,7 +9,6 @@ import { expect, it, onTestFinished } from 'vite-plus/test';
 import { storageLayer } from '@porcelain/storage';
 import { SequentialIdSource } from '@porcelain/kernel/fakes';
 import { IdSource } from '@porcelain/kernel/ports';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
 import type { ListedWorktree } from '@porcelain/projects/models';
 import {
@@ -24,6 +24,7 @@ import {
   EditDraftCommentService,
   ListCommentedPathsService,
   ListDraftCommentsService,
+  PreparePullRequestReviewService,
   PublishPullRequestReviewService,
   SaveDraftCommentService,
 } from '@porcelain/reviews/services';
@@ -32,7 +33,6 @@ import { RecordingEventPublisher } from '../../../spec/fakes/recording-event-pub
 import { CheckWorktreeUseCasePort } from '../../ports/check-worktree-use-case-port.ts';
 import { EventPublisher } from '../../ports/event-publisher.ts';
 import { LaneOptions } from '../../ports/lane-options.ts';
-import { ListProjectPullRequestsUseCasePort } from '../../ports/list-project-pull-requests-use-case-port.ts';
 import { ResolveProjectGitHubUseCasePort } from '../../ports/resolve-project-github-use-case-port.ts';
 import { WorktreeConsistencyProbe } from '../../ports/worktree-consistency-probe.ts';
 import { LaneKeys } from '../../runtime/lane-keys.ts';
@@ -61,14 +61,26 @@ const PATCH = `@@ -0,0 +1,2 @@\n+export const a = 1;\n+${LINE}`;
 const REVIEW_URL = 'https://github.com/acme/notes/pull/7#pullrequestreview-9';
 const operations = channel('porcelain:operation');
 
-it('refuses an edit queued behind a review post and keeps the posted text', async () => {
+const review = {
+  worktreeId: worktree.id,
+  pullRequest: { owner: 'acme', repo: 'notes', number: 7 },
+  comparison: {
+    headOid: HEAD,
+    baseRef: 'main',
+    mergeBaseOid: 'b'.repeat(40),
+  },
+  verdict: 'comment' as const,
+  summary: '',
+  bodies: { inline: 'draft inline' },
+};
+
+async function heldPost() {
   const directory = await mkdtemp(
     join(temporaryRoot, 'publish-comment-review-'),
   );
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
   const storage = ManagedRuntime.make(
     storageLayer(directory, {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer)),
   );
@@ -119,6 +131,12 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
   const releasePost = Promise.withResolvers<void>();
   const posted: Parameters<PullRequestReviewer['post']>[0][] = [];
   const reviewer: PullRequestReviewer = {
+    openOfBranch: () =>
+      Effect.succeed({
+        number: 7,
+        title: 'Search',
+        url: 'https://github.com/acme/notes/pull/7',
+      }),
     diff: () =>
       Effect.succeed({
         comparison: {
@@ -128,6 +146,7 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
         },
         files: [{ path: 'src/a.ts', patch: PATCH }],
       }),
+    decision: () => Effect.succeed(undefined),
     post: (input) =>
       Effect.promise(() => {
         posting.resolve();
@@ -155,6 +174,7 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
     operations.unsubscribe(listener);
   });
 
+  const events = new RecordingEventPublisher();
   const consistency = { execute: () => Effect.void };
   const ports = Layer.mergeAll(
     Lanes.layer.pipe(
@@ -174,9 +194,9 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
     Layer.succeed(DraftCommentStore, store),
     Layer.succeed(PullRequestReviewer, reviewer),
     Layer.succeed(IdSource, new SequentialIdSource()),
-    Layer.succeed(EventPublisher, new RecordingEventPublisher()),
-    Layer.succeed(ReadWorktreeStatusService, {
-      execute: () =>
+    Layer.succeed(EventPublisher, events),
+    Layer.succeed(ChangeStatusReader, {
+      readStatus: () =>
         Effect.succeed({
           statusToken: 'status',
           headOid: HEAD,
@@ -186,6 +206,8 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
           changes: [],
           omittedChanges: 0,
         }),
+      readBranchName: () => Effect.die('not read'),
+      readBranchDetails: () => Effect.die('not read'),
     }),
     Layer.succeed(ReadTextFileService, {
       execute: ({ path }) =>
@@ -208,28 +230,6 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
           },
         }),
     }),
-    Layer.succeed(ListProjectPullRequestsUseCasePort, {
-      execute: () =>
-        Effect.succeed({
-          kind: 'available',
-          account: 'dev',
-          pullRequests: [
-            {
-              number: 7,
-              title: 'Search',
-              url: 'https://github.com/acme/notes/pull/7',
-              state: 'open',
-              draft: false,
-              headBranch: BRANCH,
-              baseBranch: 'main',
-              updatedAt: '2026-11-25T10:00:00.000Z',
-              checksTruncated: false,
-            },
-          ],
-          truncated: false,
-          recentlyClosedSince: '2026-11-18T10:00:00.000Z',
-        }),
-    }),
   );
   const services = Layer.mergeAll(
     WorktreeAccess.layer,
@@ -237,6 +237,7 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
     EditDraftCommentService.layer,
     ListDraftCommentsService.layer,
     ListCommentedPathsService.layer,
+    PreparePullRequestReviewService.layer,
     PublishPullRequestReviewService.layer,
   ).pipe(Layer.provideMerge(ports));
   const application = Layer.mergeAll(
@@ -244,23 +245,25 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
     PublishCommentReviewUseCase.layer,
   ).pipe(Layer.provide(services));
 
+  return {
+    application,
+    events,
+    posted,
+    posting,
+    queuedBehindPost,
+    releasePost,
+    store,
+  };
+}
+
+it('refuses an edit queued behind a review post and keeps the posted text', async () => {
+  const { application, posted, posting, queuedBehindPost, releasePost, store } =
+    await heldPost();
   await Effect.runPromise(
     Effect.gen(function* () {
       const publish = yield* PublishCommentReviewUseCase;
       const change = yield* ChangeCommentUseCase;
-      const publication = yield* Effect.forkChild(
-        publish.execute({
-          worktreeId: worktree.id,
-          pullRequest: { owner: 'acme', repo: 'notes', number: 7 },
-          comparison: {
-            headOid: HEAD,
-            baseRef: 'main',
-            mergeBaseOid: 'b'.repeat(40),
-          },
-          summary: '',
-          bodies: { inline: 'draft inline' },
-        }),
-      );
+      const publication = yield* Effect.forkChild(publish.execute(review));
       yield* Effect.promise(() => posting.promise);
       const save = yield* Effect.forkChild(
         change.execute({
@@ -290,6 +293,27 @@ it('refuses an edit queued behind a review post and keeps the posted text', asyn
       expect(
         posted.map(({ comments }) => comments.map(({ body }) => body)),
       ).toEqual([['draft inline']]);
+    }).pipe(Effect.provide(application)),
+  );
+});
+
+it('marks the drafts posted when the client leaves while GitHub answers', async () => {
+  const { application, events, posting, releasePost, store } = await heldPost();
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const publish = yield* PublishCommentReviewUseCase;
+      const publication = yield* Effect.forkChild(publish.execute(review));
+      yield* Effect.promise(() => posting.promise);
+      yield* Fiber.interrupt(publication);
+      releasePost.resolve();
+      yield* Effect.promise(() =>
+        expect.poll(() => events.announcedChange(worktree.id)).toBe('comments'),
+      );
+      expect(
+        yield* store.find({ worktreeId: worktree.id, id: 'inline' }),
+      ).toMatchObject({
+        publication: { status: 'published', url: REVIEW_URL },
+      });
     }).pipe(Effect.provide(application)),
   );
 });

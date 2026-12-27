@@ -3,12 +3,14 @@ import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Atom } from 'effect/reactivity';
 import { canonicalEntry, parseEntry } from '../rules/documents';
 import {
+  changeClosed,
   closeInPane,
   closeOthersInPane,
   closeRemovedInPane,
   closeUnpinnedInPane,
   documentPane,
   emptyPane,
+  lastClosed,
   movedEntry,
   moveInPane,
   neighbourAfterClose,
@@ -17,7 +19,9 @@ import {
   recentTabEntries,
   primaryPane,
   permanentTab,
+  rememberClosed,
   removedEntry,
+  reopenInPane,
   REVIEW_TAB,
   sideEntry,
   type Pane,
@@ -28,6 +32,7 @@ import {
   tabLayoutState,
   useTabLayoutStore,
 } from '../store';
+import { weakFamily } from '@/shared/lib/weak-family';
 import type { SetWorkspaceSearch } from '@/shared/workspace/search';
 
 export type PaneIndex = 0 | 1;
@@ -62,6 +67,8 @@ export function useTabLayout({
     save,
     latest,
     saveActives,
+    closed,
+    setClosed,
   } = useTabLayoutStore(worktreeId);
   const [pending, setPending] = useState<[Target, Target]>([
     undefined,
@@ -101,13 +108,12 @@ export function useTabLayout({
     current(1) ?? (current(0) === undefined ? restored(1) : null),
   ];
   useAtomMount(
-    tabRoute({
+    tabRoutes(onSearch)({
       ready: ready && pending[0] === undefined && pending[1] === undefined,
       entry,
       side,
       fallback,
       actives,
-      onSearch,
     }),
   );
 
@@ -190,6 +196,15 @@ export function useTabLayout({
 
   const settle = (index: PaneIndex, next: Pane, activeAfter: string | null) => {
     cancelDestinationFocus();
+    setClosed((entries) =>
+      rememberClosed(
+        entries,
+        index,
+        panes[index] ?? emptyPane(),
+        next,
+        actives[index],
+      ),
+    );
     if (split && next.tabs.length === 0) {
       const other: PaneIndex = index === 0 ? 1 : 0;
       save([panes[other] ?? emptyPane()]);
@@ -200,6 +215,8 @@ export function useTabLayout({
     save(replacePane(index, next));
     if (activeAfter !== actives[index]) goPane(index, activeAfter);
   };
+
+  const reopening = lastClosed(closed, panes);
 
   return {
     recentFiles,
@@ -289,7 +306,28 @@ export function useTabLayout({
           : (orderedTabs(next)[0] ?? null),
       );
     },
+    canReopen: reopening !== null,
+    reopen() {
+      if (!reopening) return;
+      const { entry, rest } = reopening;
+      const next = [...panes];
+      next[entry.pane] = reopenInPane(panes[entry.pane] ?? emptyPane(), entry);
+      setClosed(rest);
+      save(next);
+      const shown =
+        entry.tabs.find((tab) => tab.active) ??
+        (entry.tabs.length === 1 ? entry.tabs[0] : undefined);
+      const key =
+        shown?.key ?? actives[entry.pane] ?? entry.tabs.at(-1)?.key ?? null;
+      if (key === null) return;
+      if (key !== actives[entry.pane]) goPane(entry.pane, key);
+      focus.request({ pane: entry.pane, key });
+      setFocused(entry.pane);
+    },
     moveFiles(from: string, to: string) {
+      setClosed((entries) =>
+        changeClosed(entries, (key) => movedEntry(key, from, to)),
+      );
       settleAll((current, active) => ({
         next: current.map((pane) => moveInPane(pane, from, to)),
         after: active.map((key) =>
@@ -298,6 +336,9 @@ export function useTabLayout({
       }));
     },
     closeRemovedFiles(path: string) {
+      setClosed((entries) =>
+        changeClosed(entries, (key) => (removedEntry(key, path) ? null : key)),
+      );
       settleAll((current, active) => {
         const next = current.map((pane) => closeRemovedInPane(pane, path));
         return {
@@ -401,7 +442,7 @@ const tabFocus = Atom.family((_owner: string) =>
           ) ?? []),
         ].find((element) => element.dataset.entry === target.key);
         if (!tab?.isConnected) return;
-        tab.focus();
+        tab.focus({ focusVisible: false });
         if (tab.ownerDocument.activeElement === tab && destination === target) {
           destination = null;
           restoringQuickOpen = false;
@@ -451,22 +492,16 @@ const tabFocus = Atom.family((_owner: string) =>
   }),
 );
 
-const tabRoute = Atom.family(
-  ({
-    ready,
-    entry,
-    side,
-    fallback,
-    actives,
-    onSearch,
-  }: {
-    ready: boolean;
-    entry: string | undefined;
-    side: string | undefined;
-    fallback: string | null;
-    actives: readonly [string, string | null];
-    onSearch: SetWorkspaceSearch;
-  }) =>
+type TabRoute = {
+  ready: boolean;
+  entry: string | undefined;
+  side: string | undefined;
+  fallback: string | null;
+  actives: readonly [string, string | null];
+};
+
+const tabRoutes = weakFamily((onSearch: SetWorkspaceSearch) =>
+  Atom.family(({ ready, entry, side, fallback, actives }: TabRoute) =>
     Atom.make(() => {
       if (!ready) return;
       const [active, right] = actives;
@@ -484,6 +519,7 @@ const tabRoute = Atom.family(
       if (entry !== active || side !== activeSide)
         onSearch({ entry: active, side: activeSide }, { replace: true });
     }),
+  ),
 );
 
 const persistTabLayout = Atom.family(
@@ -562,6 +598,7 @@ export function paneTabActions(
     onCloseUnpinned: () => layout.closeUnpinned(index),
     onTogglePin: (key: string) => layout.togglePin(index, key),
     onOpenToSide: (key: string) => layout.openToSide(index, key),
+    onReopen: layout.canReopen ? () => layout.reopen() : undefined,
     onClosePane: layout.split ? () => layout.closePane(index) : undefined,
   };
 }

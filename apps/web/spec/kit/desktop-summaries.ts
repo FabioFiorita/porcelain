@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-import { updateFeed } from './desktop-updates.ts';
+import { liveAddressOf, updateFeed } from './desktop-updates.ts';
 
 export async function desktopSummaryHost(page: Page) {
   const origin = new URL(page.url()).origin;
-  await updateFeed(page, false, `${origin.replace(/^http/u, 'ws')}/api/live`);
+  await updateFeed(page, false, liveAddressOf(origin));
   await page.route(`${origin}/remote-review-summaries/*`, async (route) => {
     const source = new URL(route.request().url());
     const target = new URL(

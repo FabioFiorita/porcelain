@@ -43,13 +43,7 @@ export class IssuePairingUseCase extends Context.Service<
       return {
         execute: Effect.fn('IssuePairingUseCase.execute')(function* (
           input: IssuePairingInput,
-        ): Effect.fn.Return<
-          IssuePairingResponse,
-          | InvalidPairingAddressError
-          | InvalidDeviceDetailsError
-          | MissingEnvironmentIdentityError
-          | SharingManagementRequiredError
-        > {
+        ) {
           return yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',

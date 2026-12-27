@@ -3,13 +3,13 @@ import { homedir } from 'node:os';
 import { Config, Effect, Path, Schema } from 'effect';
 import { runCommand } from '@porcelain/process';
 import {
-  claudeEffortSchema,
   writerEffortSchema,
   type WriterProfile,
   type WalkthroughModel,
 } from '@porcelain/walkthroughs/models';
 import { codexModelFamily } from '@porcelain/walkthroughs/rules';
 import { findExecutable } from './find-executable.ts';
+import { fallbackClaudeModels } from './claude-models.ts';
 import { claudeEnvironment } from './claude-environment.ts';
 import { readBoundedText } from '../../commit-planning/commands/read-bounded-text.ts';
 import type { AgentLimits } from '../../commit-planning/dtos/agent-limits.ts';
@@ -35,6 +35,11 @@ export const installedModels = Effect.fn('Agents.installedModels')(
     limits: AgentLimits,
     signedInOnly: boolean,
     profile?: WriterProfile,
+    listClaude: (
+      command: string,
+      env: NodeJS.ProcessEnv,
+    ) => Effect.Effect<readonly WalkthroughModel[]> = () =>
+      Effect.succeed(fallbackClaudeModels),
   ) {
     const path = yield* Path.Path;
     const configuredHome = yield* Config.String('CODEX_HOME').pipe(
@@ -70,41 +75,7 @@ export const installedModels = Effect.fn('Agents.installedModels')(
         if (!status.loggedIn) return [];
       }
     }
-    if (provider === 'claude')
-      return [
-        {
-          provider,
-          model: 'opus',
-          label: 'Opus',
-          family: 'Opus',
-          efforts: claudeEffortSchema.literals,
-          defaultEffort: 'high' as const,
-        },
-        {
-          provider,
-          model: 'claude-opus-5-5',
-          label: 'Opus 5.5',
-          family: 'Opus',
-          efforts: claudeEffortSchema.literals,
-          defaultEffort: 'high' as const,
-        },
-        {
-          provider,
-          model: 'sonnet',
-          label: 'Sonnet',
-          family: 'Sonnet',
-          efforts: claudeEffortSchema.literals,
-          defaultEffort: 'high' as const,
-        },
-        {
-          provider,
-          model: 'haiku',
-          label: 'Haiku',
-          family: 'Haiku',
-          efforts: claudeEffortSchema.literals,
-          defaultEffort: 'high' as const,
-        },
-      ];
+    if (provider === 'claude') return yield* listClaude(command, env);
     const text = yield* readBoundedText(
       path.join(home, 'models_cache.json'),
       limits.codexCacheBytes,

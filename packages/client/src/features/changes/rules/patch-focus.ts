@@ -32,15 +32,6 @@ function joinRun(run: Walked[]): string[] {
   ];
 }
 
-export function spansLabel(spans: readonly LineSpan[]): string {
-  const parts = spans.map((span) =>
-    span.startLine === span.endLine
-      ? `${span.startLine}`
-      : `${span.startLine}–${span.endLine}`,
-  );
-  return `${spans.length === 1 && spans[0]?.startLine === spans[0]?.endLine ? 'Line' : 'Lines'} ${parts.join(', ')}`;
-}
-
 export function focusPatch(
   patch: string,
   spans: readonly LineSpan[],

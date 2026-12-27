@@ -12,7 +12,6 @@ export const answerStateSchema = Schema.Union([
     text: Schema.String,
     answeredAt: Schema.String,
     durationMs: Schema.Number,
-    costUsd: Schema.optional(Schema.Number),
   }),
   Schema.Struct({
     status: Schema.Literal('failed'),
@@ -32,6 +31,10 @@ export type StoredWalkthroughMessage = {
   readonly text: string;
   readonly createdAt: string;
   readonly answer: AnswerState;
+};
+export type EarlierExchange = {
+  readonly question: string;
+  readonly answer: string;
 };
 type DeveloperMessage = {
   readonly author: 'developer';

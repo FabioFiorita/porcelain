@@ -37,14 +37,7 @@ export class ReadBranchChangesService extends Context.Service<
       return {
         execute: Effect.fn('ReadBranchChangesService.execute')(function* (
           input: ReadBranchChangesInput,
-        ): Effect.fn.Return<
-          ReadBranchChangesResult,
-          | GitIoFailure
-          | BranchBaseNotFoundError
-          | UnbornBranchError
-          | UnrelatedBranchError,
-          WorktreeRead
-        > {
+        ) {
           const range =
             yield* branchRangeReaderCapability.readBranchRange(input);
           switch (range.kind) {

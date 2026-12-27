@@ -1,10 +1,9 @@
 import { CommentsDialog, useCommentList } from '@/features/comments/index';
 import { useHotkeysEnabled } from '@/shared/hooks/use-hotkeys-enabled';
 import type { ComponentType } from 'react';
-import type { DocumentProps, WalkthroughCodeProps } from './documents';
-import type { ReviewIndexProps } from './review-index';
+import type { DocumentProps } from './documents';
 
-import { StateSpinner } from '@/shared/views/state-notice';
+import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { useElement, type ElementTarget } from '@/shared/hooks/use-element';
 import { AsyncResult } from 'effect/reactivity';
 import { Option } from 'effect';
@@ -47,7 +46,8 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { useBranchChanges, useReviewOverview } from '@/features/changes/index';
 import { worktreeLabel, type Project } from '@porcelain/client/projects/rules';
 import { ConflictGuidance, GitButton } from '@/features/git-actions/index';
-import { SHORTCUTS } from '@/shared/workspace/shortcuts';
+import { desktopActions } from '@/shared/adapters/desktop';
+import { MODAL_CONTENT, SHORTCUTS } from '@/shared/workspace/shortcuts';
 import type {
   SetWorkspaceSearch,
   Surface,
@@ -60,13 +60,14 @@ import {
   useTabLayout,
   paneTabActions,
 } from '../adapters/tab-layout';
-import { useReviewPanelOpen, useTabLayoutStore } from '../store';
+import { readyEntry, useReviewPanelOpen, useTabLayoutStore } from '../store';
 import {
   entryKey,
   type DocumentFileTarget,
   openCommentLines,
   type OpenDocument,
   parseEntry,
+  comparesBranch,
 } from '../rules/documents';
 import { documentIds, openToSideText, REVIEW_TAB } from '../rules/tab-strip';
 
@@ -74,24 +75,32 @@ import { DocumentTabs } from './document-tabs';
 import { DocumentView } from './documents';
 
 import { BranchBasePicker } from './branch-base-picker';
-import { usePullRequestBase } from '../queries/pull-request';
+import { useComparedPullRequestBase } from '../queries/pull-request';
 import { ReviewBoundary } from './review-boundary';
-import { ReviewSidebar, SURFACES, surfaceNames } from './review-sidebar';
+import { DocumentPending } from './document-pending';
+import { EntryAhead } from './entry-ahead';
+import { TabStripPending } from './workspace-frame-pending';
+import {
+  ReviewSidebar,
+  SIDE_PANEL_HEADER,
+  SURFACES,
+  surfaceNames,
+} from './review-sidebar';
+import { focusWhenShown } from '@/shared/lib/focus-when-shown';
 import { SideRail } from './side-rail';
 import { type ConnectionContext } from '@/shared/workspace/connection';
-import { FilesQuickOpen } from '@/features/files/index';
+import { FilesQuickOpen, FilesTextSearch } from '@/features/files/index';
 
 type Worktree = Project['worktrees'][number];
 
 export type FirstDocument = {
+  read: boolean;
   pending: boolean;
   guided: boolean;
 };
 
 type ReviewContentProps = {
   review: ComponentType<DocumentProps>;
-  changesNavigation: ComponentType<ReviewIndexProps>;
-  walkthroughCode: ComponentType<WalkthroughCodeProps>;
   firstDocument: FirstDocument;
 };
 
@@ -112,11 +121,11 @@ export function ReviewWorkspace({
   context,
   navigationTrigger,
   review,
-  changesNavigation,
-  walkthroughCode,
   firstDocument,
 }: ReviewWorkspaceProps) {
-  const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen();
+  const { open: panelOpen, setOpen: setPanelOpen } = useReviewPanelOpen(
+    firstDocument.guided,
+  );
   const [commentsOpen, setCommentsOpen] = useCommentList(worktree.id);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sheetReturnsFocus, setSheetReturnsFocus] = useState(true);
@@ -134,6 +143,8 @@ export function ReviewWorkspace({
       setMobileOpen(false);
     }
   }
+  const [openFromStart, setOpenFromStart] = useState(panelOpen);
+  if (openFromStart && !panelOpen) setOpenFromStart(false);
   const railToggle = useElement<HTMLButtonElement>();
   const mobileTrigger = useElement<HTMLButtonElement>();
   const mobileSheet = useElement<HTMLDivElement>();
@@ -149,7 +160,11 @@ export function ReviewWorkspace({
     setFocused: setFocusedPane,
   } = useTabLayoutStore(worktree.id);
   const overview = useReviewOverview(scope, context.connection);
-  const pullBase = usePullRequestBase(scope, context.connection);
+  const pullBase = useComparedPullRequestBase(
+    scope,
+    context.connection,
+    worktree.walkthroughTitle !== undefined || comparesBranch(search.entry),
+  );
   const base = search.base ?? pullBase;
   const awaitingChanges = awaitingResult(overview);
   const uncommitted = Option.getOrUndefined(AsyncResult.value(overview))
@@ -252,6 +267,13 @@ export function ReviewWorkspace({
     setSheetReturnsFocus(false);
     setMobileOpen(false);
   };
+  const openAtLine = (path: string, line?: number) =>
+    open(
+      { kind: 'file', path },
+      line === undefined
+        ? undefined
+        : { path, lines: { side: 'additions', start: line, end: line } },
+    );
   const setSurface = (next: Surface) => {
     onSearch({ surface: next });
   };
@@ -260,13 +282,17 @@ export function ReviewWorkspace({
     if (desktop) setPanelOpen(true);
     else setMobileOpen(true);
   };
-  useHotkey(SHORTCUTS.surfaceChanges, () => showSurface('changes'), {
+  const goToSurface = (next: Surface) => {
+    showSurface(next);
+    if (desktop) focusWhenShown(SIDE_PANEL_HEADER);
+  };
+  useHotkey(SHORTCUTS.surfaceChanges, () => goToSurface('changes'), {
     ignoreInputs: true,
   });
-  useHotkey(SHORTCUTS.surfaceFiles, () => showSurface('files'), {
+  useHotkey(SHORTCUTS.surfaceFiles, () => goToSurface('files'), {
     ignoreInputs: true,
   });
-  useHotkey(SHORTCUTS.surfaceHistory, () => showSurface('history'), {
+  useHotkey(SHORTCUTS.surfaceHistory, () => goToSurface('history'), {
     ignoreInputs: true,
   });
   const browseTrigger = useElement<HTMLElement>();
@@ -291,8 +317,8 @@ export function ReviewWorkspace({
   const activeEntry = layout.panes[focusedPane]?.active ?? undefined;
   const sidebar = (placement: 'docked' | 'sheet') => (
     <ReviewSidebar
-      changesNavigation={changesNavigation}
       layout={placement}
+      still={openFromStart}
       scope={scope}
       context={context}
       worktreePath={worktree.path}
@@ -347,12 +373,13 @@ export function ReviewWorkspace({
 
   return (
     <>
+      <EntryAhead scope={scope} context={context} base={base} />
       <CommentsDialog
         owner={{
           scope,
           context,
           base,
-          jump: openCommentLines(open),
+          jump: (anchor, surface) => openCommentLines(open)(anchor, surface),
         }}
         open={commentsOpen}
         onOpenChange={setCommentsOpen}
@@ -362,9 +389,15 @@ export function ReviewWorkspace({
         openFiles={layout.recentFiles}
         scope={scope}
         connection={context.connection}
-        onOpen={(path) => open({ kind: 'file', path })}
+        onOpen={openAtLine}
       />
-      <div className="flex min-h-0 flex-1">
+      <FilesTextSearch
+        bindPopup={layout.bindQuickOpen}
+        scope={scope}
+        connection={context.connection}
+        onOpen={openAtLine}
+      />
+      <div data-leaving-from="" className="flex min-h-0 flex-1">
         <ResizablePanelGroup
           orientation="horizontal"
           className="min-h-0 flex-1"
@@ -380,10 +413,9 @@ export function ReviewWorkspace({
               <ConflictGuidance scope={scope} context={context} onOpen={open} />
               <DocumentArea
                 worktreeName={worktreeLabel(worktree.branch)}
+                walkthroughTitle={worktree.walkthroughTitle}
                 review={review}
-                walkthroughCode={walkthroughCode}
                 firstDocument={firstDocument}
-                changesNavigation={changesNavigation}
                 fileTarget={fileTarget}
                 scope={scope}
                 context={context}
@@ -422,6 +454,8 @@ export function ReviewWorkspace({
         </ResizablePanelGroup>
         {desktop && (
           <SideRail
+            scope={scope}
+            context={context}
             surfaces={SURFACES}
             names={surfaceNames()}
             published={false}
@@ -510,6 +544,7 @@ type PaneContext = ReviewContentProps & {
   navigatorOpen: boolean;
   navigatorOpenMobile: boolean;
   worktreeName: string;
+  walkthroughTitle: string | undefined;
   tabControls: (pane: PaneIndex) => ReactNode;
 };
 
@@ -529,15 +564,21 @@ function awaitingResult(result: AsyncResult.AsyncResult<unknown, unknown>) {
 function DocumentArea(props: DocumentAreaProps) {
   const awaitingChanges = awaitingResult(props.overview);
   if (props.needsDefault && (awaitingChanges || props.firstDocument.pending)) {
-    return <StateSpinner label="Loading review" />;
+    return (
+      <div className="@container/pane flex min-h-0 flex-1 flex-col">
+        <TabStripPending />
+        <DocumentPending
+          document={null}
+          walkthroughTitle={props.walkthroughTitle}
+        />
+      </div>
+    );
   }
   return <DocumentPanes {...props} />;
 }
 
 function DocumentPanes({
   review,
-  changesNavigation,
-  walkthroughCode,
   firstDocument,
   layout,
   fileTarget,
@@ -553,6 +594,7 @@ function DocumentPanes({
   navigatorOpen,
   navigatorOpenMobile,
   worktreeName,
+  walkthroughTitle,
   tabControls,
 }: DocumentAreaProps) {
   const focusedPane = layout.panes[focused] ?? {
@@ -567,14 +609,18 @@ function DocumentPanes({
   };
   useHotkey(SHORTCUTS.nextTab, () => layout.step(focused, 1), shortcuts);
   useHotkey(SHORTCUTS.previousTab, () => layout.step(focused, -1), shortcuts);
-  useHotkey(
-    SHORTCUTS.closeTab,
-    () =>
-      focusedPane.active !== null &&
-      focusedPane.active !== undefined &&
-      layout.close(focused, focusedPane.active),
-    shortcuts,
+  const closeActive = () => {
+    if (focusedPane.active !== null) layout.close(focused, focusedPane.active);
+  };
+  useHotkey(SHORTCUTS.closeTab, closeActive, shortcuts);
+  useAtomMount(
+    desktopActions((action) => {
+      if (!hotkeysEnabled || document.querySelector(MODAL_CONTENT)) return;
+      if (action === 'close-tab') closeActive();
+      else if (action === 'reopen-tab') layout.reopen();
+    }),
   );
+  useHotkey(SHORTCUTS.reopenTab, () => layout.reopen(), shortcuts);
   useHotkey(
     SHORTCUTS.openToSide,
     () =>
@@ -586,8 +632,6 @@ function DocumentPanes({
 
   const paneProps = (index: PaneIndex) => ({
     review,
-    changesNavigation,
-    walkthroughCode,
     firstDocument,
     fileTarget,
     index,
@@ -605,6 +649,7 @@ function DocumentPanes({
     navigatorOpen,
     navigatorOpenMobile,
     worktreeName,
+    walkthroughTitle,
     tabControls,
   });
 
@@ -645,7 +690,6 @@ function paneSide(split: boolean, index: PaneIndex): 'left' | 'right' | null {
 
 function PaneView({
   review,
-  walkthroughCode,
   firstDocument,
   fileTarget,
   index,
@@ -663,6 +707,7 @@ function PaneView({
   navigatorOpen,
   navigatorOpenMobile,
   worktreeName,
+  walkthroughTitle,
   tabControls,
 }: PaneContext & {
   index: PaneIndex;
@@ -674,6 +719,8 @@ function PaneView({
     useElement<HTMLDivElement>();
   const pane = layout.panes[index] ?? { tabs: [], pinned: [], active: null };
   const deferredEntry = useDeferredValue(pane.active);
+  const ready = useAtomValue(readyEntry);
+  const [readAhead] = useState(firstDocument.read ? pane.active : null);
   const requested = parseEntry(pane.active ?? undefined);
   const shownEntry =
     requested?.kind !== 'file' &&
@@ -835,18 +882,25 @@ function PaneView({
           >
             <ReviewBoundary
               documentKey={entry ?? undefined}
+              ready={entry !== null && (ready === entry || readAhead === entry)}
+              pending={
+                <DocumentPending
+                  document={ref}
+                  walkthroughTitle={walkthroughTitle}
+                />
+              }
               connection={context.connection}
               scope={scope}
             >
               {ref && (
                 <DocumentView
                   review={review}
-                  walkthroughCode={walkthroughCode}
                   scope={scope}
                   context={context}
                   document={ref}
                   sideLabel={openToSideText(paneSide(split, index))}
                   base={base}
+                  walkthroughTitle={walkthroughTitle}
                   onOpen={onOpen}
                   onBrowse={onBrowse}
                   active={showing && focused && !pending}

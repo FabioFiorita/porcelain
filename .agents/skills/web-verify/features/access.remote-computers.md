@@ -12,7 +12,7 @@ Preconditions: [surface baseline](README.md).
 
 In a disposable desktop instance open Computers. There is one listitem, This computer. Add a malformed link and expect its validation message. A link for this same computer is refused. Add a real remote link; the named row appears online. Open <name> shows detail at `/settings/computers/<environmentId>`.
 
-Return to the list and retry the consumed link: it is refused. Revoke the remote credential at its host and reload; detail now says Needs pairing. Forget on this app removes the saved row, leaving only This computer. Host credentials are not revoked by Forget.
+Return to the list and retry the consumed link: it is refused. Revoke the remote credential at its host and reload; detail now says Needs pairing. Forget on this app removes the saved row, leaving only This computer. Forget also ends this app's access on the host; when the host does not confirm, a notice says this device may still have access.
 
 Automated coverage: `access-remote-computers.desktop.e2e.ts`.
 
@@ -22,7 +22,7 @@ Automated coverage: `access-remote-computers.desktop.e2e.ts`.
 
 ### Connection lifecycle
 
-With a paired, live remote, fail only its HTTP status request in the browser and return focus. Independently read host health, then change an open remote file on disk: the existing socket remains open, Online stays visible and the file updates. Repeated ordinary focus changes must retain the socket and selected fallback route. Returning focus after any absence, however long, checks that session with one round trip and keeps every open read: a healthy session sends no other requests. Active reads and pending Git receipts refresh only after a real reconnect.
+With a paired, live remote, fail only its HTTP status request in the browser and return focus. Independently read host health, then change an open remote file on disk: the existing socket remains open, Online stays visible and the file updates. Repeated ordinary focus changes must retain the socket. A preferred address that answers two status checks in a row takes new requests back from the fallback, and the socket follows the next time it connects. Returning focus after any absence, however long, checks that session with one round trip and keeps every open read: a healthy session sends no other requests. Active reads and pending Git receipts refresh only after a real reconnect.
 
 Hold the first foreground `follow` reply past its deadline while forwarding the other RPC frames, including pongs. The same socket attempts one more `follow` with the current subscription. Release the held reply after the fresh `follow` succeeds, then confirm Online and an independent file change without a new live ticket or socket. Separately, drop every inbound frame before foreground and confirm that the silent session is replaced within the original deadline before receiving fresh file data.
 

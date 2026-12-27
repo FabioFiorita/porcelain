@@ -1,8 +1,13 @@
 export { useWorkspaceRetry } from './adapters/workspace-retry';
+export { browserUnsentStorage } from './adapters/unsent-storage';
 export { pairBrowser } from './commands/pairing';
 export { restoreSession } from './commands/restore-session';
 
-export { useSignOutWhenUnauthorized } from './commands/unauthorized';
+export { useLocalConnectionNotice } from './commands/local-notice';
+export {
+  accessEnding,
+  useSignOutWhenUnauthorized,
+} from './commands/unauthorized';
 export {
   remoteConnectionStatus,
   remoteWorktreeSnapshots,

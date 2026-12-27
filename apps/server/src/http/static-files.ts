@@ -11,6 +11,11 @@ import { RequestError } from '../runtime/errors/request-error.ts';
 import type { WebRootReader } from '../ports/web-root-reader.ts';
 
 const SHELL = 'index.html';
+const PAGE_HEADERS = {
+  'Content-Security-Policy': "frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+};
 const NO_CACHE = 'no-cache';
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 
@@ -134,6 +139,7 @@ export function staticFiles(files: WebRootReader) {
         new RequestError({ statusCode: 404, message: 'Not Found' }),
       );
     const headers = {
+      ...PAGE_HEADERS,
       'Cache-Control':
         !file.fallback && isViteHashedAsset(urlPath)
           ? IMMUTABLE_CACHE

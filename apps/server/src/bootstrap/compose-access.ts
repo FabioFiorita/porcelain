@@ -1,3 +1,4 @@
+import { PushSender } from '../ports/push-sender.ts';
 import { DeviceConnectionStore } from '../ports/device-connection-store.ts';
 import { ReadEnvironmentUseCaseOptions } from '../ports/read-environment-use-case-options.ts';
 import { Logger } from '../ports/logger.ts';
@@ -7,7 +8,7 @@ import { LaneKeys } from '../runtime/lane-keys.ts';
 import { Lanes } from '../runtime/lanes.ts';
 import { makeManagedLan } from '../runtime/managed-lan.ts';
 import { ManagedLanStatusReporter } from '@porcelain/access/ports';
-import { Effect, Layer } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 import { accessServicesLayer } from './access-layers.ts';
 import { accessRoutes } from '../http/routes/access/access-api.ts';
 import {
@@ -31,7 +32,7 @@ import { ReadReviewGitSettingsUseCase } from '../use-cases/access/read-review-gi
 import { SaveReviewGitSettingsUseCase } from '../use-cases/access/save-review-git-settings.ts';
 import { ReadServiceUpdateUseCase } from '../use-cases/access/read-service-update.ts';
 import { StartServiceUpdateUseCase } from '../use-cases/access/start-service-update.ts';
-import { ClearBrowserSessionUseCase } from '../use-cases/access/clear-browser-session.ts';
+import { EndDeviceAccessUseCase } from '../use-cases/access/end-device-access.ts';
 import { FlushDeviceActivityUseCase } from '../use-cases/access/flush-device-activity.ts';
 import { IssueLiveTicketUseCase } from '../use-cases/access/issue-live-ticket.ts';
 import { IssuePairingUseCase } from '../use-cases/access/issue-pairing.ts';
@@ -42,10 +43,10 @@ import { ReadHealthUseCase } from '../use-cases/access/read-health.ts';
 import { ReadSessionUseCase } from '../use-cases/access/read-session.ts';
 import { ReadOwnerStatusUseCase } from '../use-cases/access/read-owner-status.ts';
 import { RedeemPairingUseCase } from '../use-cases/access/redeem-pairing.ts';
-import { RefundPairingAttemptUseCase } from '../use-cases/access/refund-pairing-attempt.ts';
 import { RevokeAccessUseCase } from '../use-cases/access/revoke-access.ts';
+import { NotifyWalkthroughReadyUseCase } from '../use-cases/access/notify-walkthrough-ready.ts';
+import { SetNotificationsUseCase } from '../use-cases/access/set-notifications.ts';
 import { SetDeviceTrustUseCase } from '../use-cases/access/set-device-trust.ts';
-import { TakePairingAttemptUseCase } from '../use-cases/access/take-pairing-attempt.ts';
 import {
   type ComposeContext,
   type AccessDependencies,
@@ -73,6 +74,7 @@ export function composeAccess(
       protocol: context.settings.limits.access.environment.protocol,
     }),
     Layer.succeed(DeviceConnectionStore, dependencies.deviceConnections),
+    Layer.succeed(PushSender, dependencies.pushSender),
   );
   const native = accessServicesLayer(context, dependencies).pipe(
     Layer.provideMerge(ports),
@@ -81,7 +83,7 @@ export function composeAccess(
     AuthenticateDeviceUseCase.layer,
     IssueLiveTicketUseCase.layer,
     RedeemLiveTicketUseCase.layer,
-    ClearBrowserSessionUseCase.layer,
+    EndDeviceAccessUseCase.layer,
     CheckRequestOriginUseCase.layer,
     IdentifyRequestClientUseCase.layer,
     CheckLocalRequestUseCase.layer,
@@ -103,10 +105,10 @@ export function composeAccess(
     ReadEnvironmentUseCase.layer,
     ReadOwnerStatusUseCase.layer,
     RedeemPairingUseCase.layer,
-    TakePairingAttemptUseCase.layer,
-    RefundPairingAttemptUseCase.layer,
     RevokeAccessUseCase.layer,
     SetDeviceTrustUseCase.layer,
+    SetNotificationsUseCase.layer,
+    NotifyWalkthroughReadyUseCase.layer,
     SetWaysInPermissionUseCase.layer,
     SetManagementPermissionUseCase.layer,
     AuthorizeSharingUseCase.layer,
@@ -120,46 +122,38 @@ export function composeAccess(
         ),
       ),
     );
-    return yield* Effect.gen(function* () {
-      const useCases = {
-        authenticateDevice: yield* AuthenticateDeviceUseCase,
-        issueLiveTicket: yield* IssueLiveTicketUseCase,
-        redeemLiveTicket: yield* RedeemLiveTicketUseCase,
-        clearBrowserSession: yield* ClearBrowserSessionUseCase,
-        checkRequestOrigin: yield* CheckRequestOriginUseCase,
-        identifyRequestClient: yield* IdentifyRequestClientUseCase,
-        checkLocalRequest: yield* CheckLocalRequestUseCase,
-        readServiceUpdate: yield* ReadServiceUpdateUseCase,
-        startServiceUpdate: yield* StartServiceUpdateUseCase,
-        renameEnvironment: yield* RenameEnvironmentUseCase,
-        setEnvironmentIcon: yield* SetEnvironmentIconUseCase,
-        readReviewGitSettings: yield* ReadReviewGitSettingsUseCase,
-        saveReviewGitSettings: yield* SaveReviewGitSettingsUseCase,
-        readRemoteAccess: yield* ReadRemoteAccessUseCase,
-        setRemoteAccess: yield* SetRemoteAccessUseCase,
-        openRemoteRoutes: yield* OpenRemoteRoutesUseCase,
-        closeRemoteRoutes: yield* CloseRemoteRoutesUseCase,
-        flushDeviceActivity: yield* FlushDeviceActivityUseCase,
-        issuePairing: yield* IssuePairingUseCase,
-        listAccess: yield* ListAccessUseCase,
-        readHealth: yield* ReadHealthUseCase,
-        readSession: yield* ReadSessionUseCase,
-        readEnvironment: yield* ReadEnvironmentUseCase,
-        readOwnerStatus: yield* ReadOwnerStatusUseCase,
-        redeemPairing: yield* RedeemPairingUseCase,
-        takePairingAttempt: yield* TakePairingAttemptUseCase,
-        refundPairingAttempt: yield* RefundPairingAttemptUseCase,
-        revokeAccess: yield* RevokeAccessUseCase,
-        setDeviceTrust: yield* SetDeviceTrustUseCase,
-        setWaysInPermission: yield* SetWaysInPermissionUseCase,
-        setManagementPermission: yield* SetManagementPermissionUseCase,
-        authorizeSharing: yield* AuthorizeSharingUseCase,
-      };
-      return {
-        ...useCases,
-        managedLan,
-        routes: accessRoutes(useCases),
-      };
-    }).pipe(Effect.provideContext(runtime));
+    const provideUseCases = Layer.provide(Layer.succeedContext(runtime));
+    const routes = accessRoutes(
+      dependencies.deviceConnections,
+      context.settings.limits.http,
+    );
+    return {
+      authenticateDevice: Context.get(runtime, AuthenticateDeviceUseCase),
+      redeemLiveTicket: Context.get(runtime, RedeemLiveTicketUseCase),
+      endDeviceAccess: Context.get(runtime, EndDeviceAccessUseCase),
+      checkRequestOrigin: Context.get(runtime, CheckRequestOriginUseCase),
+      identifyRequestClient: Context.get(runtime, IdentifyRequestClientUseCase),
+      checkLocalRequest: Context.get(runtime, CheckLocalRequestUseCase),
+      openRemoteRoutes: Context.get(runtime, OpenRemoteRoutesUseCase),
+      closeRemoteRoutes: Context.get(runtime, CloseRemoteRoutesUseCase),
+      flushDeviceActivity: Context.get(runtime, FlushDeviceActivityUseCase),
+      notifyWalkthroughReady: Context.get(
+        runtime,
+        NotifyWalkthroughReadyUseCase,
+      ),
+      authorizeSharing: Context.get(runtime, AuthorizeSharingUseCase),
+      managedLan,
+      routes: {
+        public: routes.public.pipe(provideUseCases),
+        browser: routes.browser.pipe(provideUseCases),
+        pairing: routes.pairing.pipe(provideUseCases),
+        session: routes.session.pipe(provideUseCases),
+        updates: routes.updates.pipe(provideUseCases),
+        remoteAccess: routes.remoteAccess.pipe(provideUseCases),
+        reviewGitSettings: routes.reviewGitSettings.pipe(provideUseCases),
+        sharing: routes.sharing.pipe(provideUseCases),
+        owner: routes.owner.pipe(provideUseCases),
+      },
+    };
   });
 }

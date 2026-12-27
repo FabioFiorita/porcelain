@@ -31,10 +31,7 @@ export class ListDirectoryUseCase extends Context.Service<
       return {
         execute: Effect.fn('ListDirectoryUseCase.execute')(function* (
           input: WorktreeParams & ListDirectoryQuery,
-        ): Effect.fn.Return<
-          ListDirectoryResponse,
-          WorktreeAccessFailure | ListDirectoryFailure
-        > {
+        ) {
           return yield* accessCapability.read(input.worktreeId, (worktree) =>
             listDirectoryCapability.execute({
               ...input,

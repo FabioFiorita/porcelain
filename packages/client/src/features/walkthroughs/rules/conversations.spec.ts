@@ -122,7 +122,6 @@ describe('turns', () => {
     text: 'Because.',
     answeredAt: '2026-11-09T00:00:01.000Z',
     durationMs: 1,
-    costUsd: undefined,
   };
   const asked = stop('Keep sessions', [
     developer('a'),

@@ -27,11 +27,7 @@ export class ReadGitActionReceiptService extends Context.Service<
       return {
         execute: Effect.fn('ReadGitActionReceiptService.execute')(function* (
           input: ReadGitActionReceiptInput,
-        ): Effect.fn.Return<
-          ReadGitActionReceiptResult,
-          GitActionNotFoundError,
-          never
-        > {
+        ) {
           const receipt = yield* gitActionReceiptsCapability.read({
             requestId: input.requestId,
           });

@@ -25,11 +25,7 @@ export class InterruptGitActionService extends Context.Service<
       return {
         execute: Effect.fn('InterruptGitActionService.execute')(function* (
           input: InterruptGitActionInput,
-        ): Effect.fn.Return<
-          InterruptGitActionResult,
-          GitActionNotFoundError,
-          never
-        > {
+        ) {
           const current = yield* gitActionReceiptsCapability.read({
             requestId: input.requestId,
           });

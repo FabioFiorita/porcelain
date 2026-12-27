@@ -45,8 +45,21 @@ export class ListProjectPullRequestsUseCase extends Context.Service<
               return selection.unavailable;
             if (repository === undefined || selection.choice === undefined)
               return { kind: 'unavailable', reason: 'not-github' };
+            const project = yield* lanes.run(keys.inventory(), 'read', () =>
+              projects.execute(input),
+            );
+            const known = yield* worktrees.execute({ projects: [project] });
+            const checkouts = registeredProjectReport(
+              project,
+              known.listings,
+            ).worktrees;
+            const main = checkouts.find((worktree) => worktree.main);
             const result = yield* github
-              .execute({ ...repository, account: selection.choice.account })
+              .execute({
+                ...repository,
+                account: selection.choice.account,
+                branches: checkouts.flatMap(({ branch }) => branch ?? []),
+              })
               .pipe(Effect.result);
             if (result._tag === 'Failure')
               return { kind: 'unavailable', reason: result.failure.reason };
@@ -59,14 +72,6 @@ export class ListProjectPullRequestsUseCase extends Context.Service<
                 (pr) => pr.updatedAt >= recentlyClosedSince,
               ),
             ].map(mapPullRequestSummary);
-            const project = yield* lanes.run(keys.inventory(), 'read', () =>
-              projects.execute(input),
-            );
-            const known = yield* worktrees.execute({ projects: [project] });
-            const main = registeredProjectReport(
-              project,
-              known.listings,
-            ).worktrees.find((worktree) => worktree.main);
             const defaultCheckout =
               main === undefined
                 ? undefined
@@ -78,6 +83,7 @@ export class ListProjectPullRequestsUseCase extends Context.Service<
                 walkthroughs.execute({
                   projectId: input.projectId,
                   defaultCheckout,
+                  everyOpen: result.success.everyOpen,
                   pulls: pullRequests.map((pull) => ({
                     number: pull.number,
                     branch: pull.headBranch,
@@ -97,6 +103,7 @@ export class ListProjectPullRequestsUseCase extends Context.Service<
               kind: 'available',
               account: selection.choice.account,
               pullRequests,
+              openCount: result.success.openCount,
               truncated: result.success.truncated,
               recentlyClosedSince,
             };

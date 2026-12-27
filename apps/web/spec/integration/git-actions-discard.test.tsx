@@ -30,12 +30,20 @@ test('discarding a changed file returns it to the last commit, and Restore bring
     .element(workspace.getByText(`Discarded ${readme}`, { exact: true }))
     .toBeVisible();
   await expect.poll(saved).toBe(repo.readme.committed);
+  await expect
+    .element(
+      workspace.getByRole('button', { name: 'Apply stash', exact: true }),
+    )
+    .not.toBeInTheDocument();
 
   await workspace.getByRole('button', { name: 'Restore', exact: true }).click();
   await expect
     .element(workspace.getByText(`Restored ${readme}`, { exact: true }))
     .toBeVisible();
   await expect.poll(saved).toBe(repo.readme.changed);
+  await expect
+    .poll(async () => (await server.gitStatus()).branch?.stashes)
+    .toEqual([]);
 });
 
 test('discarding a file that changed after the dialog opened is refused and keeps the newer text', async ({

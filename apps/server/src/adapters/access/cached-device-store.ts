@@ -34,6 +34,12 @@ export const cachedDeviceStoreLayer = Layer.effect(
         yield* devices.recordTrust(input);
         yield* Cache.invalidate(cached, input.device.id);
       }),
+      recordPushToken: Effect.fn('DeviceCache.recordPushToken')(
+        function* (input) {
+          yield* devices.recordPushToken(input);
+          yield* Cache.invalidate(cached, input.device.id);
+        },
+      ),
       recordManagementPermission: Effect.fn(
         'DeviceCache.recordManagementPermission',
       )(function* (input) {

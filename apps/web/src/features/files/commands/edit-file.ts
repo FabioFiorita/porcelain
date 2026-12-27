@@ -111,6 +111,8 @@ export function fileDraftSaving(
         type: 'error',
       }),
     save: () => Effect.runPromise(draft.save()),
+    saveOver: (diskFingerprint: string) =>
+      Effect.runPromise(draft.saveOver(diskFingerprint)),
     done: (onDone: () => void) =>
       Effect.runPromise(
         completeFileDraft(draft, () => {

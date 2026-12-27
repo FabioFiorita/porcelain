@@ -92,7 +92,7 @@ test('disconnecting is refused while a file draft cannot be saved, and the file 
   await expect.poll(async () => (await server.text(readme)).text).toBe(onDisk);
 });
 
-test('disconnecting this browser ends its session and shows how to pair it again, while the device stays paired', async ({
+test('disconnecting this browser ends its session and shows how to pair it again, and its access is gone', async ({
   pairedPage,
   repo,
   server,
@@ -135,5 +135,5 @@ test('disconnecting this browser ends its session and shows how to pair it again
   ).toBeVisible();
   await expect
     .poll(async () => (await server.devices()).map((device) => device.label))
-    .toContain('Journey browser');
+    .not.toContain('Journey browser');
 });

@@ -76,7 +76,7 @@
     "spec/integration/reviews-split-shortcuts.test.tsx": 7016,
     "spec/integration/settings-dialog.test.tsx": 21387,
     "spec/integration/settings-preferences.test.tsx": 3993,
-    "spec/integration/walkthrough-blocks.test.tsx": 22744,
+    "spec/integration/walkthrough-steps.test.tsx": 22744,
     "spec/integration/walkthrough-conversations.test.tsx": 38097,
     "spec/integration/walkthrough-writer-availability.test.tsx": 20790,
     "spec/integration/walkthroughs-page.test.tsx": 70898,

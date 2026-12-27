@@ -17,7 +17,10 @@ import type {
 } from '../models/pairing.ts';
 import { credential } from '../rules/credential.ts';
 import { validLabel } from '../rules/device-details.ts';
-import { pairingAddressReachable } from '../rules/host-policy.ts';
+import {
+  onlyThisComputer,
+  pairingAddressReachable,
+} from '../rules/host-policy.ts';
 
 export class IssuePairingService extends Context.Service<
   IssuePairingService,
@@ -51,17 +54,16 @@ export class IssuePairingService extends Context.Service<
             addresses: [...grant.addresses],
             code,
             environmentId,
-            appOrigin: options.appOrigin,
+            appOrigin: onlyThisComputer(grant.addresses)
+              ? undefined
+              : options.appOrigin,
           },
         };
       }
       return {
         execute: Effect.fn('IssuePairingService.execute')(function* (
           input: IssuePairingInput,
-        ): Effect.fn.Return<
-          IssuePairingResult,
-          InvalidPairingAddressError | InvalidDeviceDetailsError
-        > {
+        ) {
           const reach = pairingReachReader.current();
           if (
             !input.addresses.every((address) =>

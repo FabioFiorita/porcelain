@@ -3,7 +3,6 @@ export {
   readWalkthroughResponseSchema,
   type StartWalkthroughRequest,
   type ReadWalkthroughResult,
-  type ReadWalkthroughQuery,
   type WalkthroughAssetParams,
 } from './api.ts';
 
@@ -19,6 +18,7 @@ export {
 
 export { writerSchema } from '@porcelain/walkthroughs/models';
 export {
+  claudeAliasFamily,
   latestWalkthroughWriter,
   unsupportedWalkthroughEffortMessage,
   walkthroughWriterAvailability,
@@ -34,10 +34,30 @@ export {
   type WalkthroughConversationsResult,
 } from './conversations.ts';
 
+export type {
+  WalkthroughContent,
+  WalkthroughExcerpt,
+  WalkthroughStop,
+} from '@porcelain/walkthroughs/models';
 export {
-  walkthroughContentSchema,
-  walkthroughBlockSchema,
-  type WalkthroughBlock,
-  walkthroughBlockRequestSchema,
-  type WalkthroughBlockRequest,
+  claimDraftsSchema,
+  UNEXPLAINED_CLAIM,
+  MAX_PAGE_LENGTH,
+  OwnerOverviewApi,
+  WalkthroughOverviewApi,
+  walkthroughPageSchema,
+  type AddOverviewRequest,
+  type ReadOverviewResponse,
+  type RemoveOverviewQuery,
+  type AddOverviewResponse,
+  type WalkthroughPage,
+  type WalkthroughPageParams,
+  type WorktreePathQuery,
+} from './overview.ts';
+export {
+  walkthroughOverviewSchema,
+  type ClaimPlace,
+  type ReviewClaim,
+  type OverviewClaims,
+  type WalkthroughOverview,
 } from '@porcelain/walkthroughs/models';

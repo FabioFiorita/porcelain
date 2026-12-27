@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { cn } from '@/shared/lib/utils';
@@ -16,10 +16,11 @@ export function PendingSpinner({
   className?: string;
   startedAt?: number;
 }) {
-  const delay =
+  const [delay] = useState(() =>
     startedAt === undefined
       ? PENDING_DELAY_MS
-      : startedAt + PENDING_DELAY_MS - Date.now();
+      : startedAt + PENDING_DELAY_MS - Date.now(),
+  );
   return (
     <span
       className={cn(

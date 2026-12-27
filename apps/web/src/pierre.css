@@ -60,3 +60,13 @@ diffs-container {
   --diffs-font-size: var(--text-caption);
   --diffs-line-height: calc(var(--spacing) * 5.5);
 }
+
+:root[data-code-size='small'] diffs-container {
+  --diffs-font-size: 0.6875rem;
+  --diffs-line-height: 1.25rem;
+}
+
+:root[data-code-size='large'] diffs-container {
+  --diffs-font-size: 0.875rem;
+  --diffs-line-height: 1.5rem;
+}

@@ -1,6 +1,13 @@
+import {
+  AUTHENTICATION_REQUIRED,
+  DEVICE_UNUSED_DAYS,
+} from '@porcelain/contracts/shared';
 import { Clock, Effect } from 'effect';
 import type { DeviceConnectionStore } from '../../ports/device-connection-store.ts';
-import type { AuthenticateDeviceUseCasePort } from '../../ports/authenticate-device-use-case-port.ts';
+import type {
+  AuthenticateDeviceUseCasePort,
+  DeviceEnding,
+} from '../../ports/authenticate-device-use-case-port.ts';
 import {
   PREVIEW_FILE_ROUTE,
   readPreviewFileQuerySchema,
@@ -11,6 +18,13 @@ import type { PreviewFileTickets } from './preview-file-ticket.ts';
 import { RequestContext } from '../request-context.ts';
 import { RequestError } from '../../runtime/errors/request-error.ts';
 import { deviceCookie, setDeviceCookie } from './device-cookie.ts';
+
+const ENDED_MESSAGES: Record<DeviceEnding, string> = {
+  revoked: 'Access for this device was revoked. Pair it again to continue.',
+  unused: `This device went ${DEVICE_UNUSED_DAYS} days without opening Porcelain, so its access ended. Pair it again to continue.`,
+  'other-way-in':
+    'This device was paired for another way in. Open Porcelain the way you paired it, or pair it here too.',
+};
 
 export type AuthenticateOptions = {
   access: { authenticateDevice: AuthenticateDeviceUseCasePort };
@@ -69,7 +83,7 @@ export function authenticate(
       return yield* Effect.die(
         new RequestError({
           statusCode: 401,
-          message: 'Authentication required',
+          message: AUTHENTICATION_REQUIRED,
         }),
       );
     const device = yield* options.access.authenticateDevice.execute({
@@ -77,11 +91,14 @@ export function authenticate(
       route: context.client.route,
       address: context.client.address,
     });
-    if (!device)
+    if (device.kind === 'refused')
       return yield* Effect.die(
         new RequestError({
           statusCode: 401,
-          message: 'Authentication required',
+          message:
+            device.ended === undefined
+              ? AUTHENTICATION_REQUIRED
+              : ENDED_MESSAGES[device.ended],
         }),
       );
     context.principal = { kind: 'device', deviceId: device.deviceId };
@@ -96,7 +113,7 @@ export function authenticate(
       return yield* Effect.die(
         new RequestError({
           statusCode: 401,
-          message: 'Authentication required',
+          message: AUTHENTICATION_REQUIRED,
         }),
       );
     if (deviceCookie(context) === credential)

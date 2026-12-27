@@ -1,17 +1,20 @@
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { minuteClock, secondClock } from '@porcelain/client/history';
 import { checkLog, readCheckLogAgain } from '@porcelain/client/projects';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import {
-  checkCounts,
   checkLogHeading,
   checkState,
+  checkTotals,
   failedJobsRerunOffer,
   failedJobsRerunRequest,
   failingStep,
   groupChecks,
   jobRerunOffer,
   jobRerunRequest,
+  settledChecks,
+  statusIsMoving,
   stepState,
   toggledKey,
   type CheckGroup,
@@ -45,6 +48,13 @@ import {
 
 type Rerun = ReturnType<typeof useRerunChecks>;
 
+const totalTones = {
+  failed: 'del',
+  running: 'default',
+  passed: 'muted',
+  skipped: 'muted',
+} as const;
+
 export function PullRequestChecks({
   target,
   status,
@@ -56,8 +66,11 @@ export function PullRequestChecks({
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const rerun = useRerunChecks(target);
-  const counts = checkCounts(status.checks);
-  const now = Date.now();
+  const now = useAtomValue(
+    statusIsMoving(status) || pendingReruns.size > 0
+      ? secondClock
+      : minuteClock,
+  );
   const toggle = (key: string) =>
     setOpen((current) => toggledKey(current, key));
   const request = (item: RerunRequest, confirm: boolean) => {
@@ -77,17 +90,11 @@ export function PullRequestChecks({
         label="Checks"
         trailing={
           <Box className="flex-row" gap={2}>
-            {counts.failed > 0 ? (
-              <Text variant="caption" tone="del">
-                {counts.failed} failed
+            {checkTotals(status.checks).map(({ state, label }) => (
+              <Text key={state} variant="caption" tone={totalTones[state]}>
+                {label}
               </Text>
-            ) : null}
-            {counts.running > 0 ? (
-              <Text variant="caption">{counts.running} running</Text>
-            ) : null}
-            <Text variant="caption" tone="muted">
-              {counts.passed} passed
-            </Text>
+            ))}
           </Box>
         }
       />
@@ -138,7 +145,9 @@ type GroupProps = {
 };
 
 function ChecksGroup({ group, ...props }: GroupProps) {
-  const passedKey = `passed:${group.key}`;
+  const settled = settledChecks(group);
+  const settledKey = `settled:${group.key}`;
+  const showSettled = props.open.has(settledKey);
   const offer = failedJobsRerunOffer(props.status, group);
   const failedJobs = failedJobsRerunRequest(group);
   const rows = (checks: readonly PullCheck[]) =>
@@ -172,25 +181,25 @@ function ChecksGroup({ group, ...props }: GroupProps) {
       ) : null}
       {rows(group.failed)}
       {rows(group.running)}
-      {group.passed.length > 0 ? (
+      {settled.checks.length > 0 ? (
         <>
           <Item
             size="compact"
-            title={`${group.passed.length} passed`}
+            title={settled.label}
             leading={
               <Box className="flex-row items-center" gap={1}>
                 <Icon
-                  name={props.open.has(passedKey) ? 'down' : 'chevron'}
+                  name={showSettled ? 'down' : 'chevron'}
                   tone="muted"
                   size="small"
                 />
-                <StateIcon state="passed" />
+                <StateIcon state={settled.state} />
               </Box>
             }
-            accessibilityLabel={`${props.open.has(passedKey) ? 'Hide' : 'Show'} ${group.passed.length} passed checks in ${group.name}`}
-            onPress={() => props.toggle(passedKey)}
+            accessibilityLabel={`${showSettled ? 'Hide' : 'Show'} checks in ${group.name}: ${settled.label}`}
+            onPress={() => props.toggle(settledKey)}
           />
-          {props.open.has(passedKey) ? rows(group.passed) : null}
+          {showSettled ? rows(settled.checks) : null}
         </>
       ) : null}
     </Card>

@@ -37,10 +37,7 @@ export class IssueLiveTicketService extends Context.Service<
       return {
         execute: Effect.fn('IssueLiveTicketService.execute')(function* (
           input: IssueLiveTicketInput,
-        ): Effect.fn.Return<
-          IssueLiveTicketResult,
-          DeviceViewerRequiredError | TooManyLiveTicketsError
-        > {
+        ) {
           const { viewer } = input;
           if (viewer.kind !== 'device')
             return yield* Effect.fail(new DeviceViewerRequiredError());

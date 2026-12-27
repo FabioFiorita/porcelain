@@ -138,14 +138,12 @@ export const gitCommitHistoryReaderLayer = (
           {
             oid: input.oid,
             paths: input.paths,
+            hideWhitespace: input.hideWhitespace === true,
             ...(input.parent === undefined ? {} : { parent: input.parent }),
           },
           limits,
         );
-        if (sections === null)
-          return { kind: 'over-limit' } satisfies CommitPatches;
         return {
-          kind: 'within-limit',
           patches: [...sections].map(([key, content]) => ({
             paths: key.split('\0'),
             content,

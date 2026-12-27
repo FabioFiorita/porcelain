@@ -6,6 +6,7 @@ const copyTitles = {
   'worktree path': 'Copied worktree path',
   'log lines': 'Copied the log lines',
   step: 'Copied step',
+  'error details': 'Copied error details',
 };
 
 const gitTitles = {

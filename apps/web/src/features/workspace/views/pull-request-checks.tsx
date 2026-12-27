@@ -1,4 +1,5 @@
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { minuteClock, secondClock } from '@porcelain/client/history';
 import { checkLog, readCheckLogAgain } from '@porcelain/client/projects';
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
@@ -15,12 +16,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
-  checkCounts,
   checkDurationLabel,
   checkLogHeading,
   checkNameInGroup,
   checkProgress,
   checkState,
+  checkTotals,
   elapsedMs,
   failedJobsRerunOffer,
   failedJobsRerunRequest,
@@ -28,6 +29,8 @@ import {
   groupChecks,
   jobRerunOffer,
   jobRerunRequest,
+  settledChecks,
+  statusIsMoving,
   stepState,
   toggledKey,
   type CheckGroup,
@@ -59,9 +62,8 @@ import { PendingButton } from '@/shared/views/pending-button';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
 import type { Connection } from '@/shared/workspace/connection';
+import { copyText } from '@/shared/workspace/copy';
 import { rerunChecksDialog } from '../overlays';
-import { copyLog } from '../commands/pull-request-actions';
-import { useSecondsClock } from '../store';
 
 const stateIcons: Record<
   StepState,
@@ -121,8 +123,6 @@ export function PullRequestChecks({
   pendingReruns,
   rerunning,
   onRerun,
-  citations,
-  onOpenStep,
 }: {
   status: PullStatus;
   connection: Connection;
@@ -132,12 +132,13 @@ export function PullRequestChecks({
   pendingReruns: ReadonlySet<string>;
   rerunning: boolean;
   onRerun: (target: PullRequestRerunTarget, keys: readonly string[]) => void;
-  citations: ReadonlyMap<string, number>;
-  onOpenStep: ((step: number) => void) | undefined;
 }) {
   const groups = groupChecks(status.checks);
-  const counts = checkCounts(status.checks);
-  const now = useSecondsClock(counts.running > 0 || pendingReruns.size > 0);
+  const now = useAtomValue(
+    statusIsMoving(status) || pendingReruns.size > 0
+      ? secondClock
+      : minuteClock,
+  );
   const request = (item: RerunRequest, confirm: boolean) => {
     if (!confirm) {
       onRerun(item.target, item.keys);
@@ -182,13 +183,17 @@ export function PullRequestChecks({
       <div className={sectionHeading}>
         <h2 id="pull-checks-heading">Checks</h2>
         <span className="ml-auto flex items-center gap-2 font-normal tabular-nums">
-          {counts.failed > 0 && (
-            <span className="text-del-fg">{counts.failed} failed</span>
-          )}
-          {counts.running > 0 && (
-            <span className="text-foreground">{counts.running} running</span>
-          )}
-          <span>{counts.passed} passed</span>
+          {checkTotals(status.checks).map(({ state, label }) => (
+            <span
+              key={state}
+              className={cn(
+                state === 'failed' && 'text-del-fg',
+                state === 'running' && 'text-foreground',
+              )}
+            >
+              {label}
+            </span>
+          ))}
         </span>
       </div>
       {status.checks.length === 0 ? (
@@ -214,8 +219,6 @@ export function PullRequestChecks({
               pendingReruns={pendingReruns}
               rerunning={rerunning}
               request={request}
-              citations={citations}
-              onOpenStep={onOpenStep}
             />
           ))}
         </div>
@@ -278,11 +281,10 @@ function ChecksGroup({
   pendingReruns: ReadonlySet<string>;
   rerunning: boolean;
   request: Request;
-  citations: ReadonlyMap<string, number>;
-  onOpenStep: ((step: number) => void) | undefined;
 }) {
-  const passedKey = `passed:${group.key}`;
-  const showPassed = controller.open.has(passedKey);
+  const settled = settledChecks(group);
+  const settledKey = `settled:${group.key}`;
+  const showSettled = controller.open.has(settledKey);
   const offer = failedJobsRerunOffer(status, group);
   const failedJobs = failedJobsRerunRequest(group);
   const rows = (checks: readonly PullCheck[]) =>
@@ -323,26 +325,26 @@ function ChecksGroup({
         {rows(group.failed)}
         {rows(group.running)}
       </ul>
-      {group.passed.length > 0 && (
+      {settled.checks.length > 0 && (
         <>
           <button
             type="button"
-            data-check-row={passedKey}
-            aria-expanded={showPassed}
-            onClick={() => controller.toggle(passedKey)}
+            data-check-row={settledKey}
+            aria-expanded={showSettled}
+            onClick={() => controller.toggle(settledKey)}
             className="flex h-7 w-full min-w-0 items-center gap-2 rounded-sm text-left text-ui leading-4.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronRightIcon
               aria-hidden="true"
               className={cn(
                 'size-3.5 shrink-0 transition-transform motion-reduce:transition-none',
-                showPassed && 'rotate-90',
+                showSettled && 'rotate-90',
               )}
             />
-            <StateIcon state="passed" />
-            <span className="tabular-nums">{group.passed.length} passed</span>
+            <StateIcon state={settled.state} />
+            <span className="tabular-nums">{settled.label}</span>
           </button>
-          {showPassed && <ul className="min-w-0">{rows(group.passed)}</ul>}
+          {showSettled && <ul className="min-w-0">{rows(settled.checks)}</ul>}
         </>
       )}
     </div>
@@ -410,8 +412,6 @@ function CheckRow({
   projectId,
   number,
   now,
-  citations,
-  onOpenStep,
 }: {
   check: PullCheck;
   status: PullStatus;
@@ -424,14 +424,11 @@ function CheckRow({
   projectId: string;
   number: number;
   now: number;
-  citations: ReadonlyMap<string, number>;
-  onOpenStep: ((step: number) => void) | undefined;
 }) {
   const panelId = useId();
   const state = requested ? 'running' : checkState(check);
   const progress = checkProgress(check);
   const failed = failingStep(check);
-  const cited = citations.get(check.name);
   const duration = checkDurationLabel(
     elapsedMs(check.startedAt, check.completedAt, now),
   );
@@ -442,12 +439,11 @@ function CheckRow({
       <>
         <span className="text-foreground">
           Step {progress.position} of {progress.total}
-        </span>
-        <span className="hidden @min-2xl/pr:inline">
-          {' · '}
+        </span>{' '}
+        <span className="hidden pl-1 @min-2xl/pr:inline">
           {progress.step.name}
-        </span>
-        {duration && ` · ${duration}`}
+        </span>{' '}
+        {duration && <span className="pl-2">{duration}</span>}
       </>
     );
   else if (state === 'running') detail = 'Queued';
@@ -455,9 +451,9 @@ function CheckRow({
     detail = (
       <>
         <span className="hidden text-del-fg @min-2xl/pr:inline">
-          Step {failed.number} · {failed.name} ·{' '}
-        </span>
-        <span className="hidden @min-2xl/pr:inline">{duration}</span>
+          Step {failed.number}: {failed.name}
+        </span>{' '}
+        <span className="hidden pl-2 @min-2xl/pr:inline">{duration}</span>
       </>
     );
   return (
@@ -493,24 +489,14 @@ function CheckRow({
           {failed && (
             <span className="col-span-2 col-start-3 -mt-0.5 pb-1 text-xs leading-4 text-del-fg @min-2xl/pr:hidden">
               {check.required && (
-                <span className="text-muted-foreground @min-xl/pr:hidden">
-                  Required ·{' '}
+                <span className="pr-1 text-muted-foreground @min-xl/pr:hidden">
+                  Required{' '}
                 </span>
               )}
-              Step {failed.number} · {failed.name}
+              Step {failed.number}: {failed.name}
             </span>
           )}
         </button>
-        {cited !== undefined && onOpenStep && (
-          <button
-            type="button"
-            className="h-7 shrink-0 rounded-sm px-1.5 text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={`${check.name} is cited in Walkthrough step ${cited}`}
-            onClick={() => onOpenStep(cited)}
-          >
-            cited in Walkthrough step {cited}
-          </button>
-        )}
         {check.detailsUrl && (
           <Tooltip>
             <TooltipTrigger
@@ -778,7 +764,7 @@ function CheckLog({
           variant="ghost"
           size="sm"
           className="ml-auto"
-          onClick={() => void copyLog(text)}
+          onClick={() => copyText(text, 'the log lines')}
         >
           <CopyIcon aria-hidden="true" />
           Copy
@@ -884,7 +870,7 @@ function Annotations({ check }: { check: PullCheck }) {
             )}
             <p className="wrap-anywhere">
               {annotation.title && (
-                <span className="font-medium">{annotation.title} · </span>
+                <span className="block font-medium">{annotation.title}</span>
               )}
               {annotation.message}
             </p>

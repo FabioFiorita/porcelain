@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./commit-planning": "./src/commit-planning/index.ts",
+    "./login-shell-path": "./src/shared/commands/login-shell-path.ts",
     "./walkthrough-writing": "./src/walkthrough-writing/cli-walkthrough-writer.ts"
   },
   "scripts": {

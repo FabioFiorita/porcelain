@@ -1,6 +1,8 @@
+import { Fold, FoldIcon } from '@/shared/views/fold';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
 import { BranchState } from './branch-state';
+import { CodePending, FilePending } from './document-pending';
 import { HistoryIcon } from 'lucide-react';
 import { BarAction } from '@/shared/workspace/bar-action';
 import { diffUnavailableReason } from '@porcelain/client/changes/rules';
@@ -18,13 +20,18 @@ import {
   useBranchDiffs,
   useReviewOverview,
 } from '@/features/changes/index';
-import { type CodeEntry, entryLineCounts } from '../adapters/code-entries';
+import {
+  type CodeEntry,
+  type CodeGroup,
+  entryLineCounts,
+} from '../adapters/code-entries';
 import { ChangeCounts } from './change-counts';
 import { useReviewedMarks } from '../queries/reviewed';
 import type { DocumentInteraction, OpenDocument } from '../rules/documents';
 import {
   counted,
   basename,
+  changeNote,
   type BranchChangeItem,
   type DiffContent,
   mergeBranchChanges,
@@ -38,17 +45,22 @@ import {
   branchReviewRange,
   type ReviewRange,
 } from '@porcelain/client/changes/rules';
+import { ImageVersions } from '@/features/files/index';
+import { imageVersions } from '../rules/image-versions';
 import { CodeDocument } from './code-document';
 import { DocumentToolbar } from './document-toolbar';
-import { useSupportingFilesApart } from '@/features/preferences/index';
+import {
+  usePreferences,
+  useSupportingFilesApart,
+} from '@/features/preferences/index';
 import { ReadMoreFiles } from './read-more-files';
-import { ReservedCode } from './reserved-code';
+import { PendingFiles } from './pending-files';
 import { MarkAllReviewed, ReviewedControl } from './reviewed-control';
 import { StateNotice } from '@/shared/views/state-notice';
 import { diffFilesShown } from '../store';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
-type Props = {
+export type BranchDocumentProps = {
   scope: ReviewScope;
   context: ConnectionContext;
   interaction: DocumentInteraction;
@@ -63,6 +75,8 @@ export type DocumentHeading = {
   embedded?: boolean;
   folded?: boolean;
   leading?: ReactNode;
+  about?: ReactNode;
+  below?: ReactNode;
 };
 
 export type ComparedBranch = AsyncResult.AsyncResult.Success<
@@ -72,12 +86,14 @@ export type ComparedBranch = AsyncResult.AsyncResult.Success<
 export function BranchDocument({
   compared,
   ...props
-}: Props & {
+}: BranchDocumentProps & {
   only?: readonly string[] | undefined;
   codeOnly?: boolean | undefined;
   heading?: DocumentHeading | undefined;
   fullHeight?: boolean | undefined;
   compared?: ComparedBranch | undefined;
+  pile?: string | undefined;
+  groups?: ReadonlyMap<string, CodeGroup> | undefined;
 }) {
   if (compared)
     return (
@@ -94,7 +110,7 @@ export function BranchDocument({
 export function BranchFileDocument({
   path,
   ...props
-}: Props & { path: string }) {
+}: BranchDocumentProps & { path: string }) {
   return <BranchCode {...props} path={path} />;
 }
 
@@ -109,7 +125,7 @@ function BranchCode({
   heading,
   fullHeight = false,
   onOpen,
-}: Props & {
+}: BranchDocumentProps & {
   path: string | undefined;
   only?: readonly string[] | undefined;
   codeOnly?: boolean | undefined;
@@ -117,7 +133,18 @@ function BranchCode({
   fullHeight?: boolean | undefined;
 }) {
   return (
-    <BranchState scope={scope} context={context} base={base}>
+    <BranchState
+      scope={scope}
+      context={context}
+      base={base}
+      pending={
+        path ? (
+          <FilePending path={path} label="Comparing the branch" />
+        ) : (
+          <CodePending label="Comparing the branch" />
+        )
+      }
+    >
       {(branch) => (
         <BranchMarkedCode
           scope={scope}
@@ -146,8 +173,12 @@ function BranchMarkedCode({
   codeOnly = false,
   heading,
   fullHeight = false,
+  pile,
+  groups,
   onOpen,
 }: {
+  pile?: string | undefined;
+  groups?: ReadonlyMap<string, CodeGroup> | undefined;
   only?: readonly string[] | undefined;
   codeOnly?: boolean | undefined;
   heading?: DocumentHeading | undefined;
@@ -176,7 +207,7 @@ function BranchMarkedCode({
         .map((file) => file.path);
     return path === null || path === undefined ? undefined : [path];
   };
-  const { ordered: items, sectionOf } = groupChangedFiles(
+  const { ordered, sectionOf } = groupChangedFiles(
     mergeBranchChanges(
       codeOnly
         ? branch.files.filter(
@@ -186,9 +217,17 @@ function BranchMarkedCode({
       marks,
       selected(),
     ),
-    apart,
+    apart && pile === undefined,
     branchChangedFile,
   );
+  const place = new Map(only?.map((name, index) => [name, index]));
+  const items =
+    pile === undefined
+      ? ordered
+      : [...ordered].sort(
+          (left, right) =>
+            (place.get(left.path) ?? 0) - (place.get(right.path) ?? 0),
+        );
   if (path !== null && path !== undefined && items.length === 0)
     return (
       <StateNotice
@@ -205,6 +244,8 @@ function BranchMarkedCode({
       items={items}
       sectionOf={sectionOf}
       codeOnly={codeOnly}
+      pile={pile}
+      groups={groups}
       single={path !== null && path !== undefined}
       heading={heading}
       fullHeight={fullHeight}
@@ -227,6 +268,8 @@ function BranchDiffs({
   items,
   sectionOf,
   codeOnly,
+  pile,
+  groups,
   single,
   heading,
   fullHeight = false,
@@ -243,6 +286,8 @@ function BranchDiffs({
   items: readonly BranchChangeItem[];
   sectionOf: (path: string) => SupportingSectionName | undefined;
   codeOnly: boolean;
+  pile: string | undefined;
+  groups: ReadonlyMap<string, CodeGroup> | undefined;
   single: boolean;
   branch: {
     base: string;
@@ -265,19 +310,24 @@ function BranchDiffs({
         scope.worktreeId,
         comparisonKey,
         ...(codeOnly ? ['code'] : []),
+        ...(pile === undefined ? [] : [pile]),
       ]),
     ),
   );
   const reached = items.slice(0, shown);
+  const { preferences } = usePreferences();
+  const hideWhitespace = preferences.whitespace === 'hide';
   const diffs = useBranchDiffs(
     scope,
     connection,
     branch.diffRange,
     reached.map(commitPaths),
+    hideWhitespace,
   );
   const patchVersion = JSON.stringify([
     branch.diffRange,
     reached.map((file) => file.fingerprint),
+    hideWhitespace,
   ]);
   const [previous, setPrevious] = useState<{
     version: string;
@@ -327,6 +377,7 @@ function BranchDiffs({
         ...entry,
         id: `branch:${item.path}`,
         section: sectionOf(item.path),
+        group: groups?.get(item.path),
 
         review: {
           path: item.path,
@@ -342,9 +393,7 @@ function BranchDiffs({
   const omitted = reached.filter(
     (item) =>
       !rendered.has(item.path) &&
-      (interaction.quiet !== true ||
-        diffs.failed ||
-        patchOf(item) !== undefined),
+      (!diffs.pending || patchOf(item) !== undefined),
   );
   const visibleCount =
     diffs.pending && previous.comparison === comparisonKey
@@ -361,12 +410,18 @@ function BranchDiffs({
     entries.length === 0 &&
     diffs.pending
   )
-    return <ReservedCode count={reached.length} />;
+    return (
+      <>
+        {heading && <HeadingToolbar heading={heading} count={items.length} />}
+        <PendingFiles paths={reached.map((file) => file.path)} />
+      </>
+    );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <CodeDocument
         comments
+        expandable
         fullHeight={fullHeight}
         disableFileHeader={single}
         column={!single}
@@ -387,6 +442,12 @@ function BranchDiffs({
           ) : undefined
         }
         entries={entries}
+        reading={diffs.pending}
+        waiting={
+          diffs.pending
+            ? reached.flatMap((file) => (patchOf(file) ? [] : [file.path]))
+            : undefined
+        }
         toolbar={(collapseControl) => {
           if (single && first && singleHeader) return null;
           if (single && first)
@@ -395,7 +456,7 @@ function BranchDiffs({
                 target={interaction.toolbarTarget}
                 barActions={null}
                 title={basename(first.path)}
-                subtitle={`${[first.oldPath, first.path].filter((name, index, names) => name !== undefined && names.indexOf(name) === index).join(' → ')} · on the branch`}
+                subtitle={`${[first.oldPath, first.path].filter((name, index, names) => name !== undefined && names.indexOf(name) === index).join(' → ')} on the branch`}
                 aside={
                   entries[0] && (
                     <>
@@ -415,23 +476,17 @@ function BranchDiffs({
             );
           if (heading)
             return (
-              <DocumentToolbar
-                inline
-                title={heading.title}
-                titleLabel={heading.titleLabel}
-                embedded={heading.embedded}
-                leading={heading.leading}
-                subtitle={counted(items.length, 'file')}
-              >
-                {collapseControl}
-                {heading.after}
-              </DocumentToolbar>
+              <HeadingToolbar
+                heading={heading}
+                count={items.length}
+                collapse={collapseControl}
+              />
             );
           return (
             <DocumentToolbar
               inline
               title={`${branch.head.branch ? refLabel(branch.head.branch) : 'This commit'} since ${refLabel(branch.base)}`}
-              subtitle={`${counted(items.length, codeOnly ? 'code file' : 'file')} · ${counted(branch.commits, 'commit')}`}
+              subtitle={`${counted(items.length, codeOnly ? 'code file' : 'file')}, ${counted(branch.commits, 'commit')}`}
             >
               {collapseControl}
               <MarkAllReviewed
@@ -445,10 +500,14 @@ function BranchDiffs({
         }}
         header={() => (
           <BranchHeader
+            scope={scope}
+            context={context}
             single={single}
             singleHeader={singleHeader}
+            about={heading?.about}
             uncommitted={uncommitted}
             omitted={omitted}
+            foldMoved={pile !== undefined}
             patchOf={patchOf}
             failed={diffs.failed}
             onRetry={diffs.retry}
@@ -468,31 +527,79 @@ function BranchDiffs({
   );
 }
 
+function HeadingToolbar({
+  heading: { title, titleLabel, embedded, leading, after, below },
+  count,
+  collapse,
+}: {
+  heading: DocumentHeading;
+  count: number;
+  collapse?: ReactNode;
+}) {
+  return (
+    <DocumentToolbar
+      inline
+      title={title}
+      titleLabel={titleLabel}
+      embedded={embedded}
+      leading={leading}
+      subtitle={counted(count, 'file')}
+      below={
+        below && (
+          <>
+            {below}
+            <span className="flex items-center gap-2">{collapse}</span>
+          </>
+        )
+      }
+    >
+      {!below && collapse}
+      {after}
+    </DocumentToolbar>
+  );
+}
+
 function BranchHeader({
+  scope,
+  context,
   single,
   singleHeader,
+  about,
   uncommitted,
-  omitted,
+  omitted: withoutCode,
+  foldMoved,
   patchOf,
   failed,
   onRetry,
   control,
 }: {
+  scope: ReviewScope;
+  context: ConnectionContext;
   single: boolean;
   singleHeader: boolean;
+  about: ReactNode;
   uncommitted: number;
   omitted: readonly BranchChangeItem[];
+  foldMoved: boolean;
   patchOf: (file: BranchFile) => DiffContent | undefined;
   failed: boolean;
   onRetry: () => void;
   control: (item: BranchChangeItem) => ReactNode;
 }) {
   const note = uncommitted > 0 && !singleHeader;
-  if (!note && !failed && omitted.length === 0) return null;
+  const onlyMoved = (item: BranchChangeItem) =>
+    foldMoved &&
+    item.status === 'renamed' &&
+    item.oldMode === item.newMode &&
+    patchOf(item)?.kind === 'metadata-only';
+  const moved = withoutCode.filter(onlyMoved);
+  const omitted = withoutCode.filter((item) => !onlyMoved(item));
+  if (!about && !note && !failed && withoutCode.length === 0) return null;
   return (
     <section
       className={cn('mt-3 flex flex-col gap-3', single ? 'mx-4 mb-3' : 'pb-3')}
     >
+      {about}
       {note && (
         <p className="text-2xs text-muted-foreground">
           Uncommitted changes are not part of the branch review. Review them
@@ -507,30 +614,88 @@ function BranchHeader({
           </Button>
         </p>
       )}
+      {moved.length > 0 && <MovedFiles items={moved} control={control} />}
       {omitted.length > 0 && (
         <ul className="space-y-1.5" aria-label="Changes without code preview">
           {omitted.map((item) => (
             <li
               key={item.path}
-              className="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/25 px-3 py-2 text-xs"
+              className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-muted/25 px-3 py-2 text-xs"
             >
               {control(item)}
               {!single && (
                 <TruncatedText
                   className="font-mono font-medium"
+                  cut="start"
                   text={item.path}
                 />
               )}
-              <span className="shrink-0 text-muted-foreground">
-                {item.status}
-                {patchOf(item) !== undefined || failed
-                  ? ` · ${diffUnavailableReason(item, patchOf(item), failed) ?? 'No code change'}`
-                  : ''}
+              <span className="min-w-0 wrap-anywhere text-muted-foreground">
+                {changeNote(item.status, item.oldPath)}{' '}
+                {(patchOf(item) !== undefined || failed) && (
+                  <span className="pl-2">
+                    {diffUnavailableReason(item, patchOf(item), failed) ??
+                      'No code change'}
+                  </span>
+                )}
               </span>
+              <ImageVersions
+                scope={scope}
+                connection={context.connection}
+                versions={imageVersions(item, patchOf(item))}
+              />
             </li>
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function MovedFiles({
+  items,
+  control,
+}: {
+  items: readonly BranchChangeItem[];
+  control: (item: BranchChangeItem) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section
+      aria-label="Files that only moved"
+      className="overflow-hidden rounded-lg border"
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-10 w-full items-center gap-2.5 bg-muted/50 px-3 text-left text-ui transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        <FoldIcon open={open} className="size-3.5 text-muted-foreground" />
+        {counted(items.length, 'file')} only moved, with no line changed
+      </button>
+      <Fold open={open}>
+        <ul className="border-t py-1">
+          {items.map((item) => (
+            <li
+              key={item.path}
+              className="flex min-h-8 min-w-0 items-center gap-2.5 px-3 text-caption"
+            >
+              {control(item)}
+              <TruncatedText
+                className="min-w-0 flex-1 font-mono"
+                cut="start"
+                text={item.path}
+              />
+              <TruncatedText
+                className="hidden min-w-0 flex-1 text-muted-foreground @2xl/pane:block"
+                cut="start"
+                text={`from ${item.oldPath}`}
+              />
+            </li>
+          ))}
+        </ul>
+      </Fold>
     </section>
   );
 }

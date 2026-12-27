@@ -11,7 +11,6 @@ import { reviewGitSettingsStoreContract } from '@porcelain/access/store-contract
 function open(dataDirectory: string) {
   return ManagedRuntime.make(
     storageLayer(dataDirectory, {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer)),
   );
@@ -41,8 +40,7 @@ describe('SqliteReviewGitSettingsStore persistence', () => {
   });
 
   it('keeps the settings and revision when the data directory is opened again', async () => {
-    const configured = {
-      kind: 'configured' as const,
+    const changed = {
       revision: 4,
       settings: {
         pullStrategy: 'rebase' as const,
@@ -54,7 +52,7 @@ describe('SqliteReviewGitSettingsStore persistence', () => {
     };
     const first = open(dataDirectory);
     await Effect.runPromise(
-      (await first.runPromise(ReviewGitSettingsStore)).write(configured),
+      (await first.runPromise(ReviewGitSettingsStore)).write(changed),
     );
     await first.dispose();
 
@@ -64,6 +62,6 @@ describe('SqliteReviewGitSettingsStore persistence', () => {
     );
     await second.dispose();
 
-    expect(reopened).toEqual(configured);
+    expect(reopened).toEqual(changed);
   });
 });

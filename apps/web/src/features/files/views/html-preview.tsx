@@ -7,6 +7,7 @@ import {
   fileErrorMessage,
   type FilesScope,
 } from '@porcelain/client/files/rules';
+import type { HtmlPreview as PreviewDocument } from '@porcelain/client/files';
 import { repositoryReference } from '@porcelain/client/links/rules';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -18,6 +19,7 @@ import {
 import { useHtmlPreview } from '@/features/files/queries/preview-assets';
 import { useTextContents } from '../queries/text';
 import { browserHtmlPreview } from '../adapters/html-preview';
+import { useReaderPlaces } from '../store';
 import { HtmlFrame } from './html-frame';
 import { desktopShell } from '@/shared/shell';
 import { TruncatedText } from '@/shared/views/truncated-text';
@@ -164,6 +166,10 @@ function PreviewPage({
     browserHtmlPreview,
   );
   const [loads, setLoads] = useState(0);
+  const latest = Option.getOrUndefined(AsyncResult.value(preview));
+  const [kept, setKept] = useState(latest);
+  if (latest !== undefined && latest !== kept) setKept(latest);
+  const document = latest ?? kept;
   const bar = (
     <PreviewBar
       path={path}
@@ -176,26 +182,38 @@ function PreviewPage({
       }}
     />
   );
-  if (AsyncResult.isInitial(preview))
+  if (AsyncResult.isInitial(preview) && document === undefined)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         {bar}
         <StateSpinner label="Preparing the preview" />
       </div>
     );
-  if (AsyncResult.isFailure(preview))
+  if (AsyncResult.isFailure(preview) || document === undefined)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         {bar}
         <p role="alert" className="p-4">
-          {fileErrorMessage(Cause.squash(preview.cause))}
+          {fileErrorMessage(
+            AsyncResult.isFailure(preview)
+              ? Cause.squash(preview.cause)
+              : undefined,
+          )}
         </p>
       </div>
     );
-  const document = Option.getOrThrow(AsyncResult.value(preview));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {bar}
+      {!scripts && /<script\b/i.test(html) && (
+        <p
+          role="status"
+          className="border-b px-3 py-1.5 text-2xs text-muted-foreground"
+        >
+          Scripts are off in the Mac app. Open this page in a browser to run
+          them.
+        </p>
+      )}
       {document.missing.length > 0 && (
         <p
           role="status"
@@ -207,19 +225,52 @@ function PreviewPage({
           />
         </p>
       )}
-      <HtmlFrame
+      <PreviewFrames
         key={`${loads}:${scripts?.run === true}`}
-        html={document.html}
-        mediaSources={document.mediaSources ?? []}
-        scripts={
-          scripts?.run === true
-            ? { run: true }
-            : { run: false, nonce: document.nonce }
-        }
+        document={document}
+        runScripts={scripts?.run === true}
         title={`${path} HTML preview`}
-        className="min-h-0 flex-1"
-        onLink={(href) => onLink(href, document.links)}
+        place={`${scope.worktreeId}:${path}`}
+        onLink={onLink}
       />
+    </div>
+  );
+}
+
+function PreviewFrames({
+  document,
+  runScripts,
+  title,
+  place,
+  onLink,
+}: {
+  document: PreviewDocument;
+  runScripts: boolean;
+  title: string;
+  place: string;
+  onLink: (href: string, links: readonly string[]) => void;
+}) {
+  const places = useReaderPlaces();
+  const [shown, setShown] = useState(document);
+  const frames = shown === document ? [document] : [document, shown];
+  return (
+    <div className="relative min-h-0 flex-1">
+      {frames.map((frame) => (
+        <HtmlFrame
+          key={frame.nonce}
+          html={frame.html}
+          mediaSources={frame.mediaSources ?? []}
+          scripts={
+            runScripts ? { run: true } : { run: false, nonce: frame.nonce }
+          }
+          title={title}
+          covered={frame !== shown}
+          initialScrollTop={() => places.place(place).scrollTop}
+          onReady={() => setShown(frame)}
+          onLink={(href) => onLink(href, frame.links)}
+          onScroll={(scrollTop) => places.rememberScroll(place, scrollTop)}
+        />
+      ))}
     </div>
   );
 }

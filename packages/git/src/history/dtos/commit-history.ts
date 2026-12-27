@@ -48,6 +48,7 @@ export type CommitDiffsRequest = {
   oid: string;
   parent?: number;
   paths: readonly (readonly string[])[];
+  hideWhitespace?: boolean;
 };
 export type HistoryCheckout = {
   path: string;

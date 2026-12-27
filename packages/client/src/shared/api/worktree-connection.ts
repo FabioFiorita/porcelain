@@ -19,7 +19,7 @@ export function createWorktreeConnection<R = never>(
   memoMap: Layer.MemoMap | undefined,
   services: Layer.Layer<R, never>,
 ) {
-  const scope = Scope.makeUnsafe();
+  const scope = Scope.makeUnsafe('parallel');
   const { timeoutMs, ...context } = input;
   const runtime = ManagedRuntime.make(
     Layer.mergeAll(

@@ -15,7 +15,13 @@ const lockfileSchema = Schema.Struct({
   packages: Schema.optionalKey(Schema.Record(Schema.String, enginesSchema)),
 });
 const easSchema = Schema.Struct({
-  build: Schema.Record(Schema.String, Schema.Struct({ node: Schema.String })),
+  build: Schema.Record(
+    Schema.String,
+    Schema.Union([
+      Schema.Struct({ node: Schema.String }),
+      Schema.Struct({ extends: Schema.String }),
+    ]),
+  ),
 });
 
 const easBuilderSystems = ['linux', 'darwin'];
@@ -29,7 +35,7 @@ const easNodes = [
     Object.values(
       Schema.decodeUnknownSync(easSchema)(readJson('apps/mobile/eas.json'))
         .build,
-    ).map(({ node }) => node),
+    ).flatMap((profile) => ('node' in profile ? [profile.node] : [])),
   ),
 ];
 const locked = Object.fromEntries(

@@ -15,8 +15,9 @@ export function useAsset(
   connection: Connection,
   scope: FilesScope,
   path: string,
+  objectId?: string,
 ) {
-  const atom = readAsset({ scope, connection, path });
+  const atom = readAsset({ scope, connection, path, objectId });
   return { result: useAtomValue(atom), retry: useAtomRefresh(atom) };
 }
 export function usePreviewAsset(

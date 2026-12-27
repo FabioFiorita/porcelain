@@ -8,8 +8,6 @@ const refusals: Record<typeof pullRequestActionRefusalSchema.Type, string> = {
   'head-changed':
     'The pull request has a newer head. Read it again before re-running.',
   'not-rerunnable': 'This check is no longer on the pull request’s head.',
-  'comment-target-required':
-    'Update Porcelain on this device before commenting on GitHub.',
   'comment-target-changed':
     'This checkout now points to a different GitHub repository. Reopen the pull request before commenting.',
   'comment-delivery-uncertain':

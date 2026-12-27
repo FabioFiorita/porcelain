@@ -1,11 +1,11 @@
 ---
 name: web-verify
-description: Drive disposable Porcelain web journeys, compare designs, measure performance and correct feature maps.
+description: Drive disposable Porcelain web journeys, measure performance and correct feature maps.
 ---
 
 # Web verification
 
-From the checkout root set `C=.agents/skills/web-verify/scripts/cli`. Run `$C` for help.
+From the checkout root set `C=.agents/skills/web-verify/scripts/cli`. Run `$C --help` for the commands.
 
 ## Connect
 
@@ -18,6 +18,8 @@ From the checkout root set `C=.agents/skills/web-verify/scripts/cli`. Run `$C` f
 For held or failed requests and live connections, launch with [failure injection](references/failure-injection.md).
 
 Use `start --walkthrough-sample` for the ready synthetic Walkthrough used by `pnpm dev:walkthrough` and `pnpm dev`. Use `start --desktop` for desktop views without Electron's bridge. Only `start --coding-tool` enables the fake CLI. Host credentials stay isolated.
+
+For the owner to try a change from another computer, run `pnpm dev --tailscale`. It serves the sample on this computer's Tailscale address, where Pair this browser answers this computer and devices signed in to the same Tailscale account, and refuses every other one. Only pairing is restricted: anyone who reaches that address can read this checkout's source through Vite.
 
 Run Git in `fixtures.repositoryPath`. For typed readbacks and remote pairing use
 
@@ -35,16 +37,14 @@ For shared shell, responsive or theme changes and broad audits, start fresh and 
 
 ```sh
 $C sweep "/$projectId/$worktreeId?entry=review" /settings/general --instance <id>
-$C board-diff --board sidebar --route "/$projectId/$worktreeId" --instance <id>
 ```
-
-For approved designs follow [board comparison](features/app.board-comparison.md). Set `PORCELAIN_BOARD_DIRECTORY` or pass `--board-directory <folder>`. Extend [role maps](scripts/board-maps.json) for new screens. Include the element table, fix new mismatches, list unrelated differences separately and inspect icons and unmapped details visually.
 
 ## Measure performance
 
-When speed could change, [profile](references/profiling.md) both commits in separate worktrees with identical settings and the same journey file outside the repo. Include commits, comparison table and hottest functions. Compare only Vite development profiles.
+When speed could change, [profile](references/profiling.md) both commits in separate worktrees with identical settings and the same journey file outside the repo. Include commits, comparison table and hottest functions. Measure an instance started with `--production`, or with `--real-timing` for readable function names, and compare only profiles from the same kind.
 
 ```sh
+$C start --production
 $C profile --route "/$projectId/$worktreeId" --cpu 4 --instance <id>
 $C profile --route "/$projectId/$worktreeId" --journey "$journey" --cpu 4 --instance <id>
 $C profile-compare <before NNN-profile.json> <after NNN-profile.json>
@@ -52,4 +52,4 @@ $C profile-compare <before NNN-profile.json> <after NNN-profile.json>
 
 ## Finish
 
-Vite reloads web and shared-client edits. Restart after server, contract or CLI edits. Use `--instance <id>` when running several instances. Run changed tests and the map's named test. Close the browser session, run the card's stop command, then `$C evidence --instance <id>`. A failed stop keeps private ownership state for recovery. Inspect its report before retrying. Distinguish live journeys, automated tests and source review.
+Vite reloads web and shared-client edits. Restart after server, contract or CLI edits, and a `--production` instance after any edit. Use `--instance <id>` when running several instances. Run changed tests and the map's named test. Close the browser session, run the card's stop command, then `$C evidence --instance <id>`. A failed stop keeps private ownership state for recovery. Inspect its report before retrying. Distinguish live journeys, automated tests and source review.

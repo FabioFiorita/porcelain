@@ -33,6 +33,7 @@ function agentCli(
     share: (input) => record('share', input).pipe(Effect.as(0)),
     service: (input) => record('service', input),
     comments: (input) => record('comments', input),
+    walkthrough: (input) => record('walkthrough', input),
     open: (input) => record('open', input).pipe(Effect.as(0)),
     traceSummary: (input) => record('traceSummary', input).pipe(Effect.as(0)),
   });

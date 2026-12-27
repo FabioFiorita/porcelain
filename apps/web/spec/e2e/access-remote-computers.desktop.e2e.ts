@@ -60,7 +60,9 @@ test('the desktop app adds a remote computer from the link porcelain pair prints
   await expect(pairedPage).toHaveURL(
     new RegExp(`/settings/computers/${inventory.environmentId}$`),
   );
-  await expect(settings.getByText('Online', { exact: true })).toBeVisible();
+  await expect(
+    settings.getByText('Online', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   await pairedPage.keyboard.press('Escape');
   await expect(pairedPage).toHaveURL(/\/settings\/computers$/);
   await expect
@@ -89,7 +91,9 @@ test('the desktop app adds a remote computer from the link porcelain pair prints
   await app.reload();
   await listed.getByRole('button', { name: /^Open / }).click();
   await expect(
-    settings.getByText('Needs pairing', { exact: true }),
+    settings
+      .getByText('Needs pairing', { exact: true })
+      .filter({ visible: true }),
   ).toBeVisible();
 
   await settings

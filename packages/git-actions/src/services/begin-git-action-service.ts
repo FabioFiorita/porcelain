@@ -21,7 +21,7 @@ export class BeginGitActionService extends Context.Service<
       return {
         execute: Effect.fn('BeginGitActionService.execute')(function* (
           input: BeginGitActionInput,
-        ): Effect.fn.Return<BeginGitActionResult> {
+        ) {
           const receipt = yield* receipts.read(input);
           if (
             !receipt ||

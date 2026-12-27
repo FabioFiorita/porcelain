@@ -40,7 +40,7 @@ function ArchivePullRequest({
   ...props
 }: ArchiveTarget & {
   opening: SheetOpening;
-  repository: NonNullable<PullRepository>;
+  repository: PullRepository;
 }) {
   const router = useRouter();
   const view = useReviewGitSettings(props.connection);
@@ -197,7 +197,7 @@ export function PullRequestArchive({
   const main = project?.worktrees.find(
     (entry) => entry.main && entry.available,
   );
-  return main && repository ? (
+  return main ? (
     <ArchivePullRequest
       opening={opening}
       repository={repository}

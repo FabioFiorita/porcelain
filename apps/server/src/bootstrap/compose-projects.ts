@@ -1,7 +1,4 @@
-import {
-  SaveWalkthroughSettingsService,
-  ReadProjectWalkthroughsService,
-} from '@porcelain/walkthroughs/services';
+import { SaveWalkthroughSettingsService } from '@porcelain/walkthroughs/services';
 import {
   WalkthroughStore,
   WalkthroughModelReader,
@@ -56,7 +53,6 @@ import {
   RenameProjectService,
   SetFilePreferenceService,
   UpdateProjectAvailabilityService,
-  ListRegisteredProjectsService,
   ListKnownWorktreesService,
   CheckWorktreeService,
   CheckRefreshedWorktreeService,
@@ -114,7 +110,7 @@ export function composeProjects(
   const worktreePresence = stores.worktreePresence;
   const filePreference = stores.filePreferences;
   const { catalog } = shared;
-  const { listRegisteredProjects, listKnownWorktrees } = shared;
+  const { listKnownWorktrees } = shared;
   const ports = Layer.mergeAll(
     Layer.succeed(WalkthroughStore, stores.walkthroughs),
     Layer.succeed(WalkthroughModelReader, dependencies.walkthroughModels),
@@ -131,7 +127,6 @@ export function composeProjects(
     Layer.succeed(InventoryStore, inventory),
     Layer.succeed(WorktreePresenceStore, worktreePresence),
     Layer.succeed(Clock.Clock, clock),
-    Layer.succeed(ListRegisteredProjectsService, listRegisteredProjects),
     Layer.succeed(ListKnownWorktreesService, listKnownWorktrees),
     Layer.succeed(Lanes, lanes),
     Layer.succeed(LaneKeys, laneKeys),
@@ -153,7 +148,6 @@ export function composeProjects(
   );
   const services = Layer.mergeAll(
     SaveWalkthroughSettingsService.layer,
-    ReadProjectWalkthroughsService.layer,
     ListProjectWorktreesService.layer,
     DeleteWorktreeService.layer,
     UpdateProjectAvailabilityService.layer,
@@ -222,31 +216,17 @@ export function composeProjects(
         ),
       ).pipe(Layer.provideMerge(reads)),
     );
-    return yield* Effect.gen(function* () {
-      const useCases = {
-        readInventory: yield* ReadInventoryUseCase,
-        scanInventory: yield* InventoryScanCoordinator,
-        checkWorktree: yield* CheckWorktreeUseCase,
-        registerProject: yield* RegisterProjectUseCase,
-        renameProject: yield* RenameProjectUseCase,
-        saveWalkthroughSettings: yield* SaveWalkthroughSettingsUseCase,
-        removeProject: yield* RemoveProjectUseCase,
-        deleteWorktree: yield* DeleteWorktreeUseCase,
-        browseProjectFolders: yield* BrowseProjectFoldersUseCase,
-        listFilePreferences: yield* ListFilePreferencesUseCase,
-        setFilePreference: yield* SetFilePreferenceUseCase,
-        collectAbsentWorktrees: yield* CollectAbsentWorktreesUseCase,
-      };
-      const resolveOpenTarget = yield* ResolveOpenTargetUseCase;
-      return {
-        ...useCases,
-        routes: projectsRoutes({
-          ...useCases,
-          refreshInventory: yield* RefreshInventoryUseCase,
-          resolveOpenTarget,
-        }),
-        owner: ownerProjectsRoutes({ resolveOpenTarget }),
-      };
-    }).pipe(Effect.provideContext(runtime));
+    const provideUseCases = Layer.provide(Layer.succeedContext(runtime));
+    return {
+      readInventory: Context.get(runtime, ReadInventoryUseCase),
+      scanInventory: Context.get(runtime, InventoryScanCoordinator),
+      checkWorktree: Context.get(runtime, CheckWorktreeUseCase),
+      collectAbsentWorktrees: Context.get(
+        runtime,
+        CollectAbsentWorktreesUseCase,
+      ),
+      routes: projectsRoutes.pipe(provideUseCases),
+      owner: ownerProjectsRoutes.pipe(provideUseCases),
+    };
   });
 }

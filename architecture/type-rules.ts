@@ -50,8 +50,22 @@ const tableLanes: Readonly<
   Record<string, Readonly<Record<string, readonly string[]>>>
 > = {
   GitActionReceiptStore: { any: ['receipts', 'repository'] },
-  WalkthroughStore: { any: ['walkthroughs', 'repository'] },
-  ReviewedFileStore: { any: repositoryTables },
+  WalkthroughStore: {
+    claim: ['walkthroughWriting'],
+    saveAssets: ['walkthroughWriting'],
+    save: ['walkthroughs', 'walkthroughWriting', 'walkthroughAnswers'],
+    readOldestAnswering: ['walkthroughAnswers'],
+    settleAnswer: ['walkthroughAnswers'],
+    failAnswering: ['walkthroughAnswers'],
+    any: [
+      'walkthroughs',
+      'walkthroughWriting',
+      'walkthroughAnswers',
+      'repository',
+    ],
+  },
+  OverviewStore: { any: ['repository'] },
+  ReviewedFileStore: { any: ['reviewedMarks'] },
   DraftCommentStore: { any: repositoryTables },
   FilePreferenceStore: { any: ['project'] },
   InventoryStore: { any: ['inventory'] },
@@ -68,7 +82,6 @@ const tableLanes: Readonly<
   ReviewGitSettingsStore: { any: ['access'] },
   RemoteAccessStore: { any: ['remoteAccess'] },
   DeviceSightingStore: { any: ['access'] },
-  PairingAttemptStore: { any: ['access'] },
   LiveTicketStore: { any: ['access'] },
   RouteStateStore: { any: ['remoteAccess'] },
   TunnelConnectionStore: { any: ['remoteAccess'] },
@@ -186,6 +199,15 @@ function worktreeAccess(project: Project, owner: Node): boolean {
   );
 }
 
+function worktreeAccessLane(method: Node): string {
+  if (!isIdentifier(method)) return 'unknown';
+  if (method.text === 'gitAction') return 'receipts';
+  if (method.text === 'checkRemote') return 'remoteChecks';
+  if (['reviewedMarks', 'changeReviewedMarks'].includes(method.text))
+    return 'reviewedMarks';
+  return method.text === 'editFiles' ? 'checkoutFiles' : 'repository';
+}
+
 function laneOf(
   project: Project,
   call: Node,
@@ -199,12 +221,20 @@ function laneOf(
   const [first, second, third] = call.arguments;
   if (worktreeAccess(project, owner)) {
     if (
-      method.text === 'transaction' &&
+      ['transaction', 'changeReviewedMarks'].includes(method.text) &&
       (second === callback || third === callback)
     )
       return 'write';
-    if (method.text === 'read' && second === callback) return 'read';
-    if (method.text === 'write' && second === callback) return 'write';
+    if (['read', 'reviewedMarks'].includes(method.text) && second === callback)
+      return 'read';
+    if (
+      ['write', 'editFiles', 'checkRemote', 'exclusive'].includes(
+        method.text,
+      ) &&
+      second === callback
+    )
+      return 'write';
+    if (method.text === 'gitAction' && third === callback) return 'write';
     if (method.text === 'background' && second === callback)
       return 'background';
     if (method.text === 'reviews' && third === callback)
@@ -309,7 +339,7 @@ function laneSitesAround(
             keys:
               isPropertyAccessExpression(parent.expression) &&
               worktreeAccess(project, parent.expression.expression)
-                ? ['repository']
+                ? [worktreeAccessLane(parent.expression.name)]
                 : lane === 'unqueued'
                   ? ['none']
                   : laneKeysOf(project, laneKeyArgument(parent)),
@@ -492,9 +522,19 @@ function resolvesWorktree(project: Project, declaration: Node): boolean {
     const { name, expression } = node.expression;
     if (!isIdentifier(name)) return false;
     if (
-      ['read', 'write', 'reviews', 'transaction', 'background'].includes(
-        name.text,
-      ) &&
+      [
+        'read',
+        'write',
+        'editFiles',
+        'gitAction',
+        'checkRemote',
+        'exclusive',
+        'reviews',
+        'reviewedMarks',
+        'changeReviewedMarks',
+        'transaction',
+        'background',
+      ].includes(name.text) &&
       worktreeAccess(project, expression)
     )
       return true;

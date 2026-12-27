@@ -1,11 +1,9 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
-import { existsSync } from 'node:fs';
 import { request } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { NodeServices } from '@effect/platform-node';
 import {
   Cause,
-  Clock,
   Deferred,
   Effect,
   Exit,
@@ -36,6 +34,7 @@ import {
 import { startApplication } from '../../src/runtime/start-application.ts';
 import { quietLanDisclosure } from '../fakes/quiet-lan-disclosure.ts';
 import { occupyPort } from './http.ts';
+import { lockIsHeld } from './lock.ts';
 
 async function prepareTrial(root: string, data: string, port: number) {
   const packageRoot = join(
@@ -141,7 +140,6 @@ export async function applicationStartFixture({
   });
   const scope = Effect.runSync(Scope.make());
   const startup = startApplication(settings, {
-    clock: Effect.runSync(Clock.Clock),
     serviceRuntime: trial?.identity,
     ownerProbe: { probe: () => Effect.succeed({ kind: 'absent' as const }) },
     openServer: () =>
@@ -273,7 +271,7 @@ export async function closeStartedApplication() {
       ownerMode,
       duringDrain,
       events: [...running.events],
-      locked: existsSync(join(running.root, 'data', 'server.lock')),
+      locked: await lockIsHeld(join(running.root, 'data', 'server.lock')),
     };
   } finally {
     await running.cleanup();
@@ -291,7 +289,7 @@ export async function failOwnerStartup() {
       networkListening: running.network.server.listening,
       ownerListening: running.owner.server.listening,
       events: [...running.events],
-      locked: existsSync(join(running.root, 'data', 'server.lock')),
+      locked: await lockIsHeld(join(running.root, 'data', 'server.lock')),
     };
   } finally {
     await running.cleanup();
@@ -311,7 +309,7 @@ export async function interruptApplicationStartup() {
       networkListening: running.network.server.listening,
       ownerListening: running.owner.server.listening,
       events: [...running.events],
-      locked: existsSync(join(running.root, 'data', 'server.lock')),
+      locked: await lockIsHeld(join(running.root, 'data', 'server.lock')),
     };
   } finally {
     await running.cleanup();
@@ -393,7 +391,7 @@ export async function failTrialBind() {
             )
             .all(),
           occupied: occupied.server.listening,
-          locked: existsSync(join(running.root, 'data', 'server.lock')),
+          locked: await lockIsHeld(join(running.root, 'data', 'server.lock')),
         };
       } finally {
         database.close();

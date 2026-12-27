@@ -115,7 +115,6 @@ it('issues a pairing with CLI settings while sending only contract fields', asyn
       settings,
       { stdout: (text) => output.push(text), stderr: () => {} },
       await limits(),
-      false,
     ),
   );
   expect(test.calls).toEqual([
@@ -131,10 +130,43 @@ it('issues a pairing with CLI settings while sending only contract fields', asyn
   ]);
   expect(output.join('')).toBe(
     'Phone\nhttp://localhost:3000/pair#c=test-code&e=test-environment\n' +
-      'Expires 2026-10-07T12:15:00.000Z\n\n' +
+      `Expires at ${new Date('2026-10-07T12:15:00.000Z').toLocaleTimeString([], { timeStyle: 'short' })}\n\n` +
       'This link works once, for 15 minutes.\n' +
       'A device paired with it is trusted: it may update Porcelain.\n',
   );
+});
+
+it('prints a QR code with a link that a phone opens in the app', async () => {
+  const address = 'http://192.168.1.20:3000';
+  const test = await fixture(() => ({
+    status: 200,
+    body: {
+      grants: [
+        {
+          grant: {
+            id: 'grant-1',
+            label: 'Phone',
+            addresses: [address],
+            createdAt: '2026-10-07T12:00:00.000Z',
+            expiresAt: '2026-10-07T12:15:00.000Z',
+            trusted: false,
+          },
+          code: 'test-code',
+          link: `https://porcelain.example/open/pair#c=test-code&e=test-environment&a=${encodeURIComponent(address)}`,
+        },
+      ],
+    },
+  }));
+  const output: string[] = [];
+  await Effect.runPromise(
+    issuePairings(
+      test.directory,
+      { labels: ['Phone'], addresses: [address], trusted: false },
+      { stdout: (text) => output.push(text), stderr: () => {} },
+      await limits(),
+    ),
+  );
+  expect(output.join('')).toMatch(/[▀▄█]{20}/);
 });
 
 it('sets device trust with CLI settings while sending only contract fields', async () => {

@@ -1,19 +1,43 @@
 import { Atom } from 'effect/reactivity';
 import type { WorktreeSelection } from '../../../shared/api/connection.ts';
-import type { WalkthroughRun } from '../rules/walkthrough.ts';
+import { unfinishedComment } from '../../comments/store/unfinished.ts';
+import { plainText, type WalkthroughRun } from '../rules/walkthrough.ts';
 
-export type WalkthroughDraft = {
-  text: string;
+type DraftSending = {
   failure: { runId: string; message: string } | undefined;
   sending: boolean;
 };
+export type WalkthroughDraft = DraftSending & { text: string };
 
-const drafts = Atom.family((_key: string) =>
-  Atom.make<WalkthroughDraft>({
-    text: '',
-    failure: undefined,
-    sending: false,
-  }).pipe(Atom.keepAlive),
+type DraftKey = {
+  readonly environmentId: string;
+  readonly worktreeId: string;
+  readonly id: string;
+};
+
+const draftSending = Atom.family((_key: DraftKey) =>
+  Atom.make<DraftSending>({ failure: undefined, sending: false }).pipe(
+    Atom.keepAlive,
+  ),
+);
+
+const drafts = Atom.family(
+  ({ title, ...target }: DraftKey & { readonly title: string }) => {
+    const sending = draftSending(target);
+    const comment = unfinishedComment(target);
+    return Atom.writable<WalkthroughDraft, WalkthroughDraft>(
+      (get) => ({ text: get(comment)?.text ?? '', ...get(sending) }),
+      (ctx, { text, ...state }) => {
+        ctx.set(sending, state);
+        ctx.set(
+          comment,
+          text === ''
+            ? undefined
+            : { text, anchor: { kind: 'step', title: plainText(title) } },
+        );
+      },
+    );
+  },
 );
 
 export function walkthroughDraft(
@@ -27,13 +51,15 @@ export function walkthroughDraft(
   run: Pick<WalkthroughRun, 'id' | 'branch'>,
   title: string,
 ) {
-  return drafts(
-    JSON.stringify([
-      connection.environmentId,
+  return drafts({
+    environmentId: connection.environmentId,
+    worktreeId: scope.worktreeId,
+    id: JSON.stringify([
+      'step',
       scope.projectId,
-      scope.worktreeId,
       run.branch === undefined ? ['run', run.id] : ['branch', run.branch],
       title,
     ]),
-  );
+    title,
+  });
 }

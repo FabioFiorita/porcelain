@@ -1,7 +1,8 @@
+import { weakFamily } from '@/shared/lib/weak-family';
 import { useAtomMount } from '@effect/atom-react';
 import { Atom } from 'effect/reactivity';
 
-const workspaceRetry = Atom.family((reset: () => void) =>
+const workspaceRetry = weakFamily((reset: () => void) =>
   Atom.make((get) => {
     window.addEventListener('focus', reset);
     window.addEventListener('online', reset);

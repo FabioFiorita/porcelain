@@ -51,6 +51,7 @@ export function useBranchDiffs(
   connection: Connection,
   range: BranchRange | null,
   paths: readonly (readonly string[])[],
+  hideWhitespace = false,
 ) {
   return usePathDiffs(
     range
@@ -62,6 +63,7 @@ export function useBranchDiffs(
               baseOid: range.baseOid,
               headOid: range.headOid,
               paths: batch.map((entry) => [...entry]),
+              ...(hideWhitespace ? { hideWhitespace } : {}),
             },
           }),
         )

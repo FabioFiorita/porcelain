@@ -24,7 +24,7 @@ export class CheckRequestOriginService extends Context.Service<
       return {
         execute: Effect.fn('CheckRequestOriginService.execute')(function* (
           input: CheckRequestOriginInput,
-        ): Effect.fn.Return<CheckRequestOriginResult, never> {
+        ) {
           return requestOriginCheck(
             input,
             httpsHosts(yield* remoteAccess.read(), routeStates.read(), input),

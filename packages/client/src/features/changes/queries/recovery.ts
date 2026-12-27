@@ -14,6 +14,7 @@ import type {
   RuntimeConnection,
   WorktreeScope,
 } from '../../../shared/api/connection.ts';
+import { keepDiffs, keptDiffs, splitKeptDiffs } from '../store/kept-diffs.ts';
 import {
   ChangedDiffRecovery,
   recoveryKey,
@@ -82,17 +83,31 @@ export const readChangeDiffWindow = Atom.family(
     read: number;
     expectedFiles: readonly ExpectedFile[];
     selections: readonly ChangeSelection[];
+    hideWhitespace?: boolean;
   }) => {
-    const { connection, scope, statusToken, read } = selection;
-    const requests = diffBatches(
+    const {
+      connection,
+      scope,
+      statusToken,
+      read,
+      hideWhitespace = false,
+    } = selection;
+    const kept = keptDiffs({ connection, scope, hideWhitespace });
+    const { contents, expectedFiles, selections } = splitKeptDiffs(
+      kept,
       selection.expectedFiles,
       selection.selections,
+    );
+    const requests = diffBatches(
+      expectedFiles,
+      selections,
       DIFFS_PER_REQUEST,
     ).map((batch) => {
       const input = {
         expectedStatusToken: statusToken,
         expectedFiles: batch.expectedFiles,
         selections: batch.selections,
+        ...(hideWhitespace ? { hideWhitespace } : {}),
       };
       const key = JSON.stringify(input);
       return {
@@ -104,7 +119,10 @@ export const readChangeDiffWindow = Atom.family(
     });
     const queries = requests.map((request) => request.query);
     const batches = readDiffBatches(queries);
-    const window = readCompleteDiffWindow(queries);
+    const window = Atom.mapResult(readCompleteDiffWindow(queries), (loaded) => {
+      keepDiffs(kept, expectedFiles, selections, loaded);
+      return new Map([...contents, ...loaded]);
+    });
     const recover = readCurrentDiffObservation({ connection, scope });
     const reread = Atom.fn(
       (failed: readonly (typeof queries)[number][], get: Atom.FnContext) =>

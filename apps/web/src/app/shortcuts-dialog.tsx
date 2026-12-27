@@ -38,7 +38,7 @@ export function ShortcutsDialog({
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>
-            None of them fire while you are typing.
+            Letter shortcuts pause while you type.
           </DialogDescription>
         </DialogHeader>
 

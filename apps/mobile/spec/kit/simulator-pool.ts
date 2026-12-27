@@ -24,7 +24,11 @@ const sharedClaim = Schema.Union([
 ]);
 
 function missing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    (error.code === 'ENOENT' || error.code === 'ESRCH')
+  );
 }
 
 export function poolProcess(pid = process.pid): PoolProcess | undefined {

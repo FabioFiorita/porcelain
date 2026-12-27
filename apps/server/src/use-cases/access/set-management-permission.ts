@@ -37,10 +37,7 @@ export class SetManagementPermissionUseCase extends Context.Service<
       return {
         execute: Effect.fn('SetManagementPermissionUseCase.execute')(function* (
           input: SetManagementPermissionInput,
-        ): Effect.fn.Return<
-          SetManagementPermissionResponse,
-          DeviceNotFoundError | SharingManagementRequiredError
-        > {
+        ) {
           return yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',

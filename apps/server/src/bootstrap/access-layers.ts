@@ -24,11 +24,12 @@ import {
   ListAccessService,
   ReadOwnerStatusService,
   RedeemPairingService,
-  TakePairingAttemptService,
-  RefundPairingAttemptService,
   RevokePairingGrantService,
   RevokeDeviceService,
   SetDeviceTrustService,
+  SetPushTokenService,
+  ListPushTokensService,
+  ForgetPushTokensService,
   SetWaysInPermissionService,
   SetManagementPermissionService,
   AuthorizeSharingService,
@@ -57,9 +58,6 @@ import {
   PairingReachReader,
   IssuePairingOptions,
   RedeemPairingOptions,
-  PairingAttemptBudgetStore,
-  TakePairingAttemptOptions,
-  RefundPairingAttemptOptions,
 } from '@porcelain/access/ports';
 import { IdSource } from '@porcelain/kernel/ports';
 import { inMemoryLiveTicketStoreLayer } from '../adapters/access/in-memory-live-ticket-store.ts';
@@ -73,7 +71,7 @@ export function accessServicesLayer(
 ) {
   const { clock, ids } = context;
   const { stores } = dependencies;
-  const { remoteAccess, routeStates, pairingGrants, pairingAttempts } = stores;
+  const { remoteAccess, routeStates, pairingGrants } = stores;
   const deviceStore = stores.devices;
   const deviceSightingStore = stores.deviceSightings;
   const limits = context.settings.limits.access;
@@ -105,11 +103,12 @@ export function accessServicesLayer(
     ListAccessService.layer,
     ReadOwnerStatusService.layer,
     RedeemPairingService.layer,
-    TakePairingAttemptService.layer,
-    RefundPairingAttemptService.layer,
     RevokePairingGrantService.layer,
     RevokeDeviceService.layer,
     SetDeviceTrustService.layer,
+    SetPushTokenService.layer,
+    ListPushTokensService.layer,
+    ForgetPushTokensService.layer,
     SetWaysInPermissionService.layer,
     SetManagementPermissionService.layer,
     AuthorizeSharingService.layer,
@@ -148,15 +147,6 @@ export function accessServicesLayer(
         appOrigin: context.settings.appLinkOrigin,
       }),
       Layer.succeed(RedeemPairingOptions, limits.deviceDetails),
-      Layer.succeed(PairingAttemptBudgetStore, pairingAttempts),
-      Layer.succeed(TakePairingAttemptOptions, {
-        sameOrigin: limits.pairingAttempts,
-        crossOrigin: limits.crossOriginPairingAttempts,
-      }),
-      Layer.succeed(RefundPairingAttemptOptions, {
-        sameOrigin: limits.pairingAttempts,
-        crossOrigin: limits.crossOriginPairingAttempts,
-      }),
     ]),
   );
 }

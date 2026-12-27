@@ -7,12 +7,7 @@ import { fileTreeAncestors } from './file-tree.ts';
 type Change = ReadChangesResponse['changes'][number]['comparisons'][number];
 type BranchFile = ReadBranchChangesResponse['files'][number];
 
-export type ChangeStatus =
-  | 'added'
-  | 'modified'
-  | 'deleted'
-  | 'renamed'
-  | 'untracked';
+export type ChangeStatus = 'added' | 'modified' | 'deleted' | 'renamed';
 
 export const changeStatusMarks: Record<
   ChangeStatus,
@@ -22,11 +17,10 @@ export const changeStatusMarks: Record<
   modified: { letter: 'M', label: 'Modified' },
   deleted: { letter: 'D', label: 'Deleted' },
   renamed: { letter: 'R', label: 'Renamed' },
-  untracked: { letter: 'U', label: 'Untracked' },
 };
 
 export function changeStatus(change: Change): ChangeStatus {
-  if (change.scope === 'untracked') return 'untracked';
+  if (change.scope === 'untracked') return 'added';
   if (change.scope === 'unmerged' || change.kind === 'type-changed')
     return 'modified';
   return change.kind;

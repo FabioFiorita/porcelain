@@ -67,10 +67,7 @@ export function useBranchFileSizes(
   };
 }
 
-export function useCitedFiles(
-  document: DocumentProps,
-  paths: readonly string[],
-) {
+export function useCitedFiles(document: DocumentProps) {
   const branchResult = useBranchChanges(
     document.scope,
     document.context.connection,
@@ -83,17 +80,8 @@ export function useCitedFiles(
     branchFailed: AsyncResult.isFailure(branchResult),
     worktree: worktree.changes,
   };
-  const size = useBranchFileSizes(
-    document.scope,
-    document.context.connection,
-    document.base,
-    document.interaction.hidden === true ? [] : paths,
-  );
   return {
     opening: (path: string) => fileOpening(read, path),
-    size,
-    uncommitted: (path: string) =>
-      worktree.changes.some((change) => change.path === path),
     open: (path: string) => {
       const opening = fileOpening(read, path);
       if (opening) openCitedFile(document, path, opening);

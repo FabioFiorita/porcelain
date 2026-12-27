@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { AsyncResult } from 'effect/reactivity';
 import { historyPlace, focusCommitFile } from '@porcelain/client/history';
-import { isSubmoduleChange } from '@porcelain/client/changes/rules';
+import { changeNote, isSubmoduleChange } from '@porcelain/client/changes/rules';
 import { Box } from '../../../components/ui/box';
 import { Empty } from '../../../components/ui/empty';
 import { Spinner } from '../../../components/ui/spinner';
@@ -79,11 +79,7 @@ function CommitPageView({
         const files = value.files.map((change): CommitPageFile => ({
           key: commitPaths(change).join('\0'),
           path: commitPath(change),
-          details: [
-            change.status === 'renamed'
-              ? `renamed from ${change.oldPath ?? ''}`
-              : change.status,
-          ],
+          details: [changeNote(change.status, change.oldPath)],
           change,
         }));
         const chunks = files.map((file) => commitPaths(file.change));

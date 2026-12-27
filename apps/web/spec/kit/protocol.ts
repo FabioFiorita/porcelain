@@ -35,7 +35,7 @@ export type RepoStep =
   | { kind: 'read'; path: string }
   | { kind: 'stage'; path: string }
   | { kind: 'commit'; message: string }
-  | { kind: 'branch'; name: string }
+  | { kind: 'branch'; name: string; from: string }
   | { kind: 'tag'; name: string }
   | { kind: 'switch'; name: string }
   | { kind: 'orphan'; name: string }

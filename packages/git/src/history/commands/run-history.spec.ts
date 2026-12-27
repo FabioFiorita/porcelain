@@ -62,9 +62,10 @@ describe('runHistory', () => {
       ).pipe(Effect.provide(NodeServices.layer)),
     );
     try {
-      await expect.poll(() => existsSync(marker)).toBe(true);
-      const pid = Number(readFileSync(marker, 'utf8').trim());
-      expect(pid).toBeGreaterThan(0);
+      const startedPid = () =>
+        existsSync(marker) ? Number(readFileSync(marker, 'utf8').trim()) : 0;
+      await expect.poll(startedPid).toBeGreaterThan(0);
+      const pid = startedPid();
       process.kill(pid, 0);
       await Effect.runPromise(Fiber.interrupt(fiber));
       expect(

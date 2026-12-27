@@ -53,7 +53,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [history.commit](history.commit.md) — Commit metadata, merge parents and every file's diff as one page.
 - [history.diff](history.diff.md) — Commit comparisons and unavailable patches.
 - [history.history](history.history.md) — Commit browsing, pagination and live updates.
-- [preferences.appearance](preferences.appearance.md) — Theme, long lines, document defaults and persistence.
+- [preferences.appearance](preferences.appearance.md) — Theme, long lines, document defaults, the Walkthrough notification and persistence.
 - [preferences.reviews-git](preferences.reviews-git.md) — Each computer's archive, spec and pull settings, and this app's commit model.
 - [projects.archive-pull-request](projects.archive-pull-request.md) — Archive a merged or closed review from its pull request.
 - [projects.rename-project](projects.rename-project.md) — Rename a project; remove it with a platform alert.
@@ -64,12 +64,13 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [reviews.all-changes](reviews.all-changes.md) — Every changed file of a comparison as one scrolling page.
 - [reviews.file](reviews.file.md) — Review diffs, source selection and feedback.
 - [reviews.pull-request](reviews.pull-request.md) — Pull request page: merge blockers, live checks with steps and logs, re-run, conversation and comment.
+- [reviews.pull-request-artifact](reviews.pull-request-artifact.md) — One GitHub artifact of a pull request: Markdown or a static HTML page.
 - [reviews.merge-pull-request](reviews.merge-pull-request.md) — Merge sheet: allowed methods, the same blockers, pinned head, archive offer.
-- [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Walkthrough a fresh agent wrote: the briefing, calls and decisions, diagrams, steps, questions, draft comments and merge.
+- [reviews.walkthrough-page](reviews.walkthrough-page.md) — The Walkthrough a fresh agent wrote: its steps with their review progress, draft comments and merge.
 - [reviews.comment](reviews.comment.md) — Add, edit or delete one draft comment on a step, node, file or lines.
 - [reviews.publish-comments](reviews.publish-comments.md) — Post the drafts as one pull request review or copy them for an agent.
 - [reviews.walkthrough-writer](reviews.walkthrough-writer.md) — Choose the writer, model and effort for the next Walkthrough run.
-- [reviews.walkthrough-step](reviews.walkthrough-step.md) — One step's files as a page of diffs, with previous and next step in the top bar.
+- [reviews.walkthrough-step](reviews.walkthrough-step.md) — One step: its code with notes, its call, files to mark reviewed and questions.
 - [reviews.walkthrough-screenshot](reviews.walkthrough-screenshot.md) — A step's screenshot larger in a sheet.
 - [history.timeline](history.timeline.md) — file timeline, older commits and return context.
 - [history.timeline-commit](history.timeline-commit.md) — timeline commit in the Files stack.

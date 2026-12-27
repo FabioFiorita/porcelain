@@ -1,4 +1,3 @@
-import { userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
 
 test('a lost grouped-commit response is read once, then the remaining group commits from the recovered HEAD', async ({
@@ -58,7 +57,7 @@ test('a lost grouped-commit response is read once, then the remaining group comm
     .getByRole('button', { name: 'Check outcome', exact: true })
     .click();
   await expect
-    .element(dialog.getByText('Commit 1 · committed', { exact: true }))
+    .element(dialog.getByText('Commit 1: committed', { exact: true }))
     .toBeVisible();
   await expect.poll(() => traffic.writes.length).toBe(1);
   await expect.poll(() => traffic.reads.length).toBe(1);
@@ -68,8 +67,9 @@ test('a lost grouped-commit response is read once, then the remaining group comm
   await dialog
     .getByRole('button', { name: 'Commit groups in order', exact: true })
     .click();
+  await expect.element(dialog).not.toBeInTheDocument();
   await expect
-    .element(dialog.getByText('Commit 2 · committed', { exact: true }))
+    .element(workspace.getByText('2 commits made', { exact: true }))
     .toBeVisible();
   await expect
     .poll(async () =>
@@ -91,5 +91,4 @@ test('a lost grouped-commit response is read once, then the remaining group comm
       .poll(async () => (await server.text(path)).text)
       .toBe(`${path} recovered in groups\n`);
   live.restore();
-  await userEvent.keyboard('{Escape}');
 });

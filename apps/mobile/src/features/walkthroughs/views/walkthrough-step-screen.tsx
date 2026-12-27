@@ -1,17 +1,20 @@
 import { useRouter } from 'expo-router';
-import { stopPaths } from '@porcelain/client/walkthroughs/rules';
-import { Box } from '../../../components/ui/box';
 import { Empty } from '../../../components/ui/empty';
-import { RichText } from '../../../components/ui/rich-text';
-import { Screen } from '../../../components/ui/screen';
-import { WorkspaceGate, type Workspace } from '../../projects/index';
-import { ChangesPage } from '../../workspace/index';
+import { PageHeader } from '../../../components/ui/document-header';
 import {
-  useWalkthroughFiles,
-  useReadyWalkthrough,
-} from '../queries/walkthrough';
-
-const BRANCH = { kind: 'branch' } as const;
+  useLayoutMove,
+  useListDetailLayout,
+} from '../../../components/ui/list-detail';
+import { Box } from '../../../components/ui/box';
+import { Screen } from '../../../components/ui/screen';
+import type {
+  WalkthroughContent,
+  WalkthroughRun,
+} from '@porcelain/client/walkthroughs/rules';
+import { WorkspaceGate, type Workspace } from '../../projects/index';
+import { useReadyWalkthrough } from '../queries/walkthrough';
+import { useWalkthroughReading } from '../store';
+import { WalkthroughStep } from './walkthrough-step';
 
 export function WalkthroughStepScreen({
   workspace,
@@ -41,29 +44,55 @@ function StepReader({
 }) {
   const router = useRouter();
   const ready = useReadyWalkthrough(workspace);
-  const files = useWalkthroughFiles(workspace);
-  const renames = [...files.branch, ...files.worktree];
-  const stop = ready?.content.stops[step - 1];
-  if (!ready || !stop)
+  if (!ready || !ready.content.stops[step - 1])
     return (
       <Empty
         title="The walkthrough changed since this step opened."
         action={{ label: 'Open walkthrough', onPress: () => router.back() }}
       />
     );
-  const total = ready.content.stops.length;
-  const go = (next: number) => router.setParams({ step: String(next) });
   return (
-    <ChangesPage
-      key={step}
+    <StepPage
       workspace={workspace}
-      comparison={BRANCH}
-      walkthrough
-      reading={{
-        page: `walkthrough-step:${ready.run.id}:${step}`,
-        title: `Step ${step} of ${total}`,
-        only: stopPaths(stop, renames),
-        actions: [
+      run={ready.run}
+      content={ready.content}
+      step={step}
+    />
+  );
+}
+
+function StepPage({
+  workspace,
+  run,
+  content,
+  step,
+}: {
+  workspace: Workspace;
+  run: WalkthroughRun;
+  content: WalkthroughContent;
+  step: number;
+}) {
+  const router = useRouter();
+  const total = content.stops.length;
+  const { goTo, finish } = useWalkthroughReading(run.id, total);
+  const layout = useListDetailLayout();
+  useLayoutMove({
+    place: 'pushed',
+    mode: layout.measured,
+    onMove: () => {
+      goTo(step);
+      router.back();
+    },
+  });
+  const go = (next: number) => {
+    goTo(next);
+    router.setParams({ step: String(next) });
+  };
+  return (
+    <Box className="flex-1" collapsable={false} onLayout={layout.onLayout}>
+      <PageHeader
+        title={`Step ${step} of ${total}`}
+        actions={[
           {
             kind: 'button',
             id: 'previous-step',
@@ -80,19 +109,20 @@ function StepReader({
             disabled: step === total,
             onPress: () => go(step + 1),
           },
-        ],
-        header: (
-          <Box divider="bottom" paddingX={4} paddingY={3} gap={1}>
-            <RichText text={stop.title} variant="headline" />
-            <RichText
-              text={stop.explanation}
-              variant="secondary"
-              tone="muted"
-            />
-          </Box>
-        ),
-        empty: { title: 'No changed files' },
-      }}
-    />
+        ]}
+      />
+      <WalkthroughStep
+        key={step}
+        workspace={workspace}
+        run={run}
+        content={content}
+        step={step}
+        onNext={() => go(step + 1)}
+        onDone={() => {
+          finish();
+          router.back();
+        }}
+      />
+    </Box>
   );
 }

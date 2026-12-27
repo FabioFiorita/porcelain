@@ -14,7 +14,13 @@ type DiffComparison =
   | { kind: 'commit'; oid: string; parent: number }
   | { kind: 'range'; from: string; to: string };
 
-type Sections = Map<string, GitDiffResult> | null;
+type Sections = Map<string, GitDiffResult>;
+
+const OVER_LIMIT: GitDiffResult = { kind: 'omitted', reason: 'size-limit' };
+const ONLY_WHITESPACE: GitDiffResult = {
+  kind: 'omitted',
+  reason: 'only-whitespace',
+};
 
 export type PathGroup = string | readonly string[];
 
@@ -30,8 +36,9 @@ export const readDiffs = Effect.fn('Git.readDiffs')(function* (
   session: EffectCheckoutSession,
   changes: readonly GitOrdinaryChange[],
   limits: GitLimits,
+  hideWhitespace: boolean = false,
 ) {
-  const scopes = yield* readScopes(session, changes, limits);
+  const scopes = yield* readScopes(session, changes, limits, hideWhitespace);
   return changes.map((change) => diffFor(change, scopes));
 });
 
@@ -42,6 +49,7 @@ export const readCommitDiffsEffect = Effect.fn('Git.readCommitDiffs')(
     parent: number,
     paths: readonly PathGroup[],
     limits: GitLimits,
+    hideWhitespace: boolean = false,
   ) {
     return yield* readSections(
       checkout,
@@ -49,6 +57,7 @@ export const readCommitDiffsEffect = Effect.fn('Git.readCommitDiffs')(
       paths,
       [],
       limits,
+      hideWhitespace,
     );
   },
 );
@@ -59,6 +68,7 @@ export const readRangeDiffsEffect = Effect.fn('Git.readRangeDiffs')(function* (
   to: string,
   paths: readonly PathGroup[],
   limits: GitLimits,
+  hideWhitespace: boolean = false,
 ) {
   return yield* readSections(
     checkout,
@@ -66,6 +76,7 @@ export const readRangeDiffsEffect = Effect.fn('Git.readRangeDiffs')(function* (
     paths,
     [],
     limits,
+    hideWhitespace,
   );
 });
 
@@ -73,6 +84,7 @@ const readScopes = Effect.fn('Git.readScopes')(function* (
   session: EffectCheckoutSession,
   changes: readonly GitOrdinaryChange[],
   limits: GitLimits,
+  hideWhitespace: boolean = false,
 ) {
   const wanted = (scope: GitOrdinaryChange['scope']) =>
     changes.filter((change) => change.supported && change.scope === scope);
@@ -89,6 +101,7 @@ const readScopes = Effect.fn('Git.readScopes')(function* (
             staged.map(changePaths),
             [],
             limits,
+            hideWhitespace,
           )
         : new Map<string, GitDiffResult>(),
     unstaged:
@@ -99,6 +112,7 @@ const readScopes = Effect.fn('Git.readScopes')(function* (
             unstaged.map(changePaths),
             filters,
             limits,
+            hideWhitespace,
           )
         : new Map<string, GitDiffResult>(),
   };
@@ -110,10 +124,8 @@ function diffFor(
 ): GitDiffResult {
   if (!change.supported)
     return { kind: 'omitted', reason: 'unsupported-submodule' };
-  const sections = scopes[change.scope];
-  if (sections === null) return { kind: 'omitted', reason: 'size-limit' };
   return (
-    sections.get(diffKey([change.oldPath, change.newPath])) ?? {
+    scopes[change.scope].get(diffKey([change.oldPath, change.newPath])) ?? {
       kind: 'metadata-only',
       patch: '',
     }
@@ -132,29 +144,73 @@ const readSections = Effect.fn('Git.readSections')(function* (
   paths: readonly PathGroup[],
   config: readonly string[],
   limits: GitLimits,
+  hideWhitespace: boolean,
 ) {
   const groups = paths.map((group) =>
     typeof group === 'string' ? [group] : [...new Set(group)],
   );
-  const alone = yield* readPaths(
+  const alone = yield* readGroups(
     checkout,
     comparison,
-    groups.filter((group) => group.length === 1).flat(),
+    groups.filter((group) => group.length === 1),
     false,
     config,
     limits,
+    hideWhitespace,
   );
-  const paired = yield* readPaths(
+  const paired = yield* readGroups(
     checkout,
     comparison,
-    groups.filter((group) => group.length > 1).flat(),
+    groups.filter((group) => group.length > 1),
     true,
     config,
     limits,
+    hideWhitespace,
   );
-  return alone === null || paired === null
-    ? null
-    : new Map([...alone, ...paired]);
+  return new Map([
+    ...(hideWhitespace
+      ? groups.map((group) => [diffKey(group), ONLY_WHITESPACE] as const)
+      : []),
+    ...alone,
+    ...paired,
+  ]);
+});
+
+const readGroups = Effect.fn('Git.readGroups')(function* (
+  checkout: string,
+  comparison: DiffComparison,
+  groups: readonly (readonly string[])[],
+  renames: boolean,
+  config: readonly string[],
+  limits: GitLimits,
+  hideWhitespace: boolean,
+) {
+  const sections: Sections = new Map();
+  const waiting = groups.length > 0 ? [groups] : [];
+  let room = limits.inspection.diffBatchBytes;
+  for (let batch = waiting.shift(); batch; batch = waiting.shift()) {
+    const read = yield* readPaths(
+      checkout,
+      comparison,
+      batch.flat(),
+      renames,
+      config,
+      limits,
+      hideWhitespace,
+    );
+    if (read === undefined && batch.length > 1) {
+      const half = Math.ceil(batch.length / 2);
+      waiting.unshift(batch.slice(0, half), batch.slice(half));
+      continue;
+    }
+    if (read === undefined) sections.set(diffKey(batch.flat()), OVER_LIMIT);
+    for (const [key, section] of read ?? []) {
+      const size = 'patch' in section ? Buffer.byteLength(section.patch) : 0;
+      sections.set(key, size > room ? OVER_LIMIT : section);
+      if (size <= room) room -= size;
+    }
+  }
+  return sections;
 });
 
 const readPaths = Effect.fn('Git.readPaths')(function* (
@@ -164,12 +220,12 @@ const readPaths = Effect.fn('Git.readPaths')(function* (
   renames: boolean,
   config: readonly string[],
   limits: GitLimits,
+  hideWhitespace: boolean,
 ) {
-  if (paths.length === 0) return new Map<string, GitDiffResult>();
   const pathspecs = [...new Set(paths)].map((path) => `:(top,literal)${path}`);
   const output = yield* runInspection(
     checkout,
-    diffArguments(comparison, pathspecs, renames, limits),
+    diffArguments(comparison, pathspecs, renames, limits, hideWhitespace),
     limits,
     { maxBytes: limits.inspection.diffBatchBytes, config },
   ).pipe(
@@ -179,7 +235,9 @@ const readPaths = Effect.fn('Git.readPaths')(function* (
       () => Effect.succeed(undefined),
     ),
   );
-  return output === undefined ? null : yield* parseDiff(output, limits);
+  return output === undefined
+    ? undefined
+    : yield* parseDiff(output, limits, hideWhitespace);
 });
 
 function diffArguments(
@@ -187,6 +245,7 @@ function diffArguments(
   pathspecs: readonly string[],
   renames: boolean,
   limits: GitLimits,
+  hideWhitespace: boolean,
 ): string[] {
   return [
     ...(comparison.kind === 'commit'
@@ -204,11 +263,13 @@ function diffArguments(
     '--no-ext-diff',
     '--no-textconv',
     '--no-color',
+    '--full-index',
     renames
       ? `--find-renames=${limits.renames.similarityPercent}%`
       : '--no-renames',
     '--diff-algorithm=myers',
-    '--no-indent-heuristic',
+    '--indent-heuristic',
+    ...(hideWhitespace ? ['--ignore-all-space'] : []),
     `--unified=${limits.inspection.contextLines}`,
     '--src-prefix=a/',
     '--dst-prefix=b/',

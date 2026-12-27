@@ -6,7 +6,6 @@ export const callDeciderSchema = Schema.Union([
 ]);
 export const callDecisionSchema = Schema.Struct({
   step: Schema.Int,
-  call: Schema.Int,
   option: Schema.optional(Schema.String),
   decidedBy: callDeciderSchema,
   decidedAt: Schema.String,
@@ -17,5 +16,4 @@ export type CallTarget = {
   readonly worktreeId: string;
   readonly runId: string;
   readonly step: number;
-  readonly call: number;
 };

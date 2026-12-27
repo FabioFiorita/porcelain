@@ -73,18 +73,6 @@ test('a fresh demo exposes a navigable project and a complete sample Walkthrough
   expect(walkthrough.walkthrough?.state).toMatchObject({
     content: { title: 'A warmer welcome for every visitor' },
   });
-  expect(walkthrough.capturedPatch).toBeUndefined();
-  const excerpt = Schema.decodeUnknownSync(readWalkthroughResponseSchema)(
-    await (
-      await send(
-        `${worktree}/walkthrough?excerptRunId=${walkthrough.walkthrough?.id}&excerptStep=1&excerptBlock=2`,
-      )
-    ).json(),
-  );
-  expect(excerpt.walkthrough).toBeUndefined();
-  expect(excerpt.freshness).toBe('unknown');
-  expect(excerpt.capturedRunId).toBe(walkthrough.walkthrough?.id);
-  expect(excerpt.capturedPatch).toContain('+  const trimmed = name.trim();');
 });
 
 test('sample source is readable and file mutations require a real computer', async () => {
@@ -116,8 +104,8 @@ test('reviewed marks can be set and removed without changing another demo sessio
   const changes = await readDemoChanges(send);
   const fingerprint = changes.changes[0]?.fingerprint;
   const response = await send(
-    `${worktree}/reviewed`,
-    request('PUT', { path: 'src/welcome.ts', reviewed: true, fingerprint }),
+    `${worktree}/reviewed-bulk`,
+    request('PUT', { files: [{ path: 'src/welcome.ts', fingerprint }] }),
   );
   expect(response.status).toBe(200);
   const marked = Schema.decodeUnknownSync(listReviewedFilesResponseSchema)(
@@ -126,18 +114,17 @@ test('reviewed marks can be set and removed without changing another demo sessio
   expect(marked.marks.map((mark) => mark.path)).toEqual(['src/welcome.ts']);
   const unmarked = Schema.decodeUnknownSync(listReviewedFilesResponseSchema)(
     await (
-      await send(`${worktree}/reviewed?path=src%2Fwelcome.ts`, {
-        method: 'DELETE',
-      })
+      await send(
+        `${worktree}/reviewed-bulk`,
+        request('DELETE', { paths: ['src/welcome.ts'] }),
+      )
     ).json(),
   );
   expect(unmarked.marks).toEqual([]);
   await send(
-    `${worktree}/reviewed`,
+    `${worktree}/reviewed-bulk`,
     request('PUT', {
-      path: 'src/welcome.ts',
-      reviewed: true,
-      fingerprint,
+      files: [{ path: 'src/welcome.ts', fingerprint }],
       scope: 'branch',
       base: 'refs/heads/main',
     }),
@@ -219,7 +206,7 @@ test('the sample file timeline opens a diff for that file', async () => {
   expect(patches[0]).not.toContain('name.trim()');
 });
 
-test('branch marks survive a read and single or bulk removal uses the head branch', async () => {
+test('branch marks survive a read and removal uses the head branch', async () => {
   const send = createDemoTransport();
   const changes = await readDemoChanges(send);
   const fingerprint = changes.changes[0]?.fingerprint;
@@ -229,23 +216,6 @@ test('branch marks survive a read and single or bulk removal uses the head branc
     Schema.decodeUnknownSync(listReviewedFilesResponseSchema)(
       await (await send(`${worktree}/reviewed?${branchQuery}`)).json(),
     );
-  await send(
-    `${worktree}/reviewed`,
-    request('PUT', {
-      scope: 'branch',
-      base: 'refs/heads/main',
-      path: 'src/welcome.ts',
-      reviewed: true,
-      fingerprint,
-    }),
-  );
-  expect((await read()).marks.map((mark) => mark.path)).toEqual([
-    'src/welcome.ts',
-  ]);
-  await send(`${worktree}/reviewed?${branchQuery}&path=src%2Fwelcome.ts`, {
-    method: 'DELETE',
-  });
-  expect((await read()).marks).toEqual([]);
   await send(
     `${worktree}/reviewed-bulk`,
     request('PUT', {
@@ -329,7 +299,7 @@ test('the sample branch comparison loads through the shared client using its adv
   }
 });
 
-test('draft comments are added, edited and deleted, and an empty review has nothing to post', async () => {
+test('draft comments are added, edited and deleted, and a review without them can still approve', async () => {
   const send = createDemoTransport();
   const comments = `${worktree}/comments`;
   const read = async (response: Response) => {
@@ -358,7 +328,7 @@ test('draft comments are added, edited and deleted, and an empty review has noth
   );
   const id = added.comments[0]?.id ?? '';
   expect(added.markdown).toContain(
-    'greet · Choose the fallback greeting: Keep this short.',
+    'greet: Choose the fallback greeting: Keep this short.',
   );
   const edited = await read(
     await send(`${comments}/${id}`, request('PATCH', { text: 'Shorter.' })),
@@ -371,18 +341,23 @@ test('draft comments are added, edited and deleted, and an empty review has noth
   const preview = Schema.decodeUnknownSync(reviewPreviewResponseSchema)(
     await (await send(`${comments}/review`)).json(),
   );
-  expect(preview).toEqual({ kind: 'unavailable', reason: 'no-comments' });
+  expect(preview).toMatchObject({
+    kind: 'available',
+    deciding: 'allowed',
+    inline: [],
+    general: [],
+  });
 });
 
 test('a call is decided with its option and undone', async () => {
   const send = createDemoTransport();
-  const decision = `${worktree}/walkthrough/demo-welcome/calls/1/0/decision`;
+  const decision = `${worktree}/walkthrough/demo-welcome/steps/1/decision`;
   const decide = async (body: unknown) =>
     Schema.decodeUnknownSync(walkthroughConversationsResponseSchema)(
       await (await send(decision, request('PUT', body))).json(),
     ).decisions;
   expect(await decide({ decided: true, option: 'Keep “friend”' })).toEqual([
-    expect.objectContaining({ step: 1, call: 0, option: 'Keep “friend”' }),
+    expect.objectContaining({ step: 1, option: 'Keep “friend”' }),
   ]);
   expect(await decide({ decided: false })).toEqual([]);
 });
@@ -528,6 +503,7 @@ test('a draft on demo lines is previewed inline on pull request #7 and published
     request('POST', {
       pullRequest: preview.pullRequest,
       comparison: preview.comparison,
+      verdict: 'comment',
       summary: '',
       bodies: { [id]: 'Trim earlier?' },
     }),

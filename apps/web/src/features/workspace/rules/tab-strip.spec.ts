@@ -78,26 +78,13 @@ describe('parseTabLayout', () => {
     ]);
   });
 
-  it('restores a saved Changes and Walkthrough pair as one Review tab', () => {
-    expect(
-      parseTabLayout({
-        panes: [
-          {
-            tabs: ['handoff', 'walkthrough', 'file:a.ts'],
-            pinned: ['file:a.ts'],
-          },
-        ],
-      }),
-    ).toEqual([{ tabs: ['review', 'file:a.ts'], pinned: ['file:a.ts'] }]);
-  });
-
   it('keeps Review out of the right pane while keeping its other documents', () => {
     expect(
       parseTabLayout({
         panes: [
           { tabs: ['review', 'file:a.ts'], pinned: [] },
-          { tabs: ['walkthrough', 'file:b.ts'], pinned: ['walkthrough'] },
-          { tabs: ['handoff'], pinned: [] },
+          { tabs: ['review', 'file:b.ts'], pinned: ['review'] },
+          { tabs: ['review'], pinned: [] },
         ],
       }),
     ).toEqual([
@@ -107,17 +94,15 @@ describe('parseTabLayout', () => {
   });
 
   it.each([
-    ['walkthrough', undefined],
-    ['handoff', undefined],
     ['review', undefined],
     ['file:b.ts', 'file:b.ts'],
   ])('opens %s in the right pane as %s', (side, expected) => {
     expect(sideEntry(side)).toBe(expected);
   });
 
-  it('keeps the right pane on its own document when an old link names Review there', () => {
+  it('keeps the right pane on its own document when a link names Review there', () => {
     expect(
-      sideEntry('walkthrough', {
+      sideEntry('review', {
         tabs: ['file:notes.ts', 'file:results.ts'],
         pinned: [],
       }),
@@ -285,7 +270,7 @@ describe('session tab activation order', () => {
   });
 });
 
-it('closing a file returns to the Review tab', () => {
+it('closing a file returns to the Walkthrough tab', () => {
   const before = primaryPane({ tabs: ['file:notes.md'], pinned: [] });
   expect(
     neighbourAfterClose(

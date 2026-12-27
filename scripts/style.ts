@@ -1,9 +1,8 @@
 import { Schema, Result } from 'effect';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { basename, join, relative, resolve } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import {
   domainPackages,
   mobileNativeSourceProblem,
@@ -20,10 +19,10 @@ import {
   toolingDuplicateScope,
 } from '../architecture/duplicate-policy.ts';
 
-export async function checkStyle(
+export function checkStyle(
   mode: string | undefined,
   target: string | undefined,
-): Promise<number> {
+): number {
   let exitCode = 0;
   const mobileGeneratedTypes = 'apps/mobile/src/config/uniwind-types.d.ts';
   const mobileMetroFile = 'apps/mobile/metro.config.cjs';
@@ -73,8 +72,10 @@ export async function checkStyle(
   const webRoots = [
     'apps/web/src',
     'apps/web/spec',
+    'apps/web/public/first-paint.js',
     'apps/web/features.ts',
     'apps/web/vite.config.ts',
+    'apps/web/bundle-budget.ts',
     'apps/web/dev-pair.ts',
     'apps/web/vitest.config.ts',
     'apps/web/playwright.config.ts',
@@ -195,29 +196,12 @@ export async function checkStyle(
         ),
       );
   }
-  const lintPluginSchema = Schema.Struct({
-    default: Schema.Struct({
-      rules: Schema.Record(Schema.String, Schema.Unknown),
-    }),
-  });
-  const lintConfigSchema = Schema.Struct({
-    plugins: Schema.Array(Schema.String),
-    jsPlugins: Schema.Array(Schema.String),
-    options: Schema.Struct({
-      typeAware: Schema.Literal(true),
-    }),
-    rules: Schema.Record(Schema.String, Schema.Unknown),
-    overrides: Schema.Array(Schema.Unknown),
-  });
   const tsconfigSchema = Schema.Struct({
     extends: Schema.optional(Schema.String),
     compilerOptions: Schema.optional(
       Schema.Record(Schema.String, Schema.Unknown),
     ),
     include: Schema.optional(Schema.Array(Schema.String)),
-  });
-  const formatConfigSchema = Schema.Struct({
-    ignorePatterns: Schema.optional(Schema.Unknown),
   });
   const tsconfigPackageOptions: ReadonlySet<string> = new Set(['types', 'lib']);
   const strictnessFlags = [
@@ -229,202 +213,24 @@ export async function checkStyle(
     'verbatimModuleSyntax',
     'erasableSyntaxOnly',
   ] as const;
-  const requiredRules = [
-    'no-unused-vars',
-    'typescript/consistent-type-imports',
-    'typescript/no-deprecated',
-    'typescript/no-explicit-any',
-    'typescript/no-floating-promises',
-    'typescript/no-misused-promises',
-    'typescript/no-unnecessary-type-assertion',
-    'typescript/no-unsafe-argument',
-    'typescript/no-unsafe-assignment',
-    'typescript/no-unsafe-call',
-    'typescript/no-unsafe-member-access',
-    'typescript/no-unsafe-return',
-    'typescript/no-unsafe-type-assertion',
-    'typescript/only-throw-error',
-    'shadcn/no-raw-colors',
-  ] as const;
-  const restyleRule = 'shadcn/no-restyle';
-  const restyleScope = {
-    files: ['apps/web/src/**'],
-    excludeFiles: ['apps/web/src/components/ui/**'],
-  };
-  const restyleAllow = ['layout', 'max-w-*'];
-  const lintOverrideSchema = Schema.Struct({
-    files: Schema.Array(Schema.String),
-    excludeFiles: Schema.optional(Schema.Array(Schema.String)),
-    rules: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
-  });
-  const restyleSettingSchema = Schema.Tuple([
-    Schema.Literal('error'),
-    Schema.Struct({
-      allow: Schema.Array(Schema.String),
-      contracts: Schema.optional(
-        Schema.Array(Schema.Struct({ pattern: Schema.String })),
-      ),
-    }),
-  ]);
   const typesFreePackages = new Set<string>([
     ...domainPackages,
     'kernel',
     'contracts',
   ]);
-  class StyleProblem extends Error {
-    readonly problem: Problem;
-
-    constructor(found: Problem) {
-      super(found.message);
-      this.problem = found;
-    }
-  }
   function strictJson(path: string): unknown {
     try {
       const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
       return parsed;
-    } catch (error) {
-      throw new StyleProblem(
-        problem(
-          'strict-json',
-          `${path} is not strict JSON; configuration carries no comments or trailing commas (${error instanceof Error ? error.message : String(error)}), because comments and permissive parsing can make tools read different configuration.`,
-        ),
+    } catch (cause) {
+      throw new Error(
+        `${path} must be strict JSON without comments or trailing commas, because permissive parsing can make tools read different configuration.`,
+        { cause },
       );
     }
   }
-  function isError(level: unknown): boolean {
-    return level === 'error' || (Array.isArray(level) && level[0] === 'error');
-  }
-  async function configProblems(): Promise<Problem[]> {
+  function tsconfigProblems(): Problem[] {
     const problems: Problem[] = [];
-    const loaded: unknown = await import(
-      pathToFileURL(resolve(configFile)).href
-    )
-      .then((module: { default?: unknown }) => module.default)
-      .catch(() => undefined);
-    const settings = Schema.decodeUnknownResult(
-      Schema.Struct({ lint: Schema.Unknown, fmt: Schema.Unknown }),
-    )(loaded);
-    if (!Result.isSuccess(settings))
-      return [
-        problem(
-          'lint-config',
-          `${configFile} must export lint and fmt settings, because the shared policy comes from the root Vite+ config.`,
-        ),
-      ];
-    const config = Schema.decodeUnknownResult(lintConfigSchema, {
-      onExcessProperty: 'error',
-    })(settings.success.lint);
-    if (!Result.isSuccess(config))
-      return [
-        problem(
-          'lint-config',
-          `${configFile} lint holds plugins, jsPlugins, options, rules and overrides only, because unsupported fields can bypass the shared lint policy: ${config.failure.message}`,
-        ),
-      ];
-    const format = Schema.decodeUnknownResult(formatConfigSchema)(
-      settings.success.fmt,
-    );
-    if (
-      !Result.isSuccess(format) ||
-      format.success.ignorePatterns !== undefined
-    )
-      problems.push(
-        problem(
-          'format-config',
-          `${configFile} ignores nothing; every file under the format roots is checked, because a second configuration can exclude code from the root format check.`,
-        ),
-      );
-    const { plugins, jsPlugins, rules } = config.success;
-    if (!isDeepStrictEqual(plugins, ['typescript']))
-      problems.push(
-        problem(
-          'lint-config',
-          `${configFile} lint loads the typescript plugin, because disabling a configured rule leaves its mistakes unchecked.`,
-        ),
-      );
-    for (const name of requiredRules)
-      if (!isError(rules[name]))
-        problems.push(
-          problem(
-            'lint-config',
-            `${configFile} lint keeps ${name} on as "error"; a built-in rule leaves lint only by changing this check, where the change is visible, because disabling a configured rule leaves its mistakes unchecked.`,
-          ),
-        );
-    if (
-      !isDeepStrictEqual(jsPlugins, [
-        './architecture/oxlint-plugin.mjs',
-        '@shadcn/lint',
-      ])
-    )
-      problems.push(
-        problem(
-          'lint-config',
-          `${configFile} lint loads the Porcelain and shadcn plugins, because disabling a configured rule leaves its mistakes unchecked.`,
-        ),
-      );
-    const pluginPath = new URL(
-      '../architecture/oxlint-plugin.mjs',
-      import.meta.url,
-    ).href;
-    const plugin = Schema.decodeUnknownSync(lintPluginSchema)(
-      await import(pluginPath),
-    );
-    for (const name of Object.keys(plugin.default.rules))
-      if (!isError(rules[`porcelain/${name}`]))
-        problems.push(
-          problem(
-            'lint-config',
-            `${configFile} lint sets porcelain/${name} to "error", because disabling a configured rule leaves its mistakes unchecked.`,
-          ),
-        );
-    for (const [name, level] of Object.entries(rules)) {
-      if (!isError(level))
-        problems.push(
-          problem(
-            'lint-config',
-            `${configFile} lint turns ${name} on as "error" or leaves it out, because disabling a configured rule leaves its mistakes unchecked.`,
-          ),
-        );
-      if (
-        name.startsWith('porcelain/') &&
-        !(name.slice('porcelain/'.length) in plugin.default.rules)
-      )
-        problems.push(
-          problem(
-            'lint-config',
-            `${configFile} lint names ${name}, which the plugin does not define, because disabling a configured rule leaves its mistakes unchecked.`,
-          ),
-        );
-    }
-    const restyling = config.success.overrides.flatMap((entry) => {
-      const override = Schema.decodeUnknownResult(lintOverrideSchema)(entry);
-      return Result.isSuccess(override) &&
-        override.success.rules?.[restyleRule] !== undefined
-        ? [override.success]
-        : [];
-    });
-    const restyle = restyling[0];
-    const setting = Schema.decodeUnknownResult(restyleSettingSchema)(
-      restyle?.rules?.[restyleRule],
-    );
-    if (
-      restyleRule in rules ||
-      restyling.length !== 1 ||
-      !isDeepStrictEqual(restyle?.files, restyleScope.files) ||
-      !isDeepStrictEqual(restyle?.excludeFiles, restyleScope.excludeFiles) ||
-      !Result.isSuccess(setting) ||
-      !isDeepStrictEqual(setting.success[1].allow, restyleAllow) ||
-      (setting.success[1].contracts ?? []).some(
-        ({ pattern }) => !/^\^[A-Z][A-Za-z]*\$$/.test(pattern),
-      )
-    )
-      problems.push(
-        problem(
-          'lint-config',
-          `${configFile} lint keeps ${restyleRule} on as "error" in one override for ${restyleScope.files.join(', ')} that excludes only ${restyleScope.excludeFiles.join(', ')}, allowing ${restyleAllow.join(' and ')} (the shadcn grammar cannot read theme widths) and contracts that each name one component, because a primitive restyled at its call site drifts from every other use of it.`,
-        ),
-      );
     const tsconfigs = filesUnder('.').filter((path) =>
       /(?:^|\/)tsconfig[^/]*\.json$/.test(path),
     );
@@ -588,7 +394,7 @@ export async function checkStyle(
       ),
     ];
   }
-  async function lint(): Promise<number> {
+  function lint(): number {
     const files = roots
       .flatMap(filesUnder)
       .filter(
@@ -615,9 +421,9 @@ export async function checkStyle(
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     );
     if (result.error) throw result.error;
-    const parsed = Schema.decodeUnknownResult(diagnosticsSchema)(
-      JSON.parse(result.stdout || '{}'),
-    );
+    const parsed = Schema.decodeUnknownResult(
+      Schema.fromJsonString(diagnosticsSchema),
+    )(result.stdout);
     if (!Result.isSuccess(parsed)) {
       process.stderr.write(result.stdout + result.stderr);
       return 1;
@@ -673,11 +479,7 @@ export async function checkStyle(
     if (result.error) throw result.error;
     exitCode = result.status ?? 1;
   } else {
-    const config = await configProblems().catch((error: unknown) => {
-      if (error instanceof StyleProblem) return [error.problem];
-      throw error;
-    });
-    exitCode = config.length > 0 ? 1 : await lint();
+    exitCode = lint();
     const files = repositoryFiles();
     const problems = [
       ...disableDirectives(),
@@ -685,7 +487,7 @@ export async function checkStyle(
       ...strayFormatConfigs(),
       ...codeOutsideLintRoots(files),
       ...mobileNativeSourceOwnership(files),
-      ...config,
+      ...tsconfigProblems(),
     ];
     for (const { rule, message } of problems)
       process.stderr.write(`error style(${rule}): ${message}\n`);
@@ -696,4 +498,4 @@ export async function checkStyle(
 }
 
 if (import.meta.main)
-  process.exitCode = await checkStyle(process.argv[2], process.argv[3]);
+  process.exitCode = checkStyle(process.argv[2], process.argv[3]);

@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import type { GitHubRepository } from './pull-request.ts';
 
 export const commentSideSchema = Schema.Literals(['additions', 'deletions']);
 export type CommentSide = typeof commentSideSchema.Type;
@@ -17,6 +18,7 @@ export const draftCommentAnchorSchema = Schema.Union([
     start: Schema.Int,
     end: Schema.Int,
     text: Schema.String,
+    unique: Schema.optional(Schema.Boolean),
   }),
   Schema.Struct({ kind: Schema.Literal('file'), path: Schema.String }),
   Schema.Struct({ kind: Schema.Literal('step'), title: Schema.String }),
@@ -51,6 +53,9 @@ export type DraftComment = typeof draftCommentSchema.Type;
 export const draftCommentViewSchema = Schema.Struct({
   ...draftCommentSchema.fields,
   outdated: Schema.Boolean,
+  movedFrom: Schema.optional(
+    Schema.Struct({ start: Schema.Int, end: Schema.Int }),
+  ),
 });
 export type DraftCommentView = typeof draftCommentViewSchema.Type;
 
@@ -72,9 +77,25 @@ export type PullRequestComparison = {
   readonly baseRef: string;
 };
 export type PullRequestDiff = {
+  readonly author?: string | undefined;
   readonly comparison: PullRequestComparison;
   readonly files: readonly PullRequestFile[];
 };
+
+export const reviewVerdictSchema = Schema.Literals([
+  'comment',
+  'approve',
+  'request-changes',
+]);
+export type ReviewVerdict = typeof reviewVerdictSchema.Type;
+export type ReviewDecision = Exclude<ReviewVerdict, 'comment'>;
+
+export const reviewDecidingSchema = Schema.Literals([
+  'allowed',
+  'own-pull-request',
+  'other-commit',
+]);
+export type ReviewDeciding = typeof reviewDecidingSchema.Type;
 
 const reviewSideSchema = Schema.Literals(['LEFT', 'RIGHT']);
 
@@ -105,6 +126,24 @@ export type GeneralReviewComment = typeof generalReviewCommentSchema.Type;
 export type ReviewPlan = {
   readonly inline: readonly InlineReviewComment[];
   readonly general: readonly GeneralReviewComment[];
+};
+
+export type PreparedReview = {
+  readonly worktreeId: string;
+  readonly target: GitHubRepository & {
+    readonly account: string;
+    readonly number: number;
+  };
+  readonly commitId: string;
+  readonly verdict: ReviewVerdict;
+  readonly review: {
+    readonly body: string;
+    readonly comments: readonly Omit<InlineReviewComment, 'id'>[];
+    readonly published: readonly {
+      readonly id: string;
+      readonly text: string;
+    }[];
+  };
 };
 
 export type PostedReview = { readonly url: string };

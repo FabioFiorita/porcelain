@@ -50,6 +50,7 @@ test('read root, deleted, binary and empty commit changes without inventing a pa
           patch: await session.git(
             'show',
             '--format=',
+            '--full-index',
             rootOid,
             '--',
             session.fixture.readme.path,
@@ -101,6 +102,7 @@ test('read root, deleted, binary and empty commit changes without inventing a pa
           kind: 'text',
           patch: await session.git(
             'diff',
+            '--full-index',
             `${oid}^`,
             oid,
             '--',
@@ -108,7 +110,15 @@ test('read root, deleted, binary and empty commit changes without inventing a pa
           ),
         },
       },
-      { paths: ['image.bin'], content: { kind: 'binary' } },
+      {
+        paths: ['image.bin'],
+        content: {
+          kind: 'binary',
+          newObjectId: (
+            await session.git('rev-parse', `${oid}:image.bin`)
+          ).trim(),
+        },
+      },
     ],
   });
   await session.git('commit', '--allow-empty', '-m', 'Empty commit');
@@ -177,7 +187,14 @@ test('compare a merge with the chosen parent and cache each parent independently
         paths: ['MAIN.md'],
         content: {
           kind: 'text',
-          patch: await session.git('diff', topic, oid, '--', 'MAIN.md'),
+          patch: await session.git(
+            'diff',
+            '--full-index',
+            topic,
+            oid,
+            '--',
+            'MAIN.md',
+          ),
         },
       },
     ],

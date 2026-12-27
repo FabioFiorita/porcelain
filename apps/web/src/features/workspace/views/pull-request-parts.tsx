@@ -73,11 +73,3 @@ export function CheckResultIcon({
     />
   );
 }
-
-export function Dot() {
-  return (
-    <span aria-hidden="true" className="text-muted-foreground">
-      ·
-    </span>
-  );
-}

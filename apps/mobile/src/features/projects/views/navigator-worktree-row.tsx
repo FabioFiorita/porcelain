@@ -1,3 +1,5 @@
+import { useAtomValue } from '@effect/atom-react';
+import { minuteClock } from '@porcelain/client/history';
 import { compactRelativeTime } from '@porcelain/client/history/rules';
 import { Fragment, type ReactNode } from 'react';
 import {
@@ -48,11 +50,11 @@ export function NavigatorWorktreeRow({
   });
   const subtitle = parts.filter((part) => part.kind !== 'pull-request');
   const badge = parts.find((part) => part.kind === 'pull-request');
+  const now = useAtomValue(minuteClock);
   const summary = navigatorRowSummary(entry, {
     compact: project !== undefined,
     age:
-      entry.headCommittedAt &&
-      compactRelativeTime(entry.headCommittedAt, Date.now()),
+      entry.headCommittedAt && compactRelativeTime(entry.headCommittedAt, now),
   });
   const { prefix, slug } = navigatorBranchParts(entry.name);
   const pullRequestLabel =

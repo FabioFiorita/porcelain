@@ -19,9 +19,7 @@ export class PlanServiceUpdateCheckService extends Context.Service<
 
       return {
         execute: Effect.fn('PlanServiceUpdateCheckService.execute')(
-          function* (input: {
-            refresh: boolean;
-          }): Effect.fn.Return<ServiceUpdateCheck, never> {
+          function* (input: { refresh: boolean }) {
             const observedAt = DateTime.formatIso(
               DateTime.makeUnsafe(yield* clock.currentTimeMillis),
             );

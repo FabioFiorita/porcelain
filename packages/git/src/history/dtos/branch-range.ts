@@ -3,6 +3,7 @@ import type { CommitFile } from './commit-history.ts';
 
 export type BranchRangeRequest = {
   base?: string;
+  paths?: readonly string[];
 };
 
 export type BranchFile = CommitFile & {
@@ -33,6 +34,7 @@ export type BranchDiffsRequest = {
   baseOid: string;
   headOid: string;
   paths: readonly (readonly string[])[];
+  hideWhitespace?: boolean;
 };
 
 type BranchBase = {
@@ -48,4 +50,4 @@ export type BranchBases = {
 
 export type BranchDiffs =
   | { kind: 'missing' }
-  | { kind: 'read'; sections: Map<string, GitDiffResult> | null };
+  | { kind: 'read'; sections: Map<string, GitDiffResult> };

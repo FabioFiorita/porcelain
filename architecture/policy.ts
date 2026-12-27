@@ -92,8 +92,6 @@ export type StyleRule =
   | 'mobile-native-source-owner'
   | 'disable-directives'
   | 'one-lint-config'
-  | 'strict-json'
-  | 'lint-config'
   | 'tsconfig'
   | 'code-outside-lint-roots'
   | 'format-config'

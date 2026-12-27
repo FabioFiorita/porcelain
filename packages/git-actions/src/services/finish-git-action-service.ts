@@ -25,11 +25,7 @@ export class FinishGitActionService extends Context.Service<
       return {
         execute: Effect.fn('FinishGitActionService.execute')(function* (
           input: FinishGitActionInput,
-        ): Effect.fn.Return<
-          FinishGitActionResult,
-          GitActionNotFoundError,
-          never
-        > {
+        ) {
           const current = yield* gitActionReceiptsCapability.read({
             requestId: input.requestId,
           });

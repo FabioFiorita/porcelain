@@ -26,6 +26,7 @@ import {
 import { useInventory } from '@/features/projects/index';
 import type { DocumentProps } from '@/features/workspace/index';
 import { TruncatedText } from '@/shared/views/truncated-text';
+import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
 import { useProjectDefaultWriter } from '../commands/project-default-writer';
 import type { useWalkthroughWriter } from '../queries/writer';
 
@@ -43,6 +44,7 @@ export function WalkthroughWriterMenu({
   const projectDefault = useProjectDefaultWriter(connection, () =>
     check.choose(undefined),
   );
+  const writeBlock = useWorkspaceWriteBlock(document.context);
   const { settings, writer } = check;
   if (!settings || !writer || settings.models.length === 0) return null;
   const { models } = settings;
@@ -161,7 +163,9 @@ export function WalkthroughWriterMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              disabled={isDefault || projectDefault.saving}
+              disabled={
+                isDefault || projectDefault.saving || Boolean(writeBlock)
+              }
               onSelect={() => projectDefault.save(project, writer, label)}
             >
               {isDefault ? 'Project default' : 'Make project default'}

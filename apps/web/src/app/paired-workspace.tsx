@@ -11,7 +11,7 @@ import {
   HotkeysProvider,
   useDefaultHotkeysOptions,
 } from '@tanstack/react-hotkeys';
-import { useAtomValue } from '@effect/atom-react';
+import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { useState } from 'react';
 import { remoteWorkspaceNotice } from '@porcelain/client/access';
 import { remoteWorktreeInterrupted } from '@porcelain/client/access/rules';
@@ -20,8 +20,14 @@ import {
   shownRemoteWorkspace,
   useConnectedContext,
   useRemoteConnection,
+  useRemoteConnections,
 } from '@/features/access/index';
-import { useInventory } from '@/features/projects/index';
+import {
+  forgetMissingWorktree,
+  useInventory,
+  useRecentWorktrees,
+  worktreeLocation,
+} from '@/features/projects/index';
 import { desktopShell } from '@/shared/shell';
 import type { WorkspaceSearch } from '@/shared/workspace/search';
 import { ConnectedWorkspace } from './connected-workspace';
@@ -197,13 +203,22 @@ function WorkspaceHome({
 }) {
   const { connection } = useConnectedContext();
   const inventory = useInventory(connection);
-  const target =
-    worktree === undefined
-      ? selectedWorktreeInProject(
-          inventory,
-          firstAvailableWorktree(inventory)?.id,
-        )
-      : selectedWorktreeInProject(inventory, worktree);
+  const remotes = useRemoteConnections();
+  const last = useRecentWorktrees().find((recent) =>
+    recent.remote === null
+      ? selectedWorktreeInProject(inventory, recent.worktreeId)?.worktree
+          .available
+      : desktopShell &&
+        remotes.some(({ remote }) => remote.environmentId === recent.remote),
+  );
+  const target = selectedWorktreeInProject(
+    inventory,
+    worktree ?? last?.worktreeId ?? firstAvailableWorktree(inventory)?.id,
+  );
+  const missing = worktree !== undefined && settled && !target;
+  useAtomMount(forgetMissingWorktree(missing ? worktree : undefined));
+  if (worktree === undefined && last && last.remote !== null && settled)
+    return <Navigate {...worktreeLocation(last)} replace />;
   if (target && settled)
     return (
       <Navigate
@@ -215,9 +230,7 @@ function WorkspaceHome({
     );
   return (
     <ConnectedWorkspace
-      notice={
-        worktree !== undefined && settled ? 'missing-worktree' : undefined
-      }
+      notice={missing ? 'missing-worktree' : undefined}
       background={background}
     />
   );

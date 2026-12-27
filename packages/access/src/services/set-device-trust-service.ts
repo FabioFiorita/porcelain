@@ -23,7 +23,7 @@ export class SetDeviceTrustService extends Context.Service<
       return {
         execute: Effect.fn('SetDeviceTrustService.execute')(function* (
           input: SetDeviceTrustInput,
-        ): Effect.fn.Return<SetDeviceTrustResult, DeviceNotFoundError> {
+        ) {
           const device = yield* devices.find({ deviceId: input.id });
           if (!device || deviceRevoked(device))
             return yield* Effect.fail(new DeviceNotFoundError());

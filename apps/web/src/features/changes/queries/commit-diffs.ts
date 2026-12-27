@@ -13,10 +13,18 @@ export function useCommitDiffs(
   oid: string,
   parent: number,
   paths: readonly (readonly string[])[],
+  hideWhitespace = false,
 ) {
   return usePathDiffs(
     consecutiveBatches(paths, DIFF_WINDOW_FILES).map((batch) =>
-      readCommitDiffs({ connection, scope, oid, parent, paths: batch }),
+      readCommitDiffs({
+        connection,
+        scope,
+        oid,
+        parent,
+        paths: batch,
+        hideWhitespace,
+      }),
     ),
   );
 }

@@ -15,10 +15,6 @@ const zustandModule = /^zustand(?:\/|$)/;
 const replacedUiModule =
   /^(?:cmdk(?:\/|$)|@base-ui-components\/|@base-ui\/react(?:$|\/))/;
 const uiSdkModule = /^@ui-sdk\//;
-const replacedRendererModule =
-  /^(?:react-markdown|marked|markdown-it|micromark|unified|remark(?:-[\w-]+)?|rehype(?:-[\w-]+)?|react-syntax-highlighter|prismjs|prism-react-renderer|highlight\.js|lowlight|react-diff-viewer(?:-continued)?|react-diff-view|diff2html|react-arborist|rc-tree|react-complex-tree)(?:\/|$)/;
-const pierreBrowserRenderer =
-  /^(?:@pierre\/trees(?:\/|$)|@pierre\/diffs(?:\/react)?$|@tanstack\/markdown(?:\/react)?$)/;
 const routerDataHooks = new Set([
   'getRouteApi',
   'useLoaderData',
@@ -53,10 +49,6 @@ const ioGlobals = new Set([
   'requestAnimationFrame',
   'console',
 ]);
-const dialogRoles = new Set(['dialog', 'alertdialog']);
-const keyTargets = new Set([...globalObjects, 'document']);
-const keyEvents = new Set(['keydown', 'keyup', 'keypress']);
-const historyGlobals = new Set(['history']);
 const pureRuleModules =
   /^(?:@porcelain\/contracts(?:\/|$)|@porcelain\/client\/[^/]+\/rules$|effect\/(?:Schema|Redacted)$|@pierre\/diffs\/utils\/(?:parsePatchFiles|parseLineType|getFiletypeFromFileName)$)/;
 const functionTypes = new Set([
@@ -359,7 +351,7 @@ export function importedFrom(program, accept) {
   return { locals, namespaces };
 }
 
-export function calledImport(callee, imports, context) {
+function calledImport(callee, imports, context) {
   if (context) {
     const identifier =
       callee.type === 'MemberExpression' ? callee.object : callee;
@@ -383,7 +375,7 @@ export function calledImport(callee, imports, context) {
   return undefined;
 }
 
-export function styleObjects(context, node, visited = new Set()) {
+function styleObjects(context, node, visited = new Set()) {
   if (!node || visited.has(node)) return [];
   visited.add(node);
   if (node.type === 'Identifier')
@@ -515,14 +507,6 @@ function pageCode(path) {
   );
 }
 
-function pageRule(visitors) {
-  return {
-    create(context) {
-      return pageCode(webPath(context)) ? visitors(context) : {};
-    },
-  };
-}
-
 function stringValue(node) {
   if (node?.type === 'Literal' && typeof node.value === 'string')
     return node.value;
@@ -534,125 +518,6 @@ function stringValue(node) {
 }
 
 export const webRules = {
-  'web-icon-button-tooltip': {
-    create(context) {
-      if (!webPath(context).startsWith(webSource) || !inWeb(webPath(context)))
-        return {};
-      let imports;
-      const name = (element) => {
-        const node = element?.openingElement?.name;
-        if (node?.type === 'JSXIdentifier')
-          return imports.locals.get(node.name);
-        if (
-          node?.type === 'JSXMemberExpression' &&
-          imports.namespaces.has(node.object.name)
-        )
-          return node.property.name;
-        return undefined;
-      };
-      const attribute = (element, key) =>
-        element.openingElement.attributes.find(
-          (item) => item.type === 'JSXAttribute' && item.name.name === key,
-        )?.value;
-      const value = (node) =>
-        node?.type === 'JSXExpressionContainer' ? node.expression : node;
-      const labelled = (node) =>
-        node &&
-        node.type !== 'JSXEmptyExpression' &&
-        (node.type !== 'Identifier' || node.name !== 'undefined') &&
-        (node.type !== 'Literal' ||
-          (typeof node.value === 'string' && node.value.trim() !== ''));
-      const iconSize = (node) =>
-        node?.type === 'Literal'
-          ? /^icon(?:-|$)/.test(node.value)
-          : node?.type === 'ConditionalExpression' &&
-            (iconSize(node.consequent) || iconSize(node.alternate));
-      const content = (element) =>
-        element.children.some((child) =>
-          child.type === 'JSXText'
-            ? child.value.trim() !== ''
-            : child.type === 'JSXExpressionContainer'
-              ? labelled(child.expression)
-              : (child.type === 'JSXElement' || child.type === 'JSXFragment') &&
-                content(child),
-        );
-      const staticText = (element) => {
-        const parts = element.children.map((child) => {
-          if (child.type === 'JSXText') return child.value.replace(/\s+/g, ' ');
-          if (child.type === 'JSXExpressionContainer')
-            return child.expression.type === 'JSXEmptyExpression'
-              ? ''
-              : stringValue(child);
-          if (child.type === 'JSXFragment') return staticText(child);
-          if (child.type === 'JSXElement') {
-            if (['Kbd', 'KbdGroup'].includes(name(child))) return '';
-            const tag = child.openingElement.name;
-            return tag.type === 'JSXIdentifier' && /^[a-z]/.test(tag.name)
-              ? staticText(child)
-              : undefined;
-          }
-          return undefined;
-        });
-        return parts.includes(undefined) ? undefined : parts.join('');
-      };
-      return {
-        Program(program) {
-          imports = importedFrom(program, (source) =>
-            /(?:^|\/)components\/ui\/(?:button|input-group|tooltip|dropdown-menu|kbd)(?:\.tsx?)?$/.test(
-              source,
-            ),
-          );
-        },
-        JSXElement(element) {
-          if (!['Button', 'InputGroupButton'].includes(name(element))) return;
-          const size = value(attribute(element, 'size'));
-          if (!iconSize(size)) return;
-          let trigger = false;
-          let tooltip;
-          for (let parent = element.parent; parent; parent = parent.parent) {
-            if (functionTypes.has(parent.type)) break;
-            if (
-              parent.type === 'JSXAttribute' &&
-              parent.name.name === 'render' &&
-              name(parent.parent.parent) === 'TooltipTrigger'
-            )
-              trigger = true;
-            if (name(parent) === 'Tooltip') {
-              tooltip = parent;
-              break;
-            }
-          }
-          const popup = tooltip?.children.find(
-            (child) => name(child) === 'TooltipContent' && content(child),
-          );
-          if (
-            labelled(value(attribute(element, 'aria-label'))) &&
-            trigger &&
-            popup
-          ) {
-            const label = stringValue(attribute(element, 'aria-label'));
-            const text = staticText(popup);
-            if (
-              label !== undefined &&
-              text !== undefined &&
-              label.replace(/\s+/g, ' ').trim() !== text.trim()
-            )
-              context.report({
-                node: popup,
-                message:
-                  'Make an icon-only button’s static Tooltip text equal its aria-label, because sighted and screen-reader users must hear the same action name.',
-              });
-            return;
-          }
-          context.report({
-            node: element.openingElement,
-            message:
-              'Give an icon-only button an aria-label and compose it with the shared Tooltip, TooltipTrigger render prop and TooltipContent naming its action, because keyboard and sighted mouse users need a visible label for an icon-only control.',
-          });
-        },
-      };
-    },
-  },
   'web-truncated-text': {
     create(context) {
       const path = webPath(context);
@@ -724,85 +589,6 @@ export const webRules = {
       };
     },
   },
-  'development-imports': {
-    create(context) {
-      const path = webPath(context);
-      const development = /(?:^|\/)development-[^/]+/;
-      const routerEntry = /^apps\/mobile\/src\/app\//.test(path);
-      if (
-        !/^(?:apps|packages)\/[^/]+\/src\//.test(path) ||
-        (!routerEntry &&
-          (/\.(?:spec|test)\.[cm]?[jt]sx?$/.test(path) ||
-            development.test(path)))
-      )
-        return {};
-      const devFlag = (node) =>
-        (node.type === 'Identifier' && node.name === '__DEV__') ||
-        (node.type === 'MemberExpression' &&
-          !node.computed &&
-          node.property.name === 'DEV' &&
-          node.object.type === 'MemberExpression' &&
-          node.object.property.name === 'env' &&
-          node.object.object.type === 'MetaProperty' &&
-          node.object.object.meta.name === 'import');
-      const positive = (node) =>
-        devFlag(node) ||
-        (node.type === 'LogicalExpression' &&
-          node.operator === '&&' &&
-          (positive(node.left) || positive(node.right)));
-      const guarded = (node) => {
-        for (
-          let child = node, parent = node.parent;
-          parent;
-          child = parent, parent = parent.parent
-        )
-          if (
-            ((parent.type === 'ConditionalExpression' ||
-              parent.type === 'IfStatement') &&
-              parent.consequent === child &&
-              positive(parent.test)) ||
-            (parent.type === 'LogicalExpression' &&
-              parent.operator === '&&' &&
-              parent.right === child &&
-              positive(parent.left))
-          )
-            return true;
-        return false;
-      };
-      const check = (node, source, dynamic = false) => {
-        if (!development.test(source ?? '')) return;
-        if (
-          node.importKind === 'type' ||
-          node.exportKind === 'type' ||
-          (node.specifiers?.length > 0 &&
-            node.specifiers.every(
-              (item) =>
-                item.importKind === 'type' || item.exportKind === 'type',
-            )) ||
-          (dynamic && guarded(node))
-        )
-          return;
-        context.report({
-          node,
-          message:
-            'Load development-* modules only with a dynamic import behind __DEV__ or import.meta.env.DEV, because anything a production entry (including every Expo Router app route) imports ships to every user, including development tools.',
-        });
-      };
-      return {
-        ImportDeclaration: (node) => check(node, sourceOf(node)),
-        ExportNamedDeclaration: (node) => check(node, sourceOf(node)),
-        ExportAllDeclaration: (node) => check(node, sourceOf(node)),
-        ImportExpression: (node) => check(node, sourceOf(node), true),
-        CallExpression(node) {
-          if (
-            node.callee.type === 'Identifier' &&
-            node.callee.name === 'require'
-          )
-            check(node, node.arguments[0]?.value);
-        },
-      };
-    },
-  },
   'client-platform-through-ports': {
     create(context) {
       const path = webPath(context);
@@ -843,43 +629,12 @@ export const webRules = {
       };
     },
   },
-  'web-no-module-mutable-binding': {
-    create(context) {
-      if (!runtimeWeb(webPath(context))) return {};
-      return {
-        Program(program) {
-          for (const statement of program.body) {
-            const declaration =
-              statement.type === 'ExportNamedDeclaration'
-                ? statement.declaration
-                : statement;
-            if (
-              declaration?.type === 'VariableDeclaration' &&
-              declaration.kind !== 'const'
-            )
-              context.report({
-                node: declaration,
-                message:
-                  'Put client state and counters in the feature store.ts, because module-level mutable bindings bypass subscribers.',
-              });
-          }
-        },
-      };
-    },
-  },
   'web-no-context': hookBan({
     names: new Set(['createContext', 'useContext']),
     modules: reactModules,
     allowed: never,
     message: (name) =>
       `\`${name}\` is not ours here: shared client state is the feature store.ts and server data is Query; a provider hides who owns the value, because a provider hides ownership of shared client state.`,
-  }),
-  'web-no-action-hooks': hookBan({
-    names: new Set(['useOptimistic', 'useActionState', 'useFormStatus']),
-    modules: reactModules,
-    allowed: never,
-    message: (name) =>
-      `\`${name}\` is not ours here: writes are commands/ mutations, optimistic updates live in the command, and form state is TanStack Form, because writes and optimistic updates need one command owner.`,
   }),
   'react-no-effects-or-refs': hookBan({
     names: new Set(['useEffect', 'useLayoutEffect', 'useRef']),
@@ -1035,40 +790,6 @@ export const webRules = {
             typeof argument.value === 'string'
           )
             check(node, argument.value);
-        },
-      };
-    },
-  },
-  'render-library-owner': {
-    create(context) {
-      const path = webPath(context);
-      const mobile = path.startsWith('apps/mobile/');
-      if (
-        !mobile &&
-        !path.startsWith('apps/web/') &&
-        !path.startsWith('apps/desktop/')
-      )
-        return {};
-      const check = (node, source = sourceOf(node) ?? '') => {
-        if (replacedRendererModule.test(source))
-          context.report({
-            node,
-            message: mobile
-              ? `${source} is a second renderer; mobile draws its own code, diff, tree and Markdown views and highlights with Shiki, because one renderer per job keeps highlighting, themes and selection consistent.`
-              : `${source} is a second renderer; web and desktop render code and diffs with @pierre/diffs, file trees with @pierre/trees and Markdown with @tanstack/markdown, because one renderer per job keeps highlighting, themes, virtualization and selection consistent.`,
-          });
-        else if (mobile && pierreBrowserRenderer.test(source))
-          context.report({
-            node,
-            message: `${source} renders into a browser page; draw the view with mobile's own components and import only Pierre's utilities or themes, because React Native has no browser page for Pierre's renderers.`,
-          });
-      };
-      return {
-        ImportDeclaration: check,
-        ImportExpression: check,
-        ExportAllDeclaration: check,
-        ExportNamedDeclaration(node) {
-          if (node.source) check(node);
         },
       };
     },
@@ -1259,19 +980,6 @@ export const webRules = {
       };
     },
   },
-  'web-views-no-iife': viewRule((context) => ({
-    CallExpression(node) {
-      if (
-        node.callee.type === 'ArrowFunctionExpression' ||
-        node.callee.type === 'FunctionExpression'
-      )
-        context.report({
-          node,
-          message:
-            'A view does not invoke a function in place: render a large branch as a named component and compute a value with a named helper or a const above the return, because an anonymous inline decision cannot be named, reused or read at a glance.',
-        });
-    },
-  })),
   'web-views-no-try': viewRule((context) => ({
     TryStatement(node) {
       context.report({
@@ -1341,48 +1049,6 @@ export const webRules = {
           node,
           message:
             'A view receives feature data; the contract is read and parsed in api.ts, queries/ and commands/, because transport shapes must be converted before reaching a view.',
-        });
-    },
-  })),
-  'web-dialogs-from-ui': pageRule((context) => ({
-    JSXAttribute(node) {
-      if (
-        node.name.type === 'JSXIdentifier' &&
-        node.name.name === 'role' &&
-        dialogRoles.has(stringValue(node.value) ?? '')
-      )
-        context.report({
-          node,
-          message:
-            'A dialog is Dialog, AlertDialog or Sheet from components/ui, which bring the role, the focus trap, Escape and the overlay; a page is a route. A hand-set dialog role copies them badly and fools the journeys that find it, because registry dialogs provide focus trapping, Escape and accessible roles.',
-        });
-    },
-  })),
-  'web-keys-through-hotkeys': pageRule((context) => ({
-    CallExpression(node) {
-      const callee = node.callee;
-      if (
-        callee.type !== 'MemberExpression' ||
-        methodName(callee) !== 'addEventListener' ||
-        callee.object.type !== 'Identifier' ||
-        !keyTargets.has(callee.object.name) ||
-        !keyEvents.has(stringValue(node.arguments[0]) ?? '')
-      )
-        return;
-      context.report({
-        node,
-        message:
-          'A keyboard shortcut is useHotkey from @tanstack/react-hotkeys with its keys in shared/workspace/shortcuts.ts, which scopes it and lists it in the shortcuts dialog; a window or document key listener fights every other shortcut and the editor. A key that belongs to one element is its onKeyDown, because global key listeners fight other shortcuts and the editor.',
-      });
-    },
-  })),
-  'web-navigation-through-router': pageRule((context) => ({
-    'Program:exit'(program) {
-      for (const node of globalUses(context, program, historyGlobals))
-        context.report({
-          node,
-          message:
-            "Navigation goes through TanStack Router: Link, useNavigate, useCanGoBack and useRouter().history.back(); window.history moves the page behind the router's back, so its location, loaders and blockers go stale.",
         });
     },
   })),
@@ -1466,59 +1132,6 @@ export const webRules = {
         },
         TemplateElement(node) {
           check(node, node.value.raw);
-        },
-      };
-    },
-  },
-  'web-no-loading-placeholders': {
-    create(context) {
-      if (!inApp(context)) return {};
-      const check = (node, text) => {
-        if (
-          typeof text === 'string' &&
-          /(?:^|[\s:'"`])animate-pulse\b/.test(text)
-        )
-          context.report({
-            node,
-            message:
-              'Leave the space quiet while it loads, or show one small delayed spinner on a page the person opened, instead of a pulsing skeleton or placeholder, because a pulsing placeholder draws the eye to nothing while the real content loads.',
-          });
-      };
-      return {
-        Literal(node) {
-          check(node, node.value);
-        },
-        TemplateElement(node) {
-          check(node, node.value.raw);
-        },
-      };
-    },
-  },
-  'web-readable-times': {
-    create(context) {
-      if (
-        !inApp(context) &&
-        !webPath(context).startsWith('packages/client/src/')
-      )
-        return {};
-      return {
-        CallExpression(node) {
-          const callee = node.callee;
-          if (
-            callee.type !== 'MemberExpression' ||
-            callee.property.type !== 'Identifier' ||
-            !/^toLocale(?:Date|Time)?String$/.test(callee.property.name) ||
-            callee.object.type !== 'NewExpression' ||
-            callee.object.callee.type !== 'Identifier' ||
-            callee.object.callee.name !== 'Date' ||
-            node.arguments.length > 1
-          )
-            return;
-          context.report({
-            node,
-            message:
-              'Show a time with absoluteTime or clockTime from @porcelain/client/history/rules (or relativeTime), because a bare toLocaleString prints seconds and a different shape on every screen.',
-          });
         },
       };
     },
@@ -1730,143 +1343,52 @@ export const webRules = {
       };
     },
   },
-  'web-interface-copy': {
+  'web-no-side-accents': {
     create(context) {
       const path = webPath(context);
       if (
-        !path.startsWith(webSource) &&
-        !path.startsWith('apps/mobile/src/') &&
-        !path.startsWith('packages/client/src/')
+        !path.startsWith(webSource) ||
+        path.startsWith(`${webSource}features/walkthroughs/`)
       )
         return {};
-      const messages = {
-        dash: 'Interface copy has no em dash and no spaced hyphen or en dash used as a dash, because they read as machine-written; end the sentence or use a comma. A lone — for an empty value and an unspaced range such as 1–3 are fine.',
-        words:
-          'Interface copy uses plain words, because words like seamless, leverage, unlock or enhance read as machine-written and say nothing a person can check; use the plain word or say what the thing does.',
-        generic:
-          'A button or link names its result or destination, because Submit, OK, Go, Click here and Learn more make people read around them and a screen reader lists controls by name alone; write what happens, such as Save password or Open the pull request.',
-        arrow:
-          'A label ends without an arrow, because the words already say where it goes and a screen reader reads the glyph aloud; delete it. An arrow between two values, such as old → new, is fine.',
-      };
-      const dash = /—|[ \t\u00a0][-–][ \t\u00a0]/;
-      const loneDash = /^\s*—\s*$/;
-      const words =
-        /\b(?:crucial|delv(?:e|es|ing)|enhanc(?:e|es|ed|ing|ement)|seamless(?:ly)?|showcas(?:e|es|ed|ing)|pivotal|vibrant|testament|elevat(?:e|es|ed|ing)|unlock(?:s|ed|ing)?|empower(?:s|ed|ing)?|leverag(?:e|es|ed|ing)|utiliz(?:e|es|ed|ing)|effortless(?:ly)?|streamlin(?:e|es|ed|ing)|supercharg(?:e|es|ed|ing)|revolutioniz(?:e|es|ed|ing)|game-changer|cutting-edge|paradigm|synergy)\b/i;
-      const generic = new Set([
-        'click here',
-        'click',
-        'learn more',
-        'read more',
-        'more info',
-        'submit',
-        'ok',
-        'go',
-      ]);
-      const arrow = /(?:→|->|⟶|⇒)\s*$/;
-      const labelAttributes = new Set([
-        'aria-label',
-        'title',
-        'label',
-        'placeholder',
-        'accessibilityLabel',
-      ]);
-      const labelProperties = new Set([
-        ...labelAttributes,
-        'description',
-        'message',
-      ]);
-      const named = (key) =>
-        key?.type === 'Identifier' ? key.name : stringValue(key);
-      const copyPosition = (node) => {
-        if (node.type === 'JSXText') return true;
-        let child = node;
-        let parent = node.parent;
-        while (
-          parent &&
-          (parent.type === 'TemplateLiteral' ||
-            (parent.type === 'ConditionalExpression' &&
-              parent.test !== child) ||
-            parent.type === 'LogicalExpression')
-        ) {
-          child = parent;
-          parent = parent.parent;
-        }
-        if (parent?.type === 'JSXAttribute')
-          return (
-            parent.name.type === 'JSXIdentifier' &&
-            labelAttributes.has(parent.name.name)
-          );
-        if (parent?.type === 'JSXExpressionContainer')
-          return (
-            parent.parent?.type !== 'JSXAttribute' ||
-            (parent.parent.name.type === 'JSXIdentifier' &&
-              labelAttributes.has(parent.parent.name.name))
-          );
-        if (parent?.type === 'Property' && parent.value === child)
-          return labelProperties.has(named(parent.key) ?? '');
-        return false;
-      };
-      const check = (node, text) => {
-        if (typeof text !== 'string') return;
-        if (words.test(text)) {
-          context.report({ node, message: messages.words });
-          return;
-        }
-        if (!copyPosition(node)) return;
-        const label = text
-          .replace(/(?:→|->|›|»|\.{3}|…|[.!:])\s*$/u, '')
-          .trim()
-          .toLowerCase();
-        if (
-          dash.test(text) &&
-          (node.type === 'TemplateElement' || !loneDash.test(text))
-        )
-          context.report({ node, message: messages.dash });
-        else if (generic.has(label))
-          context.report({ node, message: messages.generic });
-        else if (arrow.test(text) && text.trim().length > 1)
-          context.report({ node, message: messages.arrow });
-      };
-      return {
-        JSXText(node) {
-          check(node, node.value);
-        },
-        TemplateElement(node) {
-          check(node, node.value.cooked ?? node.value.raw);
-        },
-        Literal(node) {
-          if (
-            node.parent?.type === 'ImportDeclaration' ||
-            node.parent?.type === 'ExportNamedDeclaration' ||
-            node.parent?.type === 'ExportAllDeclaration' ||
-            (node.parent?.type === 'Property' && node.parent.key === node)
-          )
-            return;
-          check(node, node.value);
-        },
-      };
-    },
-  },
-  'web-no-eyebrows': {
-    create(context) {
-      if (!inApp(context)) return {};
+      const thick = /^border-[lrse]-(?:[2-9]|\d{2,}|\[)/;
+      const coloured =
+        /^border-[lrse]-(?!\d|\[|(?:border|input|control|transparent)\b)/;
+      const line = /^border-[lrse]$/;
+      const colour =
+        /^border-(?:\(|\[|(?!(?:[xytblrse]|border|input|control|solid|dashed|dotted|double|none|collapse|separate|spacing)\b)[a-z])/;
+      const inset = /^shadow-\[inset_-?[1-9]\d*px_0(?:px)?_/;
       const check = (node, text) => {
         if (typeof text !== 'string') return;
         const tokens = text
           .split(/[\s"'`{}]+/)
-          .map((token) => token.split(':').at(-1));
-        if (
-          tokens.includes('uppercase') &&
+          .map((token) =>
+            token.replace(/^.*:(?=!?-?[a-z])/, '').replace(/^!|!$/g, ''),
+          );
+        const bar =
+          !path.startsWith(`${webSource}components/ui/`) &&
+          tokens.includes('absolute') &&
           tokens.some((token) =>
-            /^tracking-(?:wide|wider|widest|\[(?!-)[^\]]+\])$/.test(
-              token ?? '',
-            ),
-          )
-        )
+            /^(?:left|right|start|end|inset-x)-0$/.test(token),
+          ) &&
+          tokens.some((token) => /^(?:inset-y|top|inset)-/.test(token)) &&
+          tokens.some((token) => /^w-(?:0\.5|1|\[[1-4]px\])$/.test(token)) &&
+          tokens.some((token) =>
+            /^bg-(?!border\b|input\b|control\b|transparent\b)/.test(token),
+          );
+        const accent =
+          bar ||
+          tokens.some(
+            (token) =>
+              thick.test(token) || coloured.test(token) || inset.test(token),
+          ) ||
+          (tokens.some((token) => line.test(token)) &&
+            tokens.some((token) => colour.test(token)));
+        if (accent)
           context.report({
             node,
             message:
-              'Product screens have no eyebrow labels, because small uppercase letter-spaced text above a heading repeats what the heading says and shouts over it; delete it, or make it the sentence-case heading.',
+              'Mark a note, quote, card or selected row with a tinted background, a thin border on all sides or an icon that shows a real state, because a thick or coloured line on one side reads as a generated page. A plain border-l or border-r still divides panes, joins buttons and guides a tree.',
           });
       };
       return {

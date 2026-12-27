@@ -30,10 +30,7 @@ export class ListAccessUseCase extends Context.Service<
       return {
         execute: Effect.fn('ListAccessUseCase.execute')(function* (
           input: ListAccessRequest,
-        ): Effect.fn.Return<
-          ListAccessResponse,
-          SharingManagementRequiredError
-        > {
+        ) {
           const { viewer } = input;
           return yield* lanesCapability.run(
             laneKeysCapability.access(),

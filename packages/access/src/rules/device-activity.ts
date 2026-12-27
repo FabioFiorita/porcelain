@@ -18,15 +18,20 @@ export function sightingDue(device: StoredDevice, now: string): boolean {
   return idleMilliseconds(device, now) > 0;
 }
 
+export function deviceLapsed(
+  device: StoredDevice,
+  now: string,
+  unusedLifetimeMs: number,
+): boolean {
+  return idleMilliseconds(device, now) >= unusedLifetimeMs;
+}
+
 export function deviceUsable(
   device: StoredDevice,
   now: string,
   unusedLifetimeMs: number,
 ): boolean {
-  if (deviceRevoked(device)) return false;
-  if (Date.parse(device.createdAt) > Date.parse(now)) return false;
-  const idle = idleMilliseconds(device, now);
-  return idle >= 0 && idle < unusedLifetimeMs;
+  return !deviceRevoked(device) && !deviceLapsed(device, now, unusedLifetimeMs);
 }
 
 export function sighted(

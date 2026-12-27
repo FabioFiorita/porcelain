@@ -7,6 +7,7 @@ import {
   worktreeCleanupOptions,
   worktreeCleanupFields,
   worktreeCleanupDescription,
+  WORKTREE_CLEANUP_INTRODUCTION,
   worktreeCleanupFailureMessage,
 } from '@porcelain/client/projects/rules';
 import type { WorktreeCleanupPlan } from '@porcelain/client/projects';
@@ -63,8 +64,7 @@ function DeleteWorktreeContent({
       <AlertDialogHeader>
         <AlertDialogTitle>Delete {entry.name}?</AlertDialogTitle>
         <AlertDialogDescription>
-          Choose what to delete this time. Your saved settings won’t change.
-          Review history stays available.
+          {WORKTREE_CLEANUP_INTRODUCTION}
         </AlertDialogDescription>
       </AlertDialogHeader>
       {settings && (
@@ -83,7 +83,11 @@ function DeleteWorktreeContent({
           {block}
         </p>
       )}
-      {!settings && <AlertDialogCancel>Cancel</AlertDialogCancel>}
+      {!settings && (
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+        </AlertDialogFooter>
+      )}
     </AlertDialogContent>
   );
 }
@@ -108,7 +112,6 @@ function DeleteOptions({
   const [discardChanges, setDiscardChanges] = useState(false);
   const { result, submit } = useDeleteWorktreeAction(
     { connection, scope: { projectId: entry.projectId, worktreeId } },
-    entry,
     () => deleteWorktreeDialog.close(),
   );
   const confirm = () =>

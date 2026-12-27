@@ -97,6 +97,7 @@ function worktree(script: {
 }) {
   const counts = { changes: 0, diffs: 0 };
   const log: string[] = [];
+  const asked: string[][] = [];
   const listed = script.paths ?? ['README.md'];
   const attempts = new Map<string, number>();
   const stops = new Set<() => void>();
@@ -114,6 +115,7 @@ function worktree(script: {
         const attempt = (attempts.get(key) ?? 0) + 1;
         attempts.set(key, attempt);
         log.push(`diffs ${request.expectedFiles[0]?.path ?? ''}`);
+        asked.push(request.expectedFiles.map((file) => file.path));
         return Promise.resolve(script.diff(request, attempt)).then((answer) =>
           answer === 'ok'
             ? diffAnswer(request)
@@ -171,10 +173,14 @@ function worktree(script: {
       if (!runaway) write(atom, value);
     },
   });
-  const files = (paths: readonly string[], fingerprint = 'c') => ({
+  const files = (
+    paths: readonly string[],
+    fingerprint = 'c',
+    saved?: string,
+  ) => ({
     expectedFiles: paths.map((path) => ({
       path,
-      fingerprint: fingerprint.repeat(64),
+      fingerprint: (path === saved ? 'd' : fingerprint).repeat(64),
     })),
     selections: paths.map((path) => ({
       scope: 'unstaged' as const,
@@ -187,13 +193,14 @@ function worktree(script: {
     read: number;
     paths: readonly string[];
     fingerprint?: string;
+    saved?: string;
   }) => {
     const window = readChangeDiffWindow({
       connection: subject.connection,
       scope,
       statusToken: input.statusToken,
       read: input.read,
-      ...files(input.paths, input.fingerprint),
+      ...files(input.paths, input.fingerprint, input.saved),
     });
     const seen: { loaded: boolean; failed: boolean; pending: boolean }[] = [];
     const patches: (string | undefined)[] = [];
@@ -277,6 +284,7 @@ function worktree(script: {
   return {
     counts,
     log,
+    asked,
     runaway: () => runaway,
     mount,
     follow,
@@ -371,14 +379,18 @@ it('a window still on the snapshot before an edit waits for the edited one inste
 
 it('a status token that comes back with the same files after another read still recovers', async () => {
   const tokens = ['a', 'b', 'a', 'a'];
+  const fingerprintAt = (read: number) => (read === 2 ? 'd' : 'c');
   const server = worktree({
-    changes: (read) => ({ statusToken: token(tokens[read - 1] ?? 'a') }),
+    changes: (read) => ({
+      statusToken: token(tokens[read - 1] ?? 'a'),
+      fingerprint: fingerprintAt(read),
+    }),
     diff: (request, attempt) =>
       request.expectedStatusToken === token('a') && attempt <= 2
         ? 'stale'
         : 'ok',
   });
-  const view = server.follow(['README.md']);
+  const view = server.follow(['README.md'], fingerprintAt);
   await view.loadsAt(2);
   server.readAgain();
   await view.loadsAt(4);
@@ -416,7 +428,7 @@ it('stage, unstage, then an edit read under the first token still recovers its s
   await view.loadsAt(4);
   server.readAgain();
   await view.loadsAt(6);
-  expect(server.counts).toEqual({ changes: 6, diffs: 6 });
+  expect(server.counts).toEqual({ changes: 6, diffs: 4 });
   expect(server.runaway()).toBe(false);
 });
 
@@ -704,4 +716,24 @@ it('one retry rereads a window’s stale and unavailable batches together once C
     .toEqual({ loaded: true, failed: false, pending: false });
   expect(server.counts).toEqual({ changes: 3, diffs: 5 });
   expect(server.runaway()).toBe(false);
+});
+
+it('a save asks only for the file whose content changed, and still shows every file', async () => {
+  const server = worktree({
+    changes: () => ({ statusToken: token('a') }),
+    diff: () => 'ok',
+  });
+  const paths = ['a.md', 'b.md', 'c.md'];
+  const seen = { statusToken: token('a'), read: 1, paths };
+  const loaded = { loaded: true, failed: false, pending: false };
+  const first = server.mount(seen);
+  await expect.poll(() => first.latest(), settled).toEqual(loaded);
+  const next = server.mount({ ...seen, read: 2, saved: 'b.md' });
+  await expect.poll(() => next.latest(), settled).toEqual(loaded);
+  expect(server.asked).toEqual([paths, ['b.md']]);
+  expect(next.patch()?.split('\n').sort()).toEqual([
+    'a.md patch',
+    'b.md patch',
+    'c.md patch',
+  ]);
 });

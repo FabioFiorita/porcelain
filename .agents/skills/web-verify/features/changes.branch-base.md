@@ -26,24 +26,9 @@ git -C "$REPO" add --all && git -C "$REPO" commit -m "Second on the branch"
 git -C "$REPO" log --oneline main..feature | wc -l   # prints 2
 ```
 
-1. Navigate to `/`
-   Expect: tab "Review" selected; the working tree is clean, so the URL has no `entry`.
-2. Click button `Side panel`, then click tab `Changes`
-   Expect: the sheet shows tabs "Files", "Changes", "History" and, under them, tabs "Uncommitted" [selected] and "Branch".
-3. Click tab `Branch`
-   Expect: text "2 commits on feature since main"; button "Compare against main"; buttons "README.md · modified", "first.md · added", "second.md · added"; the URL contains `scope=branch` and no `base=`.
-4. Click button `Compare against main`
-   Expect: listbox "Base branches" with group "Local" holding options "checkpoint", "feature" and "main default".
-5. Click option named `checkpoint`
-   Expect: text "1 commit on feature since checkpoint"; button "Compare against checkpoint"; button "second.md · added" shows; buttons "first.md · added" and "README.md · modified" are gone; the URL contains `base=refs%2Fheads%2Fcheckpoint`.
-   Proof before continuing: reload the complete current URL now: checkpoint still shows one commit and `base=refs/heads/checkpoint`; reopen Review → Changes → Branch if the sheet closed. Branch-base/branch-changes reads answer 200.
+`changes-branch-base.test.tsx` compares against checkpoint, returns to main and checks the fuzzy order of the picker. `changes-branch-base.e2e.ts` opens a branch deep link with one malformed search value.
 
-6. Click button `Compare against checkpoint`
-   Expect: listbox "Base branches" again with the same three options.
-7. Click option named `/^main/`
-   Expect: text "2 commits on feature since main"; button "Compare against main"; button "first.md · added" is back; the URL no longer contains `base=`.
-
-Automated coverage: `changes-branch-base.e2e.ts`, `changes-branch-base.test.tsx`.
+Not in the tests: reload with `base=refs%2Fheads%2Fcheckpoint` in the address and the Branch tab still compares against checkpoint.
 
 ## Gotchas
 

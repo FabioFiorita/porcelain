@@ -28,24 +28,19 @@ export class OpenRemoteRoutesUseCase extends Context.Service<
       const laneKeysCapability = yield* LaneKeys;
 
       return {
-        execute: Effect.fn('OpenRemoteRoutesUseCase.execute')(
-          function* (): Effect.fn.Return<
-            void,
-            MissingEnvironmentIdentityError
-          > {
-            return yield* lanesCapability.run(
-              laneKeysCapability.remoteAccess(),
-              'write',
-              () =>
-                Effect.gen(function* () {
-                  yield* openRemoteRoutesCapability.execute(
-                    yield* readEnvironmentCapability.execute(),
-                  );
-                  yield* closeTunnelConnectionsCapability.execute();
-                }),
-            );
-          },
-        ),
+        execute: Effect.fn('OpenRemoteRoutesUseCase.execute')(function* () {
+          return yield* lanesCapability.run(
+            laneKeysCapability.remoteAccess(),
+            'write',
+            () =>
+              Effect.gen(function* () {
+                yield* openRemoteRoutesCapability.execute(
+                  yield* readEnvironmentCapability.execute(),
+                );
+                yield* closeTunnelConnectionsCapability.execute();
+              }),
+          );
+        }),
       };
     }),
   );

@@ -243,6 +243,18 @@ index 1c28b317c963657aedd4487c889b65c8609a5b74..a5fd2ffdc93a0ad7ee9aff2f9a3d4267
  		return lines;
  	}
  	#syncDocument(change, renderRange) {
+diff --git a/dist/renderers/DiffHunksRenderer.js b/dist/renderers/DiffHunksRenderer.js
+--- a/dist/renderers/DiffHunksRenderer.js
++++ b/dist/renderers/DiffHunksRenderer.js
+@@ -1216,7 +1216,7 @@
+ 	const slotName = getHunkSeparatorSlotName(type, hunkIndex);
+ 	const chunked = rangeSize > context.expansionLineCount;
+ 	const expandIndex = isExpandable ? hunkIndex : void 0;
+-	const content = typeof collapsedLines === "number" ? getModifiedLinesString(collapsedLines) : "More unchanged context may be available";
++	const content = typeof collapsedLines === "number" ? getModifiedLinesString(collapsedLines) : "There may be more unmodified lines";
+ 	context.pushToGutter(type, createSeparator({
+ 		type: context.hunkSeparators,
+ 		content,
 diff --git a/package.json b/package.json
 index fa94face3ec7ea38fa8242b81d7169dce0d6bcb1..f83acdc689a45839c70713dc70963cca183fd068 100644
 --- a/package.json

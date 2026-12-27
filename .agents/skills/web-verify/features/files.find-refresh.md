@@ -16,26 +16,13 @@ Preconditions: [surface baseline](README.md).
 printf 'needle one\nneedle two\nneedle three\n' > "$REPO/notes.txt"
 ```
 
-A second write happens between steps 4 and 5.
+The second write happens after the third match is selected.
 
-1. Navigate to `/`, click button `Side panel`, click tab `Files`
-   Expect: treeitem "notes.txt".
-2. Right-click treeitem `notes.txt`, then click menuitem `Open file`
-   Expect: tab "notes.txt" selected; the code shows "needle one", "needle two", "needle three".
-3. Press `ControlOrMeta+f`, then replace the contents of textbox named `Find in file` with 'needle'
-   Expect: status "1 of 3".
-4. Press `Enter`, then press `Enter`
-   Expect: status "2 of 3" after the first, "3 of 3" after the second.
-5. On disk: `printf 'needle only\n' > "$REPO/notes.txt"`, then inspect the accessibility tree
-   Expect: the code shows "needle only" and no longer "needle three"; textbox "Find in file" still holds "needle"; status "1 of 1" (not "3 of 1").
-6. Inspect HTTP traffic
-   Expect: a second `GET /api/worktrees/<id>/text?path=notes.txt` answered 200 after the disk write.
+`files-find-refresh.test.tsx` steps to "3 of 3", rewrites the file with one match and expects "1 of 1" with the search kept.
 
 ### Observable proof
 
 After external write, result count clamps to 1 of 1 without reload; record the triggered refetch.
-
-Automated coverage: `files-find-refresh.test.tsx`.
 
 ## Gotchas
 

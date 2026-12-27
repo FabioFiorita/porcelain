@@ -5,12 +5,13 @@ export type DesktopBuildMode =
   | 'development'
   | 'signed-verification'
   | 'release';
+type NotaryCredentials =
+  | { appleApiKey: string; appleApiKeyId: string; appleApiIssuer: string }
+  | { appleId: string; appleIdPassword: string; teamId: string };
 export type DesktopRelease = {
   identity: string;
   keychain: string | undefined;
-  appleId: string;
-  appleIdPassword: string;
-  teamId: string;
+  notary: NotaryCredentials;
 };
 
 const lockedFuses = {
@@ -43,28 +44,67 @@ export function desktopBuildMode(args: readonly string[]): DesktopBuildMode {
   return verification ? 'signed-verification' : 'development';
 }
 
+const apiKeyVariables = [
+  'APPLE_API_KEY',
+  'APPLE_API_KEY_ID',
+  'APPLE_API_ISSUER',
+];
+const passwordVariables = [
+  'APPLE_ID',
+  'APPLE_APP_SPECIFIC_PASSWORD',
+  'APPLE_TEAM_ID',
+];
+
 function releaseCredentials(
   environment: Readonly<Record<string, string | undefined>>,
 ): DesktopRelease {
-  const required = [
+  const value = (name: string) => environment[name]?.trim() ?? '';
+  const withPassword =
+    apiKeyVariables.every((name) => value(name) === '') &&
+    passwordVariables.some((name) => value(name) !== '');
+  const missing = [
     'PORCELAIN_MAC_SIGNING_IDENTITY',
-    'APPLE_ID',
-    'APPLE_APP_SPECIFIC_PASSWORD',
-    'APPLE_TEAM_ID',
-  ];
-  const missing = required.filter((name) => !environment[name]?.trim());
+    ...(withPassword ? passwordVariables : apiKeyVariables),
+  ].filter((name) => value(name) === '');
   if (missing.length > 0)
     throw new Error(
       `A release build signs and notarizes the app; set ${missing.join(', ')}`,
     );
-  const value = (name: string) => environment[name]?.trim() ?? '';
   return {
     identity: value('PORCELAIN_MAC_SIGNING_IDENTITY'),
     keychain: value('PORCELAIN_MAC_KEYCHAIN') || undefined,
-    appleId: value('APPLE_ID'),
-    appleIdPassword: value('APPLE_APP_SPECIFIC_PASSWORD'),
-    teamId: value('APPLE_TEAM_ID'),
+    notary: withPassword
+      ? {
+          appleId: value('APPLE_ID'),
+          appleIdPassword: value('APPLE_APP_SPECIFIC_PASSWORD'),
+          teamId: value('APPLE_TEAM_ID'),
+        }
+      : {
+          appleApiKey: value('APPLE_API_KEY'),
+          appleApiKeyId: value('APPLE_API_KEY_ID'),
+          appleApiIssuer: value('APPLE_API_ISSUER'),
+        },
   };
+}
+
+export function notarytoolCredentials(notary: NotaryCredentials): string[] {
+  return 'appleApiKey' in notary
+    ? [
+        '--key',
+        notary.appleApiKey,
+        '--key-id',
+        notary.appleApiKeyId,
+        '--issuer',
+        notary.appleApiIssuer,
+      ]
+    : [
+        '--apple-id',
+        notary.appleId,
+        '--password',
+        notary.appleIdPassword,
+        '--team-id',
+        notary.teamId,
+      ];
 }
 
 function verificationCredentials(
@@ -110,15 +150,7 @@ export function desktopBuildSettings(
     packaging: {
       osxSign: signing,
       asar: { unpack: '**/{*.node,macos-trash}' },
-      ...(release === undefined
-        ? {}
-        : {
-            osxNotarize: {
-              appleId: release.appleId,
-              appleIdPassword: release.appleIdPassword,
-              teamId: release.teamId,
-            },
-          }),
+      ...(release === undefined ? {} : { osxNotarize: release.notary }),
     },
     release,
     fuses: lockedFuses,

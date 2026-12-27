@@ -122,7 +122,6 @@ describe('readingConnectionNotice', () => {
     const reconnecting = {
       title: 'Reconnecting',
       interrupted: true,
-      repair: false,
     };
     expect(readingConnectionNotice({ kind: 'checking' })).toEqual(reconnecting);
     expect(readingConnectionNotice({ kind: 'reconnecting' })).toEqual(
@@ -131,23 +130,28 @@ describe('readingConnectionNotice', () => {
     expect(readingConnectionNotice({ kind: 'offline' })).toEqual(reconnecting);
   });
 
-  it('offers pairing only when the computer refuses this device', () => {
+  it('offers the one action this device can take, and none otherwise', () => {
     expect(readingConnectionNotice({ kind: 'needs-pairing' })).toEqual({
       title: 'Needs pairing',
       interrupted: false,
-      repair: true,
+      action: 'pair',
     });
     expect(readingConnectionNotice({ kind: 'other-server' })).toEqual({
       title: 'Another server answers',
       interrupted: false,
-      repair: false,
     });
     expect(
       readingConnectionNotice({ kind: 'incompatible', update: 'computer' }),
     ).toEqual({
+      title: 'Computer needs an update',
+      interrupted: false,
+    });
+    expect(
+      readingConnectionNotice({ kind: 'incompatible', update: 'app' }),
+    ).toEqual({
       title: 'Update needed',
       interrupted: false,
-      repair: false,
+      action: 'update-app',
     });
   });
 });

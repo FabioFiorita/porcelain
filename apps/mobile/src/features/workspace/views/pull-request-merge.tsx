@@ -55,9 +55,11 @@ function Note({
 export function PullRequestMergeArea({
   target,
   merge,
+  reviewable,
 }: {
   target: PullRequestRef;
   merge: Merge;
+  reviewable: boolean;
 }) {
   const router = useRouter();
   const openTab = useOpenTab();
@@ -153,6 +155,7 @@ export function PullRequestMergeArea({
         <DraftNote
           target={target}
           checkout={merge.checkout}
+          reviewable={reviewable}
           workspace={here ? checkoutKey : undefined}
         />
       ) : null}
@@ -166,8 +169,8 @@ export function PullRequestMergeArea({
               router.push({
                 pathname: '/merge-pull-request',
                 params: {
-                  owner: pull.repository?.owner,
-                  repo: pull.repository?.repo,
+                  owner: pull.repository.owner,
+                  repo: pull.repository.repo,
                   headSha: pull.headSha,
                   environment: target.connection.environmentId,
                   projectId: target.projectId,
@@ -190,10 +193,12 @@ export function PullRequestMergeArea({
 function DraftNote({
   target,
   checkout,
+  reviewable,
   workspace,
 }: {
   target: PullRequestRef;
   checkout: { projectId: string; worktreeId: string };
+  reviewable: boolean;
   workspace: string | undefined;
 }) {
   const router = useRouter();
@@ -205,18 +210,21 @@ function DraftNote({
     ),
   );
   const count = openComments(view).length;
-  if (count === 0) return null;
+  if (count === 0 && !(reviewable && workspace)) return null;
+  const drafts =
+    count === 1
+      ? '1 draft comment is not published yet.'
+      : `${count} draft comments are not published yet.`;
+  const note = count === 0 ? 'Approve it or request changes.' : drafts;
   return (
     <Box className="min-h-8 flex-row items-center" gap={2}>
       <Icon name="comment" tone="muted" size="small" />
       <Text variant="secondary" tone="muted" className="min-w-0 flex-1">
-        {count === 1
-          ? '1 draft comment is not published yet.'
-          : `${count} draft comments are not published yet.`}
+        {note}
       </Text>
       {workspace ? (
         <Button
-          label="Publish review"
+          label={count === 0 ? 'Review' : 'Publish review'}
           variant="plain"
           size="sm"
           onPress={() =>

@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from 'node:util';
 import type { GitProcessResult } from '../../shared/commands/run-git.ts';
 import type { GitActionOutcome } from '../dtos/git-action.ts';
 
@@ -17,7 +18,7 @@ export function processFailure(
       refreshRequired: result.started,
     };
   if (result.exitCode !== 0) {
-    const message = result.stderr.toString('utf8').trim();
+    const message = gitMessage(result.stderr.toString('utf8'));
     return {
       state: 'rejected',
       reason: 'GIT_REJECTED',
@@ -26,4 +27,16 @@ export function processFailure(
     };
   }
   return undefined;
+}
+
+const PROGRESS =
+  /^(?:remote: )?(?:[A-Z][a-z]+(?: [a-z]+)*:\s+(?:\d+%|\d+, done)|Delta compression using |Total \d+ \(delta )/u;
+
+function gitMessage(stderr: string): string {
+  return stripVTControlCharacters(stderr)
+    .split('\n')
+    .map((line) => line.trimEnd().split('\r').at(-1)?.trimEnd() ?? '')
+    .filter((line) => !PROGRESS.test(line))
+    .join('\n')
+    .trim();
 }

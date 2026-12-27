@@ -15,7 +15,9 @@ export function DocumentToolbar({
   inline = false,
   embedded = false,
   leading,
+  below,
 }: {
+  below?: ReactNode;
   inline?: boolean;
   embedded?: boolean | undefined;
   leading?: ReactNode;
@@ -56,7 +58,14 @@ export function DocumentToolbar({
             </span>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">{children}</div>
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          {children}
+        </div>
+        {below && (
+          <div className="flex min-h-8 basis-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            {below}
+          </div>
+        )}
       </header>
     );
   if (target !== undefined)

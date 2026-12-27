@@ -91,7 +91,7 @@ function fixture() {
   };
 }
 
-it('falls back to Tailscale with its own credential and keeps one active route', async () => {
+it('falls back to Tailscale with its own credential and returns to the preferred route after it answers two checks in a row', async () => {
   const subject = fixture();
   subject.setLan('offline');
   expect(
@@ -117,8 +117,16 @@ it('falls back to Tailscale with its own credential and keeps one active route',
   subject.setLan('online');
   await subject.routing.transport('/api/inventory');
   expect(subject.calls.at(-1)?.host).toBe('development.example.ts.net');
-  await Effect.runPromise(subject.routing.select(true));
-  expect(subject.routing.active.value?.address).toBe(remote.address);
+  const [tailscale] = remote.alternateRoutes;
+  const { checked, preferred } = subject.routing.checks;
+  checked(remote);
+  checked(tailscale);
+  checked(remote);
+  expect(preferred()).toBe(false);
+  checked(remote);
+  expect(preferred()).toBe(true);
+  await subject.routing.transport('/api/inventory');
+  expect(subject.calls.at(-1)?.host).toBe('192.168.1.2');
 });
 
 it('tries another route when a read fails but the preferred health and session still answer', async () => {

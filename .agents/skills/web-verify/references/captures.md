@@ -1,4 +1,4 @@
-# Sweep and board results
+# Sweep results
 
 - Pass routes as paths (`/settings/general`) or feature maps. For `reviews.walkthrough-page`, use the explicit worktree route with `entry=review` in the skill. Its map names the landing page `/`, which redirects. A map's `$projectId`, `$worktreeId` and `$environmentId` come from the instance; pass a concrete path for anything else. Pass the route the app settles on: a capture that lands elsewhere is a problem. Start with `--desktop` for `shell: desktop` maps such as Settings.
 - `--board <png>` after a route compares it with that board: its first 1440 light capture (as-is, or the first seeded state when as-is has no review) beside the board, and the dark capture beside a `-D` or `-dark` sibling when one exists.
@@ -7,10 +7,3 @@
 - Each capture loads the route in a fresh browser, waits for the network and text to settle, runs the checks at the listed size, then grows the window until scrolling panels show their whole content (up to 12,000 px tall) for the image. A capture whose browser call fails with a Chromium crash or out-of-memory error is retried once; a page or console error never is. The index's Retries section and the shot's `retried` field record `retried once after: <error>`, and the first attempt's problems stay, prefixed `attempt 1:`.
 - Output goes to a numbered `NNN-sweep/` folder in the evidence directory: `index.md` (problems first, then a table per route), the PNGs, and `board-*.png` side-by-side images; `NNN-sweep.json` records the same results. Put the index in the PR body and attach the images.
 - The sweep exits 1 when any capture has a page error, a console error, a failed document response, a redirect, horizontal page overflow, text running past its own box, a scrolling area wider than itself (one-row scrollers such as tab strips are exempt), a theme that did not apply, an unavailable or not-found page (including HTTP 200), or a board without a capture to compare, and when the sweep itself stops early. It still writes the index with everything captured so far, and stderr names the problem count, the first problem and the index.
-
-
-## Board measurements
-
-The [board role maps](../scripts/board-maps.json), described in [board comparison](../features/app.board-comparison.md), cover sidebar, Changes, Settings, commit/History/graph, and PR screens. Each role names explicit selectors on both sides; text may differ. Extend the map when adding a screen. The command measures font size, line height, weight, letter spacing, resolved hex colour, four-sided padding/radius, row/column gap, height and visible icon presence. Length tolerance is 0.5 px; colour tolerance is one channel step; weight and icons are exact. Missing, ambiguous or hidden roles fail, as do unavailable pages, redirects and browser errors. Dedicated dark boards are used when available; otherwise their layout receives the approved desktop dark palette. This compares the mapped roles; icon identity and unmapped elements still need visual review.
-
-Each run retains `index.md`, JSON and board/app screenshots in a numbered `board-diff` evidence folder, including on failure, and prints the Markdown table. Exit 0 means every mapped property matched; exit 1 names mismatches or capture problems. The map documents routes and setup for each screen. Browsers close on success and failure.

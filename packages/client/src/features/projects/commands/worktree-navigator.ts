@@ -1,7 +1,7 @@
 import { Atom, AsyncResult } from 'effect/reactivity';
 import { Effect, Option } from 'effect';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
-import { readGitStatus } from '../../changes/queries/changes.ts';
+import { readChangeCount } from '../../changes/queries/change-count.ts';
 import {
   readProjectPullRequests,
   readProjectPullChecks,
@@ -24,8 +24,8 @@ export const refreshWorktreeNavigator = Atom.family(
             (connection) => connection.environmentId === target.environmentId,
           );
           if (!connection) return;
-          const statusOf = (projectId: string, worktreeId: string) =>
-            readGitStatus({ connection, scope: { projectId, worktreeId } });
+          const countOf = (projectId: string, worktreeId: string) =>
+            readChangeCount({ connection, scope: { projectId, worktreeId } });
           const failed = (
             Option.getOrUndefined(
               AsyncResult.value(get(readInventory(connection))),
@@ -33,10 +33,10 @@ export const refreshWorktreeNavigator = Atom.family(
           ).flatMap((project) =>
             project.worktrees
               .filter((worktree) => {
-                const status = statusOf(project.id, worktree.id);
+                const count = countOf(project.id, worktree.id);
                 return (
-                  get.registry.getNodes().has(status) &&
-                  AsyncResult.isFailure(get.registry.get(status))
+                  get.registry.getNodes().has(count) &&
+                  AsyncResult.isFailure(get.registry.get(count))
                 );
               })
               .map((worktree) => ({
@@ -63,10 +63,10 @@ export const refreshWorktreeNavigator = Atom.family(
           yield* Effect.forEach(
             remaining,
             ({ projectId, worktreeId }) => {
-              const status = statusOf(projectId, worktreeId);
-              get.refresh(status);
+              const count = countOf(projectId, worktreeId);
+              get.refresh(count);
               return get
-                .result(status, { suspendOnWaiting: true })
+                .result(count, { suspendOnWaiting: true })
                 .pipe(Effect.ignore);
             },
             { concurrency: 'unbounded' },
@@ -129,7 +129,7 @@ export const refreshWorktreeNavigator = Atom.family(
           for (const entry of entries) {
             if (entry.available && entry.worktreeId) {
               get.refresh(
-                readGitStatus({
+                readChangeCount({
                   connection: source.connection,
                   scope: {
                     projectId: source.project.id,

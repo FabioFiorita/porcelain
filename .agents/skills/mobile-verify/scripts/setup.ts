@@ -228,6 +228,7 @@ export function pairClient(
     if (ios) run(['alert', 'accept', '5000'], true);
     run(['press', 'id="settings-computers"', '--settle']);
     run(['press', 'label="Add computer"', '--settle']);
+    run(['wait', 'id="development-pairing-link"', '30000']);
     run(['press', 'id="development-pairing-link"', '--settle']);
     run(['wait', 'id="pair-environment" enabled=true', '30000']);
     run(['press', 'id="pair-environment"', '--settle']);

@@ -19,7 +19,7 @@ export class AnnounceWorktreeChangeUseCase extends Context.Service<
       return {
         execute: Effect.fn('AnnounceWorktreeChangeUseCase.execute')(function* (
           input: WorktreeChange,
-        ): Effect.fn.Return<void> {
+        ) {
           const { worktreeId } = input;
           const paths =
             input.change === 'files' && input.paths.length > 0

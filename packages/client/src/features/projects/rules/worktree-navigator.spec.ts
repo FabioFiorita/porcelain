@@ -200,13 +200,13 @@ it('offers both same-named projects as scoped choices and keeps an empty review 
     [
       {
         id: 'desk/project',
-        label: 'Porcelain · Desk',
+        label: 'Porcelain, Desk',
         checked: false,
         next: undefined,
       },
       {
         id: 'laptop/project',
-        label: 'Porcelain · Laptop',
+        label: 'Porcelain, Laptop',
         checked: true,
         next: [],
       },

@@ -107,6 +107,10 @@ test('an open clean editor follows restored disk text and reopens on it', async 
   await expect
     .element(workspace.getByText('Saves as you pause', { exact: true }))
     .toBeVisible();
+  await editor.click();
+  await userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}');
+  await userEvent.keyboard('{ControlOrMeta>}s{/ControlOrMeta}');
+  await expect.element(editor).toHaveTextContent('Rewritten outside');
 
   await workspace.getByRole('button', { name: 'Done', exact: true }).click();
   await expect

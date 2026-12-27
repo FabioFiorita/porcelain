@@ -8,6 +8,7 @@ import { useIsFocused } from 'expo-router';
 import { createCodeHighlighter, nextFrame } from '../adapters/code-highlighter';
 import { createNativeEngine } from 'react-native-shiki-engine';
 import { isHighlightable } from '../../../shared/rules/highlight-code';
+import { useShownUnderSheets } from '../../../shared/application/screen-shown';
 import type { RenderToken } from '../../../shared/rules/render-model';
 
 type HighlightedCode = {
@@ -65,9 +66,12 @@ export function useHighlightedCode(
 ): HighlightedCode | undefined {
   const { theme } = useUniwind();
   const focused = useIsFocused();
+  const behindSheet = useShownUnderSheets();
   const scheme = theme === 'dark' ? 'dark' : 'light';
   const highlighted =
-    focused && language && isHighlightable(source) ? language : undefined;
+    (focused || behindSheet) && language && isHighlightable(source)
+      ? language
+      : undefined;
   const result = Option.getOrUndefined(
     AsyncResult.value(
       useAtomValue(highlightedCode({ source, language: highlighted, scheme })),

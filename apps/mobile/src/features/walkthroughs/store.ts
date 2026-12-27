@@ -1,16 +1,29 @@
 import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Atom } from 'effect/reactivity';
+import {
+  readingAt,
+  readingOfRun,
+  type WalkthroughReading,
+} from '@porcelain/client/walkthroughs/rules';
 
 export const walkthroughAsking = Atom.family((_key: string) =>
   Atom.make(false).pipe(Atom.keepAlive),
 );
 
-const walkthroughScreen = Atom.family((_run: string) =>
-  Atom.make(0).pipe(Atom.keepAlive),
+const walkthroughReading = Atom.family((_run: string) =>
+  Atom.make<WalkthroughReading | undefined>(undefined).pipe(Atom.keepAlive),
 );
 
-export const useWalkthroughScreen = (run: string) =>
-  useAtom(walkthroughScreen(run));
+export function useWalkthroughReading(run: string, total: number) {
+  const [saved, save] = useAtom(walkthroughReading(run));
+  const reading = readingOfRun(saved, run, total);
+  return {
+    reading,
+    goTo: (step: number) => save(readingAt(reading, step, total)),
+    finish: () =>
+      save({ ...reading, read: [...new Set([...reading.read, total])] }),
+  };
+}
 
 const walkthroughReadingOffset = Atom.family((_key: string) =>
   Atom.make(0).pipe(Atom.keepAlive),

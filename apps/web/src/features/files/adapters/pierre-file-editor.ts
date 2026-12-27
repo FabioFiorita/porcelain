@@ -32,8 +32,16 @@ export function usePierreFileEditor(
       ...createPierreFileOptions(registry.get(resolvedAppearance), {
         overflow: registry.get(preferenceValues).lineOverflow,
       }),
-      onEditChange: (event: { file: { contents: string } }) => {
-        Effect.runFork(draft.change(event.file.contents));
+      onEditChange: ({
+        file,
+        editor,
+      }: {
+        file: { contents: string };
+        editor: Pick<Editor<'file'>, 'getEditState'>;
+      }) => {
+        const takenFromDisk = file.contents === draft.state.value.text;
+        if (takenFromDisk) editor.getEditState()?.document?.clearHistory();
+        else Effect.runFork(draft.change(file.contents));
       },
       onEditComplete: () => 'reject' as const,
     });

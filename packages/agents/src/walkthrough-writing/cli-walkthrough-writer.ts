@@ -1,31 +1,19 @@
-import {
-  unsupportedWalkthroughEffortMessage,
-  walkthroughWriterAvailability,
-} from '@porcelain/walkthroughs/rules';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Clock, Effect, Layer, Schema } from 'effect';
 import {
   WalkthroughModelReader,
   WalkthroughWriter,
 } from '@porcelain/walkthroughs/ports';
-import { openWalkthroughMcp } from './walkthrough-mcp.ts';
 import type { ReadProfiles } from '../shared/commands/provider-profile.ts';
-import type { WalkthroughWriterChoice } from '@porcelain/walkthroughs/models';
+import { walkthroughDraftSchema } from '@porcelain/walkthroughs/models';
 import { WalkthroughFailedError } from '@porcelain/walkthroughs/errors';
 import type { ProcessGroupLimits } from '@porcelain/process';
 import { agentTurns, type AgentTurnWording } from './agent-turn.ts';
-import { failure, unavailableWriter } from './provider-failure.ts';
-import {
-  answerPrompts,
-  claudeWritingSchema,
-  codexWritingSchema,
-  decodeClaudeWriting,
-  firstPassSchema,
-  writingPrompts,
-} from './writing-prompts.ts';
+import { failure } from './provider-failure.ts';
+import { temporaryFolder, writerProfileReader } from './writer-setup.ts';
+import { answerPrompts, writingPrompt } from './writing-prompts.ts';
 
 const WRITING: AgentTurnWording = {
   timedOut: 'The walkthrough writer timed out after 20 minutes.',
@@ -42,10 +30,6 @@ const ANSWERING: AgentTurnWording = {
 const ANSWER_DEADLINE_MS = 5 * 60 * 1000;
 const IDLE_LIMIT_MS = 5 * 60 * 1000;
 const MAX_ANSWER_LENGTH = 8000;
-const temporaryFolder = Effect.acquireRelease(
-  Effect.tryPromise(() => mkdtemp(join(tmpdir(), 'porcelain-walkthrough-'))),
-  (path) => Effect.promise(() => rm(path, { recursive: true, force: true })),
-);
 const usableAnswer = Effect.fnUntraced(function* (output: unknown) {
   const text = typeof output === 'string' ? output.trim() : '';
   if (text === '' || text.length > MAX_ANSWER_LENGTH)
@@ -65,30 +49,7 @@ export const cliWalkthroughWriterLayer = (options: {
     Effect.gen(function* () {
       const turns = yield* agentTurns(options);
       const models = yield* WalkthroughModelReader;
-      const validate = Effect.fn('WalkthroughWriter.validate')(function* (
-        writer: WalkthroughWriterChoice,
-      ) {
-        const availability = walkthroughWriterAvailability(
-          writer,
-          yield* models.read(writer.profile),
-        );
-        if (availability.kind === 'missing-model')
-          return yield* unavailableWriter(writer);
-        if (availability.kind === 'unsupported-effort')
-          return yield* failure(
-            'other',
-            `${unsupportedWalkthroughEffortMessage(availability.model.label, writer.effort)} Choose a supported effort in walkthrough settings.`,
-          );
-        if (!writer.profile) return undefined;
-        const profile = (yield* (
-          options.profiles?.() ?? Effect.succeed([])
-        )).find(
-          (entry) =>
-            entry.id === writer.profile && entry.provider === writer.provider,
-        );
-        if (!profile) return yield* unavailableWriter(writer);
-        return profile;
-      });
+      const validate = writerProfileReader(models, options.profiles);
       return WalkthroughWriter.of({
         write: Effect.fn('WalkthroughWriter.write')(
           function* (input) {
@@ -104,7 +65,7 @@ export const cliWalkthroughWriterLayer = (options: {
               yield* Effect.tryPromise(() => writeFile(path, asset.bytes));
               images.push(path);
             }
-            const prompts = writingPrompts(
+            const prompt = writingPrompt(
               input,
               input.evidence,
               input.transcript,
@@ -116,72 +77,31 @@ export const cliWalkthroughWriterLayer = (options: {
                 .join('\n'),
             );
             const { provider, model, effort } = input.run.writer;
-            let sessionId = input.run.sessionId ?? randomUUID();
-            let costUsd: number | undefined = undefined;
-            let answer: unknown;
-            const mcp =
-              provider === 'codex' ? yield* openWalkthroughMcp() : undefined;
-            const writingSchema =
-              provider === 'codex' ? codexWritingSchema : claudeWritingSchema;
-            for (let pass = 0; pass < 2; pass++) {
-              if (provider === 'claude') yield* input.recordSession(sessionId);
-              const resumed =
-                pass === 1 ||
-                (provider === 'claude' && input.run.sessionId !== undefined);
-              const turn = yield* turns.run({
-                profile,
-                provider,
-                model,
-                effort,
-                worktreePath: input.worktreePath,
-                folder,
-                session: { kind: resumed ? 'resume' : 'new', id: sessionId },
-                label: String(pass),
-                schema: pass === 0 ? firstPassSchema : writingSchema,
-                walkthroughMcp: pass === 1 ? mcp : undefined,
-                images,
-                prompt: pass === 0 ? prompts.first : prompts.second,
-                timeoutMs: options.deadlineMs ?? 20 * 60 * 1000,
-                idleMs: options.idleMs ?? IDLE_LIMIT_MS,
-                onActivity: input.reportActivity,
-                wording: WRITING,
-              });
-              sessionId = turn.sessionId;
-              if (turn.costUsd !== undefined)
-                costUsd = (costUsd ?? 0) + turn.costUsd;
-              answer = turn.output;
-              yield* input.recordSession(sessionId);
-              if (pass === 0)
-                yield* Schema.decodeUnknownEffect(
-                  provider === 'codex'
-                    ? Schema.toCodecJson(firstPassSchema)
-                    : firstPassSchema,
-                )(answer);
-            }
-            const content =
-              mcp === undefined
-                ? yield* decodeClaudeWriting(answer)
-                : yield* Schema.decodeUnknownEffect(
-                    Schema.toCodecJson(codexWritingSchema),
-                  )(answer).pipe(
-                    Effect.map(({ stops, ...prose }) => ({
-                      ...prose,
-                      stops: stops.map(({ blockIds, ...stop }) => ({
-                        ...stop,
-                        blocks: mcp.resolveBlocks(blockIds),
-                      })),
-                    })),
-                  );
+            const sessionId = randomUUID();
+            if (provider === 'claude') yield* input.recordSession(sessionId);
+            const turn = yield* turns.run({
+              profile,
+              provider,
+              model,
+              effort,
+              worktreePath: input.worktreePath,
+              folder,
+              session: { kind: 'new', id: sessionId },
+              label: 'write',
+              schema: walkthroughDraftSchema,
+              images,
+              prompt,
+              timeoutMs: options.deadlineMs ?? 20 * 60 * 1000,
+              idleMs: options.idleMs ?? IDLE_LIMIT_MS,
+              onActivity: input.reportActivity,
+              wording: WRITING,
+            });
             return {
-              content: {
-                ...content,
-                growth: [],
-                onlyInTranscript: [],
-                version: 1 as const,
-              },
-              sessionId,
+              content: yield* Schema.decodeUnknownEffect(
+                walkthroughDraftSchema,
+              )(turn.output),
+              sessionId: turn.sessionId,
               durationMs: (yield* Clock.currentTimeMillis) - started,
-              costUsd,
             };
           },
           Effect.scoped,
@@ -223,6 +143,7 @@ export const cliWalkthroughWriterLayer = (options: {
                   prompt,
                   timeoutMs,
                   idleMs: options.idleMs ?? IDLE_LIMIT_MS,
+                  onActivity: input.reportActivity,
                   wording: ANSWERING,
                 })
                 .pipe(
@@ -232,17 +153,12 @@ export const cliWalkthroughWriterLayer = (options: {
                     ),
                   ),
                 );
-            const finish = (turn: {
-              sessionId: string;
-              costUsd: number | undefined;
-              text: string;
-            }) =>
+            const finish = (turn: { sessionId: string; text: string }) =>
               Clock.currentTimeMillis.pipe(
                 Effect.map((now) => ({
                   text: turn.text,
                   sessionId: turn.sessionId,
                   durationMs: now - started,
-                  costUsd: turn.costUsd,
                 })),
               );
             if (input.run.sessionId !== undefined) {
@@ -281,4 +197,5 @@ export const cliWalkthroughWriterLayer = (options: {
     }),
   );
 
+export { cliClaimCheckerLayer } from './cli-claim-checker.ts';
 export { installedWalkthroughModelReaderLayer } from './installed-walkthrough-model-reader.ts';

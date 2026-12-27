@@ -25,12 +25,7 @@ export class InspectProjectRepositoryService extends Context.Service<
 
       return {
         execute: Effect.fn('InspectProjectRepositoryService.execute')(
-          function* (
-            input: InspectProjectRepositoryInput,
-          ): Effect.fn.Return<
-            InspectProjectRepositoryResult,
-            RepositoryUnavailableError | RepositoryInspectionFailedError
-          > {
+          function* (input: InspectProjectRepositoryInput) {
             const repository = yield* projectRepositoryReaderCapability.find({
               path: input.path,
             });

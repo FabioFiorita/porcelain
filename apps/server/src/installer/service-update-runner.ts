@@ -4,16 +4,7 @@ import {
   directoryLockIsHeld,
 } from '../runtime/directory-lock.ts';
 import type { Limits } from '../config/limits.ts';
-import {
-  Clock,
-  Cause,
-  Effect,
-  Exit,
-  FileSystem,
-  Path,
-  Scope,
-  Fiber,
-} from 'effect';
+import { Cause, Effect, Exit, FileSystem, Path, Scope, Fiber } from 'effect';
 import type { ServiceUpdateRunner } from '../ports/service-update-runner.ts';
 import { commandRunner, type CommandRunner } from './command-runner.ts';
 import { UpdateHandOffError } from './errors/update-hand-off-error.ts';
@@ -50,7 +41,6 @@ type ServiceUpdateRunnerOptions = {
 export const openServiceUpdateRunner = Effect.fn('openServiceUpdateRunner')(
   function* (options: ServiceUpdateRunnerOptions) {
     const fs = yield* FileSystem.FileSystem;
-    const clock = yield* Clock.Clock;
     const pathApi = yield* Path.Path;
     const paths = servicePaths(options.homeDirectory, pathApi);
     const runner = options.runner ?? (yield* commandRunner(options.command));
@@ -76,8 +66,6 @@ export const openServiceUpdateRunner = Effect.fn('openServiceUpdateRunner')(
         path: `${paths.updater}.lock`,
         waitMs: 0,
         pollMs: options.locks.pollMs,
-        staleTakeovers: options.locks.staleTakeovers,
-        clock,
         held: () => new ServiceUpdateRunningError(),
       });
     const runningVersion = () => readPackageVersion(options.packageRoot);

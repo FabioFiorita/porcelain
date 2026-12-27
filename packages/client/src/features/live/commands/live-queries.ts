@@ -16,6 +16,7 @@ import { AsyncResult, Atom, AtomRegistry, Reactivity } from 'effect/reactivity';
 import { Option } from 'effect';
 import { readInventory } from '../../projects/queries/inventory.ts';
 import { walkthroughActivity } from '../../walkthroughs/store/activity.ts';
+import { readyWalkthrough } from '../../walkthroughs/store/ready.ts';
 import { inventoryRuntime } from '../../projects/store/inventory.ts';
 import {
   LIVE_PATHS_PER_WORKTREE,
@@ -39,7 +40,14 @@ import {
   receiptRuntime,
 } from '../../git-actions/commands/refresh-receipt.ts';
 
-type Watched = { projectId: string; worktreeId: string; paths: Set<string> };
+const LIST_ROW_SURFACE = 'change-count';
+
+type Watched = {
+  projectId: string;
+  worktreeId: string;
+  paths: Set<string>;
+  open: boolean;
+};
 
 function liveSubscription(
   operations: Context.Service.Shape<typeof OperationStore>,
@@ -53,6 +61,7 @@ function liveSubscription(
       projectId: operation.projectId,
       worktreeId: operation.worktreeId,
       paths: new Set(),
+      open: true,
     });
   }
   for (const read of reads) {
@@ -61,18 +70,31 @@ function liveSubscription(
       projectId: read.projectId,
       worktreeId: read.worktreeId,
       paths: new Set<string>(),
+      open: false,
     };
     for (const path of read.paths) if (path !== '') entry.paths.add(path);
+    entry.open ||= read.surface !== LIST_ROW_SURFACE;
     watched.set(key, entry);
   }
+  const entries = [...watched.values()];
+  const ranked = [
+    ...entries.filter((entry) => entry.open),
+    ...entries.filter((entry) => !entry.open),
+  ];
   return {
-    projects:
-      data?.projects.map((project) => project.id).slice(0, LIVE_PROJECTS) ?? [],
-    worktrees: [...watched.values()].slice(0, LIVE_WORKTREES).map((entry) => ({
-      projectId: entry.projectId,
-      worktreeId: entry.worktreeId,
-      paths: [...entry.paths].slice(0, LIVE_PATHS_PER_WORKTREE),
-    })),
+    subscription: {
+      projects:
+        data?.projects.map((project) => project.id).slice(0, LIVE_PROJECTS) ??
+        [],
+      worktrees: ranked.slice(0, LIVE_WORKTREES).map((entry) => ({
+        projectId: entry.projectId,
+        worktreeId: entry.worktreeId,
+        paths: [...entry.paths].slice(0, LIVE_PATHS_PER_WORKTREE),
+      })),
+    },
+    unwatched: new Set(
+      ranked.slice(LIVE_WORKTREES).map((entry) => entry.worktreeId),
+    ),
   };
 }
 
@@ -100,13 +122,30 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
   ) {
     if (notice.type === 'git-action')
       return yield* refresh.refresh(notice.receipt);
+    if (notice.type === 'walkthrough-ready')
+      return registry.set(readyWalkthrough, {
+        runId: notice.runId,
+        environmentId: connection.environmentId,
+        projectId: notice.projectId,
+        worktreeId: notice.worktreeId,
+      });
     if (notice.type === 'walkthrough' && notice.activity !== undefined)
       return registry.set(
         walkthroughActivity({
           environmentId: connection.environmentId,
           worktreeId: notice.worktreeId,
+          change: notice.change,
         }),
         notice.activity,
+      );
+    if (notice.type === 'walkthrough' && notice.change === 'conversations')
+      registry.set(
+        walkthroughActivity({
+          environmentId: connection.environmentId,
+          worktreeId: notice.worktreeId,
+          change: 'conversations',
+        }),
+        undefined,
       );
     if (notice.type === 'inventory')
       yield* reactivity.invalidate([
@@ -131,7 +170,11 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
         queryKeys.filePreferences(connection.environmentId, notice.projectId),
       ]);
     yield* reactivity.invalidate(
-      noticeReadKeys(connection.environmentId, notice),
+      noticeReadKeys(
+        connection.environmentId,
+        notice,
+        HashMap.values(yield* reads.snapshot),
+      ),
     );
   });
   const recoverPending = () => {
@@ -211,9 +254,10 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
     })
     .pipe(Effect.provideService(Scope.Scope, scope));
   let sent = '';
+  let unwatched: ReadonlySet<string> = new Set();
   const send = Effect.gen(function* () {
     if (connection.isClosed() || scope.state._tag === 'Closed') return;
-    const subscription = liveSubscription(
+    const { subscription, ...rest } = liveSubscription(
       operations,
       Option.getOrUndefined(
         AsyncResult.value(registry.get(readInventory(connection))),
@@ -224,6 +268,16 @@ const connectLiveSession = Effect.fn('Live.connect')(function* (
     if (serialized === sent) return;
     sent = serialized;
     live.subscribe(subscription);
+    const returned = subscription.worktrees.filter((entry) =>
+      unwatched.has(entry.worktreeId),
+    );
+    unwatched = rest.unwatched;
+    if (returned.length > 0)
+      yield* reactivity.invalidate(
+        returned.map((entry) =>
+          queryKeys.review(connection.environmentId, entry),
+        ),
+      );
   });
   const changed = () => {
     if (!connection.isClosed() && scope.state._tag !== 'Closed')

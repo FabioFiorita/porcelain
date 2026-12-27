@@ -22,6 +22,10 @@ function TabRoutes({ root }: { root: WorktreeTab }) {
       <Stack.Screen name="walkthrough-step" options={{ title: 'Step' }} />
       <Stack.Screen name="pull-request" options={{ title: 'Pull request' }} />
       <Stack.Screen
+        name="pull-request-artifact"
+        options={{ title: 'Artifact' }}
+      />
+      <Stack.Screen
         name="history/commit/[oid]/index"
         options={{ title: 'Commit' }}
       />

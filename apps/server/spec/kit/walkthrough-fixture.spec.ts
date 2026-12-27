@@ -33,7 +33,7 @@ it('rolls back every seeded row when a stored fixture cannot be committed', asyn
     join(temporaryRoot, 'walkthrough-fixture-atomic-'),
   );
   const runtime = ManagedRuntime.make(
-    storageLayer(directory, { worktreeIdLength: 32, busyTimeoutMs: 5000 }).pipe(
+    storageLayer(directory, { busyTimeoutMs: 5000 }).pipe(
       Layer.provide(NodeServices.layer),
     ),
   );

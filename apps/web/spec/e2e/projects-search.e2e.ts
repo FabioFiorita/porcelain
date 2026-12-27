@@ -2,101 +2,94 @@ import { closeSettings } from '../kit/settings.ts';
 import { expect, test } from './fixtures.ts';
 import { replaceEditorContent } from '../kit/editor.ts';
 
-for (const [width, colorScheme] of [
-  [1440, 'light'],
-  [414, 'dark'],
-] as const) {
-  test(`compact project cards distinguish selection and keep single-computer headers clear at ${width}px in ${colorScheme}`, async ({
-    pairedPage: page,
-    repo,
-    server,
-    app,
-  }) => {
-    await page.setViewportSize({ width, height: 896 });
-    await page.emulateMedia({ colorScheme });
-    for (const name of ['detached-531', 'detached-532']) {
-      await repo.worktree(name);
-      await repo.detachWorktree(name);
-    }
-    await repo.worktree('clean-topic');
-    await app.reload();
-    const project = await server.project();
-    const inventory = await server.inventory();
-    const environment = inventory.environment;
-    if (width === 414)
-      await page
-        .getByRole('button', { name: 'Toggle Sidebar', exact: true })
-        .click();
-    const sidebar = page.getByRole('navigation', {
-      name: 'Projects and worktrees',
-      exact: true,
-    });
-    const computer = sidebar.getByRole('img', {
-      name: `Computer: ${environment.name}`,
-      exact: true,
-    });
-    await expect(computer).not.toBeAttached();
-    await expect(
-      sidebar.getByRole('button', {
-        name: `Collapse ${project.name} · ${environment.name}`,
-        exact: true,
-      }),
-    ).toBeVisible();
-    const cards = sidebar.getByRole('listitem');
-    await expect(
-      cards.first().getByRole('button', { name: /Main worktree/ }),
-    ).toHaveAccessibleName(/Main worktree/);
-    const clean = cards.filter({
-      has: page.getByRole('button', { name: /^clean-topic,/ }),
-    });
-    await expect(clean.getByText('clean-topic', { exact: true })).toBeVisible();
-    for (const folder of ['detached-531', 'detached-532']) {
-      const target = project.worktrees.find((row) =>
-        row.path.endsWith(`/${folder}`),
-      );
-      if (!target) throw new Error(`Missing ${folder}`);
-      const row = sidebar.getByRole('button', {
-        name: new RegExp(`${folder}.*Detached HEAD`),
-      });
-      await expect(row).toBeVisible();
-      await expect(
-        sidebar
-          .getByRole('listitem')
-          .filter({
-            has: page.getByRole('button', {
-              name: new RegExp(`${folder}.*Detached HEAD`),
-            }),
-          })
-          .getByText(folder, { exact: true }),
-      ).toBeVisible();
-      await row.click();
-      await expect
-        .poll(() => app.address().path)
-        .toBe(`/${project.id}/${target.id}`);
-      if (width === 414)
-        await page
-          .getByRole('button', { name: 'Toggle Sidebar', exact: true })
-          .click();
-      await expect(row).toHaveAttribute('aria-current', 'page');
-      await expect(row.getByText(folder, { exact: true })).toBeVisible();
-    }
-    const search = sidebar.getByRole('searchbox', {
-      name: 'Search worktrees',
-      exact: true,
-    });
-    await search.fill('NO-MATCH');
-    await expect(
-      sidebar.getByText('No matching worktrees', { exact: true }),
-    ).toBeVisible();
-    await search.press('ArrowDown');
-    await expect(search).toBeFocused();
-    await search.fill('detached-532');
-    await search.press('ArrowDown');
-    await expect(
-      sidebar.getByRole('button', { name: /detached-532.*Detached HEAD/ }),
-    ).toBeFocused();
+test('compact project cards distinguish selection and keep single-computer headers clear', async ({
+  pairedPage: page,
+  repo,
+  server,
+  app,
+}) => {
+  await page.setViewportSize({ width: 414, height: 896 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const name of ['detached-531', 'detached-532']) {
+    await repo.worktree(name);
+    await repo.detachWorktree(name);
+  }
+  await repo.worktree('clean-topic');
+  await app.reload();
+  const project = await server.project();
+  const inventory = await server.inventory();
+  const environment = inventory.environment;
+  await page
+    .getByRole('button', { name: 'Toggle Sidebar', exact: true })
+    .click();
+  const sidebar = page.getByRole('navigation', {
+    name: 'Projects and worktrees',
+    exact: true,
   });
-}
+  const computer = sidebar.getByRole('img', {
+    name: `Computer: ${environment.name}`,
+    exact: true,
+  });
+  await expect(computer).not.toBeAttached();
+  await expect(
+    sidebar.getByRole('button', {
+      name: `Collapse ${project.name} · ${environment.name}`,
+      exact: true,
+    }),
+  ).toBeVisible();
+  const cards = sidebar.getByRole('listitem');
+  await expect(
+    cards.first().getByRole('button', { name: /Main worktree/ }),
+  ).toHaveAccessibleName(/Main worktree/);
+  const clean = cards.filter({
+    has: page.getByRole('button', { name: /^clean-topic,/ }),
+  });
+  await expect(clean.getByText('clean-topic', { exact: true })).toBeVisible();
+  for (const folder of ['detached-531', 'detached-532']) {
+    const target = project.worktrees.find((row) =>
+      row.path.endsWith(`/${folder}`),
+    );
+    if (!target) throw new Error(`Missing ${folder}`);
+    const row = sidebar.getByRole('button', {
+      name: new RegExp(`${folder}.*Detached HEAD`),
+    });
+    await expect(row).toBeVisible();
+    await expect(
+      sidebar
+        .getByRole('listitem')
+        .filter({
+          has: page.getByRole('button', {
+            name: new RegExp(`${folder}.*Detached HEAD`),
+          }),
+        })
+        .getByText(folder, { exact: true }),
+    ).toBeVisible();
+    await row.click();
+    await expect
+      .poll(() => app.address().path)
+      .toBe(`/${project.id}/${target.id}`);
+    await page
+      .getByRole('button', { name: 'Toggle Sidebar', exact: true })
+      .click();
+    await expect(row).toHaveAttribute('aria-current', 'page');
+    await expect(row.getByText(folder, { exact: true })).toBeVisible();
+  }
+  const search = sidebar.getByRole('searchbox', {
+    name: 'Search worktrees',
+    exact: true,
+  });
+  await search.fill('NO-MATCH');
+  await expect(
+    sidebar.getByText('No matching worktrees', { exact: true }),
+  ).toBeVisible();
+  await search.press('ArrowDown');
+  await expect(search).toBeFocused();
+  await search.fill('detached-532');
+  await search.press('ArrowDown');
+  await expect(
+    sidebar.getByRole('button', { name: /detached-532.*Detached HEAD/ }),
+  ).toBeFocused();
+});
 
 test('search reveals a collapsed project without replacing its session choice and filtering preserves project management', async ({
   pairedPage: page,

@@ -63,7 +63,7 @@ export function githubPullRequest(
           url: 'https://github.com/comment',
         },
       ],
-      pageInfo: { hasNextPage: false },
+      pageInfo: { hasPreviousPage: false },
     },
     reviews: {
       nodes: [
@@ -98,8 +98,9 @@ export function githubPullRequest(
           },
         },
       ],
-      pageInfo: { hasNextPage: false },
+      pageInfo: { hasPreviousPage: false },
     },
+    reviewThreads: { nodes: [] },
     ...overrides,
   };
 }

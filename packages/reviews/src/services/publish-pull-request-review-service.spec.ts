@@ -1,5 +1,5 @@
 import { testClock } from '@porcelain/kernel/test-kit';
-import { Clock, Effect, Exit } from 'effect';
+import { Clock, Effect, Exit, Layer } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 import type { DraftCommentView } from '../models/draft-comment.ts';
 import { DraftCommentStore } from '../ports/draft-comment-store.ts';
@@ -8,6 +8,7 @@ import {
   type PullRequestReviewer as Reviewer,
 } from '../ports/pull-request-reviewer.ts';
 import { InMemoryDraftCommentStore } from '../../spec/fakes/in-memory-draft-comment-store.ts';
+import { PreparePullRequestReviewService } from './prepare-pull-request-review-service.ts';
 import { PublishPullRequestReviewService } from './publish-pull-request-review-service.ts';
 
 const worktreeId = 'w'.repeat(32);
@@ -34,7 +35,13 @@ function stored(id: string, anchor: DraftCommentView['anchor']) {
   };
 }
 
-async function setup(headOid = HEAD) {
+async function setup(
+  headOid = HEAD,
+  github: {
+    author?: string;
+    decided?: { verdict: 'approve' | 'request-changes'; commitId: string };
+  } = {},
+) {
   const store = new InMemoryDraftCommentStore();
   const inline = stored('inline', {
     kind: 'lines',
@@ -51,9 +58,12 @@ async function setup(headOid = HEAD) {
   const reviewer: Reviewer = {
     diff: () =>
       Effect.succeed({
+        author: github.author,
         comparison: { ...comparison, headOid },
         files: [{ path: 'src/a.ts', patch: PATCH }],
       }),
+    openOfBranch: () => Effect.die('not read'),
+    decision: () => Effect.succeed(github.decided),
     post: (input) =>
       Effect.sync(() => {
         posted.push(input);
@@ -63,8 +73,20 @@ async function setup(headOid = HEAD) {
       }),
   };
   const service = Effect.runSync(
-    PublishPullRequestReviewService.pipe(
-      Effect.provide(PublishPullRequestReviewService.layer),
+    Effect.gen(function* () {
+      const prepare = yield* PreparePullRequestReviewService;
+      const publish = yield* PublishPullRequestReviewService;
+      return {
+        execute: (input: Parameters<typeof prepare.execute>[0]) =>
+          Effect.flatMap(prepare.execute(input), publish.execute),
+      };
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          PreparePullRequestReviewService.layer,
+          PublishPullRequestReviewService.layer,
+        ),
+      ),
       Effect.provideService(DraftCommentStore, store),
       Effect.provideService(PullRequestReviewer, reviewer),
       Effect.provideService(
@@ -82,17 +104,19 @@ async function setup(headOid = HEAD) {
   const preview = {
     pullRequest: target,
     comparison,
+    verdict: 'comment' as const,
   };
   return { store, posted, service, comments, preview };
 }
 
-describe('PublishPullRequestReviewService', () => {
+describe('preparing and publishing a review', () => {
   it('posts one review with the confirmed text and marks every draft published', async () => {
     const { store, posted, service, comments, preview } = await setup();
     const result = await Effect.runPromise(
       service.execute({
         worktreeId,
         target,
+        readOid: HEAD,
         comments,
         confirmed: {
           ...preview,
@@ -108,6 +132,7 @@ describe('PublishPullRequestReviewService', () => {
       {
         ...target,
         commitId: HEAD,
+        verdict: 'comment',
         body: 'Two notes.\n\n**Walkthrough step “Search”**\n\nShow no notes.',
         comments: [
           {
@@ -149,6 +174,7 @@ describe('PublishPullRequestReviewService', () => {
       service.execute({
         worktreeId,
         target,
+        readOid: HEAD,
         comments,
         confirmed: {
           ...preview,
@@ -175,6 +201,7 @@ describe('PublishPullRequestReviewService', () => {
       service.execute({
         worktreeId,
         target,
+        readOid: HEAD,
         comments,
         confirmed: {
           ...preview,
@@ -193,6 +220,7 @@ describe('PublishPullRequestReviewService', () => {
       service.execute({
         worktreeId,
         target: { unavailable: 'no-pull-request' },
+        readOid: HEAD,
         comments,
         confirmed: {
           ...preview,
@@ -206,5 +234,82 @@ describe('PublishPullRequestReviewService', () => {
       'This branch has no open pull request.',
     );
     expect(posted).toEqual([]);
+  });
+
+  const decide = (
+    { service, preview, comments }: Awaited<ReturnType<typeof setup>>,
+    verdict: 'approve' | 'request-changes',
+    given: { summary?: string; bodies?: Record<string, string> } = {},
+    readOid = HEAD,
+  ) =>
+    Effect.runPromiseExit(
+      service.execute({
+        worktreeId,
+        target,
+        readOid,
+        comments,
+        confirmed: { ...preview, verdict, summary: '', bodies: {}, ...given },
+      }),
+    );
+
+  it('approves without comments, for the commit that was read', async () => {
+    const review = await setup();
+    expect(Exit.isSuccess(await decide(review, 'approve'))).toBe(true);
+    expect(review.posted).toEqual([
+      { ...target, commitId: HEAD, verdict: 'approve', body: '', comments: [] },
+    ]);
+  });
+
+  it.each([
+    [
+      'the worktree is at another commit',
+      () => setup(),
+      'e'.repeat(40),
+      'not at the pull request’s latest commit',
+    ],
+    [
+      'the pull request moved on',
+      () => setup('d'.repeat(40)),
+      HEAD,
+      'has new commits since this preview',
+    ],
+    [
+      'the pull request is the reviewer’s own',
+      () => setup(HEAD, { author: 'Dev' }),
+      HEAD,
+      'on your own pull request',
+    ],
+    [
+      'GitHub already has the approval',
+      () => setup(HEAD, { decided: { verdict: 'approve', commitId: HEAD } }),
+      HEAD,
+      'already approved this commit',
+    ],
+  ])('sends no approval when %s', async (_, prepare, readOid, message) => {
+    const review = await prepare();
+    const exit = await decide(review, 'approve', {}, readOid);
+    expect(JSON.stringify(exit)).toContain(message);
+    expect(review.posted).toEqual([]);
+  });
+
+  it('approves a new commit after an earlier approval', async () => {
+    const review = await setup(HEAD, {
+      decided: { verdict: 'approve', commitId: 'd'.repeat(40) },
+    });
+    expect(Exit.isSuccess(await decide(review, 'approve'))).toBe(true);
+  });
+
+  it('needs words or a comment to request changes', async () => {
+    const review = await setup();
+    expect(JSON.stringify(await decide(review, 'request-changes'))).toContain(
+      'Say what should change',
+    );
+    expect(review.posted).toEqual([]);
+    await decide(review, 'request-changes', { bodies: { inline: 'Rename.' } });
+    await decide(review, 'request-changes', { summary: 'Rename it.' });
+    expect(review.posted.map(({ verdict, body }) => [verdict, body])).toEqual([
+      ['request-changes', '1 inline comment.'],
+      ['request-changes', 'Rename it.'],
+    ]);
   });
 });

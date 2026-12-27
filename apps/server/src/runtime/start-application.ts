@@ -1,4 +1,4 @@
-import { Effect, Exit, FileSystem, Scope, type Clock } from 'effect';
+import { Effect, Exit, FileSystem, Scope } from 'effect';
 import { networkInterfaces } from 'node:os';
 import type { HostPolicy, PairingReach } from '@porcelain/access/models';
 import type { OwnerStatus } from '@porcelain/kernel/models';
@@ -17,6 +17,7 @@ import { DataDirectoryOwnedError } from './errors/data-directory-owned-error.ts'
 import { OwnerSocketUnreadableError } from './errors/owner-socket-unreadable-error.ts';
 import { restrictOwnerSocket } from './owner-socket.ts';
 import { releaseInOrder } from './release-in-order.ts';
+import { namePortInUse } from './startup-failure.ts';
 import {
   prepareServiceCutover,
   type ServiceRuntimeIdentity,
@@ -30,7 +31,6 @@ export type OpenServer = (input: {
 type ApplicationStarter = {
   openServer: OpenServer;
   ownerProbe: OwnerProbe;
-  clock: Clock.Clock;
   serviceRuntime?: ServiceRuntimeIdentity | undefined;
 };
 type RuntimeParts = {
@@ -88,7 +88,6 @@ export const startApplication = Effect.fn('startApplication')(function* (
       const lock = yield* acquireDataDirectoryLock(
         directory,
         limits.locks,
-        starter.clock,
         () => new DataDirectoryOwnedError(directory),
       ).pipe(Scope.provide(leaseScope));
       const probe = yield* starter.ownerProbe.probe({
@@ -132,9 +131,10 @@ export const startApplication = Effect.fn('startApplication')(function* (
       if (cutover === undefined) yield* startJobs;
       let acceptingRequests = false;
       const admit = cutover === undefined ? undefined : () => acceptingRequests;
-      const network = yield* opened.network
-        .start({ host, port }, admit)
-        .pipe(Scope.provide(applicationScope));
+      const network = yield* opened.network.start({ host, port }, admit).pipe(
+        Scope.provide(applicationScope),
+        Effect.catchDefect((error) => Effect.die(namePortInUse(error, port))),
+      );
       parts.listeners.push(network);
       const address = network.address;
       status = { ...status, address };

@@ -8,8 +8,8 @@ import { expect } from 'vite-plus/test';
 import {
   apiError,
   invalidRequest,
-  pairingLinkForm,
-  unauthenticated,
+  localPairingLinkForm,
+  revokedDevice,
 } from '../kit/answers.ts';
 import { inventory } from '../kit/reads.ts';
 import { pairDevice, read } from '../kit/requests.ts';
@@ -75,7 +75,7 @@ test('issuing a pairing link returns a one-time link to the pairing page that st
     addresses: [session.address],
   });
   expect(grant.link).toMatch(
-    pairingLinkForm(
+    localPairingLinkForm(
       session.address,
       text((await inventory(session)).environmentId),
     ),
@@ -203,7 +203,7 @@ test('revoking a device closes its live connection, refuses its next request and
     reason: 'Device access revoked',
   });
   expect(next.status).toBe(401);
-  expect(next.body).toStrictEqual(unauthenticated);
+  expect(next.body).toStrictEqual(revokedDevice);
   const remaining = await read(session, {
     method: 'GET',
     path: '/api/access',

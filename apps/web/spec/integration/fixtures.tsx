@@ -15,6 +15,7 @@ import { createRoot } from 'react-dom/client';
 import { expect, test as base } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 import '@/app.css';
+import { toast } from '@/components/ui/toast';
 import { AppProviders } from '@/app/app-providers';
 import { PairedShell } from '@/app/paired-shell';
 import { ConnectedWorkspace } from '@/app/connected-workspace';
@@ -249,6 +250,8 @@ async function mount(
   view: (connection: Connection) => ReactNode,
   route?: { path: string; unpaired: boolean },
 ) {
+  toast.dismiss();
+  localStorage.setItem('porcelain.review-panel.open-beside-guide', 'true');
   const registry = AtomRegistry.make();
   const connection = route?.unpaired
     ? undefined
@@ -375,27 +378,7 @@ export const test = base
       },
     };
   })
-  .extend('server', ({ world: _world }) => ({
-    ...readersOf('this'),
-    gitStatusReadWorktrees: async () => {
-      const [inventory, hits] = await Promise.all([
-        readersOf('this').inventory(),
-        host.porcelainHits('this'),
-      ]);
-      return inventory.projects.flatMap((project) =>
-        project.worktrees
-          .filter((worktree) =>
-            hits.some(
-              (hit) =>
-                !hit.kit &&
-                hit.method === 'GET' &&
-                hit.path === `/api/worktrees/${worktree.id}/git/status`,
-            ),
-          )
-          .map(({ path, branch }) => ({ path, branch })),
-      );
-    },
-  }))
+  .extend('server', ({ world: _world }) => readersOf('this'))
   .extend('repo', async ({ world: _world, failures }) =>
     sampleRepository(
       (step) => {
@@ -629,4 +612,4 @@ export const test = base
   });
 
 export const conversationFixture = host.porcelainWalkthroughConversations;
-export const blocksFixture = host.porcelainWalkthroughBlocks;
+export const stepsFixture = host.porcelainWalkthroughSteps;

@@ -1,7 +1,7 @@
 import * as Schema from 'effect/Schema';
 import {
-  listReviewedFilesResponseSchema,
   removeReviewedFilesResponseSchema,
+  setReviewedFilesResponseSchema,
 } from '@porcelain/contracts/changes';
 import { expect } from 'vite-plus/test';
 import { apiError, invalidRequest } from '../kit/answers.ts';
@@ -13,11 +13,6 @@ import { list, record, text, type Session } from '../kit/session.ts';
 const reviewed = (session: Session) => worktreePath(session, '/reviewed');
 const BASE = 'refs/heads/main';
 const FEATURE = 'refs/heads/feature';
-const staleMark = apiError(
-  409,
-  'Conflict',
-  'The reviewed mark is based on a version that has changed',
-);
 const paths = (body: unknown) =>
   list(record(body).marks).map((mark) => record(mark).path);
 
@@ -52,11 +47,9 @@ test('marking a branch file at the fingerprint the branch comparison showed keep
 
   const response = await session.send({
     method: 'PUT',
-    path: reviewed(session),
+    path: worktreePath(session, '/reviewed-bulk'),
     body: {
-      path: 'notes.md',
-      reviewed: true,
-      fingerprint,
+      files: [{ path: 'notes.md', fingerprint }],
       scope: 'branch',
       base: BASE,
     },
@@ -67,7 +60,9 @@ test('marking a branch file at the fingerprint the branch comparison showed keep
     worktreeId: session.worktreeId,
     marks: [{ path: 'notes.md', fingerprint }],
   });
-  expect(await branchMarks(session)).toStrictEqual(response.body);
+  expect((await branchMarks(session)).marks).toStrictEqual(
+    record(response.body).marks,
+  );
   expect(await worktreeMarks(session)).toStrictEqual({
     worktreeId: session.worktreeId,
     marks: [],
@@ -85,20 +80,23 @@ test('marking one path in both the working-tree and the branch scope keeps both 
 
   const inWorktree = await session.send({
     method: 'PUT',
-    path: reviewed(session),
+    path: worktreePath(session, '/reviewed-bulk'),
     body: {
-      path: session.fixture.readme.path,
-      reviewed: true,
-      fingerprint: fingerprints.worktree,
+      files: [
+        {
+          path: session.fixture.readme.path,
+          fingerprint: fingerprints.worktree,
+        },
+      ],
     },
   });
   const inBranch = await session.send({
     method: 'PUT',
-    path: reviewed(session),
+    path: worktreePath(session, '/reviewed-bulk'),
     body: {
-      path: session.fixture.readme.path,
-      reviewed: true,
-      fingerprint: fingerprints.branch,
+      files: [
+        { path: session.fixture.readme.path, fingerprint: fingerprints.branch },
+      ],
       scope: 'branch',
       base: BASE,
     },
@@ -108,7 +106,7 @@ test('marking one path in both the working-tree and the branch scope keeps both 
   expect(inBranch.body).toEqual(
     expect.schemaMatching(
       Schema.toStandardSchemaV1(
-        Schema.toEncoded(listReviewedFilesResponseSchema),
+        Schema.toEncoded(setReviewedFilesResponseSchema),
       ),
     ),
   );
@@ -151,17 +149,6 @@ test('a new commit makes a branch mark stale, and marking many reports stale and
   await session.git('commit', '-am', 'Change the notes');
   const after = await branchFingerprint(session, 'notes.md');
 
-  const stale = await session.send({
-    method: 'PUT',
-    path: reviewed(session),
-    body: {
-      path: 'notes.md',
-      reviewed: true,
-      fingerprint: before,
-      scope: 'branch',
-      base: BASE,
-    },
-  });
   const many = await session.send({
     method: 'PUT',
     path: worktreePath(session, '/reviewed-bulk'),
@@ -176,8 +163,6 @@ test('a new commit makes a branch mark stale, and marking many reports stale and
     },
   });
 
-  expect(stale.status).toBe(409);
-  expect(stale.body).toStrictEqual(staleMark);
   expect(many.status).toBe(200);
   const bulk = record(many.body);
   expect(bulk.marked).toStrictEqual(['notes.md']);
@@ -193,8 +178,8 @@ test('unmarking files in the branch scope leaves the working-tree marks alone', 
 }) => {
   const one = await session.send({
     method: 'DELETE',
-    path: reviewed(session),
-    query: { path: 'notes.md', scope: 'branch', branch: FEATURE },
+    path: worktreePath(session, '/reviewed-bulk'),
+    body: { paths: ['notes.md'], scope: 'branch', branch: FEATURE },
   });
   const many = await session.send({
     method: 'DELETE',
@@ -231,21 +216,14 @@ test('a branch mark without a base, against a missing base, or a listing in an u
 
   const noBase = await session.send({
     method: 'PUT',
-    path: reviewed(session),
-    body: {
-      path: 'notes.md',
-      reviewed: true,
-      fingerprint,
-      scope: 'branch',
-    },
+    path: worktreePath(session, '/reviewed-bulk'),
+    body: { files: [{ path: 'notes.md', fingerprint }], scope: 'branch' },
   });
   const missingBase = await session.send({
     method: 'PUT',
-    path: reviewed(session),
+    path: worktreePath(session, '/reviewed-bulk'),
     body: {
-      path: 'notes.md',
-      reviewed: true,
-      fingerprint,
+      files: [{ path: 'notes.md', fingerprint }],
       scope: 'branch',
       base: 'refs/heads/nope',
     },
@@ -264,4 +242,25 @@ test('a branch mark without a base, against a missing base, or a listing in an u
   );
   expect(unknownScope.status).toBe(400);
   expect(unknownScope.body).toStrictEqual(invalidRequest);
+});
+
+test('a file the branch renamed is marked at the fingerprint the comparison showed', async ({
+  session,
+}) => {
+  await session.git('mv', session.fixture.readme.path, 'GUIDE.md');
+  await session.git('commit', '-m', 'Rename the readme');
+  const fingerprint = await branchFingerprint(session, 'GUIDE.md');
+
+  const body = await read(session, {
+    method: 'PUT',
+    path: worktreePath(session, '/reviewed-bulk'),
+    body: {
+      files: [{ path: 'GUIDE.md', fingerprint }],
+      scope: 'branch',
+      base: BASE,
+    },
+  });
+
+  expect(body.marked).toStrictEqual(['GUIDE.md']);
+  expect(body.conflicts).toStrictEqual([]);
 });

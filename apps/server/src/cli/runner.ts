@@ -18,6 +18,7 @@ import {
 } from '../config/environment-settings.ts';
 import type { Limits } from '../config/limits.ts';
 import type { OwnerProbe } from '../ports/owner-probe.ts';
+import { describeFailure } from '../runtime/startup-failure.ts';
 import { cliPackageRoot, readCliVersion } from './package-version.ts';
 import { CliPackageVersionError } from './errors/cli-package-version-error.ts';
 import { cliProgram } from './cli-program.ts';
@@ -65,7 +66,7 @@ function startupFailureMessage(
     actionableErrors.some((known) => error instanceof known);
   return actionable && error instanceof Error
     ? error.message
-    : 'Porcelain could not start. Check the build, data directory, and port.';
+    : `Porcelain could not start: ${describeFailure(error)}`;
 }
 
 type CliOptions = {

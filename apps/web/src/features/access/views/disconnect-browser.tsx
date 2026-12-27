@@ -17,7 +17,7 @@ export function DisconnectBrowser({ computer }: { computer: string }) {
         <div className="min-w-0">
           <ItemTitle>Disconnect this browser</ItemTitle>
           <ItemDescription>
-            Ends its session on {computer}. Pair it again with a new link.
+            Ends its access to {computer}. Pair it again with a new link.
           </ItemDescription>
         </div>
         <PendingButton

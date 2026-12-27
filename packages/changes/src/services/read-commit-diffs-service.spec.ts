@@ -12,7 +12,6 @@ describe('ReadCommitDiffsService', () => {
     const history = new InMemoryCommitHistoryReader({
       patches: {
         [oid]: {
-          kind: 'within-limit',
           patches: [
             {
               paths: ['README.md', 'GUIDE.md'],
@@ -79,33 +78,6 @@ describe('ReadCommitDiffsService', () => {
         paths: ['untouched.md'],
         content: { kind: 'metadata-only', patch: '' },
       },
-    ]);
-  });
-
-  it('omits every diff when the commit is over the read limit', async () => {
-    const history = new InMemoryCommitHistoryReader({
-      patches: { [oid]: { kind: 'over-limit' } },
-    });
-    const read = Effect.runSync(
-      ReadCommitDiffsService.pipe(
-        Effect.provide(ReadCommitDiffsService.layer),
-        Effect.provideService(CommitHistoryReader, history),
-      ),
-    );
-    const { diffs } = await Effect.runPromise(
-      withReadLease(
-        'w',
-        read.execute({
-          worktreeId: 'w',
-          oid,
-          parent: undefined,
-          paths: [['a.md'], ['b.md']],
-        }),
-      ),
-    );
-    expect(diffs.map((diff) => diff.content)).toEqual([
-      { kind: 'omitted', reason: 'size-limit' },
-      { kind: 'omitted', reason: 'size-limit' },
     ]);
   });
 });

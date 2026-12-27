@@ -22,12 +22,24 @@ test('opening a repository with one checkout gives it a direct project row in th
     name: 'Open project',
     exact: true,
   });
-  await dialog.getByRole('button', { name: 'plain', exact: true }).click();
+  const field = dialog.getByRole('searchbox', {
+    name: 'Folder name or full path',
+    exact: true,
+  });
+  await field.fill(browsed.replace(/browsed$/, 'plain'));
+  await field.press('Enter');
   await expect(
     dialog.getByText('No subfolders.', { exact: true }),
   ).toBeVisible();
   await dialog.getByRole('button', { name: 'Up', exact: true }).click();
-  await dialog.getByRole('button', { name: 'browsed', exact: true }).click();
+  await field.fill('brow');
+  await expect(
+    dialog.getByRole('button', { name: 'browsed', exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'plain', exact: true }),
+  ).not.toBeAttached();
+  await field.press('Enter');
   await expect(
     dialog.getByText('Every worktree appears in the sidebar.', {
       exact: true,

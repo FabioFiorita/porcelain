@@ -16,6 +16,7 @@ export {
   receiptWords,
   type GitNotice,
 } from './feedback.ts';
+export { doneNotice } from './done-notice.ts';
 export {
   branchStatus,
   gitActionBlocker,
@@ -23,7 +24,7 @@ export {
   primaryGitAction,
   shownBranch,
   statusFromChanges,
-  suggestedCount,
+  primaryText,
   unlistedCommitNote,
   type GitActionStatus,
 } from './status.ts';
@@ -49,4 +50,10 @@ export {
   gitActions,
 } from './git-action-options.ts';
 
+export {
+  discardedItems,
+  discardedLabel,
+  sharedStashes,
+  type DiscardedItem,
+} from './discarded.ts';
 export { networkActionBlocker } from './network-availability.ts';

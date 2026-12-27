@@ -1,8 +1,7 @@
 import { Option } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 import type { RuntimeConnection } from '../../../shared/api/connection.ts';
-import { readGitStatus } from '../../changes/queries/changes.ts';
-import { changedFileCount } from '../../changes/rules/omitted-changes.ts';
+import { readChangeCount } from '../../changes/queries/change-count.ts';
 import {
   readProjectPullRequests,
   readProjectPullChecks,
@@ -121,18 +120,19 @@ function readEntryDetails(
 ): NavigatorEntry {
   let changes = entry.changes;
   if (entry.available && entry.worktreeId) {
-    const status = get(
-      readGitStatus({
+    const read = get(
+      readChangeCount({
         connection,
         scope: { projectId: entry.projectId, worktreeId: entry.worktreeId },
       }),
     );
-    const answer = Option.getOrUndefined(AsyncResult.value(status));
-    changes = answer
-      ? { state: 'available', count: changedFileCount(answer) }
-      : AsyncResult.isFailure(status)
-        ? { state: 'unavailable' }
-        : { state: 'loading' };
+    const count = Option.getOrUndefined(AsyncResult.value(read));
+    changes =
+      count !== undefined
+        ? { state: 'available', count }
+        : AsyncResult.isFailure(read)
+          ? { state: 'unavailable' }
+          : { state: 'loading' };
   }
   const pullRequest = entry.pullRequest;
   if (pullRequest.state !== 'available') return { ...entry, changes };
@@ -177,6 +177,22 @@ function connectionInventories(
     ),
   };
 }
+
+export const readWorktreeEntries = Atom.family(
+  (connections: readonly RuntimeConnection[]) =>
+    Atom.readable((get) =>
+      connectionInventories(get, connections).reads.flatMap(
+        ({ connection, inventory }) =>
+          inventory?.projects.flatMap((project) =>
+            navigatorInventoryEntries(
+              project,
+              connection.environmentId,
+              inventory.environment.name,
+            ),
+          ) ?? [],
+      ),
+    ).pipe(Atom.setIdleTTL(0)),
+);
 
 function savedProjects(
   connection: RuntimeConnection,

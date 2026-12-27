@@ -41,11 +41,7 @@ export class ListDirectoryService extends Context.Service<
       return {
         execute: Effect.fn('ListDirectoryService.execute')(function* (
           input: ListDirectoryInput,
-        ): Effect.fn.Return<
-          ListDirectoryResult,
-          ListDirectoryFailure,
-          WorktreeRead
-        > {
+        ) {
           const read = yield* directoryReaderCapability.list({
             worktreeId: input.worktreeId,
             path: input.path,

@@ -38,6 +38,7 @@ export type ReadPreviewAssetsOptions = {
 export type ReadFileAssetInput = {
   worktreeId: string;
   path: string;
+  objectId?: string | undefined;
 };
 
 export type ReadFileAssetResult = {

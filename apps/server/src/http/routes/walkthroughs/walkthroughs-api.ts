@@ -19,6 +19,7 @@ import type { ListWalkthroughConversationsUseCase } from '../../../use-cases/wal
 import type { AddWalkthroughMessageUseCase } from '../../../use-cases/walkthroughs/add-walkthrough-message.ts';
 import type { RetryWalkthroughAnswerUseCase } from '../../../use-cases/walkthroughs/retry-walkthrough-answer.ts';
 import type { DecideWalkthroughCallUseCase } from '../../../use-cases/walkthroughs/decide-walkthrough-call.ts';
+import type { OpenWalkthroughUseCase } from '../../../use-cases/walkthroughs/open-walkthrough.ts';
 export function walkthroughsRoutes(useCases: {
   writerSettings: Context.Service.Shape<
     typeof ReadWalkthroughWriterSettingsUseCase
@@ -30,6 +31,7 @@ export function walkthroughsRoutes(useCases: {
   start: Context.Service.Shape<typeof StartWalkthroughUseCase>;
   read: Context.Service.Shape<typeof ReadWalkthroughUseCase>;
   asset: Context.Service.Shape<typeof ReadWalkthroughAssetUseCase>;
+  open: Context.Service.Shape<typeof OpenWalkthroughUseCase>;
   conversations: Context.Service.Shape<
     typeof ListWalkthroughConversationsUseCase
   >;
@@ -56,8 +58,8 @@ export function walkthroughsRoutes(useCases: {
             .execute({ ...params, ...payload })
             .pipe(Effect.map(presentWalkthrough)),
         )
-        .handle('readWalkthrough', ({ params, query }) =>
-          useCases.read.execute({ ...params, ...query }).pipe(
+        .handle('readWalkthrough', ({ params }) =>
+          useCases.read.execute(params).pipe(
             Effect.map((value) => ({
               ...value,
               attempt:
@@ -97,6 +99,9 @@ export function walkthroughsRoutes(useCases: {
           useCases.retryAnswer
             .execute(params)
             .pipe(Effect.map(presentWalkthroughConversations)),
+        )
+        .handle('openWalkthrough', ({ params }) =>
+          useCases.open.execute(params),
         )
         .handle('decideWalkthroughCall', ({ params, payload }) =>
           Effect.gen(function* () {

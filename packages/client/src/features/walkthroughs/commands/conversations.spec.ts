@@ -95,16 +95,16 @@ it('sends each command to its route and refreshes the conversations afterwards',
     .poll(async () => (await subject.read(subject.state)).conversations.length)
     .toBe(1);
   await subject.send(subject.commands.retryAnswer, 'added');
-  await subject.send(
-    decideWalkthroughCall({ ...subject.selection, step: 1, call: 0 }),
-    { decided: true, option: 'Keep it local' },
-  );
+  await subject.send(decideWalkthroughCall({ ...subject.selection, step: 1 }), {
+    decided: true,
+    option: 'Keep it local',
+  });
   expect(calls).toEqual(
     expect.arrayContaining([
       `GET ${route}`,
       `POST ${route}/messages`,
       `POST ${route}/messages/added/retry`,
-      `PUT /api/worktrees/${scope.worktreeId}/walkthrough/run/calls/1/0/decision`,
+      `PUT /api/worktrees/${scope.worktreeId}/walkthrough/run/steps/1/decision`,
     ]),
   );
 });

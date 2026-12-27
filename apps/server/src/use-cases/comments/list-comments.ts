@@ -1,6 +1,6 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Context, Effect, Layer } from 'effect';
 import type { GitIoFailure } from '@porcelain/git/errors';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
 import {
   ListCommentedPathsService,
@@ -25,7 +25,7 @@ export class ListCommentsUseCase extends Context.Service<
     Effect.gen(function* () {
       const access = yield* WorktreeAccess;
       const capabilities = {
-        status: yield* ReadWorktreeStatusService,
+        status: yield* ChangeStatusReader,
         texts: yield* ReadTextFileService,
         paths: yield* ListCommentedPathsService,
         list: yield* ListDraftCommentsService,

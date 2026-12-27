@@ -27,7 +27,7 @@ export class ListProjectWorktreesService extends Context.Service<
       return {
         execute: Effect.fn('ListProjectWorktreesService.execute')(function* (
           input: ListProjectWorktreesInput,
-        ): Effect.fn.Return<ListProjectWorktreesResult, never> {
+        ) {
           const listing = yield* worktreeListingCapability.list(input.project);
           const previous = worktreeCatalogCapability
             .lastSeen({ projectId: listing.projectId })

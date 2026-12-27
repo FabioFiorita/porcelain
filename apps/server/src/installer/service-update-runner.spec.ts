@@ -1,8 +1,8 @@
 import { temporaryRoot } from '@porcelain/kernel/test-kit/temporary-root';
 import { NodeServices } from '@effect/platform-node';
 import { afterEach, beforeEach, describe, expect, it } from '@effect/vitest';
-import { ServiceUpdateRunningError } from '@porcelain/access/errors';
-import { Clock, Deferred, Effect, Exit, Fiber, Schema } from 'effect';
+import { lockIsHeld } from '../../spec/kit/lock.ts';
+import { Deferred, Effect, Exit, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 import {
   existsSync,
@@ -13,7 +13,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { acquireDirectoryLock } from '../runtime/directory-lock.ts';
 import type { CommandRunner } from './command-runner.ts';
 import { openServiceUpdateRunner } from './service-update-runner.ts';
 import { updateToLatest } from './update-to-latest.ts';
@@ -101,7 +100,7 @@ const runner = Effect.fn('Test.openUpdateRunner')(function* (
       processGroup: { lingerMs: 10, cleanupMs: 10, pollMs: 1 },
     },
     latestVersionTimeoutMs: 1000,
-    locks: { startupWaitMs: 0, pollMs: 1, staleTakeovers: 1 },
+    locks: { startupWaitMs: 0, pollMs: 1 },
     runner: command,
     nodeExecutable: serviceNode,
   }).pipe(Effect.provide(NodeServices.layer));
@@ -224,7 +223,11 @@ describe('the installed service update runner', () => {
           { running: false, available: true },
         ]);
         expect(
-          existsSync(join(home, '.local/share/porcelain/service/updater.lock')),
+          yield* Effect.promise(() =>
+            lockIsHeld(
+              join(home, '.local/share/porcelain/service/updater.lock'),
+            ),
+          ),
         ).toBe(false);
       }),
   );
@@ -288,7 +291,9 @@ describe('the installed service update runner', () => {
           stage: 'failed',
           reason: 'Could not install the persistent runtime: offline',
         });
-        expect(existsSync(join(root, 'updater.lock'))).toBe(false);
+        expect(
+          yield* Effect.promise(() => lockIsHeld(join(root, 'updater.lock'))),
+        ).toBe(false);
         yield* cli.start({ version: '1.1.0' });
         expect(yield* cli.awaitUpdate(1)).toMatchObject({
           stage: 'failed',
@@ -306,9 +311,9 @@ describe('the installed service update runner', () => {
         let lockedAtHandOff = false;
         const updates = yield* runner(runtimePackage(), (command, args) => {
           if (command !== 'systemd-run') return answer(command, args);
-          return Effect.sync(() => {
+          return Effect.promise(async () => {
             handOffs += 1;
-            lockedAtHandOff = existsSync(
+            lockedAtHandOff = await lockIsHeld(
               join(home, '.local/share/porcelain/service/updater.lock'),
             );
             writeFileSync(
@@ -332,7 +337,11 @@ describe('the installed service update runner', () => {
         expect(handOffs).toBe(1);
         expect(lockedAtHandOff).toBe(true);
         expect(
-          existsSync(join(home, '.local/share/porcelain/service/updater.lock')),
+          yield* Effect.promise(() =>
+            lockIsHeld(
+              join(home, '.local/share/porcelain/service/updater.lock'),
+            ),
+          ),
         ).toBe(false);
       }).pipe(TestClock.withLive),
   );
@@ -362,7 +371,11 @@ describe('the installed service update runner', () => {
         expect(readFileSync(recordPath, 'utf8')).toBe(before);
         expect(commands).toEqual(['systemctl']);
         expect(
-          existsSync(join(home, '.local/share/porcelain/service/updater.lock')),
+          yield* Effect.promise(() =>
+            lockIsHeld(
+              join(home, '.local/share/porcelain/service/updater.lock'),
+            ),
+          ),
         ).toBe(false);
       }).pipe(TestClock.withLive),
   );
@@ -390,7 +403,9 @@ describe('the installed service update runner', () => {
         expect(Exit.hasInterrupts(yield* Fiber.await(starting))).toBe(true);
         expect(commands).not.toContain('npm');
         const root = join(home, '.local/share/porcelain/service');
-        expect(existsSync(join(root, 'updater.lock'))).toBe(false);
+        expect(
+          yield* Effect.promise(() => lockIsHeld(join(root, 'updater.lock'))),
+        ).toBe(false);
         expect(existsSync(join(root, 'update-record.json'))).toBe(false);
       }).pipe(TestClock.withLive),
   );
@@ -547,43 +562,3 @@ describe('the installed service update runner', () => {
       }).pipe(TestClock.withLive),
   );
 });
-
-it.effect(
-  'does not show a running update when the lock PID belongs to a different process',
-  () =>
-    Effect.gen(function* () {
-      const updates = yield* runner();
-      const lockPath = join(
-        home,
-        '.local/share/porcelain/service/updater.lock',
-      );
-      yield* acquireDirectoryLock({
-        path: lockPath,
-        waitMs: 0,
-        pollMs: 1,
-        staleTakeovers: 1,
-        clock: yield* Clock.Clock,
-        held: () => new ServiceUpdateRunningError(),
-      }).pipe(Effect.provide(NodeServices.layer));
-      const ownerPath = join(lockPath, 'owner.json');
-      const owner = Schema.decodeUnknownSync(
-        Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
-      )(readFileSync(ownerPath, 'utf8'));
-      writeFileSync(
-        ownerPath,
-        JSON.stringify({ ...owner, startTime: 'previous process' }),
-      );
-      const state = yield* updates.read(
-        check('2026-10-10T12:00:00.000Z', '2026-10-10T11:00:00.000Z'),
-      );
-      if (process.platform === 'linux') {
-        expect(state.running).toBe(false);
-        expect(state.available).toBe(true);
-        expect(state.latest).toBe('1.1.0');
-      } else {
-        expect(state.running).toBe(true);
-        expect(state.available).toBe(false);
-        expect(state.latest).toBeUndefined();
-      }
-    }).pipe(TestClock.withLive),
-);

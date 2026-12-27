@@ -8,3 +8,8 @@ export class ConnectionError extends Schema.TaggedError<ConnectionError>()(
     sent: Schema.optional(Schema.Literal(false)),
   },
 ) {}
+
+export const unansweredError = () =>
+  new ConnectionError({
+    message: 'Porcelain did not answer in time. Try again.',
+  });

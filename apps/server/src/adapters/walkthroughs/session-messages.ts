@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { Predicate, Schema } from 'effect';
 import type { ConversationMessage } from '@porcelain/walkthroughs/models';
+import { FROM_PORCELAIN } from '@porcelain/walkthroughs/rules';
 
 const MAX_LINE_LENGTH = 8 * 1024 * 1024;
 
@@ -156,6 +157,10 @@ export type Session = {
   readonly messages: readonly ConversationMessage[];
 };
 
+const NOTHING: Session = { inWorktree: false, messages: [] };
+const startsPorcelainTurn = (text: string) =>
+  text.trimStart().startsWith(FROM_PORCELAIN);
+
 async function forEachRecord(
   file: string,
   wanted: (line: string) => boolean,
@@ -182,6 +187,7 @@ export async function readClaudeSession(
 ): Promise<Session> {
   const messages: ConversationMessage[] = [];
   let inWorktree = false;
+  let porcelain = false;
   await forEachRecord(
     file,
     (line) =>
@@ -190,12 +196,19 @@ export async function readClaudeSession(
         line.includes('"type":"assistant"') ||
         line.includes('"queued_command"')),
     (entry) => {
+      if (
+        entry.type === 'user' &&
+        startsPorcelainTurn(joinedText(entry.message?.content, '\n'))
+      ) {
+        porcelain = true;
+        return 'stop';
+      }
       if (entry.type === 'user' && entry.cwd === folder) inWorktree = true;
       messages.push(...claudeMessages(entry));
       return undefined;
     },
   );
-  return { inWorktree, messages };
+  return porcelain ? NOTHING : { inWorktree, messages };
 }
 
 export async function readCodexSession(
@@ -204,6 +217,7 @@ export async function readCodexSession(
 ): Promise<Session> {
   const messages: ConversationMessage[] = [];
   let accepted = false;
+  let porcelain = false;
   let previous: { type: string; content: string } | undefined;
   await forEachRecord(
     file,
@@ -228,6 +242,10 @@ export async function readCodexSession(
       if (codexTurnBoundaries.has(event)) previous = undefined;
       const content = codexText(entry.payload);
       if (!content) return undefined;
+      if (startsPorcelainTurn(content)) {
+        porcelain = true;
+        return 'stop';
+      }
       if (previous?.content === content && previous.type !== event) {
         previous = undefined;
         return undefined;
@@ -239,5 +257,5 @@ export async function readCodexSession(
       return undefined;
     },
   );
-  return { inWorktree: accepted, messages };
+  return porcelain ? NOTHING : { inWorktree: accepted, messages };
 }

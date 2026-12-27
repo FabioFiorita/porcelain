@@ -50,7 +50,32 @@ const quotes: MarkdownExtension = {
   },
 };
 
-const extensions = [quotes, headingCollectionExtension()];
+const INLINE_TAG =
+  /^ {0,3}<(?:a|abbr|b|br|code|del|em|i|img|ins|kbd|mark|picture|q|s|samp|small|span|strong|sub|sup|u|var)\b/i;
+const TAG_ALONE = /^ {0,3}<[^<>]*>\s*$/;
+const OTHER_BLOCK = /^\s*(?:$|#{1,6}\s|[-*+]\s|\d+[.)]\s|>|```|~~~)/;
+
+const inlineTags: MarkdownExtension = {
+  name: 'porcelain-inline-tags',
+  parseBlock({ lines, index, parseInline, consume }) {
+    const first = lines[index] ?? '';
+    if (!INLINE_TAG.test(first) || TAG_ALONE.test(first)) return undefined;
+    const after = lines
+      .slice(index + 1)
+      .findIndex((line) => OTHER_BLOCK.test(line));
+    const text = lines.slice(
+      index,
+      after === -1 ? lines.length : index + 1 + after,
+    );
+    consume(text.length);
+    return {
+      type: 'paragraph',
+      children: parseInline(text.map((line) => line.trim()).join('\n')),
+    };
+  },
+};
+
+const extensions = [quotes, inlineTags, headingCollectionExtension()];
 
 export type MarkdownOutline = readonly MarkdownHeading[];
 

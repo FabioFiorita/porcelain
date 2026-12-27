@@ -72,10 +72,10 @@ describe('networkInput', () => {
   it('refuses to fetch or pull when no upstream is configured', () => {
     const detached = { ...branch, upstream: undefined };
     expect(() => networkInput('fetch', detached, 'merge')).toThrow(
-      'Configure an upstream branch first.',
+      'This branch is not linked to a remote branch yet. A push usually links it.',
     );
     expect(() => networkInput('pull', detached, 'merge')).toThrow(
-      'Configure an upstream branch first.',
+      'This branch is not linked to a remote branch yet. A push usually links it.',
     );
   });
 
@@ -140,17 +140,29 @@ it.each([
   },
 );
 
+const pull = {
+  action: 'pull',
+  remoteName: 'origin',
+  sourceRef: 'refs/heads/main',
+  strategy: 'merge',
+} as const;
+const push = {
+  action: 'push',
+  remoteName: 'origin',
+  destinationRef: 'refs/heads/main',
+  allowCreate: false,
+} as const;
+
 it.each([
   ['interrupted', 'Pull outcome not confirmed', 'error'],
   ['conflicted', 'Pull needs conflict resolution', 'error'],
   ['rejected', 'Pull did not run', 'error'],
   ['running', 'Pull in progress', 'info'],
-  ['succeeded', 'Pull', 'success'],
 ] as const)(
   'describes a %s receipt without denying possible effects',
   (state, title, type) => {
     expect(
-      networkNotice('pull', {
+      networkNotice(pull, {
         projectId: '11111111-1111-4111-8111-111111111111',
         worktreeId: '0123456789abcdef0123456789abcdef',
         requestId: '22222222-2222-4222-8222-222222222222',
@@ -166,7 +178,7 @@ it.each([
 
 it('describes a conflicted receipt without a message in words', () => {
   expect(
-    networkNotice('pull', {
+    networkNotice(pull, {
       projectId: '11111111-1111-4111-8111-111111111111',
       worktreeId: '0123456789abcdef0123456789abcdef',
       requestId: '22222222-2222-4222-8222-222222222222',
@@ -176,4 +188,20 @@ it('describes a conflicted receipt without a message in words', () => {
       progress: [],
     }).description,
   ).toBe('Some files conflict. Resolve them, then commit.');
+});
+
+it('says a push failed when Git tried it and was refused', () => {
+  expect(
+    networkNotice(push, {
+      projectId: '11111111-1111-4111-8111-111111111111',
+      worktreeId: '0123456789abcdef0123456789abcdef',
+      requestId: '22222222-2222-4222-8222-222222222222',
+      action: 'push',
+      state: 'rejected',
+      reason: 'GIT_REJECTED',
+      acceptedAt: '2026-11-01T00:00:00.000Z',
+      progress: [],
+      message: 'remote: This branch is protected',
+    }).title,
+  ).toBe('Push failed');
 });

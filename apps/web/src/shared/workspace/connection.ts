@@ -1,7 +1,8 @@
 import { useAtomValue } from '@effect/atom-react';
-import { Atom } from 'effect/reactivity';
+import type { Atom } from 'effect/reactivity';
 import type { RemoteStatus } from '@porcelain/client/access/rules';
 import {
+  localWritable,
   remoteWritable,
   type EnvironmentConnection,
 } from '@porcelain/client/access';
@@ -13,18 +14,20 @@ export type ConnectionContext = {
   remoteStatus?: Atom.Atom<RemoteStatus> | undefined;
 };
 
-const localOnline = Atom.make(true);
-
 export function workspaceWriteAvailability({
+  connection,
   remoteStatus,
 }: ConnectionContext) {
-  return remoteStatus ? remoteWritable(remoteStatus) : localOnline;
+  return remoteStatus
+    ? remoteWritable(remoteStatus)
+    : localWritable(connection);
 }
 
 export function useWorkspaceWriteBlock(context: ConnectionContext) {
-  return useAtomValue(workspaceWriteAvailability(context))
-    ? undefined
-    : 'Computer is offline';
+  if (useAtomValue(workspaceWriteAvailability(context))) return undefined;
+  return context.remoteStatus
+    ? 'Computer is offline'
+    : 'Porcelain is not answering';
 }
 
 export function requireConnection(connection: Connection | null): Connection {

@@ -9,6 +9,7 @@ import { runInspection } from './run-inspection.ts';
 export const readStatus = Effect.fn('Git.readStatus')(function* (
   session: EffectCheckoutSession,
   limits: GitLimits,
+  paths: readonly string[] = [],
 ) {
   const config = yield* sessionConversionFilters(session, limits);
   const output = yield* runInspection(
@@ -22,9 +23,15 @@ export const readStatus = Effect.fn('Git.readStatus')(function* (
       '--untracked-files=all',
       '--ignore-submodules=dirty',
       `--find-renames=${limits.renames.similarityPercent}%`,
+      '--',
+      ...paths,
     ],
     limits,
-    { maxBytes: limits.inspection.statusBytes, config },
+    {
+      maxBytes: limits.inspection.statusBytes,
+      config,
+      leading: ['--literal-pathspecs'],
+    },
   );
   const status = yield* parseGitStatusEffect(output, limits);
   return {

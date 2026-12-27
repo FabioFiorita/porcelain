@@ -10,6 +10,7 @@ import {
   root,
   stageDesktop,
 } from '../apps/desktop/spec/kit/stage.ts';
+import { tailscaleAddress } from '../apps/server/spec/kit/own-tailscale-device.ts';
 const webRoot = resolve(root, 'apps/web');
 const vp = resolve(webRoot, 'node_modules/.bin/vp');
 const readySchema = Schema.Struct({
@@ -24,7 +25,10 @@ const manifestSchema = Schema.fromJsonString(
   Schema.Struct({ socketPath: Schema.String }),
 );
 const { values } = parseArgs({
-  options: { desktop: { type: 'boolean', default: false } },
+  options: {
+    desktop: { type: 'boolean', default: false },
+    tailscale: { type: 'boolean', default: false },
+  },
 });
 function exitOf(child: ChildProcess): Promise<number> {
   return new Promise((done) => {
@@ -129,9 +133,13 @@ async function desktop(): Promise<void> {
   }
 }
 async function browser(): Promise<void> {
+  const address = values.tailscale ? await tailscaleAddress() : undefined;
   const server = spawn(
     process.execPath,
-    [resolve(root, 'apps/server/spec/kit/sandbox.ts')],
+    [
+      resolve(root, 'apps/server/spec/kit/sandbox.ts'),
+      ...(address ? ['--allowed-hosts', JSON.stringify([address])] : []),
+    ],
     {
       cwd: root,
       detached: true,
@@ -172,7 +180,7 @@ async function browser(): Promise<void> {
       }),
     ]);
     if (stopping) return;
-    web = spawn(vp, ['dev'], {
+    web = spawn(vp, ['dev', ...(address ? ['--host', address] : [])], {
       cwd: webRoot,
       detached: true,
       env: {

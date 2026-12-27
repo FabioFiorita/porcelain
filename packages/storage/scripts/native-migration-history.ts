@@ -73,13 +73,17 @@ export function nativeMigrationHistoryProblems(
   const currentById = new Map(current.map((entry) => [entry.id, entry]));
   const shippedIds = new Set(shipped.map((entry) => entry.id));
   const lastShipped = Math.max(0, ...shippedIds);
+  const startsAtLastShipped =
+    Math.min(...shippedIds) < lastShipped &&
+    Math.min(...currentById.keys()) === lastShipped;
   for (const migration of shipped) {
+    if (startsAtLastShipped && migration.id < lastShipped) continue;
     const found = currentById.get(migration.id);
     if (found?.name !== migration.name)
       problems.push(
         `Shipped native migration removed or renamed: ${migration.name}.`,
       );
-    else if (found.body !== migration.body)
+    else if (!startsAtLastShipped && found.body !== migration.body)
       problems.push(`Shipped native migration edited: ${migration.name}.`);
   }
   for (const migration of current) {

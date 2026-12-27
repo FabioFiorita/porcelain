@@ -15,18 +15,16 @@ export class FlushDeviceActivityUseCase extends Context.Service<
       const laneKeysCapability = yield* LaneKeys;
 
       return {
-        execute: Effect.fn('FlushDeviceActivityUseCase.execute')(
-          function* (): Effect.fn.Return<void, never> {
-            return yield* lanesCapability.run(
-              laneKeysCapability.access(),
-              'write',
-              () =>
-                Effect.gen(function* () {
-                  return yield* flushDeviceActivityCapability.execute();
-                }),
-            );
-          },
-        ),
+        execute: Effect.fn('FlushDeviceActivityUseCase.execute')(function* () {
+          return yield* lanesCapability.run(
+            laneKeysCapability.access(),
+            'write',
+            () =>
+              Effect.gen(function* () {
+                return yield* flushDeviceActivityCapability.execute();
+              }),
+          );
+        }),
       };
     }),
   );

@@ -34,6 +34,7 @@ import type {
 import {
   WorktreeWatcher,
   type FileWatch,
+  type FollowedPathsCoverage,
   type IgnoreRulesRefresh,
 } from '../../ports/worktree-watcher.ts';
 
@@ -125,7 +126,11 @@ export const parcelWorktreeWatcherLayer = (options: {
         );
       const refreshSupplements = Effect.fn(
         'ParcelWorktreeWatcher.refreshSupplements',
-      )(function* (state: FileWatchState, scope: Scope.Scope) {
+      )(function* (
+        state: FileWatchState,
+        scope: Scope.Scope,
+      ): Effect.fn.Return<FollowedPathsCoverage> {
+        let coverage: FollowedPathsCoverage = 'unchanged';
         const ignored = state.explicit.filter((path) =>
           state.ignored.some(
             (root) => path === root || path.startsWith(`${root}/`),
@@ -150,7 +155,7 @@ export const parcelWorktreeWatcherLayer = (options: {
               : pathCapability.dirname(absolute),
           );
         }
-        if (state.closed) return;
+        if (state.closed) return coverage;
         for (const [directory, supplement] of state.supplements) {
           if (directories.has(directory)) continue;
           yield* Scope.close(supplement, Exit.void);
@@ -158,6 +163,7 @@ export const parcelWorktreeWatcherLayer = (options: {
         }
         for (const directory of directories) {
           if (state.supplements.has(directory)) continue;
+          coverage = 'grown';
           const supplement = yield* Scope.fork(scope);
           state.supplements.set(directory, supplement);
           const watched = yield* Effect.acquireRelease(
@@ -192,6 +198,7 @@ export const parcelWorktreeWatcherLayer = (options: {
             yield* Scope.close(supplement, Exit.void);
           }
         }
+        return coverage;
       });
       const readAdministrativeDirectory = Effect.fn(
         'ParcelWorktreeWatcher.readAdministrativeDirectory',
@@ -307,7 +314,7 @@ export const parcelWorktreeWatcherLayer = (options: {
                 Effect.uninterruptible(
                   Effect.gen(function* () {
                     state.explicit = [...paths];
-                    yield* refreshSupplements(state, scope);
+                    return yield* refreshSupplements(state, scope);
                   }),
                 ),
               refreshIgnoreRules: () =>

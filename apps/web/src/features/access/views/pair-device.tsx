@@ -94,7 +94,7 @@ export function PairDevice({
             <Select
               items={addresses.map(({ route, url }) => ({
                 value: url,
-                label: `${remoteRouteTitles[route]} · ${url}`,
+                label: remoteRouteTitles[route],
               }))}
               disabled={disabled}
               value={target.url}
@@ -112,8 +112,11 @@ export function PairDevice({
               <SelectContent>
                 {addresses.map(({ route, url }) => (
                   <SelectItem key={url} value={url}>
-                    <span className="mr-4 min-w-0 whitespace-normal [overflow-wrap:anywhere]">
-                      {`${remoteRouteTitles[route]} · ${url}`}
+                    <span className="mr-4 flex min-w-0 flex-col whitespace-normal">
+                      <span>{remoteRouteTitles[route]}</span>
+                      <span className="font-mono text-xs wrap-anywhere text-muted-foreground">
+                        {url}
+                      </span>
                     </span>
                   </SelectItem>
                 ))}

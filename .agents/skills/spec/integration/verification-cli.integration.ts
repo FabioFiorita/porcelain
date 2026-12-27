@@ -161,7 +161,7 @@ test('the web CLI prints the second computer’s pairing link and keeps it and t
         ),
       ),
     ).output,
-  ).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/pair#c=\[redacted\]&e=[^&\s]+\n$/);
+  ).toBe('[redacted]\n');
   expect(
     [...secrets, code].filter((secret) => evidence.text.includes(secret)),
     'no credential or code in the evidence',

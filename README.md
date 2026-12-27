@@ -2,13 +2,13 @@
 
 Your agent built it. A fresh one explains it.
 
-Porcelain hands a change to an agent that has never seen it. That agent reads the work and writes a **Walkthrough**: a guide to what changed and why, one step at a time, and the few calls only you can make. Ask it anything. The agent that built the feature keeps working.
+Porcelain hands a change to an agent that has never seen it. That agent reads the work and writes a **Walkthrough**: a guide to what changed and why, one step at a time, with the decisions it leaves to you. Ask it anything. The agent that built the feature keeps working.
 
 [Website](https://porcelain.fabiofiorita.com) · [Mac app](https://github.com/FabioFiorita/porcelain/releases) · [App Store](https://apps.apple.com/app/id6796720233) · [Google Play](https://play.google.com/store/apps/details?id=com.fabiofiorita.porcelain) · [npm](https://www.npmjs.com/package/@fabiofiorita/porcelain)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/marketing/src/assets/walkthrough-overview-dark.webp">
-  <img alt="The first screen of a Porcelain walkthrough: a short summary, what to know first and the change as connected cards, with the changed files grouped by step" src="apps/marketing/src/assets/walkthrough-overview-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/walkthrough-dark.webp">
+  <img alt="The first step of a Porcelain walkthrough: the list of steps on the left, and beside it two sentences, the changed code with a note under one line, and a decision with two options" src=".github/images/walkthrough-light.webp">
 </picture>
 
 ## Why
@@ -21,11 +21,12 @@ Porcelain does not run your coding agent. It sits beside the one you already use
 
 ## What it does
 
-- **One step at a time.** The whole change on one screen, then short steps that open with something to look at: a situation played before and after, a diagram, or screenshots. The detail and the code are one press away.
-- **Who chose what.** The agent reads the pull request, the diff and the repository first. Then it reads your conversations with the builder, and credits a choice to you only when your own words say so.
-- **Proof where it belongs.** Screenshots from the pull request sit on the step they prove. The agent never edits code and never makes evidence up: no proof, nothing shown.
-- **Ask, then publish.** Ask about a call or a step and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent when there is no pull request.
-- **Code by step.** The Changes panel groups committed and uncommitted work by step. Its checkboxes keep track of the files you reviewed.
+- **One step at a time.** Each step is a sentence or two above the real code, with notes under the lines they explain and a warning where it is worth slowing down.
+- **Reading is reviewing.** The button that ends a step marks its files as reviewed. A changed file that no step covers is listed at the end.
+- **Your decisions, in place.** When only you can settle something, the step asks, beside the code it is about. The agent has read your conversations with the builder too, so it can tell you where the work departs from what you asked for.
+- **Pictures where they belong.** Screenshots from the pull request sit on the step they show. The agent never edits code and never makes evidence up: no proof, nothing shown.
+- **Ask, then publish.** Ask about a step or a line and the walkthrough agent answers. Add the answer to the review as a draft comment, next to the ones you leave on lines and files. Nothing is posted until you publish: one review on the pull request, or Markdown to copy for your coding agent when there is no pull request.
+- **The plain diff, too.** The Changes panel lists every committed and uncommitted file with its diff, and shows which ones you reviewed.
 - **Made for big repositories.** Pin the files you read, hide the ones you never open, and browse History as a commit graph with a timeline for each file, with commit, pull and push in the same place.
 - **Every machine, one place.** Run a server where each repository lives and reach all of them from one Porcelain, locally, over your network or remotely.
 
@@ -65,7 +66,7 @@ A walkthrough is only as rich as what its agent can read: your conversations wit
 
 ## Privacy
 
-Porcelain has no account, no analytics and no server of its own. Your code stays on your machine, with one exception you choose: the walkthrough agent, and commit message generation if you use it, run through your own Claude Code or Codex sign-in, so what they read goes to Anthropic or OpenAI under your account, as in any session you run yourself. That includes what you typed in the coding sessions in that worktree, even about other work, some of the agent's replies, and the parts of recent Claude Code sessions elsewhere that are about the pull request. Porcelain reads your pull requests through the GitHub CLI, signed in as you, and downloads the screenshots in a pull request's description from GitHub's image hosts. It posts a comment only when you click. The [privacy page](https://porcelain.fabiofiorita.com/privacy) has the details, and the source is right here.
+Porcelain has no account, no analytics and no server of its own. Your code stays on your machine, with one exception you choose: the walkthrough agent, and commit message generation if you use it, run through your own Claude Code or Codex sign-in, so what they read goes to Anthropic or OpenAI under your account, as in any session you run yourself. That includes what you typed in the coding sessions in that worktree, even about other work, some of the agent's replies, and the parts of recent Claude Code sessions elsewhere that are about the pull request. Porcelain reads your pull requests through the GitHub CLI, signed in as you, and downloads the screenshots in a pull request's description from GitHub's image hosts. It posts a comment only when you click. If you turn on notifications on your phone or tablet, your computer tells Expo, and Apple or Google, that a Walkthrough is ready, without naming the project, branch or files. The [privacy page](https://porcelain.fabiofiorita.com/privacy) has the details, and the source is right here.
 
 ## Contributing
 

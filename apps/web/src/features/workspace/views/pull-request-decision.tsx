@@ -15,8 +15,8 @@ import { Button } from '@/components/ui/button';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import { cn } from '@/shared/lib/utils';
+import { PendingLine, PendingShape } from '@/shared/views/pending-shapes';
 import { StateIcon, sectionHeading } from './pull-request-checks';
-import { Dot } from './pull-request-parts';
 
 const blockerStates = {
   failed: 'failed',
@@ -57,6 +57,7 @@ export function PullRequestDecision({
   context,
   projectId,
   blockers,
+  reading,
   walkthrough,
   changedSinceReview,
   review,
@@ -71,6 +72,7 @@ export function PullRequestDecision({
   context: ConnectionContext;
   projectId: string;
   blockers: readonly MergeBlocker[];
+  reading: boolean;
   walkthrough: WalkthroughStanding | undefined;
   review: PullRequestMergeReview | undefined;
   changedSinceReview: readonly string[];
@@ -92,13 +94,8 @@ export function PullRequestDecision({
     <section aria-labelledby="pull-decision-heading" className="mt-7 min-w-0">
       <div className={sectionHeading}>
         <h2 id="pull-decision-heading">Merge</h2>
-        <span className="ml-auto flex min-w-0 items-center gap-1.5 font-normal">
-          {open && (
-            <>
-              <span>{mergeable.label}</span>
-              <Dot />
-            </>
-          )}
+        <span className="ml-auto flex min-w-0 items-center gap-3 font-normal">
+          {open && <span>{mergeable.label}</span>}
           <span className="font-mono text-caption text-foreground">
             {shortOid(live.headSha)}
           </span>
@@ -153,6 +150,13 @@ export function PullRequestDecision({
               )}
             </li>
           ))}
+          {reading && (
+            <li>
+              <PendingShape label="Reading what blocks the merge">
+                <PendingLine width={210} />
+              </PendingShape>
+            </li>
+          )}
           {blockers.length === 0 && status && (
             <li className="flex h-7 min-w-0 items-center gap-2 text-ui">
               <StateIcon state="passed" />

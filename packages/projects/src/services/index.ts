@@ -11,7 +11,6 @@ export { ListExpiredWorktreesService } from './list-expired-worktrees-service.ts
 export { ListFilePreferencesService } from './list-file-preferences-service.ts';
 export { ListKnownWorktreesService } from './list-known-worktrees-service.ts';
 export { ListProjectWorktreesService } from './list-project-worktrees-service.ts';
-export { ListRegisteredProjectsService } from './list-registered-projects-service.ts';
 export { ReadRepositoryOriginService } from './read-repository-origin-service.ts';
 export { RecordWorktreeCatalogService } from './record-worktree-catalog-service.ts';
 export { RecordWorktreePresenceService } from './record-worktree-presence-service.ts';

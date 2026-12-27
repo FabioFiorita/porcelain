@@ -307,6 +307,54 @@ describe('portable file draft', () => {
     }
   });
 
+  it('confirms a save whose answer was lost before saving what was typed since', async () => {
+    const sent: string[] = [];
+    const { draft } = fixture('original', 'version-1', (text, fingerprint) => {
+      sent.push(`${text} over ${fingerprint}`);
+      return sent.length === 1
+        ? Effect.fail(new ConnectionError({ message: 'Connection lost' }))
+        : Effect.succeed(`version-${sent.length}`);
+    });
+    try {
+      await Effect.runPromise(draft.change('first edit'));
+      expect(await Effect.runPromise(draft.save())).toBe(false);
+      await Effect.runPromise(draft.change('second edit'));
+      expect(await Effect.runPromise(draft.save())).toBe(true);
+      expect(sent).toEqual([
+        'first edit over version-1',
+        'first edit over version-1',
+        'second edit over version-2',
+      ]);
+    } finally {
+      await Effect.runPromise(draft.dispose());
+    }
+  });
+
+  it('saves over the version seen on disk and is refused again when that one is gone too', async () => {
+    let disk = 'version-2';
+    const { draft } = fixture('original', 'version-1', (_text, fingerprint) =>
+      fingerprint === disk
+        ? Effect.succeed('version-4')
+        : Effect.fail(new ContentChangedError()),
+    );
+    try {
+      await Effect.runPromise(draft.change('mine'));
+      expect(await Effect.runPromise(draft.save())).toBe(false);
+      disk = 'version-3';
+      expect(await Effect.runPromise(draft.saveOver('version-2'))).toBe(false);
+      expect(draft.blocked).toBe(true);
+      expect(await Effect.runPromise(draft.saveOver('version-3'))).toBe(true);
+      expect(draft.state.value).toMatchObject({
+        text: 'mine',
+        savedText: 'mine',
+        fingerprint: 'version-4',
+        error: null,
+      });
+    } finally {
+      await Effect.runPromise(draft.dispose());
+    }
+  });
+
   it('retains a conflicting draft and refuses another write until explicit reset', async () => {
     const conflict = new ContentChangedError();
     let writes = 0;

@@ -7,6 +7,7 @@ import type {
 import type { ProjectNotFoundError } from '@porcelain/projects/errors';
 import { ReadGitHubCheckLogService } from '@porcelain/reviews/services';
 import { ReadProjectGitHubTargetUseCasePort } from '../../ports/read-project-github-target-use-case-port.ts';
+import { readFromGitHub } from '../../runtime/read-from-github.ts';
 
 export class ReadProjectCheckLogUseCase extends Context.Service<
   ReadProjectCheckLogUseCase,
@@ -22,27 +23,15 @@ export class ReadProjectCheckLogUseCase extends Context.Service<
       const targets = yield* ReadProjectGitHubTargetUseCasePort;
       const logs = yield* ReadGitHubCheckLogService;
       return {
-        execute: Effect.fn('ReadProjectCheckLogUseCase.execute')(
-          function* (input) {
-            const target = yield* targets.execute(input);
-            if (target.kind !== 'available') return target;
-            return yield* logs
-              .execute({
-                ...target.repository,
-                account: target.account,
-                jobId: input.jobId,
-                from: input.from,
-                to: input.to,
-              })
-              .pipe(
-                Effect.catch((error) =>
-                  Effect.succeed({
-                    kind: 'unavailable' as const,
-                    reason: error.reason,
-                  }),
-                ),
-              );
-          },
+        execute: Effect.fn('ReadProjectCheckLogUseCase.execute')((input) =>
+          readFromGitHub(targets, input, (pull) =>
+            logs.execute({
+              ...pull,
+              jobId: input.jobId,
+              from: input.from,
+              to: input.to,
+            }),
+          ),
         ),
       };
     }),

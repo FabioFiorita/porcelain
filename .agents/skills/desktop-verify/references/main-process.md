@@ -7,7 +7,9 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const evidenceDirectory = await mkdtemp(join(tmpdir(), 'porcelain-desktop-evidence-'));
+const evidenceDirectory = await mkdtemp(
+  join(tmpdir(), 'porcelain-desktop-evidence-'),
+);
 const opened = await startDesktop({
   id: '1234abcd',
   evidenceDirectory,

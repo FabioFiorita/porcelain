@@ -1,5 +1,4 @@
-import { importedFrom, calledImport, styleObjects } from './web-rules.mjs';
-import { variableOf } from './scope.mjs';
+import { importedFrom } from './web-rules.mjs';
 
 const controls = new Set([
   'Button',
@@ -34,61 +33,6 @@ const tabOwners = [
 ];
 
 export const mobileRules = {
-  'mobile-tabs-are-the-anchor': {
-    create(context) {
-      const path = context.filename.replaceAll('\\', '/');
-      if (!path.includes('/apps/mobile/src/app/')) return {};
-      const message =
-        'Leave a route file for the tabs with router.dismissTo(tabHref(...)), because the root stack always keeps the tabs as its anchor: a Redirect or router.replace into /(tabs) stacks a second copy of them, and the iOS edge back swipe then pops to the hidden copy on another tab.';
-      const router = importedFrom(
-        context.sourceCode.ast,
-        (source) => source === 'expo-router',
-      );
-      const intoTabs = (node) =>
-        (node?.type === 'Literal' &&
-          typeof node.value === 'string' &&
-          node.value.startsWith('/(tabs)')) ||
-        (node?.type === 'TemplateLiteral' &&
-          node.quasis[0]?.value.cooked.startsWith('/(tabs)')) ||
-        (node?.type === 'CallExpression' &&
-          node.callee.type === 'Identifier' &&
-          node.callee.name === 'tabHref') ||
-        (node?.type === 'ObjectExpression' &&
-          node.properties.some(
-            (property) =>
-              property.type === 'Property' &&
-              (property.key.name ?? property.key.value) === 'pathname' &&
-              intoTabs(property.value),
-          )) ||
-        (node?.type === 'JSXExpressionContainer' && intoTabs(node.expression));
-      return {
-        JSXOpeningElement(node) {
-          if (
-            node.name.type !== 'JSXIdentifier' ||
-            router.locals.get(node.name.name) !== 'Redirect'
-          )
-            return;
-          const href = node.attributes.find(
-            (attribute) =>
-              attribute.type === 'JSXAttribute' &&
-              attribute.name.name === 'href',
-          );
-          if (intoTabs(href?.value)) context.report({ node, message });
-        },
-        CallExpression(node) {
-          if (
-            node.callee.type === 'MemberExpression' &&
-            node.callee.object.type === 'Identifier' &&
-            node.callee.object.name === 'router' &&
-            node.callee.property.type === 'Identifier' &&
-            node.callee.property.name === 'replace' &&
-            intoTabs(node.arguments[0])
-          )
-            context.report({ node, message });
-        },
-      };
-    },
-  },
   'mobile-tabs-are-peers': {
     create(context) {
       const path = context.filename.replaceAll('\\', '/');
@@ -114,87 +58,6 @@ export const mobileRules = {
           if (
             node.callee.type === 'Identifier' &&
             node.callee.name === 'tabHref'
-          )
-            context.report({ node, message });
-        },
-      };
-    },
-  },
-  'mobile-system-chrome': {
-    create(context) {
-      const path = context.filename.replaceAll('\\', '/');
-      if (!path.includes('/apps/mobile/src/')) return {};
-      const message =
-        'Let the system size and draw native chrome: a fixed frame, font size or Host size, or a hidden shared background, copies the system look by hand, because a hand-made copy breaks on the next OS design.';
-      const keyOf = (property) => property.key?.name ?? property.key?.value;
-      const sized = (node, keys) =>
-        styleObjects(context, node).some((object) =>
-          object.properties.some(
-            (property) =>
-              property.type === 'Property' &&
-              keys.has(keyOf(property)) &&
-              !(
-                property.value.type === 'Literal' &&
-                ['string', 'undefined'].includes(typeof property.value.value)
-              ) &&
-              !(
-                property.value.type === 'Identifier' &&
-                property.value.name === 'Infinity' &&
-                !variableOf(context, property.value)?.defs.length
-              ),
-          ),
-        );
-      const imports = importedFrom(
-        context.sourceCode.ast,
-        (source) => source === '@expo/ui/swift-ui/modifiers',
-      );
-      const native = importedFrom(context.sourceCode.ast, (source) =>
-        ['@expo/ui', '@expo/ui/swift-ui', '@expo/ui/jetpack-compose'].includes(
-          source,
-        ),
-      );
-      const lengths = new Set([
-        'width',
-        'height',
-        'minWidth',
-        'minHeight',
-        'maxWidth',
-        'maxHeight',
-        'idealWidth',
-        'idealHeight',
-      ]);
-      return {
-        CallExpression(node) {
-          const [argument] = node.arguments;
-          if (
-            (calledImport(node.callee, imports, context) === 'frame' &&
-              sized(argument, lengths)) ||
-            (calledImport(node.callee, imports, context) === 'font' &&
-              sized(argument, new Set(['size'])))
-          )
-            context.report({ node, message });
-        },
-        JSXAttribute(node) {
-          const name = node.name.name;
-          const element = node.parent;
-          if (
-            name === 'hidesSharedBackground' &&
-            !(
-              node.value?.type === 'JSXExpressionContainer' &&
-              node.value.expression.type === 'Literal' &&
-              node.value.expression.value === false
-            )
-          )
-            context.report({ node, message });
-          if (
-            name === 'style' &&
-            ((element?.name?.type === 'JSXIdentifier' &&
-              native.locals.get(element.name.name) === 'Host') ||
-              (element?.name?.type === 'JSXMemberExpression' &&
-                native.namespaces.has(element.name.object.name) &&
-                element.name.property.name === 'Host')) &&
-            node.value?.type === 'JSXExpressionContainer' &&
-            sized(node.value.expression, lengths)
           )
             context.report({ node, message });
         },

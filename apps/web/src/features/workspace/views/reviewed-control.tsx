@@ -1,9 +1,4 @@
 import { useWorkspaceWriteBlock } from '@/shared/workspace/connection';
-import { createPortal } from 'react-dom';
-import { useHotkey } from '@tanstack/react-hotkeys';
-import { BarAction } from '@/shared/workspace/bar-action';
-import { SHORTCUTS } from '@/shared/workspace/shortcuts';
-import type { DocumentInteraction } from '../rules/documents';
 import { useReviewedMarks } from '../queries/reviewed';
 import {
   mergeBranchChanges,
@@ -11,36 +6,30 @@ import {
   type BranchFile,
   type ChangeList,
 } from '@porcelain/client/changes/rules';
-import { useId, type ReactNode } from 'react';
-import { SidebarActionMenu } from './sidebar-action-menu';
+import { useId, useState } from 'react';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip';
-import { reviewedCommandFailure } from '@porcelain/client/changes';
-import { Cause } from 'effect';
+import type { ReviewedOutcome } from '@porcelain/client/changes';
 import { notify } from '@/shared/views/notify';
-import { AsyncResult } from 'effect/reactivity';
 import {
   CheckIcon,
   CircleAlertIcon,
   EyeOffIcon,
-  LoaderCircleIcon,
   RotateCcwIcon,
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import {
-  useMarkAllReviewed,
+  useReviewFiles,
+  useToggleReviewed,
   useToggleStepReviewed,
-  useMarkReviewed,
-  useUnmarkReviewed,
 } from '../commands/reviewed';
 import {
-  reviewErrorMessage,
   type ReviewChangeItem,
   type ReviewScope,
   type ReviewStatus,
@@ -103,11 +92,13 @@ export function ReviewedControl({
   compact?: boolean;
   range?: ReviewRange;
 }) {
-  const writeBlock = useWorkspaceWriteBlock(context);
-  const mark = useMarkReviewed(scope, context, range);
-  const unmark = useUnmarkReviewed(scope, context, range);
-  const pending = mark.result.waiting || unmark.result.waiting;
-  const error = reviewedCommandFailure(mark.result, unmark.result);
+  const [error, setError] = useState<string>();
+  const { writeBlock, toggle } = useToggleReviewed(
+    scope,
+    context,
+    (notice) => setError(notice.description),
+    range,
+  );
 
   if (fingerprint === null || fingerprint === undefined)
     return (
@@ -132,20 +123,16 @@ export function ReviewedControl({
               size={compact ? 'icon-xs' : 'xs'}
               variant={reviewed ? 'ghost' : 'outline'}
               aria-pressed={reviewed}
-              disabled={pending || Boolean(writeBlock) || !current}
+              disabled={Boolean(writeBlock) || !current}
               focusableWhenDisabled
               aria-description={writeBlock}
               aria-label={label}
               onClick={() => {
-                if (reviewed) unmark.start(path);
-                else mark.start({ path, fingerprint });
+                setError(undefined);
+                toggle({ path, fingerprint, reviewed });
               }}
             >
-              <ReviewedIcon
-                pending={pending}
-                status={status}
-                compact={compact}
-              />
+              <ReviewedIcon status={status} compact={compact} />
               {!compact && reviewedText(status)}
             </Button>
           }
@@ -158,7 +145,7 @@ export function ReviewedControl({
         <TruncatedText
           className="max-w-52 text-2xs text-destructive"
           render={<span role="alert" />}
-          text={reviewErrorMessage(error)}
+          text={error}
         />
       )}
     </span>
@@ -171,23 +158,17 @@ export function ReviewedCheckbox({
   path,
   fingerprint,
   status,
-  latest,
-  onStart,
 }: {
   scope: ReviewScope;
   context: ConnectionContext;
   path: string;
   fingerprint: string | null | undefined;
   status: ReviewStatus;
-  latest: boolean;
-  onStart: () => void;
 }) {
-  const writeBlock = useWorkspaceWriteBlock(context);
-  const mark = useMarkReviewed(scope, context, WORKTREE_RANGE);
-  const unmark = useUnmarkReviewed(scope, context, WORKTREE_RANGE);
-  const busy = mark.result.waiting || unmark.result.waiting;
-  const failure = reviewedCommandFailure(mark.result, unmark.result);
-  const error = latest ? failure : undefined;
+  const [error, setError] = useState<string>();
+  const { writeBlock, toggle } = useToggleReviewed(scope, context, (notice) =>
+    setError(notice.description),
+  );
   const hintId = useId();
   const reviewed = status === 'reviewed';
   const reviewable = fingerprint !== null && fingerprint !== undefined;
@@ -205,40 +186,33 @@ export function ReviewedCheckbox({
               aria-label={`${path} reviewed`}
               aria-describedby={hintId}
               aria-invalid={error !== undefined}
-              disabled={busy || !reviewable || Boolean(writeBlock)}
-              aria-busy={busy}
+              disabled={!reviewable || Boolean(writeBlock)}
               onCheckedChange={() => {
-                if (
-                  writeBlock ||
-                  busy ||
-                  fingerprint === null ||
-                  fingerprint === undefined
-                )
-                  return;
-                onStart();
-                if (reviewed) unmark.start(path);
-                else mark.start({ path, fingerprint });
+                setError(undefined);
+                toggle({ path, fingerprint, reviewed });
               }}
             />
           }
         />
         <TooltipContent role="tooltip" className="break-all">
-          {error === undefined ? hint : reviewErrorMessage(error)}
+          {error ?? hint}
         </TooltipContent>
       </Tooltip>
       <span id={hintId} hidden>
         {hint}
       </span>
       {error !== undefined && (
-        <span role="alert" className="sr-only">
-          {reviewErrorMessage(error)}
-        </span>
+        <TruncatedText
+          className="max-w-52 shrink-0 text-2xs text-destructive"
+          render={<span role="alert" />}
+          text={error}
+        />
       )}
     </>
   );
 }
 
-type StepReviewScope = {
+export type StepReviewScope = {
   scope: ReviewScope;
   context: ConnectionContext;
   branchFiles: readonly BranchFile[];
@@ -276,83 +250,38 @@ function useStepReview({
     (notice) => notify(notice),
   );
 
-  const entries = [...branch, ...worktree];
   return {
     reviewed,
     disabled,
     toggle,
     writeBlock,
-    count: entries.length,
-    done: entries.filter((item) => item.reviewStatus === 'reviewed').length,
+    count: branch.length + worktree.length,
   };
 }
 
-export function StepReviewMenu({
-  label,
-  children,
+export function FileReviewed({
+  path,
   ...props
-}: StepReviewScope & { label: string; children: ReactNode }) {
-  const { reviewed, disabled, toggle, writeBlock, count, done } =
+}: StepReviewScope & { path: string }) {
+  const { reviewed, disabled, toggle, writeBlock, count } =
     useStepReview(props);
+  if (count === 0) return null;
   return (
-    <SidebarActionMenu
-      label={label}
-      actions={[
-        {
-          id: 'review',
-          label: reviewed ? 'Mark step unreviewed' : 'Mark step reviewed',
-          disabled,
-        },
-      ]}
-      writeBlock={writeBlock}
-      onAction={toggle}
+    <label
+      title={writeBlock}
+      className="flex min-h-7 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-caption text-muted-foreground has-disabled:cursor-default"
     >
-      {(menu) => (
-        <div className="flex min-w-0 items-center">
-          {children}
-          <span
-            aria-label={`${done} of ${count} reviewed`}
-            className="ml-auto text-2xs tabular-nums text-muted-foreground"
-          >
-            {done}/{count}
-          </span>
-          {menu}
-        </div>
-      )}
-    </SidebarActionMenu>
-  );
-}
-
-export function StepReviewed({
-  interaction,
-  ...props
-}: StepReviewScope & { interaction: DocumentInteraction }) {
-  const { reviewed, disabled, toggle, writeBlock } = useStepReview(props);
-  if (!interaction.toolbarTarget) return null;
-  return createPortal(
-    <>
-      {interaction.active && <StepReviewShortcut toggle={toggle} />}
-      <BarAction
-        label="Reviewed"
-        description={
-          writeBlock ??
-          (reviewed ? 'Mark this step unreviewed' : 'Mark this step reviewed')
-        }
-        variant="outline"
-        icon={CheckIcon}
-        shortcut={SHORTCUTS.toggleReviewed}
-        pressed={reviewed}
+      <Checkbox
+        checked={reviewed}
+        aria-label={`${path} reviewed`}
         disabled={disabled}
-        onClick={toggle}
+        onCheckedChange={toggle}
       />
-    </>,
-    interaction.toolbarTarget,
+      <span aria-hidden className="hidden @lg:inline">
+        Reviewed
+      </span>
+    </label>
   );
-}
-
-function StepReviewShortcut({ toggle }: { toggle: () => void }) {
-  useHotkey(SHORTCUTS.toggleReviewed, toggle, { ignoreInputs: true });
-  return null;
 }
 
 export function MarkAllReviewed({
@@ -368,16 +297,20 @@ export function MarkAllReviewed({
   compact?: boolean;
   range?: ReviewRange;
 }) {
-  const bulk = useMarkAllReviewed(scope, context, range);
+  const review = useReviewFiles(scope, context, range);
+  const [outcome, settled] = useState<ReviewedOutcome>();
   const plan = markAllPlan(entries);
-  const pending = bulk.result.waiting;
   const writeBlock = useWorkspaceWriteBlock(context);
-  const disabled = plan.blocked || pending || Boolean(writeBlock);
+  const disabled = plan.blocked || Boolean(writeBlock);
   const submit = () => {
     if (disabled) return;
-    if (plan.unmarking)
-      bulk.start({ kind: 'unmark', paths: plan.reviewedPaths });
-    else bulk.start({ kind: 'mark', entries: plan.entries });
+    settled(undefined);
+    review({
+      ...(plan.unmarking
+        ? { kind: 'unmark', paths: plan.reviewedPaths }
+        : { kind: 'mark', entries: plan.entries }),
+      settled,
+    });
   };
 
   return (
@@ -388,15 +321,23 @@ export function MarkAllReviewed({
             <Button
               type="button"
               size={compact ? 'icon-xs' : 'sm'}
-              variant="outline"
+              variant={compact && plan.unmarking ? 'ghost' : 'outline'}
               disabled={disabled}
               focusableWhenDisabled
               aria-label={plan.label}
               aria-description={writeBlock}
               onClick={submit}
             >
-              <MarkAllIcon pending={pending} unmarking={plan.unmarking} />
-              {!compact && markAllText(pending, plan.unmarking, plan.text)}
+              {plan.unmarking && !compact ? (
+                <RotateCcwIcon />
+              ) : (
+                <CheckIcon
+                  className={cn(
+                    compact && (plan.unmarking ? 'text-add-fg' : 'invisible'),
+                  )}
+                />
+              )}
+              {!compact && plan.text}
             </Button>
           }
         />
@@ -404,13 +345,15 @@ export function MarkAllReviewed({
           {writeBlock ?? plan.label}
         </TooltipContent>
       </Tooltip>
-      {bulk.report && <BulkReport report={bulk.report} />}
-      {AsyncResult.isFailure(bulk.result) && (
+      {outcome?.report && (!compact || outcome.report.failed.length > 0) && (
+        <BulkReport report={outcome.report} />
+      )}
+      {outcome?.refusal && !outcome.report && (
         <span
           role="alert"
           className="max-w-64 text-right text-2xs text-destructive"
         >
-          {reviewErrorMessage(Cause.squash(bulk.result.cause))}
+          {outcome.refusal.description}
         </span>
       )}
     </span>
@@ -418,15 +361,12 @@ export function MarkAllReviewed({
 }
 
 function ReviewedIcon({
-  pending,
   status,
   compact,
 }: {
-  pending: boolean;
   status: ReviewStatus;
   compact: boolean;
 }) {
-  if (pending) return <LoaderCircleIcon className="animate-spin" />;
   if (status === 'reviewed') return <CheckIcon />;
   if (status === 'stale') return <RotateCcwIcon />;
   return <CheckIcon className={cn(compact && 'invisible')} />;
@@ -436,23 +376,6 @@ function reviewedText(status: ReviewStatus) {
   if (status === 'reviewed') return 'Reviewed';
   if (status === 'stale') return 'Review again';
   return 'Mark reviewed';
-}
-
-function MarkAllIcon({
-  pending,
-  unmarking,
-}: {
-  pending: boolean;
-  unmarking: boolean;
-}) {
-  if (pending) return <LoaderCircleIcon className="animate-spin" />;
-  if (unmarking) return <RotateCcwIcon />;
-  return <CheckIcon />;
-}
-
-function markAllText(pending: boolean, unmarking: boolean, text: string) {
-  if (!pending) return text;
-  return unmarking ? 'Unmarking…' : 'Marking…';
 }
 
 function BulkReport({ report }: { report: BulkReviewReport }) {

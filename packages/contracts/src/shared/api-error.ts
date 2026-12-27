@@ -17,6 +17,8 @@ export const apiErrorSchema = Schema.Struct({
   code: Schema.optional(apiErrorCodeSchema),
 });
 
+export const AUTHENTICATION_REQUIRED = 'Authentication required';
+
 export type ApiErrorCode = typeof apiErrorCodeSchema.Type;
 export type ApiError = typeof apiErrorSchema.Type;
 

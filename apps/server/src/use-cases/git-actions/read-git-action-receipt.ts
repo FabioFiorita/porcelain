@@ -35,23 +35,13 @@ export class ReadGitActionReceiptUseCase extends Context.Service<
       return {
         execute: Effect.fn('ReadGitActionReceiptUseCase.execute')(function* (
           input: ReadGitActionReceiptParams,
-        ): Effect.fn.Return<
-          ReadGitActionReceiptResponse,
-          | Effect.Error<ReturnType<CheckWorktreeUseCasePort['execute']>>
-          | Effect.Error<
-              ReturnType<
-                Context.Service.Shape<
-                  typeof ReadGitActionReceiptService
-                >['execute']
-              >
-            >
-        > {
+        ) {
           const worktree = yield* checkWorktreeCapability.execute({
             worktreeId: input.worktreeId,
             requireAvailableProject: false,
           });
           return yield* lanesCapability.run(
-            laneKeysCapability.receipts(worktree),
+            laneKeysCapability.repository(worktree),
             'read',
             () =>
               readGitActionReceiptCapability.execute({

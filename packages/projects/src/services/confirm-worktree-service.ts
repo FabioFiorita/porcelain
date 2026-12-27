@@ -20,7 +20,7 @@ export class ConfirmWorktreeService extends Context.Service<
       return {
         execute: Effect.fn('ConfirmWorktreeService.execute')(function* (
           input: ConfirmWorktreeInput,
-        ): Effect.fn.Return<void, WorktreeChangedError> {
+        ) {
           const current = catalogCapability.find({
             worktreeId: input.worktree.id,
           });

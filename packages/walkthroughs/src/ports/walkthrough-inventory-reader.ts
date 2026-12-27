@@ -1,4 +1,5 @@
 import { Context, type Effect } from 'effect';
+import type { WalkthroughStanding } from '../models/standing.ts';
 import type {
   WalkthroughSettings,
   WalkthroughWriterChoice,
@@ -10,7 +11,10 @@ export interface WalkthroughInventoryReader {
   }) => Effect.Effect<{
     settings: WalkthroughSettings;
     titles: readonly { branch: string; title: string }[];
-    walkthroughTitles: ReadonlyMap<string, string>;
+    walkthroughs: ReadonlyMap<
+      string,
+      { title: string | undefined; standing: WalkthroughStanding }
+    >;
   }>;
   readonly readDefaultWriter: () => Effect.Effect<
     WalkthroughWriterChoice | undefined

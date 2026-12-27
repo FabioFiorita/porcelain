@@ -26,9 +26,10 @@ import {
 } from '@porcelain/walkthroughs/services';
 import { cliWalkthroughWriterLayer } from '@porcelain/agents/walkthrough-writing';
 import { AnnounceWalkthroughUseCasePort } from '../ports/announce-walkthrough-use-case-port.ts';
+import { NotifyWalkthroughReadyUseCasePort } from '../ports/notify-walkthrough-ready-use-case-port.ts';
 import { WalkthroughWorkflow } from './walkthrough-workflow.ts';
 const processGroup = { lingerMs: 20, cleanupMs: 1000, pollMs: 5 };
-it('accepts one durable active run per head, serializes writers, drains foreign processes and defines restart recovery without losing evidence', async ({
+it('accepts one durable active run per head, queues a fourth writer, drains foreign processes and defines restart recovery without losing evidence', async ({
   onTestFinished,
 }) => {
   const folder = await mkdtemp(join(temporaryRoot, 'walkthrough-durable-'));
@@ -91,7 +92,6 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
       }),
   });
   const database = storageLayer(join(folder, 'data'), {
-    worktreeIdLength: 32,
     busyTimeoutMs: 5000,
   }).pipe(Layer.provide(NodeServices.layer));
   const services = Layer.mergeAll(
@@ -154,6 +154,11 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
     Layer.provideMerge(services),
     Layer.provide(events),
     Layer.provide(
+      Layer.succeed(NotifyWalkthroughReadyUseCasePort, {
+        execute: () => Effect.die('No Walkthrough became ready.'),
+      }),
+    ),
+    Layer.provide(
       Layer.mergeAll(
         LaneKeys.layer,
         Lanes.layer.pipe(
@@ -197,8 +202,8 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
   await runtime.runPromise(
     Effect.gen(function* () {
       const workflow = yield* WalkthroughWorkflow;
-      yield* workflow.execute('first');
-      yield* workflow.execute('first');
+      yield* workflow.execute({ id: 'first', worktreeId: 'worktree' });
+      yield* workflow.execute({ id: 'first', worktreeId: 'worktree' });
     }),
   );
   await marker;
@@ -207,12 +212,15 @@ it('accepts one durable active run per head, serializes writers, drains foreign 
   const statuses = await runtime.runPromise(
     Effect.gen(function* () {
       const store = yield* WalkthroughStore;
-      yield* store.accept({
-        ...job,
-        run: { ...job.run, id: 'second', worktreeId: 'second-worktree' },
-      });
       const workflow = yield* WalkthroughWorkflow;
-      yield* workflow.execute('second');
+      for (const [id, worktreeId] of [
+        ['beside', 'worktree-beside'],
+        ['between', 'worktree-between'],
+        ['second', 'second-worktree'],
+      ] as const) {
+        yield* store.accept({ ...job, run: { ...job.run, id, worktreeId } });
+        yield* workflow.execute({ id, worktreeId });
+      }
       return [
         (yield* store.read('worktree'))?.state.status,
         (yield* store.read('second-worktree'))?.state.status,
@@ -311,7 +319,7 @@ it.each(['signed_out', 'other'] as const)(
     await writeFile(
       command,
       '#!/usr/bin/env node\n' +
-        `const fs = require('fs'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); const resumed = args.includes('--resume'); const session = args[args.indexOf(resumed ? '--resume' : '--session-id') + 1]; fs.appendFileSync('calls', resumed ? 'second\\n' : 'first\\n'); console.log(JSON.stringify({type:'result',session_id:session,structured_output:resumed ? {outcome:'worth_knowing',title:'A small change',summary:'The retry finished.',growth:[],stops:[],onlyInTranscript:[],stillUnclear:[]} : {understood:'A small change',could_not_tell:[]}}));`,
+        `const fs = require('fs'); const args = process.argv.slice(2); fs.readFileSync(0, 'utf8'); fs.appendFileSync('calls', 'written\\n'); console.log(JSON.stringify({type:'result',session_id:args[args.indexOf('--session-id') + 1],structured_output:{title:'A small change',summary:'The retry finished.',stops:[{title:'One step',summary:'Why.',attention:null,pictures:[],excerpts:[],files:[]}]}}));`,
       { mode: 0o700 },
     );
     const runtime = ManagedRuntime.make(
@@ -322,7 +330,6 @@ it.each(['signed_out', 'other'] as const)(
         Layer.provideMerge(
           Layer.mergeAll(
             storageLayer(join(folder, 'data'), {
-              worktreeIdLength: 32,
               busyTimeoutMs: 5000,
             }).pipe(Layer.provide(NodeServices.layer)),
             cliWalkthroughWriterLayer({ processGroup, command }).pipe(
@@ -452,10 +459,10 @@ it.each(['signed_out', 'other'] as const)(
     expect(ready.latest?.id).toBe('retry');
     expect(ready.latest?.state).toMatchObject({
       status: 'ready',
-      content: { outcome: 'worth_knowing', summary: 'The retry finished.' },
+      content: { summary: 'The retry finished.' },
     });
     expect(ready.repeated.id).toBe('retry');
     expect(ready.repeated.state.status).toBe('ready');
-    expect(await readFile(join(repo, 'calls'), 'utf8')).toBe('first\nsecond\n');
+    expect(await readFile(join(repo, 'calls'), 'utf8')).toBe('written\n');
   },
 );

@@ -72,7 +72,6 @@ export const lockServiceDataDirectory = Effect.fn(
   const lock = yield* acquireDataDirectoryLock(
     directory,
     context.limits.locks,
-    context.clock,
     () => new DataDirectoryBusyError({ state: 'running', phase }),
   );
   return { directory, lock };

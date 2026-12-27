@@ -29,7 +29,11 @@ function birthOf(pid: number, started: string): string | undefined {
     const ticks = stat.slice(stat.lastIndexOf(')') + 2).split(/\s+/)[19];
     return ticks === undefined ? undefined : `linux:${boot}:${ticks}`;
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      (error.code === 'ENOENT' || error.code === 'ESRCH')
+    )
       return undefined;
     throw error;
   }

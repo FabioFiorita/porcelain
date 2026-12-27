@@ -12,10 +12,11 @@ test.for(['all-changes', 'change:long.txt'])(
     await repo.commit('Add long text');
     await repo.write(path, lines.replaceAll('before', 'after'));
     await repo.write(repo.readme.path, '# Another changed file\n');
+    await repo.write('new.txt', 'A new file\n');
     const gate = fetchGate.holdNextPost('/changes/diffs');
     const app = await render.route('/');
     await expect
-      .element(app.page.getByRole('tab', { name: 'Review', exact: true }))
+      .element(app.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
       .toBeVisible();
     await app.navigate(
       `${app.location().split('?')[0]}?entry=${encodeURIComponent(entry)}`,
@@ -40,13 +41,19 @@ test.for(['all-changes', 'change:long.txt'])(
       .toBeVisible();
     reviewLayout.scrollCodeTo(code, 1200);
     await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
-    if (entry !== 'all-changes') {
-      await app.page.getByRole('tab', { name: 'Review', exact: true }).click();
-      await app.page
-        .getByRole('tab', { name: `${path} · uncommitted diff`, exact: true })
-        .click();
-      await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
-    }
+    await app.page
+      .getByRole('tab', { name: 'Walkthrough', exact: true })
+      .click();
+    await app.page
+      .getByRole('tab', {
+        name:
+          entry === 'all-changes'
+            ? 'All changes'
+            : `${path} · uncommitted diff`,
+        exact: true,
+      })
+      .click();
+    await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
     gate.arm();
     try {
       await repo.write(
@@ -56,6 +63,10 @@ test.for(['all-changes', 'change:long.txt'])(
           : `${lines.replaceAll('before', 'after')}\nAnother writer appended this line\n`,
       );
       await gate.requested;
+      await expect
+        .element(code.getByText(/^before line \d+$/u).first())
+        .toBeVisible();
+      await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
       gate.release();
       await expect.poll(() => gate.responded()).toBe(true);
       await expect.poll(() => reviewLayout.codeScrollTop(code)).toBe(1200);
@@ -83,7 +94,7 @@ test('the branch base is selectable from its document with the side panel closed
   await expect.poll(async () => (await server.branchChanges()).commits).toBe(2);
   const app = await render.route('/');
   await expect
-    .element(app.page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(app.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toHaveAttribute('aria-selected', 'true');
   await app.navigate(`${app.location().split('?')[0]}?entry=branch`);
   const controls = app.page.getByRole('toolbar', {
@@ -148,7 +159,7 @@ test('a retained line selection cannot target changed code after a refresh', asy
   await repo.write(path, source.replaceAll('before', 'after'));
   const app = await render.route('/');
   await expect
-    .element(app.page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(app.page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toBeVisible();
   await app.navigate(`${app.location().split('?')[0]}?entry=change:${path}`);
   const code = app.page.getByRole('region', {
@@ -162,7 +173,7 @@ test('a retained line selection cannot target changed code after a refresh', asy
   await expect
     .poll(() => reviewLayout.highlightedCode(code))
     .toContain('after line 3');
-  await app.page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await app.page.getByRole('tab', { name: 'Walkthrough', exact: true }).click();
   await app.page
     .getByRole('tab', { name: `${path} · uncommitted diff`, exact: true })
     .click();

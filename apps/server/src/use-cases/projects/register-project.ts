@@ -1,3 +1,4 @@
+import { InventoryStore } from '@porcelain/projects/ports';
 import { type RepositoryUnavailableError } from '@porcelain/kernel/errors';
 import { InventoryScan } from '../../ports/inventory-scan.ts';
 import { Effect, Context, Layer } from 'effect';
@@ -13,7 +14,6 @@ import {
 import {
   InspectProjectRepositoryService,
   ListKnownWorktreesService,
-  ListRegisteredProjectsService,
   ReadRepositoryOriginService,
   RegisterProjectService,
 } from '@porcelain/projects/services';
@@ -45,8 +45,7 @@ export class RegisterProjectUseCase extends Context.Service<
       const readRepositoryOriginCapability = yield* ReadRepositoryOriginService;
       const registerProjectCapability = yield* RegisterProjectService;
       const scanInventoryCapability = yield* InventoryScan;
-      const listRegisteredProjectsCapability =
-        yield* ListRegisteredProjectsService;
+      const inventoryStore = yield* InventoryStore;
       const listKnownWorktreesCapability = yield* ListKnownWorktreesService;
       const lanesCapability = yield* Lanes;
       const laneKeysCapability = yield* LaneKeys;
@@ -55,13 +54,7 @@ export class RegisterProjectUseCase extends Context.Service<
       return {
         execute: Effect.fn('RegisterProjectUseCase.execute')(function* (
           input: RegisterProjectRequest,
-        ): Effect.fn.Return<
-          RegisterProjectResponse,
-          | RepositoryUnavailableError
-          | RepositoryInspectionFailedError
-          | ProjectReconnectionRefusedError
-          | ProjectNotFoundError
-        > {
+        ) {
           const registered = yield* lanesCapability.run(
             laneKeysCapability.inventory(),
             'write',
@@ -85,9 +78,8 @@ export class RegisterProjectUseCase extends Context.Service<
             laneKeysCapability.inventory(),
             'read',
             () =>
-              Effect.flatMap(
-                listRegisteredProjectsCapability.execute(),
-                (inventory) => listKnownWorktreesCapability.execute(inventory),
+              Effect.flatMap(inventoryStore.read(), (inventory) =>
+                listKnownWorktreesCapability.execute(inventory),
               ),
           );
           if (registered.changed) yield* eventsCapability.inventoryChanged();

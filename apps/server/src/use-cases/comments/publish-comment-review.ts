@@ -1,8 +1,9 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Context, Effect, Layer } from 'effect';
 import type { GitIoFailure } from '@porcelain/git/errors';
 import type { ProjectNotFoundError } from '@porcelain/projects/errors';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
+import { PullRequestReviewer } from '@porcelain/reviews/ports';
 import type {
   PullRequestReviewFailedError,
   ReviewChangedError,
@@ -10,6 +11,7 @@ import type {
 import {
   ListCommentedPathsService,
   ListDraftCommentsService,
+  PreparePullRequestReviewService,
   PublishPullRequestReviewService,
 } from '@porcelain/reviews/services';
 import type {
@@ -21,7 +23,6 @@ import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { readCommentsView } from '../../runtime/read-comments-view.ts';
 import { commentReviewTarget } from '../../runtime/comment-review-target.ts';
 import { EventPublisher } from '../../ports/event-publisher.ts';
-import { ListProjectPullRequestsUseCasePort } from '../../ports/list-project-pull-requests-use-case-port.ts';
 import { ResolveProjectGitHubUseCasePort } from '../../ports/resolve-project-github-use-case-port.ts';
 import type { WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 
@@ -44,15 +45,16 @@ export class PublishCommentReviewUseCase extends Context.Service<
     PublishCommentReviewUseCase,
     Effect.gen(function* () {
       const access = yield* WorktreeAccess;
+      const prepare = yield* PreparePullRequestReviewService;
       const publish = yield* PublishPullRequestReviewService;
       const events = yield* EventPublisher;
       const capabilities = {
-        status: yield* ReadWorktreeStatusService,
+        status: yield* ChangeStatusReader,
         texts: yield* ReadTextFileService,
         paths: yield* ListCommentedPathsService,
         list: yield* ListDraftCommentsService,
         resolve: yield* ResolveProjectGitHubUseCasePort,
-        pulls: yield* ListProjectPullRequestsUseCasePort,
+        reviewer: yield* PullRequestReviewer,
       };
       const readView = (worktreeId: string) =>
         access.reviews(worktreeId, 'read', (worktree) =>
@@ -70,30 +72,32 @@ export class PublishCommentReviewUseCase extends Context.Service<
               branch: view.branch,
               comments: view.comments,
             });
-            const posted = yield* access.reviews(
+            const posted = yield* access.transaction(
               input.worktreeId,
-              'write',
               () =>
                 Effect.gen(function* () {
                   const current = yield* readCommentsView(
                     capabilities,
                     input.worktreeId,
                   );
-                  return yield* publish.execute({
+                  return yield* prepare.execute({
                     worktreeId: input.worktreeId,
                     target:
                       found.kind === 'available'
                         ? found.target
                         : { unavailable: found.reason },
+                    readOid: current.headOid,
                     comments: current.comments,
                     confirmed: input,
                   });
                 }),
+              (review) => publish.execute(review),
+              () =>
+                events.worktreeChanged({
+                  worktreeId: input.worktreeId,
+                  change: 'comments',
+                }),
             );
-            yield* events.worktreeChanged({
-              worktreeId: input.worktreeId,
-              change: 'comments',
-            });
             const after = yield* readView(input.worktreeId);
             return { url: posted.url, view: after.view };
           },

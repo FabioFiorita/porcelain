@@ -20,7 +20,7 @@ export class AuthorizeWaysInService extends Context.Service<
       return {
         execute: Effect.fn('AuthorizeWaysInService.execute')(function* (
           input: WaysInCaller,
-        ): Effect.fn.Return<void, WaysInPermissionRequiredError> {
+        ) {
           const { viewer } = input;
           if (viewer.kind === 'owner') return;
           const device = yield* devices.find({ deviceId: viewer.deviceId });

@@ -131,7 +131,7 @@ test('Settings opens as a dialog over the worktrees, and a click outside closes 
   pairedPage,
 }) => {
   await pairedPage.setViewportSize({ width: 1440, height: 960 });
-  await expect(pairedPage).toHaveTitle(/^Review — /);
+  await expect(pairedPage).toHaveTitle(/^Walkthrough — /);
   const worktrees = pairedPage.getByRole('navigation', {
     name: 'Projects and worktrees',
     exact: true,
@@ -158,38 +158,6 @@ test('Settings opens as a dialog over the worktrees, and a click outside closes 
     .toBeGreaterThan(0);
   await pairedPage.mouse.click(8, 8);
   await expect(settings).not.toBeAttached();
-  await expect(pairedPage).toHaveTitle(/^Review — /);
+  await expect(pairedPage).toHaveTitle(/^Walkthrough — /);
   await expect(open).toBeFocused();
-});
-
-test('reviewing archive deletions keeps Close returning to the worktree', async ({
-  pairedPage,
-}) => {
-  await pairedPage.setViewportSize({ width: 1440, height: 900 });
-  await expect(pairedPage).toHaveTitle(/^Review — /);
-  await expect
-    .poll(() => new URL(pairedPage.url()).searchParams.get('entry'))
-    .toBe('review');
-  const reviewUrl = pairedPage.url();
-  await pairedPage
-    .getByRole('button', { name: 'Settings', exact: true })
-    .click();
-  const settings = pairedPage.getByRole('dialog', {
-    name: 'Settings',
-    exact: true,
-  });
-  await settings
-    .getByRole('button', { name: 'Changes & Git', exact: true })
-    .click();
-  await settings
-    .getByRole('link', { name: 'Review archive deletions', exact: true })
-    .click();
-  await expect(
-    settings.getByRole('switch', { name: 'Delete remote branch', exact: true }),
-  ).toBeInViewport();
-  await closeSettings(pairedPage);
-  await expect(pairedPage).toHaveURL(reviewUrl);
-  await expect(
-    pairedPage.getByRole('region', { name: 'Review content', exact: true }),
-  ).toBeVisible();
 });

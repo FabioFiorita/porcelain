@@ -7,6 +7,7 @@ import type {
 } from '../models/walkthrough.ts';
 import {
   builtInWalkthroughWriter,
+  followedWalkthroughFamily,
   latestWalkthroughWriter,
 } from '../rules/walkthrough-writer.ts';
 export class ResolveWalkthroughWriterService extends Context.Service<
@@ -41,7 +42,7 @@ export class ResolveWalkthroughWriterService extends Context.Service<
         execute: Effect.fn('ResolveWalkthroughWriterService.execute')(
           function* (input) {
             const writer = yield* chosen(input);
-            if (writer.latest === undefined) return writer;
+            if (followedWalkthroughFamily(writer) === undefined) return writer;
             return latestWalkthroughWriter(
               writer,
               input.models ?? (yield* reader.read()),

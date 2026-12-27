@@ -6,7 +6,7 @@ import * as gitActions from '@porcelain/contracts/git-actions';
 import * as projects from '@porcelain/contracts/projects';
 import { HttpApi } from 'effect/http-api';
 
-export function featureApiRoutes(): string[] {
+export function featureApiEndpoints() {
   const apis: HttpApi.Top[] = [];
   for (const value of Object.values({
     ...shared,
@@ -17,15 +17,21 @@ export function featureApiRoutes(): string[] {
     ...projects,
   }))
     if (HttpApi.isHttpApi(value)) apis.push(value);
+  return apis.flatMap((api) =>
+    Object.values(api.groups).flatMap((group) =>
+      Object.entries(group.endpoints).map(([name, { method, path }]) => ({
+        name,
+        method,
+        path,
+      })),
+    ),
+  );
+}
+
+export function featureApiRoutes(): string[] {
   return [
     ...new Set(
-      apis.flatMap((api) =>
-        Object.values(api.groups).flatMap((group) =>
-          Object.values(group.endpoints).map(
-            (endpoint) => `${endpoint.method} ${endpoint.path}`,
-          ),
-        ),
-      ),
+      featureApiEndpoints().map(({ method, path }) => `${method} ${path}`),
     ),
   ].toSorted();
 }

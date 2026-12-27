@@ -9,7 +9,7 @@ type DiffBatch = {
   selections: ChangeSelection[];
 };
 
-const selectionPath = (selection: ChangeSelection) =>
+export const selectionPath = (selection: ChangeSelection) =>
   selection.newPath ?? selection.oldPath ?? '';
 
 export function diffBatches(

@@ -32,6 +32,7 @@ export type BranchRangeLookup =
 export type BranchRangeRequest = {
   worktreeId: string;
   base: string | undefined;
+  paths?: readonly string[] | undefined;
 };
 
 type BranchFile = BranchRangeFile & {
@@ -52,14 +53,14 @@ export type BranchPatchesRequest = {
   baseOid: string;
   headOid: string;
   paths: readonly (readonly string[])[];
+  hideWhitespace?: boolean | undefined;
 };
 
 type BranchPatch = { paths: string[]; content: ChangeDiffContent };
 
 export type BranchPatches =
   | { kind: 'missing' }
-  | { kind: 'over-limit' }
-  | { kind: 'within-limit'; patches: BranchPatch[] };
+  | { kind: 'found'; patches: BranchPatch[] };
 
 export type BranchDiffs = {
   diffs: { paths: string[]; content: ChangeDiffContent }[];

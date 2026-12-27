@@ -36,7 +36,7 @@ Preconditions: [surface baseline](README.md).
 4. Change worktree from the title: every tab follows; each tab's pushed screens are popped to the new worktree's roots or show "Another worktree is selected now."
 5. Tablet landscape and portrait: lists beside content where described; rotate with a file open in Files: it stays beside the tree (both orientations are ≥ 700 units on the reference tablet).
 
-Automated coverage: `workspace-selection.spec.ts`, `start-path.spec.ts`.
+Automated coverage: `workspace-selection.spec.ts`.
 
 ## Gotchas
 

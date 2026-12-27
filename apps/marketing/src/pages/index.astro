@@ -48,7 +48,7 @@ const shots: readonly { light: ImageMetadata; dark: ImageMetadata; alt: string }
   {
     light: overviewLight,
     dark: overviewDark,
-    alt: 'The first screen of a walkthrough titled Find notes by title: a short summary, what to know first and the change as connected cards, with the changed files grouped by step',
+    alt: 'The first screen of a walkthrough titled Find notes by title: a short summary, what to know first and the change as connected cards',
   },
   {
     light: callLight,
@@ -91,13 +91,6 @@ const stops = [
     region: [0.207, 0.464, 0.7, 0.514],
     title: 'More, when you want it',
     body: 'How it works, who chose it, what to watch for and what nobody tested wait behind a press. A choice is credited to you only when your own words say so.',
-  },
-  {
-    id: 'by-step',
-    shot: 0,
-    region: [0.707, 0.165, 0.962, 0.44],
-    title: 'Read the code by step',
-    body: 'The Changes panel groups committed and uncommitted work by step, marks the step with your call, and keeps track of the files you reviewed.',
   },
 ] as const;
 

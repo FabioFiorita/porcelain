@@ -1,10 +1,11 @@
-import type { HttpRouter } from 'effect/http';
 import { compressReads } from '../hooks/compress-reads.ts';
-import type { RequestContext } from '../request-context.ts';
 import type { RequestBoundary } from '../server-factory.ts';
 import { Effect, Layer } from 'effect';
 import type { Limits } from '../../config/limits.ts';
-import type { HttpApplication } from '../application.ts';
+import type {
+  HttpApplication,
+  RequestHttpApplication,
+} from '../application.ts';
 import {
   authenticate,
   type AuthenticateOptions,
@@ -33,12 +34,7 @@ export type PairedUseCases = {
       };
     };
   projects: HttpApplication;
-  files: Layer.Layer<
-    never,
-    never,
-    | Layer.Services<HttpApplication>
-    | HttpRouter.Request<'Requires', RequestContext>
-  >;
+  files: RequestHttpApplication;
   previewFileTickets: PreviewFileTickets;
   liveRevision: Pick<LiveRevision, 'current'>;
   changes: HttpApplication;

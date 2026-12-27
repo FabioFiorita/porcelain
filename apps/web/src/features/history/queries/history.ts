@@ -33,6 +33,10 @@ export function useHistory(connection: Connection, scope: HistoryScope) {
   };
 }
 
+export function useHistoryAhead(connection: Connection, scope: HistoryScope) {
+  return useAtomValue(readHistoryWindow({ connection, scope }));
+}
+
 export function useHistoryOverview(
   connection: Connection,
   scope: HistoryScope,

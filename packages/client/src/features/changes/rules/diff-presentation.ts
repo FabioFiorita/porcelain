@@ -7,6 +7,8 @@ export function omissionReason(
   switch (reason) {
     case 'size-limit':
       return 'Too large to show';
+    case 'only-whitespace':
+      return 'Only whitespace changed';
     case 'unsupported-submodule':
       return 'Submodule change';
     case 'unsupported-encoding':

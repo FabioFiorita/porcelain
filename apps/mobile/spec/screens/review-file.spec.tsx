@@ -56,7 +56,9 @@ describe('Reviewing a changed file on a phone', () => {
     await expect.poll(routerNavigations).toContainEqual({ action: 'back' });
     await show(<ReviewFileRoute />, { computer: 'kept', route: welcomeDiff });
     await expect
-      .element(page.getByText('Say why “friend” is the fallback.'))
+      .element(
+        page.getByText('File · Draft: Say why “friend” is the fallback.'),
+      )
       .toBeVisible();
   });
 });

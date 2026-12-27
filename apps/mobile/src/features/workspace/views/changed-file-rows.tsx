@@ -145,7 +145,6 @@ const changeTones: Record<
   ComponentProps<typeof StatusDot>['tone']
 > = {
   added: 'add',
-  untracked: 'add',
   modified: 'warning',
   deleted: 'del',
   renamed: 'info',

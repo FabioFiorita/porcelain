@@ -22,7 +22,7 @@ export class InvalidateReviewedMarksService extends Context.Service<
       return {
         execute: Effect.fn('InvalidateReviewedMarksService.execute')(function* (
           input: InvalidateReviewedMarksInput,
-        ): Effect.fn.Return<InvalidateReviewedMarksResult, never> {
+        ) {
           const { worktreeId, paths } = input;
           if (paths?.length === 0) return { changed: false };
           const files = touchedMarks(

@@ -2,8 +2,6 @@ import { Schema } from 'effect';
 import { pullRequestMergeRefusalSchema } from '../models/pull-request.ts';
 
 const refusals: Record<typeof pullRequestMergeRefusalSchema.Type, string> = {
-  'confirmation-required':
-    'Update Porcelain on this device and reopen the pull request before merging.',
   'not-mergeable': 'GitHub refused the merge.',
   'repository-changed':
     'This checkout now points to a different GitHub repository. Reopen the pull request before merging.',

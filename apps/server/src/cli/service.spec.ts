@@ -116,8 +116,6 @@ it.each([
             path: join(home, '.local/share/porcelain/service/updater.lock'),
             waitMs: 0,
             pollMs: 1,
-            staleTakeovers: 1,
-            clock: yield* Clock.Clock,
             held: () => new ServiceUpdateRunningError(),
           });
           yield* Effect.promise(async () => {

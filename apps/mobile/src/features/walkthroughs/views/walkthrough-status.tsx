@@ -15,7 +15,6 @@ export function WalkthroughStatus({
   run,
   activity,
   requesting = false,
-  reused = false,
   freshness,
   failure,
   onUpdate,
@@ -44,11 +43,6 @@ export function WalkthroughStatus({
               {absoluteTime(entry.at)} · {entry.message}
             </Text>
           ))}
-          {progress.entries.length === 0 && (
-            <Text variant="secondary" tone="muted">
-              This walkthrough predates the writing log.
-            </Text>
-          )}
         </Box>
       )}
     </>
@@ -57,8 +51,7 @@ export function WalkthroughStatus({
     run.state.status === 'ready' &&
     !progress.active &&
     !requesting &&
-    !failure &&
-    !reused
+    !failure
   )
     return (
       <Box gap={1}>
@@ -98,11 +91,6 @@ export function WalkthroughStatus({
       {run.state.status === 'ready' && (
         <Text variant="secondary" tone="muted">
           Last written {absoluteTime(run.state.writtenAt)}
-        </Text>
-      )}
-      {reused && !requesting && (
-        <Text variant="secondary" tone="muted">
-          This snapshot already has a walkthrough. The saved version was reused.
         </Text>
       )}
       <Progress

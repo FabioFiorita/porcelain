@@ -1,12 +1,5 @@
-import type { ReactNode } from 'react';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { CheckIcon, MessageSquareIcon } from 'lucide-react';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import {
   changeStatusMarks,
   type ChangeStatus,
@@ -14,26 +7,31 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { copyText } from '@/shared/workspace/copy';
 import { FileTreeIcon } from '@/features/files/index';
-import type { DocumentRef, OpenDocument } from '../rules/documents';
-import { basename, type ReviewStatus } from '@porcelain/client/changes/rules';
+import { useAtomSet } from '@effect/atom-react';
 import {
+  type DocumentRef,
+  entryKey,
+  type OpenDocument,
+} from '../rules/documents';
+import { pointedEntry } from '../store';
+import {
+  basename,
+  changeNote,
+  earlierName,
   reviewSidebarActions,
   type ReviewSidebarAction,
+  type ReviewStatus,
 } from '@porcelain/client/changes/rules';
 import { SidebarActionMenu } from './sidebar-action-menu';
-
-export type ChangeRowExtra = {
-  readonly trailing?: ReactNode;
-  readonly tick?: boolean;
-};
 
 export const ROW =
   'flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-caption transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60 aria-pressed:bg-selection aria-pressed:text-foreground';
 
 export function ChangeRow({
   path,
+  folder,
+  oldPath,
   document,
-  note,
   scopes,
   changeStatus,
   reviewStatus,
@@ -48,12 +46,11 @@ export function ChangeRow({
   indented = false,
   commentCount = 0,
   onComment,
-  trailing,
-  tick = false,
-}: ChangeRowExtra & {
+}: {
   path: string;
   document: DocumentRef;
-  note: string | undefined;
+  folder: string | undefined;
+  oldPath: string | undefined;
   scopes: readonly string[];
   changeStatus: ChangeStatus | undefined;
   reviewStatus: ReviewStatus | undefined;
@@ -69,7 +66,10 @@ export function ChangeRow({
   commentCount?: number | undefined;
   onComment?: (composing: boolean) => void;
 }) {
-  const label = `${basename(path)}${scopes.length > 0 ? ` · ${scopes.join(' + ')}` : ''}`;
+  const point = useAtomSet(pointedEntry);
+  const earlier = oldPath ? earlierName(oldPath, path) : undefined;
+  const place = folder ? `in ${folder}` : undefined;
+  const label = `${basename(path)}${place ? ` ${place}` : ''}${scopes.length > 0 ? ` · ${scopes.join(' + ')}` : ''}${earlier ? `, ${earlier}` : ''}`;
   const act = (id: ReviewSidebarAction['id']) => {
     switch (id) {
       case 'review':
@@ -129,7 +129,7 @@ export function ChangeRow({
             aria-label={label}
             aria-description={changeDescription(changeStatus, reviewStatus)}
             title={
-              note === null || note === undefined ? path : `${path}\n${note}`
+              oldPath ? `${path}\n${changeNote('renamed', oldPath)}` : path
             }
             className={cn(
               ROW,
@@ -140,15 +140,28 @@ export function ChangeRow({
                 : current && 'bg-accent text-foreground',
             )}
             onClick={(event) => onOpen(document, { toSide: event.altKey })}
+            onPointerEnter={() => point(entryKey(document))}
+            onPointerLeave={() => point(undefined)}
+            onFocus={() => point(entryKey(document))}
+            onBlur={() => point(undefined)}
           >
             <ChangeStatusIcon
               status={changeStatus}
               reviewStatus={reviewStatus}
-              tick={tick}
             />
             <FileTreeIcon path={path} className="size-3.5 shrink-0" />
-            <TruncatedText className="min-w-0 flex-1" text={basename(path)} />
-            {trailing}
+            <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+              <TruncatedText className="min-w-0" text={basename(path)} />
+              {[place, earlier]
+                .filter((detail) => detail !== undefined)
+                .map((detail) => (
+                  <TruncatedText
+                    key={detail}
+                    className="min-w-0 shrink-[3] text-2xs"
+                    text={detail}
+                  />
+                ))}
+            </span>
           </button>
           {commentCount > 0 && (
             <button
@@ -163,15 +176,6 @@ export function ChangeRow({
               {commentCount}
             </button>
           )}
-          {tick && (
-            <ReviewTick
-              path={path}
-              status={reviewStatus}
-              canReview={canReview}
-              writeBlock={writeBlock}
-              onReview={onReview}
-            />
-          )}
           {menu}
         </div>
       )}
@@ -179,49 +183,12 @@ export function ChangeRow({
   );
 }
 
-function ReviewTick({
-  path,
-  status,
-  canReview,
-  writeBlock,
-  onReview,
-}: {
-  path: string;
-  status: ReviewStatus | undefined;
-  canReview: boolean;
-  writeBlock: string | undefined;
-  onReview: () => void;
-}) {
-  let hint = status === 'stale' ? 'Changed since reviewed' : 'Mark as reviewed';
-  if (!canReview) hint = 'This file cannot be marked reviewed';
-  if (writeBlock) hint = writeBlock;
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Checkbox
-            className="mx-1.5"
-            checked={status === 'reviewed'}
-            aria-label={`${path} reviewed`}
-            aria-description={hint}
-            disabled={!canReview || Boolean(writeBlock)}
-            onCheckedChange={onReview}
-          />
-        }
-      />
-      <TooltipContent role="tooltip">{hint}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 function ChangeStatusIcon({
   status,
   reviewStatus,
-  tick,
 }: {
   status: ChangeStatus | undefined;
   reviewStatus: ReviewStatus | undefined;
-  tick: boolean;
 }) {
   const normalized = reviewStatus ?? 'unreviewed';
   const label = changeDescription(status, reviewStatus);
@@ -234,14 +201,14 @@ function ChangeStatusIcon({
       data-change-status={status}
       title={label}
     >
-      {normalized === 'reviewed' && !tick ? (
+      {normalized === 'reviewed' ? (
         <CheckIcon aria-hidden="true" className="size-3 text-add-fg" />
       ) : (
         <span
           className={cn(
             'size-1.5 rounded-full',
             status === undefined && 'bg-muted-foreground/60',
-            (status === 'added' || status === 'untracked') && 'bg-graph-2',
+            status === 'added' && 'bg-graph-2',
             status === 'modified' && 'bg-graph-4',
             status === 'deleted' && 'bg-destructive',
             status === 'renamed' && 'bg-graph-1',

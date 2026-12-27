@@ -23,7 +23,7 @@ export class RecordWorktreePresenceService extends Context.Service<
       return {
         execute: Effect.fn('RecordWorktreePresenceService.execute')(function* (
           input: RecordWorktreePresenceInput,
-        ): Effect.fn.Return<void, ProjectNotFoundError> {
+        ) {
           const { projectId, available, complete, worktrees } = input.worktrees;
           const project = yield* inventoryCapability.find({ projectId });
           if (!project) return yield* Effect.fail(new ProjectNotFoundError());

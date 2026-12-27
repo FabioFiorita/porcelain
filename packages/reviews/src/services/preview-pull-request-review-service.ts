@@ -4,11 +4,15 @@ import type { ReviewChangedError } from '../errors/review-changed-error.ts';
 import type {
   DraftCommentView,
   PullRequestComparison,
+  ReviewDeciding,
   ReviewPlan,
 } from '../models/draft-comment.ts';
 import type { GitHubRepository } from '../models/pull-request.ts';
 import { PullRequestReviewer } from '../ports/pull-request-reviewer.ts';
-import { planPullRequestReview } from '../rules/draft-comments.ts';
+import {
+  planPullRequestReview,
+  reviewDeciding,
+} from '../rules/draft-comments.ts';
 
 export class PreviewPullRequestReviewService extends Context.Service<
   PreviewPullRequestReviewService,
@@ -18,9 +22,13 @@ export class PreviewPullRequestReviewService extends Context.Service<
         readonly account: string;
         readonly number: number;
       };
+      readonly readOid: string;
       readonly comments: readonly DraftCommentView[];
     }) => Effect.Effect<
-      ReviewPlan & { comparison: PullRequestComparison },
+      ReviewPlan & {
+        comparison: PullRequestComparison;
+        deciding: ReviewDeciding;
+      },
       GitHubReadError | ReviewChangedError
     >;
   }
@@ -35,6 +43,12 @@ export class PreviewPullRequestReviewService extends Context.Service<
             const diff = yield* reviewer.diff(input.target);
             return {
               comparison: diff.comparison,
+              deciding: reviewDeciding({
+                author: diff.author,
+                account: input.target.account,
+                headOid: diff.comparison.headOid,
+                readOid: input.readOid,
+              }),
               ...planPullRequestReview(input.comments, diff),
             };
           },

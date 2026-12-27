@@ -5,6 +5,7 @@ import {
   navigatorComputerSections,
   navigatorGroupComputers,
   navigatorRowSubtitle,
+  navigatorWalkthroughState,
 } from './navigator-rows.ts';
 import { emptyNavigatorFilter } from './worktree-navigator.ts';
 
@@ -176,4 +177,18 @@ it('keeps a compact project’s title and pull request on its second line and le
     ['title', 'Find notes by title'],
     ['pull-request', '#1250'],
   ]);
+});
+
+it.each([
+  [{ state: 'writing', opened: false, openCalls: 2 }, 'Writing'],
+  [{ state: 'ready', opened: false, openCalls: 2 }, 'New'],
+  [{ state: 'failed', opened: false, openCalls: 2 }, 'Failed'],
+  [{ state: 'failed', opened: true, openCalls: 1 }, '1 call'],
+  [{ state: 'ready', opened: true, openCalls: 2 }, '2 calls'],
+  [{ state: 'ready', opened: true, openCalls: 0 }, undefined],
+] as const)('labels %o as %s', (walkthrough, text) => {
+  expect(
+    navigatorWalkthroughState({ walkthrough: { runId: 'run', ...walkthrough } })
+      ?.text,
+  ).toBe(text);
 });

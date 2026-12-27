@@ -2,6 +2,7 @@ import { type Effect, Context } from 'effect';
 import type {
   DeviceKey,
   DeviceManagementPermission,
+  DevicePushToken,
   DeviceRevocation,
   DeviceSighting,
   DeviceTrust,
@@ -17,6 +18,7 @@ export interface DeviceStore {
   markRevoked(input: DeviceRevocation): Effect.Effect<void>;
   recordSighting(input: DeviceSighting): Effect.Effect<void>;
   recordTrust(input: DeviceTrust): Effect.Effect<void>;
+  recordPushToken(input: DevicePushToken): Effect.Effect<void>;
   recordManagementPermission(
     input: DeviceManagementPermission,
   ): Effect.Effect<void>;

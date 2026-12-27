@@ -23,7 +23,6 @@ export const pullRequestMergeMethodSchema = Schema.Literals([
 export type PullRequestMergeMethod = typeof pullRequestMergeMethodSchema.Type;
 export const pullRequestMergeRefusalSchema = Schema.Literals([
   'not-mergeable',
-  'confirmation-required',
   'head-changed',
   'repository-changed',
   'gh-not-installed',
@@ -60,6 +59,9 @@ const authorSchema = Schema.NullOr(
   }),
 );
 const pageInfoSchema = Schema.Struct({ hasNextPage: Schema.Boolean });
+const newestPageInfoSchema = Schema.Struct({
+  hasPreviousPage: Schema.Boolean,
+});
 const checkRunSchema = Schema.Struct({
   __typename: Schema.Literal('CheckRun'),
   name: Schema.String,
@@ -145,7 +147,7 @@ export const githubPullRequestSchema = Schema.Struct({
   }),
   comments: Schema.Struct({
     nodes: Schema.Array(commentSchema),
-    pageInfo: pageInfoSchema,
+    pageInfo: newestPageInfoSchema,
   }),
   reviews: Schema.Struct({
     nodes: Schema.Array(
@@ -171,7 +173,17 @@ export const githubPullRequestSchema = Schema.Struct({
         }),
       }),
     ),
-    pageInfo: pageInfoSchema,
+    pageInfo: newestPageInfoSchema,
+  }),
+  reviewThreads: Schema.Struct({
+    nodes: Schema.Array(
+      Schema.Struct({
+        isResolved: Schema.Boolean,
+        comments: Schema.Struct({
+          nodes: Schema.Array(Schema.Struct({ id: Schema.String })),
+        }),
+      }),
+    ),
   }),
 });
 export type GitHubPullRequest = typeof githubPullRequestSchema.Type;
@@ -207,6 +219,7 @@ const pullTimelineItemSchema = Schema.Struct({
   reviewState: Schema.optional(Schema.String),
   authorAvatarUrl: Schema.optional(Schema.String),
   reviewId: Schema.optional(Schema.String),
+  resolved: Schema.optional(Schema.Boolean),
   diffHunk: Schema.optional(Schema.String),
   path: Schema.optional(Schema.String),
   line: Schema.optional(Schema.Int),
@@ -227,6 +240,7 @@ export const pullRequestSchema = Schema.Struct({
   ),
   checks: Schema.Array(pullCheckSchema),
   timeline: Schema.Array(pullTimelineItemSchema),
+  olderConversation: Schema.Boolean,
   truncated: Schema.Boolean,
 });
 export type PullRequest = typeof pullRequestSchema.Type;
@@ -457,7 +471,6 @@ export const pullRequestActionRefusalSchema = Schema.Literals([
   'head-changed',
   'repository-changed',
   'not-rerunnable',
-  'comment-target-required',
   'comment-target-changed',
   'comment-delivery-uncertain',
   'gh-not-installed',
@@ -469,3 +482,13 @@ export const pullRequestActionRefusalSchema = Schema.Literals([
   'invalid-response',
   'pull-request-not-found',
 ]);
+
+export const pullRequestArtifactSchema = Schema.Struct({
+  number: Schema.Int,
+  name: Schema.String,
+  kind: Schema.Literals(['markdown', 'html', 'other']),
+  author: Schema.optional(Schema.String),
+  updatedAt: Schema.optional(Schema.String),
+  headSha: Schema.optional(Schema.String),
+});
+export type PullRequestArtifact = typeof pullRequestArtifactSchema.Type;

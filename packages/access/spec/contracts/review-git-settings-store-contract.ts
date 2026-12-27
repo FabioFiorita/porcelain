@@ -24,16 +24,13 @@ export function reviewGitSettingsStoreContract(
       await opened.close();
     });
 
-    it('holds no settings before the computer is configured', async () => {
-      expect(await Effect.runPromise(opened.store.read())).toEqual({
-        kind: 'unconfigured',
-      });
+    it('holds no settings before the first change', async () => {
+      expect(await Effect.runPromise(opened.store.read())).toBeUndefined();
     });
 
     it('reads back the last settings it wrote with their revision', async () => {
       await Effect.runPromise(
         opened.store.write({
-          kind: 'configured',
           revision: 1,
           settings: {
             pullStrategy: 'merge',
@@ -46,7 +43,6 @@ export function reviewGitSettingsStoreContract(
       );
       await Effect.runPromise(
         opened.store.write({
-          kind: 'configured',
           revision: 2,
           settings: {
             pullStrategy: 'rebase',
@@ -58,7 +54,6 @@ export function reviewGitSettingsStoreContract(
         }),
       );
       expect(await Effect.runPromise(opened.store.read())).toEqual({
-        kind: 'configured',
         revision: 2,
         settings: {
           pullStrategy: 'rebase',

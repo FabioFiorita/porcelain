@@ -5,7 +5,6 @@ import {
 } from '@porcelain/reviews/ports';
 import { Effect, Clock } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
-import { ReviewedMarkConflictError } from '@porcelain/reviews/errors';
 import { type FileChange } from '@porcelain/kernel/models';
 import { InMemoryReviewedFileStore } from '../../spec/fakes/in-memory-reviewed-file-store.ts';
 import { SetReviewedFilesService } from './set-reviewed-files-service.ts';
@@ -80,7 +79,6 @@ describe('SetReviewedFilesService', () => {
           { path: 'b.txt', fingerprint: 'fb' },
           { path: 'unreadable.bin' },
         ]),
-        onConflict: 'report',
       }),
     );
     expect(result.marked).toEqual(['a.txt']);
@@ -113,7 +111,6 @@ describe('SetReviewedFilesService', () => {
           { path: 'a.txt', fingerprint: 'fa' },
           { path: 'b.txt', fingerprint: 'fb' },
         ]),
-        onConflict: 'report',
       }),
     );
     expect(result.marked).toEqual(['b.txt', 'a.txt']);
@@ -126,28 +123,9 @@ describe('SetReviewedFilesService', () => {
         worktreeId,
         files: [{ path: 'b.txt', fingerprint: 'old' }],
         changes: changes([{ path: 'b.txt', fingerprint: 'fb' }]),
-        onConflict: 'report',
       }),
     );
     expect(result.changed).toBe(false);
-    expect(await Effect.runPromise(store.list({ worktreeId }))).toEqual([]);
-  });
-
-  it('refuses the whole request when conflicts must not be reported', async () => {
-    const { service, store } = await setup();
-    expect(() =>
-      Effect.runSync(
-        service.execute({
-          worktreeId,
-          files: [
-            { path: 'a.txt', fingerprint: 'fa' },
-            { path: 'missing.txt', fingerprint: 'fm' },
-          ],
-          changes: changes([{ path: 'a.txt', fingerprint: 'fa' }]),
-          onConflict: 'refuse',
-        }),
-      ),
-    ).toThrow(ReviewedMarkConflictError);
     expect(await Effect.runPromise(store.list({ worktreeId }))).toEqual([]);
   });
 
@@ -171,7 +149,6 @@ describe('SetReviewedFilesService', () => {
         worktreeId,
         files: [{ path: 'a.txt', fingerprint: 'fa' }],
         changes: changes([{ path: 'a.txt', fingerprint: 'fa' }]),
-        onConflict: 'refuse',
       }),
     );
     expect(await marked(store, 'a.txt')).toEqual({
@@ -198,7 +175,6 @@ describe('SetReviewedFilesService', () => {
           { path: 'new-1', fingerprint: 'n1' },
           { path: 'new-2', fingerprint: 'n2' },
         ]),
-        onConflict: 'report',
       }),
     );
     expect(await Effect.runPromise(store.list({ worktreeId }))).toHaveLength(
@@ -219,7 +195,6 @@ describe('SetReviewedFilesService', () => {
         worktreeId,
         files: [{ path: 'file-1999', fingerprint: 'g' }],
         changes: changes([{ path: 'file-1999', fingerprint: 'g' }]),
-        onConflict: 'report',
       }),
     );
     expect(await Effect.runPromise(store.list({ worktreeId }))).toHaveLength(
@@ -235,7 +210,6 @@ describe('SetReviewedFilesService', () => {
         worktreeId,
         files: [{ path: 'a.txt', fingerprint: 'worktree' }],
         changes: changes([{ path: 'a.txt', fingerprint: 'worktree' }]),
-        onConflict: 'refuse',
       }),
     );
     const result = Effect.runSync(
@@ -244,7 +218,6 @@ describe('SetReviewedFilesService', () => {
         scope: 'branch',
         files: [{ path: 'a.txt', fingerprint: 'branch' }],
         changes: changes([{ path: 'a.txt', fingerprint: 'branch' }]),
-        onConflict: 'refuse',
       }),
     );
     expect(result.marks).toEqual([
@@ -285,7 +258,6 @@ describe('SetReviewedFilesService', () => {
         branch,
         files: files.slice(0, 2000),
         changes: changes(files),
-        onConflict: 'report',
       }),
     );
     Effect.runSync(
@@ -295,7 +267,6 @@ describe('SetReviewedFilesService', () => {
         branch,
         files: files.slice(2000),
         changes: changes(files),
-        onConflict: 'report',
       }),
     );
     expect(
@@ -353,7 +324,6 @@ describe('SetReviewedFilesService', () => {
           { path: 'kept', fingerprint: 'k' },
           { path: 'new', fingerprint: 'n' },
         ]),
-        onConflict: 'report',
       }),
     );
     expect(

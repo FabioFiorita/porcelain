@@ -14,13 +14,11 @@ import {
   MissingEnvironmentIdentityError,
   MissingTunnelHostnameError,
   NoLocalNetworkError,
-  ReviewGitSettingsNotConfiguredError,
   ReviewGitSettingsTrustRequiredError,
   ServiceNotManagedError,
   UnidentifiedLocalNetworkError,
   ServiceUpdateNotOfferedError,
   ServiceUpdateRunningError,
-  TooManyPairingAttemptsError,
   TooManyLiveTicketsError,
   UntrustedDeviceError,
   RemoteRouteInUseError,
@@ -31,6 +29,7 @@ import {
 import {
   BranchBaseNotFoundError,
   CommitNotFoundError,
+  DiffNotOrganizedError,
   IncompleteDiffReadError,
   SelectionMismatchError,
   UnbornBranchError,
@@ -94,7 +93,6 @@ import {
   UnsupportedPathEncodingError,
 } from '@porcelain/git/errors';
 import {
-  InvalidLineRangeError,
   WorktreeChangedError,
   WorktreeNotFoundError,
   RepositoryUnavailableError,
@@ -121,7 +119,6 @@ import {
   PullRequestMergeRefusedError,
   PullRequestReviewFailedError,
   ReviewChangedError,
-  ReviewedMarkConflictError,
 } from '@porcelain/reviews/errors';
 import { ApplicationClosedError } from '../runtime/errors/application-closed-error.ts';
 
@@ -175,7 +172,6 @@ const rules: readonly StatusRule[] = [
   {
     errors: [
       SelectionMismatchError,
-      InvalidLineRangeError,
       UnnamedDiffSelectionError,
       InvalidHunkRangeError,
 
@@ -230,7 +226,6 @@ const rules: readonly StatusRule[] = [
     errors: [
       EntryExistsError,
 
-      ReviewedMarkConflictError,
       DraftCommentPublishedError,
       ReviewChangedError,
       PullRequestMergeRefusedError,
@@ -247,7 +242,6 @@ const rules: readonly StatusRule[] = [
       UnidentifiedLocalNetworkError,
       WaysInChangedError,
       RemoteRouteInUseError,
-      ReviewGitSettingsNotConfiguredError,
     ],
     statusCode: 409,
   },
@@ -262,7 +256,7 @@ const rules: readonly StatusRule[] = [
     message: 'File preference limit reached',
   },
   {
-    errors: [TooManyPairingAttemptsError, TooManyLiveTicketsError],
+    errors: [TooManyLiveTicketsError],
     statusCode: 429,
   },
   {
@@ -294,6 +288,7 @@ const rules: readonly StatusRule[] = [
       CommitGroupsMismatchError,
       CommitToolFailedError,
       CommitToolMissingError,
+      DiffNotOrganizedError,
       UnsupportedCommitModelError,
     ],
     statusCode: 422,

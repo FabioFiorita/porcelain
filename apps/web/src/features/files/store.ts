@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { ContextMenuItem, GitStatusEntry } from '@pierre/trees';
 import type { FileTreeEntry } from '@porcelain/client/files/rules';
 import { useAtomRef, useAtomSet, useAtomValue } from '@effect/atom-react';
+import { TEXT_SEARCH_DELAY_MS } from '@/config/limits';
 import { atomRegistry } from '@/shared/store';
 import {
   readTextFile,
@@ -45,11 +46,41 @@ export const readFileDraft = Atom.family(
     ),
 );
 
+type SearchDialog = 'files' | 'text';
+const openSearch = Atom.make<SearchDialog | undefined>(undefined);
+export const searching = Atom.make((get) => get(openSearch) !== undefined);
+export function useSearchDialog(dialog: SearchDialog) {
+  const open = useAtomValue(openSearch) === dialog;
+  const setOpen = useAtomSet(openSearch);
+  const onOpenChange = (next: boolean) =>
+    setOpen((current) => {
+      if (next) return dialog;
+      return current === dialog ? undefined : current;
+    });
+  return {
+    open,
+    onOpenChange,
+    toggle: () => onOpenChange(!open),
+    close: () => onOpenChange(false),
+  };
+}
+
 const quickOpenQuery = Atom.make('').pipe(Atom.keepAlive);
 export function useQuickOpenQuery() {
   return {
     query: useAtomValue(quickOpenQuery),
     setQuery: useAtomSet(quickOpenQuery),
+  };
+}
+const textSearchQuery = Atom.make('').pipe(Atom.keepAlive);
+const settledTextSearchQuery = textSearchQuery.pipe(
+  Atom.debounce(TEXT_SEARCH_DELAY_MS),
+);
+export function useTextSearchQuery() {
+  return {
+    query: useAtomValue(textSearchQuery),
+    settledQuery: useAtomValue(settledTextSearchQuery),
+    setQuery: useAtomSet(textSearchQuery),
   };
 }
 export function useFileDraftState(draft: FileDraftHandle) {

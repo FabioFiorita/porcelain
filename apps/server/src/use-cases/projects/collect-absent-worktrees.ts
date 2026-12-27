@@ -23,7 +23,7 @@ export class CollectAbsentWorktreesUseCase extends Context.Service<
 
       return {
         execute: Effect.fn('CollectAbsentWorktreesUseCase.execute')(
-          function* (): Effect.fn.Return<void> {
+          function* () {
             const { worktrees } = yield* lanesCapability.run(
               laneKeysCapability.inventory(),
               'read',

@@ -7,24 +7,27 @@ import { CommentsDialog } from './comments-dialog';
 function defaultTrigger(count: number, open: () => void) {
   return (
     <Button size="sm" variant="outline" onClick={open}>
-      Publish review ({count})
+      {count === 0 ? 'Review' : `Publish review (${count})`}
     </Button>
   );
 }
 
 export function PublishReviewButton({
   owner,
+  reviewable = false,
   renderTrigger = defaultTrigger,
 }: {
   owner: CommentOwner;
+  reviewable?: boolean;
   renderTrigger?: (count: number, open: () => void) => ReactNode;
 }) {
   const count = openComments(useComments(owner).view).length;
   const [open, setOpen] = useState(false);
-  if (count === 0 && !open) return null;
+  const offered = count > 0 || reviewable;
+  if (!offered && !open) return null;
   return (
     <>
-      {count > 0 && renderTrigger(count, () => setOpen(true))}
+      {offered && renderTrigger(count, () => setOpen(true))}
       <CommentsDialog
         owner={owner}
         open={open}

@@ -69,6 +69,7 @@ export class RunGitActionService extends Context.Service<
         return {
           state: 'rejected',
           reason: 'CHANGED_SINCE_LOOKED',
+          message: 'The files changed after you looked at them.',
           refreshRequired: false,
         };
       }
@@ -82,11 +83,7 @@ export class RunGitActionService extends Context.Service<
       return {
         execute: Effect.fn('RunGitActionService.execute')(function* (
           input: RunGitActionInput,
-        ): Effect.fn.Return<
-          RunGitActionResult,
-          GitIoFailure,
-          WorktreeRead | WorktreeWrite
-        > {
+        ) {
           const { run } = input;
           const outcome =
             input.omittedChanges > 0 &&

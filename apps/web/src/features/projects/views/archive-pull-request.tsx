@@ -33,6 +33,7 @@ import {
   AlertDialogFooter,
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
+import { createId } from '@/shared/lib/id';
 export function ArchivePullRequest({
   context,
   projectId,
@@ -61,7 +62,7 @@ export function ArchivePullRequest({
         projectId,
         number,
         options,
-        requestId: crypto.randomUUID(),
+        requestId: createId(),
       },
     });
     void submit({ cleanup: options, repository });

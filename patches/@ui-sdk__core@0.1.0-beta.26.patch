@@ -1,0 +1,102 @@
+diff --git a/dist/components/menu/menu-api.js b/dist/components/menu/menu-api.js
+index 9d348da..983235c 100644
+--- a/dist/components/menu/menu-api.js
++++ b/dist/components/menu/menu-api.js
+@@ -1,5 +1,4 @@
+ // src/components/menu/menu-api.ts
+-import { escapesLayerAbove } from "../../foundation/platform/layers.js";
+ import { isRTL } from "../../foundation/platform/env.js";
+ import {
+   activeElement,
+@@ -776,10 +775,6 @@ function menuApiBody(context) {
+         return;
+       case "Escape": {
+         const child = openChild();
+-        const layer = child ? child.internal.layer() : popup.layer();
+-        if (escapesLayerAbove(layer?.order ?? 0, target.ownerDocument)) {
+-          return;
+-        }
+         if (child && child.internal.layer()?.takesEscape?.() !== false) {
+           event.preventDefault();
+           child.hide({ reason: "escape-key", event, focus: false });
+diff --git a/dist/foundation/platform/announce.js b/dist/foundation/platform/announce.js
+index eb4f9f6520d126d3bd16a2992b9614fb908cefbd..c1a1ba56bd29afbf1bb604e499f15b5bfb65329b 100644
+--- a/dist/foundation/platform/announce.js
++++ b/dist/foundation/platform/announce.js
+@@ -16,7 +16,6 @@ function regionIn(doc, priority) {
+     return existing;
+   }
+   const region = doc.createElement("div");
+-  region.setAttribute("role", priority === "assertive" ? "alert" : "status");
+   region.setAttribute("aria-live", priority);
+   region.setAttribute("aria-atomic", "true");
+   region.setAttribute(
+@@ -58,7 +57,7 @@ function announce(text, {
+     region.textContent = text;
+     waiting.clearing = setTimeout(() => {
+       region.textContent = "";
+-    }, 7e3);
++    }, 500);
+   }, 100);
+ }
+ export {
+diff --git a/dist/foundation/platform/layers.js b/dist/foundation/platform/layers.js
+index 15161532c8489026612d2ba15c1a7bc7c36e325b..a2f94042be230899f9dbd43c8f4f9709f29e690e 100644
+--- a/dist/foundation/platform/layers.js
++++ b/dist/foundation/platform/layers.js
+@@ -211,13 +211,7 @@ function listen(doc, win) {
+         if (insideTree(layer, target, event)) {
+           break;
+         }
+-        if (layer.modal === false) {
+-          continue;
+-        }
+-        if (layer.overBackdrop?.(point.x, point.y)) {
+-          consume = true;
+-        }
+-        break;
++        continue;
+       }
+     }
+     return { dismissed, consume };
+diff --git a/dist/foundation/popups/modal.js b/dist/foundation/popups/modal.js
+index 9e3f4cee39c03ed20d0faa0d2904f685c26122bd..c11e0ed6fbad3bda96bd82a0a48de7a5b3b8a628 100644
+--- a/dist/foundation/popups/modal.js
++++ b/dist/foundation/popups/modal.js
+@@ -218,13 +218,8 @@ function guardTouch(modal) {
+     }
+   };
+ }
+-var liveRegions = [
+-  '[aria-live]:not([data-slot="carousel-content"]):not([data-slot="calendar-heading"])',
+-  '[role="status"]',
+-  '[role="alert"]',
+-  '[role="log"]',
+-  "output"
+-].map((selector) => `${selector}:not([aria-live="off"])`).join(",");
++var liveRegions = "[data-ui-sdk-announcer]";
++var hiddenByModal = /* @__PURE__ */ new WeakSet();
+ function parentOf(node) {
+   const parent = node.parentNode;
+   return parent instanceof ShadowRoot ? parent.host : parent;
+@@ -262,6 +257,10 @@ function applyInert(keep) {
+           watches.get(sibling)?.();
+           watches.delete(sibling);
+           sibling.inert = true;
++          if (!sibling.hasAttribute("aria-hidden")) {
++            sibling.setAttribute("aria-hidden", "true");
++            hiddenByModal.add(sibling);
++          }
+         }
+         if (!watches.has(sibling)) {
+           watchInert(sibling);
+@@ -281,6 +280,9 @@ function applyInert(keep) {
+         const wrote = watches.get(el)?.();
+         watches.delete(el);
+         el.inert = !!wrote;
++        if (hiddenByModal.delete(el)) {
++          el.removeAttribute("aria-hidden");
++        }
+         shared.inert.delete(el);
+       } else {
+         shared.inert.set(el, count - 1);

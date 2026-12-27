@@ -5,6 +5,7 @@ export type ReadBranchDiffsInput = {
   baseOid: string;
   headOid: string;
   paths: readonly (readonly string[])[];
+  hideWhitespace?: boolean | undefined;
 };
 
 export type ReadBranchDiffsResult = BranchDiffs;

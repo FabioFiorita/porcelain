@@ -17,16 +17,14 @@ import {
   changePath,
   selectionKey,
 } from '@porcelain/client/changes/rules';
-import {
-  diffEntry,
-  useChangeDiffs,
-  useChanges,
-} from '@/features/changes/index';
-import { ImagePreview, useTextContents } from '@/features/files/index';
+import { diffEntry, newFileEntry, useChanges } from '@/features/changes/index';
+import { ImagePreview, ImageVersions } from '@/features/files/index';
+import { type ImageVersion, imageVersions } from '../rules/image-versions';
 import { useHeldWhileHidden } from '@/shared/hooks/use-held-while-hidden';
-import { type CodeEntry, fileEntry } from '../adapters/code-entries';
+import type { CodeEntry } from '../adapters/code-entries';
 
 import { omittedReasonText } from '../rules/omitted-reasons';
+import { useChangeCode } from '../queries/change-code';
 import { usePrefetchReviewed, useReviewChangeItems } from '../queries/reviewed';
 import type { DocumentInteraction } from '../rules/documents';
 import { focusPatch, type LineSpan } from '@porcelain/client/changes/rules';
@@ -44,7 +42,7 @@ import {
   type CodeHeaderControls,
   type ListedComparison,
 } from './code-document';
-import { ReservedCode } from './reserved-code';
+import { PendingFiles } from './pending-files';
 import { fileReviewControl, ReviewedControl } from './reviewed-control';
 import {
   comparisonRead,
@@ -52,7 +50,10 @@ import {
   type ComparisonRead,
   fileReviewable,
 } from '../rules/comparison-writes';
-import { useSupportingFilesApart } from '@/features/preferences/index';
+import {
+  usePreferences,
+  useSupportingFilesApart,
+} from '@/features/preferences/index';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
 export function ReviewCodeDocument({
@@ -91,6 +92,9 @@ export function ReviewCodeDocument({
   toolbar?: (collapseControl: ReactNode) => ReactNode;
 }) {
   const { connection } = context;
+  const { preferences } = usePreferences();
+  const hideWhitespace =
+    focus === undefined && preferences.whitespace === 'hide';
   usePrefetchReviewed(scope, context);
   const quiet = interaction.quiet === true;
   const changes = useHeldWhileHidden(
@@ -105,37 +109,13 @@ export function ReviewCodeDocument({
     useSupportingFilesApart(connection),
     worktreeChangedFile,
   );
-  const statusToken = items[0]?.statusToken ?? '';
-  const diffs = useChangeDiffs(
+  const { diffs, untracked } = useChangeCode({
     scope,
     connection,
-    statusToken,
-    items[0]?.read ?? 0,
-    items.flatMap((item) =>
-      item.comparisons.some(
-        (change) => change.scope === 'staged' || change.scope === 'unstaged',
-      )
-        ? [{ path: item.path, fingerprint: item.fingerprint }]
-        : [],
-    ),
-    items.flatMap((item) =>
-      item.comparisons.flatMap((change) => {
-        const selection = diffSelection(change);
-        return selection ? [selection] : [];
-      }),
-    ),
-  );
-  const untracked = useTextContents(
-    connection,
-    scope,
-    interaction.hidden === true
-      ? []
-      : items.flatMap((item) =>
-          item.comparisons.flatMap((change) =>
-            change.scope === 'untracked' ? [change.path] : [],
-          ),
-        ),
-  );
+    items,
+    hideWhitespace,
+    hidden: interaction.hidden === true,
+  });
   const [settledLimit, setSettledLimit] = useState(windowLimit);
   const expanding =
     windowLimit !== undefined &&
@@ -149,21 +129,32 @@ export function ReviewCodeDocument({
     !untracked.failed
   )
     setSettledLimit(windowLimit);
-  const keepLoaded = quiet || expanding;
-  const [keptText, setKeptText] = useState(untracked.contents);
+  const owner = JSON.stringify([connection.environmentId, scope.worktreeId]);
+  const [lastText, setLastText] = useState({
+    owner,
+    contents: untracked.contents,
+  });
   if (
     interaction.hidden !== true &&
     !untracked.pending &&
     !untracked.failed &&
-    !sameTexts(keptText, untracked.contents)
+    (lastText.owner !== owner ||
+      !sameTexts(lastText.contents, untracked.contents))
   )
-    setKeptText(untracked.contents);
+    setLastText({ owner, contents: untracked.contents });
+  const keptText = lastText.owner === owner ? lastText.contents : undefined;
+  const keepText =
+    quiet ||
+    interaction.hidden === true ||
+    untracked.pending ||
+    untracked.failed;
   const textOf = (path: string) =>
     untracked.contents.get(path) ??
-    (keepLoaded || untracked.failed ? keptText.get(path) : undefined);
-  const [kept, setKept] = useState(diffs.diffs);
-  if (!diffs.pending && !diffs.failed && kept !== diffs.diffs)
-    setKept(diffs.diffs);
+    (keepText ? keptText?.get(path) : undefined);
+  const [lastDiffs, setLastDiffs] = useState({ owner, diffs: diffs.diffs });
+  if (!diffs.pending && !diffs.failed && lastDiffs.diffs !== diffs.diffs)
+    setLastDiffs({ owner, diffs: diffs.diffs });
+  const kept = lastDiffs.owner === owner ? lastDiffs.diffs : undefined;
   const shownPatch = (change: Change): DiffContent | undefined => {
     const selection = diffSelection(change);
     return selection ? diffs.diffs.get(selectionKey(selection)) : undefined;
@@ -173,19 +164,14 @@ export function ReviewCodeDocument({
   const patchOf = (change: Change): DiffContent | undefined => {
     const selection = diffSelection(change);
     if (!selection) return undefined;
-    return (
-      shownPatch(change) ??
-      (keepLoaded || diffs.failed
-        ? kept.get(selectionKey(selection))
-        : undefined)
-    );
+    return shownPatch(change) ?? kept?.get(selectionKey(selection));
   };
   const loading = !quiet && (diffs.pending || untracked.pending);
   const failed =
     !diffs.pending &&
     !untracked.pending &&
-    ((diffs.failed && (expanding || kept.size === 0)) ||
-      (untracked.failed && (expanding || keptText.size === 0)));
+    ((diffs.failed && (expanding || !kept?.size)) ||
+      (untracked.failed && (expanding || !keptText?.size)));
   const readOf = (change: Change): ComparisonRead =>
     change.scope === 'untracked'
       ? {
@@ -201,22 +187,33 @@ export function ReviewCodeDocument({
   const unrenderable = items.flatMap((item) => {
     const reasons = item.comparisons.flatMap((change) => {
       if (change.scope === 'unmerged') return ['Conflict'];
-      if (change.scope === 'untracked')
-        return textOf(change.path) !== undefined || untracked.pending
-          ? []
-          : ['Not readable'];
+      if (change.scope === 'untracked') {
+        const text = textOf(change.path);
+        if (text === undefined)
+          return untracked.pending ? [] : ['Not readable'];
+        return newFileEntry(change, text) ? [] : ['Not readable'];
+      }
       if (!change.supported) return ['Unsupported comparison'];
       const content = patchOf(change);
       if (!content) return [];
       if (content.kind === 'binary') return ['Binary change'];
+      if (content.kind === 'omitted' && content.reason === 'only-whitespace')
+        return [omissionReason(content.reason)];
       if (content.kind === 'omitted')
         return [`Content omitted: ${omissionReason(content.reason)}`];
       return diffEntry(change, content) ? [] : ['No single-file textual patch'];
     });
     const current = fileReviewable(item.comparisons.map(readOf));
-    return reasons.length > 0 ? [{ item, reasons, current }] : [];
+    const [before] = item.comparisons.flatMap((change) =>
+      change.scope === 'untracked' || change.scope === 'unmerged'
+        ? []
+        : imageVersions(change, patchOf(change)).filter(
+            (version) => version.label === 'Before',
+          ),
+    );
+    return reasons.length > 0 ? [{ item, reasons, current, before }] : [];
   });
-  const entries = items.flatMap((item): CodeEntry[] =>
+  const readEntries = items.flatMap((item): CodeEntry[] =>
     item.comparisons.flatMap((change): CodeEntry[] => {
       const writes = comparisonWrites(
         item.comparisons.map(readOf),
@@ -225,20 +222,19 @@ export function ReviewCodeDocument({
       const review = fileReviewControl(scope, context, item, writes.review);
       if (change.scope === 'untracked') {
         const text = textOf(change.path);
-        if (text === undefined) return [];
-        return [
-          {
-            ...fileEntry(
-              changeId(change),
-              item.path,
-              text,
-              notes.get(item.path) ?? 'untracked',
-            ),
-            section: sectionOf(item.path),
-            current: writes.discard,
-            review,
-          },
-        ];
+        const entry = text === undefined ? null : newFileEntry(change, text);
+        const note = notes.get(item.path);
+        return entry
+          ? [
+              {
+                ...entry,
+                ...(note ? { note } : {}),
+                section: sectionOf(item.path),
+                current: writes.discard,
+                review,
+              },
+            ]
+          : [];
       }
       if (change.scope === 'unmerged' || !change.supported) return [];
       const content = focusedDiff(patchOf(change), focus?.[item.path]);
@@ -252,13 +248,15 @@ export function ReviewCodeDocument({
               ...(note ? { note } : {}),
               current: writes.discard,
               review,
-              discardScope: change.scope,
+              ...(hideWhitespace || change.kind === 'type-changed'
+                ? {}
+                : { discardScope: change.scope }),
             },
           ]
         : [];
     }),
   );
-  const rendered = new Map(entries.map((entry) => [entry.id, entry.path]));
+  const rendered = new Map(readEntries.map((entry) => [entry.id, entry.path]));
   const omittedPaths = new Set(unrenderable.map(({ item }) => item.path));
   const listed = items.flatMap((item) =>
     item.comparisons.flatMap((change): ListedComparison[] => {
@@ -285,7 +283,20 @@ export function ReviewCodeDocument({
         : [];
     }),
   );
-  const renderedPaths = new Set(entries.map((entry) => entry.path));
+  const waiting = listed.filter((entry) => entry.state === 'pending');
+  const firstWaiting = listed.findIndex((entry) => entry.state === 'pending');
+  const ahead = new Set(
+    listed
+      .slice(0, firstWaiting < 0 ? listed.length : firstWaiting)
+      .map((entry) => entry.id),
+  );
+  const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set());
+  const entries = fullHeight
+    ? readEntries.filter((entry) => ahead.has(entry.id) || placed.has(entry.id))
+    : readEntries;
+  if (fullHeight && entries.some((entry) => !placed.has(entry.id)))
+    setPlaced(new Set([...placed, ...entries.map((entry) => entry.id)]));
+  const renderedPaths = new Set(readEntries.map((entry) => entry.path));
   const paneFile =
     interaction.toolbarTarget !== undefined &&
     /^(file|change|branch):/.test(interaction.entry);
@@ -333,10 +344,16 @@ export function ReviewCodeDocument({
     entries.length === 0 &&
     (diffs.pending || untracked.pending)
   )
-    return <ReservedCode count={items.length} />;
+    return (
+      <>
+        {toolbar?.(null)}
+        <PendingFiles paths={items.map((item) => item.path)} />
+      </>
+    );
   return (
     <CodeDocument
       comments
+      expandable={focus === undefined}
       fullHeight={fullHeight}
       emptyActions={
         omittedFile ? (
@@ -356,6 +373,8 @@ export function ReviewCodeDocument({
       interaction={interaction}
       entries={entries}
       listed={listed}
+      waiting={waiting.map((entry) => entry.path)}
+      reading={diffs.pending || untracked.pending}
       paths={items.map((item) => item.path)}
       column={column}
       folded={folded}
@@ -423,6 +442,11 @@ function ChangesFailure({
   );
 }
 
+function isDeleted(item: ReviewChangeItem) {
+  const last = item.comparisons.at(-1);
+  return last !== undefined && 'kind' in last && last.kind === 'deleted';
+}
+
 function OmittedChanges({
   changes,
   column,
@@ -439,6 +463,7 @@ function OmittedChanges({
     item: ReviewChangeItem;
     reasons: readonly string[];
     current: boolean;
+    before: ImageVersion | undefined;
   }>;
   renderedPaths: ReadonlySet<string>;
   scope: ReviewScope;
@@ -451,9 +476,9 @@ function OmittedChanges({
         !column && 'mx-4',
       )}
     >
-      <p className="text-xs font-medium">Non-text content</p>
+      <p className="text-xs font-medium">No text diff</p>
       <ul className="mt-2 flex flex-col gap-2 text-xs text-muted-foreground">
-        {changes.map(({ item, reasons, current }) => (
+        {changes.map(({ item, reasons, current, before }) => (
           <li
             key={item.path}
             aria-label={`${item.path}: ${omittedReasonText(reasons)}`}
@@ -462,7 +487,18 @@ function OmittedChanges({
             className="flex min-w-0 scroll-mt-3 flex-wrap items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <TruncatedText className="min-w-0 basis-full" text={item.path} />
-            {isImagePath(item.path) && (
+            {before && (
+              <ImageVersions
+                scope={scope}
+                connection={context.connection}
+                versions={
+                  isDeleted(item)
+                    ? [before]
+                    : [before, { label: 'After', path: item.path }]
+                }
+              />
+            )}
+            {!before && isImagePath(item.path) && (
               <>
                 <span>Current worktree image</span>
                 <ImagePreview

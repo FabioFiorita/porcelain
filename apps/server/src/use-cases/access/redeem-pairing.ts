@@ -32,10 +32,7 @@ export class RedeemPairingUseCase extends Context.Service<
       return {
         execute: Effect.fn('RedeemPairingUseCase.execute')(function* (
           input: RedeemPairingInput,
-        ): Effect.fn.Return<
-          RedeemPairingResponse,
-          InvalidPairingError | InvalidDeviceDetailsError
-        > {
+        ) {
           return yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',

@@ -57,6 +57,7 @@ test('posts and stores the confirmed text once, preserves current drafts, and re
     number: number;
     gate: boolean;
     changeOnFiles?: 'base' | 'head' | 'advance';
+    refusal?: string;
   } = { base, baseRef: 'main', head: headOid, number: 7, gate: false };
   const gatePath = join(session.projectHome, 'reviews.sock');
   const waiting = new Set<Socket>();
@@ -76,11 +77,14 @@ import { connect } from 'node:net';
 const args = process.argv.slice(2);
 const fixture = JSON.parse(fs.readFileSync(${JSON.stringify(statePath)}, 'utf8'));
 const endpoint = args.find(arg => arg.startsWith('repos/')) ?? '';
-const empty = { nodes: [], pageInfo: { hasNextPage: false } };
-const pr = { number: fixture.number, title: 'Comment fixture', url: 'https://github.com/fixture/project/pull/' + fixture.number, state: 'OPEN', isDraft: false, author: { login: 'fixture' }, headRefName: ${JSON.stringify(branch)}, baseRefName: 'main', updatedAt: '2026-11-10T00:00:00Z', headRefOid: fixture.head, body: '', bodyHTML: '', mergeable: 'MERGEABLE', commits: { nodes: [] }, labels: empty, comments: empty, reviews: empty };
+const empty = { nodes: [], pageInfo: { hasNextPage: false, hasPreviousPage: false } };
+const pr = { number: fixture.number, title: 'Comment fixture', url: 'https://github.com/fixture/project/pull/' + fixture.number, state: 'OPEN', isDraft: false, author: { login: 'fixture' }, headRefName: ${JSON.stringify(branch)}, baseRefName: 'main', updatedAt: '2026-11-10T00:00:00Z', headRefOid: fixture.head, body: '', bodyHTML: '', mergeable: 'MERGEABLE', commits: { nodes: [] }, labels: empty, comments: empty, reviews: empty, reviewThreads: empty };
 if (args[0] === 'auth' && args[1] === 'status') console.log(JSON.stringify(['fixture']));
 else if (args[0] === 'auth' && args[1] === 'token') console.log('fixture-token');
-else if (endpoint.endsWith('/reviews')) {
+else if (endpoint.endsWith('/reviews') && fixture.refusal) {
+  fs.writeSync(2, fixture.refusal + '\\n');
+  process.exit(1);
+} else if (endpoint.endsWith('/reviews')) {
   fs.appendFileSync(${JSON.stringify(reviewsPath)}, fs.readFileSync(0, 'utf8') + '\\n');
   console.log(JSON.stringify({ html_url: 'https://github.com/fixture/project/pull/7#pullrequestreview-1' }));
 } else if (endpoint.includes('/compare/')) {
@@ -97,16 +101,16 @@ else if (endpoint.endsWith('/reviews')) {
   }
   console.log(JSON.stringify([{ filename: 'src/app.ts', patch: ${JSON.stringify(PATCH)} }]));
 }
-else if (endpoint.endsWith('/pulls/' + fixture.number)) console.log(JSON.stringify({ base: { sha: fixture.base,ref:fixture.baseRef }, head: { sha: fixture.head } }));
+else if (endpoint.endsWith('/pulls/' + fixture.number)) console.log(JSON.stringify({ base: { sha: fixture.base,ref:fixture.baseRef }, head: { sha: fixture.head }, user: { login: 'fixture' } }));
 else if (args.includes('graphql')) {
-  if (fixture.gate && args.some(arg => arg.includes('open:'))) {
+  if (fixture.gate && args.some(arg => arg.includes('query PullRequestOfBranch'))) {
     await new Promise((resolve, reject) => {
       const socket = connect(${JSON.stringify(gatePath)});
       socket.once('end', resolve);
       socket.once('error', reject);
     });
   }
-  console.log(JSON.stringify({ data: { repository: { pullRequest: pr, open: { nodes: [pr], pageInfo: { hasNextPage: false, endCursor: null } }, recent: empty } } }));
+  console.log(JSON.stringify({ data: { repository: { pullRequest: pr, pullRequests: { nodes: [{ ...pr, isCrossRepository: false }] }, open: { totalCount: 1, nodes: [pr], pageInfo: { hasNextPage: false } }, recent: empty } } }));
 }
 else console.log('{}');
 `,
@@ -131,9 +135,12 @@ else console.log('{}');
 
     const initial = await view('GET', root);
     expect(initial).toMatchObject({ branch, headOid, comments: [] });
-    expect(await preview()).toEqual({
-      kind: 'unavailable',
-      reason: 'no-comments',
+    expect(await preview()).toMatchObject({
+      kind: 'available',
+      deciding: 'own-pull-request',
+      readOid: headOid,
+      inline: [],
+      general: [],
     });
 
     const inline = await view('POST', root, {
@@ -185,6 +192,27 @@ else console.log('{}');
         ),
       ),
     ).toEqual(edited);
+
+    const written = 'const a = 1;\nconst b = 2;\nconst c = 3;\n';
+    await session.writeFile('src/app.ts', `// Added above\n${written}`);
+    const below = await view('GET', root);
+    expect(
+      below.comments.find((comment) => comment.id === lineId),
+    ).toMatchObject({
+      anchor: { start: 2, end: 3 },
+      movedFrom: { start: 1, end: 2 },
+      outdated: false,
+    });
+    expect(await preview()).toMatchObject({
+      inline: [{ id: lineId, startLine: 1, line: 2 }],
+    });
+    await session.writeFile('src/app.ts', written.replace('b = 2', 'b = 4'));
+    expect(
+      (await view('GET', root)).comments.find(
+        (comment) => comment.id === lineId,
+      ),
+    ).toMatchObject({ anchor: { start: 1, end: 2 }, outdated: true });
+    await session.writeFile('src/app.ts', written);
 
     const missing = `${root}/00000000-0000-4000-8000-000000000001`;
     for (const request of [
@@ -245,6 +273,8 @@ else console.log('{}');
         title: 'Comment fixture',
       },
       comparison: { headOid, baseRef: 'main', mergeBaseOid: base },
+      readOid: headOid,
+      deciding: 'own-pull-request',
       inline: [
         {
           id: lineId,
@@ -277,6 +307,7 @@ else console.log('{}');
     const confirmation = {
       pullRequest: { owner: 'fixture', repo: 'project', number: 7 },
       comparison: planned.comparison,
+      verdict: 'comment',
       summary: 'Two notes.',
       bodies: {
         [lineId]: 'Keep the names and document why.',
@@ -520,6 +551,34 @@ else console.log('{}');
       baseRef: 'main',
       mergeBaseOid: changed,
     });
+    for (const [refusal, message] of [
+      [
+        'gh: Validation Failed: line must be part of the diff (HTTP 422)',
+        'GitHub refused: Validation Failed: line must be part of the diff.',
+      ],
+      [
+        'gh: API rate limit exceeded (HTTP 429)',
+        'GitHub rate limit reached. Try again later.',
+      ],
+      [
+        'gh: Not Found (HTTP 404)',
+        'The chosen GitHub account cannot do this in this repository.',
+      ],
+    ] as const) {
+      state.refusal = refusal;
+      await save();
+      const denied = await publish({
+        ...reviewLeft,
+        comparison: refreshed.comparison,
+      });
+      expect(denied.status, refusal).toBe(502);
+      expect(record(denied.body).message).toBe(message);
+    }
+    delete state.refusal;
+    await save();
+    expect((await view('GET', root)).comments).toContainEqual(
+      expect.objectContaining({ id: leftId, publication: { status: 'draft' } }),
+    );
     expect(
       (await publish({ ...reviewLeft, comparison: refreshed.comparison }))
         .status,

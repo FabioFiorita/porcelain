@@ -35,10 +35,7 @@ export class RenameEnvironmentUseCase extends Context.Service<
       return {
         execute: Effect.fn('RenameEnvironmentUseCase.execute')(function* (
           input: RenameEnvironmentInput,
-        ): Effect.fn.Return<
-          RenameEnvironmentResponse,
-          SharingManagementRequiredError
-        > {
+        ) {
           return yield* lanesCapability.transaction(
             laneKeysCapability.access(),
             () => authorizeSharing.execute(input),

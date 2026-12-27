@@ -131,9 +131,15 @@ export function freePort(port = 0): Promise<number> {
 
 export async function runCli(
   main: (args: readonly string[]) => Promise<string>,
+  usage?: string,
 ): Promise<void> {
+  const args = process.argv.slice(2);
+  if (usage !== undefined && args.includes('--help')) {
+    process.stdout.write(usage);
+    return;
+  }
   try {
-    process.stdout.write(await main(process.argv.slice(2)));
+    process.stdout.write(await main(args));
   } catch (error) {
     process.stderr.write(
       `${error instanceof Error ? error.message : String(error)}\n`,

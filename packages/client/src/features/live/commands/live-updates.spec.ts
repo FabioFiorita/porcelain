@@ -23,15 +23,21 @@ import type { LiveDiagnostic } from '../rules/diagnostics.ts';
 import { createLiveUpdates } from './live-updates.ts';
 
 const decodeFrameTag = Schema.decodeUnknownSync(
-  Schema.fromJsonString(Schema.Struct({ _tag: Schema.String })),
+  Schema.fromJsonString(
+    Schema.Struct({
+      _tag: Schema.String,
+      requestId: Schema.optional(Schema.Unknown),
+    }),
+  ),
 );
 
-const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
+const socketPort = (sendReady = true, revision: number = 0) =>
   Effect.gen(function* () {
     let silent = false;
     let holdNextReply = false;
     let heldReply: string | undefined;
     let pongs = 0;
+    let noticesRequest: unknown;
     const frames = yield* Queue.make<string, Socket.SocketError>();
     const requests = yield* Queue.make<string, Socket.SocketError>();
     const closed = yield* Queue.make<void>();
@@ -76,7 +82,8 @@ const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
       frame: Uint8Array | string | Socket.CloseEvent,
     ) {
       if (silent || typeof frame !== 'string') return;
-      const { _tag } = decodeFrameTag(frame);
+      const { _tag, requestId } = decodeFrameTag(frame);
+      if (_tag === 'Chunk') noticesRequest = requestId;
       if (_tag === 'Exit' && holdNextReply) {
         holdNextReply = false;
         heldReply = frame;
@@ -117,12 +124,7 @@ const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
       follow: (value) =>
         Queue.offer(followed, value).pipe(
           Effect.andThen(
-            Queue.offer(
-              notices,
-              revision === 'unreported'
-                ? { type: 'subscribed' }
-                : { type: 'subscribed', revision },
-            ),
+            Queue.offer(notices, { type: 'subscribed', revision }),
           ),
           Effect.asVoid,
         ),
@@ -156,6 +158,15 @@ const socketPort = (sendReady = true, revision: number | 'unreported' = 0) =>
         heldReply = undefined;
       },
       pongs: () => pongs,
+      sendUnknownNotice: () =>
+        Queue.offerUnsafe(
+          frames,
+          JSON.stringify({
+            _tag: 'Chunk',
+            requestId: noticesRequest,
+            values: [{ type: 'from-a-newer-server' }],
+          }),
+        ),
       silence: () => {
         silent = true;
       },
@@ -281,7 +292,7 @@ const recordedSocket = Effect.fn(function* (
   serverScope: Scope.Scope,
   openings: Queue.Queue<Effect.Success<ReturnType<typeof socketPort>>>,
   sendReady: boolean = true,
-  revision: number | 'unreported' = 0,
+  revision: number = 0,
 ) {
   const opened = yield* socketPort(sendReady, revision).pipe(
     Effect.provideService(Scope.Scope, serverScope),
@@ -360,7 +371,14 @@ function routedFixture() {
   let revoked = false;
   let tailnetAvailable = true;
   let lanAvailable = true;
-  const routing = createRouteTransport(remote, async (url) => {
+  let lanSilent = false;
+  const routing = createRouteTransport(remote, async (url, init) => {
+    if (lanSilent && url.hostname === '192.168.1.2')
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () =>
+          reject(init.signal?.reason),
+        );
+      });
     if (!tailnetAvailable && url.hostname === 'development.example.ts.net')
       throw new TypeError('VPN unavailable');
     if (!lanAvailable && url.hostname === '192.168.1.2')
@@ -384,6 +402,9 @@ function routedFixture() {
     },
     lan(value: boolean) {
       lanAvailable = value;
+    },
+    silenceLan() {
+      lanSilent = true;
     },
   };
 }
@@ -493,22 +514,54 @@ it.effect(
     }),
 );
 
+const hostsOnceReopened = Effect.fn(function* (
+  session: Effect.Success<ReturnType<typeof routedSession>>,
+) {
+  yield* TestClock.adjust(500);
+  yield* TestClock.adjust(1000);
+  const reopened = yield* Queue.take(session.openings);
+  yield* Queue.take(reopened.followed);
+  yield* Scope.close(session.scope, Exit.void);
+  return session.hosts;
+});
+
 it.effect(
   'a dropped LAN socket advances to Tailscale once the LAN stops answering',
   () =>
     Effect.gen(function* () {
-      const { scope, openings, hosts, subject } = yield* routedSession();
+      const session = yield* routedSession();
+      const { openings, subject } = session;
       const first = yield* Queue.take(openings);
       yield* Queue.take(first.followed);
       subject.lan(false);
       first.disconnect(1006);
       yield* Queue.take(first.closed);
-      yield* TestClock.adjust(500);
-      yield* TestClock.adjust(1000);
-      const second = yield* Queue.take(openings);
-      yield* Queue.take(second.followed);
-      expect(hosts).toEqual(['192.168.1.2', 'development.example.ts.net']);
-      yield* Scope.close(scope, Exit.void);
+      expect(yield* hostsOnceReopened(session)).toEqual([
+        '192.168.1.2',
+        'development.example.ts.net',
+      ]);
+    }),
+);
+
+it.effect(
+  'a phone that slept on the LAN and wakes elsewhere is on Tailscale within four seconds',
+  () =>
+    Effect.gen(function* () {
+      const session = yield* routedSession();
+      const { openings, subject, activity } = session;
+      const first = yield* Queue.take(openings);
+      yield* Queue.take(first.followed);
+      activity.setActive(false);
+      yield* TestClock.adjust(12_000);
+      first.silence();
+      subject.silenceLan();
+      activity.setActive(true);
+      yield* TestClock.adjust(2500);
+      yield* Queue.take(first.closed);
+      expect(yield* hostsOnceReopened(session)).toEqual([
+        '192.168.1.2',
+        'development.example.ts.net',
+      ]);
     }),
 );
 
@@ -818,6 +871,22 @@ it.effect(
     }),
 );
 
+it.effect(
+  'stops reconnecting when the server sends a notice this version cannot read',
+  () =>
+    Effect.gen(function* () {
+      const subject = yield* observedSession();
+      const first = yield* Queue.take(subject.openings);
+      yield* Queue.take(subject.ready);
+      first.sendUnknownNotice();
+      yield* Queue.take(first.closed);
+      yield* TestClock.adjust(60_000);
+      expect(subject.port.state.value).toBe('outdated');
+      expect(yield* Queue.size(subject.openings)).toBe(0);
+      yield* Scope.close(subject.scope, Exit.void);
+    }),
+);
+
 it.effect('records a silent connected socket as a liveness timeout', () =>
   Effect.gen(function* () {
     const subject = yield* connectedSession;
@@ -873,11 +942,11 @@ it.effect(
       yield* Queue.take(first.followed);
       yield* TestClock.adjust(5000);
       expect(first.hasHeldReply()).toBe(true);
-      expect(first.pongs()).toBe(1);
+      expect(first.pongs()).toBe(2);
       first.holdFollowReply();
       yield* TestClock.adjust(5000);
       expect(subject.port.state.value).toBe('connected');
-      expect(first.pongs()).toBe(2);
+      expect(first.pongs()).toBe(3);
       expect(yield* Queue.size(first.closed)).toBe(0);
       expect(yield* Queue.take(first.followed)).toStrictEqual(subscription);
       first.releaseFollowReply();
@@ -885,6 +954,24 @@ it.effect(
       expect(subject.port.state.value).toBe('connected');
       expect(subject.refreshes()).toBe(0);
       expect(subject.attempts()).toBe(1);
+    }),
+);
+
+it.effect(
+  'after a long absence replaces a silently dead session in three seconds',
+  () =>
+    Effect.gen(function* () {
+      const subject = yield* connectedSession;
+      subject.activity.setActive(false);
+      yield* TestClock.adjust(12_000);
+      subject.first.silence();
+      subject.activity.setActive(true);
+      yield* TestClock.adjust(2500);
+      yield* Queue.take(subject.first.closed);
+      yield* TestClock.adjust(500);
+      expect(yield* Queue.take(subject.ready)).toBe(true);
+      expect(subject.port.state.value).toBe('connected');
+      yield* Scope.close(subject.scope, Exit.void);
     }),
 );
 
@@ -1000,7 +1087,7 @@ const readiness = Effect.fn(function* (
 });
 
 const firstConnection = Effect.fn(function* (
-  serverRevision: number | 'unreported',
+  serverRevision: number,
   readRevisions: readonly number[],
 ) {
   const { scope, serverScope, openings } = yield* reconnectionFixture;
@@ -1013,7 +1100,7 @@ const firstConnection = Effect.fn(function* (
 });
 
 const firstCatchUp = Effect.fn(function* (
-  serverRevision: number | 'unreported',
+  serverRevision: number,
   readRevisions: readonly number[],
 ) {
   const subject = yield* firstConnection(serverRevision, readRevisions);
@@ -1031,14 +1118,6 @@ it.effect(
         yield* firstCatchUp(5, []),
         yield* firstCatchUp(5, [5, 4]),
       ]).toEqual([false, false, true]);
-    }),
-);
-
-it.effect(
-  'a first connection to a server that reports no revision asks reads to catch up',
-  () =>
-    Effect.gen(function* () {
-      expect(yield* firstCatchUp('unreported', [5])).toBe(true);
     }),
 );
 

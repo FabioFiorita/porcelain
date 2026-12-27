@@ -1,9 +1,10 @@
+import { ChangeStatusReader } from '@porcelain/changes/ports';
 import { Context, Effect, Layer } from 'effect';
 import type { GitIoFailure } from '@porcelain/git/errors';
 import type { ProjectNotFoundError } from '@porcelain/projects/errors';
 import type { ReviewChangedError } from '@porcelain/reviews/errors';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
+import { PullRequestReviewer } from '@porcelain/reviews/ports';
 import {
   ListCommentedPathsService,
   ListDraftCommentsService,
@@ -14,7 +15,6 @@ import type { WorktreeParams } from '@porcelain/contracts/shared';
 import { WorktreeAccess } from '../../runtime/worktree-access.ts';
 import { readCommentsView } from '../../runtime/read-comments-view.ts';
 import { commentReviewTarget } from '../../runtime/comment-review-target.ts';
-import { ListProjectPullRequestsUseCasePort } from '../../ports/list-project-pull-requests-use-case-port.ts';
 import { ResolveProjectGitHubUseCasePort } from '../../ports/resolve-project-github-use-case-port.ts';
 import type { WorktreeAccessFailure } from '../../ports/worktree-access-failure.ts';
 
@@ -38,12 +38,12 @@ export class PreviewCommentReviewUseCase extends Context.Service<
       const access = yield* WorktreeAccess;
       const preview = yield* PreviewPullRequestReviewService;
       const capabilities = {
-        status: yield* ReadWorktreeStatusService,
+        status: yield* ChangeStatusReader,
         texts: yield* ReadTextFileService,
         paths: yield* ListCommentedPathsService,
         list: yield* ListDraftCommentsService,
         resolve: yield* ResolveProjectGitHubUseCasePort,
-        pulls: yield* ListProjectPullRequestsUseCasePort,
+        reviewer: yield* PullRequestReviewer,
       };
       return {
         execute: Effect.fn('PreviewCommentReviewUseCase.execute')(
@@ -64,7 +64,11 @@ export class PreviewCommentReviewUseCase extends Context.Service<
             });
             if (found.kind === 'unavailable') return found;
             const plan = yield* preview
-              .execute({ target: found.target, comments: open })
+              .execute({
+                target: found.target,
+                readOid: view.headOid,
+                comments: open,
+              })
               .pipe(Effect.result);
             if (plan._tag === 'Failure') {
               if (plan.failure._tag === 'ReviewChangedError')
@@ -77,6 +81,7 @@ export class PreviewCommentReviewUseCase extends Context.Service<
             return {
               kind: 'available' as const,
               pullRequest: found.pullRequest,
+              readOid: view.headOid,
               ...plan.success,
             };
           },

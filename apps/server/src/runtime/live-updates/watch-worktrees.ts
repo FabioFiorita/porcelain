@@ -22,6 +22,7 @@ import type {
 import { InventoryScan } from '../../ports/inventory-scan.ts';
 import { LiveRevision } from '../../ports/live-revision.ts';
 import { Logger } from '../../ports/logger.ts';
+import type { OpenWorktrees } from '../../ports/open-worktrees.ts';
 import {
   WorktreeWatcher,
   type FileWatch,
@@ -50,8 +51,8 @@ type WorktreeEntry = {
   scope: Scope.Closeable;
   watch: FileWatch;
   demands: Map<Demand, ReadonlySet<string>>;
-  followed: ReadonlySet<string>;
   pendingPaths: Set<string>;
+  unknownPaths: boolean;
   timer: Fiber.Fiber<void> | undefined;
   released: symbol | undefined;
 };
@@ -112,7 +113,7 @@ function touches(change: RepositoryChange, worktree: WatchedWorktree) {
 
 export class WatchWorktrees extends Context.Service<
   WatchWorktrees,
-  WatchOpener & { readonly close: () => Effect.Effect<void> }
+  WatchOpener & OpenWorktrees & { readonly close: () => Effect.Effect<void> }
 >()('@porcelain/server/WatchWorktrees') {
   static readonly layer = (options: WatchWorktreesOptions) =>
     Layer.effect(
@@ -204,12 +205,8 @@ export class WatchWorktrees extends Context.Service<
           entry: WorktreeEntry,
           started: boolean,
         ) {
-          const paths = followedPaths(entry);
-          const grew =
-            started || paths.some((path) => !entry.followed.has(path));
-          yield* entry.watch.follow(paths);
-          entry.followed = new Set(paths);
-          if (grew) yield* revision.advance();
+          const coverage = yield* entry.watch.follow(followedPaths(entry));
+          if (started || coverage === 'grown') yield* revision.advance();
         });
         const removeWorktree = Effect.fn('WatchWorktrees.removeWorktree')(
           function* (state: Registry, demand: Demand, worktreeId: string) {
@@ -218,8 +215,13 @@ export class WatchWorktrees extends Context.Service<
             if (!entry) return;
             entry.demands.delete(demand);
             if (entry.demands.size > 0)
-              yield* guarded(followPaths(entry, false));
-            else yield* linger(entry);
+              return yield* guarded(followPaths(entry, false));
+            const listed = yield* watcherCapability.findWorktree({
+              worktreeId,
+            });
+            if (listed?.available) return yield* linger(entry);
+            state.worktrees.delete(worktreeId);
+            yield* stop(entry);
           },
         );
         const removeProject = Effect.fn('WatchWorktrees.removeProject')(
@@ -228,7 +230,11 @@ export class WatchWorktrees extends Context.Service<
             const entry = state.projects.get(projectId);
             if (!entry) return;
             entry.demands.delete(demand);
-            if (entry.demands.size === 0) yield* linger(entry);
+            if (entry.demands.size > 0) return;
+            if (yield* watcherCapability.findProject({ projectId }))
+              return yield* linger(entry);
+            state.projects.delete(projectId);
+            yield* stop(entry);
           },
         );
         const release = (demand: Demand) =>
@@ -247,6 +253,7 @@ export class WatchWorktrees extends Context.Service<
           entry: WorktreeEntry,
           paths: readonly string[],
         ) {
+          if (paths.length === 0) entry.unknownPaths = true;
           for (const path of paths) entry.pendingPaths.add(path);
           if (!entry.timer)
             entry.timer = yield* later(options.burst, {
@@ -306,13 +313,16 @@ export class WatchWorktrees extends Context.Service<
                     return;
                   event.entry.timer = undefined;
                   const pending = [...event.entry.pendingPaths];
+                  const ignoreRules = pending.some(changesIgnoreRules);
+                  const unknown = event.entry.unknownPaths || ignoreRules;
                   event.entry.pendingPaths.clear();
+                  event.entry.unknownPaths = false;
                   yield* announceChange({
                     worktreeId: event.entry.worktree.worktreeId,
                     change: 'files',
-                    paths: pending,
+                    paths: unknown ? [] : pending,
                   });
-                  if (pending.some(changesIgnoreRules))
+                  if (ignoreRules)
                     yield* refreshIgnoreRules(state, [event.entry]);
                   return;
                 }
@@ -560,8 +570,8 @@ export class WatchWorktrees extends Context.Service<
                   scope,
                   watch: opened.value,
                   demands: new Map([[demand, wish.paths]]),
-                  followed: new Set(),
                   pendingPaths: new Set(),
+                  unknownPaths: false,
                   timer: undefined,
                   released: undefined,
                 };
@@ -602,6 +612,14 @@ export class WatchWorktrees extends Context.Service<
                 opened.kind === 'opened' ? opened.demand.close() : Effect.void,
             );
           }),
+          list: () =>
+            update((state) =>
+              Effect.sync(() =>
+                [...state.worktrees.values()].flatMap((entry) =>
+                  entry.demands.size > 0 ? [entry.worktree.worktreeId] : [],
+                ),
+              ),
+            ),
           close: () => close,
         };
       }),

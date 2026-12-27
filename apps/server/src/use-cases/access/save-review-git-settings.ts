@@ -1,8 +1,5 @@
 import { Context, Effect, Layer } from 'effect';
-import {
-  type ReviewGitSettingsNotConfiguredError,
-  type ReviewGitSettingsTrustRequiredError,
-} from '@porcelain/access/errors';
+import { type ReviewGitSettingsTrustRequiredError } from '@porcelain/access/errors';
 import { SaveReviewGitSettingsService } from '@porcelain/access/services';
 import {
   type SaveReviewGitSettingsInput,
@@ -19,7 +16,7 @@ export class SaveReviewGitSettingsUseCase extends Context.Service<
       input: SaveReviewGitSettingsInput,
     ) => Effect.Effect<
       SaveReviewGitSettingsResponse,
-      ReviewGitSettingsTrustRequiredError | ReviewGitSettingsNotConfiguredError
+      ReviewGitSettingsTrustRequiredError
     >;
   }
 >()('@porcelain/server/SaveReviewGitSettingsUseCase') {
@@ -34,11 +31,7 @@ export class SaveReviewGitSettingsUseCase extends Context.Service<
       return {
         execute: Effect.fn('SaveReviewGitSettingsUseCase.execute')(function* (
           input: SaveReviewGitSettingsInput,
-        ): Effect.fn.Return<
-          SaveReviewGitSettingsResponse,
-          | ReviewGitSettingsTrustRequiredError
-          | ReviewGitSettingsNotConfiguredError
-        > {
+        ) {
           return yield* lanesCapability.commit(
             laneKeysCapability.access(),
             () => Effect.uninterruptible(saveSettingsCapability.execute(input)),

@@ -62,7 +62,6 @@ function computer() {
     join(temporaryRoot, 'porcelain-ways-in-race-'),
   );
   const storage = storageLayer(dataDirectory, {
-    worktreeIdLength: 32,
     busyTimeoutMs: 5000,
   }).pipe(Layer.provide(NodeServices.layer));
   const devices = Layer.effect(

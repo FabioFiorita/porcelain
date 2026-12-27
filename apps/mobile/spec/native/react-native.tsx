@@ -580,6 +580,10 @@ export const Alert = {
   },
 };
 
+export const Share = {
+  share: () => Promise.resolve({ action: 'dismissedAction' }),
+};
+
 export const Linking = {
   openURL: () => Promise.resolve(true),
 };

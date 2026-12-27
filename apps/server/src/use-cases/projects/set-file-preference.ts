@@ -39,10 +39,7 @@ export class SetFilePreferenceUseCase extends Context.Service<
       return {
         execute: Effect.fn('SetFilePreferenceUseCase.execute')(function* (
           input: SetFilePreferenceParams & SetFilePreferenceRequest,
-        ): Effect.fn.Return<
-          SetFilePreferenceResponse,
-          ProjectNotFoundError | FilePreferenceLimitError
-        > {
+        ) {
           const project = yield* checkProjectCapability.execute({
             projectId: input.projectId,
           });

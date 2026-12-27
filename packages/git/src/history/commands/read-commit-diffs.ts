@@ -30,6 +30,7 @@ export const readCommitDiffs = Effect.fn('Git.readHistoryCommitDiffs')(
       parent,
       request.paths,
       limits,
+      request.hideWhitespace,
     );
     yield* confirmHistoryCheckout(checkout);
     return diffs;

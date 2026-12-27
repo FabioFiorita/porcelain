@@ -5,12 +5,13 @@ import {
 } from '../ports/device.ts';
 import { Effect, Context, Layer, Clock, DateTime } from 'effect';
 import type {
-  AuthenticateDeviceInput,
   AuthenticateDeviceResult,
+  RecognizeDeviceInput,
 } from '../models/device.ts';
 import { parseCredential, secretMatches } from '../rules/credential.ts';
 import {
-  deviceUsable,
+  deviceLapsed,
+  deviceRevoked,
   sightingDue,
   sighted,
 } from '../rules/device-activity.ts';
@@ -19,7 +20,7 @@ export class AuthenticateDeviceService extends Context.Service<
   AuthenticateDeviceService,
   {
     readonly execute: (
-      input: AuthenticateDeviceInput,
+      input: RecognizeDeviceInput,
     ) => Effect.Effect<AuthenticateDeviceResult, never>;
   }
 >()('@porcelain/access/AuthenticateDeviceService') {
@@ -33,24 +34,24 @@ export class AuthenticateDeviceService extends Context.Service<
 
       return {
         execute: Effect.fn('AuthenticateDeviceService.execute')(function* (
-          input: AuthenticateDeviceInput,
-        ): Effect.fn.Return<AuthenticateDeviceResult, never> {
+          input: RecognizeDeviceInput,
+        ) {
           const credential = parseCredential('pcd', input.credential);
           if (!credential) return { kind: 'refused' };
           const device =
             deviceSightings.find({ deviceId: credential.id }) ??
             (yield* devices.find({ deviceId: credential.id }));
-          if (
-            !device ||
-            !secretMatches(device.secretHash, credential.secret) ||
-            device.route !== input.route
-          )
+          if (!device || !secretMatches(device.secretHash, credential.secret))
             return { kind: 'refused' };
+          if (deviceRevoked(device))
+            return { kind: 'refused', ended: 'revoked' };
+          if (input.route !== 'any' && device.route !== input.route)
+            return { kind: 'refused', ended: 'other-way-in' };
           const now = DateTime.formatIso(
             DateTime.makeUnsafe(yield* clock.currentTimeMillis),
           );
-          if (!deviceUsable(device, now, options.unusedLifetimeMs))
-            return { kind: 'refused' };
+          if (deviceLapsed(device, now, options.unusedLifetimeMs))
+            return { kind: 'refused', ended: 'unused' };
           if (sightingDue(device, now))
             deviceSightings.save({
               device: sighted(device, now, input.address),

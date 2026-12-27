@@ -4,7 +4,7 @@ import {
   startServiceUpdateResponseSchema,
 } from '@porcelain/contracts/access';
 import { expect } from 'vite-plus/test';
-import { apiError, unauthenticated } from '../kit/answers.ts';
+import { apiError, revokedDevice } from '../kit/answers.ts';
 import { eventually, tunnelOn } from '../kit/reads.ts';
 import { pairDevice, read, pairBrowser } from '../kit/requests.ts';
 import { test } from '../kit/server-test.ts';
@@ -193,7 +193,7 @@ test('a revoked trusted device is refused an update as unauthenticated and nothi
   );
 
   expect(response.status).toBe(401);
-  expect(response.body).toStrictEqual(unauthenticated);
+  expect(response.body).toStrictEqual(revokedDevice);
   expect(await read(session, status)).toStrictEqual(before);
 });
 

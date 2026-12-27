@@ -28,7 +28,10 @@ const remoteReadyMs = 90 * 1000;
 const remotePollMs = 200;
 const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instance <id>]
   start [--browser-fixture] [--desktop] [--coding-tool] [--walkthrough-sample]
-                          start a disposable server and Vite+; print the card and optional one-time browser fixture URL
+        [--real-timing] [--production]
+                          start a disposable server and Vite+; print the card and optional one-time browser fixture URL;
+                          to measure speed, --real-timing scans as rarely as the real app and
+                          --production also builds the web app and serves it from the server
   doctor                  check startup dependencies; list optional browser drivers
   features                print each web route with its feature maps, tests and API endpoints
   status                  inspect captured ownership, build staleness and connection metadata
@@ -41,10 +44,6 @@ const usage = `Usage: .agents/skills/web-verify/scripts/cli <command> [--instanc
                           and with the long-text and many-items seeds; write index.md; fail
                           on a page or console error, an HTTP failure, a redirect,
                           horizontal overflow or a theme that did not apply
-  board-diff --board <name> --route <path> [--width 1440,414] [--theme light,dark]
-             [--board-directory <folder>]
-                          compare mapped roles with approved HTML; write Markdown and JSON;
-                          fail on style mismatches, missing roles or unavailable pages
   profile --route <path|feature map> [--journey <steps.txt>] [--runs 10] [--cpu 1|2|4|6]
           [--network none|slow-4g] [--width 1440|1080|414] [--heap] [--video]
                           time loading the route, or a journey from it, over fresh paired
@@ -180,11 +179,11 @@ async function command(args: readonly string[]): Promise<string> {
       desktop: { type: 'boolean', default: false },
       'coding-tool': { type: 'boolean', default: false },
       'walkthrough-sample': { type: 'boolean', default: false },
+      'real-timing': { type: 'boolean', default: false },
+      production: { type: 'boolean', default: false },
       board: { type: 'string', multiple: true },
       route: { type: 'string' },
       width: { type: 'string' },
-      theme: { type: 'string' },
-      'board-directory': { type: 'string' },
       journey: { type: 'string' },
       runs: { type: 'string' },
       cpu: { type: 'string' },
@@ -205,6 +204,8 @@ async function command(args: readonly string[]): Promise<string> {
       desktop: values.desktop,
       codingTool: values['coding-tool'],
       walkthroughSample: values['walkthrough-sample'],
+      realTiming: values['real-timing'],
+      production: values.production,
     });
     if (!values['browser-fixture']) return card;
     try {
@@ -225,10 +226,7 @@ async function command(args: readonly string[]): Promise<string> {
     const { compareFiles } = await import('./profile.ts');
     return compareFiles(rest);
   }
-  if (
-    name === undefined ||
-    (values.board !== undefined && name !== 'sweep' && name !== 'board-diff')
-  )
+  if (name === undefined || (values.board !== undefined && name !== 'sweep'))
     throw new Usage(usage);
   if (name === 'stop') {
     const result = await registry.stopById(values.instance);
@@ -244,18 +242,12 @@ async function command(args: readonly string[]): Promise<string> {
       'pairing-link',
       'remote',
       'sweep',
-      'board-diff',
       'profile',
       'outage-script',
     ].includes(name)
   )
     throw new Usage(usage);
   const instance = registry.chosen(values.instance);
-  if (name === 'board-diff')
-    return registry.drive(instance, args, async () => {
-      const { boardDiff } = await import('./board-diff.ts');
-      return boardDiff(instance, args);
-    });
   if (name === 'outage-script') {
     const { outageScript } = await import('./outage.ts');
     const file = join(instance.folder, 'outage.js');
@@ -273,21 +265,20 @@ async function command(args: readonly string[]): Promise<string> {
       return sweep(instance, args);
     });
   if (name === 'logs')
-    return registry
-      .redactor(instance)
-      .text(
-        (
-          await Promise.all(
-            ['server.log', 'vite.log', 'supervisor.log'].map((file) =>
-              readFile(join(instance.evidence, file), 'utf8'),
-            ),
-          )
-        ).join('\n'),
-      );
+    return registry.redactor(instance).text(
+      (
+        await Promise.all(
+          ['server.log', 'web-build.log', 'vite.log', 'supervisor.log']
+            .map((file) => join(instance.evidence, file))
+            .filter((path) => existsSync(path))
+            .map((path) => readFile(path, 'utf8')),
+        )
+      ).join('\n'),
+    );
   return registry.drive(instance, args, async () => {
     const output = await serverSide(instance, name, rest, values, args);
     if (output === undefined) throw new Usage(usage);
     return output;
   });
 }
-await runCli(command);
+await runCli(command, usage);

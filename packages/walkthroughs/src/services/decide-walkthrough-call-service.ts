@@ -39,7 +39,6 @@ export class DecideWalkthroughCallService extends Context.Service<
               !isDecisionAllowed(
                 run.state.content.stops,
                 input.step,
-                input.call,
                 input.decision?.option,
               )
             )
@@ -49,7 +48,6 @@ export class DecideWalkthroughCallService extends Context.Service<
                 worktreeId: input.worktreeId,
                 runId: input.runId,
                 step: input.step,
-                call: input.call,
               },
               input.decision && {
                 ...(input.decision.option === undefined

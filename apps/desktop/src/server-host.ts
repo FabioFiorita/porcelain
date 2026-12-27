@@ -158,5 +158,6 @@ export const startLocalServer = Effect.fn('startLocalServer')(function* (
       Effect.asVoid,
     ),
   );
-  return { address, credential, watch };
+  const note = (line: string) => log.append(Buffer.from(line));
+  return { address, credential, watch, note };
 });

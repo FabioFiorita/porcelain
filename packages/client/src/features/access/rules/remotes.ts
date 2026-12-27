@@ -244,6 +244,12 @@ export function remoteStatusNote(status: RemoteStatus): string | undefined {
   }
 }
 
+export const ACCESS_LEFT_BEHIND = {
+  title: 'This device may still have access',
+  message:
+    'The computer did not confirm that access ended. Revoke this device there, under Devices.',
+};
+
 export function incompatibleNote(update: 'computer' | 'app') {
   return update === 'computer'
     ? 'It runs an older Porcelain than this app. Update Porcelain on that computer.'
@@ -261,7 +267,7 @@ export function remoteWorktreeInterrupted(kind: RemoteStatus['kind']) {
 export type ReadingConnectionNotice = {
   readonly title: string;
   readonly interrupted: boolean;
-  readonly repair: boolean;
+  readonly action?: 'pair' | 'update-app';
 };
 
 export function readingConnectionNotice(
@@ -273,16 +279,17 @@ export function readingConnectionNotice(
     case 'checking':
     case 'reconnecting':
     case 'offline':
-      return { title: 'Reconnecting', interrupted: true, repair: false };
+      return { title: 'Reconnecting', interrupted: true };
     case 'needs-pairing':
-      return { title: 'Needs pairing', interrupted: false, repair: true };
+      return { title: 'Needs pairing', interrupted: false, action: 'pair' };
     case 'other-server':
       return {
         title: 'Another server answers',
         interrupted: false,
-        repair: false,
       };
     case 'incompatible':
-      return { title: 'Update needed', interrupted: false, repair: false };
+      return status.update === 'app'
+        ? { title: 'Update needed', interrupted: false, action: 'update-app' }
+        : { title: 'Computer needs an update', interrupted: false };
   }
 }

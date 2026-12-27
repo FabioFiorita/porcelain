@@ -29,7 +29,7 @@ export class RenameProjectUseCase extends Context.Service<
       return {
         execute: Effect.fn('RenameProjectUseCase.execute')(function* (
           input: RenameProjectParams & RenameProjectRequest,
-        ): Effect.fn.Return<RenameProjectResponse, ProjectNotFoundError> {
+        ) {
           return yield* lanesCapability
             .run(laneKeysCapability.inventory(), 'write', () =>
               renameProjectCapability.execute(input),

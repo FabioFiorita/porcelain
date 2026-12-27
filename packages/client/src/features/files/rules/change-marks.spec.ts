@@ -27,7 +27,7 @@ it.each([
   [ordinary('unstaged', 'deleted'), 'D', 'Deleted'],
   [ordinary('staged', 'renamed'), 'R', 'Renamed'],
   [ordinary('unstaged', 'type-changed'), 'M', 'Modified'],
-  [{ scope: 'untracked' as const, path: 'apps/web/new.ts' }, 'U', 'Untracked'],
+  [{ scope: 'untracked' as const, path: 'apps/web/new.ts' }, 'A', 'Added'],
   [
     {
       scope: 'unmerged' as const,

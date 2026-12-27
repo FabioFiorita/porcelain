@@ -1,8 +1,15 @@
-import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { useState } from 'react';
+import {
+  useAtom,
+  useAtomMount,
+  useAtomSet,
+  useAtomValue,
+} from '@effect/atom-react';
 import { Exit } from 'effect';
 import type {
   PublishReviewRequest,
   ReviewPreviewResponse,
+  ReviewVerdict,
 } from '@porcelain/contracts/comments';
 import {
   commentCommands,
@@ -10,8 +17,12 @@ import {
   commentReviewPost,
   commentReviewPreview,
   commentSaving,
-  previewCommentReview,
+  keptReview,
+  keptReviewForm,
+  continueToReview,
+  readReviewAhead,
   removeComment,
+  reviewFormBinding,
   saveComment,
   type CommentDraft,
 } from '@porcelain/client/comments';
@@ -46,19 +57,36 @@ export function useReviewPreview(
   onReview: (preview: ReviewPreview) => void,
 ) {
   const selection = ownerSelection(owner);
-  const read = useAtomSet(previewCommentReview(selection), {
+  useAtomMount(readReviewAhead(selection));
+  const read = useAtomSet(continueToReview(selection), {
     mode: 'promiseExit',
   });
-  const { pending, unavailable } = useAtomValue(
-    commentReviewPreview(selection),
-  );
+  const { waiting } = useAtomValue(continueToReview(selection));
+  const { unavailable } = useAtomValue(commentReviewPreview(selection));
   return {
     unavailable,
-    waiting: pending,
+    waiting,
     read: async () => {
       const exit = await read(undefined);
       if (Exit.isSuccess(exit) && exit.value) onReview(exit.value);
     },
+  };
+}
+
+export function useReviewForm(owner: CommentOwner, preview: ReviewPreview) {
+  const { connection, scope } = ownerSelection(owner);
+  const kept = useAtom(
+    keptReview({
+      environmentId: connection.environmentId,
+      worktreeId: scope.worktreeId,
+      pullRequest: preview.pullRequest,
+    }),
+  );
+  const [verdict, setVerdict] = useState<ReviewVerdict>('comment');
+  return {
+    verdict,
+    setVerdict,
+    ...reviewFormBinding(keptReviewForm(kept, preview), preview, verdict),
   };
 }
 
@@ -83,7 +111,7 @@ export function usePostReview(
 
 export function useRemoveComment(owner: CommentOwner, commentId: string) {
   const target = { ...ownerSelection(owner), commentId };
-  const { pending, failure } = useAtomValue(commentRemoval(target));
+  const { gone, failure } = useAtomValue(commentRemoval(target));
   const remove = useAtomSet(removeComment(target));
-  return { failure, waiting: pending, remove: () => remove(undefined) };
+  return { failure, gone, remove: () => remove(undefined) };
 }

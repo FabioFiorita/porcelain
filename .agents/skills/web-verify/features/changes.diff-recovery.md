@@ -23,30 +23,21 @@ printf '# Sample repository\n\nAn earlier change to review.\n' > "$REPO/README.m
 
 The race needs the README.md diff request to reach the server only after the rewrite, and the page must not hear of the rewrite first: the HTTP hold keeps the diff requests waiting and the live outage keeps the live update away.
 
-1. Navigate to `/`, then wait for '2 files'
-   Expect: text "2 files".
-2. Click button `Side panel`
-   Expect: button "All changes"; rows "README.md · unstaged" and "second.md · unstaged".
-3. Click button `All changes`
-   Expect: the sheet closes; heading "2 uncommitted changes" in document "All changes" (`entry=all-changes`, opened after Review); code holding "An earlier change to review." and "A second changed file."; no "Loading changes…".
-4. Click button `Side panel`, then hold matching `POST /api/worktrees/:worktreeId/changes/diffs` requests in the browser before they reach the server (see [routing recipes and per-map instructions](../references/failure-injection.md))
-   Expect: rows "README.md · unstaged" and "second.md · unstaged" again; the browser gate is armed for the next diff POST.
-5. Click button `README.md · unstaged`, then drop the live WebSocket and reject reconnects (see [routing recipes and per-map instructions](../references/failure-injection.md))
-   Expect: the sheet closes; title "README.md — repository"; the URL contains `entry=change%3AREADME.md`; while the diff request waits the document shows no loading words or placeholder.
-6. On disk: `printf '# Sample repository\n\nA newer change to review.\n' > "$REPO/README.md"`, then release the held HTTP requests
-   Expect: the held diff request reaches the server after the rewrite.
-7. Wait for text 'A newer change to review.', then inspect the accessibility tree
-   Expect: code holding "A newer change to review."; "An earlier change to review." and "The changes in this document could not be read." are absent (this happens with the live connection still down).
-8. Inspect HTTP traffic
-   Expect: after the release, one `POST /api/worktrees/<worktreeId>/changes/diffs` answered 409, then exactly one `GET /api/worktrees/<worktreeId>/changes` 200 and one `POST …/changes/diffs` 200 (the recovery). `[FAILED] net::ERR_ABORTED` diff lines are requests the page cancelled itself.
-9. Restore the live WebSocket and wait for the app to reconnect (see [routing recipes and per-map instructions](../references/failure-injection.md))
-   Expect: the live connection reconnects; the reconnect reads the list and the diff once more, both 200.
+`changes-diff-recovery.test.tsx` holds a diff request in All changes until the file was rewritten, then checks one 409, one changes read and one successful diff read, and the new text.
+
+Not in the test, drive with the live connection down:
+
+1. Open `All changes`, reopen the side panel, then hold matching `POST /api/worktrees/:worktreeId/changes/diffs` requests before they reach the server (see [routing recipes and per-map instructions](../references/failure-injection.md))
+2. Click button `README.md · unstaged`, then drop the live WebSocket and reject reconnects
+   Expect: while the diff request waits the document shows no loading words or placeholder.
+3. On disk: `printf '# Sample repository\n\nA newer change to review.\n' > "$REPO/README.md"`, then release the held requests
+   Expect: "A newer change to review." shows with the live connection still down. `[FAILED] net::ERR_ABORTED` diff lines are requests the page cancelled itself.
+4. Restore the live WebSocket
+   Expect: the reconnect reads the list and the diff once more, both 200.
 
 ### Observable proof
 
 New diff text appears with neither failure notice and no failed diff request left pending.
-
-Automated coverage: `changes-diff-recovery.test.tsx`.
 
 ## Gotchas
 

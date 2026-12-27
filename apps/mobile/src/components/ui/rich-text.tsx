@@ -1,5 +1,4 @@
 import type { ComponentProps } from 'react';
-import { View } from 'react-native';
 import { richParts } from '@porcelain/client/walkthroughs/rules';
 import { Text } from './text';
 
@@ -11,14 +10,12 @@ export function RichText({
   tone = 'default',
   weight,
   lines,
-  onClipped,
 }: {
   text: string;
   variant?: TextProps['variant'];
   tone?: TextProps['tone'];
   weight?: TextProps['weight'];
   lines?: number | undefined;
-  onClipped?: ((clipped: boolean) => void) | undefined;
 }) {
   const parts = richParts(text).map((part, index) =>
     part.kind === 'code' ? (
@@ -35,7 +32,7 @@ export function RichText({
       part.text
     ),
   );
-  const shown = (
+  return (
     <Text
       variant={variant}
       tone={tone}
@@ -44,28 +41,5 @@ export function RichText({
     >
       {parts}
     </Text>
-  );
-  if (lines === undefined || onClipped === undefined) return shown;
-  return (
-    <View collapsable={false}>
-      {shown}
-      <View
-        className="absolute inset-x-0 top-0 opacity-0"
-        pointerEvents="none"
-        accessible={false}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Text
-          variant={variant}
-          {...(weight ? { weight } : {})}
-          onTextLayout={(event) =>
-            onClipped(event.nativeEvent.lines.length > lines)
-          }
-        >
-          {parts}
-        </Text>
-      </View>
-    </View>
   );
 }

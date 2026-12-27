@@ -2,6 +2,7 @@ export {
   desktopActionSchema,
   desktopAppearanceSchema,
   desktopPowerStateSchema,
+  desktopRouteSchema,
   desktopAppUpdateStateSchema,
   desktopCredentialsSchema,
   DESKTOP_QUIT_CHECK_EVENT,

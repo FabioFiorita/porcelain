@@ -13,7 +13,7 @@ import type {
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
-    porcelainWalkthroughBlocks: () => Promise<string>;
+    porcelainWalkthroughSteps: () => Promise<string>;
     porcelainWalkthroughConversations: (
       action:
         | 'pr'
@@ -26,7 +26,7 @@ declare module 'vitest/browser' {
         | 'reject-send'
         | 'other-worktree'
         | 'revision'
-        | 'legacy-line'
+        | 'phone-line'
         | 'two-branches',
     ) => Promise<string>;
     porcelainProfileMarkdownAutosave: (
@@ -37,7 +37,7 @@ declare module 'vitest/browser' {
     porcelainCollectGarbage: () => Promise<void>;
     porcelainAllowClipboardRead: () => Promise<void>;
     porcelainPressPageCorner: () => Promise<void>;
-    porcelainPressGutterUtility: () => Promise<void>;
+    porcelainPressGutterUtility: () => Promise<boolean>;
     porcelainReplaceEditorContent: (
       selector: string,
       text: string,

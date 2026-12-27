@@ -35,10 +35,7 @@ export class RegisterProjectService extends Context.Service<
       return {
         execute: Effect.fn('RegisterProjectService.execute')(function* (
           input: RegisterProjectInput,
-        ): Effect.fn.Return<
-          RegisterProjectResult,
-          ProjectNotFoundError | ProjectReconnectionRefusedError
-        > {
+        ) {
           const { repository } = input;
           const { projects } = yield* inventoryCapability.read();
           const sameIdentity = projects.find(

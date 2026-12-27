@@ -11,21 +11,11 @@ Without a coding CLI on the server, the Commit dialog says no model is available
 
 Preconditions: [surface baseline](README.md).
 
-1. Navigate to `/`
-   Expect: button "Commit" enabled.
-2. Click button `Commit`
-   Expect: dialog "Commit changes"; no combobox "Commit model"; button "Generate with AI" [disabled] with the line "No coding CLI available." below it; no tab "Use groups"; button "Commit selected files" [disabled].
-3. Fill textbox `Message` with 'Commit written by hand'
-   Expect: button "Commit selected files" enabled.
-4. Click button `Commit selected files`
-   Expect: a status in the dialog reads "succeeded".
-   Disk: `git -C "$REPO" log -1 --format=%s` prints `Commit written by hand`.
+`git-actions-commit-draft.test.tsx` checks the dialog without a coding CLI and commits a typed message, with the button and with Mod+Enter.
 
 ### Observable proof
 
 Read empty model list/200, disabled Generate with "No coding CLI available.", then successful typed commit on disk; action POST answers 200.
-
-Automated coverage: `git-actions-commit-draft.test.tsx`.
 
 ## Gotchas
 

@@ -4,8 +4,7 @@ import {
   RELATIVE_TIME_MONTHS_PER_YEAR,
 } from '../../../config/limits.ts';
 
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
+const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
@@ -13,7 +12,6 @@ const localOffset = (time: number) =>
   -new Date(time).getTimezoneOffset() * MINUTE;
 
 function age(elapsed: number, calendarDays: number): [number, string] {
-  if (elapsed < MINUTE) return [Math.round(elapsed / SECOND), 's'];
   if (elapsed < HOUR) return [Math.round(elapsed / MINUTE), 'm'];
   if (elapsed < DAY) return [Math.round(elapsed / HOUR), 'h'];
   if (calendarDays < RELATIVE_TIME_DAYS_PER_MONTH)
@@ -33,16 +31,18 @@ function distance(iso: string, now: number) {
   const calendarDays =
     (elapsed + localOffset(later) - localOffset(earlier)) / DAY;
   const [amount, unit] = age(elapsed, calendarDays);
-  return { future, age: `${amount}${unit}` };
+  return { recent: elapsed < MINUTE, future, age: `${amount}${unit}` };
 }
 
 export function relativeTime(iso: string, now: number): string {
-  const { future, age } = distance(iso, now);
+  const { recent, future, age } = distance(iso, now);
+  if (recent) return 'just now';
   return future ? `in ${age}` : `${age} ago`;
 }
 
 export function compactRelativeTime(iso: string, now: number): string {
-  const { future, age } = distance(iso, now);
+  const { recent, future, age } = distance(iso, now);
+  if (recent) return 'now';
   return future ? `in ${age}` : age;
 }
 

@@ -92,7 +92,11 @@ it('reads the saved rollback journal and refuses an invalid installed version', 
   });
   writeFileSync(
     path,
-    JSON.stringify({ installed: { version: 1 }, backup: '/tmp/backup' }),
+    JSON.stringify({
+      installed: { version: 1 },
+      backup: '/tmp/backup',
+      target: '0.2.0',
+    }),
   );
   await expect(run(readUpdateJournal(path))).rejects.toThrow(
     `The interrupted update record at ${path} is invalid. Preserve it and the service runtime for manual recovery.`,

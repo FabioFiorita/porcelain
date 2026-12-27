@@ -1,7 +1,8 @@
 export {
+  useSettledWalkthrough,
   useWalkthroughTabTitle,
   useWorktreeFirstDocument,
 } from './queries/walkthrough';
-export { ReviewDocument } from './views/walkthrough-document';
-export { WalkthroughIndex } from './views/walkthrough-index';
-export { WalkthroughCodeDocument } from './views/walkthrough-code-document';
+export { FinishedWalkthroughNotices } from './views/finished-notices';
+export { useSettledOverview } from './queries/overview';
+export { ReviewDocument } from './views/review-document';

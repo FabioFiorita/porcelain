@@ -6,6 +6,7 @@ import {
 
 import type { WalkthroughSettings } from '@porcelain/contracts/projects';
 import type { EditFileRequest } from '@porcelain/contracts/files';
+import type { AddOverviewRequest } from '@porcelain/contracts/walkthroughs';
 import type {
   AgentAction,
   ProjectHomeStep,
@@ -38,7 +39,8 @@ export function sampleRepository(step: Step, fixture: RepoFixture) {
     read: (path: string) => step({ kind: 'read', path }),
     stage: (path: string) => step({ kind: 'stage', path }),
     commit: (message: string) => step({ kind: 'commit', message }),
-    branch: (name: string) => step({ kind: 'branch', name }),
+    branch: (name: string, from = 'HEAD') =>
+      step({ kind: 'branch', name, from }),
     tag: (name: string) => step({ kind: 'tag', name }),
     switch: (name: string) => step({ kind: 'switch', name }),
     orphan: (name: string) => step({ kind: 'orphan', name }),
@@ -60,6 +62,8 @@ export function agentOn(step: Step) {
   };
   return {
     editFile: (edit: EditFileRequest) => act({ kind: 'edit-file', edit }),
+    addOverview: (overview: AddOverviewRequest) =>
+      act({ kind: 'add-overview', overview }),
   };
 }
 

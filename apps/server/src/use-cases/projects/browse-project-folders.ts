@@ -33,12 +33,7 @@ export class BrowseProjectFoldersUseCase extends Context.Service<
       return {
         execute: Effect.fn('BrowseProjectFoldersUseCase.execute')(function* (
           input: BrowseProjectFoldersQuery,
-        ): Effect.fn.Return<
-          BrowseProjectFoldersResponse,
-          | FolderNotFoundError
-          | FolderNotReadableError
-          | UnsupportedFolderNameError
-        > {
+        ) {
           return yield* lanesCapability.run(
             laneKeysCapability.filesystem(),
             'read',

@@ -388,3 +388,29 @@ it.effect(
       expect(calls).toEqual({ checks: 2, downloads: 2, installs: 0 });
     }),
 );
+
+it.effect(
+  'a background check offers a new release without a word when it fails or finds a download',
+  () =>
+    Effect.gen(function* () {
+      let offline = false;
+      const states: DesktopAppUpdateState[] = [];
+      const { updater, calls, downloadStarted } = release(() =>
+        offline ? Promise.reject(new Error('Feed offline')) : newer(),
+      );
+      const update = openAppUpdate(updater, (state) => states.push(state));
+      yield* update.refresh();
+      expect(states).toEqual([{ status: 'available', version: '0.66.0' }]);
+      offline = true;
+      yield* update.refresh();
+      expect(states).toHaveLength(1);
+      yield* Effect.forkChild(update.install());
+      yield* downloadStarted;
+      yield* update.refresh();
+      expect(calls.checks).toBe(2);
+      expect(update.read()).toEqual({
+        status: 'downloading',
+        version: '0.66.0',
+      });
+    }),
+);

@@ -40,7 +40,6 @@ export function useCommentOnPullRequest(
   connection: Connection,
   projectId: string,
   number: number,
-  onPosted: () => void,
 ) {
   const target = { connection, projectId, number };
   const run = useAtomSet(submitPullRequestComment(target), {
@@ -53,18 +52,7 @@ export function useCommentOnPullRequest(
       comment: string,
     ) => {
       const exit = await run({ repository, comment });
-      if (!Exit.isSuccess(exit)) return;
-      onPosted();
-      notify(exit.value);
+      if (Exit.isSuccess(exit)) notify(exit.value);
     },
   };
-}
-
-export async function copyLog(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    notify({ title: 'Copied the log lines', type: 'success' });
-  } catch {
-    notify({ title: 'Could not copy the log lines', type: 'error' });
-  }
 }

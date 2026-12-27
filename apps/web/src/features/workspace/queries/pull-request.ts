@@ -1,32 +1,38 @@
 import {
+  pullRequestPage,
   pullRequestBaseOf,
   readProjectPullRequest,
 } from '@porcelain/client/projects';
 import { pullRequestCheckout } from '@porcelain/client/projects/rules';
 import type { ChangesScope } from '@porcelain/client/changes/rules';
-import { useReviewOverview } from '@/features/changes/index';
+import { useBranchChanges, useReviewOverview } from '@/features/changes/index';
 import { useInventory } from '@/features/projects/index';
-import { useAtomValue } from '@effect/atom-react';
+import { useState } from 'react';
+import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { Connection } from '@/shared/workspace/connection';
+export function usePullRequestPage(
+  connection: Connection,
+  projectId: string,
+  number: number,
+) {
+  const target = { connection, projectId, number };
+  return {
+    ...useAtomValue(pullRequestPage(target)),
+    refresh: useAtomRefresh(readProjectPullRequest(target)),
+  };
+}
+
 export function usePullRequestCheckout(
   connection: Connection,
   projectId: string,
   number: number,
 ) {
-  const value = Option.getOrUndefined(
-    AsyncResult.value(
-      useAtomValue(readProjectPullRequest({ connection, projectId, number })),
-    ),
-  );
+  const { pull } = usePullRequestPage(connection, projectId, number);
   const inventory = useInventory(connection);
-  if (value?.kind !== 'available') return undefined;
-  return pullRequestCheckout(
-    inventory.projects,
-    projectId,
-    value.pullRequest.headBranch,
-  );
+  if (!pull) return undefined;
+  return pullRequestCheckout(inventory.projects, projectId, pull);
 }
 
 export function usePullRequestBase(
@@ -43,4 +49,21 @@ export function usePullRequestBase(
       branch: branch ?? undefined,
     }),
   );
+}
+
+export function useComparedPullRequestBase(
+  scope: ChangesScope,
+  connection: Connection,
+  comparing: boolean,
+) {
+  const base = usePullRequestBase(scope, connection);
+  const [learntLater] = useState(base === undefined);
+  const { result } = useBranchChanges(
+    comparing && learntLater && base !== undefined ? scope : undefined,
+    connection,
+    base,
+  );
+  return comparing && learntLater && AsyncResult.isInitial(result)
+    ? undefined
+    : base;
 }

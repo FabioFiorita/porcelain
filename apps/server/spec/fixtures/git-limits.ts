@@ -27,6 +27,10 @@ export const gitLimits = {
     filterAttributesBytes: 16 * MEBIBYTE,
     trackedPathsBytes: 4 * MEBIBYTE,
     maxTrackedPaths: 50_000,
+    textSearchBytes: 8 * MEBIBYTE,
+    maxSearchLines: 500,
+    maxSearchLinesPerFile: 20,
+    searchLineLength: 240,
     headCommitBytes: 64 * KIBIBYTE,
     branchTrackingBytes: MEBIBYTE,
     discardedRefsBytes: 64 * KIBIBYTE,
@@ -42,5 +46,9 @@ export const gitLimits = {
     subjectBytes: 512,
     bodyBytes: 4096,
   },
-  actions: { maxCommitPaths: 2000, hookBytes: MEBIBYTE, maxNewFiles: 10_000 },
+  actions: {
+    maxCommitPaths: 2000,
+    maxNewFiles: 10_000,
+    remoteCheckTimeoutMs: 10_000,
+  },
 };

@@ -102,7 +102,7 @@ export function workspaceChoices(
   );
   const messages = environments.flatMap((environment) => {
     const status = statusOf(environment);
-    return status ? [`${nameOf(environment)} · ${status}`] : [];
+    return status ? [`${nameOf(environment)}: ${status}`] : [];
   });
   const unavailableReason = saved && savedUnavailable(environments, saved);
   messages.push(
@@ -118,7 +118,7 @@ export function workspaceChoices(
       )
       .map(
         ({ project, environmentName }) =>
-          `${environmentName} · ${project.name}: ${projectUnavailableMessage(project)}`,
+          `${environmentName}, ${project.name}: ${projectUnavailableMessage(project)}`,
       ),
   );
   if (unavailableReason) messages.push(unavailableReason);

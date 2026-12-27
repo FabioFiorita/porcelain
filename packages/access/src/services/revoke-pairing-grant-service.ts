@@ -23,7 +23,7 @@ export class RevokePairingGrantService extends Context.Service<
       return {
         execute: Effect.fn('RevokePairingGrantService.execute')(function* (
           input: RevokePairingGrantInput,
-        ): Effect.fn.Return<RevokePairingGrantResult, never> {
+        ) {
           const grant = yield* pairingGrants.find({ grantId: input.id });
           if (!grant || !pairingGrantRevocable(grant))
             return { kind: 'not-revoked' };

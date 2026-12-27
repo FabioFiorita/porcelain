@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vite-plus/test';
 import { readBranchDiffs } from './read-branch-diffs.ts';
-import { readBlobAtOid } from '../../inspection/index.ts';
+import { readBlob } from '../../inspection/index.ts';
 import { pinReviewRevision } from '../../inspection/index.ts';
 import { gitLimits } from '../../../spec/fixtures/git-limits.ts';
 
@@ -62,15 +62,14 @@ it('pins a commit idempotently and reads retained text and diffs after removing 
       ),
     ).toBe(headOid);
     const blob = await run(
-      readBlobAtOid(
+      readBlob(
         { path: commonDirectory },
-        { oid: headOid, path: 'README.md', maxBytes: 100 },
+        { oid: '294186e497a23bf3fbfde12aacc7f720f668fe9a', maxBytes: 100 },
         gitLimits,
       ),
     );
     expect(blob).toEqual({
       kind: 'bytes',
-      blobOid: '294186e497a23bf3fbfde12aacc7f720f668fe9a',
       bytes: Buffer.from('after\n'),
     });
     const diffs = await run(

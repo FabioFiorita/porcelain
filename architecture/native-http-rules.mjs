@@ -39,8 +39,17 @@ function value(node, context, seen = new Set()) {
       seen,
     );
   }
+  if (node.type === 'YieldExpression')
+    return value(node.argument, context, seen);
   if (node.type === 'CallExpression') {
-    const called = value(node.callee, context, seen);
+    const generated =
+      node.callee.type === 'MemberExpression' &&
+      property(node.callee) === 'gen';
+    const called = value(
+      generated ? node.arguments[0] : node.callee,
+      context,
+      seen,
+    );
     if (
       !called ||
       ![
@@ -76,17 +85,10 @@ function value(node, context, seen = new Set()) {
 }
 
 function operation(node) {
-  if (
-    node.type !== 'CallExpression' ||
-    node.callee.type !== 'MemberExpression' ||
-    property(node.callee) !== 'execute'
-  )
-    return false;
-  let receiver = node.callee.object;
-  while (receiver.type === 'MemberExpression') receiver = receiver.object;
   return (
-    receiver.type === 'Identifier' &&
-    ['useCase', 'useCases'].includes(receiver.name)
+    node.type === 'CallExpression' &&
+    node.callee.type === 'MemberExpression' &&
+    property(node.callee) === 'execute'
   );
 }
 

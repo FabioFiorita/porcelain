@@ -94,11 +94,11 @@ describe('all changes of a worktree', () => {
         entry.read.kind,
       ]),
     ).toEqual([
-      ['src/app.ts\0staged', ['staged'], 'diff'],
-      ['src/app.ts\0unstaged', ['unstaged'], 'diff'],
-      ['notes.md\0untracked', ['untracked'], 'untracked'],
+      ['src/app.ts\0staged', ['staged, modified'], 'diff'],
+      ['src/app.ts\0unstaged', ['unstaged, modified'], 'diff'],
+      ['notes.md\0untracked', ['unstaged, added'], 'untracked'],
       ['merge.ts\0unmerged', ['conflict: both-modified'], 'notice'],
-      ['image.bin\0unstaged', ['unstaged'], 'notice'],
+      ['image.bin\0unstaged', ['unstaged, modified'], 'notice'],
     ]);
   });
 
@@ -167,13 +167,6 @@ it('names both sides of a branch comparison by their short names', () => {
 it('walkthrough code includes the dirty step and the whole change after committed code, with the file comparison retained', () => {
   const branch = branchSnapshot(true);
   expect(
-    walkthroughChangeEntries(branch, worktree, ['notes.md']).map((file) => [
-      file.path,
-      file.comparison.kind,
-      file.read.kind,
-    ]),
-  ).toEqual([['notes.md', 'worktree', 'untracked']]);
-  expect(
     walkthroughChangeEntries(branch, worktree).map((file) => [
       file.path,
       file.comparison.kind,
@@ -198,31 +191,4 @@ it('keeps a non-default branch base for walkthrough diffs and file navigation', 
     kind: 'branch',
     base: 'refs/heads/release',
   });
-});
-
-it('selects a renamed working file from its comparison records', () => {
-  const working: ReviewSnapshot = {
-    ...worktree,
-    answer: {
-      ...worktree.answer,
-      changes: [
-        {
-          path: 'renamed.ts',
-          fingerprint: 'renamed',
-          comparisons: [
-            {
-              ...edit('staged', 'renamed.ts'),
-              kind: 'renamed',
-              oldPath: 'original.ts',
-            },
-          ],
-        },
-      ],
-    },
-  };
-  expect(
-    walkthroughChangeEntries(branchSnapshot(true), working, [
-      'original.ts',
-    ]).map((file) => file.path),
-  ).toEqual(['renamed.ts']);
 });

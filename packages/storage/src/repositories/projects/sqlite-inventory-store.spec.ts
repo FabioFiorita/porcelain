@@ -20,7 +20,6 @@ inventoryStoreContract('SqliteInventoryStore', async () => {
   const dataDirectory = mkdtempSync(join(temporaryRoot, 'porcelain-storage-'));
   const session = ManagedRuntime.make(
     storageLayer(dataDirectory, {
-      worktreeIdLength: 32,
       busyTimeoutMs: 5000,
     }).pipe(Layer.provide(NodeServices.layer)),
   );
@@ -124,7 +123,6 @@ describe('SqliteInventoryStore removal', () => {
     dataDirectory = mkdtempSync(join(temporaryRoot, 'porcelain-storage-'));
     session = ManagedRuntime.make(
       storageLayer(dataDirectory, {
-        worktreeIdLength: 32,
         busyTimeoutMs: 5000,
       }).pipe(Layer.provide(NodeServices.layer)),
     );

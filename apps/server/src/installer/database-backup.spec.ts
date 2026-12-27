@@ -166,25 +166,17 @@ it('never mixes files when concurrent copies try to publish the same destination
   expect(readdirSync(root).sort()).toEqual(['completed', 'first', 'second']);
 });
 
-const migrationHistory = {
-  native:
-    "CREATE TABLE porcelain_migrations(migration_id INTEGER PRIMARY KEY, name TEXT NOT NULL); INSERT INTO porcelain_migrations VALUES (1, 'adopt_legacy_schema')",
-  legacy:
-    "CREATE TABLE __drizzle_migrations(id INTEGER PRIMARY KEY, hash TEXT NOT NULL, created_at NUMERIC); INSERT INTO __drizzle_migrations VALUES (1, 'applied migration', 1)",
-};
+const migrationHistory =
+  "CREATE TABLE porcelain_migrations(migration_id INTEGER PRIMARY KEY, name TEXT NOT NULL); INSERT INTO porcelain_migrations VALUES (1, 'adopt_legacy_schema')";
 
-function sqliteSnapshot(
-  directory: string,
-  value: string,
-  history: keyof typeof migrationHistory = 'native',
-) {
+function sqliteSnapshot(directory: string, value: string) {
   const source = `${directory}-writer`;
   mkdirSync(source);
   mkdirSync(directory);
   const db = new DatabaseSync(join(source, 'inventory.sqlite'));
   try {
     db.exec('PRAGMA journal_mode = WAL; CREATE TABLE saved(value TEXT)');
-    db.exec(migrationHistory[history]);
+    db.exec(migrationHistory);
     db.prepare('INSERT INTO saved VALUES (?)').run(value);
     for (const file of readdirSync(source))
       copyFileSync(join(source, file), join(directory, file));
@@ -198,14 +190,13 @@ function checkpointedSnapshot(
   directory: string,
   value: string,
   pageSize = 4096,
-  history: keyof typeof migrationHistory = 'native',
 ) {
   mkdirSync(directory);
   const db = new DatabaseSync(join(directory, 'inventory.sqlite'));
   try {
     db.exec(`PRAGMA page_size = ${pageSize}`);
     db.exec('CREATE TABLE saved(value TEXT)');
-    db.exec(migrationHistory[history]);
+    db.exec(migrationHistory);
     db.prepare('INSERT INTO saved VALUES (?)').run(value);
   } finally {
     db.close();
@@ -282,7 +273,6 @@ it.each([
   'truncated-page-minus-one',
   'no-migrations',
   'empty-migrations',
-  'empty-legacy-migrations',
   'migrations-view',
   'bad-magic',
   'corrupt-page',
@@ -348,16 +338,6 @@ it.each([
       }
       if (failure === 'orphan-sidecar')
         rmSync(join(source, 'inventory.sqlite'));
-      if (failure === 'empty-legacy-migrations') {
-        rmSync(source, { recursive: true });
-        checkpointedSnapshot(source, 'empty legacy history', 4096, 'legacy');
-        const db = new DatabaseSync(join(source, 'inventory.sqlite'));
-        try {
-          db.exec('DELETE FROM __drizzle_migrations');
-        } finally {
-          db.close();
-        }
-      }
       if (failure === 'bad-magic' || failure === 'corrupt-page') {
         rmSync(source, { recursive: true });
         checkpointedSnapshot(source, 'corrupted database');
@@ -516,23 +496,6 @@ it.each([512, 65536])(
   },
 );
 
-it.each(['wal', 'checkpointed'] as const)(
-  'restores a valid legacy Porcelain %s backup repeatedly',
-  async (state) => {
-    const data = join(root, 'current');
-    const source = join(root, 'saved');
-    sqliteSnapshot(data, 'newer');
-    if (state === 'wal') sqliteSnapshot(source, 'legacy data', 'legacy');
-    else checkpointedSnapshot(source, 'legacy data', 4096, 'legacy');
-    const original = snapshotBytes(source);
-    await restore(data, source);
-    expect(savedValue(data)).toBe('legacy data');
-    await restore(data, source);
-    expect(savedValue(data)).toBe('legacy data');
-    expect(snapshotBytes(source)).toEqual(original);
-  },
-);
-
 it('restores an intentionally empty preinstall snapshot to empty repeatedly', async () => {
   const data = join(root, 'current');
   const source = join(root, 'saved');
@@ -543,3 +506,19 @@ it('restores an intentionally empty preinstall snapshot to empty repeatedly', as
   expect(readdirSync(data)).toEqual([]);
   expect(readdirSync(source)).toEqual([]);
 });
+
+it.each(['wal', 'checkpointed'] as const)(
+  'restores a valid %s backup repeatedly',
+  async (state) => {
+    const data = join(root, 'current');
+    const source = join(root, 'saved');
+    sqliteSnapshot(data, 'newer');
+    if (state === 'wal') sqliteSnapshot(source, 'saved data');
+    else checkpointedSnapshot(source, 'saved data');
+    const original = snapshotBytes(source);
+    await restore(data, source);
+    await restore(data, source);
+    expect(savedValue(data)).toBe('saved data');
+    expect(snapshotBytes(source)).toEqual(original);
+  },
+);

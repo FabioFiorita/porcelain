@@ -32,20 +32,6 @@ export const listReviewedFilesResponseSchema = Schema.Struct({
   ),
 });
 
-const reviewedFileShape = {
-  path: relativePathSchema,
-  reviewed: Schema.Literal(true),
-  fingerprint: fingerprintSchema,
-};
-export const setReviewedFileRequestSchema = Schema.Union([
-  Schema.Struct({
-    ...reviewedFileShape,
-    scope: Schema.optional(Schema.Literal('worktree')),
-  }),
-  Schema.Struct({ ...reviewedFileShape, ...branchScope }),
-]);
-export const setReviewedFileResponseSchema = listReviewedFilesResponseSchema;
-
 const reviewedFilesShape = {
   files: Schema.Array(
     Schema.Struct({
@@ -78,13 +64,6 @@ export const setReviewedFilesResponseSchema = Schema.Struct({
   },
 });
 
-export const removeReviewedFileQuerySchema = Schema.Struct({
-  path: relativePathSchema,
-  scope: Schema.optional(reviewedScopeSchema),
-  branch: Schema.optional(branchRefSchema),
-});
-export const removeReviewedFileResponseSchema = listReviewedFilesResponseSchema;
-
 export const removeReviewedFilesRequestSchema = Schema.Struct({
   paths: Schema.Array(relativePathSchema)
     .check(Schema.isMinLength(1))
@@ -98,12 +77,9 @@ export const removeReviewedFilesResponseSchema =
 export type ListReviewedFilesQuery = typeof listReviewedFilesQuerySchema.Type;
 export type ListReviewedFilesResponse =
   typeof listReviewedFilesResponseSchema.Type;
-export type SetReviewedFileRequest = typeof setReviewedFileRequestSchema.Type;
-export type ReviewedFileConflictPolicy = { onConflict: 'report' | 'refuse' };
 export type SetReviewedFilesRequest = typeof setReviewedFilesRequestSchema.Type;
 export type SetReviewedFilesResponse =
   typeof setReviewedFilesResponseSchema.Type;
-export type RemoveReviewedFileQuery = typeof removeReviewedFileQuerySchema.Type;
 export type RemoveReviewedFilesRequest =
   typeof removeReviewedFilesRequestSchema.Type;
 export type RemoveReviewedFilesResponse =

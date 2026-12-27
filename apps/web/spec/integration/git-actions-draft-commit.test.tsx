@@ -38,13 +38,10 @@ test('with a coding CLI the chosen model drafts the message, and the drafted com
   await dialog
     .getByRole('button', { name: 'Commit selected files', exact: true })
     .click();
-  await expect
-    .element(dialog.getByText('succeeded', { exact: true }))
-    .toBeVisible();
+  await expect.element(dialog).not.toBeInTheDocument();
   await expect
     .poll(async () => (await server.commits()).commits[0]?.subject)
     .toBe(drafted);
-  await userEvent.keyboard('{Escape}');
 });
 
 test('Use groups drafts one commit per group, and committing lands them in order', async ({
@@ -111,9 +108,10 @@ test('Use groups drafts one commit per group, and committing lands them in order
   await dialog
     .getByRole('button', { name: 'Commit groups in order', exact: true })
     .click();
+  await expect.element(dialog).not.toBeInTheDocument();
   await expect
     .element(
-      dialog.getByText(`Commit ${groups.length} · committed`, { exact: true }),
+      workspace.getByText(`${groups.length} commits made`, { exact: true }),
     )
     .toBeVisible();
   await expect
@@ -123,7 +121,6 @@ test('Use groups drafts one commit per group, and committing lands them in order
         .map((commit) => commit.subject),
     )
     .toEqual(groups.map((group) => group.message).toReversed());
-  await userEvent.keyboard('{Escape}');
 });
 
 test('a commit the worktree has moved past since the draft is refused, and a new draft must cover every selected file', async ({
@@ -209,9 +206,7 @@ test('a commit the worktree has moved past since the draft is refused, and a new
   await generate.click();
   await expect.element(uncovered).not.toBeInTheDocument();
   await commit.click();
-  await expect
-    .element(dialog.getByText('succeeded', { exact: true }))
-    .toBeVisible();
+  await expect.element(dialog).not.toBeInTheDocument();
   await expect
     .poll(async () => (await server.commits()).commits[0]?.subject)
     .toBe(drafted);
@@ -311,9 +306,7 @@ for (const submit of ['button', 'keyboard']) {
       await input.click();
       await userEvent.keyboard('{Meta>}{Enter}{/Meta}');
     }
-    await expect
-      .element(dialog.getByText('succeeded', { exact: true }))
-      .toBeVisible();
+    await expect.element(dialog).not.toBeInTheDocument();
     await expect
       .poll(async () => (await server.commits()).commits[0]?.subject)
       .toBe('Reviewed subject');

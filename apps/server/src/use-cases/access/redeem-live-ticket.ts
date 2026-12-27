@@ -25,7 +25,7 @@ export class RedeemLiveTicketUseCase extends Context.Service<
       return {
         execute: Effect.fn('RedeemLiveTicketUseCase.execute')(function* (
           input: RedeemLiveTicketInput,
-        ): Effect.fn.Return<AuthenticatedDevice | undefined, never> {
+        ) {
           const result = yield* lanesCapability.run(
             laneKeysCapability.access(),
             'write',

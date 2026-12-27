@@ -7,6 +7,14 @@ export {
   useFilePreferencesRead,
 } from './queries/file-preferences';
 export { useInventory } from './queries/inventory';
+export { useWorktreeChoices } from './queries/worktree-choices';
+export {
+  forgetMissingWorktree,
+  rememberWorktree,
+  useNavigatorOpen,
+  useRecentWorktrees,
+  worktreeAhead,
+} from './store';
 
 export type { WorktreeTarget } from './rules/worktree-target';
 export { worktreeLocation } from './commands/worktree-location';

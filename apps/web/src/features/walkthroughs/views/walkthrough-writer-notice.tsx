@@ -19,6 +19,7 @@ type WriterCheck = ReturnType<typeof useWalkthroughWriter>;
 
 export type WriterAction = {
   label: string;
+  name?: string | undefined;
   onClick: () => void;
   disabled?: boolean | undefined;
   description?: string | undefined;
@@ -83,6 +84,7 @@ export function WalkthroughWriterRow({
       size="sm"
       variant={action.variant ?? 'outline'}
       disabled={action.disabled}
+      aria-label={action.name}
       aria-description={action.description}
       onClick={action.onClick}
     >

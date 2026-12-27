@@ -12,6 +12,8 @@ export class LaneKeys extends Context.Service<
   LaneKeys,
   {
     readonly walkthroughs: () => string;
+    readonly walkthroughWriting: (worktreeId: string) => string;
+    readonly walkthroughAnswers: () => string;
     readonly access: () => string;
     readonly remoteAccess: () => string;
     readonly serviceUpdate: () => string;
@@ -19,8 +21,13 @@ export class LaneKeys extends Context.Service<
     readonly filesystem: () => string;
     readonly project: (project: ListableProject) => string;
     readonly repository: (worktree: Worktree) => string;
-    readonly receipts: (worktree: Worktree) => string;
+    readonly remoteChecks: (worktree: Pick<Worktree, 'repositoryId'>) => string;
+    readonly checkoutFiles: (
+      worktree: Pick<Worktree, 'repositoryId'>,
+    ) => string;
+    readonly receipts: (worktree: Pick<Worktree, 'repositoryId'>) => string;
     readonly reviews: (worktree: Pick<Worktree, 'repositoryId'>) => string;
+    readonly reviewedMarks: (worktree: Pick<Worktree, 'id'>) => string;
   }
 >()('@porcelain/server/LaneKeys') {
   static readonly layer = Layer.effect(
@@ -28,6 +35,12 @@ export class LaneKeys extends Context.Service<
     Effect.sync(() => {
       function walkthroughs(): string {
         return 'walkthroughs';
+      }
+      function walkthroughWriting(worktreeId: string): string {
+        return `walkthrough-writing:${worktreeId}`;
+      }
+      function walkthroughAnswers(): string {
+        return 'walkthrough-answers';
       }
       function access(): string {
         return ACCESS;
@@ -50,14 +63,25 @@ export class LaneKeys extends Context.Service<
       function repository(worktree: Worktree): string {
         return worktree.repositoryId;
       }
-      function receipts(worktree: Worktree): string {
-        return repository(worktree);
+      function remoteChecks(worktree: Pick<Worktree, 'repositoryId'>): string {
+        return `remote-checks:${worktree.repositoryId}`;
+      }
+      function checkoutFiles(worktree: Pick<Worktree, 'repositoryId'>): string {
+        return `checkout-files:${worktree.repositoryId}`;
+      }
+      function receipts(worktree: Pick<Worktree, 'repositoryId'>): string {
+        return `git-actions:${worktree.repositoryId}`;
       }
       function reviews(worktree: Pick<Worktree, 'repositoryId'>): string {
         return worktree.repositoryId;
       }
+      function reviewedMarks(worktree: Pick<Worktree, 'id'>): string {
+        return `reviewed-marks:${worktree.id}`;
+      }
       return {
         walkthroughs,
+        walkthroughWriting,
+        walkthroughAnswers,
         access,
         remoteAccess,
         serviceUpdate,
@@ -65,8 +89,11 @@ export class LaneKeys extends Context.Service<
         filesystem,
         project,
         repository,
+        remoteChecks,
+        checkoutFiles,
         receipts,
         reviews,
+        reviewedMarks,
       };
     }),
   );

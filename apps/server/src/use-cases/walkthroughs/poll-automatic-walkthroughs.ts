@@ -35,6 +35,7 @@ export class PollAutomaticWalkthroughsUseCase extends Context.Service<
                 if (
                   pull.state !== 'open' ||
                   pull.draft ||
+                  pull.crossRepository === true ||
                   notForReview(pull.title)
                 )
                   continue;

@@ -26,17 +26,10 @@ test('a file changed before its diff request reaches the server recovers to the 
     )
     .toBeVisible();
   held.arm();
-  await opened.getByRole('button', { name: 'Side panel', exact: true }).click();
-  await opened
-    .getByRole('complementary', { name: 'Review sidebar', exact: true })
-    .getByRole('tab', { name: 'Changes', exact: true })
-    .click();
-  await opened
-    .getByRole('button', {
-      name: `${repo.readme.path} · unstaged`,
-      exact: true,
-    })
-    .click();
+  await repo.write(
+    repo.readme.path,
+    '# Sample repository\n\nA change nobody sees.\n',
+  );
   await held.requested;
   const before = (await server.changeListHits()).length;
   const diffBefore = (await server.changeDiffHits()).length;

@@ -6,6 +6,7 @@ import type { GitScope } from '../rules/git-action.ts';
 import type { GitNotice } from '../rules/feedback.ts';
 import {
   isNetworkAction,
+  isNetworkInput,
   networkNotice,
   type NetworkAction,
 } from '../rules/network.ts';
@@ -54,7 +55,9 @@ export function networkMenuFeedback(
 ) {
   const candidates = (['fetch', 'pull', 'push'] as const).flatMap((action) => {
     const operation = state.operations.get(operationKey(scope, action));
-    return operation ? [{ action, operation }] : [];
+    return operation && isNetworkInput(operation.request.input)
+      ? [{ action, operation, input: operation.request.input }]
+      : [];
   });
   const pending = candidates.filter(
     ({ operation }) => !operation.receipt || !isTerminal(operation.receipt),
@@ -79,7 +82,7 @@ export function networkMenuFeedback(
     (current && !current.notice && !running
       ? null
       : selected && receipt && !running
-        ? networkNotice(selected.action, receipt)
+        ? networkNotice(selected.input, receipt)
         : (failure ?? null));
   return {
     selected,

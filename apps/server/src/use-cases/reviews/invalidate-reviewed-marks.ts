@@ -24,9 +24,9 @@ export class InvalidateReviewedMarksUseCase extends Context.Service<
       return {
         execute: Effect.fn('InvalidateReviewedMarksUseCase.execute')(function* (
           input: InvalidateReviewedMarksInput,
-        ): Effect.fn.Return<void, WorktreeAccessFailure> {
+        ) {
           return yield* accessCapability
-            .transaction(
+            .changeReviewedMarks(
               input.worktreeId,
               () => Effect.void,
               () => invalidateReviewedMarksCapability.execute(input),

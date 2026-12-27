@@ -95,6 +95,7 @@ export function ButtonSurface({
     >
       {({ pressed }) => (
         <View
+          collapsable={false}
           className={[
             'flex-row items-center rounded-full',
             align === 'start' ? 'justify-start' : 'justify-center',

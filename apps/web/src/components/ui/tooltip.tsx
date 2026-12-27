@@ -29,6 +29,7 @@ function Tooltip({
   type = 'description',
   disabled = false,
   hoverable = true,
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof TooltipRoot> & { hoverable?: boolean }) {
   const [silent, setSilent] = React.useState(false);
@@ -48,6 +49,15 @@ function Tooltip({
         delay={delay}
         type={type}
         disabled={disabled || silent}
+        onOpenChange={(open, details) => {
+          if (
+            open &&
+            details.reason === 'trigger-focus' &&
+            !document.activeElement?.matches(':focus-visible')
+          )
+            details.cancel();
+          else onOpenChange?.(open, details);
+        }}
         {...props}
         {...(silent || (pointerAway && !hoverable && props.open === undefined)
           ? { open: false }
@@ -58,7 +68,6 @@ function Tooltip({
 }
 
 function TooltipTrigger({
-  render,
   onContextMenu,
   onPointerEnter,
   onPointerDown,
@@ -68,16 +77,11 @@ function TooltipTrigger({
   onFocus,
   onKeyDown,
   ...props
-}: Omit<React.ComponentProps<typeof TooltipTriggerPrimitive>, 'render'> & {
-  render?:
-    | React.ComponentProps<typeof TooltipTriggerPrimitive>['render']
-    | undefined;
-}) {
+}: React.ComponentProps<typeof TooltipTriggerPrimitive>) {
   const { silence, away, pressed } = React.use(TooltipPointerContext);
   return (
     <TooltipTriggerPrimitive
       data-slot="tooltip-trigger"
-      {...(render === undefined ? {} : { render })}
       onContextMenu={(event) => {
         silence(true);
         onContextMenu?.(event);

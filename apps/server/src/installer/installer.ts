@@ -126,16 +126,12 @@ export class Installer extends Context.Service<
                 path: `${context.paths.updater}.lock`,
                 waitMs: handedOff ? context.limits.locks.startupWaitMs : 0,
                 pollMs: context.limits.locks.pollMs,
-                staleTakeovers: context.limits.locks.staleTakeovers,
-                clock: context.clock,
                 held: () => new ServiceUpdateRunningError(),
               });
             yield* acquireDirectoryLock({
               path: pathApi.join(context.paths.root, 'management.lock'),
               waitMs: 0,
               pollMs: context.limits.locks.pollMs,
-              staleTakeovers: context.limits.locks.staleTakeovers,
-              clock: context.clock,
               held: () => new ManagementLockHeldError(),
             });
             switch (request.action) {

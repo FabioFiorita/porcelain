@@ -4,7 +4,7 @@ import type {
   DraftCommentView,
 } from '../models/draft-comment.ts';
 import { DraftCommentStore } from '../ports/draft-comment-store.ts';
-import { draftOutdated } from '../rules/draft-comments.ts';
+import { draftPlace } from '../rules/draft-comments.ts';
 
 export class ListDraftCommentsService extends Context.Service<
   ListDraftCommentsService,
@@ -27,13 +27,13 @@ export class ListDraftCommentsService extends Context.Service<
             return stored.map(
               ({ worktreeId: _worktree, branch: _branch, ...comment }) => ({
                 ...comment,
-                outdated:
-                  comment.publication.status === 'draft' &&
-                  comment.anchor.kind === 'lines' &&
-                  draftOutdated(
-                    comment.anchor,
-                    input.texts.get(comment.anchor.path),
-                  ),
+                ...(comment.publication.status === 'draft' &&
+                comment.anchor.kind === 'lines'
+                  ? draftPlace(
+                      comment.anchor,
+                      input.texts.get(comment.anchor.path),
+                    )
+                  : { outdated: false }),
               }),
             );
           },

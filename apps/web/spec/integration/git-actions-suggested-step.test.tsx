@@ -1,4 +1,3 @@
-import { userEvent } from 'vite-plus/test/browser';
 import { expect, test } from './fixtures.tsx';
 
 test('the Git button suggests applying a waiting stash once the tree is clean, and applying it brings the changes back', async ({
@@ -27,10 +26,6 @@ test('the Git button suggests applying a waiting stash once the tree is clean, a
   await stash
     .getByRole('button', { name: 'Stash changes', exact: true })
     .click();
-  await expect
-    .element(stash.getByText('succeeded', { exact: true }))
-    .toBeVisible();
-  await userEvent.keyboard('{Escape}');
   await expect.element(stash).not.toBeInTheDocument();
   await expect.poll(async () => (await server.changes()).changes).toEqual([]);
 
@@ -51,10 +46,10 @@ test('the Git button suggests applying a waiting stash once the tree is clean, a
     .toBeVisible();
   await expect.element(apply.getByText(/set aside/)).not.toBeInTheDocument();
   await apply.getByRole('button', { name: 'Apply stash', exact: true }).click();
+  await expect.element(apply).not.toBeInTheDocument();
   await expect
-    .element(apply.getByText('succeeded', { exact: true }))
+    .element(workspace.getByText('Stash applied', { exact: true }))
     .toBeVisible();
-  await userEvent.keyboard('{Escape}');
   await expect
     .poll(async () => (await server.text(readme)).text)
     .toBe(repo.readme.changed);

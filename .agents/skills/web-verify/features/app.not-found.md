@@ -1,6 +1,6 @@
 # app.not-found
 
-Unknown URLs show Page not found inside the paired app shell. The project navigator, Settings button and Settings shortcut still work. Back to workspace opens `/`, which selects an available worktree or shows the empty workspace. Unpaired browsers follow the normal pairing flow.
+Unknown URLs show Page not found inside the paired app shell. The project navigator, Settings button and Settings shortcut still work. Back to workspace opens `/`, which reopens the last worktree used on this device, another available one when that is gone, or shows the empty workspace. Unpaired browsers follow the normal pairing flow.
 
 ## How to get to it (user POV)
 

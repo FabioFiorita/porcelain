@@ -32,7 +32,7 @@ if (!media.matches) {
   }
 } else if (innerWidth === 414) console.error('Target crashed: the review socket has been closed');
 </script>`,
-  'sweep-unavailable.html': `<!doctype html><title>Unavailable</title>${themed}<style>@media(prefers-color-scheme:dark){[data-slot="state-notice"]{display:none}}@media(prefers-color-scheme:light){[data-unavailable-page]{display:none}}</style><section data-slot="state-notice"><h2>Page not found</h2></section><div role="alert" data-unavailable-page="Computer unavailable">This computer is no longer saved on this app.</div>`,
+  'sweep-unavailable.html': `<!doctype html><title>Unavailable</title>${themed}<style>@media(prefers-color-scheme:dark){[data-slot="state-notice"]{display:none}}@media(prefers-color-scheme:light){[data-unavailable-page]{display:none}}</style><section data-slot="state-notice"><p>Page not found</p></section><div role="alert" data-unavailable-page="Computer unavailable">This computer is no longer saved on this app.</div>`,
 };
 const onePixelPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',

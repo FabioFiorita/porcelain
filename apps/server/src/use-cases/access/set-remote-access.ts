@@ -61,7 +61,7 @@ export class SetRemoteAccessUseCase extends Context.Service<
       return {
         execute: Effect.fn('SetRemoteAccessUseCase.execute')(function* (
           input: SetRemoteAccessInput,
-        ): Effect.fn.Return<SetRemoteAccessResponse, SetRemoteAccessFailure> {
+        ) {
           const ingress = protectedRoute(input);
           yield* lanesCapability.run(laneKeysCapability.access(), 'read', () =>
             authorizeWaysInCapability.execute(input),

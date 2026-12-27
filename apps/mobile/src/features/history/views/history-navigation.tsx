@@ -1,5 +1,5 @@
-import { useAtom } from '@effect/atom-react';
-import { historyPlace } from '@porcelain/client/history';
+import { useAtom, useAtomValue } from '@effect/atom-react';
+import { historyPlace, minuteClock } from '@porcelain/client/history';
 import { Box } from '../../../components/ui/box';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -59,6 +59,7 @@ function HistoryNavigationContent({
   const history = useHistory(selection);
   const status = useHistoryStatus(selection);
   const failed = AsyncResult.isFailure(history.result);
+  const now = useAtomValue(minuteClock);
   const value = history.value;
   const search = useHistorySearch(selection, value);
   const searchField = useListSearch({
@@ -123,7 +124,7 @@ function HistoryNavigationContent({
             })}
         entries={commits.map((commit) => ({
           ...commitEntry(commit),
-          time: relativeTime(commit.author.timestamp, Date.now()),
+          time: relativeTime(commit.author.timestamp, now),
         }))}
         loading={
           (!value && !failed) || (!search.searching && history.result.waiting)

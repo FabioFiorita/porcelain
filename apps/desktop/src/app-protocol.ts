@@ -18,6 +18,7 @@ export function registerDesktopScheme() {
         supportFetchAPI: true,
         stream: true,
         corsEnabled: true,
+        codeCache: true,
       },
     },
   ]);

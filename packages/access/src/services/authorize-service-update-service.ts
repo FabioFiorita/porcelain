@@ -22,7 +22,7 @@ export class AuthorizeServiceUpdateService extends Context.Service<
       return {
         execute: Effect.fn('AuthorizeServiceUpdateService.execute')(function* (
           input: AuthorizeServiceUpdateInput,
-        ): Effect.fn.Return<ServiceUpdateAuthority, never> {
+        ) {
           const { viewer } = input;
           if (viewer.kind === 'owner' || input.local)
             return { canUpdate: true };

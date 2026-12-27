@@ -21,6 +21,7 @@ import { World } from '../kit/world.ts';
 import { serverBuild } from './global-setup.ts';
 import {
   capturePreviewRequests,
+  failAppStart,
   failInventory,
   failSharingRead,
   failRemoteStatus,
@@ -31,6 +32,7 @@ import {
   holdNextPost,
   holdPairingRestore,
   holdRemoteInventory,
+  holdChangeCounts,
   liveRouter,
 } from './network.ts';
 
@@ -234,6 +236,7 @@ async function appOf(page: Page, world: World, live: LiveFixture) {
       await page.goto(address);
     },
     holdPairingRestore: () => holdPairingRestore(page.context()),
+    failAppStart: () => failAppStart(page.context()),
     async holdFileHighlighter() {
       let markRequested: () => void = () => {};
       const requested = new Promise<void>((resolve) => {
@@ -302,6 +305,7 @@ async function appOf(page: Page, world: World, live: LiveFixture) {
       }),
     remoteStatusFailure: (link: string) =>
       waitForRemoteStatusFailure(page, new URL(link).origin),
+    holdChangeCounts: () => holdChangeCounts(page.context()),
     holdRemoteInventory: (link: string) =>
       holdRemoteInventory(page.context(), new URL(link).origin),
     failRemoteStatus: (link: string) =>
@@ -330,6 +334,25 @@ async function appOf(page: Page, world: World, live: LiveFixture) {
           await page.evaluate(() => window.dispatchEvent(new Event('online')));
         },
       };
+    },
+    async refuseNextFolderRead() {
+      const checked = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/api/session',
+      );
+      await page.context().route(
+        /\/api\/worktrees\/[^/]+\/directory/,
+        (route) =>
+          route.fulfill({
+            status: 401,
+            json: {
+              statusCode: 401,
+              error: 'Unauthorized',
+              message: 'Authentication required',
+            },
+          }),
+        { times: 1 },
+      );
+      return { checked: async () => (await checked).status() };
     },
     holdLive: () => live.hold(),
     summary: () =>

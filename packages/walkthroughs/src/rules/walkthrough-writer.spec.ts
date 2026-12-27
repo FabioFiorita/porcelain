@@ -1,8 +1,10 @@
 import { expect, it } from 'vite-plus/test';
 import type { WalkthroughModel } from '../models/walkthrough.ts';
 import {
+  claudeModelFamily,
   codexModelFamily,
   latestWalkthroughWriter,
+  walkthroughWriterAvailability,
 } from './walkthrough-writer.ts';
 
 const codex = (
@@ -93,4 +95,32 @@ it('keeps a pinned model and the last resolved model when the family is gone', (
     latest: 'Nova',
   } as const;
   expect(latestWalkthroughWriter(orphan, listed)).toBe(orphan);
+});
+
+it('keeps a writer saved under a Claude family name on that family’s newest model', () => {
+  const claude = (model: string): WalkthroughModel => ({
+    ...codex(model),
+    provider: 'claude',
+    family: claudeModelFamily(model),
+  });
+  const models = [
+    claude('claude-opus-5-6'),
+    claude('claude-sonnet-5-6'),
+    claude('claude-opus-5-5'),
+  ];
+  const saved = { provider: 'claude', model: 'opus', effort: 'high' } as const;
+  expect(latestWalkthroughWriter(saved, models)).toEqual({
+    ...saved,
+    model: 'claude-opus-5-6',
+    latest: 'Opus',
+  });
+  expect(walkthroughWriterAvailability(saved, models)).toEqual({
+    kind: 'ready',
+    model: models[0],
+  });
+  const exact = { ...saved, model: 'claude-opus-5-5' };
+  expect(latestWalkthroughWriter(exact, models)).toBe(exact);
+  expect(
+    walkthroughWriterAvailability({ ...saved, model: 'haiku' }, models),
+  ).toEqual({ kind: 'missing-model' });
 });

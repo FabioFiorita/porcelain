@@ -316,6 +316,53 @@ it.each([undefined, 'installation'])(
   },
 );
 
+it('ends the access it replaces when it pairs a saved computer again at the same address', async () => {
+  const { store, platform, requests } = fixture(
+    'installation',
+    ENVIRONMENT_PROTOCOL,
+    {
+      remotes: [
+        {
+          environmentId: 'installation',
+          name: 'Computer',
+          address: 'http://computer.local:4738',
+          credential: Redacted.make('earlier-credential'),
+          deviceId: 'earlier',
+          alternateRoutes: [
+            {
+              address: 'http://computer.ts.net:4738',
+              credential: Redacted.make('tailnet-credential'),
+            },
+          ],
+        },
+      ],
+      missingCredentials: [],
+    },
+  );
+  await Effect.runPromise(store.load());
+  await Effect.runPromise(
+    pairEnvironment(
+      'http://computer.local:4738/pair#c=one-time&e=installation',
+    ).pipe(
+      Effect.provideService(AccessStore, store),
+      Effect.provideService(AccessPlatform, platform),
+    ),
+  );
+  expect(
+    requests.filter(
+      (request) =>
+        request.authorization !== null &&
+        request.authorization !== 'Bearer paired-credential',
+    ),
+  ).toEqual([
+    {
+      path: '/api/session',
+      authorization: 'Bearer earlier-credential',
+      body: undefined,
+    },
+  ]);
+});
+
 it('re-pairs a computer whose credential is missing', async () => {
   const { store, platform, saved } = fixture(
     'installation',

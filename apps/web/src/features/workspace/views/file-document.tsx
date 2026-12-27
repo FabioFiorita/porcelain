@@ -17,8 +17,13 @@ import {
   useChangeDiffs,
   diffEntry,
 } from '@/features/changes/index';
-import { diffSelection, selectionKey } from '@porcelain/client/changes/rules';
+import {
+  comparisonNote,
+  diffSelection,
+  selectionKey,
+} from '@porcelain/client/changes/rules';
 import { FileHeading } from './file-heading';
+import { FilePending } from './document-pending';
 import {
   Tooltip,
   TooltipContent,
@@ -31,17 +36,25 @@ import {
   FileEditor,
   HtmlPreview,
   ImagePreview,
+  MediaPreview,
   MarkdownOutlineMenu,
   MarkdownReader,
   scrollToFragment,
+  useDirectories,
   useDirectoryIfReady,
   markdownReaderDocument,
   useReaderPlaces,
   useDiskChangeNotice,
   useFileDraft,
   useFileDraftState,
+  useTextStart,
 } from '@/features/files/index';
-import { isImagePath } from '@porcelain/client/files/rules';
+import { symlinkDestination } from '@porcelain/client/links/rules';
+import {
+  fileStartNote,
+  isImagePath,
+  playableKind,
+} from '@porcelain/client/files/rules';
 import type { FileDraftState } from '@porcelain/client/files';
 import { fileEntry } from '../adapters/code-entries';
 import type { DocumentInteraction, OpenDocument } from '../rules/documents';
@@ -49,7 +62,7 @@ import type { ReviewScope } from '@porcelain/client/changes/rules';
 import { CodeDocument } from './code-document';
 import { FindBar } from './find-bar';
 import type { FileFindMatch } from '../rules/find-in-text';
-import { PendingSpinner, StateNotice } from '@/shared/views/state-notice';
+import { StateNotice } from '@/shared/views/state-notice';
 import { MARKDOWN_READER_MAX_CHARACTERS } from '@/config/limits';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
@@ -62,7 +75,8 @@ type FileDocumentProps = {
 };
 
 export function FileDocument(props: FileDocumentProps) {
-  return isImagePath(props.path) ? (
+  const playable = playableKind(props.path);
+  return playable || isImagePath(props.path) ? (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
       <PreviewFileControls {...props} />
       <FileToolbar path={props.path} copy={false}>
@@ -71,11 +85,20 @@ export function FileDocument(props: FileDocumentProps) {
           <CopyPath path={props.path} />
         </ButtonGroup>
       </FileToolbar>
-      <ImagePreview
-        scope={props.scope}
-        path={props.path}
-        connection={props.context.connection}
-      />
+      {playable ? (
+        <MediaPreview
+          scope={props.scope}
+          path={props.path}
+          kind={playable}
+          connection={props.context.connection}
+        />
+      ) : (
+        <ImagePreview
+          scope={props.scope}
+          path={props.path}
+          connection={props.context.connection}
+        />
+      )}
     </div>
   ) : (
     <LinkedFileDocument {...props} />
@@ -86,60 +109,91 @@ function LinkedFileDocument(props: FileDocumentProps) {
   const parent = props.path.split('/').slice(0, -1).join('/');
   const { connection } = props.context;
   const folder = useDirectoryIfReady(connection, props.scope, parent);
-  if (folder === undefined) return <FilePending />;
+  if (folder === undefined) return <FilePending path={props.path} />;
   const name = props.path.split('/').at(-1);
   const link = folder.entries.find((entry) => entry.name === name);
   if (link?.kind === 'symlink')
-    return (
-      <NotShownFile
-        {...props}
-        message={`Not followed: symlink to ${link.target ?? 'an unknown target'}`}
-      />
-    );
+    return <SymlinkDocument {...props} target={link.target} />;
   if (link?.kind === 'submodule')
     return <NotShownFile {...props} message="Not followed: submodule" />;
   return <TextFileDocument {...props} />;
 }
 
+function SymlinkDocument({
+  target,
+  ...props
+}: FileDocumentProps & { target: string | undefined }) {
+  const destination =
+    target === undefined ? undefined : symlinkDestination(props.path, target);
+  const slash = destination?.lastIndexOf('/') ?? -1;
+  const name = destination?.slice(slash + 1);
+  const folders = useDirectories(
+    props.context.connection,
+    props.scope,
+    destination === undefined ? [] : [destination.slice(0, Math.max(slash, 0))],
+  );
+  const kind = folders.directories
+    .flatMap((folder) => folder.entries)
+    .find((entry) => entry.name === name)?.kind;
+  return (
+    <NotShownFile
+      {...props}
+      message={`Not followed: symlink to ${target ?? 'an unknown target'}`}
+      action={
+        destination !== undefined &&
+        (kind === 'file' || kind === 'symlink') && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => props.onOpen({ kind: 'file', path: destination })}
+          >
+            Open {name}
+          </Button>
+        )
+      }
+    />
+  );
+}
+
 function NotShownFile({
   message,
+  action,
   ...props
-}: FileDocumentProps & { message: string }) {
+}: FileDocumentProps & { message: string; action?: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PreviewFileControls {...props} />
       <FileToolbar path={props.path} />
       <div className="grid min-h-48 flex-1 place-items-center p-6">
-        <StateNotice message={message} />
+        <StateNotice message={message} action={action} />
       </div>
-    </div>
-  );
-}
-
-function FilePending() {
-  return (
-    <div aria-busy="true" className="grid min-h-24 flex-1 place-items-center">
-      <PendingSpinner label="Loading file" />
     </div>
   );
 }
 
 function TextFileDocument(props: FileDocumentProps) {
   const read = useFileDraft(props.context, props.scope, props.path);
-  return read ? <OpenedTextFile {...props} read={read} /> : <FilePending />;
+  return read ? (
+    <OpenedTextFile {...props} read={read} />
+  ) : (
+    <FilePending path={props.path} />
+  );
 }
 
-function OpenedTextFile({
-  read,
-  ...props
-}: FileDocumentProps & {
+type OpenedFileProps = FileDocumentProps & {
   read: NonNullable<ReturnType<typeof useFileDraft>>;
-}) {
+};
+
+function OpenedTextFile({ read, ...props }: OpenedFileProps) {
   const { file, draft, reset, edit } = read;
   const state = useFileDraftState(draft);
   const unreadable = 'kind' in file;
   if (unreadable && state.owner === null && state.text === state.savedText)
-    return <NotShownFile {...props} message={file.reason} />;
+    return file.kind === 'too-large' ? (
+      <LargeFileStart {...props} read={read} />
+    ) : (
+      <NotShownFile {...props} message={file.reason} />
+    );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {unreadable && (
@@ -166,6 +220,28 @@ function OpenedTextFile({
   );
 }
 
+function LargeFileStart({
+  read: { draft, reset, edit },
+  ...props
+}: OpenedFileProps) {
+  const start = useTextStart(props.context.connection, props.scope, props.path);
+  const state = useFileDraftState(draft);
+  if (start === undefined) return <FilePending path={props.path} />;
+  if ('kind' in start)
+    return <NotShownFile {...props} message={start.reason} />;
+  return (
+    <ReadableFileDocument
+      {...props}
+      text={start.text}
+      startNote={`${fileStartNote(start)} It can't be edited here.`}
+      draft={draft}
+      draftState={state}
+      reset={reset}
+      edit={edit}
+    />
+  );
+}
+
 type ReadableFileKind = 'markdown' | 'html' | 'code';
 type FileDisplayMode = 'rendered' | 'source';
 
@@ -175,6 +251,7 @@ function ReadableFileDocument({
   interaction,
   path,
   text,
+  startNote,
   contentFingerprint,
   draft,
   draftState,
@@ -183,6 +260,7 @@ function ReadableFileDocument({
   onOpen,
 }: FileDocumentProps & {
   text: string;
+  startNote?: string;
   contentFingerprint?: string | undefined;
   draft: FileDraftHandle;
   draftState: FileDraftState;
@@ -195,7 +273,7 @@ function ReadableFileDocument({
   const changes = Option.getOrUndefined(
     AsyncResult.value(useReviewOverview(scope, connection)),
   );
-  const kind = fileKind(path);
+  const kind = startNote === undefined ? fileKind(path) : 'code';
   const change = changes?.changes.find((entry) => entry.path === path);
   const comparisons = change?.comparisons ?? [];
   const comparison =
@@ -219,10 +297,7 @@ function ReadableFileDocument({
     content
       ? diffEntry(comparison, content)?.fileDiff
       : undefined;
-  const note =
-    comparison && 'kind' in comparison
-      ? `${comparison.scope} · ${comparison.kind}`
-      : comparison?.scope;
+  const note = comparison && comparisonNote(comparison);
   const changed = change !== undefined;
   const large =
     kind === 'markdown' && text.length > MARKDOWN_READER_MAX_CHARACTERS;
@@ -230,7 +305,12 @@ function ReadableFileDocument({
   const [mode, setMode] = useState<FileDisplayMode>(() =>
     large ? 'source' : defaultFileDisplayMode(kind, preferences),
   );
-  const { active } = interaction;
+  const { active, fileTarget } = interaction;
+  const [openedTarget, setOpenedTarget] = useState<number>();
+  if (fileTarget?.lines && fileTarget.nonce !== openedTarget) {
+    setOpenedTarget(fileTarget.nonce);
+    setMode('source');
+  }
   const [editing, setEditing] = useState(false);
   const [finding, setFinding] = useState<number>();
   const [foundMatch, setFoundMatch] = useState<
@@ -285,9 +365,7 @@ function ReadableFileDocument({
           }}
         >
           <TabsList>
-            <TabsTrigger value="rendered">
-              {kind === 'markdown' ? 'Reader' : 'Preview'}
-            </TabsTrigger>
+            <TabsTrigger value="rendered">Preview</TabsTrigger>
             <TabsTrigger value="source">Source</TabsTrigger>
           </TabsList>
         </Tabs>
@@ -363,6 +441,7 @@ function ReadableFileDocument({
         active={active}
         writeBlock={writeBlock}
         changed={changed}
+        diskFingerprint={contentFingerprint}
         onDone={() => setEditing(false)}
         onDiscard={() => {
           reset(text, contentFingerprint ?? '');
@@ -471,8 +550,16 @@ function ReadableFileDocument({
             {leading}
             {commands}
           </FileHeading>
+          {startNote !== undefined && (
+            <p
+              role="status"
+              className="border-b px-4 py-2 text-xs text-muted-foreground"
+            >
+              {startNote}
+            </p>
+          )}
           <CodeDocument
-            comments
+            comments={startNote === undefined}
             disableFileHeader
             compactThreads
             fileDiff={diff}

@@ -19,7 +19,7 @@ describe('ReadBranchDiffsService', () => {
           new InMemoryBranchRangeReader({
             patches: {
               [range]: {
-                kind: 'within-limit',
+                kind: 'found',
                 patches: [
                   {
                     paths: ['old.md', 'new.md'],
@@ -68,7 +68,7 @@ describe('ReadBranchDiffsService', () => {
           new InMemoryBranchRangeReader({
             patches: {
               [range]: {
-                kind: 'within-limit',
+                kind: 'found',
                 patches: [
                   {
                     paths: ['old.md', 'new.md'],
@@ -94,35 +94,6 @@ describe('ReadBranchDiffsService', () => {
         ),
       ),
     ).rejects.toMatchObject({ name: 'IncompleteDiffReadError' });
-  });
-
-  it('omits every diff when the range is over the read limit', async () => {
-    const read = Effect.runSync(
-      ReadBranchDiffsService.pipe(
-        Effect.provide(ReadBranchDiffsService.layer),
-        Effect.provideService(
-          BranchRangeReader,
-          new InMemoryBranchRangeReader({
-            patches: { [range]: { kind: 'over-limit' } },
-          }),
-        ),
-      ),
-    );
-    const { diffs } = await Effect.runPromise(
-      withReadLease(
-        'w',
-        read.execute({
-          worktreeId: 'w',
-          baseOid,
-          headOid,
-          paths: [['a.md'], ['b.md']],
-        }),
-      ),
-    );
-    expect(diffs.map((diff) => diff.content)).toEqual([
-      { kind: 'omitted', reason: 'size-limit' },
-      { kind: 'omitted', reason: 'size-limit' },
-    ]);
   });
 
   it('refuses a range whose commits the repository does not have', async () => {

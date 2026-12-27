@@ -5,7 +5,11 @@ import { operationStoreFixture } from '../../../../spec/kit/operation-store.ts';
 import { AtomRegistry, Reactivity } from 'effect/reactivity';
 import { readFilePreferences, readInventory } from '@porcelain/client/projects';
 import { readDirectory, readTextFile } from '@porcelain/client/files';
-import { walkthroughActivity } from '@porcelain/client/walkthroughs';
+import { readChangeCount } from '../../changes/queries/change-count.ts';
+import {
+  answerActivity,
+  walkthroughActivity,
+} from '@porcelain/client/walkthroughs';
 import { Equal, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
@@ -212,6 +216,65 @@ it('keeps pending operations subscribed within the server limit and retains thei
   }
 });
 
+it('watches the open worktree before rows of a long list, and reads a row again once it is watched after being left out', async () => {
+  const rows = Array.from({ length: 33 }, (_, index) => ({
+    projectId,
+    worktreeId: index.toString(16).padStart(32, '0'),
+  }));
+  const last = rows.at(-1);
+  const displaced = rows.at(-2);
+  if (!last || !displaced) throw new Error('The list needs rows');
+  const counted: string[] = [];
+  const subject = await setup((path) => {
+    if (path.endsWith('/inventory'))
+      return Promise.resolve(
+        Response.json({
+          environmentId,
+          environment: { name: 'Live', custom: false },
+          projects: [],
+        }),
+      );
+    if (path.startsWith('/api/change-counts'))
+      counted.push(
+        ...(new URL(path, 'http://porcelain.invalid').searchParams
+          .get('worktreeIds')
+          ?.split(',') ?? []),
+      );
+    return Promise.resolve(Response.json({}, { status: 503 }));
+  });
+  const watched = () =>
+    subject.sent.at(-1)?.worktrees.map((entry) => entry.worktreeId) ?? [];
+  const stops: (() => void)[] = [];
+  try {
+    for (const scope of rows)
+      stops.push(
+        subject.registry.mount(
+          readChangeCount({ connection: subject.connection, scope }),
+        ),
+      );
+    await expect.poll(watched).toHaveLength(32);
+    expect(watched()).not.toContain(last.worktreeId);
+    const close = subject.registry.mount(
+      readTextFile({
+        connection: subject.connection,
+        scope: last,
+        path: 'open.ts',
+      }),
+    );
+    await expect.poll(() => watched()[0]).toBe(last.worktreeId);
+    expect(watched()).not.toContain(displaced.worktreeId);
+    const before = counted.filter((id) => id === displaced.worktreeId);
+    close();
+    await expect.poll(watched).toContain(displaced.worktreeId);
+    await expect
+      .poll(() => counted.filter((id) => id === displaced.worktreeId))
+      .toHaveLength(before.length + 1);
+  } finally {
+    for (const stop of stops) stop();
+    await subject.cleanup();
+  }
+});
+
 it('settles a running action the restarted server no longer knows on a clean first connection, and keeps one it never confirmed', async () => {
   const subject = await setup((path) =>
     Promise.resolve(
@@ -400,6 +463,7 @@ it('a writer activity notice shows the step without rereading the walkthrough', 
   const activity = walkthroughActivity({
     environmentId,
     worktreeId: scope.worktreeId,
+    change: 'run',
   });
   try {
     const step = {
@@ -419,6 +483,25 @@ it('a writer activity notice shows the step without rereading the walkthrough', 
     subject.live()?.onNotice({ type: 'walkthrough', change: 'run', ...scope });
     await Promise.resolve();
     expect(walkthroughReads).toBe(1);
+    const answering = answerActivity({
+      environmentId,
+      worktreeId: scope.worktreeId,
+      messageId: 'question',
+    });
+    const conversations = {
+      type: 'walkthrough',
+      change: 'conversations',
+      ...scope,
+    } as const;
+    subject.live()?.onNotice({
+      ...conversations,
+      activity: { ...step, messageId: 'question' },
+    });
+    await Promise.resolve();
+    expect(subject.registry.get(answering)).toBe('Reading notes.md');
+    subject.live()?.onNotice(conversations);
+    await Promise.resolve();
+    expect(subject.registry.get(answering)).toBeUndefined();
   } finally {
     stop();
     await subject.cleanup();
@@ -596,7 +679,7 @@ it('native file reads catch up when ready, refresh from notices and release thei
     expect(await read()).toMatchObject({ text: 'After' });
     expect(reads).toBe(3);
     contents = 'Later';
-    subject.live()?.onNotice({ type: 'heartbeat' });
+    subject.live()?.onNotice({ type: 'subscribed', revision: 0 });
     expect(await read()).toMatchObject({ text: 'After' });
     expect(reads).toBe(3);
     stop();
@@ -683,6 +766,62 @@ it('finishes slow directory and text reads amid live edits, then catches up once
     expect(signals).toHaveLength(4);
   } finally {
     release.resolve();
+    for (const dispose of stop) dispose();
+    await subject.cleanup();
+  }
+});
+
+it('reads again only the open files a change names, and every one when it names none', async () => {
+  const worktreeId = '0123456789abcdef0123456789abcdef';
+  const scope = { projectId, worktreeId };
+  const asked: string[] = [];
+  const subject = await setup((url) => {
+    const path = new URL(url, 'http://localhost').searchParams.get('path');
+    if (path === null)
+      return Promise.resolve(
+        Response.json({
+          environmentId,
+          environment: { name: 'Live', custom: false },
+          projects: [],
+        }),
+      );
+    asked.push(path);
+    return Promise.resolve(
+      Response.json({
+        environmentId,
+        worktreeId,
+        path,
+        encoding: 'utf-8',
+        byteLength: 4,
+        text: 'Text',
+      }),
+    );
+  });
+  const files = ['notes/a.txt', 'notes/b.txt'].map((path) =>
+    readTextFile({ connection: subject.connection, scope, path }),
+  );
+  const stop = files.map((file) => subject.registry.mount(file));
+  const change = async (paths?: readonly string[]) => {
+    asked.length = 0;
+    subject.live()?.onNotice({
+      type: 'worktree',
+      ...scope,
+      change: 'files',
+      ...(paths ? { paths } : {}),
+    });
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    await Promise.all(
+      files.map((file) => readClientAtom(subject.registry, file)),
+    );
+    return [...asked].sort();
+  };
+  try {
+    await Promise.all(
+      files.map((file) => readClientAtom(subject.registry, file)),
+    );
+    expect(await change(['notes/a.txt', 'other.txt'])).toEqual(['notes/a.txt']);
+    expect(await change()).toEqual(['notes/a.txt', 'notes/b.txt']);
+  } finally {
     for (const dispose of stop) dispose();
     await subject.cleanup();
   }

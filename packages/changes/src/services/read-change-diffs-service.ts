@@ -28,11 +28,7 @@ export class ReadChangeDiffsService extends Context.Service<
       return {
         execute: Effect.fn('ReadChangeDiffsService.execute')(function* (
           input: ReadChangeDiffsInput,
-        ): Effect.fn.Return<
-          ReadChangeDiffsResult,
-          GitIoFailure | IncompleteDiffReadError,
-          WorktreeRead
-        > {
+        ) {
           const contents = yield* changeDiffReaderCapability.readDiffs(input);
           return yield* Effect.forEach(input.comparisons, (comparison, index) =>
             Effect.gen(function* () {

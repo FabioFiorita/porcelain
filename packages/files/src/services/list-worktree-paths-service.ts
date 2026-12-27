@@ -27,11 +27,7 @@ export class ListWorktreePathsService extends Context.Service<
       return {
         execute: Effect.fn('ListWorktreePathsService.execute')(function* (
           input: ListWorktreePathsInput,
-        ): Effect.fn.Return<
-          ListWorktreePathsResult,
-          DirectoryTooLargeError,
-          WorktreeRead
-        > {
+        ) {
           const read = yield* worktreePathsReaderCapability.read({
             worktreeId: input.worktreeId,
           });

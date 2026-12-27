@@ -26,7 +26,7 @@ export class RecordGitActionProgressService extends Context.Service<
       return {
         execute: Effect.fn('RecordGitActionProgressService.execute')(function* (
           input: RecordGitActionProgressInput,
-        ): Effect.fn.Return<RecordGitActionProgressResult, never, never> {
+        ) {
           const current = yield* gitActionReceiptsCapability.read({
             requestId: input.requestId,
           });

@@ -16,6 +16,8 @@ import {
   FilesIcon,
   GitBranchIcon,
   GitPullRequestIcon,
+  GitMergeIcon,
+  ListTreeIcon,
   GitCommitHorizontalIcon,
   FileCodeIcon,
   HistoryIcon,
@@ -24,6 +26,7 @@ import {
   PinIcon,
   PinOffIcon,
   SquareXIcon,
+  Undo2Icon,
   XIcon,
 } from 'lucide-react';
 import type { KeyboardEvent, ReactNode } from 'react';
@@ -59,7 +62,7 @@ import {
   REVIEW_TAB,
   type DocumentIds,
 } from '../rules/tab-strip';
-import { basename } from '@porcelain/client/changes/rules';
+import { basename, sameNameFolders } from '@porcelain/client/changes/rules';
 import { SHORTCUTS } from '@/shared/workspace/shortcuts';
 import {
   Tooltip,
@@ -79,20 +82,19 @@ function revealTab(tab: HTMLElement | null) {
   viewport.scrollBy({ left });
 }
 
+function tabPath(key: string) {
+  const ref = parseEntry(key);
+  return ref && 'path' in ref ? [ref.path] : [];
+}
+
 function describeTab(key: string) {
   const ref = parseEntry(key);
   switch (ref?.kind) {
     case 'review':
       return {
         Icon: ListChecksIcon,
-        title: 'Review',
-        hint: "The branch's review",
-      };
-    case 'walkthrough-step':
-      return {
-        Icon: FileDiffIcon,
-        title: `Step ${ref.step}`,
-        hint: `Changes in step ${ref.step}`,
+        title: 'Walkthrough',
+        hint: 'What changed, one step at a time',
       };
     case 'all-changes':
       return {
@@ -149,6 +151,18 @@ function describeTab(key: string) {
         title: 'All branch changes',
         hint: 'Every change on the branch',
       };
+    case 'organized':
+      return {
+        Icon: ListTreeIcon,
+        title: 'Organized diff',
+        hint: 'The few files to look at first, the rest at the end',
+      };
+    case 'merge-review':
+      return {
+        Icon: GitMergeIcon,
+        title: 'Merge review',
+        hint: 'Every claim of this change, with its code',
+      };
     case 'pull-request':
       return {
         Icon: GitPullRequestIcon,
@@ -180,6 +194,7 @@ type TabActions = {
   onCloseUnpinned: () => void;
   onTogglePin: (key: string) => void;
   onOpenToSide?: ((key: string) => void) | undefined;
+  onReopen?: (() => void) | undefined;
   onClosePane?: (() => void) | undefined;
 };
 
@@ -212,6 +227,7 @@ export function DocumentTabs({
     focusedTab !== null && tabs.includes(focusedTab.key)
       ? focusedTab.key
       : (active ?? tabs[0]);
+  const folders = sameNameFolders(tabs.flatMap(tabPath));
   const moveTabFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
       (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
@@ -322,6 +338,7 @@ export function DocumentTabs({
                   const document = parseEntry(key);
                   const tabProps = {
                     tabKey: key,
+                    folder: folders.get(tabPath(key)[0] ?? ''),
                     ids: ids(key),
                     active: key === active,
                     tabStop: key === tabStop,
@@ -446,6 +463,7 @@ export function DocumentTabs({
 
 function DocumentTab({
   tabKey,
+  folder,
   commitSubject,
   ids,
   active,
@@ -460,9 +478,11 @@ function DocumentTab({
   onCloseUnpinned,
   onTogglePin,
   onOpenToSide,
+  onReopen,
   onClosePane,
 }: TabActions & {
   tabKey: string;
+  folder?: string | undefined;
   ids: DocumentIds;
   commitSubject?: string | undefined;
   active: boolean;
@@ -475,7 +495,7 @@ function DocumentTab({
   const { Icon, title, hint, accessibleName = title } = describeTab(tabKey);
   const tabTitle = commitSubject ? `${title} ${commitSubject}` : title;
   const tabHint = commitSubject ? `${hint} · ${commitSubject}` : hint;
-  const [openingSide, setOpeningSide] = useState(false);
+  const [movingFocus, setMovingFocus] = useState(false);
   const openToSideLabel = openToSideText(side);
   const activateTab = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -488,7 +508,7 @@ function DocumentTab({
     <span className="inline-flex h-full min-w-0 flex-1">
       <ContextMenu
         onOpenChange={(open) => {
-          if (open) setOpeningSide(false);
+          if (open) setMovingFocus(false);
         }}
       >
         <TruncatedText
@@ -590,9 +610,12 @@ function DocumentTab({
             </ContextMenuTrigger>
           )}
         >
+          {folder && (
+            <span className="font-normal text-muted-foreground">{folder}/</span>
+          )}
           {tabTitle}
         </TruncatedText>
-        <ContextMenuContent finalFocus={openingSide ? 'none' : 'trigger'}>
+        <ContextMenuContent finalFocus={movingFocus ? 'none' : 'trigger'}>
           <ContextMenuItem
             disabled={permanentTab(tabKey)}
             onSelect={() => onTogglePin(tabKey)}
@@ -603,7 +626,7 @@ function DocumentTab({
           <ContextMenuItem
             disabled={onOpenToSide === undefined || permanentTab(tabKey)}
             onSelect={() => {
-              flushSync(() => setOpeningSide(true));
+              flushSync(() => setMovingFocus(true));
               onOpenToSide?.(tabKey);
             }}
           >
@@ -640,6 +663,19 @@ function DocumentTab({
           <ContextMenuItem disabled={!hasUnpinned} onSelect={onCloseUnpinned}>
             <ListXIcon />
             Close unpinned
+          </ContextMenuItem>
+          <ContextMenuItem
+            disabled={onReopen === undefined}
+            onSelect={() => {
+              flushSync(() => setMovingFocus(true));
+              onReopen?.();
+            }}
+          >
+            <Undo2Icon />
+            Reopen closed tab
+            <ContextMenuShortcut>
+              {formatForDisplay(SHORTCUTS.reopenTab)}
+            </ContextMenuShortcut>
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>

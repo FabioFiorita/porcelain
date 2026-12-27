@@ -57,11 +57,10 @@ export function deviceStoreContract(
       ).toEqual(device('tablet'));
     });
 
-    it('keeps the route each device is bound to and whether it was inferred', async () => {
+    it('keeps the route each device is bound to', async () => {
       const tablet: StoredDevice = {
         ...device('tablet'),
         route: 'tunnel',
-        routeInferred: true,
       };
       const store = await open([device('phone'), tablet]);
       expect(
@@ -261,6 +260,27 @@ export function deviceStoreContract(
         store.recordTrust({ device: device('stranger'), trusted: true }),
       );
       expect(await Effect.runPromise(store.list())).toEqual([device('phone')]);
+    });
+
+    it('keeps the push token of each device until it is cleared or the device is revoked', async () => {
+      const store = await open([device('phone'), device('tablet')]);
+      for (const id of ['phone', 'tablet'])
+        await Effect.runPromise(
+          store.recordPushToken({ device: device(id), token: `token-${id}` }),
+        );
+      expect(
+        await Effect.runPromise(store.find({ deviceId: 'phone' })),
+      ).toEqual({ ...device('phone'), pushToken: 'token-phone' });
+      await Effect.runPromise(
+        store.recordPushToken({ device: device('phone'), token: undefined }),
+      );
+      await Effect.runPromise(
+        store.markRevoked({ device: device('tablet'), revokedAt }),
+      );
+      expect(await Effect.runPromise(store.list())).toEqual([
+        device('phone'),
+        { ...device('tablet'), revokedAt },
+      ]);
     });
 
     it('keeps which devices may edit ways in, apart from trust, a device paired without it by default', async () => {

@@ -215,17 +215,19 @@ it('encodes reserved path characters once and preserves the transport policy', a
 it.each([
   [
     'file_too_large',
+    'too-large',
     'File exceeds the read limit',
     'This file is too large to display as text.',
   ],
   [
     'unsupported_text',
+    'unreadable',
     'File is not supported UTF-8 text',
     'This file is binary or uses an unsupported text encoding.',
   ],
 ])(
   'answers %s with a readable reason instead of failing the read',
-  async (code, message, reason) => {
+  async (code, kind, message, reason) => {
     const subject = fixture(() =>
       Promise.resolve(
         Response.json(
@@ -239,10 +241,7 @@ it.each([
         ),
       ),
     );
-    expect(await read(subject)).toEqual({
-      kind: 'unreadable',
-      reason,
-    });
+    expect(await read(subject)).toEqual({ kind, reason });
   },
 );
 it.each([

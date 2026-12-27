@@ -12,16 +12,22 @@ import { useAtomSet } from '@effect/atom-react';
 
 export function ProjectFolderList({
   folder,
+  directories,
   disabled,
 }: {
   folder: ReturnType<typeof useProjectFolder>;
+  directories: readonly { name: string; path: string }[];
   disabled: boolean;
 }) {
   return (
     <div className="overflow-hidden rounded-lg border">
-      <ScrollArea className="h-38" aria-label="Folders">
+      <ScrollArea className="h-64" aria-label="Folders">
         <div className="flex flex-col p-1">
-          <FolderEntries folder={folder} disabled={disabled} />
+          <FolderEntries
+            folder={folder}
+            directories={directories}
+            disabled={disabled}
+          />
         </div>
       </ScrollArea>
     </div>
@@ -30,9 +36,11 @@ export function ProjectFolderList({
 
 function FolderEntries({
   folder,
+  directories,
   disabled,
 }: {
   folder: ReturnType<typeof useProjectFolder>;
+  directories: readonly { name: string; path: string }[];
   disabled: boolean;
 }) {
   const setPath = useAtomSet(projectFolder);
@@ -84,7 +92,7 @@ function FolderEntries({
           Up
         </Button>
       )}
-      {current.directories.map((directory) => (
+      {directories.map((directory) => (
         <Button
           key={directory.path}
           variant="ghost"
@@ -98,9 +106,11 @@ function FolderEntries({
           <TruncatedText text={directory.name} />
         </Button>
       ))}
-      {!current.directories.length && (
+      {directories.length === 0 && (
         <p className="px-2 py-1.5 text-xs text-muted-foreground">
-          No subfolders.
+          {current.directories.length === 0
+            ? 'No subfolders.'
+            : 'No folder here matches that name.'}
         </p>
       )}
     </>

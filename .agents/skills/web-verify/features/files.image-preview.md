@@ -1,6 +1,6 @@
 # files.image-preview
 
-An image opened from the file tree shows as a picture (read through the asset route), and a binary file opened as a file is not shown as text and says why.
+An image opened from the file tree shows as a picture (read through the asset route), a video or audio file gets a player, a symlink offers the project file it points at, and a binary file opened as a file is not shown as text and says why.
 
 ## How to get to it (user POV)
 
@@ -32,18 +32,21 @@ printf 'binary\000content\n' > "$REPO/data.bin"
 
 ### 2. A binary file opened from the file tree is not shown as text and says why
 
-1. Click button `Side panel`, then right-click treeitem named `data.bin`
-   Expect: menuitems "Open diff" and "Open file".
-2. Click menuitem `Open file`
-   Expect: tab "data.bin" selected; heading "data.bin"; the one line "This file is binary or uses an unsupported text encoding."; no button "Edit".
-3. Inspect HTTP traffic
-   Expect: `GET /api/worktrees/<id>/text?path=data.bin` answered 422.
+`files-image-preview.test.tsx` opens `data.bin` from its menu and reads the message. It does not open an image, a recording or a symlink. Not in the test: `data.bin` has no button "Edit".
+
+### 3. A recording plays
+
+1. Write a short `clip.mp4` or `tone.wav` into the repository and click it in Files
+   Expect: a player with controls named after the path; `POST /api/worktrees/<id>/preview-assets` then `GET /api/worktrees/<id>/preview-file` answered 200 or 206, and no `GET .../text`.
+
+### 4. A symlink leads to the file it points at
+
+1. `ln -s README.md "$REPO/LINK.md"; ln -s /etc/hostname "$REPO/outside"`, then open each from Files
+   Expect: "Not followed: symlink to README.md" with button "Open README.md", which opens README.md in its own tab. `outside` shows only the message: absolute targets, targets that leave the project, folders and missing files offer no button.
 
 ### Observable proof
 
 Capture SVG/PNG images and 200 asset reads; the binary notice corresponds to 422 text response.
-
-Automated coverage: `files-image-preview.test.tsx`.
 
 ## Gotchas
 

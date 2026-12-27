@@ -5,7 +5,11 @@ import { Icon } from '../components/ui/icon';
 import { Item } from '../components/ui/item';
 import { Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
-import { ReadingConnection, useEnvironments } from '../features/access';
+import {
+  ReadingConnection,
+  useAppUpdateReady,
+  useEnvironments,
+} from '../features/access';
 import {
   WorktreesScreen,
   useSelectedWorktree,
@@ -17,6 +21,7 @@ export function WorktreeDrawer() {
   const router = useRouter();
   const drawer = useWorktreeDrawer();
   const selected = useSelectedWorktree();
+  const updateReady = useAppUpdateReady();
   const listComputer = worktreeListNoticeComputer({
     selected: selected?.environment,
     computers: useEnvironments(),
@@ -39,6 +44,10 @@ export function WorktreeDrawer() {
         <Item
           testID="drawer-settings"
           title="Settings"
+          description={updateReady ? 'Update ready' : undefined}
+          accessibilityLabel={
+            updateReady ? 'Settings, update ready' : 'Settings'
+          }
           leading={<Icon name="settings" tone="muted" />}
           onPress={() => {
             drawer.close();

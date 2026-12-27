@@ -16,18 +16,16 @@ export class ReadOwnerStatusUseCase extends Context.Service<
       const laneKeysCapability = yield* LaneKeys;
 
       return {
-        execute: Effect.fn('ReadOwnerStatusUseCase.execute')(
-          function* (): Effect.fn.Return<ReadOwnerStatusResponse, never> {
-            return yield* lanesCapability.run(
-              laneKeysCapability.access(),
-              'read',
-              () =>
-                Effect.gen(function* () {
-                  return yield* readOwnerStatusCapability.execute();
-                }),
-            );
-          },
-        ),
+        execute: Effect.fn('ReadOwnerStatusUseCase.execute')(function* () {
+          return yield* lanesCapability.run(
+            laneKeysCapability.access(),
+            'read',
+            () =>
+              Effect.gen(function* () {
+                return yield* readOwnerStatusCapability.execute();
+              }),
+          );
+        }),
       };
     }),
   );

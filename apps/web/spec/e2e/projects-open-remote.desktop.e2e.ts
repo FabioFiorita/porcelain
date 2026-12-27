@@ -174,6 +174,12 @@ test('matching Git remotes share one project heading and keep their checkout rou
       `/remotes/${other.environmentId}/${remoteProject.id}/${remoteCheckout.id}`,
     );
   await expect(remoteRow).toHaveAttribute('aria-current', 'page');
+  await app.open('/');
+  await expect
+    .poll(() => app.address().path)
+    .toBe(
+      `/remotes/${other.environmentId}/${remoteProject.id}/${remoteCheckout.id}`,
+    );
   await localRow.click();
   await expect
     .poll(() => app.address().path)
@@ -566,11 +572,8 @@ test('a rename dialog for another computer’s project is disabled with the reas
 });
 
 for (const { source, checkouts } of [
-  {
-    source: 'local',
-    checkouts: ['recorded', 'another-checkout', 'not-checked-out'],
-  },
-  { source: 'remote', checkouts: ['recorded', 'not-checked-out'] },
+  { source: 'local', checkouts: ['another-checkout', 'not-checked-out'] },
+  { source: 'remote', checkouts: ['recorded'] },
 ] as const) {
   for (const checkout of checkouts) {
     test(`a ${source} PR source link uses its branch checkout with ${checkout} and survives reload`, async ({

@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   desktopActionSchema,
   desktopPowerStateSchema,
+  desktopRouteSchema,
   desktopAppUpdateStateSchema,
   desktopCredentialsSchema,
   type DesktopAppUpdateState,
@@ -16,10 +17,6 @@ ipcRenderer.on(
     if (typeof value === 'boolean') fullscreen = value;
   },
 );
-const liveAddress =
-  process.argv
-    .find((argument) => argument.startsWith('--porcelain-live='))
-    ?.slice('--porcelain-live='.length) ?? '';
 const version =
   process.argv
     .find((argument) => argument.startsWith('--porcelain-version='))
@@ -83,7 +80,10 @@ const bridge: DesktopBridge = {
         ipcRenderer.removeListener('porcelain:app-update-state', listener);
     },
   },
-  liveAddress: () => liveAddress,
+  liveAddress: () => {
+    const value: unknown = ipcRenderer.sendSync('porcelain:live-address');
+    return typeof value === 'string' ? value : '';
+  },
   isFullscreen: () => fullscreen,
   onFullscreen: (receive) => {
     const listener = (_event: IpcRendererEvent, value: unknown) => {
@@ -109,6 +109,16 @@ const bridge: DesktopBridge = {
     ipcRenderer.send('porcelain:actions-ready');
     return () => ipcRenderer.removeListener('porcelain:action', listener);
   },
+  onOpen: (receive) => {
+    const listener = (_event: IpcRendererEvent, value: unknown) => {
+      const parsed = Schema.decodeUnknownResult(desktopRouteSchema)(value);
+      if (Result.isSuccess(parsed)) receive(parsed.success);
+    };
+    ipcRenderer.on('porcelain:open', listener);
+    return () => ipcRenderer.removeListener('porcelain:open', listener);
+  },
+  walkthroughReady: (route) =>
+    ipcRenderer.send('porcelain:walkthrough-ready', route),
   setAppearance: (appearance) =>
     ipcRenderer.send('porcelain:appearance', appearance),
 };

@@ -22,7 +22,7 @@ export class ListReviewedFilesService extends Context.Service<
       return {
         execute: Effect.fn('ListReviewedFilesService.execute')(function* (
           input: ListReviewedFilesInput,
-        ): Effect.fn.Return<ListReviewedFilesResult, never> {
+        ) {
           const { worktreeId, scope, branch } = input;
           return {
             worktreeId,

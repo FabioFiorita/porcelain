@@ -21,6 +21,7 @@ export function notify({
     description,
     type,
     ...(timeout === undefined ? {} : { duration: timeout }),
+    ...(type === 'error' ? { id: title, duration: Infinity } : {}),
     ...(actionProps === undefined
       ? {}
       : {
@@ -46,13 +47,16 @@ export type CopyTarget =
   | 'comments'
   | 'device ID'
   | 'draft'
+  | 'fix request'
   | 'full path'
   | 'pairing link'
   | 'path'
   | 'project path'
+  | 'prompt'
   | 'relative path'
   | 'step'
   | 'the command'
+  | 'the log lines'
   | 'worktree path';
 
 export function notifyCopy(target: CopyTarget, copied: boolean) {

@@ -1,7 +1,20 @@
 import type { ListReviewedFilesResponse } from '@porcelain/contracts/changes';
-import { Context, DateTime, Effect, Layer, Option } from 'effect';
+import { REVIEWED_FILE_MARKS } from '@porcelain/contracts/shared';
+import {
+  Cause,
+  Context,
+  DateTime,
+  Effect,
+  Fiber,
+  Layer,
+  Option,
+  Result,
+} from 'effect';
 import { Atom } from 'effect/reactivity';
-import type { ConnectionError } from '../../../shared/api/connection-error.ts';
+import {
+  type ConnectionError,
+  unansweredError,
+} from '../../../shared/api/connection-error.ts';
 import type { WriteNotSentError } from '../../../shared/api/write-queue.ts';
 import {
   porcelainClient,
@@ -21,15 +34,36 @@ import { currentAnswerEffect } from '../../../shared/api/stale-answer.ts';
 import { clientRuntime } from '../../../shared/api/runtime.ts';
 import {
   applyReviewedIntents,
+  inChunks,
   reviewedSurface,
+  type RefusedMark,
   type ReviewedChange,
   reviewedReadRange,
   type ReviewedReadRange,
 } from '../rules/reviewed.ts';
 
+type ReviewedRequests = PorcelainApi['reviewedFiles'];
 type ReviewedFailure =
-  | Effect.Error<ReturnType<PorcelainApi['reviewedFiles']['listReviewedFiles']>>
+  | Effect.Error<ReturnType<ReviewedRequests['listReviewedFiles']>>
   | RequestError;
+type ReviewedWriteFailure =
+  | Effect.Error<
+      ReturnType<ReviewedRequests['setReviewedFiles' | 'removeReviewedFiles']>
+    >
+  | RequestError
+  | ConnectionError;
+type SendingChanges = {
+  readonly paths: readonly string[];
+  readonly answer: Effect.Effect<
+    ListReviewedFilesResponse & { readonly conflicts: readonly RefusedMark[] },
+    ReviewedWriteFailure
+  >;
+};
+type Unsent = ReviewedChange & { readonly base: string | undefined };
+type Outcome =
+  | { readonly kind: 'refused'; readonly refusal: RefusedMark }
+  | { readonly kind: 'failed'; readonly error: ReviewedWriteFailure };
+
 type ReviewedResource = ConfirmedResource<
   ListReviewedFilesResponse,
   ReviewedFailure
@@ -39,10 +73,14 @@ export class ReviewedFilesState extends Context.Service<
   ReviewedFilesState,
   {
     readonly stream: ReviewedResource['stream'];
-    readonly confirm: <A extends ListReviewedFilesResponse, E, R>(
+    readonly change: (
       changes: readonly ReviewedChange[],
-      operation: Effect.Effect<A, E, R>,
-    ) => Effect.Effect<A, E | ConnectionError | WriteNotSentError, R>;
+      base: string | undefined,
+    ) => Effect.Effect<
+      readonly RefusedMark[],
+      ReviewedWriteFailure | WriteNotSentError
+    >;
+    readonly outlive: <A, E>(work: Effect.Effect<A, E>) => Effect.Effect<A, E>;
   }
 >()('@porcelain/client/ReviewedFilesState') {
   static layer(
@@ -77,34 +115,130 @@ export class ReviewedFilesState extends Context.Service<
           Option.none(),
           queryKeys.worktreeReads(connection, scope, surface),
         );
+        const params = { worktreeId: scope.worktreeId };
+        const unsent = new Map<string, Unsent>();
+        const outcomes = new WeakMap<Unsent, Outcome>();
+        const settle = (change: Unsent, outcome: Outcome) => {
+          if (!unsent.has(change.path)) outcomes.set(change, outcome);
+        };
+        const mark = (
+          files: { path: string; fingerprint: string }[],
+          base: string | undefined,
+        ) =>
+          client.request((api) =>
+            api.reviewedFiles.setReviewedFiles({
+              params,
+              payload:
+                range.kind === 'branch'
+                  ? { files, scope: 'branch', base: base ?? '' }
+                  : { files },
+            }),
+          );
+        const unmark = (paths: string[]) =>
+          client
+            .request((api) =>
+              api.reviewedFiles.removeReviewedFiles({
+                params,
+                payload:
+                  range.kind === 'branch'
+                    ? { paths, scope: 'branch', branch: range.branch }
+                    : { paths },
+              }),
+            )
+            .pipe(Effect.map((answer) => ({ ...answer, conflicts: [] })));
+        const send = Effect.fn('Reviews.sendChanges')(function* (
+          base: string | undefined,
+        ) {
+          const changes = new Map(
+            [...unsent].filter(([, change]) => change.base === base),
+          );
+          const waiting = new Map(changes);
+          for (const path of changes.keys()) unsent.delete(path);
+          const marks = [...changes.values()].flatMap((change) =>
+            change.fingerprint
+              ? [{ path: change.path, fingerprint: change.fingerprint }]
+              : [],
+          );
+          const removals = [...changes.values()].flatMap((change) =>
+            change.fingerprint ? [] : [change.path],
+          );
+          const requests: SendingChanges[] = [
+            ...inChunks(marks, REVIEWED_FILE_MARKS).map((files) => ({
+              paths: files.map((file) => file.path),
+              answer: mark(files, base),
+            })),
+            ...inChunks(removals, REVIEWED_FILE_MARKS).map((paths) => ({
+              paths,
+              answer: unmark(paths),
+            })),
+          ];
+          let confirmed = Option.none<ListReviewedFilesResponse>();
+          for (const request of requests) {
+            const result = yield* request.answer.pipe(
+              Effect.catchCause((cause) =>
+                Cause.hasInterruptsOnly(cause) && !connection.isClosed()
+                  ? Effect.fail(unansweredError())
+                  : Effect.failCause(cause),
+              ),
+              Effect.tap((answer) =>
+                currentAnswerEffect(
+                  connection,
+                  answer.worktreeId === scope.worktreeId,
+                ),
+              ),
+              Effect.result,
+            );
+            if (Result.isFailure(result)) {
+              for (const change of waiting.values())
+                settle(change, { kind: 'failed', error: result.failure });
+              break;
+            }
+            const { worktreeId, marks: saved, conflicts } = result.success;
+            confirmed = Option.some({ worktreeId, marks: saved });
+            for (const path of request.paths) waiting.delete(path);
+            for (const refusal of conflicts) {
+              const change = changes.get(refusal.path);
+              if (change) settle(change, { kind: 'refused', refusal });
+            }
+          }
+          return confirmed;
+        });
         return {
           stream: state.stream,
-          confirm: <A extends ListReviewedFilesResponse, E, R>(
-            changes: readonly ReviewedChange[],
-            operation: Effect.Effect<A, E, R>,
-          ) =>
-            Effect.gen(function* () {
-              const intent = {
-                changes,
-                reviewedAt: DateTime.formatIso(yield* DateTime.now),
-              };
-              return yield* state.confirm(
-                operation.pipe(
-                  Effect.tap((answer) =>
-                    currentAnswerEffect(
-                      connection,
-                      answer.worktreeId === scope.worktreeId,
-                    ),
-                  ),
-                ),
-                (_, answer) =>
-                  Option.some({
-                    worktreeId: answer.worktreeId,
-                    marks: answer.marks,
+          outlive: (work) =>
+            work.pipe(
+              Effect.forkIn(connection.scope, { startImmediately: true }),
+              Effect.flatMap(Fiber.join),
+            ),
+          change: Effect.fn('Reviews.change')(function* (changes, base) {
+            const reviewedAt = DateTime.formatIso(yield* DateTime.now);
+            const own = changes.map((change) => ({ ...change, base }));
+            for (const change of own) unsent.set(change.path, change);
+            yield* state
+              .confirm(
+                Effect.suspend(() => send(base)),
+                (_, confirmed) => confirmed,
+                (confirmed) =>
+                  applyReviewedIntents(confirmed, [{ changes, reviewedAt }]),
+              )
+              .pipe(
+                Effect.onError(() =>
+                  Effect.sync(() => {
+                    for (const change of own)
+                      if (unsent.get(change.path) === change)
+                        unsent.delete(change.path);
                   }),
-                (confirmed) => applyReviewedIntents(confirmed, [intent]),
+                ),
               );
-            }),
+            const refused: RefusedMark[] = [];
+            for (const change of own) {
+              const outcome = outcomes.get(change);
+              if (outcome?.kind === 'failed')
+                return yield* Effect.fail(outcome.error);
+              if (outcome) refused.push(outcome.refusal);
+            }
+            return refused;
+          }),
         };
       }),
     );

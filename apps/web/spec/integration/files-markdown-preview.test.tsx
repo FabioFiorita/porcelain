@@ -28,7 +28,7 @@ test('a Markdown file opened from the file tree reads as formatted text and swit
   await opened
     .getByRole('menuitem', { name: 'Open file', exact: true })
     .click();
-  const reader = opened.getByRole('tab', { name: 'Reader', exact: true });
+  const reader = opened.getByRole('tab', { name: 'Preview', exact: true });
   await expect.element(reader).toHaveAttribute('aria-selected', 'true');
   await expect
     .element(
@@ -56,7 +56,7 @@ test('a Markdown file opened from the file tree reads as formatted text and swit
     .toBe(repo.readme.changed);
 });
 
-test('a Markdown file too large to read as text is not shown and says why', async ({
+test('a Markdown file too large to read whole shows its first part and says so', async ({
   render,
   repo,
 }) => {
@@ -67,9 +67,16 @@ test('a Markdown file too large to read as text is not shown and says why', asyn
   await page.getByRole('menuitem', { name: 'Open file', exact: true }).click();
   await expect
     .element(
-      page.getByText('This file is too large to display as text.', {
-        exact: true,
-      }),
+      page.getByText(
+        "This file is 1.3 MB, so only its first 512 KB is shown. It can't be edited here.",
+        { exact: true },
+      ),
     )
     .toBeVisible();
+  await expect
+    .element(page.getByRole('tabpanel').getByText('# Large', { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole('button', { name: 'Edit', exact: true }))
+    .not.toBeInTheDocument();
 });

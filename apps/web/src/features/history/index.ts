@@ -1,4 +1,5 @@
 export { ordinal } from './rules/graph';
+export { useHistoryAhead } from './queries/history';
 export { useCommit } from './queries/commit';
 
 export { BranchTracking } from './views/branch-tracking';

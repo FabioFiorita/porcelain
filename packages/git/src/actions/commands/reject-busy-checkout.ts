@@ -1,9 +1,19 @@
 import { readActionFile } from './read-action-file.ts';
 import { Effect } from 'effect';
 import type { ActionFailure, ActionPlatform } from '../dtos/action-failure.ts';
-import { readActionCommand } from './read-action-command.ts';
+import { readGitPaths } from './read-git-paths.ts';
 import { GitActionRejectedError } from '../../shared/errors/git-action-rejected-error.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
+
+const MARKERS = [
+  'MERGE_HEAD',
+  'CHERRY_PICK_HEAD',
+  'REVERT_HEAD',
+  'rebase-merge',
+  'rebase-apply',
+  'sequencer',
+  'index.lock',
+];
 
 export const rejectBusyCheckout = Effect.fn('Git.rejectBusyCheckout')(
   function* (
@@ -12,21 +22,9 @@ export const rejectBusyCheckout = Effect.fn('Git.rejectBusyCheckout')(
     ignoreIndexLock = false,
   ): Effect.fn.Return<'merge' | null, ActionFailure, ActionPlatform> {
     let merge = false;
-    for (const name of [
-      'MERGE_HEAD',
-      'CHERRY_PICK_HEAD',
-      'REVERT_HEAD',
-      'rebase-merge',
-      'rebase-apply',
-      'sequencer',
-      'index.lock',
-    ]) {
-      const path = (yield* readActionCommand(process, [
-        'rev-parse',
-        '--path-format=absolute',
-        '--git-path',
-        name,
-      ])).trimEnd();
+    const paths = yield* readGitPaths(process, MARKERS);
+    for (const [index, path] of paths.entries()) {
+      const name = MARKERS[index];
       if ((yield* readActionFile(path)) === null) continue;
       if (name === 'MERGE_HEAD' && allowMerge) {
         merge = true;

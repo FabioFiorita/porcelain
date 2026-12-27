@@ -1,8 +1,4 @@
 import { useState } from 'react';
-import {
-  stepScreenshots,
-  type WalkthroughContent,
-} from '@porcelain/client/walkthroughs/rules';
 import { Box } from '../../../components/ui/box';
 import { Empty } from '../../../components/ui/empty';
 import { IconButton } from '../../../components/ui/icon-button';
@@ -12,12 +8,6 @@ import { Text } from '../../../components/ui/text';
 import { WorkspaceGate, type Workspace } from '../../projects/index';
 import { useReadyWalkthrough } from '../queries/walkthrough';
 import { EvidenceImage } from './walkthrough-evidence';
-
-function screenshotsAt(content: WalkthroughContent, step: number) {
-  if (step === 0) return content.pictures ?? [];
-  const stop = content.stops[step - 1];
-  return stop ? stepScreenshots(stop) : [];
-}
 
 const unavailable = (
   <Empty title="The walkthrough changed since this screenshot opened." />
@@ -68,17 +58,16 @@ function ScreenshotReader({
   const ready = useReadyWalkthrough(workspace);
   const [shown, setShown] = useState(Number.isInteger(initial) ? initial : 0);
   const items =
-    ready && ready.run.id === run ? screenshotsAt(ready.content, step) : [];
+    ready?.run.id === run
+      ? (ready?.content.stops[step - 1]?.pictures ?? [])
+      : [];
   const item = items[shown];
   if (!ready || !item) return unavailable;
   return (
     <Box className="flex-1" paddingX={4} paddingBottom={8} gap={3}>
       <Box className="flex-row items-center" gap={2}>
         <Box className="min-w-0 flex-1">
-          <RichText
-            text={`${item.label} · ${item.shows}`}
-            variant="secondary"
-          />
+          <RichText text={`${item.label}: ${item.shows}`} variant="secondary" />
         </Box>
         {items.length > 1 ? (
           <Box className="flex-row items-center" gap={1}>

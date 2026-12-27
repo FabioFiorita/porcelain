@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { ReadingConnection } from '../../access';
+import { ReadingConnection, ReadingFailure } from '../../access';
 import { Box } from '../../../components/ui/box';
 import { Empty } from '../../../components/ui/empty';
 import { ErrorState } from '../../../components/ui/error-state';
@@ -59,19 +59,27 @@ export function WorkspaceGate({
     switch (state.kind) {
       case 'loading':
         return <Spinner />;
-      case 'failed':
+      case 'failed': {
+        const failure = (
+          <ErrorState
+            message={state.message}
+            retry={{
+              label: 'Read again',
+              onPress: read,
+              pending: reading,
+            }}
+          />
+        );
         return (
           <Box padding={4}>
-            <ErrorState
-              message={state.message}
-              retry={{
-                label: 'Read again',
-                onPress: read,
-                pending: reading,
-              }}
-            />
+            {remote ? (
+              <ReadingFailure remote={remote}>{failure}</ReadingFailure>
+            ) : (
+              failure
+            )}
           </Box>
         );
+      }
       case 'unavailable':
         return (
           unavailable ?? (
@@ -93,7 +101,7 @@ export function WorkspaceGate({
           changed ??
           (environments.length === 0 ? (
             <Empty
-              title="Pair a computer"
+              title="Pair your computer to read what your coding agent changed on it"
               action={{
                 label: 'Add computer',
                 onPress: openComputers,

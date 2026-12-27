@@ -4,3 +4,4 @@ export { WalkthroughMessageNotFoundError } from './walkthrough-message-not-found
 export { WalkthroughTargetNotFoundError } from './walkthrough-target-not-found-error.ts';
 export { UnsupportedWalkthroughEffortError } from './unsupported-walkthrough-effort-error.ts';
 export { WalkthroughCallNotFoundError } from './walkthrough-call-not-found-error.ts';
+export { OverviewNotFoundError } from './overview-not-found-error.ts';

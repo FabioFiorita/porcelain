@@ -38,6 +38,7 @@ export function htmlFrameDocument(
   html: string,
   scripts: { run: true } | { run: false; nonce: string },
   mediaSources: readonly string[],
+  scrollTop: number,
 ) {
   const document = window.document.implementation.createHTMLDocument();
   const policy = document.createElement('meta');
@@ -58,6 +59,7 @@ export function htmlFrameDocument(
   frame.setAttribute('aria-label', 'Preview content');
   frame.sandbox.add('allow-scripts');
   frame.referrerPolicy = 'no-referrer';
+  frame.name = String(scrollTop);
   frame.srcdoc = html;
   document.body.append(frame);
   return `<!doctype html>${document.documentElement.outerHTML}`;

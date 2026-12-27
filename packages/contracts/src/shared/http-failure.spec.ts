@@ -1,11 +1,11 @@
 import { Schema } from 'effect';
 import { expect, it } from 'vite-plus/test';
-import { ReviewedMarkConflictError } from '@porcelain/reviews/errors';
+import { DraftCommentPublishedError } from '@porcelain/reviews/errors';
 import { BranchArchiveRefusedError } from '@porcelain/projects/errors';
 import { httpFailure } from './http-failure.ts';
 
 it('encodes a literal wire message and decodes it to the domain error', () => {
-  const codec = httpFailure(ReviewedMarkConflictError, 'Conflict', {
+  const codec = httpFailure(DraftCommentPublishedError, 'Conflict', {
     message: 'Reload the review',
   });
   const body = {
@@ -13,11 +13,11 @@ it('encodes a literal wire message and decodes it to the domain error', () => {
     error: 'Conflict',
     message: 'Reload the review',
   };
-  expect(Schema.encodeSync(codec)(new ReviewedMarkConflictError())).toEqual(
+  expect(Schema.encodeSync(codec)(new DraftCommentPublishedError())).toEqual(
     body,
   );
   expect(Schema.decodeUnknownSync(codec)(body)).toBeInstanceOf(
-    ReviewedMarkConflictError,
+    DraftCommentPublishedError,
   );
 });
 

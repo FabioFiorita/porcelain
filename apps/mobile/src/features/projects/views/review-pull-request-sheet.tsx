@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
-import { Cause, Option } from 'effect';
+import { useAtomSet, useAtomValue } from '@effect/atom-react';
+import { Cause } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { readProjectPullRequests } from '@porcelain/client/projects';
 import {
-  githubUnavailable,
+  pullRequestPicker,
+  readPullRequestPickerAgain,
+} from '@porcelain/client/projects';
+import {
   pullRequestWorktreeChoices,
   pullRequestWorktreeFailure,
+  typedPullRequestNumber,
   type Project,
 } from '@porcelain/client/projects/rules';
 import type { RuntimeConnection } from '@porcelain/client/transport';
@@ -59,19 +62,19 @@ function PullRequestChoices({
 }) {
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<number>();
-  const pullsAtom = readProjectPullRequests({
+  const search = {
     connection,
     projectId: project.id,
-  });
-  const pulls = useAtomValue(pullsAtom);
-  const retry = useAtomRefresh(pullsAtom);
+    number: typedPullRequestNumber(query),
+  };
+  const picker = useAtomValue(pullRequestPicker(search));
+  const retry = useAtomSet(readPullRequestPickerAgain(search));
   const command = useReviewPullRequest(connection, project.id);
   const blocked = useWritesBlocked(connection.environmentId);
-  const answer = Option.getOrUndefined(AsyncResult.value(pulls));
-  const all =
-    answer?.kind === 'available'
-      ? pullRequestWorktreeChoices(answer.pullRequests, project.worktrees)
-      : [];
+  const all = pullRequestWorktreeChoices(
+    picker.pullRequests,
+    project.worktrees,
+  );
   const needle = query.trim().toLocaleLowerCase();
   const choices = all.filter((pull) =>
     `#${pull.number} ${pull.title} ${pull.headBranch}`
@@ -85,11 +88,6 @@ function PullRequestChoices({
     failure = pullRequestWorktreeFailure(Cause.squash(command.result.cause));
   else if (AsyncResult.isFailure(command.selection))
     failure = connectionErrorMessage(Cause.squash(command.selection.cause));
-  let unavailable: string | undefined;
-  if (answer?.kind === 'unavailable')
-    unavailable = githubUnavailable(answer.reason).description;
-  else if (AsyncResult.isFailure(pulls))
-    unavailable = 'Pull requests could not be read.';
   return (
     <>
       <Text>
@@ -105,26 +103,27 @@ function PullRequestChoices({
         autoCorrect={false}
         disabled={command.pending}
       />
-      {AsyncResult.isInitial(pulls) && <Spinner />}
-      {unavailable && (
+      {picker.reading && <Spinner />}
+      {picker.problem && (
         <Box gap={2} className="items-start">
           <Text tone="muted" accessibilityRole="alert">
-            {unavailable}
+            {picker.problem}
           </Text>
           <Button
             label="Try again"
             variant="tonal"
             size="sm"
-            disabled={pulls.waiting}
-            onPress={retry}
+            disabled={picker.waiting}
+            onPress={() => retry()}
           />
         </Box>
       )}
-      {answer?.kind === 'available' && choices.length === 0 && (
-        <Text tone="muted">
-          {all.length === 0
-            ? 'No open pull requests'
-            : 'No matching pull request'}
+      {picker.empty && choices.length === 0 && (
+        <Text tone="muted">{picker.empty}</Text>
+      )}
+      {picker.status && (
+        <Text tone="muted" accessibilityLiveRegion="polite">
+          {picker.status}
         </Text>
       )}
       <Box gap={1}>

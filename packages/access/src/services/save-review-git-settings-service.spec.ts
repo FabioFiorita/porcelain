@@ -1,6 +1,5 @@
 import { DeviceStore, ReviewGitSettingsStore } from '@porcelain/access/ports';
 import type {
-  ReviewGitSettings,
   SaveReviewGitSettingsInput,
   StoredDevice,
 } from '@porcelain/access/models';
@@ -9,14 +8,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import { InMemoryDeviceStore } from '../../spec/fakes/in-memory-device-store.ts';
 import { InMemoryReviewGitSettingsStore } from '../../spec/fakes/in-memory-review-git-settings-store.ts';
 import { SaveReviewGitSettingsService } from './save-review-git-settings-service.ts';
-
-const imported: ReviewGitSettings = {
-  pullStrategy: 'merge',
-  collapseSpecs: false,
-  archiveDeleteWorktree: true,
-  archiveDeleteLocalBranch: true,
-  archiveDeleteRemoteBranch: true,
-};
 
 function device(id: string, extra: Partial<StoredDevice> = {}): StoredDevice {
   return {
@@ -58,30 +49,22 @@ const from = (deviceId: string, local = false) => ({
 });
 
 describe('SaveReviewGitSettingsService', () => {
-  it('configures the computer with the first imported settings as revision 1', () => {
+  it('starts a new computer from the defaults, which never delete a remote branch', () => {
     const { save, settings } = setup();
-    expect(
-      save({ ...owner, save: { kind: 'initialize', settings: imported } }),
-    ).toEqual({ kind: 'configured', revision: 1, settings: imported });
-    expect(Effect.runSync(settings.read())).toEqual({
-      kind: 'configured',
+    const changed = {
       revision: 1,
-      settings: imported,
-    });
-  });
-
-  it('keeps the first import when a second device imports its own settings later', () => {
-    const { save } = setup();
-    save({ ...owner, save: { kind: 'initialize', settings: imported } });
-    expect(
-      save({
-        ...owner,
-        save: {
-          kind: 'initialize',
-          settings: { ...imported, pullStrategy: 'rebase' },
-        },
-      }),
-    ).toEqual({ kind: 'configured', revision: 1, settings: imported });
+      settings: {
+        pullStrategy: 'rebase',
+        collapseSpecs: true,
+        archiveDeleteWorktree: true,
+        archiveDeleteLocalBranch: true,
+        archiveDeleteRemoteBranch: false,
+      },
+    };
+    expect(save({ ...owner, change: { pullStrategy: 'rebase' } })).toEqual(
+      changed,
+    );
+    expect(Effect.runSync(settings.read())).toEqual(changed);
   });
 
   it('keeps both changes when two devices change different settings', () => {
@@ -89,51 +72,22 @@ describe('SaveReviewGitSettingsService', () => {
       device('phone', { trusted: true }),
       device('tablet', { trusted: true }),
     );
-    save({ ...owner, save: { kind: 'initialize', settings: imported } });
-    save({
-      ...from('phone'),
-      save: { kind: 'change', change: { pullStrategy: 'rebase' } },
-    });
+    save({ ...from('phone'), change: { pullStrategy: 'rebase' } });
     expect(
-      save({
-        ...from('tablet'),
-        save: { kind: 'change', change: { archiveDeleteRemoteBranch: false } },
-      }),
-    ).toEqual({
-      kind: 'configured',
-      revision: 3,
-      settings: {
-        ...imported,
-        pullStrategy: 'rebase',
-        archiveDeleteRemoteBranch: false,
-      },
+      save({ ...from('tablet'), change: { archiveDeleteWorktree: false } }),
+    ).toMatchObject({
+      revision: 2,
+      settings: { pullStrategy: 'rebase', archiveDeleteWorktree: false },
     });
   });
 
   it('keeps the last change when two devices change the same setting', () => {
     const { save } = setup();
-    save({ ...owner, save: { kind: 'initialize', settings: imported } });
-    save({
-      ...owner,
-      save: { kind: 'change', change: { collapseSpecs: true } },
+    save({ ...owner, change: { collapseSpecs: false } });
+    expect(save({ ...owner, change: { collapseSpecs: true } })).toMatchObject({
+      revision: 2,
+      settings: { collapseSpecs: true },
     });
-    expect(
-      save({
-        ...owner,
-        save: { kind: 'change', change: { collapseSpecs: false } },
-      }),
-    ).toEqual({ kind: 'configured', revision: 3, settings: imported });
-  });
-
-  it('refuses to change one setting before the computer is configured', () => {
-    const { refusal, settings } = setup();
-    expect(
-      refusal({
-        ...owner,
-        save: { kind: 'change', change: { collapseSpecs: true } },
-      }),
-    ).toBe('ReviewGitSettingsNotConfiguredError');
-    expect(Effect.runSync(settings.read())).toEqual({ kind: 'unconfigured' });
   });
 
   it.for([
@@ -153,19 +107,16 @@ describe('SaveReviewGitSettingsService', () => {
     expect(
       refusal({
         ...from('phone'),
-        save: { kind: 'initialize', settings: imported },
+        change: { archiveDeleteRemoteBranch: true },
       }),
     ).toBe('ReviewGitSettingsTrustRequiredError');
-    expect(Effect.runSync(settings.read())).toEqual({ kind: 'unconfigured' });
+    expect(Effect.runSync(settings.read())).toBeUndefined();
   });
 
   it('lets an untrusted device save when it asks from this computer', () => {
     const { save } = setup(device('browser', { route: 'loopback' }));
     expect(
-      save({
-        ...from('browser', true),
-        save: { kind: 'initialize', settings: imported },
-      }),
-    ).toEqual({ kind: 'configured', revision: 1, settings: imported });
+      save({ ...from('browser', true), change: { collapseSpecs: false } }),
+    ).toMatchObject({ revision: 1, settings: { collapseSpecs: false } });
   });
 });

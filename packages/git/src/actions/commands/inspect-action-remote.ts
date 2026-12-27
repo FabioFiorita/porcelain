@@ -3,6 +3,7 @@ import type { ActionFailure, ActionPlatform } from '../dtos/action-failure.ts';
 import type { GitActionIntent } from '../dtos/git-action.ts';
 import type { ActionRemote } from '../dtos/git-action-snapshot.ts';
 import { GitActionRejectedError } from '../../shared/errors/git-action-rejected-error.ts';
+import { isRemoteName } from '../../shared/parsers/push-target.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
 import { validateRemoteProfile } from '../parsers/validate-remote-profile.ts';
 import { readActionCommand } from './read-action-command.ts';
@@ -12,7 +13,7 @@ export const inspectActionRemote = Effect.fn('Git.inspectActionRemote')(
     process: GitProcessRunner,
     intent: Extract<GitActionIntent, { action: 'fetch' | 'pull' | 'push' }>,
   ): Effect.fn.Return<ActionRemote, ActionFailure, ActionPlatform> {
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(intent.remoteName))
+    if (!isRemoteName(intent.remoteName))
       return yield* new GitActionRejectedError({
         reason: 'UNSUPPORTED_CONFIGURATION',
         detail:

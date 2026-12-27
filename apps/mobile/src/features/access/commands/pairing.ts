@@ -2,6 +2,8 @@ import { Effect } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { useAtom, useAtomSet, useAtomMount } from '@effect/atom-react';
 import { useId } from 'react';
+import { Alert } from 'react-native';
+import { ACCESS_LEFT_BEHIND } from '@porcelain/client/access/rules';
 import {
   EnvironmentCommands,
   revalidateRemoteStatus,
@@ -61,12 +63,19 @@ export function useReadEnvironments() {
 }
 
 const manageConnection = Atom.family((environmentId: string) =>
-  clientRuntime.fn((input: { address: string; kind: 'prefer' | 'remove' }) =>
-    Effect.gen(function* () {
-      const commands = yield* EnvironmentCommands;
-      yield* commands.route({ ...input, environmentId });
-    }),
-  ),
+  clientRuntime
+    .fn((input: { address: string; kind: 'prefer' | 'remove' }) =>
+      Effect.gen(function* () {
+        const commands = yield* EnvironmentCommands;
+        const { accessEnded } = yield* commands.route({
+          ...input,
+          environmentId,
+        });
+        if (accessEnded) return;
+        Alert.alert(ACCESS_LEFT_BEHIND.title, ACCESS_LEFT_BEHIND.message);
+      }),
+    )
+    .pipe(Atom.keepAlive),
 );
 export function useManageConnection(environmentId: string) {
   const [result, run] = useAtom(manageConnection(environmentId));

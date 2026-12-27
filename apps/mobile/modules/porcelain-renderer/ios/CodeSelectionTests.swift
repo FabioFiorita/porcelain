@@ -70,5 +70,24 @@ struct CodeSelectionTests {
     #expect(state.location(context)?.line == 6)
     #expect(context.location(preferredSide: "deletions")?.line == 9)
   }
+
+  @Test func onlyTheLinesThatCanBeTheWidestAreMeasured() {
+    let plain = (1...2_000).map { CodeLine(id: "\($0)", text: String(repeating: "x", count: $0 % 90), newLine: $0) }
+    let longest = CodeLine(id: "longest", text: String(repeating: "y", count: 91), newLine: 2_001)
+    let wide = CodeLine(id: "wide", text: String(repeating: "界", count: 60), newLine: 2_002)
+    let tabbed = CodeLine(id: "tabbed", text: String(repeating: "\t", count: 30), newLine: 2_003)
+    let gap = CodeLine(id: "gap", text: "Show 25 unchanged lines", kind: "gap")
+    let state = CodeState()
+    #expect(state.widestCandidates.isEmpty)
+    let measured = CodeLine.widestCandidates(plain + [longest, wide, tabbed, gap]).map(\.id)
+    #expect(Set(measured) == ["longest", "wide", "tabbed", "gap"])
+  }
+
+  @Test func manySeparatorsDoNotHideAWiderPlainLine() {
+    let separators = (1...100).map { CodeLine(id: "separator-\($0)", text: "// " + String(repeating: "─", count: 60), newLine: $0) }
+    let code = CodeLine(id: "code", text: String(repeating: "x", count: 120), newLine: 101)
+    #expect(CodeLine.widestCandidates(separators + [code]).contains { $0.id == "code" })
+    #expect(CodeLine.widestCandidates(separators + [code]).count == 17)
+  }
 }
 #endif

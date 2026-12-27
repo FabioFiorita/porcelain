@@ -107,6 +107,6 @@ test('moving an open file to the trash closes its tab', async ({
     )
     .not.toBeInTheDocument();
   await expect
-    .element(page.getByRole('tab', { name: 'Review', exact: true }))
+    .element(page.getByRole('tab', { name: 'Walkthrough', exact: true }))
     .toHaveAttribute('aria-selected', 'true');
 });

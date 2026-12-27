@@ -14,12 +14,10 @@
     "@effect/platform-node": "4.1.2",
     "@effect/sql-sqlite-node": "4.1.2",
     "@porcelain/access": "workspace:*",
+    "@porcelain/kernel": "workspace:*",
     "@porcelain/projects": "workspace:*",
     "@porcelain/reviews": "workspace:*",
     "@porcelain/walkthroughs": "workspace:*",
     "effect": "4.1.2"
-  },
-  "devDependencies": {
-    "@porcelain/kernel": "workspace:*"
   }
 }

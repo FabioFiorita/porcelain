@@ -25,7 +25,6 @@ it('returns a recoverable failure when content capture exceeds the Git output li
     const status = Layer.succeed(ChangeStatusReader, {
       readStatus: () => Effect.die('Unexpected status'),
       readBranchName: () => Effect.die('Unexpected branch name'),
-      readSummary: () => Effect.die('Unexpected summary'),
       readBranchDetails: () => Effect.die('Unexpected branch details'),
     });
     const result = await Effect.runPromise(

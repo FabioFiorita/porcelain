@@ -36,15 +36,11 @@ test('the development walkthrough sample serves a ready page for the committed f
   expect(run.state.content.title).toBe('Find notes by title');
   expect(run.state.content.stops).toHaveLength(2);
   expect(
-    run.state.content.stops.filter((stop) =>
-      stop.blocks.some((block) => block.kind === 'callout'),
-    ),
+    run.state.content.stops.filter((stop) => stop.attention?.decision),
   ).toHaveLength(1);
-  expect(run.state.content.growth.map((item) => item.what)).toEqual([
-    'Title search',
-    'Result label',
-  ]);
-  expect(run.state.content.onlyInTranscript).toHaveLength(1);
+  expect(
+    run.state.content.stops.every((stop) => stop.excerpts.length > 0),
+  ).toBe(true);
 });
 
 for (const sample of ['service-ahead', 'git-interruption'] as const) {

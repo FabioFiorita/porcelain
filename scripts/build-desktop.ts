@@ -13,6 +13,7 @@ import { writeUpdateManifest } from '../apps/desktop/src/adapters/update-manifes
 import {
   desktopBuildMode,
   desktopBuildSettings,
+  notarytoolCredentials,
   type DesktopBuildMode,
   type DesktopRelease,
 } from './desktop-build-settings.ts';
@@ -61,12 +62,7 @@ async function notarize(path: string, release: DesktopRelease) {
     'notarytool',
     'submit',
     path,
-    '--apple-id',
-    release.appleId,
-    '--password',
-    release.appleIdPassword,
-    '--team-id',
-    release.teamId,
+    ...notarytoolCredentials(release.notary),
     '--wait',
   ]);
   await desktopCommand('/usr/bin/xcrun', ['stapler', 'staple', path]);

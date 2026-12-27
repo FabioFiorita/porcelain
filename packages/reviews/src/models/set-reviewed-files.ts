@@ -13,7 +13,6 @@ export type SetReviewedFilesInput = {
   branch?: string | undefined;
   files: readonly ReviewedFile[];
   changes: readonly ExpectedFile[];
-  onConflict: 'report' | 'refuse';
 };
 
 export type SetReviewedFilesResult = ReviewedFiles & {

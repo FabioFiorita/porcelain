@@ -21,7 +21,7 @@ export class CheckRequestOriginUseCase extends Context.Service<
       return {
         execute: Effect.fn('CheckRequestOriginUseCase.execute')(function* (
           input: CheckRequestOriginInput,
-        ): Effect.fn.Return<RequestOriginVerdict, never> {
+        ) {
           return yield* lanesCapability.unqueued(() =>
             Effect.gen(function* () {
               const result = yield* checkRequestOriginCapability.execute(input);

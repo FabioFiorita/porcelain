@@ -4,7 +4,7 @@ import type { EffectCheckoutSession } from '../inspection/index.ts';
 import type { GitLimits } from '../shared/dtos/git-limits.ts';
 import { type GitProcessResult, gitWrite } from '../shared/commands/run-git.ts';
 import { applyStash } from './commands/apply-stash.ts';
-import { commitIndex } from './commands/commit-index.ts';
+import { commitPaths } from './commands/commit-paths.ts';
 import { createStash } from './commands/create-stash.ts';
 import { discardPath } from './commands/discard-path.ts';
 import { fetchBranch } from './commands/fetch-branch.ts';
@@ -84,7 +84,7 @@ export const executeGitAction = Effect.fn('Git.executeAction')(function* (
       return yield* switchBranch(process, { id, intent, preview });
     case 'commit':
     case 'amend':
-      return yield* commitIndex(process, { id, intent, preview });
+      return yield* commitPaths(process, { id, intent, preview }, intent.paths);
     case 'fetch':
       return remote
         ? yield* fetchBranch(process, { id, intent, preview }, remote)

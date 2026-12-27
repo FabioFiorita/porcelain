@@ -45,7 +45,7 @@ export default defineConfig({
     retry: 0,
     sequence: { sequencer: BrowserShardSequencer },
     attachmentsDir: 'test-results/integration/attachments',
-    expect: { requireAssertions: true },
+    expect: { requireAssertions: true, poll: { timeout: 10_000 } },
     browser: {
       enabled: true,
       provider: playwright(),

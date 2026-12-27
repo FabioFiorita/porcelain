@@ -22,6 +22,7 @@ test('commit diffs return the patch of a modified file and a metadata-only patch
   const path = session.fixture.readme.path;
   const modified = await session.git(
     'diff',
+    '--full-index',
     commits.initial,
     commits.second,
     '--',
@@ -29,6 +30,7 @@ test('commit diffs return the patch of a modified file and a metadata-only patch
   );
   const renamed = await session.git(
     'diff',
+    '--full-index',
     '-M',
     commits.second,
     commits.rename,

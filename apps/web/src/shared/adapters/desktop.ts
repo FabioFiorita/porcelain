@@ -1,3 +1,4 @@
+import { weakFamily } from '@/shared/lib/weak-family';
 import { Atom } from 'effect/reactivity';
 import { Context, Effect, Layer, Option, Queue, Stream } from 'effect';
 import { ConnectionError } from '@porcelain/client/transport';
@@ -39,6 +40,15 @@ export function setDesktopAppearance(appearance: DesktopAppearance): void {
   if (desktopShell) window.porcelainDesktop?.setAppearance(appearance);
 }
 
+function makeRoomForWindowButtons() {
+  const zoomedOut =
+    window.innerWidth / (window.outerWidth || window.innerWidth);
+  document.documentElement.style.setProperty(
+    '--zoomed-out',
+    String(Math.max(1, zoomedOut)),
+  );
+}
+
 export function connectDesktopChrome(): () => void {
   if (!desktopShell || !window.porcelainDesktop) return () => undefined;
   document.documentElement.classList.add('desktop-shell');
@@ -50,8 +60,12 @@ export function connectDesktopChrome(): () => void {
     document.documentElement.classList.toggle('desktop-fullscreen', value);
   fullscreen(window.porcelainDesktop?.isFullscreen() ?? false);
   const unsubscribe = window.porcelainDesktop?.onFullscreen(fullscreen);
+  makeRoomForWindowButtons();
+  window.addEventListener('resize', makeRoomForWindowButtons);
   return () => {
     unsubscribe?.();
+    window.removeEventListener('resize', makeRoomForWindowButtons);
+    document.documentElement.style.removeProperty('--zoomed-out');
     document.documentElement.classList.remove(
       'desktop-shell',
       'desktop-mac',
@@ -163,7 +177,18 @@ export function desktopCredentials() {
   return desktopShell ? window.porcelainDesktop?.credentials : undefined;
 }
 
-export const desktopActions = Atom.family(
+export function notifyWalkthroughReady(route: string): void {
+  if (desktopShell) window.porcelainDesktop?.walkthroughReady(route);
+}
+
+export const desktopOpens = weakFamily((receive: (route: string) => void) =>
+  Atom.make((get) => {
+    if (desktopShell && window.porcelainDesktop)
+      get.addFinalizer(window.porcelainDesktop.onOpen(receive));
+  }),
+);
+
+export const desktopActions = weakFamily(
   (receive: (action: DesktopAction) => void) =>
     Atom.make((get) => {
       get.addFinalizer(onDesktopAction(receive));

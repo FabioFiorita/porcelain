@@ -387,7 +387,9 @@ async function checkCiInputs(entry) {
     doNotFollow: { path: `node_modules|${productSource.source}` },
   };
   const browserSpecs = globSync('apps/web/spec/integration/*.test.tsx');
-  for (const [suite, { roots, files }] of Object.entries(entry.runtimeSuites)) {
+  for (const [suite, { roots, files = [] }] of Object.entries(
+    entry.runtimeSuites,
+  )) {
     const entries = roots.flatMap((pattern) => {
       const paths = globSync(pattern);
       strictEqual(paths.length > 0, true, `${suite} harness entry: ${pattern}`);
@@ -448,6 +450,7 @@ async function ciSelectionFixture(entry, fixtures) {
       'ci/check-plan.ts',
       'vite.config.ts',
       '.github/workflows/ci.yml',
+      '.github/workflows/release.yml',
       ...manifests,
     ])
       writeFiles(root, {
@@ -594,8 +597,10 @@ async function styleConfigFixture(entry) {
         [
           'src/fixture.ts',
           'spec/fixture.ts',
+          'public/first-paint.js',
           'features.ts',
           'vite.config.ts',
+          'bundle-budget.ts',
           'dev-pair.ts',
           'vitest.config.ts',
           'playwright.config.ts',
@@ -718,9 +723,9 @@ async function styleConfigFixture(entry) {
       strictEqual(checked.stdout, entry.stdout, output);
     if (entry.findings)
       deepStrictEqual(
-        [...checked.stdout.matchAll(/:\d+:\d+: error ([^:]+):/g)].map(
-          (match) => match[1],
-        ),
+        [...checked.stdout.matchAll(/:\d+:\d+: error ([^:]+):/g)]
+          .map((match) => match[1])
+          .toSorted((left, right) => left.localeCompare(right)),
         entry.findings,
         output,
       );
@@ -881,19 +886,21 @@ export async function runGuardrailUnit({ entry, fixtures = entry.cases }) {
       );
       process.stdout.write(`PASS ci-action-pins: ${fixture.name}\n`);
     }
-    deepStrictEqual(
-      ciActionPinProblems(
-        parse(
-          readFileSync(
-            new URL('../.github/workflows/ci.yml', import.meta.url),
-            'utf8',
-          ),
-        ),
-      ),
-      [],
-      'ci.yml must pin every third-party action and reusable workflow to a full commit SHA.',
+    const workflowRoot = fileURLToPath(
+      new URL('../.github/workflows', import.meta.url),
     );
-    process.stdout.write('PASS ci-action-pins: actual ci.yml\n');
+    const workflows = globSync('*.{yml,yaml}', { cwd: workflowRoot });
+    ok(workflows.includes('release.yml'), 'The release workflow is checked');
+    for (const name of workflows) {
+      deepStrictEqual(
+        ciActionPinProblems(
+          parse(readFileSync(join(workflowRoot, name), 'utf8')),
+        ),
+        [],
+        `${name} must pin every third-party action and reusable workflow to a full commit SHA.`,
+      );
+      process.stdout.write(`PASS ci-action-pins: actual ${name}\n`);
+    }
   } else if (entry.rule === 'ci-affected-selection') {
     await ciSelectionFixture(entry, fixtures);
   } else if (entry.rule === 'ci-task-inputs') {
@@ -994,6 +1001,15 @@ ${reuse.run}`;
       [entry.dependencyStoreWriter],
       'Only the full Linux unit install publishes the dependency store',
     );
+    deepStrictEqual(Object.keys(workflow.on.push), ['branches']);
+    deepStrictEqual(workflow.on.push.branches, ['main']);
+    strictEqual(
+      installs.find(({ name }) => name === entry.dependencyStoreWriter).setup[
+        'save-cache'
+      ],
+      "${{ github.event_name == 'push' }}",
+      'The dependency store is saved only on pushes to main: no other branch can read a pull request copy, and the copies evict the useful ones',
+    );
     const writer = workflow.jobs[entry.dependencyStoreWriter];
     strictEqual(writer['runs-on'], 'ubuntu-latest');
     for (const job of [writer, workflow.jobs.static]) {
@@ -1039,21 +1055,47 @@ ${reuse.run}`;
     deepStrictEqual(workflow.env, {
       RELEASE_LANE:
         "${{ github.event_name == 'push' || github.base_ref == 'release' }}",
-      DIFF_BASE: '${{ github.event.pull_request.base.sha }}',
     });
+    const planner = workflow.jobs.affected;
+    strictEqual(
+      planner.steps.find((step) => step.id === 'base')?.run,
+      'sha=$(git rev-parse --verify HEAD^1)\necho "sha=$sha" >> "$GITHUB_OUTPUT"\n',
+    );
+    strictEqual(planner.outputs.base, '${{ steps.base.outputs.sha }}');
+    strictEqual(
+      planner.steps.find((step) => step.id === 'affected')?.env?.DIFF_BASE,
+      '${{ steps.base.outputs.sha }}',
+    );
+    for (const job of ['static', 'units']) {
+      strictEqual(
+        workflow.jobs[job].env?.DIFF_BASE,
+        '${{ needs.affected.outputs.base }}',
+        `${job}: compares with the commit the pull request is merged onto`,
+      );
+      ok(
+        !workflow.jobs[job].steps.some((step) => step.env?.DIFF_BASE),
+        `${job}: no step replaces the base the job compares with`,
+      );
+    }
+    for (const job of ['affected', 'static', 'units'])
+      strictEqual(
+        workflow.jobs[job].steps.find((step) =>
+          step.uses?.startsWith('actions/checkout@'),
+        )?.with?.ref,
+        undefined,
+        `${job}: the base is the merge commit's first parent, so the job checks out that merge commit`,
+      );
     deepStrictEqual(workflow.concurrency, {
       group:
         '${{ github.workflow }}-${{ github.event.pull_request.number || github.ref_name }}',
       'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
     });
     for (const fixture of entry.webE2eCases) {
-      const release = fixture.specs.length === 0;
+      const sharded = fixture.specs.length === 0;
       const runBrowser = browser.steps.find(
         (step) =>
           step.if ===
-          (release
-            ? "env.RELEASE_LANE == 'true'"
-            : "env.RELEASE_LANE != 'true'"),
+          (sharded ? 'strategy.job-total > 1' : 'strategy.job-total == 1'),
       );
 
       const shell = `pnpm() {

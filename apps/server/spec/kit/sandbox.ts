@@ -3,9 +3,12 @@ import { Schema } from 'effect';
 import { execFileSync, spawn } from 'node:child_process';
 import {
   accessSync,
+  closeSync,
   constants,
   existsSync,
+  openSync,
   readFileSync,
+  readSync,
   readdirSync,
   realpathSync,
   statSync,
@@ -20,6 +23,7 @@ const kit = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(kit, '../../../..');
 const CHILD_BUNDLE = 'server/src/bootstrap/dev-server-child.mjs';
 const CODING_TOOL_BUNDLE = 'coding-tool/claude.mjs';
+export const BUILT_WEB = 'web';
 const unbundled = [
   { name: '@parcel/watcher', via: [] },
   { name: '@stroncium/procfs', via: ['trash'] },
@@ -130,11 +134,6 @@ export async function buildIsolatedServer(output: string): Promise<void> {
     external: [...unbundled.map(({ name }) => name), ...optionalModules],
     logLevel: 'warning',
   });
-  await cp(
-    join(repositoryRoot, 'packages/storage/drizzle'),
-    join(output, 'server/drizzle'),
-    { recursive: true },
-  );
   const copied = new Set<string>();
   for (const { name, via } of unbundled) {
     const from = via.reduce(
@@ -144,14 +143,28 @@ export async function buildIsolatedServer(output: string): Promise<void> {
     await vendor(name, from, join(output, 'node_modules'), copied);
   }
 }
-function hostExecutable(name: string): string {
+function isScript(path: string): boolean {
+  const file = openSync(path, 'r');
+  try {
+    const start = Buffer.alloc(2);
+    readSync(file, start);
+    return start.toString() === '#!';
+  } finally {
+    closeSync(file);
+  }
+}
+function hostExecutable(
+  name: string,
+  accepts: (path: string) => boolean = () => true,
+): string {
   for (const directory of (process.env.PATH ?? '')
     .split(delimiter)
     .filter(Boolean)) {
     const candidate = join(directory, name);
     try {
       accessSync(candidate, constants.X_OK);
-      if (statSync(candidate).isFile()) return realpathSync(candidate);
+      if (statSync(candidate).isFile() && accepts(candidate))
+        return realpathSync(candidate);
     } catch {
       continue;
     }
@@ -441,7 +454,7 @@ async function main() {
   try {
     const confine =
       process.platform === 'linux' ? hostExecutable('bwrap') : SEATBELT;
-    const git = hostExecutable('git');
+    const git = hostExecutable('git', (path) => !isScript(path));
     const installation = await install(given, scratch);
     const { bin } = installation;
     const codingToolExecutable = join(
@@ -487,6 +500,9 @@ async function main() {
             : {}),
           ...(process.env.PORCELAIN_TEST_CLOCK === '1'
             ? { PORCELAIN_TEST_CLOCK: '1' }
+            : {}),
+          ...(existsSync(join(installation.server, BUILT_WEB))
+            ? { PORCELAIN_DEV_WEB: join(installation.serverAt, BUILT_WEB) }
             : {}),
           PORCELAIN_DEV_BIN: bin,
           PORCELAIN_DEV_INSTALLATION: dirname(installation.serverAt),

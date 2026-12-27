@@ -22,7 +22,7 @@ export class CheckProjectService extends Context.Service<
       return {
         execute: Effect.fn('CheckProjectService.execute')(function* (
           input: FindProjectInput,
-        ): Effect.fn.Return<CheckProjectResult, ProjectNotFoundError> {
+        ) {
           const project = yield* inventoryCapability.find({
             projectId: input.projectId,
           });

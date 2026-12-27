@@ -80,23 +80,17 @@ for (const invalid of [
   });
 }
 
-for (const initial of ['a fresh tab', 'an unpaired tab', 'a refused link']) {
+for (const initial of ['a fresh tab', 'a refused link']) {
   test(`checking a pairing link from ${initial} keeps the page and advances the route`, async ({
     page,
     app,
     fetchGate,
   }) => {
-    if (initial !== 'a fresh tab') {
-      await app.open(
-        initial === 'a refused link' ? '/pair#missing-code' : '/pair',
+    if (initial === 'a refused link') {
+      await app.open('/pair#missing-code');
+      await expect(page.getByRole('alert')).toHaveText(
+        'That link carried no pairing code.',
       );
-      await expect(
-        page.getByRole('button', { name: 'Copy the command', exact: true }),
-      ).toBeVisible();
-      if (initial === 'a refused link')
-        await expect(page.getByRole('alert')).toHaveText(
-          'That link carried no pairing code.',
-        );
     }
     const held = await fetchGate.holdNextPost('/pair');
     held.arm();

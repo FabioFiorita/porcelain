@@ -28,28 +28,22 @@ export class ReadEnvironmentUseCase extends Context.Service<
       const optionsCapability = yield* ReadEnvironmentUseCaseOptions;
 
       return {
-        execute: Effect.fn('ReadEnvironmentUseCase.execute')(
-          function* (): Effect.fn.Return<
-            ReadEnvironmentResponse,
-            MissingEnvironmentIdentityError
-          > {
-            return yield* lanesCapability.run(
-              laneKeysCapability.access(),
-              'read',
-              () =>
-                Effect.gen(function* () {
-                  return {
-                    environmentId: (yield* readEnvironmentCapability.execute())
-                      .environmentId,
-                    name: (yield* readEnvironmentLabelCapability.execute())
-                      .name,
-                    version: optionsCapability.version,
-                    protocol: optionsCapability.protocol,
-                  };
-                }),
-            );
-          },
-        ),
+        execute: Effect.fn('ReadEnvironmentUseCase.execute')(function* () {
+          return yield* lanesCapability.run(
+            laneKeysCapability.access(),
+            'read',
+            () =>
+              Effect.gen(function* () {
+                return {
+                  environmentId: (yield* readEnvironmentCapability.execute())
+                    .environmentId,
+                  name: (yield* readEnvironmentLabelCapability.execute()).name,
+                  version: optionsCapability.version,
+                  protocol: optionsCapability.protocol,
+                };
+              }),
+          );
+        }),
       };
     }),
   );

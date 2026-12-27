@@ -25,15 +25,18 @@ import {
   setGitHubAccountRequestSchema,
   readPullRequestResponseSchema,
   readPullChecksResponseSchema,
-  mergePullRequestPayloadSchema,
+  mergePullRequestRequestSchema,
   mergePullRequestResponseSchema,
   readPullStatusResponseSchema,
   projectPullJobParamsSchema,
   readCheckLogQuerySchema,
   readCheckLogResponseSchema,
+  listPullArtifactsResponseSchema,
+  projectPullArtifactParamsSchema,
+  readPullArtifactResponseSchema,
   rerunPullChecksRequestSchema,
   rerunPullChecksResponseSchema,
-  commentOnPullRequestPayloadSchema,
+  commentOnPullRequestRequestSchema,
   commentOnPullRequestResponseSchema,
 } from './pull-requests.ts';
 
@@ -129,7 +132,7 @@ export class PullRequestsApi extends porcelainApi.add(
         {
           disableCodecs: true,
           params: projectPullRequestParamsSchema,
-          payload: mergePullRequestPayloadSchema,
+          payload: mergePullRequestRequestSchema,
           success: mergePullRequestResponseSchema,
           error: [
             httpFailure(ProjectNotFoundError, 'NotFound'),
@@ -160,6 +163,26 @@ export class PullRequestsApi extends porcelainApi.add(
           error: [httpFailure(ProjectNotFoundError, 'NotFound')],
         },
       ),
+      HttpApiEndpoint.get(
+        'listProjectPullArtifacts',
+        '/api/projects/:projectId/pull-requests/:number/artifacts',
+        {
+          disableCodecs: true,
+          params: projectPullRequestParamsSchema,
+          success: listPullArtifactsResponseSchema,
+          error: [httpFailure(ProjectNotFoundError, 'NotFound')],
+        },
+      ),
+      HttpApiEndpoint.get(
+        'readProjectPullArtifact',
+        '/api/projects/:projectId/pull-requests/:number/artifacts/:artifact',
+        {
+          disableCodecs: true,
+          params: projectPullArtifactParamsSchema,
+          success: readPullArtifactResponseSchema,
+          error: [httpFailure(ProjectNotFoundError, 'NotFound')],
+        },
+      ),
       HttpApiEndpoint.post(
         'rerunPullRequestChecks',
         '/api/projects/:projectId/pull-requests/:number/rerun',
@@ -182,7 +205,7 @@ export class PullRequestsApi extends porcelainApi.add(
         {
           disableCodecs: true,
           params: projectPullRequestParamsSchema,
-          payload: commentOnPullRequestPayloadSchema,
+          payload: commentOnPullRequestRequestSchema,
           success: commentOnPullRequestResponseSchema,
           error: [
             httpFailure(ProjectNotFoundError, 'NotFound'),

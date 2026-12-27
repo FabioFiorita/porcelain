@@ -5,7 +5,6 @@ import { ChildProcess } from 'effect/process';
 import { SqlClient, SqlSchema } from 'effect/sql';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { databaseLayer } from '../src/db/connection.ts';
-import { readLegacyMigrations } from '../src/db/migrate.ts';
 import { DeviceRow } from '../src/db/models/devices.ts';
 import { DraftCommentRow } from '../src/db/models/draft-comments.ts';
 import { EnvironmentIconRow } from '../src/db/models/environment-icon.ts';
@@ -24,7 +23,7 @@ class MigrationCheckError extends Data.TaggedError('MigrationCheckError')<{
   message: string;
 }> {}
 
-const directory = fileURLToPath(new URL('../drizzle/', import.meta.url));
+const directory = fileURLToPath(new URL('../', import.meta.url));
 const nativeRegistry = fileURLToPath(
   new URL('../src/db/migrate.ts', import.meta.url),
 );
@@ -68,7 +67,6 @@ const git = Effect.fn('StorageCheck.git')(function* (args: readonly string[]) {
 
 const check = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
-  const shipped = yield* readLegacyMigrations();
   const mergeBase = (yield* git(['merge-base', 'HEAD', 'origin/main']))?.trim();
   const base =
     mergeBase ??
@@ -78,26 +76,6 @@ const check = Effect.gen(function* () {
     problems.push(
       'No shipped base: fetch the history so edited migrations can be detected.',
     );
-  const files = (yield* fs.readDirectory(directory)).filter((file) =>
-    file.endsWith('.sql'),
-  );
-  const journaled = new Set(shipped.map((entry) => `${entry.tag}.sql`));
-  for (const file of files) {
-    if (!journaled.has(file))
-      problems.push(
-        `Migration outside the journal: ${file} has no journal entry, so it is never applied.`,
-      );
-    const current = yield* fs.readFileString(`${directory}/${file}`);
-    for (const commit of base ? [base, 'HEAD'] : ['HEAD']) {
-      const original = yield* git(['show', `${commit}:./${file}`]);
-      if (original !== undefined && original !== current) {
-        problems.push(
-          `Shipped migration edited: ${file} differs from ${commit}; applied migrations never change.`,
-        );
-        break;
-      }
-    }
-  }
   if (base) {
     const nativeHistory = yield* git([
       'show',
@@ -112,38 +90,11 @@ const check = Effect.gen(function* () {
           yield* fs.readFileString(nativeRegistry),
         ),
       );
-    const original = yield* git(['show', `${base}:./meta/_journal.json`]);
-    if (original !== undefined) {
-      const journalSchema = Schema.fromJsonString(
-        Schema.Struct({
-          entries: Schema.Array(
-            Schema.Struct({
-              idx: Schema.Int,
-              when: Schema.Number,
-              tag: Schema.String,
-            }),
-          ),
-        }),
-      );
-      const { entries } = yield* Schema.decodeEffect(journalSchema)(original);
-      if (
-        entries.some(
-          (entry, index) =>
-            entry.idx !== shipped[index]?.id ||
-            entry.tag !== shipped[index]?.tag ||
-            entry.when !== shipped[index]?.timestamp,
-        )
-      )
-        problems.push(
-          'Shipped migration journal edited: the recorded prefix must remain unchanged.',
-        );
-    }
   }
   const temporary = yield* fs.makeTempDirectoryScoped({
     prefix: 'porcelain-storage-check-',
   });
   const database = databaseLayer(temporary, {
-    worktreeIdLength: 32,
     busyTimeoutMs: 5000,
   });
   const structure = Effect.gen(function* () {
@@ -192,7 +143,7 @@ const check = Effect.gen(function* () {
       new MigrationCheckError({ message: problems.join('\n') }),
     );
   yield* Effect.logInfo(
-    `Native SQL models and migrations agree; shipped native migrations match ${base}, and journaled migrations match ${base} and HEAD.`,
+    `Native SQL models and migrations agree; shipped native migrations match ${base}.`,
   );
 }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 

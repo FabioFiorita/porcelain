@@ -54,7 +54,7 @@ test('long files highlight in workers, reuse unchanged revisions and refresh cha
   }));
   await workspace
     .getByRole('tablist', { name: 'Open documents', exact: true })
-    .getByRole('tab', { name: 'Review', exact: true })
+    .getByRole('tab', { name: 'Walkthrough', exact: true })
     .click();
   await workspace.getByRole('tab', { name: path, exact: true }).click();
   await expect

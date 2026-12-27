@@ -70,7 +70,7 @@ export function SettingsGroup({ className, ...props }: ComponentProps<'div'>) {
       role="list"
       data-slot="settings-group"
       className={cn(
-        'flex w-full flex-col rounded-lg border bg-card empty:hidden *:data-[slot=item]:rounded-none *:data-[slot=item]:border-0 *:data-[slot=item]:border-border *:data-[slot=item]:not-first:border-t',
+        'flex w-full flex-col rounded-lg border bg-card empty:hidden *:data-[slot=item]:rounded-none *:data-[slot=item]:border-0 *:data-[slot=item]:border-border *:data-[slot=item]:not-first:border-t *:data-[slot=item]:first:rounded-t-[inherit] *:data-[slot=item]:last:rounded-b-[inherit]',
         className,
       )}
       {...props}

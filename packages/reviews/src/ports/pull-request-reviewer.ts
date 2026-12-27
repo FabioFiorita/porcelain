@@ -6,6 +6,8 @@ import type {
   InlineReviewComment,
   PostedReview,
   PullRequestDiff,
+  ReviewDecision,
+  ReviewVerdict,
 } from '../models/draft-comment.ts';
 import type { GitHubRepository } from '../models/pull-request.ts';
 
@@ -15,12 +17,29 @@ type PullRequestTarget = GitHubRepository & {
 };
 
 export interface PullRequestReviewer {
+  openOfBranch(
+    input: GitHubRepository & {
+      readonly account: string;
+      readonly branch: string;
+    },
+  ): Effect.Effect<
+    | { readonly number: number; readonly title: string; readonly url: string }
+    | undefined,
+    GitHubReadError
+  >;
   diff(
     input: PullRequestTarget,
   ): Effect.Effect<PullRequestDiff, GitHubReadError | ReviewChangedError>;
+  decision(
+    input: PullRequestTarget,
+  ): Effect.Effect<
+    { readonly verdict: ReviewDecision; readonly commitId: string } | undefined,
+    GitHubReadError
+  >;
   post(
     input: PullRequestTarget & {
       readonly commitId: string;
+      readonly verdict: ReviewVerdict;
       readonly body: string;
       readonly comments: readonly Omit<InlineReviewComment, 'id'>[];
     },

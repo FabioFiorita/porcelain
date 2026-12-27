@@ -10,14 +10,10 @@ export {
   HostNameReader,
 } from './environment.ts';
 export {
-  PairingAttemptStore,
   PairingGrantStore,
   PairingReachReader,
   IssuePairingOptions,
   RedeemPairingOptions,
-  PairingAttemptBudgetStore,
-  RefundPairingAttemptOptions,
-  TakePairingAttemptOptions,
 } from './pairing.ts';
 export {
   RuntimeStatusReader,

@@ -11,6 +11,7 @@ import {
   fileTooLarge,
   diskFull,
   readFailures,
+  contentChanged,
 } from './failures.ts';
 import { worktreeParamsSchema } from '../shared/worktree-params.ts';
 import { porcelainApi } from '../shared/http-api.ts';
@@ -28,8 +29,12 @@ import {
   readPreviewAssetsResponseSchema,
   readPreviewFileQuerySchema,
   PREVIEW_FILE_ROUTE,
+  readFileVersionQuerySchema,
+  readFileVersionResponseSchema,
   readTextFileQuerySchema,
   readTextFileResponseSchema,
+  searchTextQuerySchema,
+  searchTextResponseSchema,
 } from './files.ts';
 
 export class FilesApi extends porcelainApi.add(
@@ -56,6 +61,13 @@ export class FilesApi extends porcelainApi.add(
           error: [...worktreeFailures, directoryTooLarge],
         },
       ),
+      HttpApiEndpoint.get('searchText', '/api/worktrees/:worktreeId/search', {
+        disableCodecs: true,
+        params: worktreeParamsSchema,
+        query: searchTextQuerySchema.fields,
+        success: searchTextResponseSchema,
+        error: worktreeFailures,
+      }),
       HttpApiEndpoint.get('readTextFile', '/api/worktrees/:worktreeId/text', {
         disableCodecs: true,
         params: worktreeParamsSchema,
@@ -63,6 +75,22 @@ export class FilesApi extends porcelainApi.add(
         success: readTextFileResponseSchema,
         error: [...readFailures, unsupportedText, fileTooLarge],
       }),
+      HttpApiEndpoint.get(
+        'readFileVersion',
+        '/api/worktrees/:worktreeId/file-version',
+        {
+          disableCodecs: true,
+          params: worktreeParamsSchema,
+          query: readFileVersionQuerySchema.fields,
+          success: readFileVersionResponseSchema,
+          error: [
+            ...worktreeFailures,
+            contentChanged,
+            unsupportedText,
+            fileTooLarge,
+          ],
+        },
+      ),
       HttpApiEndpoint.get('readFileAsset', '/api/worktrees/:worktreeId/asset', {
         disableCodecs: true,
         params: worktreeParamsSchema,

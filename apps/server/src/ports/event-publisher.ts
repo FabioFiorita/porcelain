@@ -23,10 +23,17 @@ export type FilesChangedNotice = {
   paths: readonly string[];
 };
 
+export type WalkthroughReadyNotice = {
+  runId: string;
+  projectId: string;
+  worktreeId: string;
+};
+
 export interface EventPublisher {
   inventoryChanged(): Effect.Effect<void>;
   projectChanged(input: ProjectChangedNotice): Effect.Effect<void>;
   worktreeChanged(input: WorktreeChangedNotice): Effect.Effect<void>;
+  walkthroughReady(input: WalkthroughReadyNotice): Effect.Effect<void>;
   filesChanged(input: FilesChangedNotice): Effect.Effect<void>;
   gitActionProgressed(input: GitActionReceiptView): Effect.Effect<void>;
   gitActionChanged(input: GitActionReceiptView): Effect.Effect<void>;

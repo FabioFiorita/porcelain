@@ -43,7 +43,7 @@ test('anyone can identify the freshness-aware protocol without a credential', as
     environmentId: before.environmentId,
     name: before.name,
     version: before.version,
-    protocol: 5,
+    protocol: 6,
   });
 });
 

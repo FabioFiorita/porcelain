@@ -46,13 +46,7 @@ export class StartServiceUpdateUseCase extends Context.Service<
       return {
         execute: Effect.fn('StartServiceUpdateUseCase.execute')(function* (
           input: StartServiceUpdateInput,
-        ): Effect.fn.Return<
-          StartServiceUpdateResponse,
-          | UntrustedDeviceError
-          | ServiceNotManagedError
-          | ServiceUpdateRunningError
-          | ServiceUpdateNotOfferedError
-        > {
+        ) {
           const check = yield* planCheckCapability.execute({ refresh: false });
           const target = { version: input.version };
           const authority = yield* lanesCapability.run(

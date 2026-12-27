@@ -44,9 +44,11 @@ import {
   BranchFileDocument,
   type DocumentHeading,
 } from './branch-document';
+import { OrganizedDocument } from './organized-document';
+import { MergeReviewDocument } from './merge-review-document';
 import { CommitDocument } from './commit-document';
 import { DocumentToolbar } from './document-toolbar';
-import { CODE_GUTTERS } from './code-document';
+import { CODE_GUTTERS } from '../rules/code-gutters';
 import { ChangeTable } from './change-table';
 
 import { FileDocument } from './file-document';
@@ -67,11 +69,8 @@ import type { ComponentType } from 'react';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 import { counted, shownChangesText } from '@porcelain/client/changes/rules';
 
-export type WalkthroughCodeProps = DocumentProps & {
-  document: Extract<DocumentRef, { kind: 'walkthrough-step' }>;
-};
-
 export type DocumentProps = {
+  walkthroughTitle?: string | undefined;
   base: string | undefined;
   scope: ReviewScope;
   context: ConnectionContext;
@@ -94,12 +93,11 @@ export function DocumentView({
   active = false,
   hidden = false,
   base,
+  walkthroughTitle,
   toolbarTarget,
   review: Review,
-  walkthroughCode: WalkthroughCode,
   fileTarget,
 }: {
-  walkthroughCode?: ComponentType<WalkthroughCodeProps> | undefined;
   scope: ReviewScope;
   context: ConnectionContext;
   toolbarTarget?: HTMLElement | null | undefined;
@@ -110,6 +108,7 @@ export function DocumentView({
   hidden?: boolean;
   fileTarget?: DocumentFileTarget | undefined;
   base?: string | undefined;
+  walkthroughTitle?: string | undefined;
 } & (
   | {
       document: Exclude<DocumentRef, { kind: 'review' }>;
@@ -119,6 +118,7 @@ export function DocumentView({
 )) {
   const props = {
     base,
+    walkthroughTitle,
     scope,
     context,
     onOpen,
@@ -154,10 +154,10 @@ export function DocumentView({
       return <BranchDocument {...props} codeOnly />;
     case 'branch-file':
       return <BranchFileDocument {...props} path={document.path} />;
-    case 'walkthrough-step':
-      return WalkthroughCode ? (
-        <WalkthroughCode {...props} document={document} />
-      ) : null;
+    case 'organized':
+      return <OrganizedDocument {...props} />;
+    case 'merge-review':
+      return <MergeReviewDocument {...props} step={document.step} />;
     case 'timeline':
       return <TimelineDocument {...props} path={document.path} />;
     case 'graph':

@@ -1,7 +1,5 @@
-import { useAtom, useAtomRefresh, useAtomValue } from '@effect/atom-react';
+import { useAtom, useAtomValue } from '@effect/atom-react';
 import { useNavigate } from '@tanstack/react-router';
-import { Option } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
 import { createPortal, flushSync } from 'react-dom';
 import { useState, type ReactNode } from 'react';
 import { File } from '@pierre/diffs/react';
@@ -13,14 +11,17 @@ import {
   SettingsIcon,
 } from 'lucide-react';
 import { ArchivePullRequest } from '@/features/projects/index';
-import { readProjectPullRequest } from '@porcelain/client/projects';
 import type { PullRequestRead } from '@porcelain/client/projects/rules';
 import {
+  conversationCount,
   githubUnavailable,
+  OLDER_CONVERSATION,
   pullRequestBlockers,
   pullRequestConversation,
+  pullRequestPageProblem,
   pullRequestRepository,
   pullReviewState,
+  resolvedCommentsLabel,
   type PullRequestRerunTarget,
 } from '@porcelain/client/projects/rules';
 import { Badge } from '@/components/ui/badge';
@@ -34,23 +35,23 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { MarkdownView } from '@/features/files/index';
+import { minuteClock } from '@porcelain/client/history';
 import { relativeTime } from '@porcelain/client/history/rules';
 import { cn } from '@/shared/lib/utils';
-import {
-  StateFailure,
-  StateNotice,
-  StateSpinner,
-} from '@/shared/views/state-notice';
+import { StateFailure, StateNotice } from '@/shared/views/state-notice';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { atomRegistry } from '@/shared/store';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import type { DocumentRef } from '../rules/documents';
-import { Dot, PullStatePill } from './pull-request-parts';
+import { PullStatePill } from './pull-request-parts';
 import {
   checkRowSelector,
   PullRequestChecks,
   sectionHeading,
 } from './pull-request-checks';
+import { githubProse, PullRequestArtifacts } from './pull-request-artifacts';
+import { PullRequestPending } from './document-pending';
+import { PendingLine, PendingShape } from '@/shared/views/pending-shapes';
 import { PullRequestDecision } from './pull-request-decision';
 import { PullRequestComposer } from './pull-request-composer';
 import { readWalkthroughMergeReview } from '@porcelain/client/walkthroughs';
@@ -58,9 +59,14 @@ import {
   PullRequestCallNotes,
   PullRequestDraftNote,
 } from './pull-request-review-notes';
-import { pullRequestCheckFocus, pullRequestConversationPlace } from '../store';
+import {
+  pullRequestCheckFocus,
+  pullRequestConversationPlace,
+  useWalkthroughReading,
+} from '../store';
 import { PublishReviewButton } from '@/features/comments/index';
 import { useRerunChecks } from '../commands/pull-request-actions';
+import { usePullRequestPage } from '../queries/pull-request';
 import {
   useBranchStanding,
   usePullRequestStatus,
@@ -99,31 +105,28 @@ export function PullRequestDocument({
   checkout,
   onOpen,
 }: Props) {
-  const query = readProjectPullRequest({
-    connection: context.connection,
+  const { pull, problem, reading, refresh, reviewable } = usePullRequestPage(
+    context.connection,
     projectId,
     number,
-  });
-  const result = useAtomValue(query);
-  const retry = useAtomRefresh(query);
-  const value = Option.getOrUndefined(AsyncResult.value(result));
-  if (AsyncResult.isFailure(result))
-    return (
-      <StateFailure
-        description="The pull request could not be read."
-        onRetry={retry}
-      />
-    );
-  if (!value) return <StateSpinner label="Reading the pull request" />;
-  if (value.kind === 'unavailable')
+  );
+  if (!pull) {
+    if (!problem) return <PullRequestPending number={number} />;
+    if (problem === 'failed')
+      return (
+        <StateFailure
+          description={pullRequestPageProblem(problem)}
+          onRetry={refresh}
+        />
+      );
     return (
       <UnavailablePullRequest
-        reason={value.reason}
-        retrying={result.waiting}
-        onRetry={retry}
+        reason={problem}
+        retrying={reading}
+        onRetry={refresh}
       />
     );
-  const pull = value.pullRequest;
+  }
   const document = JSON.stringify([
     context.connection.environmentId,
     projectId,
@@ -151,51 +154,99 @@ export function PullRequestDocument({
         }
       />
       <article
-        aria-busy={result.waiting}
+        aria-busy={reading}
         aria-label={`Pull request #${number}`}
         className="mx-auto w-full max-w-280 min-w-0 px-4 pt-9 pb-12 text-ui @min-3xl/pr:px-7"
       >
         <PullRequestHeader pull={pull} />
-        <PullRequestLive
+        <PullRequestSections
           pull={pull}
           context={context}
           projectId={projectId}
-          number={number}
           checkout={checkout}
           onOpen={onOpen}
-        />
-        <section aria-label="Description" className="mt-8 min-w-0">
-          <div className={sectionHeading}>
-            <h2>Description</h2>
-            <div className="ml-auto flex min-w-0 items-center gap-1.5 font-normal">
-              {pull.author && <TruncatedText text={`by ${pull.author}`} />}
-              {pull.author && pull.createdAt && <Dot />}
-              {pull.createdAt && (
-                <time dateTime={pull.createdAt}>{timeAgo(pull.createdAt)}</time>
-              )}
-            </div>
-          </div>
-          {pull.description.trim() ? (
-            <MarkdownView
-              text={pull.description}
-              className="pt-3 text-(length:--text-prose) leading-6 wrap-anywhere text-foreground-2 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-base [&_h3]:leading-6 [&_h3]:text-foreground [&_code]:text-ui [&_code]:leading-5 [&_p]:leading-6 [&_p]:mt-1 [&_p]:mb-0 [&_ul]:mt-2 [&_ul]:mb-0 [&_ol]:mt-2 [&_ol]:mb-0 [&_li]:my-0 [&_h1]:mb-0 [&_h2]:mb-0 [&_h3]:mb-0 [&_h1]:tracking-pr-subheading [&_h2]:tracking-pr-subheading [&_h3]:tracking-pr-subheading [&_code]:rounded-sm [&_code]:px-1.25 [&_code]:py-px [&_code]:ring-1 [&_code]:ring-border [&_code]:ring-inset"
-            />
-          ) : (
-            <p className="pt-3 text-ui text-muted-foreground">
-              No description provided.
-            </p>
-          )}
-        </section>
-        <PullRequestConversation
-          pull={pull}
-          context={context}
-          projectId={projectId}
-          checkout={checkout}
           onBack={onBack}
           onFile={onFile}
+          reviewable={reviewable}
+          problem={
+            problem && (
+              <ReadProblem
+                reason={pullRequestPageProblem(problem)}
+                stale
+                reading={reading}
+                onRetry={refresh}
+              />
+            )
+          }
         />
       </article>
     </PullRequestViewport>
+  );
+}
+
+export function PullRequestSections({
+  pull,
+  context,
+  projectId,
+  checkout,
+  onOpen,
+  onBack,
+  onFile,
+  reviewable,
+  problem,
+}: Omit<Props, 'number' | 'toolbarTarget' | 'onBack'> & {
+  pull: PullRequest;
+  onBack?: Props['onBack'];
+  reviewable: boolean;
+  problem?: ReactNode;
+}) {
+  return (
+    <>
+      <PullRequestLive
+        pull={pull}
+        context={context}
+        projectId={projectId}
+        number={pull.number}
+        checkout={checkout}
+        onOpen={onOpen}
+      />
+      <PullRequestArtifacts
+        connection={context.connection}
+        projectId={projectId}
+        number={pull.number}
+        pull={pull}
+      />
+      <section aria-label="Description" className="mt-8 min-w-0">
+        <div className={sectionHeading}>
+          <h2>Description</h2>
+          <div className="ml-auto flex min-w-0 items-center gap-1.5 font-normal">
+            {pull.author && <TruncatedText text={`by ${pull.author}`} />}
+            {pull.createdAt && (
+              <time dateTime={pull.createdAt}>
+                <TimeAgo time={pull.createdAt} />
+              </time>
+            )}
+          </div>
+        </div>
+        {pull.description.trim() ? (
+          <MarkdownView text={pull.description} className={githubProse} />
+        ) : (
+          <p className="pt-3 text-ui text-muted-foreground">
+            No description provided.
+          </p>
+        )}
+      </section>
+      <PullRequestConversation
+        pull={pull}
+        context={context}
+        projectId={projectId}
+        checkout={checkout}
+        onBack={onBack}
+        onFile={onFile}
+        reviewable={reviewable}
+        problem={problem}
+      />
+    </>
   );
 }
 
@@ -236,7 +287,7 @@ function PullRequestViewport({
   return (
     <div
       ref={attach}
-      className="@container/pr flex min-h-0 min-w-0 flex-1 flex-col overflow-auto"
+      className="@container/pr relative flex min-h-0 min-w-0 flex-1 flex-col overflow-auto"
     >
       {children}
     </div>
@@ -290,19 +341,13 @@ function PullRequestActions({
 
 function MetaItem({ children }: { children: ReactNode }) {
   return (
-    <span className="relative flex max-w-full min-w-0 items-center gap-2.5 pl-6">
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 flex w-6 items-center justify-center"
-      >
-        ·
-      </span>
+    <span className="flex max-w-full min-w-0 items-center gap-2.5">
       {children}
     </span>
   );
 }
 
-function PullRequestHeader({ pull }: { pull: PullRequest }) {
+export function PullRequestHeader({ pull }: { pull: PullRequest }) {
   const repository = pullRequestRepository(pull.url)?.split('/').at(-1);
   return (
     <header className="min-w-0">
@@ -314,10 +359,7 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
         />
         <span className="shrink-0">Pull request</span>
         {repository && (
-          <>
-            <Dot />
-            <TruncatedText text={repository} />
-          </>
+          <TruncatedText text={repository} className="font-normal" />
         )}
       </div>
       <h1 className="mt-3 text-4xl leading-10 font-semibold tracking-pr-title wrap-anywhere">
@@ -325,7 +367,7 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
         {pull.title}
       </h1>
       <div className="mt-3.5 min-w-0 overflow-hidden">
-        <div className="-ml-6 flex min-w-0 flex-wrap items-center gap-y-2 text-ui leading-5 text-muted-foreground">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-ui leading-5 text-muted-foreground">
           <MetaItem>
             <PullStatePill pull={pull} />
             {pull.author && (
@@ -366,7 +408,9 @@ function PullRequestHeader({ pull }: { pull: PullRequest }) {
               </TooltipContent>
             </Tooltip>
           </MetaItem>
-          <MetaItem>updated {timeAgo(pull.updatedAt)}</MetaItem>
+          <MetaItem>
+            updated <TimeAgo time={pull.updatedAt} />
+          </MetaItem>
         </div>
       </div>
       {pull.labels.length > 0 && (
@@ -391,13 +435,17 @@ function PullRequestConversation({
   checkout,
   onBack,
   onFile,
+  reviewable,
+  problem,
 }: {
   pull: PullRequest;
   context: ConnectionContext;
   projectId: string;
   checkout: Props['checkout'];
-  onBack: () => void;
+  onBack: Props['onBack'] | undefined;
   onFile: Props['onFile'];
+  reviewable: boolean;
+  problem: ReactNode;
 }) {
   const conversation = pullRequestConversation(pull.timeline);
   return (
@@ -408,7 +456,9 @@ function PullRequestConversation({
     >
       <div className={sectionHeading}>
         <h2>Conversation</h2>
-        <span className="font-normal tabular-nums">{pull.timeline.length}</span>
+        <span className="font-normal tabular-nums">
+          {conversationCount(pull)}
+        </span>
         <a
           href={pull.url}
           target="_blank"
@@ -419,6 +469,11 @@ function PullRequestConversation({
           <ArrowUpRightIcon aria-hidden="true" className="size-3 shrink-0" />
         </a>
       </div>
+      {pull.olderConversation && (
+        <p className="pt-3 text-xs text-muted-foreground">
+          {OLDER_CONVERSATION}
+        </p>
+      )}
       {conversation.length > 0 ? (
         <ol
           aria-label="Timeline"
@@ -428,12 +483,12 @@ function PullRequestConversation({
               'before:absolute before:top-4 before:bottom-2.5 before:left-2.5 before:w-px before:bg-border',
           )}
         >
-          {conversation.map(({ item, comments }) => (
+          {conversation.map(({ item, comments, resolved }) => (
             <PullRequestTimelineItem key={item.id} item={item} onFile={onFile}>
               {comments.length > 0 && (
                 <ol
                   aria-label={`Comments on review by ${item.author ?? 'Unknown author'}`}
-                  className="mt-3 flex min-w-0 flex-col gap-3 border-l pl-3"
+                  className="mt-3 flex min-w-0 flex-col gap-3"
                 >
                   {comments.map((comment) => (
                     <PullRequestTimelineItem
@@ -444,6 +499,25 @@ function PullRequestConversation({
                   ))}
                 </ol>
               )}
+              {resolved.length > 0 && (
+                <details className="mt-2 text-ui">
+                  <summary className="w-fit cursor-default rounded-sm text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                    {resolvedCommentsLabel(resolved)}
+                  </summary>
+                  <ol
+                    aria-label={`Resolved comments on review by ${item.author ?? 'Unknown author'}`}
+                    className="mt-3 flex min-w-0 flex-col gap-3"
+                  >
+                    {resolved.map((comment) => (
+                      <PullRequestTimelineItem
+                        key={comment.id}
+                        item={comment}
+                        onFile={onFile}
+                      />
+                    ))}
+                  </ol>
+                </details>
+              )}
             </PullRequestTimelineItem>
           ))}
         </ol>
@@ -452,6 +526,7 @@ function PullRequestConversation({
           No comments or reviews on GitHub yet.
         </p>
       )}
+      {problem && <div className="@min-3xl/pr:ml-7.5">{problem}</div>}
       <PullRequestComposer
         context={context}
         projectId={projectId}
@@ -459,22 +534,27 @@ function PullRequestConversation({
         repository={pull.repository}
         reviewAction={
           checkout && (
-            <PublishReviewButton owner={{ scope: checkout, context }} />
+            <PublishReviewButton
+              owner={{ scope: checkout, context }}
+              reviewable={reviewable}
+            />
           )
         }
       />
       {pull.truncated && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Some labels or conversation items are not shown. Open on GitHub to see
-          everything.
+          Some labels, checks or review comments are not shown. Open on GitHub
+          to see everything.
         </p>
       )}
-      <p className="mt-4 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-4 text-muted-foreground @min-3xl/pr:ml-7.5">
-        Questions about the change belong in its Walkthrough.
-        <Button variant="link" size="sm" onClick={onBack}>
-          Back to the worktree
-        </Button>
-      </p>
+      {onBack && (
+        <p className="mt-4 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-4 text-muted-foreground @min-3xl/pr:ml-7.5">
+          Questions about the change belong in its Walkthrough.
+          <Button variant="link" size="sm" onClick={onBack}>
+            Back to the worktree
+          </Button>
+        </p>
+      )}
     </section>
   );
 }
@@ -529,8 +609,8 @@ function PullRequestTimelineItem({
             </Badge>
           )}
           <span>
-            {!review && item.kind === 'comment' ? 'commented · ' : ''}
-            {timeAgo(item.time)}
+            {!review && item.kind === 'comment' ? 'commented ' : ''}
+            <TimeAgo time={item.time} />
           </span>
           <Tooltip>
             <TooltipTrigger
@@ -663,9 +743,10 @@ function UnavailablePullRequest({
   return <StateNotice role="alert" message={description} action={button} />;
 }
 
-function timeAgo(time: string) {
+function TimeAgo({ time }: { time: string }) {
+  const now = useAtomValue(minuteClock);
   return Number.isFinite(Date.parse(time))
-    ? relativeTime(time, Date.now())
+    ? relativeTime(time, now)
     : 'unknown time';
 }
 
@@ -702,7 +783,7 @@ function PullRequestLive({
         const next = new Set(current);
         next.add(key);
         if (check?.kind === 'actions' && check.runId !== undefined)
-          next.add(`passed:run:${check.runId}`);
+          next.add(`settled:run:${check.runId}`);
         return next;
       }),
     );
@@ -734,8 +815,16 @@ function PullRequestLive({
   const blockers = status
     ? pullRequestBlockers(status, pull.baseBranch, pull.mergeMethods)
     : [];
+  const { goTo } = useWalkthroughReading(
+    checkout?.worktreeId ?? '',
+    standing.walkthrough?.runId ?? '',
+    standing.walkthrough?.content.stops.length ?? 1,
+  );
   const openStep = onOpen
-    ? (step: number) => onOpen({ kind: 'walkthrough-step', step })
+    ? (step: number) => {
+        goTo(step);
+        onOpen({ kind: 'review' });
+      }
     : undefined;
   return (
     <>
@@ -757,6 +846,7 @@ function PullRequestLive({
         context={context}
         projectId={projectId}
         blockers={blockers}
+        reading={!status && !problem}
         walkthrough={
           standing.walkthroughHead && onOpen
             ? {
@@ -787,8 +877,8 @@ function PullRequestLive({
         onFocusCheck={focusCheck}
       />
       {status && problem && (
-        <ChecksProblem
-          problem={problem}
+        <ReadProblem
+          reason={checksProblem(problem)}
           reading={reading}
           onRetry={refresh}
           stale
@@ -804,21 +894,24 @@ function PullRequestLive({
           pendingReruns={pendingReruns}
           rerunning={rerun.pending}
           onRerun={onRerun}
-          citations={standing.citations}
-          onOpenStep={openStep}
         />
       ) : (
         <section aria-label="Checks" className="mt-8 min-w-0">
           <div className={sectionHeading}>
             <h2>Checks</h2>
           </div>
-          {problem && (
-            <ChecksProblem
-              problem={problem}
+          {problem ? (
+            <ReadProblem
+              reason={checksProblem(problem)}
               reading={reading}
               onRetry={refresh}
               stale={false}
             />
+          ) : (
+            <PendingShape label="Reading checks" className="pt-1">
+              <PendingLine width={92} />
+              <PendingLine width={64} />
+            </PendingShape>
           )}
         </section>
       )}
@@ -826,21 +919,25 @@ function PullRequestLive({
   );
 }
 
-function ChecksProblem({
-  problem,
+function checksProblem(
+  problem: NonNullable<ReturnType<typeof usePullRequestStatus>['problem']>,
+) {
+  return problem === 'failed'
+    ? 'The checks could not be read.'
+    : githubUnavailable(problem).description;
+}
+
+function ReadProblem({
+  reason,
   reading,
   onRetry,
   stale,
 }: {
-  problem: NonNullable<ReturnType<typeof usePullRequestStatus>['problem']>;
+  reason: string;
   reading: boolean;
   onRetry: () => void;
   stale: boolean;
 }) {
-  const reason =
-    problem === 'failed'
-      ? 'The checks could not be read.'
-      : githubUnavailable(problem).description;
   return (
     <p
       role="status"

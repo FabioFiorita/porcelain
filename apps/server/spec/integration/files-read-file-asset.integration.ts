@@ -14,10 +14,14 @@ import { test } from '../kit/server-test.ts';
 import { type HttpRequest, type Session } from '../kit/session.ts';
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>';
-const asset = (session: Session, path: string): HttpRequest => ({
+const asset = (
+  session: Session,
+  path: string,
+  objectId?: string,
+): HttpRequest => ({
   method: 'GET',
   path: worktreePath(session, '/asset'),
-  query: { path },
+  query: { path, ...(objectId ? { objectId } : {}) },
 });
 
 test('reading an SVG image answers its media type and base64 content', async ({
@@ -38,6 +42,37 @@ test('reading an SVG image answers its media type and base64 content', async ({
     mediaType: 'image/svg+xml',
     base64: Buffer.from(SVG).toString('base64'),
   });
+});
+
+test('an image reads as it was at each Git id a diff names, and an id that is on neither side any more is refused', async ({
+  session,
+}) => {
+  const image = (name: string) => `<svg id="${name}"/>`;
+  await session.writeFile('logo.svg', image('before'));
+  await session.git('add', 'logo.svg');
+  await session.git('commit', '-m', 'Add a logo');
+  await session.writeFile('logo.svg', image('after'));
+  const before = (await session.git('rev-parse', 'HEAD:logo.svg')).trim();
+  const after = (await session.git('hash-object', 'logo.svg')).trim();
+
+  const answers = [
+    await session.send(asset(session, 'logo.svg', before)),
+    await session.send(asset(session, 'logo.svg', after)),
+  ];
+  await session.writeFile('logo.svg', image('newer'));
+  const gone = await session.send(asset(session, 'logo.svg', after));
+
+  expect(answers).toMatchObject([
+    {
+      status: 200,
+      body: { base64: Buffer.from(image('before')).toString('base64') },
+    },
+    {
+      status: 200,
+      body: { base64: Buffer.from(image('after')).toString('base64') },
+    },
+  ]);
+  expect(gone.status).toBe(409);
 });
 
 test('reading a file whose type cannot be previewed is refused with a message that says so', async ({

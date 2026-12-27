@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { draftIsStale } from './commit-form.ts';
+import { commitFormDefaults, draftIsStale } from './commit-form.ts';
 
 const looked = {
   statusToken: 'token',
@@ -62,5 +62,36 @@ describe('draftIsStale', () => {
         new Set(['committed.md']),
       ),
     ]).toEqual([false, true]);
+  });
+});
+
+describe('commitFormDefaults', () => {
+  const typed = { text: 'Half a message', head: 'a' };
+  const messages = (head: string, last: string) => {
+    const { message, amendMessage } = commitFormDefaults(
+      'commit',
+      { commit: typed, amend: typed },
+      head,
+      last,
+    );
+    return { message, amendMessage };
+  };
+
+  it('brings typed messages back', () => {
+    expect(messages('a', 'Last')).toEqual({
+      message: 'Half a message',
+      amendMessage: 'Half a message',
+    });
+  });
+
+  it('keeps a commit message over a new commit, but not the words for a replaced commit', () => {
+    expect(messages('b', 'Another commit')).toEqual({
+      message: 'Half a message',
+      amendMessage: 'Another commit',
+    });
+  });
+
+  it('does not offer a message again when its commit worked and the page never heard', () => {
+    expect(messages('b', 'Half a message\n').message).toBe('');
   });
 });

@@ -6,7 +6,12 @@ import {
   redeemPairingResponseSchema,
 } from '@porcelain/contracts/access';
 import { expect } from 'vite-plus/test';
-import { apiError, credentialForm, unauthenticated } from '../kit/answers.ts';
+import {
+  apiError,
+  credentialForm,
+  revokedDevice,
+  unauthenticated,
+} from '../kit/answers.ts';
 import { inventory } from '../kit/reads.ts';
 import {
   issuePairing,
@@ -179,13 +184,14 @@ test('unvalidated bearer credentials never disclose the environment descriptor a
     }),
   );
   const credentials = [
-    { name: 'fabricated', value: 'x' },
-    { name: 'empty', value: '' },
+    { name: 'fabricated', value: 'x', answer: unauthenticated },
+    { name: 'empty', value: '', answer: unauthenticated },
     {
       name: 'unknown',
       value: `pcd_00000000-0000-4000-8000-000000000000_${'a'.repeat(43)}`,
+      answer: unauthenticated,
     },
-    { name: 'revoked', value: device.credential },
+    { name: 'revoked', value: device.credential, answer: revokedDevice },
   ];
 
   for (const credential of credentials) {
@@ -201,7 +207,7 @@ test('unvalidated bearer credentials never disclose the environment descriptor a
       });
 
       expect(response.status, credential.name).toBe(401);
-      expect(response.body, credential.name).toStrictEqual(unauthenticated);
+      expect(response.body, credential.name).toStrictEqual(credential.answer);
       expect(
         response.headers['access-control-allow-origin'],
         credential.name,
@@ -429,7 +435,7 @@ test('a bearer client on another origin reads whose session it holds until its d
   });
   expect(paired.headers['access-control-allow-origin']).toBe('*');
   expect(revoked.status).toBe(401);
-  expect(revoked.body).toStrictEqual(unauthenticated);
+  expect(revoked.body).toStrictEqual(revokedDevice);
   expect(revoked.headers['access-control-allow-origin']).toBe('*');
 });
 

@@ -71,6 +71,7 @@ export const fileSurfaces: ReadonlySet<string> = new Set([
   'text',
   'paths',
   'git-status',
+  'change-count',
   'asset',
   'html-preview',
   'step-lines',
@@ -79,6 +80,7 @@ export const fileSurfaces: ReadonlySet<string> = new Set([
 export const gitSurfaces: ReadonlySet<string> = new Set([
   'changes',
   'git-status',
+  'change-count',
   'paths',
   'step-lines',
 ]);

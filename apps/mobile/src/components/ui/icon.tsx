@@ -49,6 +49,8 @@ const symbols = {
   checklist: { ios: 'checklist', android: 'checklist' },
   reviewWaiting: { ios: 'text.badge.checkmark', android: 'rate_review' },
   reviewDone: { ios: 'checkmark.circle', android: 'task_alt' },
+  unreviewed: { ios: 'circle', android: 'radio_button_unchecked' },
+  reviewed: { ios: 'checkmark.circle.fill', android: 'check_circle' },
   reviewReading: { ios: 'hourglass', android: 'hourglass_empty' },
   neutral: { ios: 'minus.circle', android: 'do_not_disturb_on' },
   passed: { ios: 'checkmark.circle', android: 'check_circle' },

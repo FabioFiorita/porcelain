@@ -51,7 +51,12 @@ test('reading the diff of the sample change returns the patch Git reports for th
 }) => {
   const state = await seen(session);
   const environmentId = (await inventory(session)).environmentId;
-  const patch = await session.git('diff', '--', session.fixture.readme.path);
+  const patch = await session.git(
+    'diff',
+    '--full-index',
+    '--',
+    session.fixture.readme.path,
+  );
 
   const response = await session.send({
     method: 'POST',

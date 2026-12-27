@@ -72,6 +72,7 @@ export const readChangeDiffsRequestSchema = Schema.Struct({
   selections: Schema.Array(gitChangeSelectionSchema)
     .check(Schema.isMinLength(1))
     .check(Schema.isMaxLength(DIFFS_PER_REQUEST)),
+  hideWhitespace: Schema.optional(Schema.Boolean),
 });
 
 export const readChangeDiffsResponseSchema = Schema.Struct({
@@ -86,33 +87,6 @@ export const readChangeDiffsResponseSchema = Schema.Struct({
   ),
 });
 
-export const readChangeLinesQuerySchema = Schema.Struct({
-  path: relativePathSchema,
-  from: Schema.NumberFromString.check(Schema.isInt()).check(
-    Schema.isGreaterThanOrEqualTo(1),
-  ),
-  to: Schema.NumberFromString.check(Schema.isInt()).check(
-    Schema.isGreaterThanOrEqualTo(1),
-  ),
-  at: Schema.Literals(['head', 'worktree']),
-});
-
-export const readChangeLinesResponseSchema = Schema.Struct({
-  environmentId: Schema.String.check(Schema.isUUID()),
-  worktreeId: worktreeIdSchema,
-  at: Schema.Literals(['head', 'worktree']),
-  path: relativePathSchema,
-  from: Schema.Number.check(Schema.isInt()).check(
-    Schema.isGreaterThanOrEqualTo(0),
-  ),
-  to: Schema.Number.check(Schema.isInt()).check(
-    Schema.isGreaterThanOrEqualTo(0),
-  ),
-  lines: Schema.Array(Schema.String),
-});
-
 export type ReadChangesResponse = typeof readChangesResponseSchema.Type;
 export type ReadChangeDiffsRequest = typeof readChangeDiffsRequestSchema.Type;
 export type ReadChangeDiffsResponse = typeof readChangeDiffsResponseSchema.Type;
-export type ReadChangeLinesQuery = typeof readChangeLinesQuerySchema.Type;
-export type ReadChangeLinesResponse = typeof readChangeLinesResponseSchema.Type;

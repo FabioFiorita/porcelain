@@ -66,3 +66,29 @@ test('the pairing page opened while the server cannot answer does not claim the 
   ).toBeVisible();
   await expect.poll(() => app.address().path).not.toBe('/pair');
 });
+
+test('one refused request does not sign out a browser the server still accepts', async ({
+  pairedPage,
+  app,
+  failures,
+}) => {
+  failures.console(/RequestError: Authentication required/);
+  await pairedPage
+    .getByRole('button', { name: 'Side panel', exact: true })
+    .click();
+  const refusal = await app.refuseNextFolderRead();
+
+  await pairedPage.getByRole('tab', { name: 'Files', exact: true }).click();
+
+  await expect.poll(() => refusal.checked()).toBe(200);
+  await pairedPage
+    .getByRole('button', { name: 'Try again', exact: true })
+    .click();
+  await expect(pairedPage.getByRole('treeitem').first()).toBeVisible();
+  await expect(
+    pairedPage.getByRole('heading', {
+      name: 'This browser is not paired',
+      exact: true,
+    }),
+  ).not.toBeAttached();
+});

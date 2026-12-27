@@ -21,9 +21,7 @@ test('a failed automatic patch refresh keeps the last patch without an alert', a
     repo.readme.path,
     '# Sample repository\n\nA rewrite.\n\nWith a second line.\n',
   );
-  await expect
-    .poll(() => refusals.refused(), { timeout: 10_000 })
-    .toBeGreaterThan(0);
+  await expect.poll(() => refusals.refused()).toBeGreaterThan(0);
   await expect
     .element(app.page.getByText('A change to review.', { exact: true }))
     .toBeVisible();
@@ -61,9 +59,7 @@ test('a file that appears during a refused refresh raises no alert', async ({
   await expect
     .element(app.page.getByText('notes.md', { exact: true }).first())
     .toBeVisible();
-  await expect
-    .poll(() => refusals.refused(), { timeout: 10_000 })
-    .toBeGreaterThan(0);
+  await expect.poll(() => refusals.refused()).toBeGreaterThan(0);
   await expect
     .element(app.page.getByRole('button', { name: 'Try again', exact: true }))
     .not.toBeInTheDocument();

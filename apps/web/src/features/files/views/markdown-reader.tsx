@@ -41,7 +41,7 @@ function OutlineList({ outline }: { outline: MarkdownOutline }) {
   return (
     <nav aria-label="On this page" className="text-caption">
       <p className="mb-2 font-medium text-foreground">On this page</p>
-      <ul className="flex flex-col border-l">
+      <ul className="flex flex-col">
         {outline.map((heading) => (
           <li key={heading.id}>
             <a
@@ -54,9 +54,9 @@ function OutlineList({ outline }: { outline: MarkdownOutline }) {
                 );
               }}
               style={{
-                paddingLeft: `${(heading.level - top) * 0.75 + 0.75}rem`,
+                paddingLeft: `${(heading.level - top) * 0.75}rem`,
               }}
-              className="-ml-px block border-l border-transparent py-1 text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+              className="block py-1 text-muted-foreground hover:text-foreground"
             >
               <TruncatedText text={heading.text} className="block" />
             </a>

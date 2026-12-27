@@ -17,7 +17,7 @@ test('validates project walkthrough settings and reads them back in inventory', 
     Schema.decodeUnknownSync(walkthroughWriterSettingsSchema)(
       await read(session, { method: 'GET', path: '/api/walkthrough-settings' }),
     ).writer,
-  ).toEqual({ provider: 'claude', model: 'opus', effort: 'high' });
+  ).toEqual({ provider: 'claude', model: 'opus', effort: 'medium' });
   const before = Schema.decodeUnknownSync(readInventoryResponseSchema)(
     await inventory(session),
   );
@@ -100,11 +100,11 @@ test('resolves request, project override, changing server default and built-in w
     Schema.decodeUnknownSync(walkthroughWriterSettingsSchema)(
       await read(session, { method: 'GET', path: '/api/walkthrough-settings' }),
     ).writer,
-  ).toEqual({ provider: 'claude', model: 'opus', effort: 'high' });
+  ).toEqual({ provider: 'claude', model: 'opus', effort: 'medium' });
   expect((await start('Built-in')).writer).toEqual({
     provider: 'claude',
     model: 'opus',
-    effort: 'high',
+    effort: 'medium',
   });
   await read(session, {
     method: 'PUT',
@@ -349,7 +349,7 @@ test('a removed work profile never resolves to the personal login or a same-name
     body: { mode: 'automatic', writer },
   });
   expect(await settings()).toMatchObject({
-    writer: { ...writer, model: 'opus' },
+    writer: { ...writer, model: 'claude-opus-5-6' },
     availability: 'ready',
   });
   const commits = async () =>

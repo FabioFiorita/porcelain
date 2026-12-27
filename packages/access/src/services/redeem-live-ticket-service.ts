@@ -32,7 +32,7 @@ export class RedeemLiveTicketService extends Context.Service<
       return {
         execute: Effect.fn('RedeemLiveTicketService.execute')(function* (
           input: RedeemLiveTicketInput,
-        ): Effect.fn.Return<RedeemLiveTicketResult, never> {
+        ) {
           const parts = parseCredential('pct', input.ticket);
           if (!parts) return { kind: 'refused' };
           const now = DateTime.formatIso(

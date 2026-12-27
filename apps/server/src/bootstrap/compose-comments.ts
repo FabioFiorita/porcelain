@@ -1,12 +1,13 @@
-import { Clock, Context, Effect, Layer } from 'effect';
+import { ChangeStatusReader } from '@porcelain/changes/ports';
+import { Clock, Effect, Layer } from 'effect';
 import { IdSource } from '@porcelain/kernel/ports';
-import { ReadWorktreeStatusService } from '@porcelain/changes/services';
 import { ReadTextFileService } from '@porcelain/files/services';
 import { DraftCommentStore } from '@porcelain/reviews/ports';
 import {
   EditDraftCommentService,
   ListCommentedPathsService,
   ListDraftCommentsService,
+  PreparePullRequestReviewService,
   PreviewPullRequestReviewService,
   PublishPullRequestReviewService,
   SaveDraftCommentService,
@@ -15,7 +16,6 @@ import { ghPullRequestReviewerLayer } from '../adapters/reviews/gh-pull-request-
 import { CheckWorktreeUseCasePort } from '../ports/check-worktree-use-case-port.ts';
 import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts';
 import { EventPublisher } from '../ports/event-publisher.ts';
-import { ListProjectPullRequestsUseCasePort } from '../ports/list-project-pull-requests-use-case-port.ts';
 import { ReadInventoryUseCasePort } from '../ports/read-inventory-use-case-port.ts';
 import { ListCommentsUseCasePort } from '../ports/list-comments-use-case-port.ts';
 import { ResolveProjectGitHubUseCasePort } from '../ports/resolve-project-github-use-case-port.ts';
@@ -41,7 +41,6 @@ type Dependencies = {
   shared: Shared;
   checkWorktree: CheckWorktreeUseCasePort;
   resolveProjectGitHub: ResolveProjectGitHubUseCasePort;
-  listProjectPullRequests: ListProjectPullRequestsUseCasePort;
   readInventory: ReadInventoryUseCasePort;
 };
 
@@ -63,15 +62,11 @@ export function composeComments(
     Layer.succeed(LaneKeys, context.laneKeys),
     Layer.succeed(CheckWorktreeUseCasePort, dependencies.checkWorktree),
     Layer.succeed(WorktreeConsistencyProbe, shared.confirmWorktree),
-    Layer.succeed(ReadWorktreeStatusService, shared.readWorktreeStatus),
+    Layer.succeed(ChangeStatusReader, shared.changeStatusReader),
     Layer.succeed(ReadTextFileService, shared.readTextFileService),
     Layer.succeed(
       ResolveProjectGitHubUseCasePort,
       dependencies.resolveProjectGitHub,
-    ),
-    Layer.succeed(
-      ListProjectPullRequestsUseCasePort,
-      dependencies.listProjectPullRequests,
     ),
     Layer.succeed(ReadInventoryUseCasePort, dependencies.readInventory),
   );
@@ -81,6 +76,7 @@ export function composeComments(
     EditDraftCommentService.layer,
     ListDraftCommentsService.layer,
     ListCommentedPathsService.layer,
+    PreparePullRequestReviewService.layer,
     PreviewPullRequestReviewService.layer,
     PublishPullRequestReviewService.layer,
   ).pipe(Layer.provideMerge(ports));
@@ -100,16 +96,10 @@ export function composeComments(
   ).pipe(Layer.provideMerge(list));
   return Effect.gen(function* () {
     const runtime = yield* Layer.build(application);
-    const useCases = {
-      listComments: Context.get(runtime, ListCommentsUseCase),
-      changeComment: Context.get(runtime, ChangeCommentUseCase),
-      previewReview: Context.get(runtime, PreviewCommentReviewUseCase),
-      publishReview: Context.get(runtime, PublishCommentReviewUseCase),
-      readOwnerComments: Context.get(runtime, ReadOwnerCommentsUseCase),
-    };
+    const provideUseCases = Layer.provide(Layer.succeedContext(runtime));
     return {
-      routes: commentsRoutes(useCases),
-      owner: ownerCommentsRoutes(useCases),
+      routes: commentsRoutes.pipe(provideUseCases),
+      owner: ownerCommentsRoutes.pipe(provideUseCases),
     };
   });
 }

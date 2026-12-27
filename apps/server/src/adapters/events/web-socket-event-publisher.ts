@@ -1,3 +1,4 @@
+import { LIVE_CHANGED_PATHS } from '@porcelain/contracts/shared';
 import type { GitActionReceiptView } from '@porcelain/git-actions/models';
 import { Effect, Layer } from 'effect';
 import { EventPublisher } from '../../ports/event-publisher.ts';
@@ -51,12 +52,24 @@ export const webSocketEventPublisherLayer = Layer.effect(
               },
         ),
       ),
+      walkthroughReady: Effect.fn('EventPublisher.walkthroughReady')(
+        ({ runId, projectId, worktreeId }) =>
+          connectionsCapability.toEveryone({
+            type: 'walkthrough-ready',
+            runId,
+            projectId,
+            worktreeId,
+          }),
+      ),
       filesChanged: Effect.fn('EventPublisher.filesChanged')((input) =>
         connectionsCapability.toWorktree(input.worktreeId, (projectId) => ({
           type: 'worktree',
           projectId,
           worktreeId: input.worktreeId,
           change: 'files',
+          ...(input.paths.length > 0 && input.paths.length <= LIVE_CHANGED_PATHS
+            ? { paths: input.paths }
+            : {}),
         })),
       ),
       gitActionProgressed: Effect.fn('EventPublisher.gitActionProgressed')(

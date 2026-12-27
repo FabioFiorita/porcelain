@@ -8,9 +8,12 @@ import { readOptionalActionOid } from './read-optional-action-oid.ts';
 import { rejectBusyCheckout } from './reject-busy-checkout.ts';
 import type { GitProcessRunner } from '../interfaces/git-process-runner.ts';
 import { processFailure } from '../parsers/parse-process-result.ts';
+import { whatMoved } from '../parsers/what-moved.ts';
 import { readActionBranch } from './read-action-branch.ts';
 import { readActionCommand } from './read-action-command.ts';
+import { readGitPaths } from './read-git-paths.ts';
 import { readActionHead } from './read-action-head.ts';
+import { findConflictMarkers } from './find-conflict-markers.ts';
 import { copyIndex } from '../../shared/commands/copy-index.ts';
 
 export const commitPaths = Effect.fn('Git.commitPaths')(function* (
@@ -34,12 +37,7 @@ export const commitPaths = Effect.fn('Git.commitPaths')(function* (
       reason: 'UNSUPPORTED_CONFIGURATION',
       detail: `Porcelain commits at most ${process.limits.actions.maxCommitPaths.toLocaleString('en-US')} files at once, each inside the checkout and outside \`.git\`. Select fewer files and try again.`,
     });
-  const indexPath = (yield* readActionCommand(process, [
-    'rev-parse',
-    '--path-format=absolute',
-    '--git-path',
-    'index',
-  ])).trimEnd();
+  const [indexPath = ''] = yield* readGitPaths(process, ['index']);
   const lockPath = `${indexPath}.lock`;
   const fs = yield* FileSystem.FileSystem;
   let temporary: string | undefined;
@@ -67,14 +65,20 @@ export const commitPaths = Effect.fn('Git.commitPaths')(function* (
         : null;
     const headOid = yield* readOptionalActionOid(process, 'HEAD');
     const branch = yield* readActionBranch(process);
-    if (
-      headOid !== preparation.preview.headOid ||
-      branch !== preparation.preview.branch ||
-      inProgress !== (preparation.preview.inProgress ?? null) ||
-      mergeHeadOid !== (preparation.preview.mergeHeadOid ?? null)
-    )
+    const { preview } = preparation;
+    const moved = whatMoved(
+      {
+        headOid: preview.headOid,
+        branch: preview.branch,
+        inProgress: preview.inProgress ?? null,
+        mergeHeadOid: preview.mergeHeadOid ?? null,
+      },
+      { headOid, branch, inProgress, mergeHeadOid },
+    );
+    if (moved)
       return yield* new GitActionRejectedError({
         reason: 'CHANGED_SINCE_LOOKED',
+        detail: moved,
       });
     temporary = yield* fs.makeTempDirectory({
       directory: dirname(indexPath),
@@ -97,6 +101,14 @@ export const commitPaths = Effect.fn('Git.commitPaths')(function* (
         '-z',
       ])).split('\0'),
     );
+    const marked = yield* findConflictMarkers(process, paths);
+    if (marked.length)
+      return {
+        state: 'rejected',
+        reason: 'GIT_REJECTED',
+        message: `Conflict markers are still in ${marked.join(', ')}. Resolve them, then commit.`,
+        refreshRequired: false,
+      };
     const addPaths = paths.filter((path) => present.has(path));
     if (addPaths.length) {
       yield* fs.writeFileString(pathsFile, `${addPaths.join('\0')}\0`);
@@ -139,6 +151,17 @@ export const commitPaths = Effect.fn('Git.commitPaths')(function* (
         ),
       );
       if (head !== preparation.preview.headOid && !messageOnly) {
+        if (!merging)
+          yield* run([
+            'reset',
+            '--quiet',
+            `--pathspec-from-file=${pathsFile}`,
+            '--pathspec-file-nul',
+            'HEAD',
+          ]).pipe(
+            Effect.timeout(process.limits.followUpTimeoutMs),
+            Effect.ignore,
+          );
         yield* lock.writeAll(yield* fs.readFile(indexFile));
         yield* lock.sync;
         yield* fs.rename(lockPath, indexPath);

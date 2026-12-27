@@ -57,6 +57,7 @@ export const parseGitStatusEffect = Effect.fn('Git.parseStatus')(function* (
   }
   const branch = header(records, 'branch.head');
   const counts = header(records, 'branch.ab');
+  const remoteCopyIsGone = head !== null && counts === undefined;
   return {
     statusToken: createHash('sha256').update(output).digest('hex'),
     headOid: head,
@@ -65,7 +66,9 @@ export const parseGitStatusEffect = Effect.fn('Git.parseStatus')(function* (
       : {
           branch: {
             name: branch === '(detached)' ? null : branch,
-            upstream: header(records, 'branch.upstream') ?? null,
+            upstream: remoteCopyIsGone
+              ? null
+              : (header(records, 'branch.upstream') ?? null),
             ahead: Number(/\+(\d+)/u.exec(counts ?? '')?.[1] ?? 0),
             behind: Number(/-(\d+)/u.exec(counts ?? '')?.[1] ?? 0),
           },

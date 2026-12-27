@@ -13,7 +13,13 @@ import { Button } from '../../../components/ui/button';
 import { Icon } from '../../../components/ui/icon';
 import { Text } from '../../../components/ui/text';
 import { useOpenPullRequest, type Workspace } from '../../projects/index';
-import { RESULT_ICONS } from './walkthrough-blocks';
+
+const RESULT_ICONS = {
+  passed: { name: 'check', tone: 'add' },
+  failed: { name: 'close', tone: 'del' },
+  running: { name: 'refresh', tone: 'muted' },
+  none: { name: 'neutral', tone: 'muted' },
+} as const;
 
 export function WalkthroughStanding({
   workspace,

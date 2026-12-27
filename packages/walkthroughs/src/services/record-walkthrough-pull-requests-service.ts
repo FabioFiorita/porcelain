@@ -11,6 +11,7 @@ export class RecordWalkthroughPullRequestsService extends Context.Service<
     readonly execute: (input: {
       projectId: string;
       defaultCheckout: DefaultCheckout | undefined;
+      everyOpen: boolean;
       pulls: readonly ListedPullRequest[];
     }) => Effect.Effect<{
       titlesChanged: boolean;
@@ -27,11 +28,13 @@ export class RecordWalkthroughPullRequestsService extends Context.Service<
           function* (input: {
             projectId: string;
             defaultCheckout: DefaultCheckout | undefined;
+            everyOpen: boolean;
             pulls: readonly ListedPullRequest[];
           }) {
-            const { titles, open } = defaultCheckoutPulls(
+            const { titles, isClosed } = defaultCheckoutPulls(
               input.pulls,
               input.defaultCheckout,
+              input.everyOpen,
             );
             const titlesChanged = yield* store.cachePullRequests(
               input.projectId,
@@ -43,7 +46,7 @@ export class RecordWalkthroughPullRequestsService extends Context.Service<
                 input.defaultCheckout !== undefined &&
                 (yield* store.deleteClosedPullRequestRuns(
                   input.defaultCheckout.worktreeId,
-                  open,
+                  isClosed,
                 )),
             };
           },

@@ -36,6 +36,7 @@ export const PIERRE_CARD_CSS = `
 [data-diffs-header] [data-change-icon] {
   display: none;
 }
+[data-diffs-header] [data-prev-name],
 [data-diffs-header] [data-title] {
   font-family: var(--font-mono);
   font-size: var(--text-caption);
@@ -94,6 +95,7 @@ pre {
 [data-diffs-header] [data-change-icon] {
   display: none;
 }
+[data-diffs-header] [data-prev-name],
 [data-diffs-header] [data-title] {
   font-family: var(--font-mono);
   font-size: var(--text-caption);
@@ -119,7 +121,7 @@ pre {
 export const PIERRE_HEADER_CSS = `
 @media (max-width: 720px) {
   [data-header-content] {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 6rem;
     overflow: hidden;
   }

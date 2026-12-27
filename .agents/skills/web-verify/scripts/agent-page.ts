@@ -154,10 +154,6 @@ export class AgentPage {
     await this.browser.run(['set', 'viewport', String(width), String(height)]);
   }
 
-  async click(selector: string) {
-    await this.browser.run(['click', selector]);
-  }
-
   async setContent(html: string) {
     const { frameTree } = Schema.decodeUnknownSync(frameTreeSchema)(
       await this.session.send('Page.getFrameTree'),

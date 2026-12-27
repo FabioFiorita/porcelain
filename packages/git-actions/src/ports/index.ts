@@ -11,4 +11,5 @@ export {
   GitActionRunner,
   RecordGitActionProgressOptions,
 } from './git-action.ts';
+export { RemoteChecker } from './remote-checker.ts';
 export { WorktreeCleaner } from './worktree-cleaner.ts';
