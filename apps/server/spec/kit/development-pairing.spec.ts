@@ -85,7 +85,7 @@ async function startHelper() {
   const redirect = developmentPairing({ ...input, response: 'redirect' });
   const server = createServer((incoming, out) => {
     const handler = incoming.headers['x-web'] ? redirect : link;
-    void handler(incoming, out, () => {
+    handler(incoming, out, () => {
       out.statusCode = 404;
       out.end();
     });
@@ -238,7 +238,7 @@ it('A caller is judged by its connection, and unknown devices are refused by def
     Object.defineProperty(incoming.socket, 'remoteAddress', {
       value: '192.0.2.1',
     });
-    void developmentPairing({
+    developmentPairing({
       ownerSocket: '/missing',
       serverAddress: '',
       label: '',
