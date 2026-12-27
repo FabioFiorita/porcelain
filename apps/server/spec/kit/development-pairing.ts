@@ -22,12 +22,7 @@ export function developmentPairing(input: {
   ownDevice?: (address: string) => Promise<boolean>;
 }) {
   const { ownDevice = ownTailscaleDevice } = input;
-  return async (
-    incoming: IncomingMessage,
-    out: ServerResponse,
-    next: () => void,
-  ) => {
-    if (incoming.url !== '/__porcelain/dev/pair') return next();
+  const answer = async (incoming: IncomingMessage, out: ServerResponse) => {
     if (incoming.method !== 'POST') {
       out.statusCode = 405;
       out.setHeader('allow', 'POST');
@@ -65,6 +60,10 @@ export function developmentPairing(input: {
         );
       },
     );
+  };
+  return (incoming: IncomingMessage, out: ServerResponse, next: () => void) => {
+    if (incoming.url !== '/__porcelain/dev/pair') return next();
+    void answer(incoming, out);
   };
 }
 
