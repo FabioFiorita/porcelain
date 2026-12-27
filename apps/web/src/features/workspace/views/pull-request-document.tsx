@@ -159,45 +159,12 @@ export function PullRequestDocument({
         className="mx-auto w-full max-w-280 min-w-0 px-4 pt-9 pb-12 text-ui @min-3xl/pr:px-7"
       >
         <PullRequestHeader pull={pull} />
-        <PullRequestLive
+        <PullRequestSections
           pull={pull}
           context={context}
           projectId={projectId}
-          number={number}
           checkout={checkout}
           onOpen={onOpen}
-        />
-        <PullRequestArtifacts
-          connection={context.connection}
-          projectId={projectId}
-          number={number}
-          pull={pull}
-        />
-        <section aria-label="Description" className="mt-8 min-w-0">
-          <div className={sectionHeading}>
-            <h2>Description</h2>
-            <div className="ml-auto flex min-w-0 items-center gap-1.5 font-normal">
-              {pull.author && <TruncatedText text={`by ${pull.author}`} />}
-              {pull.createdAt && (
-                <time dateTime={pull.createdAt}>
-                  <TimeAgo time={pull.createdAt} />
-                </time>
-              )}
-            </div>
-          </div>
-          {pull.description.trim() ? (
-            <MarkdownView text={pull.description} className={githubProse} />
-          ) : (
-            <p className="pt-3 text-ui text-muted-foreground">
-              No description provided.
-            </p>
-          )}
-        </section>
-        <PullRequestConversation
-          pull={pull}
-          context={context}
-          projectId={projectId}
-          checkout={checkout}
           onBack={onBack}
           onFile={onFile}
           reviewable={reviewable}
@@ -214,6 +181,72 @@ export function PullRequestDocument({
         />
       </article>
     </PullRequestViewport>
+  );
+}
+
+export function PullRequestSections({
+  pull,
+  context,
+  projectId,
+  checkout,
+  onOpen,
+  onBack,
+  onFile,
+  reviewable,
+  problem,
+}: Omit<Props, 'number' | 'toolbarTarget' | 'onBack'> & {
+  pull: PullRequest;
+  onBack?: Props['onBack'];
+  reviewable: boolean;
+  problem?: ReactNode;
+}) {
+  return (
+    <>
+      <PullRequestLive
+        pull={pull}
+        context={context}
+        projectId={projectId}
+        number={pull.number}
+        checkout={checkout}
+        onOpen={onOpen}
+      />
+      <PullRequestArtifacts
+        connection={context.connection}
+        projectId={projectId}
+        number={pull.number}
+        pull={pull}
+      />
+      <section aria-label="Description" className="mt-8 min-w-0">
+        <div className={sectionHeading}>
+          <h2>Description</h2>
+          <div className="ml-auto flex min-w-0 items-center gap-1.5 font-normal">
+            {pull.author && <TruncatedText text={`by ${pull.author}`} />}
+            {pull.createdAt && (
+              <time dateTime={pull.createdAt}>
+                <TimeAgo time={pull.createdAt} />
+              </time>
+            )}
+          </div>
+        </div>
+        {pull.description.trim() ? (
+          <MarkdownView text={pull.description} className={githubProse} />
+        ) : (
+          <p className="pt-3 text-ui text-muted-foreground">
+            No description provided.
+          </p>
+        )}
+      </section>
+      <PullRequestConversation
+        pull={pull}
+        context={context}
+        projectId={projectId}
+        checkout={checkout}
+        onBack={onBack}
+        onFile={onFile}
+        reviewable={reviewable}
+        problem={problem}
+      />
+    </>
   );
 }
 
@@ -314,7 +347,7 @@ function MetaItem({ children }: { children: ReactNode }) {
   );
 }
 
-function PullRequestHeader({ pull }: { pull: PullRequest }) {
+export function PullRequestHeader({ pull }: { pull: PullRequest }) {
   const repository = pullRequestRepository(pull.url)?.split('/').at(-1);
   return (
     <header className="min-w-0">
@@ -409,7 +442,7 @@ function PullRequestConversation({
   context: ConnectionContext;
   projectId: string;
   checkout: Props['checkout'];
-  onBack: () => void;
+  onBack: Props['onBack'] | undefined;
   onFile: Props['onFile'];
   reviewable: boolean;
   problem: ReactNode;
@@ -514,12 +547,14 @@ function PullRequestConversation({
           to see everything.
         </p>
       )}
-      <p className="mt-4 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-4 text-muted-foreground @min-3xl/pr:ml-7.5">
-        Questions about the change belong in its Walkthrough.
-        <Button variant="link" size="sm" onClick={onBack}>
-          Back to the worktree
-        </Button>
-      </p>
+      {onBack && (
+        <p className="mt-4 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-4 text-muted-foreground @min-3xl/pr:ml-7.5">
+          Questions about the change belong in its Walkthrough.
+          <Button variant="link" size="sm" onClick={onBack}>
+            Back to the worktree
+          </Button>
+        </p>
+      )}
     </section>
   );
 }

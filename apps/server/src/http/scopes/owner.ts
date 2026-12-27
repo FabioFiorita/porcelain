@@ -9,6 +9,7 @@ export type OwnerUseCases = {
   access: { routes: { owner: HttpApplication } };
   comments: { owner: HttpApplication };
   projects: { owner: HttpApplication };
+  overview: { owner: HttpApplication };
 };
 export function ownerScope(options: {
   boundary: RequestBoundary;
@@ -18,6 +19,7 @@ export function ownerScope(options: {
     options.application.access.routes.owner,
     options.application.comments.owner,
     options.application.projects.owner,
+    options.application.overview.owner,
   ).pipe(
     Layer.provide(requestPolicy(Effect.void).combine(options.boundary).layer),
     Layer.provide(HttpRouter.middleware(preventCaching).layer),

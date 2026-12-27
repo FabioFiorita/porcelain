@@ -10,9 +10,16 @@ export function branchRange(changes: BranchChanges): BranchRange | null {
     : { baseOid: changes.mergeBaseOid, headOid: changes.head.oid };
 }
 
-export function branchErrorMessage(error: unknown): string {
-  return error instanceof Error &&
-    (error.name === 'RequestError' || error.name === 'ConnectionError')
+const spokenError = (error: unknown, otherwise: string) =>
+  error instanceof Error &&
+  ['RequestError', 'ConnectionError', 'DiffNotOrganizedError'].includes(
+    error.name,
+  )
     ? error.message
-    : 'The branch could not be compared. Try again.';
-}
+    : otherwise;
+
+export const branchErrorMessage = (error: unknown) =>
+  spokenError(error, 'The branch could not be compared. Try again.');
+
+export const organizeErrorMessage = (error: unknown) =>
+  spokenError(error, 'The diff could not be organized. Try again.');

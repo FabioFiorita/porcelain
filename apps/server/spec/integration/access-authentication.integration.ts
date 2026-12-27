@@ -38,6 +38,7 @@ function parameter(session: Session, name: string, route: string): string {
       'assetId',
       'messageId',
       'commentId',
+      'pageId',
     ].includes(name)
   )
     return UNKNOWN_UUID;

@@ -29,8 +29,13 @@ import {
   DecideWalkthroughCallService,
   OpenWalkthroughService,
   AnswerWalkthroughMessageService,
+  AddOverviewService,
+  BeginClaimCheckService,
+  ReadOverviewPageService,
+  CheckClaimsService,
 } from '@porcelain/walkthroughs/services';
 import {
+  OverviewStore,
   WalkthroughStore,
   WalkthroughModelReader,
   WalkthroughInventoryReader,
@@ -39,6 +44,11 @@ import {
   BranchRangeReader,
   ChangeStatusReader,
 } from '@porcelain/changes/ports';
+import {
+  ReadBranchChangesService,
+  ReadBranchPatchesService,
+} from '@porcelain/changes/services';
+import { FindWorktreeForPathService } from '@porcelain/projects/services';
 import { GitHubAccountStore } from '@porcelain/reviews/ports';
 import { gitWalkthroughSourceReaderLayer } from '../adapters/walkthroughs/git-walkthrough-source-reader.ts';
 import { AnnounceWalkthroughUseCase } from '../use-cases/walkthroughs/announce-walkthrough.ts';
@@ -51,8 +61,12 @@ import { Lanes } from '../runtime/lanes.ts';
 import { LaneKeys } from '../runtime/lane-keys.ts';
 import { WorktreeAccess } from '../runtime/worktree-access.ts';
 import { EventPublisher } from '../ports/event-publisher.ts';
+import { ClaimCheckWorkflow } from '../runtime/claim-check-workflow.ts';
 import { WalkthroughWorkflow } from '../runtime/walkthrough-workflow.ts';
-import { cliWalkthroughWriterLayer } from '@porcelain/agents/walkthrough-writing';
+import {
+  cliClaimCheckerLayer,
+  cliWalkthroughWriterLayer,
+} from '@porcelain/agents/walkthrough-writing';
 import { filesystemTranscriptReaderLayer } from '../adapters/walkthroughs/filesystem-transcript-reader.ts';
 import { githubEvidenceReaderLayer } from '../adapters/walkthroughs/github-evidence-reader.ts';
 import { StartWalkthroughUseCase } from '../use-cases/walkthroughs/start-walkthrough.ts';
@@ -63,6 +77,15 @@ import { AddWalkthroughMessageUseCase } from '../use-cases/walkthroughs/add-walk
 import { RetryWalkthroughAnswerUseCase } from '../use-cases/walkthroughs/retry-walkthrough-answer.ts';
 import { DecideWalkthroughCallUseCase } from '../use-cases/walkthroughs/decide-walkthrough-call.ts';
 import { OpenWalkthroughUseCase } from '../use-cases/walkthroughs/open-walkthrough.ts';
+import { AddWalkthroughOverviewUseCase } from '../use-cases/walkthroughs/add-walkthrough-overview.ts';
+import { CheckWalkthroughClaimsUseCase } from '../use-cases/walkthroughs/check-walkthrough-claims.ts';
+import { ReadWalkthroughOverviewUseCase } from '../use-cases/walkthroughs/read-walkthrough-overview.ts';
+import { ReadWalkthroughPageUseCase } from '../use-cases/walkthroughs/read-walkthrough-page.ts';
+import { RemoveWalkthroughOverviewUseCase } from '../use-cases/walkthroughs/remove-walkthrough-overview.ts';
+import {
+  overviewRoutes,
+  ownerOverviewRoutes,
+} from '../http/routes/walkthroughs/overview-api.ts';
 import { walkthroughsRoutes } from '../http/routes/walkthroughs/walkthroughs-api.ts';
 import type { ComposeContext } from './compose-context.ts';
 import type { Shared } from './compose-shared.ts';
@@ -79,6 +102,10 @@ export function composeWalkthroughs(
   notifyWalkthroughReady: NotifyWalkthroughReadyUseCasePort,
 ) {
   const modelReader = Layer.succeed(WalkthroughModelReader, walkthroughModels);
+  const agentSettings = {
+    profiles: stores.walkthroughs.readProfiles,
+    processGroup: context.settings.limits.agents.processGroup,
+  };
   const ports = Layer.mergeAll(
     modelReader,
     gitWalkthroughHeadReaderLayer(context.settings.limits.git).pipe(
@@ -87,6 +114,8 @@ export function composeWalkthroughs(
       ),
     ),
     Layer.succeed(WalkthroughStore, stores.walkthroughs),
+    Layer.succeed(OverviewStore, stores.overviews),
+    Layer.succeed(ReadInventoryUseCasePort, inventory),
     Layer.succeed(WalkthroughInventoryReader, stores.walkthroughInventory),
     Layer.succeed(Lanes, context.lanes),
     Layer.succeed(LaneKeys, context.laneKeys),
@@ -113,10 +142,10 @@ export function composeWalkthroughs(
       Layer.provideMerge(Layer.empty),
     ),
     filesystemTranscriptReaderLayer(),
-    cliWalkthroughWriterLayer({
-      profiles: stores.walkthroughs.readProfiles,
-      processGroup: context.settings.limits.agents.processGroup,
-    }).pipe(Layer.provide(modelReader)),
+    Layer.mergeAll(
+      cliWalkthroughWriterLayer(agentSettings),
+      cliClaimCheckerLayer(agentSettings),
+    ).pipe(Layer.provide(modelReader)),
     githubEvidenceReaderLayer(context.settings.limits.git).pipe(
       Layer.provide(
         Layer.mergeAll(
@@ -140,6 +169,14 @@ export function composeWalkthroughs(
     DecideWalkthroughCallService.layer,
     OpenWalkthroughService.layer,
     AnswerWalkthroughMessageService.layer,
+    AddOverviewService.layer,
+    BeginClaimCheckService.layer,
+    ReadOverviewPageService.layer,
+    CheckClaimsService.layer,
+    FindWorktreeForPathService.layer,
+    ReadBranchPatchesService.layer.pipe(
+      Layer.provideMerge(ReadBranchChangesService.layer),
+    ),
     Layer.effect(AnnounceWalkthroughUseCasePort, AnnounceWalkthroughUseCase),
   ).pipe(
     Layer.provide(ResolveWalkthroughWriterService.layer),
@@ -147,7 +184,10 @@ export function composeWalkthroughs(
     Layer.provideMerge(ReadWalkthroughTargetService.layer),
     Layer.provideMerge(ports),
   );
-  const workflow = WalkthroughWorkflow.layer.pipe(Layer.provideMerge(services));
+  const workflow = Layer.mergeAll(
+    WalkthroughWorkflow.layer,
+    ClaimCheckWorkflow.layer,
+  ).pipe(Layer.provideMerge(services));
   const operations = Layer.mergeAll(
     ReadWalkthroughWriterSettingsUseCase.layer,
     ChangeWriterProfileUseCase.layer,
@@ -160,6 +200,11 @@ export function composeWalkthroughs(
     RetryWalkthroughAnswerUseCase.layer,
     DecideWalkthroughCallUseCase.layer,
     OpenWalkthroughUseCase.layer,
+    AddWalkthroughOverviewUseCase.layer,
+    ReadWalkthroughOverviewUseCase.layer,
+    ReadWalkthroughPageUseCase.layer,
+    RemoveWalkthroughOverviewUseCase.layer,
+    CheckWalkthroughClaimsUseCase.layer,
   ).pipe(Layer.provideMerge(workflow));
   const queued = Layer.effect(
     QueueWalkthroughUseCasePort,
@@ -170,12 +215,7 @@ export function composeWalkthroughs(
     const runtime = yield* Layer.build(
       PollAutomaticWalkthroughsUseCase.layer.pipe(
         Layer.provideMerge(starts),
-        Layer.provide(
-          Layer.mergeAll(
-            Layer.succeed(ReadInventoryUseCasePort, inventory),
-            Layer.succeed(ListProjectPullRequestsUseCasePort, pulls),
-          ),
-        ),
+        Layer.provide(Layer.succeed(ListProjectPullRequestsUseCasePort, pulls)),
       ),
     );
     const useCases = {
@@ -197,10 +237,18 @@ export function composeWalkthroughs(
       decideCall: Context.get(runtime, DecideWalkthroughCallUseCase),
       open: Context.get(runtime, OpenWalkthroughUseCase),
     };
+    const provideUseCases = Layer.provide(Layer.succeedContext(runtime));
     return {
       poll: Context.get(runtime, PollAutomaticWalkthroughsUseCase),
-      routes: walkthroughsRoutes(useCases),
+      routes: Layer.mergeAll(
+        walkthroughsRoutes(useCases),
+        overviewRoutes.pipe(provideUseCases),
+      ),
+      owner: ownerOverviewRoutes(context.settings.limits.http).pipe(
+        provideUseCases,
+      ),
       workflow: Context.get(runtime, WalkthroughWorkflow),
+      claimChecks: Context.get(runtime, ClaimCheckWorkflow),
     };
   });
 }

@@ -24,10 +24,9 @@ test('an HTML artifact shows without running its scripts or reaching the network
   await app.reload();
   await page.getByRole('button', { name: /(^|, )archive-fixture,/ }).click();
   await page.getByRole('button', { name: /^Open PR #423/ }).click();
-  const artifacts = page.getByRole('region', {
-    name: 'Artifacts',
-    exact: true,
-  });
+  const artifacts = page
+    .getByRole('article', { name: 'Pull request #423', exact: true })
+    .getByRole('region', { name: 'Artifacts', exact: true });
   await expect(
     artifacts.getByText('Made for an older commit, bbbbbbb', { exact: true }),
   ).toBeVisible();

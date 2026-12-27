@@ -101,7 +101,8 @@ describe('storageLayer', () => {
 
   it('deletes the Walkthroughs whose worktree record is gone, keeps the others, and from then on deletes them with their worktree', async () => {
     await open();
-    edit(`DROP TRIGGER walkthrough_runs_follow_worktree;
+    edit(`DROP TABLE walkthrough_overviews;
+      DROP TRIGGER walkthrough_runs_follow_worktree;
       ALTER TABLE walkthrough_runs DROP COLUMN opened;
       ALTER TABLE devices DROP COLUMN push_token;
       ALTER TABLE devices ADD route_inferred INTEGER DEFAULT false NOT NULL;
@@ -127,7 +128,8 @@ describe('storageLayer', () => {
 
   it('counts the walkthroughs finished before the update as opened', async () => {
     await open();
-    edit(`DELETE FROM porcelain_migrations WHERE migration_id > 24;
+    edit(`DROP TABLE walkthrough_overviews;
+      DELETE FROM porcelain_migrations WHERE migration_id > 24;
       ALTER TABLE walkthrough_runs DROP COLUMN opened;
       ALTER TABLE devices DROP COLUMN push_token;
       ALTER TABLE devices ADD route_inferred INTEGER DEFAULT false NOT NULL;

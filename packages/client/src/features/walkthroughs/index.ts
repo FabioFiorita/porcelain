@@ -16,6 +16,15 @@ export {
   readWalkthrough,
   readWalkthroughAsset,
 } from './queries/walkthrough.ts';
+export {
+  readWalkthroughOverview,
+  readWalkthroughPage,
+  worktreePull,
+} from './queries/overview.ts';
+export {
+  checkWalkthroughClaims,
+  removeWalkthroughOverview,
+} from './commands/overview.ts';
 export { readingOf } from './queries/reading.ts';
 export { readWalkthroughPull, type WalkthroughPull } from './queries/pull.ts';
 export { walkthroughDraftBinding } from './commands/draft-binding.ts';

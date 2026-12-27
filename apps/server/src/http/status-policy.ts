@@ -29,6 +29,7 @@ import {
 import {
   BranchBaseNotFoundError,
   CommitNotFoundError,
+  DiffNotOrganizedError,
   IncompleteDiffReadError,
   SelectionMismatchError,
   UnbornBranchError,
@@ -287,6 +288,7 @@ const rules: readonly StatusRule[] = [
       CommitGroupsMismatchError,
       CommitToolFailedError,
       CommitToolMissingError,
+      DiffNotOrganizedError,
       UnsupportedCommitModelError,
     ],
     statusCode: 422,

@@ -237,6 +237,7 @@ const execute = (
                     locks: { startupWaitMs: 25, pollMs: 1 },
                     owner: {
                       requestTimeoutMs: 100,
+                      addOverviewTimeoutMs: 100,
                       probeTimeoutMs: 100,
                       quickProbeTimeoutMs: 100,
                       socketPathBytes: 100,

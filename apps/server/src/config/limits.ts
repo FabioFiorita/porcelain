@@ -100,6 +100,7 @@ export type Limits = {
     reviewedFiles: { marksPerWorktree: number; marksPerBranch: number };
     summaryLink: { lifetimeMs: number; secretBytes: number };
   };
+  organizeDiff: { maxFiles: number; maxEvidenceBytes: number };
   gitActions: {
     deadlineMs: number;
     processDeadlineMs: number;
@@ -148,6 +149,7 @@ export type Limits = {
   http: {
     bodyBytes: number;
     editFileBodyBytes: number;
+    overviewBodyBytes: number;
     unpairedBodyBytes: number;
     corsMaxAgeSeconds: number;
   };
@@ -189,6 +191,7 @@ export type Limits = {
   };
   owner: {
     requestTimeoutMs: number;
+    addOverviewTimeoutMs: number;
     probeTimeoutMs: number;
     quickProbeTimeoutMs: number;
     socketPathBytes: number;
@@ -272,6 +275,7 @@ export const LIMITS: Limits = {
     },
     summaryLink: { lifetimeMs: HOUR_MS, secretBytes: 32 },
   },
+  organizeDiff: { maxFiles: 300, maxEvidenceBytes: 400 * KIBIBYTE },
   gitActions: {
     deadlineMs: 10 * MINUTE_MS,
     processDeadlineMs: 2 * MINUTE_MS,
@@ -373,6 +377,7 @@ export const LIMITS: Limits = {
   http: {
     bodyBytes: MEBIBYTE,
     editFileBodyBytes: 8 * MEBIBYTE,
+    overviewBodyBytes: 20 * MEBIBYTE,
     unpairedBodyBytes: 4 * KIBIBYTE,
     corsMaxAgeSeconds: (10 * MINUTE_MS) / SECOND_MS,
   },
@@ -414,6 +419,7 @@ export const LIMITS: Limits = {
   },
   owner: {
     requestTimeoutMs: 10 * SECOND_MS,
+    addOverviewTimeoutMs: MINUTE_MS,
     probeTimeoutMs: 5 * SECOND_MS,
     quickProbeTimeoutMs: 500,
     socketPathBytes: 103,

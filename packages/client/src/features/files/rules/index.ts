@@ -35,6 +35,7 @@ export {
 export { isImagePath, playableKind } from './image-path.ts';
 export {
   PREVIEW_BRIDGE_SCRIPT,
+  previewHeight,
   previewLinkHref,
   previewScrollTop,
 } from './preview-bridge.ts';

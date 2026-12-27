@@ -6,6 +6,7 @@ import {
 
 import type { WalkthroughSettings } from '@porcelain/contracts/projects';
 import type { EditFileRequest } from '@porcelain/contracts/files';
+import type { AddOverviewRequest } from '@porcelain/contracts/walkthroughs';
 import type {
   AgentAction,
   ProjectHomeStep,
@@ -61,6 +62,8 @@ export function agentOn(step: Step) {
   };
   return {
     editFile: (edit: EditFileRequest) => act({ kind: 'edit-file', edit }),
+    addOverview: (overview: AddOverviewRequest) =>
+      act({ kind: 'add-overview', overview }),
   };
 }
 
