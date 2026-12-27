@@ -19,6 +19,8 @@ For held or failed requests and live connections, launch with [failure injection
 
 Use `start --walkthrough-sample` for the ready synthetic Walkthrough used by `pnpm dev:walkthrough` and `pnpm dev`. Use `start --desktop` for desktop views without Electron's bridge. Only `start --coding-tool` enables the fake CLI. Host credentials stay isolated.
 
+For the owner to try a change from another computer, run `pnpm dev --tailscale`. It serves the sample on this computer's Tailscale address, where Pair this browser answers this computer and devices signed in to the same Tailscale account, and refuses every other one.
+
 Run Git in `fixtures.repositoryPath`. For typed readbacks and remote pairing use
 
 ```sh

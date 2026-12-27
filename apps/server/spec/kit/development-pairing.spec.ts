@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import { beforeEach, afterEach, it, expect } from 'vite-plus/test';
 import { developmentPairing } from './development-pairing.ts';
+import { ownTailscaleDevice } from './own-tailscale-device.ts';
 
 async function close(server: Server) {
   server.closeAllConnections();
@@ -76,12 +77,14 @@ async function startHelper() {
     ownerSocket: socket,
     serverAddress: 'http://localhost:4300',
     label: 'Development mobile',
+    ownDevice: async () => own.device,
   };
+  const own = { device: false };
   const link = developmentPairing({ ...input, response: 'link' });
   const redirect = developmentPairing({ ...input, response: 'redirect' });
   const server = createServer((incoming, out) => {
     const handler = incoming.headers['x-web'] ? redirect : link;
-    handler(incoming, out, () => {
+    void handler(incoming, out, () => {
       out.statusCode = 404;
       out.end();
     });
@@ -96,6 +99,7 @@ async function startHelper() {
     port: address.port,
     requests,
     response,
+    own,
     stop: async () => {
       await close(server);
       await close(owner);
@@ -160,7 +164,32 @@ it('Other Metro paths continue without issuing a grant', async () => {
   expect(helper.requests).toEqual([]);
 });
 
-it('A request from the local network cannot issue a grant', async () => {
+const account = (user: number, tags?: string[]) => ({
+  User: user,
+  Tags: tags,
+});
+
+it.each([
+  ['the same account', account(7), account(7), true],
+  ['another account', account(8), account(7), false],
+  ['a tagged device', account(7, ['tag:ci']), account(7), false],
+  ['a tagged computer', account(7), account(7, ['tag:ci']), false],
+])('A Tailscale device of %s', async (_name, caller, self, own) => {
+  const ask = async (command?: string) =>
+    JSON.stringify(
+      command === 'whois'
+        ? { Node: caller }
+        : { Self: { UserID: self.User, Tags: self.Tags, TailscaleIPs: [] } },
+    );
+  expect(await ownTailscaleDevice('100.64.0.9', ask)).toBe(own);
+});
+
+it('A device is not own when Tailscale does not know it or is missing', async () => {
+  const ask = () => Promise.reject(new Error('peer not found'));
+  expect(await ownTailscaleDevice('192.168.0.9', ask)).toBe(false);
+});
+
+it('Another computer can issue a grant only as an own device', async () => {
   const address = Object.values(networkInterfaces())
     .flat()
     .find((value) => value?.family === 'IPv4' && !value.internal)?.address;
@@ -172,6 +201,14 @@ it('A request from the local network cannot issue a grant', async () => {
   );
   expect(answer.status).toBe(403);
   expect(helper.requests).toEqual([]);
+
+  helper.own.device = true;
+  const allowed = await fetch(
+    `http://${address}:${helper.port}/__porcelain/dev/pair`,
+    { method: 'POST' },
+  );
+  expect(allowed.status).toBe(200);
+  expect(helper.requests).toHaveLength(1);
 });
 
 it('An owner failure is visible and a retry issues a new link', async () => {
