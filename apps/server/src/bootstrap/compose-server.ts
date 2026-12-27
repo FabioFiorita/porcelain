@@ -414,6 +414,7 @@ function serverResources(
           reviews.listProjectPullRequests,
           adapters.githubReader,
           access.notifyWalkthroughReady,
+          host.version,
         );
         yield* walkthroughs.workflow.recover();
         yield* walkthroughs.claimChecks.recover();
