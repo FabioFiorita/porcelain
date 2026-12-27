@@ -59,8 +59,15 @@ export const cliClaimCheckerLayer = (options: {
             const { verdicts } = yield* Schema.decodeUnknownEffect(
               verdictsSchema,
             )(turn.output);
-            const known = new Set(input.claims.map(({ id }) => id));
-            return verdicts.filter(({ claim }) => known.has(claim));
+            const own = input.claims.map(({ id }) =>
+              verdicts.filter(({ claim }) => claim === id),
+            );
+            if (own.some(({ length }) => length !== 1))
+              return yield* failure(
+                'unusable_output',
+                'The agent did not give one answer for each claim.',
+              );
+            return own.flat();
           },
           Effect.scoped,
           Effect.mapError((error) =>

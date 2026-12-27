@@ -2,6 +2,7 @@ import { Context, type Effect } from 'effect';
 import type {
   ClaimCheck,
   OverviewClaims,
+  OverviewPart,
   WalkthroughOverview,
 } from '../models/overview.ts';
 import type { WalkthroughFailure } from '../models/walkthrough.ts';
@@ -34,7 +35,10 @@ export interface OverviewStore {
   readonly failChecking: (
     failure: WalkthroughFailure,
   ) => Effect.Effect<readonly string[]>;
-  readonly remove: (at: BranchOverview) => Effect.Effect<void>;
+  readonly remove: (
+    at: BranchOverview,
+    part: OverviewPart | undefined,
+  ) => Effect.Effect<void>;
 }
 export const OverviewStore = Context.Service<
   '@porcelain/walkthroughs/OverviewStore',

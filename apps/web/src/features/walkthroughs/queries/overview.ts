@@ -48,11 +48,11 @@ export function useAgentPage(
   );
 }
 
-export function useRemoveOverview(
-  scope: ReviewScope,
-  context: ConnectionContext,
-) {
-  const command = removeWalkthroughOverview(selected(scope, context));
+export function useRemovePage(scope: ReviewScope, context: ConnectionContext) {
+  const command = removeWalkthroughOverview({
+    ...selected(scope, context),
+    part: 'page',
+  });
   const { waiting } = useAtomValue(command);
   const remove = useAtomSet(command);
   return { waiting, remove: () => remove() };

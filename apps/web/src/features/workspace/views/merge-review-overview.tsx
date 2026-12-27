@@ -9,34 +9,42 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/shared/lib/utils';
 import { PendingButton } from '@/shared/views/pending-button';
 import { copyText } from '@/shared/workspace/copy';
-import { useCheckClaims, useMergeNotes } from '../queries/merge-review';
 import {
+  useCheckClaims,
+  useMergeNotes,
+  useRemoveClaims,
+} from '../queries/merge-review';
+import {
+  askedNotes,
   type ClaimStanding,
   claimStanding,
   type CountedClaim,
   filesLeft,
   notesForAgent,
+  outdatedClaims,
 } from '../rules/merge-review';
 import { mergeSectionFocus, mergeStepPassed } from '../store';
-import type { BranchDocumentProps } from './branch-document';
+import type { BranchDocumentProps, ComparedBranch } from './branch-document';
 import { CopyAgentPrompt } from './copy-agent-prompt';
 import { Squares } from './merge-review-squares';
 
 export function MergeReviewOverview({
   scope,
   context,
+  branch,
   review,
   claims,
-  outdated,
   onOpen,
 }: BranchDocumentProps & {
+  branch: ComparedBranch;
   review: OverviewClaims;
   claims: readonly CountedClaim[];
-  outdated: boolean;
 }) {
   const passed = useAtomValue(mergeStepPassed(scope.worktreeId));
   const focusMerge = useAtomSet(mergeSectionFocus);
-  const { notes } = useMergeNotes(scope.worktreeId);
+  const { notes } = useMergeNotes(scope.worktreeId, branch.head.branch);
+  const asked = askedNotes(review, notes);
+  const removal = useRemoveClaims(scope, context);
   const left = filesLeft(claims);
   const count: CSSProperties &
     Record<'--files-now' | '--files-before', number> = {
@@ -44,8 +52,8 @@ export function MergeReviewOverview({
     '--files-before': passed?.left ?? left,
   };
   const next = claims.find((entry) => entry.left > 0);
-  const asked = Object.values(notes).filter((note) => note.trim()).length;
   const open = (step: string) => onOpen({ kind: 'merge-review', step });
+  const outdated = outdatedClaims(review, branch);
   const files = claims.reduce((sum, { items }) => sum + items.length, 0);
   return (
     <ScrollArea className="h-0 min-h-0 flex-1">
@@ -63,16 +71,16 @@ export function MergeReviewOverview({
             </span>
           </h1>
           <div className="flex flex-wrap gap-2">
-            {asked > 0 && (
+            {asked.length > 0 && (
               <Button
                 size="lg"
                 variant="outline"
                 onClick={() =>
-                  copyText(notesForAgent(review, notes), 'fix request')
+                  copyText(notesForAgent(review, asked), 'fix request')
                 }
               >
                 <CopyIcon data-icon="inline-start" />
-                {`Copy ${counted(asked, 'note')} for the agent`}
+                {`Copy ${counted(asked.length, 'note')} for the agent`}
               </Button>
             )}
             {next ? (
@@ -97,7 +105,7 @@ export function MergeReviewOverview({
           <CheckLine scope={scope} context={context} review={review} />
           {outdated && (
             <div className="flex min-h-7 flex-wrap items-center gap-x-2">
-              <p>These claims were written before the latest commits.</p>
+              <p>{outdated}</p>
               <CopyAgentPrompt files={files} quiet />
             </div>
           )}
@@ -136,6 +144,15 @@ export function MergeReviewOverview({
             )
           );
         })}
+        <PendingButton
+          className="mt-6"
+          pending={removal.waiting}
+          size="sm"
+          variant="ghost-muted"
+          onClick={removal.remove}
+        >
+          Remove these claims
+        </PendingButton>
       </div>
     </ScrollArea>
   );

@@ -50,7 +50,11 @@ export function MergeParts({
           >
             <div className="space-y-6">
               {part.part && (
-                <PartEvidence part={part.part} onOpen={props.onOpen} />
+                <PartEvidence
+                  part={part.part}
+                  changed={props.branch.files}
+                  onOpen={props.onOpen}
+                />
               )}
               {part.items.length > 0 && <PartCode {...props} part={part} />}
             </div>
@@ -120,8 +124,10 @@ function PartCode({
 
 function PartEvidence({
   part: { ask, proof, files, lines },
+  changed,
   onOpen,
 }: {
+  changed: ComparedBranch['files'];
   part: NonNullable<MergePart['part']>;
   onOpen: BranchDocumentProps['onOpen'];
 }) {
@@ -153,6 +159,7 @@ function PartEvidence({
               <ClaimCode
                 key={`${place.side}:${place.path}:${place.start}`}
                 place={place}
+                files={changed}
                 onOpen={onOpen}
               />
             ))}

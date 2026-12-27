@@ -6,8 +6,9 @@ A change too large to read file by file is reviewed as the claims its agent made
 
 - Overview → "Merge review N left", or Side panel → "Changes" → "Branch" → "Merge review". Its address is `entry=merge-review`, and one claim is `entry=merge-review:<claim id>`.
 - The front page shows the files left, "Start" or "Next claim", the line about the second look, and the claims in two groups: "The code you release" and "Never reaches your users". A file no claim names is counted in a last claim of its own.
-- A claim shows "They say", "In the code" and "Second look" ("It holds.", "Only partly true.", "Not proven by the code."), things to check, decisions with their places before and now, and tabs "By part | All the code".
+- A claim shows "They say", "In the code" and "Second look" ("It holds.", "Only partly true.", "Not proven by the code.", or that no other agent has checked it yet), things to check, decisions with their places before and now, and tabs "By part | All the code".
 - "Looks right, N fewer" marks its files reviewed and returns to the front page. "Something is off" keeps a note; "Copy N notes for the agent" gathers them.
+- A line under the count says when the claims were written before the latest commits, or compare with a different base branch than the one shown. "Remove these claims" at the end takes them away and keeps the page.
 - At 0, "Go to merge" opens the merge on the Overview.
 
 ## Driving it with browser
@@ -20,4 +21,4 @@ Reviewed marks are the branch's own: the count agrees with "N of M files reviewe
 
 ## Gotchas
 
-- The check uses the project's writer and takes minutes on a large branch. A failed check says why with "Try again", and the claims stay usable.
+- The check uses the project's writer and takes minutes on a large branch. A failed check says why with "Try again", and the claims stay usable. An answer that leaves out a claim is a failed check.

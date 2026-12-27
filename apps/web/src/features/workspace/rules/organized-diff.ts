@@ -46,3 +46,6 @@ export const filesToLookAt = (groups: readonly OrganizedGroup[]) =>
   groups
     .filter(({ look }) => look)
     .reduce((sum, { items }) => sum + items.length, 0);
+
+export const ORGANIZER_MISSING =
+  'Install the Claude or Codex command line tool to organize a diff';

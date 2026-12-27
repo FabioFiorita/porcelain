@@ -1,10 +1,14 @@
 import * as Schema from 'effect/Schema';
-import type { BranchChangeItem } from '@porcelain/client/changes/rules';
+import {
+  type BranchChangeItem,
+  counted,
+} from '@porcelain/client/changes/rules';
 import { shortOid } from '@porcelain/client/history/rules';
-import type {
-  ClaimPlace,
-  OverviewClaims,
-  ReviewClaim,
+import {
+  type ClaimPlace,
+  type OverviewClaims,
+  type ReviewClaim,
+  UNEXPLAINED_CLAIM,
 } from '@porcelain/client/walkthroughs/rules';
 
 export const notesSchema = Schema.Record(Schema.String, Schema.String);
@@ -19,7 +23,7 @@ export type CountedClaim = {
 };
 
 const UNEXPLAINED: ReviewClaim = {
-  id: 'unexplained',
+  id: UNEXPLAINED_CLAIM,
   title: 'Files that no claim explains',
   ships: true,
   facts: {
@@ -112,6 +116,7 @@ export function claimFacts({
   edited,
   linesAdded,
   linesRemoved,
+  uncounted = 0,
 }: ReviewClaim['facts']) {
   const files = [
     [edited, 'edited'],
@@ -126,7 +131,11 @@ export function claimFacts({
     linesAdded + linesRemoved === 0
       ? ''
       : ` ${linesAdded.toLocaleString('en')} lines added, ${linesRemoved.toLocaleString('en')} removed.`;
-  return named.length === 0 ? '' : `${named.join(', ')}.${lines}`;
+  const without =
+    uncounted === 0
+      ? ''
+      : ` ${counted(uncounted, 'file')} without a line count, binary or too large.`;
+  return named.length === 0 ? '' : `${named.join(', ')}.${lines}${without}`;
 }
 
 export type ClaimStanding =
@@ -149,6 +158,13 @@ export function claimStanding(
     : { state: 'unchecked' };
 }
 
+export const pathNow = (
+  { path, side }: ClaimPlace,
+  files: readonly { path: string; oldPath?: string | undefined }[],
+) =>
+  (side === 'old' && files.find(({ oldPath }) => oldPath === path)?.path) ||
+  path;
+
 export function placeText({ patch, text, side }: ClaimPlace) {
   if (text !== undefined) return (text.split('\n')[0] ?? '').trim();
   const mark = side === 'old' ? '-' : '+';
@@ -159,15 +175,31 @@ export function placeText({ patch, text, side }: ClaimPlace) {
   return line.slice(1).trim();
 }
 
-export function notesForAgent(
-  { headOid, items }: OverviewClaims,
+export const askedNotes = (
+  { items }: OverviewClaims,
   notes: typeof notesSchema.Type,
-) {
-  const asked = [...items, UNEXPLAINED].flatMap(({ id, title }) => {
+): readonly string[] =>
+  [...items, UNEXPLAINED].flatMap(({ id, title }) => {
     const note = notes[id]?.trim();
     return note ? [`${title}\n${note}`] : [];
   });
+
+export function notesForAgent(
+  { headOid }: OverviewClaims,
+  asked: readonly string[],
+) {
   return `Before this is merged (reviewed at ${shortOid(headOid)}), please settle this:\n\n${asked
     .map((note, index) => `${index + 1}. ${note}`)
     .join('\n\n')}\n`;
+}
+
+export function outdatedClaims(
+  review: OverviewClaims,
+  branch: { head: { oid: string }; mergeBaseOid?: string | undefined },
+) {
+  if (branch.head.oid !== review.headOid)
+    return 'These claims were written before the latest commits.';
+  return branch.mergeBaseOid === review.mergeBaseOid
+    ? undefined
+    : 'These claims compare with a different base branch than the one shown here.';
 }

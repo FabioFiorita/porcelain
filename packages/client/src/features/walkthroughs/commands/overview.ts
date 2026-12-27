@@ -21,10 +21,11 @@ const overviewCommand = <A, E>(
   );
 
 export const removeWalkthroughOverview = Atom.family(
-  (selection: WorktreeSelection) =>
+  ({ part, ...selection }: WorktreeSelection & { part: 'page' | 'claims' }) =>
     overviewCommand(selection, (api, worktreeId) =>
       api.walkthroughOverview.removeWalkthroughOverview({
         params: { worktreeId },
+        query: { part },
       }),
     ),
 );

@@ -25,6 +25,7 @@ export type WalkthroughAction =
       readonly kind: 'add';
       readonly page: Option.Option<string>;
       readonly claims: Option.Option<string>;
+      readonly base: Option.Option<string>;
     };
 
 export type ShareAction =

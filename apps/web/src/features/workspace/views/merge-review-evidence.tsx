@@ -14,9 +14,11 @@ import {
   claimFacts,
   claimStanding,
   type CountedClaim,
+  pathNow,
   placeText,
 } from '../rules/merge-review';
 import type { OpenRows } from '../queries/merge-review';
+import type { ComparedBranch } from './branch-document';
 import { MergeRow } from './merge-review-row';
 import { Squares } from './merge-review-squares';
 
@@ -29,25 +31,22 @@ const verdicts = {
 };
 
 export function MergeEvidence({
-  shown: { claim, items },
+  shown: { claim, explained },
+  files,
   check,
   rows,
   onOpen,
 }: {
   shown: CountedClaim;
+  files: ComparedBranch['files'];
   check: OverviewClaims['check'];
   rows: OpenRows;
   onOpen: OpenDocument;
 }) {
-  const nowAt = new Map(
-    items.flatMap(({ path, oldPath }) => (oldPath ? [[oldPath, path]] : [])),
-  );
-  const openPlace: OpenPlace = ({ path, side, start, end }, toSide) => {
+  const openPlace: OpenPlace = (place, toSide) => {
+    const { path, side, start, end } = place;
     if (side === 'old')
-      onOpen(
-        { kind: 'branch-file', path: nowAt.get(path) ?? path },
-        { toSide },
-      );
+      onOpen({ kind: 'branch-file', path: pathNow(place, files) }, { toSide });
     else
       onOpen(
         { kind: 'file', path },
@@ -65,6 +64,14 @@ export function MergeEvidence({
           </Fact>
         )}
         {facts && <Fact name="In the code">{facts}</Fact>}
+        {explained && standing.state === 'checking' && (
+          <Fact name="Second look">
+            Another agent is still comparing this with the code.
+          </Fact>
+        )}
+        {explained && standing.state === 'unchecked' && (
+          <Fact name="Second look">No other agent has checked this.</Fact>
+        )}
         {'note' in standing && (
           <Fact name="Second look">
             <span

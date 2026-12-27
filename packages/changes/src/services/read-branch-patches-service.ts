@@ -48,9 +48,9 @@ export class ReadBranchPatchesService extends Context.Service<
         execute: Effect.fn('ReadBranchPatchesService.execute')(function* (
           input: ReadBranchPatchesInput,
         ) {
-          const { head, mergeBaseOid, files } =
+          const { head, base, mergeBaseOid, files } =
             yield* readBranchChangesCapability.execute(input);
-          if (mergeBaseOid === undefined)
+          if (base === undefined || mergeBaseOid === undefined)
             return yield* Effect.fail(new BranchBaseNotFoundError());
           const patches = new Map<string, ChangeDiffContent>();
           for (let at = 0; at < files.length; at += FILES_PER_READ) {
@@ -67,13 +67,16 @@ export class ReadBranchPatchesService extends Context.Service<
           }
           return {
             headOid: head.oid,
+            baseRef: base.ref,
             mergeBaseOid,
             files: files.map((file) => ({
               path: file.path,
               oldPath: file.oldPath,
               status: file.status,
               sameContent:
-                file.oldOid !== undefined && file.oldOid === file.newOid,
+                file.oldOid !== undefined &&
+                file.oldOid === file.newOid &&
+                file.oldMode === file.newMode,
               content: patches.get(filePaths(file).join('\0')),
             })),
           };

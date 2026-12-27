@@ -343,6 +343,12 @@ const walkthrough = Command.make('walkthrough').pipe(
           Flag.withDescription('The JSON file that explains each changed file'),
           Flag.optional,
         ),
+        base: Flag.String('base').pipe(
+          Flag.withDescription(
+            'The branch this one is compared with, such as origin/main',
+          ),
+          Flag.optional,
+        ),
       },
       (input) => walkthroughHandler({ kind: 'add', ...input }),
     ).pipe(

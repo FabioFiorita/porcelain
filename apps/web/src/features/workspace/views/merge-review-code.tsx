@@ -13,14 +13,19 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import { BarAction } from '@/shared/workspace/bar-action';
 import type { ClaimPlace } from '@porcelain/client/walkthroughs/rules';
 import type { OpenDocument } from '../rules/documents';
+import { pathNow } from '../rules/merge-review';
+import type { ComparedBranch } from './branch-document';
 
 export function ClaimCode({
-  place: { path, patch, text, label },
+  place,
+  files,
   onOpen,
 }: {
   place: ClaimPlace;
+  files: ComparedBranch['files'];
   onOpen: OpenDocument;
 }) {
+  const { path, patch, text, label } = place;
   const { dark } = useTheme();
   const { preferences } = usePreferences();
   const file = patch === undefined ? undefined : processFile(patch);
@@ -39,7 +44,9 @@ export function ClaimCode({
           label={`Open ${basename(path)}`}
           iconOnly
           icon={FileDiffIcon}
-          onClick={() => onOpen({ kind: 'branch-file', path })}
+          onClick={() =>
+            onOpen({ kind: 'branch-file', path: pathNow(place, files) })
+          }
         />
       </figcaption>
       {text !== undefined && (

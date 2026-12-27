@@ -4,6 +4,7 @@ import { AsyncResult } from 'effect/reactivity';
 import {
   checkWalkthroughClaims,
   readWalkthroughOverview,
+  removeWalkthroughOverview,
 } from '@porcelain/client/walkthroughs';
 import type { ReviewScope } from '@porcelain/client/changes/rules';
 import type { ConnectionContext } from '@/shared/workspace/connection';
@@ -31,8 +32,23 @@ export function useCheckClaims(scope: ReviewScope, context: ConnectionContext) {
   return { waiting: result.waiting, check: () => check() };
 }
 
-export function useMergeNotes(worktreeId: string) {
-  const [notes, setNotes] = useAtom(mergeNotes(worktreeId));
+export function useRemoveClaims(
+  scope: ReviewScope,
+  context: ConnectionContext,
+) {
+  const command = removeWalkthroughOverview({
+    ...selected(scope, context),
+    part: 'claims',
+  });
+  const { waiting } = useAtomValue(command);
+  const remove = useAtomSet(command);
+  return { waiting, remove: () => remove() };
+}
+
+export function useMergeNotes(worktreeId: string, branch: string | undefined) {
+  const [notes, setNotes] = useAtom(
+    mergeNotes(JSON.stringify([worktreeId, branch ?? ''])),
+  );
   return {
     notes,
     write: (step: string, note: string) =>

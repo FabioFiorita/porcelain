@@ -79,9 +79,9 @@ function CountedReview({
   ) : (
     <MergeReviewOverview
       {...props}
+      branch={branch}
       review={review}
       claims={claims}
-      outdated={branch.head.oid !== review.headOid}
     />
   );
 }

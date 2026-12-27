@@ -15,7 +15,7 @@ import { cn } from '@/shared/lib/utils';
 import { PendingButton } from '@/shared/views/pending-button';
 import { PendingShape, PendingText } from '@/shared/views/pending-shapes';
 import { agentPage } from '../adapters/agent-page';
-import { useAgentPage, useRemoveOverview } from '../queries/overview';
+import { useAgentPage, useRemovePage } from '../queries/overview';
 import { agentPageHeight } from '../store';
 
 type Page = { readonly id: string; readonly addedAt: string };
@@ -33,7 +33,7 @@ export function AgentPage({
 }) {
   const { scope, context } = document;
   const now = useAtomValue(minuteClock);
-  const { waiting, remove } = useRemoveOverview(scope, context);
+  const { waiting, remove } = useRemovePage(scope, context);
   return (
     <section aria-label="Your agent's page" className="mt-7 min-w-0">
       <AgentPageFrame document={document} page={page} />

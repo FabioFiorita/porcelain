@@ -7,6 +7,10 @@ export interface ClaimCheckQueue {
       Context.Service.Shape<typeof CheckClaimsService>['execute']
     >[0],
   ) => Effect.Effect<void>;
+  readonly cancel: (at: {
+    readonly worktreeId: string;
+    readonly branch: string | undefined;
+  }) => Effect.Effect<void>;
 }
 export const ClaimCheckQueue = Context.Service<
   '@porcelain/server/ClaimCheckQueue',

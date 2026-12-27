@@ -23,6 +23,12 @@ const mediaTypes = new Map([
   ['.svg', 'image/svg+xml'],
 ]);
 
+const BRANCH_REF = /^refs\/(?:remotes|heads)\//;
+const branchRef = (name: string) => {
+  if (BRANCH_REF.test(name)) return name;
+  return `refs/${name.startsWith('origin/') ? 'remotes' : 'heads'}/${name}`;
+};
+
 const refuse = (message: string) =>
   Effect.fail(new OwnerRequestError({ message }));
 
@@ -56,7 +62,14 @@ const readPage = Effect.fn('readPage')(function* (path: string) {
       return yield* refuse(
         `The page shows ${source}. Save it as a png, jpg, webp, gif or svg file next to the page.`,
       );
-    const file = paths.resolve(paths.dirname(path), decodeURI(source));
+    const name = yield* Effect.try(() => decodeURI(source)).pipe(
+      Effect.catch(() =>
+        refuse(
+          `The page shows ${source}, whose name is not a valid address. Write % as %25.`,
+        ),
+      ),
+    );
+    const file = paths.resolve(paths.dirname(path), name);
     const bytes = yield* fs
       .readFile(file)
       .pipe(
@@ -91,11 +104,11 @@ function reportOf(
   added: AddOverviewResponse,
   sent: { page: boolean; claims: boolean },
 ) {
-  const { claims, files, unexplained, warnings } = added;
+  const { claims, files, baseRef, unexplained, warnings } = added;
   const lines = sent.page ? ['The page is in the Walkthrough.'] : [];
   if (sent.claims) {
     lines.push(
-      `${claims} claims explain ${files - unexplained.length} of ${files} changed files. A fresh agent is checking them now.`,
+      `${claims} claims explain ${files - unexplained.length} of ${files} changed files, compared with ${baseRef?.replace(BRANCH_REF, '')}. A fresh agent is checking them now.`,
     );
     if (unexplained.length > 0)
       lines.push(`No claim explains these files:\n${listed(unexplained)}`);
@@ -144,7 +157,14 @@ export const runWalkthroughCommand = Effect.fn('runWalkthroughCommand')(
         'Name a page, claims, or both: porcelain walkthrough add page.html --claims claims.json',
       );
     const added = yield* ownerRequest(
-      client.ownerOverview.addOverview({ query, payload: { html, claims } }),
+      client.ownerOverview.addOverview({
+        query,
+        payload: {
+          html,
+          claims,
+          base: Option.getOrUndefined(Option.map(action.base, branchRef)),
+        },
+      }),
     );
     stdout(
       reportOf(added, {

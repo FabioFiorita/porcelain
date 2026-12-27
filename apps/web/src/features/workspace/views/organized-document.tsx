@@ -13,6 +13,7 @@ import { useReviewedMarks } from '../queries/reviewed';
 import { ORGANIZED, type OpenDocument } from '../rules/documents';
 import {
   filesToLookAt,
+  ORGANIZER_MISSING,
   type OrganizedDiff,
   type OrganizedGroup,
   organizedGroups,
@@ -48,11 +49,8 @@ function Organized({
   against,
   ...props
 }: BranchDocumentProps & { branch: ComparedBranch; against: string }) {
-  const { organized, working, failure, organize } = useOrganizeDiff(
-    props.scope,
-    props.context,
-    against,
-  );
+  const { organized, working, failure, organize, ready, missing } =
+    useOrganizeDiff(props.scope, props.context, against);
   if (working) return <CodePending label="Organizing the diff" />;
   if (organized)
     return (
@@ -60,7 +58,8 @@ function Organized({
         {...props}
         branch={branch}
         organized={organized}
-        onAgain={() => void organize()}
+        failure={failure}
+        onAgain={ready ? () => void organize() : undefined}
       />
     );
   if (failure)
@@ -71,7 +70,13 @@ function Organized({
     <StateNotice
       message="This diff is not organized yet."
       action={
-        <Button size="sm" onClick={() => void organize()}>
+        <Button
+          size="sm"
+          disabled={!ready}
+          focusableWhenDisabled
+          title={missing ? ORGANIZER_MISSING : undefined}
+          onClick={() => void organize()}
+        >
           Organize the diff
         </Button>
       }
@@ -82,12 +87,14 @@ function Organized({
 function OrganizedCode({
   branch,
   organized,
+  failure,
   onAgain,
   ...props
 }: BranchDocumentProps & {
   branch: ComparedBranch;
   organized: OrganizedDiff;
-  onAgain: () => void;
+  failure: string | undefined;
+  onAgain: (() => void) | undefined;
 }) {
   const range = branchReviewRange(branch);
   const items = mergeBranchChanges(
@@ -124,12 +131,14 @@ function OrganizedCode({
         titleLabel: title,
         after: (
           <>
-            <BarAction
-              label="Organize again"
-              iconOnly
-              icon={RefreshCwIcon}
-              onClick={onAgain}
-            />
+            {onAgain && (
+              <BarAction
+                label="Organize again"
+                iconOnly
+                icon={RefreshCwIcon}
+                onClick={onAgain}
+              />
+            )}
             <MarkAllReviewed
               scope={props.scope}
               context={props.context}
@@ -142,6 +151,7 @@ function OrganizedCode({
           <GroupList
             groups={groups}
             stale={organized.headOid !== branch.head.oid}
+            failure={failure}
             onOpen={props.onOpen}
           />
         ),
@@ -153,15 +163,22 @@ function OrganizedCode({
 function GroupList({
   groups,
   stale,
+  failure,
   onOpen,
 }: {
   groups: readonly OrganizedGroup[];
   stale: boolean;
+  failure: string | undefined;
   onOpen: OpenDocument;
 }) {
   const skipped = groups.filter(({ look }) => !look);
   return (
     <div className="space-y-6 pt-2 pb-3">
+      {failure && (
+        <p role="alert" className="text-ui">
+          {`This is the earlier result. ${failure}`}
+        </p>
+      )}
       {stale && (
         <p className="text-ui text-graph-4">
           The branch changed after this. Organize it again to be sure.

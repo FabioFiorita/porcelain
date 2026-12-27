@@ -35,9 +35,12 @@ async function command(session: Session, action: WalkthroughAction) {
   return printed.join('');
 }
 
-const overviewOf = async (session: Session, method: 'GET' | 'DELETE' = 'GET') =>
+const overviewOf = async (session: Session) =>
   decodeOverview(
-    await read(session, { method, path: worktreePath(session, OVERVIEW) }),
+    await read(session, {
+      method: 'GET',
+      path: worktreePath(session, OVERVIEW),
+    }),
   );
 
 test('an agent hands over a page and claims, whose code and counts come from Git, and the developer can check them again or remove them', async ({
@@ -100,6 +103,7 @@ test('an agent hands over a page and claims, whose code and counts come from Git
     kind: 'add',
     page: Option.some(page),
     claims: Option.some(claims),
+    base: Option.none(),
   } as const;
 
   const report = await command(session, add);
@@ -135,9 +139,23 @@ test('an agent hands over a page and claims, whose code and counts come from Git
   });
   await checked();
 
-  expect(await overviewOf(session, 'DELETE')).toEqual({});
-  await command(session, add);
-  expect((await overviewOf(session)).page).toBeDefined();
+  await read(session, {
+    method: 'DELETE',
+    path: worktreePath(session, `${OVERVIEW}?part=page`),
+  });
+  expect(Object.keys(await overviewOf(session))).toEqual(['claims']);
+  await read(session, {
+    method: 'DELETE',
+    path: worktreePath(session, `${OVERVIEW}?part=claims`),
+  });
+  expect(await overviewOf(session)).toEqual({});
+
+  await session.git('switch', '-c', 'stacked');
+  await session.writeFile('end.ts', 'export const hangUp = "the server";\n');
+  await commit('Let the server end calls');
+  expect(
+    await command(session, { ...add, base: Option.some('feature') }),
+  ).toContain('explain 1 of 1 changed files, compared with feature');
   await command(session, { kind: 'remove' });
   expect(await overviewOf(session)).toEqual({});
 });

@@ -119,10 +119,10 @@ const folds = Atom.family((key: string) =>
   }),
 );
 
-export const mergeNotes = Atom.family((worktreeId: string) =>
+export const mergeNotes = Atom.family((key: string) =>
   Atom.kvs({
     runtime: storageRuntime,
-    key: `porcelain.merge-notes.${worktreeId}`,
+    key: `porcelain.merge-notes.${key}`,
     schema: notesSchema,
     defaultValue: () => ({}),
   }),

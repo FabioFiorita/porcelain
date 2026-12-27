@@ -9,7 +9,11 @@ import { TruncatedText } from '@/shared/views/truncated-text';
 import type { ConnectionContext } from '@/shared/workspace/connection';
 import { useOrganizeDiff } from '../commands/organize-diff';
 import { entryKey, type OpenDocument, ORGANIZED } from '../rules/documents';
-import { filesToLookAt, organizedGroups } from '../rules/organized-diff';
+import {
+  filesToLookAt,
+  ORGANIZER_MISSING,
+  organizedGroups,
+} from '../rules/organized-diff';
 import { SidebarDocumentRow } from './sidebar-section';
 
 export function OrganizeDiffRow({
@@ -57,11 +61,7 @@ export function OrganizeDiffRow({
       disabled={!ready || working}
       focusableWhenDisabled
       aria-busy={working}
-      title={
-        missing
-          ? 'Install the Claude or Codex command line tool to organize a diff'
-          : undefined
-      }
+      title={missing ? ORGANIZER_MISSING : undefined}
       onClick={() => {
         open();
         void organize();

@@ -11,6 +11,7 @@ import {
   claimDraftSchema,
   walkthroughOverviewSchema,
 } from '@porcelain/walkthroughs/models';
+import { branchRefSchema } from '../shared/branch-ref.ts';
 import { gitReadFailures } from '../shared/git-read-failures.ts';
 import { porcelainApi } from '../shared/http-api.ts';
 import { PairedRequest } from '../shared/http-caller.ts';
@@ -20,6 +21,7 @@ import { worktreeParamsSchema } from '../shared/worktree-params.ts';
 
 export const MAX_PAGE_LENGTH = 8 * 1024 * 1024;
 
+export const UNEXPLAINED_CLAIM = 'unexplained';
 const CLAIM_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 export const claimDraftsSchema = Schema.Array(claimDraftSchema).check(
   Schema.isMinLength(1),
@@ -28,6 +30,8 @@ export const claimDraftsSchema = Schema.Array(claimDraftSchema).check(
     const wrong = claims.find(({ id }) => !CLAIM_ID.test(id));
     if (wrong)
       return `Claim id "${wrong.id}" needs small letters, digits and hyphens, at most 60`;
+    if (claims.some(({ id }) => id === UNEXPLAINED_CLAIM))
+      return `Claim id "${UNEXPLAINED_CLAIM}" stands for the files no claim explains`;
     const empty = claims.find(({ parts }) => parts.length === 0);
     if (empty) return `Claim "${empty.id}" needs at least one part`;
     return (
@@ -53,13 +57,19 @@ const addOverviewRequestSchema = Schema.Struct({
     ),
   ),
   claims: Schema.optional(claimDraftsSchema),
+  base: Schema.optional(branchRefSchema),
 });
 const addOverviewResponseSchema = Schema.Struct({
   claims: Schema.Int,
   files: Schema.Int,
+  baseRef: Schema.optional(Schema.String),
   unexplained: Schema.Array(Schema.String),
   warnings: Schema.Array(Schema.String),
 });
+const removeOverviewQuerySchema = Schema.Struct({
+  part: Schema.optional(Schema.Literals(['page', 'claims'])),
+});
+export type RemoveOverviewQuery = typeof removeOverviewQuerySchema.Type;
 export type WalkthroughPageParams = typeof pageParamsSchema.Type;
 export type WalkthroughPage = typeof walkthroughPageSchema.Type;
 export type WorktreePathQuery = typeof worktreePathQuerySchema.Type;
@@ -98,6 +108,7 @@ export class WalkthroughOverviewApi extends porcelainApi.add(
         {
           disableCodecs: true,
           params: worktreeParamsSchema,
+          query: removeOverviewQuerySchema.fields,
           success: walkthroughOverviewSchema,
           error: readFailures,
         },

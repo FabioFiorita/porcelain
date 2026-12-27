@@ -5,6 +5,7 @@ The branch diff in the order worth reading: the files that carry the change firs
 ## How to get to it (user POV)
 
 - Side panel → "Changes" → "Branch" → "Organize the diff", or Overview → "Organized diff". Its address is `entry=organized`.
+- It is disabled without the Claude or Codex command line tool. When organizing again fails, the earlier result stays with the reason above it.
 - "Organize" asks the project's writer for the order; Git decides which files only moved or only changed imports. Every file appears once, and reviewed marks are shared with "All branch changes".
 
 ## Driving it with browser

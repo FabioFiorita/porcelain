@@ -17,6 +17,7 @@ export type ReadBranchPatchesInput = {
 
 export type ReadBranchPatchesResult = {
   headOid: string;
+  baseRef: string;
   mergeBaseOid: string;
   files: (EditedFile & { oldPath: string | undefined })[];
 };

@@ -77,7 +77,13 @@ export function MergeReviewStep({
     />
   );
   const actions = (
-    <StepActions {...props} range={range} claims={claims} shown={shown} />
+    <StepActions
+      {...props}
+      branch={branch}
+      range={range}
+      claims={claims}
+      shown={shown}
+    />
   );
   const views = (
     <Tabs
@@ -135,6 +141,7 @@ export function MergeReviewStep({
         >
           <MergeEvidence
             shown={shown}
+            files={branch.files}
             check={check}
             rows={rows}
             onOpen={props.onOpen}
@@ -157,10 +164,11 @@ function StepActions({
   scope,
   context,
   onOpen,
+  branch,
   range,
   claims,
   shown: { claim, items, left },
-}: Omit<StepProps, 'branch'>) {
+}: StepProps) {
   const review = useReviewFiles(scope, context, range);
   const pass = useAtomSet(mergeStepPassed(scope.worktreeId));
   const writeBlock = useWorkspaceWriteBlock(context);
@@ -187,7 +195,11 @@ function StepActions({
   };
   return (
     <>
-      <StepNote worktreeId={scope.worktreeId} step={claim.id} />
+      <StepNote
+        worktreeId={scope.worktreeId}
+        branch={branch.head.branch}
+        step={claim.id}
+      />
       <Button
         size="sm"
         variant={plan.unmarking ? 'outline' : 'default'}
@@ -208,8 +220,16 @@ function StepActions({
   );
 }
 
-function StepNote({ worktreeId, step }: { worktreeId: string; step: string }) {
-  const { notes, write } = useMergeNotes(worktreeId);
+function StepNote({
+  worktreeId,
+  branch,
+  step,
+}: {
+  worktreeId: string;
+  branch: string | undefined;
+  step: string;
+}) {
+  const { notes, write } = useMergeNotes(worktreeId, branch);
   const note = notes[step] ?? '';
   return (
     <Popover>

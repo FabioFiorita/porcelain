@@ -8,7 +8,7 @@ The Walkthrough opens on one page about the branch: its pull request, a page the
 - Buttons under the title (navigation "Ways to review"): "Merge review N left" when the agent wrote claims, otherwise "Organized diff"; "All branch changes N files"; "Merge and checks", which scrolls to the merge.
 - Region "Your agent's page" holds it. Its links open the claim, diff, file or merge they name. Below it: when it was added, "Copy prompt" and "Remove". ", before the latest commits" follows the time once the branch has moved on.
 - "Copy prompt" copies the request to paste to the building agent. It also sits beside "Write walkthrough", and in the empty merge review.
-- The agent adds the page with `porcelain walkthrough add page.html --claims claims.json` in the worktree; `porcelain walkthrough guide` explains both files, and `porcelain walkthrough remove` takes them back.
+- The agent adds the page with `porcelain walkthrough add page.html --claims claims.json` in the worktree; `porcelain walkthrough guide` explains both files, and `porcelain walkthrough remove` takes them back. `--base origin/<branch>` compares a stacked branch with its own base.
 
 ## Driving it with browser
 
@@ -20,7 +20,7 @@ By hand: write a page with an image next to it and a link `porcelain:file/README
 
 ### Observable proof
 
-The page has no scroll of its own, follows the light and dark theme, and its scripts do not run. Remove takes the page and the claims away in every open window.
+The page has no scroll of its own, follows the light and dark theme, and its scripts do not run. Remove takes the page away in every open window and leaves the claims.
 
 ## Gotchas
 

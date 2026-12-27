@@ -1,3 +1,5 @@
+import { chmod } from 'node:fs/promises';
+import { join } from 'node:path';
 import * as Schema from 'effect/Schema';
 import { organizeBranchDiffResponseSchema } from '@porcelain/contracts/changes';
 import { expect } from 'vite-plus/test';
@@ -13,7 +15,7 @@ const organize = (session: Session, model: string) =>
     body: { model },
   });
 
-test('a branch that only moves files is organized without asking an agent, and any other needs an installed one', async ({
+test('a branch that only moves files is organized without asking an agent, and any other, also a file made executable, needs an installed one', async ({
   session,
 }) => {
   const commit = async (message: string) => {
@@ -35,8 +37,8 @@ test('a branch that only moves files is organized without asking an agent, and a
     ).groups.map(({ look, paths }) => ({ look, paths })),
   ).toEqual([{ look: false, paths: ['room.ts'] }]);
 
-  await session.writeFile('answer.ts', 'export const answer = 42;\n');
-  await commit('Answer');
+  await chmod(join(session.repository, 'room.ts'), 0o755);
+  await commit('Make it executable');
 
   const missing = await organize(session, 'claude:haiku');
   const unsupported = await organize(session, 'haiku');

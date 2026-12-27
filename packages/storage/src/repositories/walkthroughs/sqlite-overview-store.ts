@@ -59,11 +59,14 @@ export const sqliteOverviewStoreLayer = Layer.effect(
           return rows.map(({ worktreeId }) => worktreeId);
         },
       ),
-      remove: Effect.fn('OverviewStore.remove')(function* (at) {
-        yield* sql`DELETE FROM walkthrough_overviews WHERE worktree_id = ${at.worktreeId} AND branch = ${at.branch ?? ''}`.pipe(
-          Effect.orDie,
-        );
-      }),
+      remove: Effect.fn('OverviewStore.remove')(function* (at, part) {
+        const { worktreeId, branch = '' } = at;
+        if (part === 'page')
+          yield* sql`UPDATE walkthrough_overviews SET page = NULL, html = NULL WHERE worktree_id = ${worktreeId} AND branch = ${branch}`;
+        if (part === 'claims')
+          yield* sql`UPDATE walkthrough_overviews SET claims = NULL WHERE worktree_id = ${worktreeId} AND branch = ${branch}`;
+        yield* sql`DELETE FROM walkthrough_overviews WHERE worktree_id = ${worktreeId} AND branch = ${branch} AND (${part === undefined ? 1 : 0} = 1 OR (page IS NULL AND claims IS NULL))`;
+      }, Effect.orDie),
     });
   }),
 );

@@ -23,8 +23,8 @@ const handlers = HttpApiBuilder.group(
     return handlers
       .handle('readWalkthroughOverview', ({ params }) => read.execute(params))
       .handle('readWalkthroughPage', ({ params }) => readPage.execute(params))
-      .handle('removeWalkthroughOverview', ({ params }) =>
-        remove.execute(params),
+      .handle('removeWalkthroughOverview', ({ params, query }) =>
+        remove.execute({ ...params, ...query }),
       )
       .handle('checkWalkthroughClaims', ({ params }) => check.execute(params));
   }),

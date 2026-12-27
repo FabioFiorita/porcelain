@@ -9,23 +9,42 @@ import type {
 } from '../models/overview.ts';
 import { excerptPatch } from './excerpt-patch.ts';
 
-const escaped = (text: string) => text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+const WILDCARDS = /(\*\*\/|\*\*|\*)/;
+
+function patternMatcher(pattern: string) {
+  const tokens = pattern
+    .split(WILDCARDS)
+    .flatMap((piece) => (WILDCARDS.test(piece) ? [piece] : piece.split('')));
+  const enter = (places: Set<number>, place: number) => {
+    let at = place;
+    while (WILDCARDS.test(tokens[at] ?? '')) places.add(at++);
+    places.add(at);
+  };
+  return (path: string) => {
+    let places = new Set<number>();
+    enter(places, 0);
+    for (const letter of path.split('')) {
+      const next = new Set<number>();
+      for (const place of places) {
+        const token = tokens[place];
+        if (token === '**/') {
+          next.add(place);
+          if (letter === '/') enter(next, place + 1);
+        } else if (token === '**' || (token === '*' && letter !== '/'))
+          enter(next, place);
+        else if (token === letter) enter(next, place + 1);
+      }
+      places = next;
+    }
+    return places.has(tokens.length);
+  };
+}
 
 function pathMatcher(pattern: string) {
   const own = pattern.replace(/^\.\//, '');
-  if (!own.includes('*'))
-    return (path: string) =>
-      path === own || path.startsWith(own.endsWith('/') ? own : `${own}/`);
-  const source = own
-    .split(/(\*\*\/|\*\*|\*)/)
-    .map((piece) => {
-      if (piece === '**/') return '(?:.*/)?';
-      if (piece === '**') return '.*';
-      return piece === '*' ? '[^/]*' : escaped(piece);
-    })
-    .join('');
-  const whole = new RegExp(`^${source}$`);
-  return (path: string) => whole.test(path);
+  if (own.includes('*')) return patternMatcher(own);
+  return (path: string) =>
+    path === own || path.startsWith(own.endsWith('/') ? own : `${own}/`);
 }
 
 function changedLines(patch: string | undefined) {
@@ -46,16 +65,18 @@ function factsOf(files: readonly ClaimedFile[]): ClaimFacts {
     linesAdded: 0,
     linesRemoved: 0,
   };
+  let uncounted = 0;
   for (const { status, sameContent, patch } of files) {
     if (sameContent && status === 'renamed') facts.moved += 1;
     else if (status === 'added') facts.added += 1;
     else if (status === 'deleted') facts.deleted += 1;
     else facts.edited += 1;
+    if (patch === undefined && !sameContent) uncounted += 1;
     const { added, removed } = changedLines(patch);
     facts.linesAdded += added;
     facts.linesRemoved += removed;
   }
-  return facts;
+  return uncounted === 0 ? facts : { ...facts, uncounted };
 }
 
 const LONGEST_PLACE = 60;

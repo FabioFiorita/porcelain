@@ -41,11 +41,13 @@ export type {
 } from '@porcelain/walkthroughs/models';
 export {
   claimDraftsSchema,
+  UNEXPLAINED_CLAIM,
   MAX_PAGE_LENGTH,
   OwnerOverviewApi,
   WalkthroughOverviewApi,
   walkthroughPageSchema,
   type AddOverviewRequest,
+  type RemoveOverviewQuery,
   type AddOverviewResponse,
   type WalkthroughPage,
   type WalkthroughPageParams,

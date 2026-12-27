@@ -66,6 +66,7 @@ const claimFactsSchema = Schema.Struct({
   edited: Schema.Int,
   linesAdded: Schema.Int,
   linesRemoved: Schema.Int,
+  uncounted: Schema.optional(Schema.Int),
 });
 
 const reviewClaimSchema = Schema.Struct({
@@ -131,6 +132,7 @@ export const walkthroughOverviewSchema = Schema.Struct({
   claims: Schema.optional(overviewClaimsSchema),
 });
 
+export type OverviewPart = 'page' | 'claims';
 export type ClaimDraft = typeof claimDraftSchema.Type;
 export type ClaimPlaceDraft = typeof placeDraftSchema.Type;
 export type ClaimPlace = typeof claimPlaceSchema.Type;

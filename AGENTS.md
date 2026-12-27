@@ -7,7 +7,7 @@ Type checks, lint, the architecture check, `pnpm agent-text:check` and the tests
 ## Product
 
 - Porcelain never runs the agent that builds. Its own read-only agent, through the developer's `claude` or `codex` CLI, writes the Walkthrough and answers questions about it. That agent never edits code and never produces evidence: a step without evidence shows none.
-- The agent that builds can add its own page and claims to the Walkthrough with `porcelain walkthrough add`. Git supplies the numbers and code beside each claim, and Porcelain's read-only agent checks it, so a claim is never shown as proof of itself.
+- The agent that builds can add its own page and claims to the Walkthrough with `porcelain walkthrough add`. Git supplies the numbers and code beside each claim, and Porcelain's read-only agent checks it, so a claim is never shown as proof of itself. The page is the building agent's own account: nothing checks it, and it says who wrote it.
 - The iPhone is a companion away from the desk: check, read, comment and small controls. The iPad is a reading tool, never a larger phone: used in landscape with a keyboard, it keeps its lists beside the content. Both can create, rename, trash, pin and hide files and folders; adding projects and editing file contents stay in the browser and desktop app.
 - On mobile the platform draws the bars, and Porcelain's own style, taken from the web, draws the rest.
 - Each job has one library. Ask the owner before adding another.

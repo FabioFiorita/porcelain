@@ -52,9 +52,10 @@ export class AddWalkthroughOverviewUseCase extends Context.Service<
           path,
           html,
           claims,
+          base,
         }) {
           const worktreeId = yield* worktreeAtPath(path);
-          const at = { worktreeId, base: undefined };
+          const at = { worktreeId, base };
           const read = yield* access.read(worktreeId, (worktree) =>
             Effect.gen(function* () {
               const { branch } = yield* heads.read(at);
@@ -62,10 +63,15 @@ export class AddWalkthroughOverviewUseCase extends Context.Service<
               const own = { worktreeId: id, projectId, worktreePath, branch };
               if (claims === undefined) {
                 const { head } = yield* changes.execute(at);
-                return { ...own, headOid: head.oid, review: undefined };
+                return {
+                  ...own,
+                  headOid: head.oid,
+                  baseRef: undefined,
+                  review: undefined,
+                };
               }
               const change = yield* patches.execute(at);
-              const { headOid, mergeBaseOid } = change;
+              const { headOid, baseRef, mergeBaseOid } = change;
               const files = change.files.map(({ content, ...file }) => ({
                 ...file,
                 patch: content?.kind === 'text' ? content.patch : undefined,
@@ -80,6 +86,7 @@ export class AddWalkthroughOverviewUseCase extends Context.Service<
               return {
                 ...own,
                 headOid,
+                baseRef,
                 review: { mergeBaseOid, claims, files, sources },
               };
             }),
@@ -91,7 +98,11 @@ export class AddWalkthroughOverviewUseCase extends Context.Service<
           const saved = yield* store.read(read);
           if (claims !== undefined && saved.claims)
             yield* checks.execute({ ...read, claimsId: saved.claims.id });
-          return { ...added, files: read.review?.files.length ?? 0 };
+          return {
+            ...added,
+            files: read.review?.files.length ?? 0,
+            baseRef: read.baseRef,
+          };
         }),
       };
     }),

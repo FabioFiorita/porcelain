@@ -9,6 +9,8 @@ Commit first: Porcelain compares the commits of this branch with its base. Then 
 
 porcelain walkthrough add page.html --claims claims.json
 
+When the pull request merges into another branch than the main one, name it, so the claims cover the same files: --base origin/that-branch
+
 Either file can be sent alone, and sending one again replaces it. Keep both outside the repository. "porcelain walkthrough remove" takes everything back. Porcelain reports the files no claim explains and the lines it could not find, so fix those and send it again. A fresh agent that did not see your work then checks each claim against the code.
 
 ## Write for a tired reader
