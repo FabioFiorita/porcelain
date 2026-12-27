@@ -14,7 +14,8 @@ export function fileMatchClearance(
 ) {
   const code = token.closest('[data-code]');
   const gutter = code?.querySelector('[data-gutter]');
-  if (!code || !gutter) throw new Error('The file viewport is missing.');
+  if (!code || !gutter)
+    return { left: Number.NaN, right: Number.NaN, scrollLeft: Number.NaN };
   const hit = token.getBoundingClientRect();
   return {
     left: hit.left - gutter.getBoundingClientRect().right,
