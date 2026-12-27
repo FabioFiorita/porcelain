@@ -1,5 +1,9 @@
 import { Schema } from 'effect';
-import { BRANCH_BASES, COMMIT_FILES } from '../shared/limits.ts';
+import {
+  BRANCH_BASES,
+  COMMIT_FILES,
+  COMMIT_MODEL_LENGTH,
+} from '../shared/limits.ts';
 import { nullableAsUndefined } from '../shared/schema.ts';
 import { branchRefSchema } from '../shared/branch-ref.ts';
 import { fingerprintSchema } from '../shared/fingerprint.ts';
@@ -44,6 +48,26 @@ export const readBranchChangesResponseSchema = Schema.Struct({
   files: Schema.Array(branchFileSchema).check(Schema.isMaxLength(COMMIT_FILES)),
 });
 
+export const organizeBranchDiffRequestSchema = Schema.Struct({
+  base: Schema.optional(branchRefSchema),
+  model: Schema.String.check(Schema.isMinLength(1)).check(
+    Schema.isMaxLength(COMMIT_MODEL_LENGTH),
+  ),
+});
+export const organizeBranchDiffResponseSchema = Schema.Struct({
+  worktreeId: worktreeIdSchema,
+  headOid: oidSchema,
+  mergeBaseOid: nullableAsUndefined(oidSchema),
+  groups: Schema.Array(
+    Schema.Struct({
+      title: Schema.String,
+      why: Schema.String,
+      look: Schema.Boolean,
+      paths: Schema.Array(Schema.String),
+    }),
+  ).check(Schema.isMaxLength(COMMIT_FILES)),
+});
+
 export const readBranchDiffsRequestSchema = Schema.Struct({
   baseOid: oidSchema,
   headOid: oidSchema,
@@ -68,6 +92,10 @@ export const listBranchBasesResponseSchema = Schema.Struct({
 export type ReadBranchChangesQuery = typeof readBranchChangesQuerySchema.Type;
 export type ReadBranchChangesResponse =
   typeof readBranchChangesResponseSchema.Type;
+export type OrganizeBranchDiffRequest =
+  typeof organizeBranchDiffRequestSchema.Type;
+export type OrganizeBranchDiffResponse =
+  typeof organizeBranchDiffResponseSchema.Type;
 export type ReadBranchDiffsRequest = typeof readBranchDiffsRequestSchema.Type;
 export type ReadBranchDiffsResponse = typeof readBranchDiffsResponseSchema.Type;
 export type ListBranchBasesResponse = typeof listBranchBasesResponseSchema.Type;

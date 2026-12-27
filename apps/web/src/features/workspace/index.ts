@@ -11,7 +11,9 @@ export {
   firstDocumentTitle,
   firstDocumentTitleOwner,
   pullRequestCheckFocus,
+  mergeSectionFocus,
   useWalkthroughReading,
+  useWalkthroughView,
   waitedLong,
 } from './store';
 
@@ -43,8 +45,16 @@ export { FoldButton } from './views/fold-button';
 export { FileReviewed, type StepReviewScope } from './views/reviewed-control';
 export { useToggleStepReviewed } from './commands/reviewed';
 export {
+  useFilesLeft,
   usePrefetchReviewed,
   useReviewedMarks,
   useSettledReviewed,
 } from './queries/reviewed';
-export { usePullRequestBase } from './queries/pull-request';
+export { usePullRequestBase, usePullRequestPage } from './queries/pull-request';
+export { useMergeReview } from './queries/merge-review';
+export { CopyAgentPrompt } from './views/copy-agent-prompt';
+export { pageTarget } from './rules/page-link';
+export {
+  PullRequestHeader,
+  PullRequestSections,
+} from './views/pull-request-document';

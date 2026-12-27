@@ -1,6 +1,10 @@
 import { RepositoryUnavailableError } from '@porcelain/kernel/errors';
 import { Clock, Effect, FileSystem, Layer, RcMap } from 'effect';
-import { readMergeBase, readWorkingTree } from '@porcelain/git/inspection';
+import {
+  readFilesAtCommit,
+  readMergeBase,
+  readWorkingTree,
+} from '@porcelain/git/inspection';
 import { captureGitPlatform } from '@porcelain/git/discovery';
 import type { Limits } from '../../config/limits.ts';
 import { readGitEffect } from '../../runtime/git-io.ts';
@@ -55,6 +59,20 @@ export const gitWalkthroughHeadReaderLayer = (limits: Limits['git']) =>
             ? undefined
             : { baseOid, contentTreeOid: snapshot.treeOid };
         }),
+        files: Effect.fn('WalkthroughHeadReader.files')((input) =>
+          readGitEffect(
+            input.worktreeId,
+            readFilesAtCommit(
+              input.worktreePath,
+              input.commitOid,
+              input.paths,
+              limits,
+            ).pipe(
+              provideGit,
+              Effect.mapError(() => new RepositoryUnavailableError()),
+            ),
+          ),
+        ),
         read: Effect.fn('WalkthroughHeadReader.read')(function* (input) {
           return { branch: yield* status.readBranchName(input) };
         }),

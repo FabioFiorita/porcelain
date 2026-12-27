@@ -18,6 +18,7 @@ export {
 } from './changes.ts';
 export {
   branchErrorMessage,
+  organizeErrorMessage,
   branchRange,
   type BranchFile,
   type BranchRange,
@@ -33,6 +34,7 @@ export { consecutiveBatches } from './diff-batches.ts';
 export * from './reviewed.ts';
 export * from './review.ts';
 export * from './supporting-files.ts';
+export { matchesFilter } from './path-filter.ts';
 export * from './counted.ts';
 export * from './file-names.ts';
 export { newFileContent } from './new-file.ts';

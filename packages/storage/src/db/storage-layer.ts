@@ -1,5 +1,6 @@
 import { sqliteGitHubAccountStoreLayer } from '../repositories/reviews/sqlite-github-account-store.ts';
 import { sqliteWalkthroughStoreLayer } from '../repositories/walkthroughs/sqlite-walkthrough-store.ts';
+import { sqliteOverviewStoreLayer } from '../repositories/walkthroughs/sqlite-overview-store.ts';
 import { Layer } from 'effect';
 import { databaseLayer } from './connection.ts';
 import { sqliteDeviceStoreLayer } from '../repositories/access/sqlite-device-store.ts';
@@ -20,7 +21,7 @@ export function storageLayer(
 ) {
   return Layer.mergeAll(
     sqliteWalkthroughStoreLayer,
-
+    sqliteOverviewStoreLayer,
     sqliteGitHubAccountStoreLayer,
     sqliteDeviceStoreLayer,
     sqliteEnvironmentIdentityReaderLayer,

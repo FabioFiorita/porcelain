@@ -250,7 +250,7 @@ test('serves stored evidence bytes for a finished walkthrough and refuses assets
       !route.includes('/conversations') &&
       !route.includes('/steps/') &&
       !route.endsWith('/opened') &&
-      !route.includes('/walkthrough-settings'),
+      !/\/walkthrough-(settings|overview)/.test(route),
   );
   const requested = await server.requestedRoutes();
   expect(() => handlerCoverage([{ registered, requested }])).not.toThrow();
@@ -518,7 +518,7 @@ test('answers a walkthrough comment, keeps it after a refresh and across runs, a
       .filter(
         (route) =>
           route.includes('/walkthrough') &&
-          !route.includes('/walkthrough-settings'),
+          !/\/walkthrough-(settings|overview)/.test(route),
       )
       .toSorted(),
   ).toEqual(WALKTHROUGH_ROUTES);

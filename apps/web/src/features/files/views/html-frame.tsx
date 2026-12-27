@@ -1,4 +1,5 @@
 import {
+  previewHeight,
   previewLinkHref,
   previewScrollTop,
 } from '@porcelain/client/files/rules';
@@ -15,6 +16,7 @@ export function HtmlFrame({
   onReady,
   onLink,
   onScroll,
+  onHeight,
   scripts,
   mediaSources,
 }: {
@@ -25,6 +27,7 @@ export function HtmlFrame({
   onReady: () => void;
   onLink: (href: string) => void;
   onScroll: (scrollTop: number) => void;
+  onHeight?: ((height: number) => void) | undefined;
   mediaSources: readonly string[];
   scripts: Parameters<typeof htmlFrameDocument>[1];
 }) {
@@ -43,6 +46,8 @@ export function HtmlFrame({
           if (href !== undefined) onLink(href);
           const scrollTop = previewScrollTop(event.data);
           if (scrollTop !== undefined && !covered) onScroll(scrollTop);
+          const height = previewHeight(event.data);
+          if (height !== undefined) onHeight?.(height);
         };
         window.addEventListener('message', listen);
         return () => window.removeEventListener('message', listen);

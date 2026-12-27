@@ -11,6 +11,12 @@ export interface WalkthroughHeadReader {
     GitIoFailure,
     WorktreeRead
   >;
+  readonly files: (input: {
+    worktreeId: string;
+    worktreePath: string;
+    commitOid: string;
+    paths: readonly string[];
+  }) => Effect.Effect<ReadonlyMap<string, string>, GitIoFailure, WorktreeRead>;
   readonly read: (input: {
     worktreeId: string;
   }) => Effect.Effect<

@@ -30,7 +30,11 @@ test('returning to a pull request keeps the conversation in view', async ({
   await checkout.click();
   const openPull = page.getByRole('button', { name: /^Open PR #423/ });
   await openPull.click();
-  const source = page.getByRole('button', {
+  const pull = page.getByRole('article', {
+    name: 'Pull request #423',
+    exact: true,
+  });
+  const source = pull.getByRole('button', {
     name: 'Open archive.txt:1',
     exact: true,
   });
@@ -58,9 +62,7 @@ test('returning to a pull request keeps the conversation in view', async ({
   await pullTab.click();
   await expectReturnTo(beforeTabReturn);
 
-  await page
-    .getByRole('article', { name: 'Pull request #423', exact: true })
-    .evaluate((article) => article.parentElement?.scrollBy(0, 120));
+  await pull.evaluate((article) => article.parentElement?.scrollBy(0, 120));
   await expect
     .poll(async () => beforeTabReturn - (await readingPosition()).offset)
     .toBeGreaterThan(100);
@@ -85,7 +87,11 @@ test('posts to a renamed repository using the identity supplied by the PR read',
   await app.reload();
   await page.getByRole('button', { name: /^Open PR #423/ }).click();
   const draft = 'Check the release notes.';
-  const composer = page.getByRole('form', {
+  const pull = page.getByRole('article', {
+    name: 'Pull request #423',
+    exact: true,
+  });
+  const composer = pull.getByRole('form', {
     name: 'Comment on GitHub',
     exact: true,
   });
@@ -97,7 +103,7 @@ test('posts to a renamed repository using the identity supplied by the PR read',
   );
   await expect(input).toHaveValue(draft);
   await expect(
-    page
+    pull
       .getByRole('list', { name: 'Timeline', exact: true })
       .getByText(draft, { exact: true }),
   ).toBeVisible();

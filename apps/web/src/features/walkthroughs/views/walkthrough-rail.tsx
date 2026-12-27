@@ -13,7 +13,7 @@ import {
   useConversations,
   type ConversationScope,
 } from '../queries/conversations';
-import { RichText } from './rich-text';
+import { RichText } from '@/shared/views/rich-text';
 
 const CALL_TEXT = {
   open: 'Your call',

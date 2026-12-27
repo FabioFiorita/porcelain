@@ -26,7 +26,7 @@ import {
   type ConversationScope,
 } from '../queries/conversations';
 import { TruncatedText } from '@/shared/views/truncated-text';
-import { RichText } from './rich-text';
+import { RichText } from '@/shared/views/rich-text';
 import { commentsAt, quotedAnswer } from '@porcelain/client/comments/rules';
 import {
   DraftCard,

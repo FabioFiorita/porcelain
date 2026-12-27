@@ -1,5 +1,6 @@
 import type { EditFileRequest } from '@porcelain/contracts/files';
 import type { liveSubscriptionSchema } from '@porcelain/contracts/access';
+import type { AddOverviewRequest } from '@porcelain/contracts/walkthroughs';
 
 export type HttpRequest = {
   method: 'GET' | 'HEAD' | 'OPTIONS' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -128,7 +129,8 @@ export type Hit = {
 
 export type AgentAction =
   | { kind: 'seed'; variant: StressVariant }
-  | { kind: 'edit-file'; edit: EditFileRequest };
+  | { kind: 'edit-file'; edit: EditFileRequest }
+  | { kind: 'add-overview'; overview: AddOverviewRequest };
 
 export type Phase = 'setup' | 'request' | 'follow-up';
 

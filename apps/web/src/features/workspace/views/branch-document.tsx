@@ -1,3 +1,4 @@
+import { Fold, FoldIcon } from '@/shared/views/fold';
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { cn } from '@/shared/lib/utils';
 import { BranchState } from './branch-state';
@@ -19,7 +20,11 @@ import {
   useBranchDiffs,
   useReviewOverview,
 } from '@/features/changes/index';
-import { type CodeEntry, entryLineCounts } from '../adapters/code-entries';
+import {
+  type CodeEntry,
+  type CodeGroup,
+  entryLineCounts,
+} from '../adapters/code-entries';
 import { ChangeCounts } from './change-counts';
 import { useReviewedMarks } from '../queries/reviewed';
 import type { DocumentInteraction, OpenDocument } from '../rules/documents';
@@ -55,7 +60,7 @@ import { StateNotice } from '@/shared/views/state-notice';
 import { diffFilesShown } from '../store';
 import { type ConnectionContext } from '@/shared/workspace/connection';
 
-type Props = {
+export type BranchDocumentProps = {
   scope: ReviewScope;
   context: ConnectionContext;
   interaction: DocumentInteraction;
@@ -70,6 +75,8 @@ export type DocumentHeading = {
   embedded?: boolean;
   folded?: boolean;
   leading?: ReactNode;
+  about?: ReactNode;
+  below?: ReactNode;
 };
 
 export type ComparedBranch = AsyncResult.AsyncResult.Success<
@@ -79,12 +86,14 @@ export type ComparedBranch = AsyncResult.AsyncResult.Success<
 export function BranchDocument({
   compared,
   ...props
-}: Props & {
+}: BranchDocumentProps & {
   only?: readonly string[] | undefined;
   codeOnly?: boolean | undefined;
   heading?: DocumentHeading | undefined;
   fullHeight?: boolean | undefined;
   compared?: ComparedBranch | undefined;
+  pile?: string | undefined;
+  groups?: ReadonlyMap<string, CodeGroup> | undefined;
 }) {
   if (compared)
     return (
@@ -101,7 +110,7 @@ export function BranchDocument({
 export function BranchFileDocument({
   path,
   ...props
-}: Props & { path: string }) {
+}: BranchDocumentProps & { path: string }) {
   return <BranchCode {...props} path={path} />;
 }
 
@@ -116,7 +125,7 @@ function BranchCode({
   heading,
   fullHeight = false,
   onOpen,
-}: Props & {
+}: BranchDocumentProps & {
   path: string | undefined;
   only?: readonly string[] | undefined;
   codeOnly?: boolean | undefined;
@@ -164,8 +173,12 @@ function BranchMarkedCode({
   codeOnly = false,
   heading,
   fullHeight = false,
+  pile,
+  groups,
   onOpen,
 }: {
+  pile?: string | undefined;
+  groups?: ReadonlyMap<string, CodeGroup> | undefined;
   only?: readonly string[] | undefined;
   codeOnly?: boolean | undefined;
   heading?: DocumentHeading | undefined;
@@ -194,7 +207,7 @@ function BranchMarkedCode({
         .map((file) => file.path);
     return path === null || path === undefined ? undefined : [path];
   };
-  const { ordered: items, sectionOf } = groupChangedFiles(
+  const { ordered, sectionOf } = groupChangedFiles(
     mergeBranchChanges(
       codeOnly
         ? branch.files.filter(
@@ -204,9 +217,17 @@ function BranchMarkedCode({
       marks,
       selected(),
     ),
-    apart,
+    apart && pile === undefined,
     branchChangedFile,
   );
+  const place = new Map(only?.map((name, index) => [name, index]));
+  const items =
+    pile === undefined
+      ? ordered
+      : [...ordered].sort(
+          (left, right) =>
+            (place.get(left.path) ?? 0) - (place.get(right.path) ?? 0),
+        );
   if (path !== null && path !== undefined && items.length === 0)
     return (
       <StateNotice
@@ -223,6 +244,8 @@ function BranchMarkedCode({
       items={items}
       sectionOf={sectionOf}
       codeOnly={codeOnly}
+      pile={pile}
+      groups={groups}
       single={path !== null && path !== undefined}
       heading={heading}
       fullHeight={fullHeight}
@@ -245,6 +268,8 @@ function BranchDiffs({
   items,
   sectionOf,
   codeOnly,
+  pile,
+  groups,
   single,
   heading,
   fullHeight = false,
@@ -261,6 +286,8 @@ function BranchDiffs({
   items: readonly BranchChangeItem[];
   sectionOf: (path: string) => SupportingSectionName | undefined;
   codeOnly: boolean;
+  pile: string | undefined;
+  groups: ReadonlyMap<string, CodeGroup> | undefined;
   single: boolean;
   branch: {
     base: string;
@@ -283,6 +310,7 @@ function BranchDiffs({
         scope.worktreeId,
         comparisonKey,
         ...(codeOnly ? ['code'] : []),
+        ...(pile === undefined ? [] : [pile]),
       ]),
     ),
   );
@@ -349,6 +377,7 @@ function BranchDiffs({
         ...entry,
         id: `branch:${item.path}`,
         section: sectionOf(item.path),
+        group: groups?.get(item.path),
 
         review: {
           path: item.path,
@@ -383,18 +412,7 @@ function BranchDiffs({
   )
     return (
       <>
-        {heading && (
-          <DocumentToolbar
-            inline
-            title={heading.title}
-            titleLabel={heading.titleLabel}
-            embedded={heading.embedded}
-            leading={heading.leading}
-            subtitle={counted(items.length, 'file')}
-          >
-            {heading.after}
-          </DocumentToolbar>
-        )}
+        {heading && <HeadingToolbar heading={heading} count={items.length} />}
         <PendingFiles paths={reached.map((file) => file.path)} />
       </>
     );
@@ -458,17 +476,11 @@ function BranchDiffs({
             );
           if (heading)
             return (
-              <DocumentToolbar
-                inline
-                title={heading.title}
-                titleLabel={heading.titleLabel}
-                embedded={heading.embedded}
-                leading={heading.leading}
-                subtitle={counted(items.length, 'file')}
-              >
-                {collapseControl}
-                {heading.after}
-              </DocumentToolbar>
+              <HeadingToolbar
+                heading={heading}
+                count={items.length}
+                collapse={collapseControl}
+              />
             );
           return (
             <DocumentToolbar
@@ -492,8 +504,10 @@ function BranchDiffs({
             context={context}
             single={single}
             singleHeader={singleHeader}
+            about={heading?.about}
             uncommitted={uncommitted}
             omitted={omitted}
+            foldMoved={pile !== undefined}
             patchOf={patchOf}
             failed={diffs.failed}
             onRetry={diffs.retry}
@@ -513,13 +527,47 @@ function BranchDiffs({
   );
 }
 
+function HeadingToolbar({
+  heading: { title, titleLabel, embedded, leading, after, below },
+  count,
+  collapse,
+}: {
+  heading: DocumentHeading;
+  count: number;
+  collapse?: ReactNode;
+}) {
+  return (
+    <DocumentToolbar
+      inline
+      title={title}
+      titleLabel={titleLabel}
+      embedded={embedded}
+      leading={leading}
+      subtitle={counted(count, 'file')}
+      below={
+        below && (
+          <>
+            {below}
+            <span className="flex items-center gap-2">{collapse}</span>
+          </>
+        )
+      }
+    >
+      {!below && collapse}
+      {after}
+    </DocumentToolbar>
+  );
+}
+
 function BranchHeader({
   scope,
   context,
   single,
   singleHeader,
+  about,
   uncommitted,
-  omitted,
+  omitted: withoutCode,
+  foldMoved,
   patchOf,
   failed,
   onRetry,
@@ -529,19 +577,29 @@ function BranchHeader({
   context: ConnectionContext;
   single: boolean;
   singleHeader: boolean;
+  about: ReactNode;
   uncommitted: number;
   omitted: readonly BranchChangeItem[];
+  foldMoved: boolean;
   patchOf: (file: BranchFile) => DiffContent | undefined;
   failed: boolean;
   onRetry: () => void;
   control: (item: BranchChangeItem) => ReactNode;
 }) {
   const note = uncommitted > 0 && !singleHeader;
-  if (!note && !failed && omitted.length === 0) return null;
+  const onlyMoved = (item: BranchChangeItem) =>
+    foldMoved &&
+    item.status === 'renamed' &&
+    item.oldMode === item.newMode &&
+    patchOf(item)?.kind === 'metadata-only';
+  const moved = withoutCode.filter(onlyMoved);
+  const omitted = withoutCode.filter((item) => !onlyMoved(item));
+  if (!about && !note && !failed && withoutCode.length === 0) return null;
   return (
     <section
       className={cn('mt-3 flex flex-col gap-3', single ? 'mx-4 mb-3' : 'pb-3')}
     >
+      {about}
       {note && (
         <p className="text-2xs text-muted-foreground">
           Uncommitted changes are not part of the branch review. Review them
@@ -556,6 +614,7 @@ function BranchHeader({
           </Button>
         </p>
       )}
+      {moved.length > 0 && <MovedFiles items={moved} control={control} />}
       {omitted.length > 0 && (
         <ul className="space-y-1.5" aria-label="Changes without code preview">
           {omitted.map((item) => (
@@ -589,6 +648,54 @@ function BranchHeader({
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function MovedFiles({
+  items,
+  control,
+}: {
+  items: readonly BranchChangeItem[];
+  control: (item: BranchChangeItem) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section
+      aria-label="Files that only moved"
+      className="overflow-hidden rounded-lg border"
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-10 w-full items-center gap-2.5 bg-muted/50 px-3 text-left text-ui transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        <FoldIcon open={open} className="size-3.5 text-muted-foreground" />
+        {counted(items.length, 'file')} only moved, with no line changed
+      </button>
+      <Fold open={open}>
+        <ul className="border-t py-1">
+          {items.map((item) => (
+            <li
+              key={item.path}
+              className="flex min-h-8 min-w-0 items-center gap-2.5 px-3 text-caption"
+            >
+              {control(item)}
+              <TruncatedText
+                className="min-w-0 flex-1 font-mono"
+                cut="start"
+                text={item.path}
+              />
+              <TruncatedText
+                className="hidden min-w-0 flex-1 text-muted-foreground @2xl/pane:block"
+                cut="start"
+                text={`from ${item.oldPath}`}
+              />
+            </li>
+          ))}
+        </ul>
+      </Fold>
     </section>
   );
 }

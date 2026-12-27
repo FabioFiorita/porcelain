@@ -41,7 +41,9 @@ const testOnly = (path: string) => /\/spec\/|\.spec\.tsx?$/.test(path);
 const desktopHarness = (path: string) =>
   path.startsWith(kernelTestKit) ||
   webBuild.test(path) ||
-  /^apps\/server\/spec\/kit\/(?:owner|development-pairing)\.ts$/.test(path) ||
+  /^apps\/server\/spec\/kit\/(?:owner|development-pairing|own-tailscale-device)\.ts$/.test(
+    path,
+  ) ||
   /^apps\/desktop\/(?:playwright\.config\.ts$|spec\/)/.test(path);
 
 export const runtimeHarnessInput = (path: string) =>

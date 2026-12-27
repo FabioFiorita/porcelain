@@ -12,6 +12,8 @@ type CodeReview = {
   fingerprint?: string | null;
 };
 
+export type CodeGroup = { label?: string; folded: boolean };
+
 export type CodeEntry =
   | {
       id: string;
@@ -21,6 +23,7 @@ export type CodeEntry =
       version: number;
       note?: string;
       section?: SupportingSectionName | undefined;
+      group?: CodeGroup | undefined;
       current?: boolean;
       discardScope?: 'staged' | 'unstaged';
       review?: CodeReview;
@@ -33,6 +36,7 @@ export type CodeEntry =
       version: number;
       note?: string;
       section?: SupportingSectionName | undefined;
+      group?: CodeGroup | undefined;
       current?: boolean;
       discardScope?: 'staged' | 'unstaged';
       review?: CodeReview;

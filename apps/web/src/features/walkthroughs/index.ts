@@ -4,4 +4,5 @@ export {
   useWorktreeFirstDocument,
 } from './queries/walkthrough';
 export { FinishedWalkthroughNotices } from './views/finished-notices';
-export { ReviewDocument } from './views/walkthrough-document';
+export { useSettledOverview } from './queries/overview';
+export { ReviewDocument } from './views/review-document';

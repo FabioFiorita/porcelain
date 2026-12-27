@@ -16,6 +16,8 @@ import {
   FilesIcon,
   GitBranchIcon,
   GitPullRequestIcon,
+  GitMergeIcon,
+  ListTreeIcon,
   GitCommitHorizontalIcon,
   FileCodeIcon,
   HistoryIcon,
@@ -148,6 +150,18 @@ function describeTab(key: string) {
         Icon: GitBranchIcon,
         title: 'All branch changes',
         hint: 'Every change on the branch',
+      };
+    case 'organized':
+      return {
+        Icon: ListTreeIcon,
+        title: 'Organized diff',
+        hint: 'The few files to look at first, the rest at the end',
+      };
+    case 'merge-review':
+      return {
+        Icon: GitMergeIcon,
+        title: 'Merge review',
+        hint: 'Every claim of this change, with its code',
       };
     case 'pull-request':
       return {

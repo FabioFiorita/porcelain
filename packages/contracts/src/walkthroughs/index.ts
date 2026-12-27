@@ -39,3 +39,24 @@ export type {
   WalkthroughExcerpt,
   WalkthroughStop,
 } from '@porcelain/walkthroughs/models';
+export {
+  claimDraftsSchema,
+  UNEXPLAINED_CLAIM,
+  MAX_PAGE_LENGTH,
+  OwnerOverviewApi,
+  WalkthroughOverviewApi,
+  walkthroughPageSchema,
+  type AddOverviewRequest,
+  type RemoveOverviewQuery,
+  type AddOverviewResponse,
+  type WalkthroughPage,
+  type WalkthroughPageParams,
+  type WorktreePathQuery,
+} from './overview.ts';
+export {
+  walkthroughOverviewSchema,
+  type ClaimPlace,
+  type ReviewClaim,
+  type OverviewClaims,
+  type WalkthroughOverview,
+} from '@porcelain/walkthroughs/models';

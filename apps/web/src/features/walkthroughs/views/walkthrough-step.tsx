@@ -16,7 +16,7 @@ import {
   type ConversationScope,
 } from '../queries/conversations';
 import type { FileReview } from '../queries/review';
-import { RichText } from './rich-text';
+import { RichText } from '@/shared/views/rich-text';
 import { StepButton } from './step-button';
 import { StepCall, StepWarning } from './walkthrough-decision';
 import { WalkthroughPictures } from './walkthrough-evidence';

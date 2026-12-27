@@ -41,7 +41,7 @@ import type { FileReview } from '../queries/review';
 import { useAsk } from '../commands/conversations';
 import type { ConversationScope } from '../queries/conversations';
 import { ConversationTurn } from './walkthrough-conversation';
-import { RichText } from './rich-text';
+import { RichText } from '@/shared/views/rich-text';
 import { useCitedFiles } from './cited-files';
 
 type Side = LineRange['side'];
