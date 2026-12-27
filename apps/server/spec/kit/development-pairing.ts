@@ -4,6 +4,7 @@ import {
   issuePairingResponseSchema,
   pairingLink,
 } from '@porcelain/contracts/access';
+import { ownTailscaleDevice } from './own-tailscale-device.ts';
 
 const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
@@ -12,8 +13,14 @@ export function developmentPairing(input: {
   serverAddress: string;
   label: string;
   response: 'redirect' | 'link';
+  ownDevice?: (address: string) => Promise<boolean>;
 }) {
-  return (incoming: IncomingMessage, out: ServerResponse, next: () => void) => {
+  const { ownDevice = ownTailscaleDevice } = input;
+  return async (
+    incoming: IncomingMessage,
+    out: ServerResponse,
+    next: () => void,
+  ) => {
     if (incoming.url !== '/__porcelain/dev/pair') return next();
     if (incoming.method !== 'POST') {
       out.statusCode = 405;
@@ -21,13 +28,16 @@ export function developmentPairing(input: {
       out.end();
       return;
     }
-    if (!loopback.has(incoming.socket.remoteAddress ?? '')) {
+    const caller = incoming.socket.remoteAddress ?? '';
+    if (!loopback.has(caller) && !(await ownDevice(caller))) {
       out.statusCode = 403;
-      out.end('Development pairing only answers this machine.\n');
+      out.end(
+        'Development pairing only answers this computer and your own Tailscale devices.\n',
+      );
       return;
     }
     out.setHeader('cache-control', 'no-store');
-    issueLink(input).then(
+    await issueLink(input).then(
       (link) => {
         if (input.response === 'redirect') {
           out.statusCode = 303;
