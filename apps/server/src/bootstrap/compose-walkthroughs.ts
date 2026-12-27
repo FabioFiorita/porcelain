@@ -87,6 +87,8 @@ import {
   ownerOverviewRoutes,
 } from '../http/routes/walkthroughs/overview-api.ts';
 import { walkthroughsRoutes } from '../http/routes/walkthroughs/walkthroughs-api.ts';
+import { agentCommand } from '../config/agent-command.ts';
+import { AgentCommand } from '../ports/agent-command.ts';
 import type { ComposeContext } from './compose-context.ts';
 import type { Shared } from './compose-shared.ts';
 import type { Stores } from './compose-stores.ts';
@@ -100,6 +102,7 @@ export function composeWalkthroughs(
   pulls: Context.Service.Shape<typeof ListProjectPullRequestsUseCase>,
   githubReader: typeof ghPullRequestReaderLayer,
   notifyWalkthroughReady: NotifyWalkthroughReadyUseCasePort,
+  version: string | undefined,
 ) {
   const modelReader = Layer.succeed(WalkthroughModelReader, walkthroughModels);
   const agentSettings = {
@@ -134,6 +137,9 @@ export function composeWalkthroughs(
     Layer.succeed(EventPublisher, context.events),
     Layer.succeed(NotifyWalkthroughReadyUseCasePort, notifyWalkthroughReady),
     Layer.succeed(IdSource, context.ids),
+    Layer.succeed(AgentCommand, {
+      command: agentCommand(context.settings, version),
+    }),
     gitWalkthroughSourceReaderLayer(context.settings.limits.git).pipe(
       Layer.provide(Layer.succeed(BranchRangeReader, shared.branchRangeReader)),
     ),

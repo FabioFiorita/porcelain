@@ -39,7 +39,13 @@ export function MergeReviewDocument({
         ) : (
           <StateNotice
             message="No merge review yet. Ask the agent that built this branch to explain its files."
-            action={<CopyAgentPrompt files={branch.files.length} />}
+            action={
+              <CopyAgentPrompt
+                scope={props.scope}
+                context={props.context}
+                files={branch.files.length}
+              />
+            }
           />
         )
       }

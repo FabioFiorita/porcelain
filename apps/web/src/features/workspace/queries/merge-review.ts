@@ -25,6 +25,20 @@ export function useMergeReview(scope: ReviewScope, context: ConnectionContext) {
   };
 }
 
+export function useAgentCommand(
+  scope: ReviewScope,
+  context: ConnectionContext,
+) {
+  const result = useAtomValue(
+    readWalkthroughOverview(selected(scope, context)),
+  );
+  return {
+    command:
+      Option.getOrUndefined(AsyncResult.value(result))?.command ?? 'porcelain',
+    pending: AsyncResult.isInitial(result),
+  };
+}
+
 export function useCheckClaims(scope: ReviewScope, context: ConnectionContext) {
   const command = checkWalkthroughClaims(selected(scope, context));
   const result = useAtomValue(command);
