@@ -3,6 +3,11 @@ type LineRange = Pick<
   Extract<CommentAnchor, { kind: 'lines' }>,
   'side' | 'start' | 'end'
 >;
+import {
+  isPileId,
+  pileName,
+  type PileId,
+} from '@porcelain/client/changes/rules';
 import { shortOid } from '@porcelain/client/history/rules';
 
 export type DocumentRef =
@@ -22,6 +27,8 @@ export type DocumentRef =
   | { kind: 'branch' }
   | { kind: 'branch-code' }
   | { kind: 'branch-file'; path: string }
+  | { kind: 'piles' }
+  | { kind: 'pile'; pile: PileId; folder?: string }
   | { kind: 'graph' }
   | { kind: 'timeline'; path: string };
 
@@ -31,6 +38,7 @@ export const CODE_CHANGES: DocumentRef = { kind: 'code' };
 export const SUPPORTING_FILES: DocumentRef = { kind: 'supporting' };
 export const BRANCH: DocumentRef = { kind: 'branch' };
 export const BRANCH_CODE: DocumentRef = { kind: 'branch-code' };
+export const PILES: DocumentRef = { kind: 'piles' };
 const GRAPH: DocumentRef = { kind: 'graph' };
 
 export function pullRequestDocument(input: {
@@ -84,6 +92,10 @@ export function entryKey(ref: DocumentRef): string {
       return 'branch-code';
     case 'branch-file':
       return `branch:${ref.path}`;
+    case 'piles':
+      return 'piles';
+    case 'pile':
+      return `pile:${ref.pile}${ref.folder === undefined ? '' : `:${ref.folder}`}`;
     case 'graph':
       return 'graph';
     case 'timeline':
@@ -96,6 +108,8 @@ const BRANCH_KINDS: readonly DocumentRef['kind'][] = [
   'branch',
   'branch-code',
   'branch-file',
+  'piles',
+  'pile',
 ];
 
 export function comparesBranch(entry: string | undefined): boolean {
@@ -111,6 +125,7 @@ export function parseEntry(entry: string | undefined): DocumentRef | null {
   if (entry === 'supporting') return SUPPORTING_FILES;
   if (entry === 'branch') return BRANCH;
   if (entry === 'branch-code') return BRANCH_CODE;
+  if (entry === 'piles') return PILES;
   if (entry === 'graph') return GRAPH;
 
   const separator = entry.indexOf(':');
@@ -126,6 +141,13 @@ export function parseEntry(entry: string | undefined): DocumentRef | null {
       return { kind, path: value };
     case 'branch':
       return { kind: 'branch-file', path: value };
+    case 'pile': {
+      const [pile = '', ...folder] = value.split(':');
+      if (!isPileId(pile)) return null;
+      return folder.length > 0
+        ? { kind, pile, folder: folder.join(':') }
+        : { kind, pile };
+    }
     case 'commit':
       return /^[0-9a-f]{4,64}$/.test(value) ? { kind, oid: value } : null;
     case 'pull-request': {
@@ -176,6 +198,8 @@ export function documentSubject(ref: DocumentRef | null): string {
     case 'branch':
     case 'branch-code':
     case 'branch-file':
+    case 'piles':
+    case 'pile':
       return 'These changes';
   }
 }
@@ -236,6 +260,16 @@ export const surfaceTitles: Record<Surface, string> = {
   history: 'History',
 };
 
+export function shortFolder(folder: string) {
+  return folder.split('/').slice(-3).join('/') || 'Project folder';
+}
+
+export function pileTitle({ pile, folder }: { pile: PileId; folder?: string }) {
+  return folder === undefined
+    ? pileName(pile)
+    : `${pileName(pile)} in ${shortFolder(folder)}`;
+}
+
 function documentTitle(ref: DocumentRef): string {
   switch (ref.kind) {
     case 'review':
@@ -250,6 +284,10 @@ function documentTitle(ref: DocumentRef): string {
       return 'All branch changes';
     case 'branch-code':
       return 'Branch code changes';
+    case 'piles':
+      return 'Branch overview';
+    case 'pile':
+      return pileTitle(ref);
     case 'graph':
       return 'Commit graph';
     case 'commit':

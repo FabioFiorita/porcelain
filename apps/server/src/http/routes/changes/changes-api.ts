@@ -12,6 +12,7 @@ import { ListCommitsUseCase } from '../../../use-cases/changes/list-commits.ts';
 import { ListFileCommitsUseCase } from '../../../use-cases/changes/list-file-commits.ts';
 import { ReadBranchChangesUseCase } from '../../../use-cases/changes/read-branch-changes.ts';
 import { ReadBranchDiffsUseCase } from '../../../use-cases/changes/read-branch-diffs.ts';
+import { ReadBranchEditsUseCase } from '../../../use-cases/changes/read-branch-edits.ts';
 import { ReadChangeCountsUseCase } from '../../../use-cases/changes/read-change-counts.ts';
 import { ReadChangeDiffsUseCase } from '../../../use-cases/changes/read-change-diffs.ts';
 import { ReadChangesUseCase } from '../../../use-cases/changes/read-changes.ts';
@@ -51,6 +52,7 @@ const handlers = HttpApiBuilder.group(
     const listFileCommits = yield* ListFileCommitsUseCase;
     const readBranchChanges = yield* ReadBranchChangesUseCase;
     const readBranchDiffs = yield* ReadBranchDiffsUseCase;
+    const readBranchEdits = yield* ReadBranchEditsUseCase;
     const readChangeCounts = yield* ReadChangeCountsUseCase;
     const readChangeDiffs = yield* ReadChangeDiffsUseCase;
     const readChanges = yield* ReadChangesUseCase;
@@ -72,6 +74,9 @@ const handlers = HttpApiBuilder.group(
       )
       .handle('readBranchDiffs', ({ params, payload }) =>
         readBranchDiffs.execute({ ...params, ...payload }),
+      )
+      .handle('readBranchEdits', ({ params, query }) =>
+        readBranchEdits.execute({ ...params, ...query }),
       )
       .handle('readChangeCounts', ({ query }) =>
         readChangeCounts.execute(query),

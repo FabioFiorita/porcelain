@@ -818,7 +818,8 @@ function PaneView({
               className="flex items-center gap-1 empty:hidden"
             >
               {(activeDocument?.kind === 'branch' ||
-                activeDocument?.kind === 'branch-code') &&
+                activeDocument?.kind === 'branch-code' ||
+                activeDocument?.kind === 'piles') &&
                 !firstDocument.guided &&
                 !changes.baseInPanel && (
                   <BranchBasePicker

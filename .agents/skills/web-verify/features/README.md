@@ -57,6 +57,7 @@ Use the [shared evidence reference](../../verify-core/evidence.md) for screensho
 - [app.tab-title](app.tab-title.md) — File, commit, review and Settings titles.
 - [changes.branch-base](changes.branch-base.md) — Base selection and URL persistence.
 - [changes.branch-marks](changes.branch-marks.md) — Branch-scoped reviewed marks.
+- [changes.branch-piles](changes.branch-piles.md) — A large branch sorted into piles, the folder map and the removed tests.
 - [changes.branch-read-more](changes.branch-read-more.md) — Diff pagination and retained content.
 - [changes.diff-recovery](changes.diff-recovery.md) — Changed-worktree recovery during diff loading.
 - [changes.image-versions](changes.image-versions.md) — A changed image before and after.

@@ -321,14 +321,22 @@ export function MarkAllReviewed({
             <Button
               type="button"
               size={compact ? 'icon-xs' : 'sm'}
-              variant="outline"
+              variant={compact && plan.unmarking ? 'ghost' : 'outline'}
               disabled={disabled}
               focusableWhenDisabled
               aria-label={plan.label}
               aria-description={writeBlock}
               onClick={submit}
             >
-              {plan.unmarking ? <RotateCcwIcon /> : <CheckIcon />}
+              {plan.unmarking && !compact ? (
+                <RotateCcwIcon />
+              ) : (
+                <CheckIcon
+                  className={cn(
+                    compact && (plan.unmarking ? 'text-add-fg' : 'invisible'),
+                  )}
+                />
+              )}
               {!compact && plan.text}
             </Button>
           }
@@ -337,7 +345,9 @@ export function MarkAllReviewed({
           {writeBlock ?? plan.label}
         </TooltipContent>
       </Tooltip>
-      {outcome?.report && <BulkReport report={outcome.report} />}
+      {outcome?.report && (!compact || outcome.report.failed.length > 0) && (
+        <BulkReport report={outcome.report} />
+      )}
       {outcome?.refusal && !outcome.report && (
         <span
           role="alert"

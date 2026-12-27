@@ -70,6 +70,7 @@ export type DocumentHeading = {
   embedded?: boolean;
   folded?: boolean;
   leading?: ReactNode;
+  about?: ReactNode;
 };
 
 export type ComparedBranch = AsyncResult.AsyncResult.Success<
@@ -85,6 +86,7 @@ export function BranchDocument({
   heading?: DocumentHeading | undefined;
   fullHeight?: boolean | undefined;
   compared?: ComparedBranch | undefined;
+  pile?: string | undefined;
 }) {
   if (compared)
     return (
@@ -164,8 +166,10 @@ function BranchMarkedCode({
   codeOnly = false,
   heading,
   fullHeight = false,
+  pile,
   onOpen,
 }: {
+  pile?: string | undefined;
   only?: readonly string[] | undefined;
   codeOnly?: boolean | undefined;
   heading?: DocumentHeading | undefined;
@@ -194,7 +198,7 @@ function BranchMarkedCode({
         .map((file) => file.path);
     return path === null || path === undefined ? undefined : [path];
   };
-  const { ordered: items, sectionOf } = groupChangedFiles(
+  const { ordered, sectionOf } = groupChangedFiles(
     mergeBranchChanges(
       codeOnly
         ? branch.files.filter(
@@ -204,9 +208,17 @@ function BranchMarkedCode({
       marks,
       selected(),
     ),
-    apart,
+    apart && pile === undefined,
     branchChangedFile,
   );
+  const place = new Map(only?.map((name, index) => [name, index]));
+  const items =
+    pile === undefined
+      ? ordered
+      : [...ordered].sort(
+          (left, right) =>
+            (place.get(left.path) ?? 0) - (place.get(right.path) ?? 0),
+        );
   if (path !== null && path !== undefined && items.length === 0)
     return (
       <StateNotice
@@ -223,6 +235,7 @@ function BranchMarkedCode({
       items={items}
       sectionOf={sectionOf}
       codeOnly={codeOnly}
+      pile={pile}
       single={path !== null && path !== undefined}
       heading={heading}
       fullHeight={fullHeight}
@@ -245,6 +258,7 @@ function BranchDiffs({
   items,
   sectionOf,
   codeOnly,
+  pile,
   single,
   heading,
   fullHeight = false,
@@ -261,6 +275,7 @@ function BranchDiffs({
   items: readonly BranchChangeItem[];
   sectionOf: (path: string) => SupportingSectionName | undefined;
   codeOnly: boolean;
+  pile: string | undefined;
   single: boolean;
   branch: {
     base: string;
@@ -283,6 +298,7 @@ function BranchDiffs({
         scope.worktreeId,
         comparisonKey,
         ...(codeOnly ? ['code'] : []),
+        ...(pile === undefined ? [] : [pile]),
       ]),
     ),
   );
@@ -492,6 +508,7 @@ function BranchDiffs({
             context={context}
             single={single}
             singleHeader={singleHeader}
+            about={heading?.about}
             uncommitted={uncommitted}
             omitted={omitted}
             patchOf={patchOf}
@@ -518,6 +535,7 @@ function BranchHeader({
   context,
   single,
   singleHeader,
+  about,
   uncommitted,
   omitted,
   patchOf,
@@ -529,6 +547,7 @@ function BranchHeader({
   context: ConnectionContext;
   single: boolean;
   singleHeader: boolean;
+  about: ReactNode;
   uncommitted: number;
   omitted: readonly BranchChangeItem[];
   patchOf: (file: BranchFile) => DiffContent | undefined;
@@ -537,11 +556,12 @@ function BranchHeader({
   control: (item: BranchChangeItem) => ReactNode;
 }) {
   const note = uncommitted > 0 && !singleHeader;
-  if (!note && !failed && omitted.length === 0) return null;
+  if (!about && !note && !failed && omitted.length === 0) return null;
   return (
     <section
       className={cn('mt-3 flex flex-col gap-3', single ? 'mx-4 mb-3' : 'pb-3')}
     >
+      {about}
       {note && (
         <p className="text-2xs text-muted-foreground">
           Uncommitted changes are not part of the branch review. Review them

@@ -2,11 +2,13 @@ export {
   listBranchBasesResponseSchema,
   readBranchChangesResponseSchema,
   readBranchDiffsResponseSchema,
+  readBranchEditsResponseSchema,
   type ListBranchBasesResponse,
   type ReadBranchChangesQuery,
   type ReadBranchChangesResponse,
   type ReadBranchDiffsRequest,
   type ReadBranchDiffsResponse,
+  type ReadBranchEditsResponse,
 } from './branch-changes.ts';
 export {
   readChangeDiffsResponseSchema,

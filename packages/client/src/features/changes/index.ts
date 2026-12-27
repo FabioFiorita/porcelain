@@ -1,5 +1,9 @@
 export { readChanges, readGitStatus } from './queries/changes.ts';
-export { readBranchChanges, readBranchBases } from './queries/branch.ts';
+export {
+  readBranchChanges,
+  readBranchBases,
+  readBranchEdits,
+} from './queries/branch.ts';
 export {
   readChangeDiffs,
   readBranchDiffs,

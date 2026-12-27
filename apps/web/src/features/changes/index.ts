@@ -17,6 +17,7 @@ export {
   useBranchBases,
   useBranchChanges,
   useBranchDiffs,
+  useBranchEdits,
 } from './queries/branch';
 
 export { useCommitDiffs } from './queries/commit-diffs';

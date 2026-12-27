@@ -15,6 +15,7 @@ import { WorktreeAccess } from '../runtime/worktree-access.ts';
 import {
   CheckCommitService,
   ReadBranchDiffsService,
+  ReadBranchEditsService,
   CheckDiffSelectionService,
   ConfirmDiffObservationService,
   ReadCommitDiffsService,
@@ -27,6 +28,7 @@ import { gitCommitHistoryReaderLayer } from '../adapters/changes/git-commit-hist
 import { ListBranchBasesUseCase } from '../use-cases/changes/list-branch-bases.ts';
 import { ReadBranchChangesUseCase } from '../use-cases/changes/read-branch-changes.ts';
 import { ReadBranchDiffsUseCase } from '../use-cases/changes/read-branch-diffs.ts';
+import { ReadBranchEditsUseCase } from '../use-cases/changes/read-branch-edits.ts';
 import { ListCommitsUseCase } from '../use-cases/changes/list-commits.ts';
 import { ListFileCommitsUseCase } from '../use-cases/changes/list-file-commits.ts';
 import { ReadChangeCountsUseCase } from '../use-cases/changes/read-change-counts.ts';
@@ -93,12 +95,14 @@ export function composeChanges(
     CheckCommitService.layer,
     ReadCommitDiffsService.layer,
     ReadBranchDiffsService.layer,
+    ReadBranchEditsService.layer,
     CheckDiffSelectionService.layer,
     ConfirmDiffObservationService.layer,
   ).pipe(Layer.provideMerge(ports));
   const operations = Layer.mergeAll(
     ReadBranchChangesUseCase.layer,
     ReadBranchDiffsUseCase.layer,
+    ReadBranchEditsUseCase.layer,
     ListBranchBasesUseCase.layer,
     ReadChangesUseCase.layer,
     ReadChangeCountsUseCase.layer,

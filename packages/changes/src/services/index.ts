@@ -3,6 +3,7 @@ export { CheckDiffSelectionService } from './check-diff-selection-service.ts';
 export { ConfirmDiffObservationService } from './confirm-diff-observation-service.ts';
 export { ReadBranchChangesService } from './read-branch-changes-service.ts';
 export { ReadBranchDiffsService } from './read-branch-diffs-service.ts';
+export { ReadBranchEditsService } from './read-branch-edits-service.ts';
 export { ReadChangeDiffsService } from './read-change-diffs-service.ts';
 export { ReadChangeFingerprintsService } from './read-change-fingerprints-service.ts';
 export { ReadCommitDiffsService } from './read-commit-diffs-service.ts';

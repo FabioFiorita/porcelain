@@ -58,6 +58,18 @@ export const features = {
         'PUT /api/worktrees/:worktreeId/reviewed-bulk',
       ],
     },
+    'changes.branch-piles': {
+      tests: [
+        'apps/web/spec/integration/changes-branch-piles.test.tsx',
+        'apps/server/spec/integration/changes-read-branch-edits.integration.ts',
+        'packages/client/src/features/changes/rules/review-piles.spec.ts',
+      ],
+      api: [
+        'GET /api/worktrees/:worktreeId/branch-changes',
+        'GET /api/worktrees/:worktreeId/branch-changes/edits',
+        'PUT /api/worktrees/:worktreeId/reviewed-bulk',
+      ],
+    },
     'changes.branch-read-more': {
       tests: ['apps/web/spec/integration/changes-branch-read-more.test.tsx'],
       api: [

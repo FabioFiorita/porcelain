@@ -1,24 +1,27 @@
 import { TruncatedText } from '@/shared/views/truncated-text';
 import { BranchState } from './branch-state';
 import type { AsyncResult } from 'effect/reactivity';
-import { FileCodeIcon, GitBranchIcon } from 'lucide-react';
+import { FileCodeIcon, GitBranchIcon, LayersIcon } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { refLabel } from '@porcelain/client/history/rules';
 import type { useBranchChanges } from '@/features/changes/index';
 import { notify } from '@/shared/views/notify';
 import { useToggleReviewed } from '../commands/reviewed';
-import { useReviewedMarks } from '../queries/reviewed';
+import { useSortedBranch } from '../queries/piles';
+import { BranchFilter, BranchPiles } from './branch-piles';
 import { useDiffFocus } from '../store';
 import { counted } from '@porcelain/client/changes/rules';
 import {
   BRANCH,
   BRANCH_CODE,
+  PILES,
   entryKey,
   openCommentLines,
   type OpenDocument,
 } from '../rules/documents';
 import {
-  mergeBranchChanges,
+  matchesFilter,
+  PILES_FROM_FILES,
   type ReviewScope,
 } from '@porcelain/client/changes/rules';
 import { branchReviewRange } from '@porcelain/client/changes/rules';
@@ -105,7 +108,16 @@ function BranchFileList({
   const apart = useSupportingFilesApart(context.connection);
   const [supporting, setSupporting] = useState(false);
   const range = branchReviewRange(branch);
-  const marks = useReviewedMarks(scope, context, range);
+  const [filter, setFilter] = useState('');
+  const sorting = apart && branch.files.length >= PILES_FROM_FILES;
+  const { items, sorted, failed } = useSortedBranch(
+    scope,
+    context,
+    base,
+    branch,
+    sorting,
+  );
+  const piled = sorting && !failed;
   const comments = useFileComments({
     scope,
     context,
@@ -120,7 +132,6 @@ function BranchFileList({
     range,
   );
   if (branch.base === null || branch.base === undefined) return null;
-  const items = mergeBranchChanges(branch.files, marks);
   const { code, sections } = groupChangedFiles(items, apart, branchChangedFile);
   const folders = sameNameFolders(items.map((item) => item.path));
   const head =
@@ -171,6 +182,28 @@ function BranchFileList({
             total={items.length}
             label={`${commits} on ${head} since ${refLabel(branch.base.ref)}`}
           />
+          {piled && (
+            <>
+              <BranchFilter
+                value={filter}
+                onChange={setFilter}
+                matches={
+                  items.filter(({ path }) => matchesFilter(path, filter)).length
+                }
+              />
+              <SidebarDocumentRow
+                label="Branch overview"
+                active={activeEntry === entryKey(PILES)}
+                onOpen={() => onOpen(PILES)}
+              >
+                <LayersIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                <TruncatedText
+                  className="min-w-0 flex-1"
+                  text="Branch overview"
+                />
+              </SidebarDocumentRow>
+            </>
+          )}
           <SidebarDocumentRow
             label={allLabel}
             active={activeEntry === entryKey(BRANCH)}
@@ -182,7 +215,7 @@ function BranchFileList({
               {items.length}
             </span>
           </SidebarDocumentRow>
-          {sections.length > 0 && (
+          {!piled && sections.length > 0 && (
             <SidebarDocumentRow
               label="Branch code changes"
               active={activeEntry === entryKey(BRANCH_CODE)}
@@ -203,8 +236,24 @@ function BranchFileList({
               No changes since {refLabel(branch.base.ref)}
             </p>
           )}
-          {code.map(row)}
-          {sections.length > 0 && (
+          {piled &&
+            (sorted ? (
+              <BranchPiles
+                scope={scope}
+                context={context}
+                sorted={sorted}
+                filter={filter}
+                activeEntry={activeEntry}
+                onOpen={onOpen}
+                row={row}
+              />
+            ) : (
+              <PendingShape label="Sorting the branch" className="mt-2">
+                <PendingFileRows count={10} />
+              </PendingShape>
+            ))}
+          {!piled && code.map(row)}
+          {!piled && sections.length > 0 && (
             <SidebarGroup
               name="Supporting files"
               count={items.length - code.length}

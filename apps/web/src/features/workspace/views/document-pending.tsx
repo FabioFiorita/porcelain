@@ -69,6 +69,18 @@ export function CodePending({ label }: { label: string }) {
   );
 }
 
+export function PilesPending({ label }: { label: string }) {
+  return (
+    <PendingShape
+      label={label}
+      className={cn('flex w-full flex-1 flex-col gap-6 py-6', CODE_GUTTERS)}
+    >
+      <PendingText lines={[52, 38]} />
+      <PendingFileRows count={12} />
+    </PendingShape>
+  );
+}
+
 export function ReviewPending({
   title,
   label = 'Loading review',
@@ -116,6 +128,8 @@ export function DocumentPending({
     case 'change':
     case 'branch-file':
       return <FilePending path={document.path} label="Loading review" />;
+    case 'piles':
+      return <PilesPending label="Loading review" />;
     case 'graph':
     case 'timeline':
       return (

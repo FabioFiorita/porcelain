@@ -21,6 +21,7 @@ import {
   readBranchChangesResponseSchema,
   readBranchDiffsRequestSchema,
   readBranchDiffsResponseSchema,
+  readBranchEditsResponseSchema,
 } from './branch-changes.ts';
 import {
   readChangeDiffsRequestSchema,
@@ -108,6 +109,24 @@ export class ChangesApi extends porcelainApi.add(
             ...gitReadFailures,
             httpFailure(CommitNotFoundError, 'NotFound'),
             httpFailure(IncompleteDiffReadError, 'UnprocessableEntity'),
+          ],
+        },
+      ),
+      HttpApiEndpoint.get(
+        'readBranchEdits',
+        '/api/worktrees/:worktreeId/branch-changes/edits',
+        {
+          disableCodecs: true,
+          params: worktreeParamsSchema,
+          query: readBranchChangesQuerySchema.fields,
+          success: readBranchEditsResponseSchema,
+          error: [
+            ...worktreeFailures,
+            ...gitReadFailures,
+            httpFailure(BranchBaseNotFoundError, 'NotFound'),
+            httpFailure(CommitNotFoundError, 'NotFound'),
+            httpFailure(UnbornBranchError, 'Conflict'),
+            httpFailure(UnrelatedBranchError, 'Conflict'),
           ],
         },
       ),

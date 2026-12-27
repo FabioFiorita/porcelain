@@ -44,6 +44,36 @@ export const readBranchChangesResponseSchema = Schema.Struct({
   files: Schema.Array(branchFileSchema).check(Schema.isMaxLength(COMMIT_FILES)),
 });
 
+const lineCountSchema = nullableAsUndefined(
+  Schema.Number.check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(0)),
+);
+const fileEditSchema = Schema.Struct({
+  path: Schema.String,
+  added: lineCountSchema,
+  removed: lineCountSchema,
+  edit: Schema.Literals(['none', 'imports', 'repeated', 'edited']),
+  origin: nullableAsUndefined(
+    Schema.Struct({
+      path: Schema.String,
+      lines: Schema.Int,
+      of: Schema.Int,
+    }),
+  ),
+  removedTests: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      nowIn: nullableAsUndefined(Schema.String),
+    }),
+  ),
+  addedTests: Schema.Int,
+});
+export const readBranchEditsResponseSchema = Schema.Struct({
+  worktreeId: worktreeIdSchema,
+  headOid: oidSchema,
+  mergeBaseOid: nullableAsUndefined(oidSchema),
+  files: Schema.Array(fileEditSchema).check(Schema.isMaxLength(COMMIT_FILES)),
+});
+
 export const readBranchDiffsRequestSchema = Schema.Struct({
   baseOid: oidSchema,
   headOid: oidSchema,
@@ -68,6 +98,7 @@ export const listBranchBasesResponseSchema = Schema.Struct({
 export type ReadBranchChangesQuery = typeof readBranchChangesQuerySchema.Type;
 export type ReadBranchChangesResponse =
   typeof readBranchChangesResponseSchema.Type;
+export type ReadBranchEditsResponse = typeof readBranchEditsResponseSchema.Type;
 export type ReadBranchDiffsRequest = typeof readBranchDiffsRequestSchema.Type;
 export type ReadBranchDiffsResponse = typeof readBranchDiffsResponseSchema.Type;
 export type ListBranchBasesResponse = typeof listBranchBasesResponseSchema.Type;

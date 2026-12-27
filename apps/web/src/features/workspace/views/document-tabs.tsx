@@ -16,6 +16,7 @@ import {
   FilesIcon,
   GitBranchIcon,
   GitPullRequestIcon,
+  LayersIcon,
   GitCommitHorizontalIcon,
   FileCodeIcon,
   HistoryIcon,
@@ -53,7 +54,7 @@ import {
 } from '@/components/ui/scroll-area';
 import { shortOid } from '@porcelain/client/history/rules';
 import { cn } from '@/shared/lib/utils';
-import { parseEntry } from '../rules/documents';
+import { parseEntry, pileTitle } from '../rules/documents';
 import {
   permanentTab,
   openToSideText,
@@ -148,6 +149,18 @@ function describeTab(key: string) {
         Icon: GitBranchIcon,
         title: 'All branch changes',
         hint: 'Every change on the branch',
+      };
+    case 'piles':
+      return {
+        Icon: LayersIcon,
+        title: 'Branch overview',
+        hint: 'The branch sorted by what happened to each file',
+      };
+    case 'pile':
+      return {
+        Icon: LayersIcon,
+        title: pileTitle(ref),
+        hint: ref.folder ? `${pileTitle(ref)}, ${ref.folder}` : pileTitle(ref),
       };
     case 'pull-request':
       return {

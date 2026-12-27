@@ -1,6 +1,7 @@
 import {
   readBranchChanges,
   readBranchBases,
+  readBranchEdits,
   readBranchDiffs,
 } from '@porcelain/client/changes';
 import { useAtomValue, useAtomRefresh } from '@effect/atom-react';
@@ -36,6 +37,26 @@ export function useBranchChanges(
     : inactiveChanges;
   return { result: useAtomValue(state), refresh: useAtomRefresh(state) };
 }
+const inactiveEdits = Atom.make(
+  AsyncResult.initial<Atom.Success<ReturnType<typeof readBranchEdits>>>(),
+);
+
+export function useBranchEdits(
+  scope: ChangesScope,
+  connection: Connection,
+  base: string | undefined,
+  enabled: boolean,
+) {
+  const state = enabled
+    ? readBranchEdits({
+        connection,
+        scope,
+        ...(base === undefined ? {} : { base }),
+      })
+    : inactiveEdits;
+  return { result: useAtomValue(state), refresh: useAtomRefresh(state) };
+}
+
 export function useBranchBases(
   scope: ChangesScope,
   connection: Connection,
