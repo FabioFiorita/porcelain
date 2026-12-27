@@ -1,3 +1,13 @@
+import {
+  WalkthroughModelReader,
+  WalkthroughStore,
+} from '@porcelain/walkthroughs/ports';
+import {
+  ReadCommitProfileModelsService,
+  ResolveWalkthroughWriterService,
+} from '@porcelain/walkthroughs/services';
+import { OrganizeBranchDiffUseCaseOptions } from '../ports/organize-branch-diff-use-case-options.ts';
+import { type Stores } from './compose-stores.ts';
 import { GitStatusReads } from '../ports/git-status-reads.ts';
 import { ReadTextFileService } from '@porcelain/files/services';
 import { ReadEnvironmentService } from '@porcelain/access/services';
@@ -7,24 +17,30 @@ import { WorktreeConsistencyProbe } from '../ports/worktree-consistency-probe.ts
 import {
   ChangeStatusReader,
   BranchRangeReader,
+  DiffOrganizer,
+  OrganizeBranchOptions,
 } from '@porcelain/changes/ports';
 import type { Context } from 'effect';
 import { Effect, Layer } from 'effect';
 import { changesRoutes } from '../http/routes/changes/changes-api.ts';
 import { WorktreeAccess } from '../runtime/worktree-access.ts';
 import {
+  CaptureOrganizableDiffService,
   CheckCommitService,
+  OrganizeDiffService,
   ReadBranchDiffsService,
   CheckDiffSelectionService,
   ConfirmDiffObservationService,
   ReadCommitDiffsService,
   ReadCommitFilesService,
   ReadBranchChangesService,
+  ReadBranchPatchesService,
   ReadChangeFingerprintsService,
   ReadChangeDiffsService,
 } from '@porcelain/changes/services';
 import { gitCommitHistoryReaderLayer } from '../adapters/changes/git-commit-history-reader.ts';
 import { ListBranchBasesUseCase } from '../use-cases/changes/list-branch-bases.ts';
+import { OrganizeBranchDiffUseCase } from '../use-cases/changes/organize-branch-diff.ts';
 import { ReadBranchChangesUseCase } from '../use-cases/changes/read-branch-changes.ts';
 import { ReadBranchDiffsUseCase } from '../use-cases/changes/read-branch-diffs.ts';
 import { ListCommitsUseCase } from '../use-cases/changes/list-commits.ts';
@@ -43,6 +59,9 @@ import { type Shared } from './compose-shared.ts';
 type ChangesDependencies = {
   shared: Shared;
   checkWorktree: CheckWorktreeUseCasePort;
+  stores: Stores;
+  walkthroughModels: WalkthroughModelReader;
+  diffOrganizer: DiffOrganizer;
 };
 
 export function composeChanges(
@@ -54,7 +73,22 @@ export function composeChanges(
   const { checkWorktree } = dependencies;
   const { readEnvironment, readChangeFingerprints, readChangeDiffs } = shared;
   const { branchRangeReader } = shared;
+  const { limits } = context.settings;
   const ports = Layer.mergeAll(
+    ReadCommitProfileModelsService.layer.pipe(
+      Layer.provide(ResolveWalkthroughWriterService.layer),
+      Layer.provide(
+        Layer.succeed(WalkthroughModelReader, dependencies.walkthroughModels),
+      ),
+      Layer.provide(
+        Layer.succeed(WalkthroughStore, dependencies.stores.walkthroughs),
+      ),
+    ),
+    Layer.succeed(DiffOrganizer, dependencies.diffOrganizer),
+    Layer.succeed(OrganizeBranchOptions, limits.organizeDiff),
+    Layer.succeed(OrganizeBranchDiffUseCaseOptions, {
+      deadlineMs: limits.gitActions.processDeadlineMs,
+    }),
     Layer.succeed(CheckWorktreeUseCasePort, checkWorktree),
     Layer.succeed(WorktreeConsistencyProbe, shared.confirmWorktree),
     Layer.succeed(Lanes, lanes),
@@ -93,10 +127,16 @@ export function composeChanges(
     CheckCommitService.layer,
     ReadCommitDiffsService.layer,
     ReadBranchDiffsService.layer,
+    CaptureOrganizableDiffService.layer,
+    OrganizeDiffService.layer,
     CheckDiffSelectionService.layer,
     ConfirmDiffObservationService.layer,
-  ).pipe(Layer.provideMerge(ports));
+  ).pipe(
+    Layer.provideMerge(ReadBranchPatchesService.layer),
+    Layer.provideMerge(ports),
+  );
   const operations = Layer.mergeAll(
+    OrganizeBranchDiffUseCase.layer,
     ReadBranchChangesUseCase.layer,
     ReadBranchDiffsUseCase.layer,
     ListBranchBasesUseCase.layer,

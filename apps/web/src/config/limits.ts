@@ -8,6 +8,7 @@ export const PAIRING_PENDING_MS = 0;
 export const PENDING_DELAY_MS = 400;
 export const PENDING_SHAPE_DELAY_MS = 80;
 export const LONG_WAIT_MS = 300;
+export const PULL_WAIT_MS = 2_000;
 export const READ_AHEAD_INTENT_MS = 80;
 export const PENDING_GRACE_MS = 500;
 export const HISTORY_ROW_HEIGHT = 44;

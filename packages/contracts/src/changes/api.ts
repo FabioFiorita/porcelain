@@ -8,6 +8,7 @@ import { gitReadFailures } from '../shared/git-read-failures.ts';
 import {
   BranchBaseNotFoundError,
   CommitNotFoundError,
+  DiffNotOrganizedError,
   IncompleteDiffReadError,
   SelectionMismatchError,
   UnbornBranchError,
@@ -17,6 +18,8 @@ import {
 import { worktreeParamsSchema } from '../shared/worktree-params.ts';
 import {
   listBranchBasesResponseSchema,
+  organizeBranchDiffRequestSchema,
+  organizeBranchDiffResponseSchema,
   readBranchChangesQuerySchema,
   readBranchChangesResponseSchema,
   readBranchDiffsRequestSchema,
@@ -108,6 +111,27 @@ export class ChangesApi extends porcelainApi.add(
             ...gitReadFailures,
             httpFailure(CommitNotFoundError, 'NotFound'),
             httpFailure(IncompleteDiffReadError, 'UnprocessableEntity'),
+          ],
+        },
+      ),
+      HttpApiEndpoint.post(
+        'organizeBranchDiff',
+        '/api/worktrees/:worktreeId/branch-changes/organize',
+        {
+          disableCodecs: true,
+          params: worktreeParamsSchema,
+          payload: organizeBranchDiffRequestSchema,
+          success: organizeBranchDiffResponseSchema,
+          error: [
+            ...worktreeFailures,
+            ...gitReadFailures,
+            httpFailure(BranchBaseNotFoundError, 'NotFound'),
+            httpFailure(CommitNotFoundError, 'NotFound'),
+            httpFailure(UnbornBranchError, 'Conflict'),
+            httpFailure(UnrelatedBranchError, 'Conflict'),
+            httpFailure(DiffNotOrganizedError, 'UnprocessableEntity', {
+              message: { fromError: true },
+            }),
           ],
         },
       ),

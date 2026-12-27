@@ -1,3 +1,5 @@
+import { DiffOrganizer } from '@porcelain/changes/ports';
+import { processDiffOrganizerLayer } from '../adapters/changes/process-diff-organizer.ts';
 import { WalkthroughModelReader } from '@porcelain/walkthroughs/ports';
 import { installedWalkthroughModelReaderLayer } from '@porcelain/agents/walkthrough-writing';
 import { ghPullRequestReaderLayer } from '../adapters/reviews/gh-pull-request-reader.ts';
@@ -322,9 +324,34 @@ function serverResources(
           ),
         });
         const { checkWorktree } = projects;
+        const plannerContext = yield* Layer.build(
+          Layer.mergeAll(
+            processCommitDraftSourceLayer,
+            processCommitModelReaderLayer,
+            processDiffOrganizerLayer,
+          ).pipe(
+            Layer.provide(
+              CommitPlanner.layer(
+                limits.agents.plan,
+                stores.walkthroughs.readProfiles,
+              ).pipe(
+                Layer.provide(
+                  Layer.mergeAll(
+                    CodexProvider.layer(limits.agents),
+                    ClaudeProvider.layer(limits.agents),
+                  ),
+                ),
+                Layer.provide(NodeServices.layer),
+              ),
+            ),
+          ),
+        );
         const changes = yield* composeChanges(context, {
           shared,
           checkWorktree,
+          stores,
+          walkthroughModels,
+          diffOrganizer: Context.get(plannerContext, DiffOrganizer),
         });
         const reviews = yield* composeReviews(context, {
           githubReader: adapters.githubReader,
@@ -368,27 +395,6 @@ function serverResources(
           checkWorktree,
           invalidateReviewedMarks: reviews.invalidateReviewedMarks,
         });
-        const plannerContext = yield* Layer.build(
-          Layer.mergeAll(
-            processCommitDraftSourceLayer,
-            processCommitModelReaderLayer,
-          ).pipe(
-            Layer.provide(
-              CommitPlanner.layer(
-                limits.agents.plan,
-                stores.walkthroughs.readProfiles,
-              ).pipe(
-                Layer.provide(
-                  Layer.mergeAll(
-                    CodexProvider.layer(limits.agents),
-                    ClaudeProvider.layer(limits.agents),
-                  ),
-                ),
-                Layer.provide(NodeServices.layer),
-              ),
-            ),
-          ),
-        );
         const gitActions = yield* composeGitActions(context, {
           walkthroughModels,
           stores,
@@ -410,6 +416,7 @@ function serverResources(
           access.notifyWalkthroughReady,
         );
         yield* walkthroughs.workflow.recover();
+        yield* walkthroughs.claimChecks.recover();
         const comments = yield* composeComments(context, {
           stores,
           shared,
@@ -521,6 +528,7 @@ function serverResources(
               ...useCases,
               comments: { owner: comments.owner },
               projects: { owner: projects.owner },
+              overview: { owner: walkthroughs.owner },
             },
             logger,
             observability,
@@ -533,6 +541,7 @@ function serverResources(
               worktreeWatches.close(),
               liveConnections.close(),
               walkthroughs.workflow.stop(),
+              walkthroughs.claimChecks.stop(),
               lanes.close(),
               gitActions.gitActionWorkflow.stop(),
             ]),

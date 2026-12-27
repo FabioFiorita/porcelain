@@ -115,6 +115,29 @@ export const features = {
         'POST /api/worktrees/:worktreeId/changes/diffs',
       ],
     },
+    'changes.merge-review': {
+      tests: [
+        'apps/web/spec/e2e/walkthroughs-overview.e2e.ts',
+        'apps/server/spec/integration/walkthroughs-overview.integration.ts',
+        'apps/web/src/features/workspace/rules/merge-review.spec.ts',
+      ],
+      api: [
+        'GET /api/worktrees/:worktreeId/branch-changes',
+        'GET /api/worktrees/:worktreeId/walkthrough-overview',
+        'POST /api/worktrees/:worktreeId/walkthrough-overview/check',
+        'PUT /api/worktrees/:worktreeId/reviewed-bulk',
+      ],
+    },
+    'changes.organized-diff': {
+      tests: [
+        'apps/server/spec/integration/changes-organize-branch-diff.integration.ts',
+        'apps/web/src/features/workspace/rules/organized-diff.spec.ts',
+      ],
+      api: [
+        'GET /api/worktrees/:worktreeId/branch-changes',
+        'POST /api/worktrees/:worktreeId/branch-changes/organize',
+      ],
+    },
     'changes.review-branch': {
       tests: [
         'apps/web/spec/integration/changes-review-branch.test.tsx',
@@ -512,6 +535,17 @@ export const features = {
       api: [
         'GET /api/worktrees/:worktreeId/directory',
         'GET /api/worktrees/:worktreeId/text',
+      ],
+    },
+    'reviews.overview': {
+      tests: [
+        'apps/web/spec/e2e/walkthroughs-overview.e2e.ts',
+        'apps/server/spec/integration/walkthroughs-overview.integration.ts',
+      ],
+      api: [
+        'GET /api/worktrees/:worktreeId/walkthrough-overview',
+        'GET /api/worktrees/:worktreeId/walkthrough-overview/pages/:pageId',
+        'DELETE /api/worktrees/:worktreeId/walkthrough-overview',
       ],
     },
     'reviews.walkthrough-page': {

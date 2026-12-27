@@ -230,6 +230,18 @@ export const nativeMigrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE devices DROP COLUMN route_inferred`;
   }),
+  '028_walkthrough_overviews': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE TABLE walkthrough_overviews (
+      worktree_id TEXT NOT NULL REFERENCES worktree_presence(worktree_id) ON DELETE CASCADE,
+      branch TEXT NOT NULL,
+      page TEXT CHECK(page IS NULL OR json_valid(page)),
+      html TEXT,
+      claims TEXT CHECK(claims IS NULL OR json_valid(claims)),
+      PRIMARY KEY(worktree_id, branch),
+      CHECK((page IS NULL) = (html IS NULL))
+    )`;
+  }),
 });
 
 function assertMigrationHistory(

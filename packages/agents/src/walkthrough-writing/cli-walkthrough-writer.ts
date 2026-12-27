@@ -1,10 +1,5 @@
-import {
-  unsupportedWalkthroughEffortMessage,
-  walkthroughWriterAvailability,
-} from '@porcelain/walkthroughs/rules';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Clock, Effect, Layer, Schema } from 'effect';
 import {
@@ -12,14 +7,12 @@ import {
   WalkthroughWriter,
 } from '@porcelain/walkthroughs/ports';
 import type { ReadProfiles } from '../shared/commands/provider-profile.ts';
-import {
-  walkthroughDraftSchema,
-  type WalkthroughWriterChoice,
-} from '@porcelain/walkthroughs/models';
+import { walkthroughDraftSchema } from '@porcelain/walkthroughs/models';
 import { WalkthroughFailedError } from '@porcelain/walkthroughs/errors';
 import type { ProcessGroupLimits } from '@porcelain/process';
 import { agentTurns, type AgentTurnWording } from './agent-turn.ts';
-import { failure, unavailableWriter } from './provider-failure.ts';
+import { failure } from './provider-failure.ts';
+import { temporaryFolder, writerProfileReader } from './writer-setup.ts';
 import { answerPrompts, writingPrompt } from './writing-prompts.ts';
 
 const WRITING: AgentTurnWording = {
@@ -37,10 +30,6 @@ const ANSWERING: AgentTurnWording = {
 const ANSWER_DEADLINE_MS = 5 * 60 * 1000;
 const IDLE_LIMIT_MS = 5 * 60 * 1000;
 const MAX_ANSWER_LENGTH = 8000;
-const temporaryFolder = Effect.acquireRelease(
-  Effect.tryPromise(() => mkdtemp(join(tmpdir(), 'porcelain-walkthrough-'))),
-  (path) => Effect.promise(() => rm(path, { recursive: true, force: true })),
-);
 const usableAnswer = Effect.fnUntraced(function* (output: unknown) {
   const text = typeof output === 'string' ? output.trim() : '';
   if (text === '' || text.length > MAX_ANSWER_LENGTH)
@@ -60,30 +49,7 @@ export const cliWalkthroughWriterLayer = (options: {
     Effect.gen(function* () {
       const turns = yield* agentTurns(options);
       const models = yield* WalkthroughModelReader;
-      const validate = Effect.fn('WalkthroughWriter.validate')(function* (
-        writer: WalkthroughWriterChoice,
-      ) {
-        const availability = walkthroughWriterAvailability(
-          writer,
-          yield* models.read(writer.profile),
-        );
-        if (availability.kind === 'missing-model')
-          return yield* unavailableWriter(writer);
-        if (availability.kind === 'unsupported-effort')
-          return yield* failure(
-            'other',
-            `${unsupportedWalkthroughEffortMessage(availability.model.label, writer.effort)} Choose a supported effort in walkthrough settings.`,
-          );
-        if (!writer.profile) return undefined;
-        const profile = (yield* (
-          options.profiles?.() ?? Effect.succeed([])
-        )).find(
-          (entry) =>
-            entry.id === writer.profile && entry.provider === writer.provider,
-        );
-        if (!profile) return yield* unavailableWriter(writer);
-        return profile;
-      });
+      const validate = writerProfileReader(models, options.profiles);
       return WalkthroughWriter.of({
         write: Effect.fn('WalkthroughWriter.write')(
           function* (input) {
@@ -231,4 +197,5 @@ export const cliWalkthroughWriterLayer = (options: {
     }),
   );
 
+export { cliClaimCheckerLayer } from './cli-claim-checker.ts';
 export { installedWalkthroughModelReaderLayer } from './installed-walkthrough-model-reader.ts';

@@ -64,6 +64,7 @@ const tableLanes: Readonly<
       'repository',
     ],
   },
+  OverviewStore: { any: ['repository'] },
   ReviewedFileStore: { any: ['reviewedMarks'] },
   DraftCommentStore: { any: repositoryTables },
   FilePreferenceStore: { any: ['project'] },

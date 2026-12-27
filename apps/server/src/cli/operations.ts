@@ -20,12 +20,14 @@ import { cliPackageRoot } from './package-version.ts';
 import { shareRemoteAccess } from './share-command.ts';
 import { reportStatus } from './status.ts';
 import { printComments } from './comments-command.ts';
+import { runWalkthroughCommand } from './walkthrough-command.ts';
 import { openInPorcelain } from './open-command.ts';
 import { printTraceSummary } from './trace-summary.ts';
 import type {
   ServiceSettings,
   ShareAction,
   StatusSettings,
+  WalkthroughAction,
 } from './settings.ts';
 
 type PairSettings = StatusSettings & {
@@ -83,6 +85,9 @@ export class CliOperations extends Context.Service<
     readonly comments: (
       settings: StatusSettings & { readonly json: boolean },
     ) => Effect.Effect<void, OwnerRequestError>;
+    readonly walkthrough: (
+      settings: StatusSettings & { readonly action: WalkthroughAction },
+    ) => Effect.Effect<void, OwnerRequestError>;
     readonly open: (
       settings: StatusSettings & {
         readonly target: string;
@@ -112,6 +117,9 @@ export class CliOperations extends Context.Service<
         stderr,
       } = host;
       const output = { stdout, stderr };
+      const currentDirectory = fs
+        .realPath(host.currentDirectory)
+        .pipe(Effect.orElseSucceed(() => host.currentDirectory));
       return CliOperations.of({
         serve: Effect.fn('Cli.serve')(
           function* (settings) {
@@ -184,19 +192,27 @@ export class CliOperations extends Context.Service<
           ),
         ),
         comments: Effect.fn('Cli.comments')(function* (settings) {
-          const directory = yield* fs
-            .realPath(host.currentDirectory)
-            .pipe(Effect.orElseSucceed(() => host.currentDirectory));
           yield* printComments(
             {
               dataDirectory: settings.dataDirectory,
-              directory,
+              directory: yield* currentDirectory,
               json: settings.json,
             },
             stdout,
             limits,
           );
         }),
+        walkthrough: Effect.fn('Cli.walkthrough')(
+          function* (settings) {
+            yield* runWalkthroughCommand(
+              { ...settings, directory: yield* currentDirectory },
+              stdout,
+              limits,
+            );
+          },
+          Effect.provideService(FileSystem.FileSystem, fs),
+          Effect.provideService(Path.Path, pathApi),
+        ),
         open: Effect.fn('Cli.open')(
           (settings) =>
             openInPorcelain(

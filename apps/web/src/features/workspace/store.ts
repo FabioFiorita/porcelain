@@ -23,6 +23,8 @@ import {
 } from '@porcelain/client/walkthroughs/rules';
 import { parseCodeFolds, withFolds } from './rules/code-folds';
 import { type ClosedTabs, type Pane, parseTabLayout } from './rules/tab-strip';
+import { notesSchema } from './rules/merge-review';
+import { organizedDiffSchema } from './rules/organized-diff';
 import { releaseTitle, type OwnedTitle } from './rules/first-document-title';
 
 const savedFlag = Schema.decodeUnknownOption(
@@ -116,6 +118,51 @@ const folds = Atom.family((key: string) =>
     defaultValue: () => ({ folded: [], expanded: [] }),
   }),
 );
+
+export const mergeNotes = Atom.family((key: string) =>
+  Atom.kvs({
+    runtime: storageRuntime,
+    key: `porcelain.merge-notes.${key}`,
+    schema: notesSchema,
+    defaultValue: () => ({}),
+  }),
+);
+
+export const organizedDiff = Atom.family((worktreeId: string) =>
+  Atom.kvs({
+    runtime: storageRuntime,
+    key: `porcelain.organized-diff.${worktreeId}`,
+    schema: Schema.NullOr(organizedDiffSchema),
+    defaultValue: () => null,
+  }).pipe(Atom.keepAlive),
+);
+
+export const mergeStepPassed = Atom.family((_worktreeId: string) =>
+  Atom.make<{ step: string; left: number } | undefined>(undefined).pipe(
+    Atom.keepAlive,
+  ),
+);
+
+export const mergeShowsCode = Atom.family((_worktreeId: string) =>
+  Atom.make(false).pipe(Atom.keepAlive),
+);
+
+export const mergeOpenRows = Atom.family((_step: string) =>
+  Atom.make<ReadonlySet<string> | undefined>(undefined).pipe(Atom.keepAlive),
+);
+
+export const mergeSectionFocus = Atom.make<string | undefined>(undefined).pipe(
+  Atom.keepAlive,
+);
+
+const walkthroughView = Atom.family((_worktreeId: string) =>
+  Atom.make<'overview' | 'steps' | undefined>(undefined).pipe(Atom.keepAlive),
+);
+
+export function useWalkthroughView(worktreeId: string) {
+  const [view, show] = useAtom(walkthroughView(worktreeId));
+  return { view, show };
+}
 
 const walkthroughReading = Atom.family((worktreeId: string) =>
   Atom.kvs({

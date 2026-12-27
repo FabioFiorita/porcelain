@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PendingSpinner, StateNotice } from '@/shared/views/state-notice';
 import { useWalkthroughAssetUrl } from '../queries/walkthrough';
-import { RichText } from './rich-text';
+import { RichText } from '@/shared/views/rich-text';
 import { StepButton } from './step-button';
 
 type Source = {

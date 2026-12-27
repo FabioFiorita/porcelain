@@ -5,7 +5,17 @@ import { StateSpinner } from '@/shared/views/state-notice';
 import { useIsolatedHtml } from '../queries/isolated-html';
 import { HtmlFrame } from './html-frame';
 
-export function IsolatedHtml({ html, title }: { html: string; title: string }) {
+export function IsolatedHtml({
+  html,
+  title,
+  onOwnLink,
+  onHeight,
+}: {
+  html: string;
+  title: string;
+  onOwnLink?: ((href: string) => boolean) | undefined;
+  onHeight?: ((height: number) => void) | undefined;
+}) {
   const result = useIsolatedHtml(html);
   const document = Option.getOrUndefined(AsyncResult.value(result));
   if (AsyncResult.isFailure(result))
@@ -24,6 +34,7 @@ export function IsolatedHtml({ html, title }: { html: string; title: string }) {
       initialScrollTop={() => 0}
       onReady={() => undefined}
       onScroll={() => undefined}
+      onHeight={onHeight}
       mediaSources={[]}
       onLink={(href) => {
         if (
@@ -31,6 +42,7 @@ export function IsolatedHtml({ html, title }: { html: string; title: string }) {
           !navigator.userActivation.isActive
         )
           return;
+        if (onOwnLink?.(href)) return;
         const reference = repositoryReference('document.html', href);
         if (reference.kind === 'external')
           window.open(reference.url, '_blank', 'noopener,noreferrer');

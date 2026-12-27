@@ -12,3 +12,6 @@ export { WalkthroughModelReader } from './walkthrough-model-reader.ts';
 export { WalkthroughInventoryReader } from './walkthrough-inventory-reader.ts';
 
 export { WalkthroughHeadReader } from './walkthrough-head-reader.ts';
+
+export { OverviewStore } from './overview-store.ts';
+export { ClaimChecker } from './claim-checker.ts';
