@@ -20,6 +20,13 @@ export const queryKeys = {
     surface: readonly unknown[],
   ) => [
     queryKeys.environment(connection.environmentId),
+    ...queryKeys.worktreeNotices(connection, scope, surface),
+  ],
+  worktreeNotices: (
+    connection: WorktreeConnection,
+    scope: ReviewScope,
+    surface: readonly unknown[],
+  ) => [
     queryKeys.review(connection.environmentId, scope),
     queryKeys.reviewSurface(
       connection.environmentId,
