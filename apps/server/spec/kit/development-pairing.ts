@@ -1,4 +1,5 @@
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
 import { Schema } from 'effect';
 import {
   issuePairingResponseSchema,
@@ -7,6 +8,11 @@ import {
 import { ownTailscaleDevice } from './own-tailscale-device.ts';
 
 const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+function namesThisComputer(host = '') {
+  const name = URL.parse(`http://${host}`)?.hostname.replace(/^\[|\]$/gu, '');
+  return name === 'localhost' || isIP(name ?? '') !== 0;
+}
 
 export function developmentPairing(input: {
   ownerSocket: string;
@@ -29,7 +35,10 @@ export function developmentPairing(input: {
       return;
     }
     const caller = incoming.socket.remoteAddress ?? '';
-    if (!loopback.has(caller) && !(await ownDevice(caller))) {
+    if (
+      !namesThisComputer(incoming.headers.host) ||
+      (!loopback.has(caller) && !(await ownDevice(caller)))
+    ) {
       out.statusCode = 403;
       out.end(
         'Development pairing only answers this computer and your own Tailscale devices.\n',

@@ -39,11 +39,13 @@ export async function tailscaleAddress(ask = askTailscale) {
 }
 
 export async function ownTailscaleDevice(address: string, ask = askTailscale) {
+  const device = address.replace(/^::ffff:/u, '');
   try {
-    const { Node: caller } = Schema.decodeUnknownSync(callerSchema)(
-      await ask('whois', '--json', address.replace(/^::ffff:/u, '')),
-    );
     const self = await thisComputer(ask);
+    if (self.TailscaleIPs.includes(device)) return true;
+    const { Node: caller } = Schema.decodeUnknownSync(callerSchema)(
+      await ask('whois', '--json', device),
+    );
     return (
       !caller.Tags?.length && !self.Tags?.length && caller.User === self.UserID
     );
