@@ -106,7 +106,12 @@ export function MergeReviewOverview({
           {outdated && (
             <div className="flex min-h-7 flex-wrap items-center gap-x-2">
               <p>{outdated}</p>
-              <CopyAgentPrompt files={files} quiet />
+              <CopyAgentPrompt
+                scope={scope}
+                context={context}
+                files={files}
+                quiet
+              />
             </div>
           )}
         </div>

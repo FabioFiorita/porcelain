@@ -77,7 +77,12 @@ export function WalkthroughStart({
         )}
       </header>
       <div className="flex min-w-0 flex-wrap items-center gap-1">
-        <CopyAgentPrompt files={branch?.files.length ?? 0} quiet />
+        <CopyAgentPrompt
+          scope={document.scope}
+          context={document.context}
+          files={branch?.files.length ?? 0}
+          quiet
+        />
         <WalkthroughWriterRow
           document={document}
           writer={writer}
