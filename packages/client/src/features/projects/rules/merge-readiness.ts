@@ -4,6 +4,7 @@ import {
   type PullStatus,
 } from './pull-request-checks.ts';
 import {
+  callsWaitingForCommit,
   pullRequestMergeBlock,
   type PullChecksTone,
   type PullRequestMergeReview,
@@ -128,14 +129,6 @@ function callReasons(
   review: PullRequestMergeReview | undefined,
 ): MergeReason[] {
   if (!review) return [];
-  if (review.headOid !== status.headSha)
-    return [
-      {
-        text: 'the Walkthrough is for another commit',
-        blocksMerge: false,
-        failed: false,
-      },
-    ];
   if (review.undecidedCallStep === 'reading')
     return [{ text: 'reading your calls', blocksMerge: true, failed: false }];
   if (review.undecidedCallStep === 'unreadable')
@@ -155,11 +148,17 @@ function callReasons(
       failed: false,
     });
   }
-  const needsCommit = review.callsNeedingCommit?.length ?? 0;
+  const needsCommit = callsWaitingForCommit(review, status.headSha).length;
   if (needsCommit > 0)
     reasons.push({
       text: `${plural(needsCommit, 'decision needs', 'decisions need')} a new commit`,
       blocksMerge: true,
+      failed: false,
+    });
+  if (review.headOid !== status.headSha)
+    reasons.push({
+      text: 'the Walkthrough is for another commit',
+      blocksMerge: false,
       failed: false,
     });
   return reasons;
