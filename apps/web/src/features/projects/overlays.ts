@@ -17,8 +17,9 @@ export const openProjectDialog = createDialogController<{
   project?: Project;
   path?: string;
 }>();
-export const walkthroughSettingsDialog =
-  createDialogController<ProjectTarget>();
+export const walkthroughSettingsDialog = createDialogController<
+  ProjectTarget & { added?: true }
+>();
 export const renameProjectDialog = createDialogController<ProjectTarget>();
 export const reviewPullRequestDialog = createDialogController<
   ProjectTarget & { requestId: string }

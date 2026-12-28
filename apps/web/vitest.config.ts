@@ -23,6 +23,7 @@ export default defineConfig({
       '@ui-sdk/react/menu',
       '@ui-sdk/react/popover',
       '@ui-sdk/react/primitive',
+      '@ui-sdk/react/radio',
       '@ui-sdk/react/scroll-area',
       '@ui-sdk/react/select',
       '@ui-sdk/react/switch',

@@ -1,6 +1,6 @@
 import { PendingButton } from '@/shared/views/pending-button';
 import { useAtom, useAtomValue } from '@effect/atom-react';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useSelector } from '@tanstack/react-form';
 import { AsyncResult } from 'effect/reactivity';
 import { Option } from 'effect';
 import type { WriterSettings } from '@porcelain/client/projects/rules';
@@ -36,17 +36,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { PendingSpinner } from '@/shared/views/state-notice';
+import { WalkthroughModeChoice } from './walkthrough-mode-choice';
 import { NoWalkthroughWriters } from '@/shared/views/no-walkthrough-writers';
 import { submitForm } from '@/shared/lib/submit-form';
 
 export function WalkthroughWriterForm({
   connection,
   project,
+  added,
   unavailable,
   onSaved,
 }: {
   connection: Connection;
   project?: Project;
+  added?: true | undefined;
   unavailable?: string | undefined;
   onSaved?: (() => void) | undefined;
 }) {
@@ -79,6 +82,7 @@ export function WalkthroughWriterForm({
     <WriterForm
       connection={connection}
       project={project}
+      added={added}
       unavailable={unavailable}
       onSaved={onSaved}
       settings={settings}
@@ -90,6 +94,7 @@ export function WalkthroughWriterForm({
 function WriterForm({
   connection,
   project,
+  added,
   unavailable,
   onSaved,
   settings,
@@ -98,6 +103,7 @@ function WriterForm({
 }: {
   connection: Connection;
   project: Project | undefined;
+  added: true | undefined;
   unavailable: string | undefined;
   onSaved: (() => void) | undefined;
   settings: WriterSettings;
@@ -140,21 +146,36 @@ function WriterForm({
       return submit({
         project,
         writer:
-          value.writer === 'default'
+          value.writer === 'default' || (added && value.mode === 'manual')
             ? undefined
             : selectedWalkthroughWriter(value.writer, value.effort),
         mode: value.mode,
       });
     },
   });
+  const mode = useSelector(form.store, (state) => state.values.mode);
+  const choosesWriter = !added || mode === 'automatic';
   return (
     <form
       className="grid gap-4"
       onSubmit={(event) => submitForm(event, () => form.handleSubmit())}
     >
-      {settings.models.length === 0 ? (
+      {project && (
+        <form.Field name="mode">
+          {(field) => (
+            <WalkthroughModeChoice
+              labelled={!added}
+              value={field.state.value}
+              disabled={result.waiting}
+              onChange={field.handleChange}
+            />
+          )}
+        </form.Field>
+      )}
+      {choosesWriter && settings.models.length === 0 && (
         <NoWalkthroughWriters checking={checking} onCheck={onCheck} />
-      ) : (
+      )}
+      {choosesWriter && settings.models.length > 0 && (
         <>
           <form.Field name="writer">
             {(field) => {
@@ -305,47 +326,6 @@ function WriterForm({
             }}
           </form.Subscribe>
         </>
-      )}
-      {project && (
-        <form.Field name="mode">
-          {(field) => (
-            <div className="grid gap-2">
-              <Label htmlFor="walkthrough-mode">Write walkthroughs</Label>
-              <Select
-                value={field.state.value}
-                disabled={result.waiting}
-                onValueChange={(value) => {
-                  if (value === 'manual' || value === 'automatic')
-                    field.handleChange(value);
-                }}
-              >
-                <SelectTrigger
-                  id="walkthrough-mode"
-                  aria-label="Walkthrough mode"
-                  aria-describedby="walkthrough-mode-note"
-                  className="w-full"
-                >
-                  <SelectValue>
-                    {field.state.value === 'manual' ? 'Manual' : 'Automatic'}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="manual">Manual</SelectItem>
-                  <SelectItem value="automatic">
-                    Automatic for pull requests ready for review, with a
-                    worktree
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <p
-                id="walkthrough-mode-note"
-                className="text-ui text-muted-foreground"
-              >
-                Each automatic walkthrough uses your Claude or Codex plan.
-              </p>
-            </div>
-          )}
-        </form.Field>
       )}
       {unavailable && (
         <Alert variant="destructive" className="w-0 min-w-full">

@@ -1,6 +1,6 @@
 # projects.walkthrough-settings
 
-The server-wide writer is in Settings → Changes & Git. It includes provider/model and the effort levels supported by that model. The note explains project overrides. Sidebar project actions → Walkthrough settings opens one small dialog with the default as its first writer option, any project override, effort, and Manual / Automatic ("Automatic for pull requests ready for review, with a worktree"). No other sidebar sections are added. The built-in writer is Claude Opus at high effort; manual and automatic starts resolve an explicit request, project override, saved default, then built-in, in that order.
+The server-wide writer is in Settings → Changes & Git. It includes provider/model and the effort levels supported by that model. The note explains project overrides. Sidebar project actions → Walkthrough settings opens one small dialog with the default as its first writer option, any project override, effort, and Manual / Automatic, each with a sentence that says what it does. No other sidebar sections are added. The built-in writer is Claude Opus at high effort; manual and automatic starts resolve an explicit request, project override, saved default, then built-in, in that order.
 
 ## How to get to it
 
@@ -22,7 +22,9 @@ With an unavailable project override and another available writer, the empty Wal
 
 Save a high-effort Codex choice against a fixture catalog that offers high and medium, then remove high from the catalog. Read `GET /api/walkthrough-settings?projectId=<projectId>&refresh=true` and confirm `unsupported-effort`; the query without a project ID reports the server default. Write walkthrough, Update walkthrough and Try again are hidden when the server reports the unsupported effort; the writer row shows the reason and the same settings action in one line. Hold the catalog request on a ready or failed Walkthrough and confirm Update walkthrough or Try again remains available. Refuse that request and confirm the action remains available with a visible reason and Check again. Restore the request and use that action to retry immediately. In the project settings dialog, the same reason appears beside Effort and Save is disabled. Select medium, save and independently confirm `ready` and the updated effort. Attempt to save high again through both settings endpoints and check for HTTP 422.
 
-Under Walkthrough mode the project dialog says that each automatic walkthrough uses the person's Claude or Codex plan.
+The sentence under Automatic says that each walkthrough uses the person's Claude or Codex plan.
+
+Adding a project asks the same question once, in a dialog named `Who starts a Walkthrough for <project>?`. Manual is selected; Writer and Effort appear only after choosing Automatic. Closing it leaves the project on Manual. Opening a folder whose project is already in the sidebar, or reconnecting one, does not ask.
 
 The default writer uses the same outlined setting row as Supporting files and Pull strategy, with its description beside the controls. The shared-computer notice names Changes & Git.
 

@@ -1,3 +1,4 @@
+import { keepManualWalkthroughs } from '../kit/open-project.ts';
 import { expect, test } from './fixtures.ts';
 
 test("a removed project's worktree address says the worktree is no longer present instead of opening another project", async ({
@@ -25,6 +26,7 @@ test("a removed project's worktree address says the worktree is no longer presen
     .getByRole('button', { name: 'Open repository', exact: true })
     .click();
   await expect(dialog).not.toBeAttached();
+  await keepManualWalkthroughs(pairedPage, 'other');
   await expect(
     pairedPage.getByRole('dialog', { name: 'Sidebar', exact: true }),
   ).not.toBeAttached();

@@ -1,3 +1,4 @@
+import { keepManualWalkthroughs } from '../kit/open-project.ts';
 import { closeSettings } from '../kit/settings.ts';
 import { archiveFixture } from '../kit/archive-fixture.ts';
 import { expect, test, type Page } from './fixtures.ts';
@@ -308,6 +309,7 @@ test('the desktop app opens a project on another computer from the Open project 
     .getByRole('button', { name: 'Open repository', exact: true })
     .click();
   await expect(dialog).not.toBeAttached();
+  await keepManualWalkthroughs(pairedPage, 'landing-site');
   await expect(
     pairedPage.getByRole('dialog', { name: 'Sidebar', exact: true }),
   ).not.toBeAttached();
@@ -393,6 +395,7 @@ test('This computer in the Open project menu still opens a project on this compu
     .getByRole('button', { name: 'Open repository', exact: true })
     .click();
   await expect(dialog).not.toBeAttached();
+  await keepManualWalkthroughs(pairedPage, 'here');
   await expect(
     pairedPage.getByRole('dialog', { name: 'Sidebar', exact: true }),
   ).not.toBeAttached();
