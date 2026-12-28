@@ -1,0 +1,323 @@
+---
+import { onRoad, roadPath } from '../mural/landscape';
+import { steps } from '../demo/change';
+
+const files = steps
+  .flatMap((step, index) =>
+    step.files.map(({ path, tile: [column, row] }) => ({
+      path,
+      name: path.split('/').at(-1),
+      step: index,
+      column,
+      row,
+      stop: onRoad(step.progress),
+    })),
+  )
+  .sort((a, b) => a.path.localeCompare(b.path));
+
+/* The edge of each step's tiles, drawn around the ones being read. */
+const outline = (step: number) => {
+  const owned = new Set(files.filter((file) => file.step === step).map(({ column, row }) => `${column},${row}`));
+  const has = (column: number, row: number) => owned.has(`${column},${row}`);
+  return files
+    .filter((file) => file.step === step)
+    .flatMap(({ column: x, row: y }) => [
+      has(x, y - 1) ? '' : `M${x} ${y}h1`,
+      has(x, y + 1) ? '' : `M${x} ${y + 1}h1`,
+      has(x - 1, y) ? '' : `M${x} ${y}v1`,
+      has(x + 1, y) ? '' : `M${x + 1} ${y}v1`,
+    ])
+    .join('');
+};
+---
+
+<div
+  class="wall"
+  data-wall
+  data-order="steps"
+  role="group"
+  aria-label={`The ${files.length} changed files as painted tiles. In reading order they make one landscape, with a road through ${steps.length} steps to a house.`}
+>
+  {
+    files.map((file, index) => (
+      <div
+        class="tile"
+        data-tile={file.step}
+        aria-hidden="true"
+        title={file.path}
+        style={{
+          '--x': file.column,
+          '--y': file.row,
+          '--name-x': index % 6,
+          '--name-y': Math.floor(index / 6),
+          '--at': `${file.column * 20}% ${(file.row * 100) / 3}%`,
+          '--stop': `${file.stop[0] - file.column * 100}% ${file.stop[1] - file.row * 100}%`,
+          '--turn': index,
+        }}
+      >
+        <div class="face">
+          <span class="outline" />
+          <span class="paint" />
+          <span class="name">{file.name}</span>
+        </div>
+      </div>
+    ))
+  }
+  <svg class="over" viewBox="0 0 6 4" aria-hidden="true">
+    {steps.map((_, index) => <path class="edge" data-edge={index} d={outline(index)} />)}
+  </svg>
+  <svg class="over" viewBox="0 0 600 400" aria-hidden="true">
+    <mask id="walked">
+      <path data-walked class="walked" d={roadPath} pathLength="1" style={{ '--walked': steps[0]?.progress }}></path>
+    </mask>
+    <path class="trail" d={roadPath} mask="url(#walked)"></path>
+  </svg>
+  <ol class="stops">
+    {
+      steps.map((step, index) => {
+        const [x, y] = onRoad(step.progress);
+        const label = `Step ${index + 1}: ${step.title}, ${step.files.length} files`;
+        return (
+          <li style={{ left: `${x / 6}%`, top: `${y / 4}%` }}>
+            <button type="button" data-stop={index} aria-current={index === 0 ? 'step' : undefined} data-label={label} aria-label={label}>
+              <span class="number">{index + 1}</span>
+              <svg class="check" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+            </button>
+          </li>
+        );
+      })
+    }
+  </ol>
+</div>
+
+<style>
+  .wall {
+    container-type: inline-size;
+    position: relative;
+    scroll-margin-top: 1rem;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--grout);
+    box-shadow: 0 0 0 1px var(--grout);
+  }
+
+  .tile {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(100% / 6);
+    height: 25%;
+    padding: 1px;
+    transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
+    transition: transform 900ms var(--ease-in-out);
+    transition-delay: calc(var(--turn) * 22ms);
+  }
+
+  /* By file name: what a diff gives you. The page opens this way and then puts itself in order. */
+  .wall[data-order='name'] .tile,
+  :global(.motion) .wall:not([data-started]) .tile {
+    transform: translate(calc(var(--name-x) * 100%), calc(var(--name-y) * 100%));
+  }
+
+  .face {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--tile);
+  }
+
+  /* The glaze: light catches the top edge of a tile, and the bottom edge falls away. */
+  .face::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 0 var(--shine),
+      inset 1px 0 0 var(--shine),
+      inset 0 -1px 0 var(--shade);
+    content: '';
+  }
+
+  .outline,
+  .paint {
+    position: absolute;
+    inset: 0;
+    background-position: var(--at);
+    background-size: 600% 400%;
+  }
+
+  .outline {
+    background-image: var(--mural-outline);
+  }
+
+  /* Reviewing a step lets its color run out from the stop, across every tile of the step at once. */
+  .paint {
+    background-image: var(--mural-painted);
+    clip-path: circle(0 at var(--stop));
+    transition: clip-path 1100ms var(--ease-out);
+  }
+
+  .tile[data-reviewed] .paint {
+    clip-path: circle(80cqw at var(--stop));
+  }
+
+  .name {
+    position: absolute;
+    bottom: 5px;
+    left: 5px;
+    z-index: 1;
+    max-width: calc(100% - 10px);
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--background);
+    padding: 2px 4px;
+    color: var(--foreground);
+    font: 10px/1.2 var(--font-mono);
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 300ms;
+  }
+
+  .wall[data-order='name'] .name,
+  :global(.motion) .wall:not([data-started]) .name {
+    opacity: 1;
+  }
+
+  @container (max-width: 520px) {
+    .name {
+      display: none;
+    }
+  }
+
+  .over {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .edge {
+    fill: none;
+    stroke: var(--cobalt);
+    stroke-width: 3px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+    transition: opacity 300ms;
+  }
+
+  .trail {
+    fill: none;
+    stroke: var(--cobalt);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 0.1 10;
+  }
+
+  .walked {
+    fill: none;
+    stroke: white;
+    stroke-width: 20;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: calc(1 - var(--walked));
+    transition: stroke-dashoffset 1100ms var(--ease-in-out);
+  }
+
+  .edge[data-current] {
+    opacity: 1;
+  }
+
+  .stops li {
+    position: absolute;
+  }
+
+  .stops button {
+    position: absolute;
+    display: grid;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    place-items: center;
+    border: 2px solid var(--cobalt);
+    border-radius: 50%;
+    background: var(--background);
+    color: var(--cobalt);
+    font-size: 14px;
+    font-weight: 600;
+    transform: translate(-50%, -50%);
+    transition:
+      background-color 200ms,
+      color 200ms;
+  }
+
+  /* A finger needs more room than the circle shows. */
+  .stops button::before {
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    content: '';
+  }
+
+  .stops button:hover {
+    background: var(--brand-soft);
+  }
+
+  .stops button:focus-visible {
+    outline: 3px solid var(--cobalt);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--background);
+  }
+
+  .stops button[aria-current] {
+    background: var(--cobalt);
+    color: var(--background);
+  }
+
+  .check {
+    display: none;
+    width: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .stops button[data-reviewed] .number {
+    display: none;
+  }
+
+  .stops button[data-reviewed] .check {
+    display: block;
+  }
+
+  .over,
+  .stops {
+    transition: opacity 400ms 700ms;
+  }
+
+  .wall[data-order='name'] :is(.over, .stops),
+  :global(.motion) .wall:not([data-started]) :is(.over, .stops) {
+    visibility: hidden;
+    opacity: 0;
+    transition-delay: 0ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile,
+    .edge,
+    .paint,
+    .walked,
+    .over,
+    .stops,
+    .stops button {
+      transition: none;
+    }
+  }
+</style>
