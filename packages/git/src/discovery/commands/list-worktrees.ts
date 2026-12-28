@@ -1,6 +1,7 @@
 import { DateTime, Effect, FileSystem, Option } from 'effect';
 import type { DiscoveredRepository } from '../dtos/discovered-repository.ts';
 import { isRepositoryUnavailable } from '../../shared/errors/is-repository-unavailable.ts';
+import { RepositoryIdentityMismatchError } from '../../shared/errors/repository-identity-mismatch-error.ts';
 import { parseWorktreeList } from '../parsers/parse-worktree-list.ts';
 import {
   contained,
@@ -62,6 +63,8 @@ export const listWorktrees = Effect.fn('Git.listWorktrees')(function* (
       };
     }),
   );
+  if ((yield* identity(commonDirectory)) !== repositoryIdentity)
+    return yield* new RepositoryIdentityMismatchError();
   return {
     commonDirectory,
     repositoryIdentity,
