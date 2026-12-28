@@ -43,15 +43,19 @@ test('reading more of a long branch keeps its diffs during loading and after a n
     )
     .toHaveAccessibleDescription('Added · Not reviewed');
   await workspace.getByRole('button', { name: /^All branch changes/u }).click();
+  const page = workspace.getByRole('tabpanel', {
+    name: 'All branch changes',
+    exact: true,
+  });
   await expect
     .element(
-      workspace
+      page
         .getByRole('region', { name: 'Code content', exact: true })
         .getByText('A change to review.', { exact: true }),
     )
     .toBeVisible();
 
-  const readMore = workspace.getByRole('button', {
+  const readMore = page.getByRole('button', {
     name: 'Read 2 more of 27',
     exact: true,
   });
@@ -61,7 +65,7 @@ test('reading more of a long branch keeps its diffs during loading and after a n
   await expect.element(readMore).toHaveAttribute('aria-busy', 'true');
   await expect
     .element(
-      workspace
+      page
         .getByRole('region', { name: 'Code content', exact: true })
         .getByText('A change to review.', { exact: true }),
     )
@@ -69,37 +73,28 @@ test('reading more of a long branch keeps its diffs during loading and after a n
   gate.release();
   await expect
     .element(
-      workspace.getByRole('button', { name: 'Read 2 more of 27', exact: true }),
+      page.getByRole('button', { name: 'Read 2 more of 27', exact: true }),
     )
     .not.toBeInTheDocument();
   await expect
-    .element(
-      workspace.getByText('Some patches could not be read.', { exact: true }),
-    )
+    .element(page.getByText('Some patches could not be read.', { exact: true }))
     .not.toBeInTheDocument();
   await expect
     .element(
-      workspace
+      page
         .getByRole('region', { name: 'Code content', exact: true })
         .getByText('A change to review.', { exact: true }),
     )
     .toBeVisible();
-  const code = workspace.getByRole('region', {
+  const code = page.getByRole('region', {
     name: 'Code content',
     exact: true,
   });
   reviewLayout.scrollCodeTo(code, 1_000_000);
   await expect
-    .element(
-      workspace
-        .getByRole('tabpanel', { name: 'All branch changes', exact: true })
-        .getByText('note 25', { exact: true }),
-    )
+    .element(page.getByText('note 25', { exact: true }))
     .toBeVisible();
-  await workspace
-    .getByRole('tabpanel', { name: 'All branch changes', exact: true })
-    .getByText('note 25', { exact: true })
-    .click();
+  await page.getByText('note 25', { exact: true }).click();
   await workspace
     .getByRole('tab', { name: 'Walkthrough', exact: true })
     .click();
@@ -110,11 +105,7 @@ test('reading more of a long branch keeps its diffs during loading and after a n
     .getByRole('menuitemradio', { name: 'All branch changes', exact: true })
     .click();
   await expect
-    .element(
-      workspace
-        .getByRole('tabpanel', { name: 'All branch changes', exact: true })
-        .getByText('note 25', { exact: true }),
-    )
+    .element(page.getByText('note 25', { exact: true }))
     .toBeVisible();
   await expect
     .element(
@@ -142,11 +133,7 @@ test('reading more of a long branch keeps its diffs during loading and after a n
     .poll(async () => (await server.branchChanges()).files.length)
     .toBe(28);
   await expect
-    .element(
-      workspace
-        .getByRole('tabpanel', { name: 'All branch changes', exact: true })
-        .getByText('Added after reading more', { exact: true }),
-    )
+    .element(page.getByText('Added after reading more', { exact: true }))
     .toBeVisible();
   await expect
     .element(
@@ -178,10 +165,6 @@ test('reading more of a long branch keeps its diffs during loading and after a n
     .toBe(contentPosition);
   reviewLayout.scrollCodeTo(code, 1_000_000);
   await expect
-    .element(
-      workspace
-        .getByRole('tabpanel', { name: 'All branch changes', exact: true })
-        .getByText('Added after reading more', { exact: true }),
-    )
+    .element(page.getByText('Added after reading more', { exact: true }))
     .toBeVisible();
 });
